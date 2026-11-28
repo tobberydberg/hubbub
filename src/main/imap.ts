@@ -1,5 +1,11 @@
 import { ImapFlow, type MessageStructureObject } from 'imapflow'
-import type { ImapConfig, ImapInvitation, ImapSettings, ImapTestResult } from '@shared/ipc'
+import {
+  sameImapServer,
+  type ImapConfig,
+  type ImapInvitation,
+  type ImapSettings,
+  type ImapTestResult
+} from '@shared/ipc'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
 
 // Meeting invitations straight from a mail server (IMAP), for those who don't use Nextcloud Mail.
@@ -9,8 +15,10 @@ import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
 
 const FILE = 'imap.json'
 
+type Secret = { value: string; encrypted: boolean }
+
 interface Stored extends ImapSettings {
-  password?: { value: string; encrypted: boolean }
+  password?: Secret
 }
 
 const load = (): Record<string, Stored> => readJson<Record<string, Stored>>(FILE, {})
@@ -22,15 +30,23 @@ export function getImapSettings(accountId: string): ImapConfig | null {
   return { ...settings, hasPassword: !!password }
 }
 
-/** Saves the settings; `password` undefined keeps the stored one */
+/** Saves the settings; `password` undefined keeps the stored one, for the same server only */
 export function setImapSettings(accountId: string, settings: ImapSettings, password?: string): void {
   const all = load()
-  const before = all[accountId]
+  const next = clean(settings)
   all[accountId] = {
-    ...clean(settings),
-    password: password !== undefined ? encryptSecret(password) : before?.password
+    ...next,
+    password: password !== undefined ? encryptSecret(password) : stored(accountId, next)
   }
   writeJson(FILE, all)
+}
+
+/** The stored password, when these settings are where it was given for */
+function stored(accountId: string, settings: ImapSettings): Secret {
+  const s = load()[accountId]
+  if (!s?.password) throw new Error('Enter the password')
+  if (!sameImapServer(s, settings)) throw new Error('Enter the password again for this server or user name')
+  return s.password
 }
 
 export function removeImapSettings(accountId: string): void {
@@ -74,8 +90,10 @@ function credentials(accountId: string): { settings: ImapSettings; password: str
   const s = load()[accountId]
   if (!s?.password) throw new Error('No mail server is set up')
   const { password, ...settings } = s
-  return { settings, password: decryptSecret(password.value, password.encrypted) }
+  return { settings, password: decrypt(password) }
 }
+
+const decrypt = (s: Secret): string => decryptSecret(s.value, s.encrypted)
 
 const describe = (err: unknown): string => {
   const e = err as { authenticationFailed?: boolean; code?: string; responseText?: string; message?: string }
@@ -103,7 +121,12 @@ export async function testImap(
   } catch (err) {
     return { ok: false, error: describe(err) }
   }
-  const pass = password ?? (load()[accountId]?.password ? credentials(accountId).password : '')
+  let pass: string
+  try {
+    pass = password ?? decrypt(stored(accountId, s))
+  } catch (err) {
+    return { ok: false, error: describe(err) }
+  }
   const c = client(s, pass)
   try {
     await c.connect()

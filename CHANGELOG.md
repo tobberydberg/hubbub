@@ -96,6 +96,27 @@ All notable changes to Hubbub are documented here. The format follows
 - Desktop notifications are shown from the main process, so Hubbub hears it when the system refuses one and
   says why, once, instead of staying silent.
 
+### Security
+
+- Adding a server opens only a sign-in page on that server (https when the server is https). Before, the
+  server could make Hubbub open any kind of link, such as a local file or another app's link.
+- Updates and cancellations of meetings from mail are applied only when they name the meeting's own
+  organizer, and never to meetings you organize: anyone who knew a meeting's ID could cancel or change it
+  by mail.
+- A saved password for a mail server, iCloud or another CalDAV server is used only for the server and user
+  name it was given for. Change either (or the port or security of a mail server) and Hubbub asks for the
+  password again.
+- A server added with https stays on https, even when its sign-in reports an http address (a proxy that
+  doesn't tell Nextcloud about https), and live updates use an encrypted connection then. Adding an http
+  server shows a warning.
+- A message can no longer show a link of its own as a mention (of you, or with another name over
+  someone's profile).
+- A message with a very long run of "[" no longer slows down drawing the conversation.
+- The apps are built with Electron's fuses set: they can't be run as plain Node.js, take no
+  `NODE_OPTIONS` or `--inspect`, and load only their own, integrity-checked `app.asar`.
+- Releases: the build jobs can no longer write to the repository; a separate job uploads the installers to
+  the draft release. A macOS build without Hubbub's certificate now fails instead of shipping signed ad hoc.
+
 ### Fixed
 
 - "Send without notification" notified everyone all the same: the setting wasn't passed on to Talk.

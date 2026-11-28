@@ -9,6 +9,7 @@ import {
   withMe,
   invitationFileName,
   parseMailInvitation,
+  refusedChange,
   sequenceOf,
   updatedInvitation
 } from './invitations'
@@ -127,5 +128,20 @@ describe('mail invitations', () => {
   it('names files after safe UIDs only', () => {
     expect(invitationFileName('040000008200E008ABC')).toBe('040000008200E008ABC.ics')
     expect(invitationFileName('../evil/uid')).toMatch(/^hubbub-[\w-]+\.ics$/)
+  })
+
+  it('takes updates and cancellations only from the meeting’s organizer', () => {
+    const stored = parseMailInvitation(teams(0), 'REQUEST')!.ics
+    const mine = ['alice@example.test']
+    expect(refusedChange(stored, teams(1), mine)).toBeNull()
+    // Anyone who knows the UID: a co-invitee, or someone the invitation was forwarded to
+    const forged = teams(5).replace('mailto:erik@partner.example', 'mailto:mallory@evil.example')
+    expect(refusedChange(stored, forged, mine)).toMatch(/mallory@evil\.example.*erik@partner\.example/)
+    expect(refusedChange(stored, teams(5).replace(/ORGANIZER[^\r]*\r\n/, ''), mine)).toMatch(/no one/)
+    // The user's own meeting, or an event without an organizer, isn't changed by mail at all
+    const own = stored.replace('mailto:erik@partner.example', 'mailto:alice@example.test')
+    expect(refusedChange(own, own, mine)).toMatch(/you organize/)
+    const plain = stored.replace(/ORGANIZER[^\r]*\r\n/, '')
+    expect(refusedChange(plain, teams(1), mine)).toMatch(/your own event/)
   })
 })

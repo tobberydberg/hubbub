@@ -7,7 +7,8 @@ const LINK = /\bhttps?:\/\/[^\s<>"`]+[^\s<>"'`.,;:!?)\]]/i
 export function firstLink(text: string): string | null {
   const prose = text.replace(/```[\s\S]*?(```|$)/g, ' ').replace(/`[^`\n]*`/g, ' ')
   // Markdown links: [label](address)
-  const markdown = /\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/.exec(prose)
+  // Bounded, and no "[" in the label: a long run of "[" would otherwise take half a second to scan, each time the message is drawn
+  const markdown = /\[[^\][]{0,1000}\]\((https?:\/\/[^)\s]+)\)/.exec(prose)
   const plain = LINK.exec(prose)
   if (markdown && (!plain || markdown.index <= plain.index)) return markdown[1]
   return plain ? plain[0] : null

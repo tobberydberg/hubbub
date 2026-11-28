@@ -17,7 +17,11 @@ export const UPDATE_SYSTEM_MESSAGES = new Set([
 /** System messages that are noise in a Mattermost-style timeline. */
 export const QUIET_SYSTEM_MESSAGES = new Set(['call_joined', 'call_left', 'history_cleared'])
 
-export const MENTION_SCHEME = 'hubbub-mention:'
+/**
+ * The link scheme mentions become. Its random part is new each time Hubbub starts, so a message can't
+ * make a link of its own look like a mention (say, of you, or with another name on someone's profile).
+ */
+export const MENTION_SCHEME = `hubbub-mention-${crypto.randomUUID().replace(/-/g, '').slice(0, 16)}:`
 
 export function params(m: ChatMessage): Record<string, RichObjectParameter> {
   return Array.isArray(m.messageParameters) ? {} : m.messageParameters
@@ -114,7 +118,7 @@ function escapeMarkdownLabel(s: string): string {
 }
 
 export interface RenderableMessage {
-  /** Markdown with mentions turned into hubbub-mention: links */
+  /** Markdown with mentions turned into MENTION_SCHEME links */
   markdown: string
   /** File attachments referenced by the message */
   files: RichObjectParameter[]

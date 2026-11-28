@@ -146,6 +146,19 @@ export interface ImapConfig extends ImapSettings {
   hasPassword: boolean
 }
 
+/**
+ * Whether a saved mail password may be used with these settings: only with the server, port, security and
+ * user it was given for, so a changed address never gets it (and never unencrypted when it wasn't)
+ */
+export function sameImapServer(a: ImapSettings, b: ImapSettings): boolean {
+  return (
+    a.host.trim().toLowerCase() === b.host.trim().toLowerCase() &&
+    Number(a.port) === Number(b.port) &&
+    a.security === b.security &&
+    a.username.trim() === b.username.trim()
+  )
+}
+
 export interface ImapTestResult {
   ok: boolean
   error?: string

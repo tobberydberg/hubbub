@@ -221,3 +221,28 @@ export function organizedByMe(ics: string, myEmails: string[]): boolean {
     return false
   }
 }
+
+/** The organizer's address of a meeting (its series), lowercase; '' when it has none */
+export function organizerOf(ics: string): string {
+  try {
+    const events = new ICAL.Component(ICAL.parse(ics)).getAllSubcomponents('vevent')
+    const master = events.find((v) => !v.hasProperty('recurrence-id')) ?? events[0]
+    return master ? emailIn(master.getFirstProperty('organizer')) : ''
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Why an update or cancellation from mail may not change the meeting in the calendar, or null when it
+ * may. Anyone can send a mail with a meeting's UID (every invitee has it), so only mail naming the
+ * meeting's own organizer counts, and the user's own meetings and events aren't changed by mail at all.
+ */
+export function refusedChange(stored: string, incoming: string, myEmails: string[]): string | null {
+  if (organizedByMe(stored, myEmails)) return 'you organize this meeting'
+  const organizer = organizerOf(stored)
+  if (!organizer) return 'it’s your own event, not an invitation'
+  const from = organizerOf(incoming)
+  if (from !== organizer) return `it names ${from || 'no one'} as the organizer, not ${organizer}`
+  return null
+}

@@ -176,6 +176,12 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
             autoFocus={!reauth}
           />
           <div className="help">The address you use to open Nextcloud in your browser.</div>
+          {/^\s*http:\/\//i.test(url) && (
+            <div className="help warn">
+              This address isn’t encrypted (http, not https): your password and messages can be read on the
+              network. Use it only for a server on your own computer or a network you trust.
+            </div>
+          )}
         </div>
         {!reauth && (
           <div className="field">

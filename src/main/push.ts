@@ -25,14 +25,20 @@ const EVENTS: Record<string, PushEvent> = {
   notify_file: 'file'
 }
 
-/** Only the push server on the same host as the account's server gets the credentials */
+/**
+ * Only the push server on the same host as the account's server gets the credentials, and unencrypted
+ * only when the server itself is
+ */
 function allowed(accountId: string, url: string): boolean {
   const account = getAccount(accountId)
   if (!account) return false
   try {
     const push = new URL(url)
     const server = new URL(account.serverUrl)
-    return (push.protocol === 'wss:' || push.protocol === 'ws:') && push.hostname === server.hostname
+    const secure = server.protocol === 'https:'
+    return (
+      (push.protocol === 'wss:' || (!secure && push.protocol === 'ws:')) && push.hostname === server.hostname
+    )
   } catch {
     return false
   }

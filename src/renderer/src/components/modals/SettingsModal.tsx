@@ -12,7 +12,7 @@ import {
   SlidersHorizontal,
   Sparkles
 } from 'lucide-react'
-import type { DesktopSettings, ImapSettings, TrustedCertificate } from '@shared/ipc'
+import { sameImapServer, type DesktopSettings, type ImapSettings, type TrustedCertificate } from '@shared/ipc'
 import { THEMES } from '@renderer/lib/themes'
 import { setApp, useApp } from '@renderer/store/app'
 import { useExternal } from '@renderer/store/external'
@@ -514,7 +514,8 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
     username: '',
     folder: 'INBOX'
   })
-  const [hasPassword, setHasPassword] = useState(false)
+  // The settings the saved password was given for
+  const [saved, setSaved] = useState<ImapSettings | null>(null)
   const [password, setPassword] = useState('')
   const [folders, setFolders] = useState<string[]>([])
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
@@ -524,9 +525,9 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
   useEffect(() => {
     void window.hubbub.imap.get(accountId).then((c) => {
       if (!c) return
-      const { hasPassword: has, ...settings } = c
+      const { hasPassword, ...settings } = c
       setConfig(settings)
-      setHasPassword(has)
+      if (hasPassword) setSaved(settings)
     })
   }, [accountId])
 
@@ -535,7 +536,9 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
     setDirty(true)
     setStatus(null)
   }
-  const ready = !!config.host.trim() && !!config.username.trim() && (hasPassword || !!password)
+  // Another server, port, security or user needs the password again
+  const keepsPassword = !!saved && sameImapServer(saved, config)
+  const ready = !!config.host.trim() && !!config.username.trim() && (keepsPassword || !!password)
   const pass = password ? password : undefined
 
   const test = async (): Promise<boolean> => {
@@ -556,7 +559,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
     setBusy('save')
     try {
       await window.hubbub.imap.set(accountId, config, pass)
-      setHasPassword(true)
+      setSaved(config)
       setPassword('')
       setDirty(false)
       setStatus({ ok: true, text: 'Saved. Checking for invitations now.' })
@@ -618,7 +621,9 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
             className="input"
             type="password"
             autoComplete="new-password"
-            placeholder={hasPassword ? 'Saved; type to change' : ''}
+            placeholder={
+              keepsPassword ? 'Saved; type to change' : saved ? 'Type it again for this server' : ''
+            }
             value={password}
             onChange={(e) => {
               setPassword(e.target.value)
@@ -663,7 +668,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
         </button>
         <button
           className="btn btn-primary small"
-          disabled={!ready || !!busy || (!dirty && hasPassword)}
+          disabled={!ready || !!busy || (!dirty && keepsPassword)}
           onClick={() => void save()}
         >
           {busy === 'save' ? 'Saving…' : 'Save'}

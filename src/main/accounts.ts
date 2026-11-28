@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import type { AccountInfo, LoginFlowStart, LoginResult } from '@shared/ipc'
 import { withCertificateTrust } from './certificates'
 import { ocsRequest, userAgent, type Credentials } from './http'
+import { flowUrl, loginServerUrl, normalizeServerUrl } from './server-url'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
 
 interface StoredAccount extends AccountInfo {
@@ -58,16 +59,6 @@ export function getAccount(id: string): AccountInfo | undefined {
   return a && publicInfo(a)
 }
 
-/** Normalizes user input like "cloud.example.com/" or "https://example.com/nextcloud/index.php" */
-export function normalizeServerUrl(input: string): string {
-  let s = input.trim()
-  if (!/^https?:\/\//i.test(s)) s = `https://${s}`
-  const url = new URL(s)
-  let path = url.pathname.replace(/\/index\.php.*$/, '').replace(/\/(apps|login|call)\/.*$/, '')
-  path = path.replace(/\/+$/, '')
-  return `${url.protocol}//${url.host}${path}`
-}
-
 // --- Login Flow v2 -----------------------------------------------------------
 // https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html#login-flow-v2
 
@@ -95,10 +86,14 @@ export async function startLogin(serverInput: string): Promise<LoginFlowStart> {
     )
   }
   const json = (await res.json()) as { poll: { token: string; endpoint: string }; login: string }
+  // The server (where a redirect took us) chooses what the browser opens and where the token goes
+  const hosts = [new URL(serverUrl).host, new URL(res.url || serverUrl).host]
+  const login = flowUrl(json.login, serverUrl, hosts)
+  const endpoint = flowUrl(json.poll?.endpoint, serverUrl, hosts)
   const flowId = randomBytes(8).toString('hex')
-  flows.set(flowId, { serverUrl, endpoint: json.poll.endpoint, token: json.poll.token, cancelled: false })
-  await shell.openExternal(json.login)
-  return { flowId, loginUrl: json.login }
+  flows.set(flowId, { serverUrl, endpoint, token: String(json.poll.token), cancelled: false })
+  await shell.openExternal(login)
+  return { flowId, loginUrl: login }
 }
 
 export function cancelLogin(flowId: string): void {
@@ -121,12 +116,7 @@ export async function completeLogin(flowId: string, label: string): Promise<Logi
         .catch(() => null)
       if (res?.status === 200) {
         const r = (await res.json()) as { server: string; loginName: string; appPassword: string }
-        return await finishLogin(
-          normalizeServerUrl(r.server || flow.serverUrl),
-          r.loginName,
-          r.appPassword,
-          label
-        )
+        return await finishLogin(loginServerUrl(r.server, flow.serverUrl), r.loginName, r.appPassword, label)
       }
       await new Promise((resolve) => setTimeout(resolve, 1500))
     }

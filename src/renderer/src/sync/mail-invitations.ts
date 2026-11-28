@@ -10,6 +10,7 @@ import {
   withMe,
   invitationFileName,
   parseMailInvitation,
+  refusedChange,
   sequenceOf,
   updatedInvitation,
   type MailInvitation
@@ -168,6 +169,8 @@ async function apply(accountId: string, inv: MailInvitation, recipients: string[
     const res = await window.hubbub.calendarObject(accountId, { method: 'GET', href: stored.href })
     if (res.status !== 200)
       return { result: null, note: `cancelled; reading ${nameOf(stored.href)} gave HTTP ${res.status}` }
+    const refused = refusedChange(res.body, inv.ics, me.emails)
+    if (refused) return { result: null, note: `cancellation ignored: ${refused}` }
     if (cancellationOf(res.body).cancelled) return { result: null, note: 'already marked cancelled' }
     const have = sequenceOf(res.body)
     // A cancellation older than the meeting in the calendar was overtaken by a newer invitation
@@ -211,6 +214,8 @@ async function update(accountId: string, href: string, inv: MailInvitation, me: 
   const res = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
   if (res.status !== 200)
     return { result: null, note: `in ${nameOf(href)}, but reading it gave HTTP ${res.status}` }
+  const refused = refusedChange(res.body, inv.ics, me.emails)
+  if (refused) return { result: null, note: `in ${nameOf(href)}; update ignored: ${refused}` }
   const have = sequenceOf(res.body)
   const revive = revives(res.body, inv.sequence)
   const newer = inv.sequence > have || revive

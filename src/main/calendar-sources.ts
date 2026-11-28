@@ -136,6 +136,10 @@ function resolve(input: CalendarSourceInput, stored?: Stored): Stored {
     if (input.username !== undefined) next.username = input.username.trim()
     if (!next.username) throw new Error('Enter the user name')
     if (input.password) next.password = encryptSecret(input.password)
+    // The saved password only ever goes to the server and user it was given for
+    else if (stored && (next.server !== stored.server || next.username !== stored.username)) {
+      throw new Error('Enter the password again for this server or user name')
+    }
     if (!next.password) throw new Error('Enter the password')
   }
   return next

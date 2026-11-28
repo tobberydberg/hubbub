@@ -1,0 +1,41 @@
+// Server addresses: as the user types them, and as a server's login flow hands them back. Kept apart from
+// accounts.ts (which needs Electron) so that they can be tested.
+
+/** Normalizes user input like "cloud.example.com/" or "https://example.com/nextcloud/index.php" */
+export function normalizeServerUrl(input: string): string {
+  let s = input.trim()
+  if (!/^https?:\/\//i.test(s)) s = `https://${s}`
+  const url = new URL(s)
+  let path = url.pathname.replace(/\/index\.php.*$/, '').replace(/\/(apps|login|call)\/.*$/, '')
+  path = path.replace(/\/+$/, '')
+  return `${url.protocol}//${url.host}${path}`
+}
+
+/**
+ * An address from the login flow, if it is a web page on the server being added: never another kind of
+ * link the system would hand to some other app, another site, or http for an https server.
+ */
+export function flowUrl(value: unknown, serverUrl: string, hosts: string[]): string {
+  let url: URL
+  try {
+    url = new URL(String(value))
+  } catch {
+    throw new Error('The server’s answer to signing in isn’t valid.')
+  }
+  const secure = new URL(serverUrl).protocol === 'https:'
+  if (url.protocol !== 'https:' && (secure || url.protocol !== 'http:')) {
+    throw new Error(`The server asked to open a ${url.protocol} address to sign in, which Hubbub won’t do.`)
+  }
+  if (!hosts.includes(url.host)) {
+    throw new Error(`The server asked to sign in on another site (${url.host}), which Hubbub won’t do.`)
+  }
+  return url.href
+}
+
+/** The server address the login flow reports, kept on https when it was added with https */
+export function loginServerUrl(reported: string | undefined, serverUrl: string): string {
+  if (!reported) return serverUrl
+  const url = normalizeServerUrl(reported)
+  // Behind a proxy that doesn't tell Nextcloud about https, it reports its own address as http
+  return serverUrl.startsWith('https://') && url.startsWith('http://') ? `https://${url.slice(7)}` : url
+}

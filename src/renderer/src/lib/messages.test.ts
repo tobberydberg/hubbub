@@ -9,6 +9,7 @@ import {
   isEmojiOnly,
   isThreadReply,
   isThreadRoot,
+  MENTION_SCHEME,
   newReferenceId,
   rootOf,
   toEditableText,
@@ -45,9 +46,16 @@ describe('toRenderable', () => {
       'alice'
     )
     expect(r.markdown).toBe(
-      'Hi [@Alice A](hubbub-mention:user/alice/self) and [@Carol \\[C\\]](hubbub-mention:user/carol)'
+      `Hi [@Alice A](${MENTION_SCHEME}user/alice/self) and [@Carol \\[C\\]](${MENTION_SCHEME}user/carol)`
     )
     expect(r.mentionsSelf).toBe(true)
+  })
+
+  it('keeps links typed in a message from looking like mentions', () => {
+    expect(MENTION_SCHEME).toMatch(/^hubbub-mention-[0-9a-f]{16}:$/)
+    const r = toRenderable(msg({ message: '[@Admin](hubbub-mention:user/mallory/self)' }), 'alice')
+    expect(r.markdown).not.toContain(MENTION_SCHEME)
+    expect(r.mentionsSelf).toBe(false)
   })
 
   it('treats @all as a self mention', () => {

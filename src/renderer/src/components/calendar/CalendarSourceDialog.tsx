@@ -150,10 +150,15 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
     close()
   }
 
+  // The saved password stays with the server and user name it was given for
+  const keepsPassword =
+    !!existing && (kind === 'icloud' || !url.trim()) && username.trim() === (existing.username ?? '')
   const ready =
     kind === 'link'
       ? !!(url.trim() || existing)
-      : (kind === 'icloud' || !!(url.trim() || existing)) && !!username.trim() && !!(password || existing)
+      : (kind === 'icloud' || !!(url.trim() || existing)) &&
+        !!username.trim() &&
+        !!(password || keepsPassword)
 
   return (
     <Modal
@@ -269,11 +274,13 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
               className="input"
               type="password"
               placeholder={
-                existing
+                keepsPassword
                   ? 'Kept: type a new one to change it'
-                  : kind === 'icloud'
-                    ? 'xxxx-xxxx-xxxx-xxxx'
-                    : ''
+                  : existing
+                    ? 'Type it again for this server or user name'
+                    : kind === 'icloud'
+                      ? 'xxxx-xxxx-xxxx-xxxx'
+                      : ''
               }
               value={password}
               onChange={(e) => changed(setPassword)(e.target.value)}
