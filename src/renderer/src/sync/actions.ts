@@ -1,7 +1,13 @@
 import type { AccountInfo } from '@shared/ipc'
 import { RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
-import { buildCategories, isDirect, visibleRooms, type SidebarCategory } from '@renderer/lib/categories'
+import {
+  buildCategories,
+  isDirect,
+  moveCategory,
+  visibleRooms,
+  type SidebarCategory
+} from '@renderer/lib/categories'
 import { isMeeting } from '@renderer/lib/events'
 import { newReferenceId, reactions, rootOf } from '@renderer/lib/messages'
 import {
@@ -20,6 +26,7 @@ import { usePrefs, type LocalCategory } from '@renderer/store/prefs'
 import { applyMessages } from './chat'
 import { addAccountState, getSync, keepUnreadWhileOpen, removeAccountState, scheduleMarkRead } from './engine'
 import { followAfterReply } from './threads'
+import type { PendingFile } from '@renderer/store/attachments'
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
@@ -98,8 +105,20 @@ export function sidebarCategories(a: AccountState): SidebarCategory[] {
     hideMeetingsBefore:
       prefs.hidePastMeetingsDays === null ? null : Date.now() / 1000 - prefs.hidePastMeetingsDays * 86_400,
     activeToken: a.activeToken,
-    meetingOverrides: prefs.meetingOverrides[a.info.id]
+    meetingOverrides: prefs.meetingOverrides[a.info.id],
+    order: prefs.categoryOrder[a.info.id]
   })
+}
+
+/** Moves a sidebar category to `index` among the shown ones; null puts them all back in the usual order */
+export function moveCategoryTo(accountId: string, id: string | null, index = 0): void {
+  const a = account(accountId)
+  if (!a) return
+  const prefs = usePrefs.getState()
+  const next = { ...prefs.categoryOrder }
+  if (id === null) delete next[accountId]
+  else next[accountId] = moveCategory(sidebarCategories(a), id, index)
+  prefs.set({ categoryOrder: next })
 }
 
 /** Alt+Up/Down channel navigation in sidebar order. */
@@ -179,6 +198,8 @@ export interface SendExtras {
   replyTo?: number
   threadId?: number
   threadTitle?: string
+  /** Nobody is notified */
+  silent?: boolean
 }
 
 export async function sendMessage(
@@ -207,7 +228,8 @@ export async function sendMessage(
       referenceId,
       replyTo: extras.replyTo || undefined,
       threadId: extras.replyTo ? undefined : extras.threadId || undefined,
-      threadTitle: extras.threadTitle || undefined
+      threadTitle: extras.threadTitle || undefined,
+      silent: extras.silent || undefined
     })
     if (sent) applyMessages(key, [sent])
     setApp((s) => {
@@ -316,45 +338,92 @@ export function messageLink(accountId: string, token: string, id: number): strin
   return `${a?.info.serverUrl ?? ''}/index.php/call/${token}#message_${id}`
 }
 
-export async function uploadFiles(
+export interface PostFilesOptions {
+  /** The message's text, shown with the last file (or sent after the files on servers without captions) */
+  caption?: string
+  threadId?: number
+  replyTo?: number
+  threadTitle?: string
+  silent?: boolean
+  /** A recording sent as a voice message (with a player instead of a file card) */
+  voice?: boolean
+}
+
+/**
+ * Sends files into a conversation: uploads the ones from this computer (into the conversation's
+ * attachment folder, or the Talk folder on older servers) and shares the ones already in Nextcloud.
+ * The text goes with the last file, as in Talk. Resolves with the files that couldn't be sent and
+ * whether the text was.
+ */
+export async function postFiles(
   accountId: string,
   token: string,
-  files: File[],
-  opts: { caption?: string; threadId?: number } = {}
-): Promise<void> {
+  files: PendingFile[],
+  opts: PostFilesOptions = {}
+): Promise<{ failed: PendingFile[]; textSent: boolean }> {
   const a = account(accountId)
-  if (!a?.caps) return
+  if (!a?.caps) return { failed: files, textSent: !opts.caption }
   const api = talk(accountId)
   const useAttachmentApi = !!a.caps.config.attachments?.['conversation-subfolders']
   const baseFolder = (a.caps.config.attachments?.folder || '/Talk').replace(/\/+$/, '')
+  const captions = hasFeature(a, 'media-caption')
+  const failed: PendingFile[] = []
+  let textSent = !opts.caption
 
-  for (const [i, file] of files.entries()) {
-    const caption = i === files.length - 1 ? opts.caption : undefined
+  for (const [i, f] of files.entries()) {
+    const last = i === files.length - 1
     const meta: Record<string, unknown> = {}
-    if (caption) meta.caption = caption
+    if (last && captions && opts.caption) meta.caption = opts.caption
+    if (last && opts.threadTitle) meta.threadTitle = opts.threadTitle
     if (opts.threadId) meta.threadId = opts.threadId
+    if (opts.replyTo) meta.replyTo = opts.replyTo
+    if (opts.silent) meta.silent = true
+    if (opts.voice) meta.messageType = 'voice-message'
     const referenceId = newReferenceId()
-    showToast(`Uploading ${file.name}…`)
     try {
-      const data = await file.arrayBuffer()
-      if (useAttachmentApi) {
-        const { folder } = await api.attachmentFolder(token, [file.name])
-        const draftName = `${crypto.randomUUID()}-${file.name}`
-        const path = `${folder.replace(/\/+$/, '')}/${draftName}`
-        const up = await window.hubbub.upload({ accountId, remotePath: path, data, contentType: file.type })
-        if (!up.ok) throw new Error(up.error)
-        await api.postAttachment(token, path, file.name, referenceId, meta)
-      } else {
-        const path = `${baseFolder}/${file.name}`
-        const up = await window.hubbub.upload({ accountId, remotePath: path, data, contentType: file.type })
-        if (!up.ok) throw new Error(up.error)
-        await api.shareFile(token, up.path, referenceId, meta)
+      if (f.path) {
+        await api.shareFile(token, f.path, referenceId, meta)
+      } else if (f.file) {
+        showToast(`Uploading ${f.name}…`)
+        const data = await f.file.arrayBuffer()
+        const contentType = f.file.type
+        if (useAttachmentApi) {
+          const { folder } = await api.attachmentFolder(token, [f.name])
+          const path = `${folder.replace(/\/+$/, '')}/${crypto.randomUUID()}-${f.name}`
+          const up = await window.hubbub.upload({ accountId, remotePath: path, data, contentType })
+          if (!up.ok) throw new Error(up.error)
+          await api.postAttachment(token, path, f.name, referenceId, meta)
+        } else {
+          const up = await window.hubbub.upload({
+            accountId,
+            remotePath: `${baseFolder}/${f.name}`,
+            data,
+            contentType
+          })
+          if (!up.ok) throw new Error(up.error)
+          await api.shareFile(token, up.path, referenceId, meta)
+        }
       }
-      showToast(`Uploaded ${file.name}`)
+      if (meta.caption) textSent = true
     } catch (err) {
-      showToast(`Upload of ${file.name} failed: ${errorText(err)}`, 'error')
+      failed.push(f)
+      showToast(`${f.name} couldn’t be sent: ${errorText(err)}`, 'error')
     }
   }
+  // Servers without captions: the text as a message of its own, after the files
+  if (opts.caption && !captions) {
+    await sendMessage(accountId, token, opts.caption, {
+      threadId: opts.threadId,
+      replyTo: opts.replyTo,
+      threadTitle: files.length ? undefined : opts.threadTitle,
+      silent: opts.silent
+    })
+    textSent = true
+  }
+  const sent = files.length - failed.length
+  if (sent && files.some((f) => f.file))
+    showToast(sent === 1 ? `Sent ${files[0].name}` : `Sent ${sent} files`)
+  return { failed, textSent }
 }
 
 // --- Conversations --------------------------------------------------------------
@@ -364,6 +433,24 @@ function patchRoom(accountId: string, token: string, fn: (r: Room) => void): voi
     const r = s.accounts[accountId]?.rooms[token]
     if (r) fn(r)
   })
+}
+
+/** Archives a conversation (out of the list, under Archived when that is shown), or brings it back */
+export async function setArchived(accountId: string, token: string, archived: boolean): Promise<void> {
+  patchRoom(accountId, token, (r) => void (r.isArchived = archived))
+  try {
+    await talk(accountId).setArchived(token, archived)
+    showToast(
+      archived
+        ? usePrefs.getState().showArchived
+          ? 'Archived'
+          : 'Archived: find it with Cmd+K, or show archived conversations in Settings → Sidebar'
+        : 'Back in the list'
+    )
+  } catch (err) {
+    patchRoom(accountId, token, (r) => void (r.isArchived = !archived))
+    showToast(`Could not ${archived ? 'archive' : 'unarchive'} the conversation: ${errorText(err)}`, 'error')
+  }
 }
 
 export async function toggleFavorite(accountId: string, token: string): Promise<void> {

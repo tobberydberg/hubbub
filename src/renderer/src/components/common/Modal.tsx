@@ -41,12 +41,21 @@ export function Modal({ title, onClose, children, footer, size }: Props) {
   )
 }
 
-export function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({
+  on,
+  onChange,
+  disabled
+}: {
+  on: boolean
+  onChange: (v: boolean) => void
+  disabled?: boolean
+}) {
   return (
     <button
       className={`toggle${on ? ' on' : ''}`}
       role="switch"
       aria-checked={on}
+      disabled={disabled}
       onClick={() => onChange(!on)}
     />
   )

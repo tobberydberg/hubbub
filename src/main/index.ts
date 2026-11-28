@@ -1,3 +1,5 @@
+import { startPush, stopPush } from './push'
+import { openNotificationSettings, showNotification } from './notify'
 import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -5,6 +7,7 @@ import type {
   CalendarSourceInput,
   DesktopSettings,
   ImapSettings,
+  NotifyOptions,
   OcsRequest,
   UploadRequest,
   UploadResult
@@ -62,6 +65,11 @@ import {
   davExportCalendar,
   davFolder,
   davEvents,
+  davTasks,
+  davFreeBusy,
+  davRooms,
+  davMakeTaskList,
+  davRecentFiles,
   davMkcol,
   davObject,
   davFindByUid,
@@ -258,6 +266,7 @@ function registerIpc(): void {
     return addAccountEmail(getCredentials(id), account.userId, email, password)
   })
   handle('accounts:remove', (id: string) => {
+    stopPush(id)
     removeImapSettings(id)
     removeSourcesOf(id)
     return removeAccount(id)
@@ -333,6 +342,37 @@ function registerIpc(): void {
       return davEvents(getCredentials(accountId), account.userId, href, start, end, !!unanswered)
     }
   )
+  handle(
+    'dav:freebusy',
+    (accountId: string, organizer: string, attendees: string[], start: string, end: string) => {
+      const account = getAccount(accountId)
+      if (!account) throw new Error('Unknown account')
+      return davFreeBusy(getCredentials(accountId), account.userId, organizer, attendees, start, end)
+    }
+  )
+  handle('notify:show', (id: string, opts: NotifyOptions) => showNotification(id, opts, () => mainWindow))
+  handle('notify:openSettings', () => openNotificationSettings())
+  handle('push:start', (accountId: string, url: string) => startPush(accountId, url, () => mainWindow))
+  handle('push:stop', (accountId: string) => stopPush(accountId))
+  handle('dav:rooms', (accountId: string) => {
+    if (!getAccount(accountId)) throw new Error('Unknown account')
+    return davRooms(getCredentials(accountId))
+  })
+  handle('dav:makeTaskList', (accountId: string, name: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davMakeTaskList(getCredentials(accountId), account.userId, name)
+  })
+  handle('dav:recent', (accountId: string, limit: number) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davRecentFiles(getCredentials(accountId), account.userId, limit)
+  })
+  handle('dav:tasks', (accountId: string, href: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davTasks(getCredentials(accountId), account.userId, href)
+  })
   handle('dav:findByUid', (accountId: string, calendarHref: string, uid: string) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')

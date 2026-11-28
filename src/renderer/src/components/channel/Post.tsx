@@ -17,7 +17,11 @@ import {
   CalendarClock,
   Pin,
   PinOff,
-  X
+  X,
+  Forward,
+  NotebookPen,
+  MessageCircleReply,
+  ListTodo
 } from 'lucide-react'
 import { ParticipantType, RoomType, type ChatMessage } from '@shared/talk-types'
 import {
@@ -51,6 +55,8 @@ import { openProfileCard } from '../common/ProfileCard'
 import { Translation } from './Translation'
 import { ReactionChip } from './ReactionChip'
 import { canTranslate } from '@renderer/sync/ai'
+import { canReplyPrivately, replyPrivately, saveToNoteToSelf } from '@renderer/sync/forward'
+import { taskFromMessage } from '@renderer/sync/tasks'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 import { Attachments } from './Attachments'
 import { MessageText } from './MessageText'
@@ -127,6 +133,9 @@ export const Post = memo(function Post(props: PostProps) {
   const editable =
     props.canEdit && isOwn && !isDeleted && !isSystem && age < EDIT_WINDOW && toEditableText(msg) !== null
   const deletable = (isOwn || isModerator) && !isDeleted && !isSystem && age < DELETE_WINDOW
+  const forwardable = !isDeleted && !isSystem
+  const noteToSelf = useApp((s) => hasFeature(s.accounts[accountId], 'note-to-self'))
+  const privately = useApp((s) => canReplyPrivately(s.accounts[accountId]?.rooms[token], msg, selfId))
 
   if (isSystem) {
     return (
@@ -494,6 +503,38 @@ export const Post = memo(function Post(props: PostProps) {
                   icon={<Languages size={18} />}
                   label={translating ? 'Hide translation' : 'Translate'}
                   onClick={act(() => setTranslating(!translating))}
+                />
+              )}
+              {forwardable && (
+                <>
+                  <MenuItem
+                    icon={<Forward size={18} />}
+                    label="Forward…"
+                    onClick={act(() =>
+                      setApp({ modal: { type: 'forward', accountId, token, messageId: msg.id } })
+                    )}
+                  />
+                  {roomType !== RoomType.NoteToSelf && noteToSelf && (
+                    <MenuItem
+                      icon={<NotebookPen size={18} />}
+                      label="Save to Note to self"
+                      onClick={act(() => void saveToNoteToSelf(accountId, msg))}
+                    />
+                  )}
+                </>
+              )}
+              {forwardable && (
+                <MenuItem
+                  icon={<ListTodo size={18} />}
+                  label="Add as a task"
+                  onClick={act(() => void taskFromMessage(accountId, token, msg))}
+                />
+              )}
+              {privately && (
+                <MenuItem
+                  icon={<MessageCircleReply size={18} />}
+                  label="Reply privately"
+                  onClick={act(() => void replyPrivately(accountId, msg))}
                 />
               )}
               <MenuItem

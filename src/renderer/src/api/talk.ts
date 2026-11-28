@@ -13,6 +13,9 @@ import type {
   Ban,
   PredefinedStatus,
   UnifiedSearchEntry,
+  SearchProvider,
+  SearchResult,
+  ReferenceProvider,
   UserProfile,
   UserStatus
 } from '@shared/talk-types'
@@ -215,6 +218,36 @@ export interface MessagesPage {
   lastCommonRead: number | null
 }
 
+/** A Nextcloud dashboard widget (Important mail, Recent activity, Deck, Tasks, …) */
+export interface DashboardWidget {
+  id: string
+  title: string
+  order: number
+  icon_url?: string
+  widget_url?: string
+  item_icons_round?: boolean
+  /** Which item APIs it has; none means it only works in the web dashboard */
+  item_api_versions?: number[]
+}
+
+export interface DashboardItem {
+  title: string
+  subtitle: string
+  link: string
+  iconUrl: string
+  overlayIconUrl?: string
+  sinceId: string
+}
+
+/** A Talk bot as a conversation's moderators see it */
+export interface TalkBot {
+  id: number
+  name: string
+  description: string | null
+  /** 0 off, 1 on, 2 always on (the administrator set it up so) */
+  state: 0 | 1 | 2
+}
+
 export interface SendOptions {
   message: string
   referenceId: string
@@ -247,8 +280,17 @@ export function talk(accountId: string) {
     // Conversations
     rooms: () => get<Room[]>(`${SPREED}/v4/room`, { query: { includeStatus: true } }),
     room: (token: string) => get<Room>(`${SPREED}/v4/room/${token}`),
+    /** The user's Note to self conversation, created when there is none (Talk 19+) */
+    noteToSelf: () => get<Room>(`${SPREED}/v4/room/note-to-self`),
     setFavorite: (token: string, favorite: boolean) =>
       favorite ? post(`${SPREED}/v4/room/${token}/favorite`) : del(`${SPREED}/v4/room/${token}/favorite`),
+    /** The bots installed on the server, and whether each is on in this conversation (moderators) */
+    bots: (token: string) => get<TalkBot[]>(`${SPREED}/v1/bot/${token}`),
+    setBot: (token: string, botId: number, on: boolean) =>
+      on ? post(`${SPREED}/v1/bot/${token}/${botId}`) : del(`${SPREED}/v1/bot/${token}/${botId}`),
+    /** Archived conversations are kept out of the list (Talk 21+) */
+    setArchived: (token: string, archived: boolean) =>
+      archived ? post(`${SPREED}/v4/room/${token}/archive`) : del(`${SPREED}/v4/room/${token}/archive`),
     setImportant: (token: string, on: boolean) =>
       on ? post(`${SPREED}/v4/room/${token}/important`) : del(`${SPREED}/v4/room/${token}/important`),
     setSensitive: (token: string, on: boolean) =>
@@ -427,6 +469,8 @@ export function talk(accountId: string) {
     startRecording: (token: string, status: 1 | 2) => post(`${SPREED}/v1/recording/${token}`, { status }),
     stopRecording: (token: string) => del(`${SPREED}/v1/recording/${token}`),
     /** Whether people must agree to recording before joining calls here (when the server leaves it to moderators) */
+    /** Joining by phone through the SIP bridge: 0 off, 1 with a PIN */
+    setSip: (token: string, state: 0 | 1) => post(`${SPREED}/v4/room/${token}/webinar/sip`, { state }),
     setRecordingConsent: (token: string, recordingConsent: 0 | 1) =>
       put(`${SPREED}/v4/room/${token}/recording-consent`, { recordingConsent }),
 
@@ -647,6 +691,12 @@ export function talk(accountId: string) {
         referenceId,
         talkMetaData: JSON.stringify(talkMetaData)
       }),
+    /** A public link to a file of the user's (a new one each time, as in Files' "Create public link") */
+    createPublicLink: (path: string) =>
+      post<{ url: string; id: string }>('/ocs/v2.php/apps/files_sharing/api/v1/shares', {
+        path,
+        shareType: 3
+      }),
     attachmentFolder: (token: string, fileNames: string[]) =>
       post<{ folder: string; renames: Record<string, string>[] }>(
         `${SPREED}/v1/chat/${token}/attachment/folder`,
@@ -728,6 +778,21 @@ export function talk(accountId: string) {
       get<{ entries: UnifiedSearchEntry[] }>('/ocs/v2.php/search/providers/talk-message/search', {
         query: { term, limit }
       }),
+    /** Nextcloud's dashboard: the widgets, the user's own choice of them, and their items */
+    dashboardWidgets: () => get<Record<string, DashboardWidget>>('/ocs/v2.php/apps/dashboard/api/v1/widgets'),
+    dashboardLayout: () => get<{ layout: string[] }>('/ocs/v2.php/apps/dashboard/api/v3/layout'),
+    widgetItems: (widgets: string[], limit = 5) =>
+      get<Record<string, { items: DashboardItem[]; emptyContentMessage?: string }>>(
+        '/ocs/v2.php/apps/dashboard/api/v2/widget-items',
+        { query: { widgets, limit } }
+      ),
+    /** Nextcloud's unified search: what can be searched, and one provider's results */
+    searchProviders: () => get<SearchProvider[]>('/ocs/v2.php/search/providers'),
+    search: (provider: string, filters: Record<string, string | number | undefined>) =>
+      get<SearchResult>(`/ocs/v2.php/search/providers/${encodeURIComponent(provider)}/search`, {
+        query: filters
+      }),
+    referenceProviders: () => get<ReferenceProvider[]>('/ocs/v2.php/references/providers'),
     userStatus: () => get<UserStatus>('/ocs/v2.php/apps/user_status/api/v1/user_status'),
     setUserStatus: (statusType: string) =>
       put<UserStatus>('/ocs/v2.php/apps/user_status/api/v1/user_status/status', { statusType }),
@@ -764,6 +829,13 @@ export function talk(accountId: string) {
         '/ocs/v2.php/cloud/capabilities'
       )
       return !!data.capabilities.user_status?.supports_busy
+    },
+    /** The push server's websocket address (the notify_push app), when the server has one */
+    async pushEndpoint(): Promise<string | null> {
+      const data = await get<{ capabilities: { notify_push?: { endpoints?: { websocket?: string } } } }>(
+        '/ocs/v2.php/cloud/capabilities'
+      )
+      return data.capabilities.notify_push?.endpoints?.websocket ?? null
     },
     /** Nextcloud Assistant's version when it's installed and on for you, else null */
     async assistantVersion(): Promise<string | null> {

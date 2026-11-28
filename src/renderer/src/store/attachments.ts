@@ -1,0 +1,109 @@
+import { create } from 'zustand'
+
+// Files waiting in a message box until the message is sent, as in Mattermost: from this computer
+// (uploaded when sent) or already in Nextcloud (shared when sent). Kept per draft, so they stay when
+// you switch conversations, but not across restarts.
+
+export interface PendingFile {
+  id: string
+  name: string
+  size?: number
+  mime?: string
+  /** From this computer */
+  file?: File
+  /** Already in Nextcloud: its path in the user's files */
+  path?: string
+  /** For Nextcloud's preview of a file already there */
+  fileId?: string
+  /** An image from this computer, to show before it's sent (an object URL) */
+  preview?: string
+}
+
+interface AttachmentStore {
+  byDraft: Record<string, PendingFile[]>
+}
+
+export const useAttachments = create<AttachmentStore>(() => ({ byDraft: {} }))
+
+export const NO_FILES: PendingFile[] = []
+
+const set = (draftKey: string, files: PendingFile[]): void =>
+  useAttachments.setState((s) => {
+    const byDraft = { ...s.byDraft }
+    if (files.length) byDraft[draftKey] = files
+    else delete byDraft[draftKey]
+    return { byDraft }
+  })
+
+const filesOf = (draftKey: string): PendingFile[] => useAttachments.getState().byDraft[draftKey] ?? NO_FILES
+
+/** A pasted screenshot is called image.png; a name with the time tells them apart */
+function nameOf(file: File): string {
+  if (!/^image\.(png|jpe?g|gif|webp)$/i.test(file.name)) return file.name
+  const d = new Date()
+  const pad = (n: number): string => String(n).padStart(2, '0')
+  const ext = file.name.split('.').pop()
+  return `Pasted image ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.${ext}`
+}
+
+/** Adds files from this computer to a message box */
+export function attachFiles(draftKey: string, files: File[]): void {
+  if (!files.length) return
+  const added = files.map((file) => {
+    const name = nameOf(file)
+    return {
+      id: crypto.randomUUID(),
+      name,
+      size: file.size,
+      mime: file.type || undefined,
+      file: name === file.name ? file : new File([file], name, { type: file.type }),
+      preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined
+    }
+  })
+  set(draftKey, [...filesOf(draftKey), ...added])
+}
+
+/** Adds files already in Nextcloud, to share when the message is sent */
+export function attachNextcloudFiles(
+  draftKey: string,
+  files: { path: string; name: string; size?: number; mime?: string; fileId?: string; hasPreview?: boolean }[]
+): void {
+  const have = new Set(filesOf(draftKey).map((f) => f.path))
+  const added = files
+    .filter((f) => !have.has(f.path))
+    .map((f) => ({
+      id: crypto.randomUUID(),
+      name: f.name,
+      size: f.size,
+      mime: f.mime,
+      path: f.path,
+      fileId: f.hasPreview ? f.fileId : undefined
+    }))
+  set(draftKey, [...filesOf(draftKey), ...added])
+}
+
+export function removeAttachment(draftKey: string, id: string): void {
+  const files = filesOf(draftKey)
+  const gone = files.find((f) => f.id === id)
+  if (gone?.preview) URL.revokeObjectURL(gone.preview)
+  set(
+    draftKey,
+    files.filter((f) => f.id !== id)
+  )
+}
+
+/** Takes the files out of a message box to send them; `release` frees their previews afterwards */
+export function takeAttachments(draftKey: string): PendingFile[] {
+  const files = filesOf(draftKey)
+  set(draftKey, [])
+  return files
+}
+
+/** Puts files back that couldn't be sent */
+export function restoreAttachments(draftKey: string, files: PendingFile[]): void {
+  if (files.length) set(draftKey, [...files, ...filesOf(draftKey)])
+}
+
+export function releaseAttachments(files: PendingFile[]): void {
+  for (const f of files) if (f.preview) URL.revokeObjectURL(f.preview)
+}

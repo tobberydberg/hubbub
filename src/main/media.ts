@@ -82,6 +82,32 @@ function resolveTarget(url: URL): { path: string; ttl: number; accept?: RegExp }
       accept: /^(image|audio)\//
     }
   }
+  // An image of the server's own (dashboard and search icons, avatars): only from the server itself
+  if (kind === 'image' && url.searchParams.get('url')) {
+    const server = getAccount(url.hostname)?.serverUrl
+    if (!server) return null
+    try {
+      const target = new URL(url.searchParams.get('url')!, server)
+      const base = new URL(server)
+      if (target.origin !== base.origin) return null
+      // Paths are fetched under the server's address, which may have a folder of its own (/nextcloud)
+      const folder = base.pathname.replace(/\/+$/, '')
+      if (folder && !target.pathname.startsWith(`${folder}/`)) return null
+      return { path: target.pathname.slice(folder.length) + target.search, ttl: 30 * 60_000 }
+    } catch {
+      return null
+    }
+  }
+  // A voice message or other sound shared in a conversation, from the user's files (to play it)
+  if (kind === 'audio' && rest.length && !rest.some((p) => p === '..' || p === '.')) {
+    const userId = getAccount(url.hostname)?.userId
+    if (!userId) return null
+    return {
+      path: `/remote.php/dav/files/${encodeURIComponent(userId)}/${rest.map(encodeURIComponent).join('/')}`,
+      ttl: 60 * 60_000,
+      accept: /^audio\//
+    }
+  }
   if (kind === 'preview' && rest[0]) {
     const size = Math.min(Number(url.searchParams.get('size')) || 600, 2048)
     return {

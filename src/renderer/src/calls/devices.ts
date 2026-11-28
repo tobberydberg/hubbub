@@ -1,3 +1,4 @@
+import { usePrefs } from '@renderer/store/prefs'
 import { useEffect, useState } from 'react'
 
 // Microphones, speakers and cameras: listing them, opening them the way calls use them, and testing
@@ -42,7 +43,11 @@ export function useMediaDevices(refresh: unknown = null): MediaDevices {
 
 export const deviceLabel = (d: MediaDeviceInfo, i: number): string => d.label || `Device ${i + 1}`
 
-const MICROPHONE = { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+const microphone = (): MediaTrackConstraints => ({
+  echoCancellation: true,
+  noiseSuppression: usePrefs.getState().noiseSuppression,
+  autoGainControl: true
+})
 
 /**
  * Opens the chosen device, or the system's when it's gone. Chromium only honours an exact deviceId
@@ -67,9 +72,9 @@ async function open(
   return navigator.mediaDevices.getUserMedia({ [kind]: constraints })
 }
 
-/** The microphone as calls use it (echo cancellation and noise suppression on). Throws if it fails. */
+/** The microphone as calls use it (echo cancellation, and noise suppression unless turned off). Throws if it fails. */
 export function openMicrophoneStream(deviceId: string | null): Promise<MediaStream> {
-  return open('audio', MICROPHONE, deviceId)
+  return open('audio', microphone(), deviceId)
 }
 
 const CAMERA = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }

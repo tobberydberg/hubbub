@@ -2,6 +2,7 @@ import { talk, type NotificationAction, type ServerNotification } from '@rendere
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { jumpToMessage, openRoom, selectAccount } from './actions'
 import { showCalendar } from './calendar'
+import { calendarOn } from './calendar-access'
 
 // The notification center: everything Nextcloud notifies you about (Talk, shares, calendar reminders,
 // Deck, …). Dismissing one here dismisses it on the server, so it's gone in the browser and on the
@@ -69,7 +70,7 @@ export async function runNotificationAction(
  * browser) and dismisses it: once opened, it has been seen, everywhere
  */
 export function openNotification(accountId: string, n: ServerNotification): void {
-  if (n.app === 'dav' && n.object_type === 'calendar_reminder') {
+  if (n.app === 'dav' && n.object_type === 'calendar_reminder' && calendarOn(accountId)) {
     selectAccount(accountId)
     showCalendar(accountId, true)
   } else if (n.link) {
@@ -101,7 +102,8 @@ export function talkLinkTarget(
   return { token, messageId: id ? Number(id) : undefined }
 }
 
-function openLink(accountId: string, link: string): void {
+/** Opens a link from Nextcloud: Talk conversations and messages in Hubbub, the rest in the browser */
+export function openLink(accountId: string, link: string): void {
   const a = useApp.getState().accounts[accountId]
   const target = a ? talkLinkTarget(link, a.info.serverUrl) : null
   if (target && a?.rooms[target.token]) {

@@ -6,6 +6,103 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Right-click an event in the calendar (any view) for what you can do with it:
+  - show its details, join its call or open its chat;
+  - answer Yes, Maybe or No;
+  - edit it, or move it to another of your calendars;
+  - cut, copy or duplicate it;
+  - email or message the people invited;
+  - copy its details, open it in Nextcloud Calendar, or delete it (for a repeating event, this occurrence or the
+    whole series).
+
+  Right-click a free time for a new event there, or to paste the copied event. A cut event moves there, and its
+  invitees are told. A copy is added straight away, unless people are invited: then the event dialog opens first,
+  so invitations are only sent when you confirm. A copy of someone else's meeting is your own private copy,
+  without the invitees.
+
+- Files wait in the message box before they're sent, as in Mattermost:
+  - from the paperclip, by drag and drop, or pasted;
+  - also files added from Nextcloud Files;
+  - pictures show a preview, other files their name and size, and each can be removed;
+  - they stay when you switch conversations.
+
+  Send uploads them, with what you wrote as the caption of the last file. Files that fail come back into the box.
+  Pasted screenshots get a name with the time.
+
+- Settings → Calendar, per server: what Hubbub may do with your calendars.
+  - **View and change**: everything, as before.
+  - **View and answer invitations**: no creating, changing or deleting.
+  - **View only**: Hubbub changes nothing, so no invitations from mail and no busy time either.
+  - **Off**: no calendar view, no meetings in Today, no next-meeting strip and no invitations.
+
+  Also new there: turning off desktop notifications for event reminders, and the unanswered-invitation count on
+  the calendar switch.
+
+- **Messages**:
+  - **Forward** a message to another conversation (files are shared again, mentions become plain names).
+  - **Save to Note to self**.
+  - **Reply privately**: the direct message with its author, with the message quoted.
+  - **Add as a task**: a task in Nextcloud Tasks with a link back to the message.
+- **Voice messages**: record one with the microphone button in the message box and send it, as in Talk on the web.
+  Voice messages and other sound files play right in the conversation.
+- **Archive** and unarchive conversations from their menu. Cmd+K finds archived conversations when you type
+  their name.
+- **Smart Picker** in the message box: find a file, conversation, person, or whatever the server's apps offer
+  (Deck cards, …) and put its link in the message, where it shows as a preview.
+- **Talk bots**: moderators turn the server's bots on or off per conversation in the Info panel.
+- **Calls**:
+  - "Don't ring anyone" in the call options, for a silent call.
+  - Push to talk: hold Space while you're muted.
+  - Noise suppression can be turned off in Settings → Calls.
+  - Dial-in details (conversation ID and your PIN) in the Info panel when calls can be joined by phone, with a
+    moderator switch for it.
+- **Message search filters**: in which conversation, from whom, and when, with more results on request.
+- **Today shows more from Nextcloud**:
+  - your **dashboard widgets** (important mail, recommended files, Deck, …), the same as on your Nextcloud
+    dashboard to begin with, chosen under "Choose what Today shows from Nextcloud…";
+  - your **tasks** from Nextcloud Tasks, to tick off or add to (the first task makes a "Tasks" list when you
+    have none);
+  - your **recent files**, to open, or to copy a link or a new public link from (right-click).
+- **Find a time** in the event dialog: when you and the people you invite are busy on the meeting's day, as
+  Nextcloud knows it, and a button for the next time everyone is free.
+- **Book a room** in the event dialog, when the server has rooms (Nextcloud's room and resource backends), with
+  seats and building; rooms busy at that time are marked. Nextcloud accepts or declines for the room.
+- **Cmd+K can search all of Nextcloud**: choose in Settings → Sidebar what it finds besides conversations and
+  people (files, messages, mails, …). Nothing extra is chosen at first, so it works as before.
+- **Live updates** through Nextcloud's push server (notify_push), when the server has it: new notifications and
+  calendar and task changes arrive at once. Settings → Advanced says whether it's connected.
+- Files in messages have a right-click menu: open in Nextcloud, copy the link, or create a public link and copy
+  it.
+- **Call recordings**: when a recording you made is ready (or its transcript or summary), Hubbub notifies you
+  and shows it at the top of the conversation, with "Share in chat" and dismiss, as Talk does. Settings → Calls
+  can share them in the chat by itself.
+- **Reorder the sidebar categories**: Move up and Move down in a category's menu, or drag its header above
+  another one. "Usual category order" in the same menu puts them back. The order is kept per server.
+- **Three Cleura themes**: Cleura (cleura.com's navy and orange), Cleura AI (the Cleura AI Inference dashboard,
+  light) and Cleura AI Night (its night mode).
+- **Keep a meeting conversation forever** from its menu in the sidebar, or from the bar in the chat once the
+  meeting is over, so Talk doesn't delete it (moderators).
+
+### Changed
+
+- Group messages (direct messages with several people) count every new message and notify like a one-to-one
+  direct message, as in Mattermost, instead of only for mentions. A notification level set for the
+  conversation still comes first.
+- Past meetings stay in the sidebar for 30 days by default (was 3), and the Meetings category starts expanded.
+  A meeting with a call or message in the last day shows even when Meetings is collapsed: a meeting's chat no
+  longer disappears from the sidebar right after the call.
+- Desktop notifications are shown from the main process, so Hubbub hears it when the system refuses one and
+  says why, once, instead of staying silent.
+
+### Fixed
+
+- "Send without notification" notified everyone all the same: the setting wasn't passed on to Talk.
+- The test notification in Settings → Notifications showed nothing and said nothing when macOS refused it. It
+  now says what happened, with a link to the system's notification settings.
+- The Smart Picker and the "Choose what Today shows" list had no background, so the chat showed through them.
+
 ## [0.8.0] - 2026-11-27
 
 Your private calendars beside your work ones (with busy time for colleagues), and your Nextcloud's AI in its own

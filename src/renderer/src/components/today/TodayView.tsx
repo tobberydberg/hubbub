@@ -1,9 +1,24 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { media } from '@shared/ipc'
+import { chosenWidgets, useDashboard } from '@renderer/sync/dashboard'
+import { addTask, defaultList, loadTasks, setTaskDone, useTasks, writableLists } from '@renderer/sync/tasks'
+import type { Task } from '@renderer/lib/tasks'
+import { openLink } from '@renderer/sync/notifications'
+import { Menu, MenuItem, Popover, anchorFrom, type Anchor } from '../common/Menu'
+import { FileTypeIcon } from '../channel/Attachments'
+import { copyText } from '@renderer/sync/actions'
+import { copyPublicLink, fileLink, recentFiles } from '@renderer/sync/files'
+import type { DavFile } from '@renderer/lib/files'
 import {
   AtSign,
   Bell,
   CalendarCheck,
   CalendarDays,
+  CheckSquare,
+  ExternalLink,
+  FileClock,
+  Globe,
+  Link2,
   CalendarOff,
   MessagesSquare,
   Smile,
@@ -28,6 +43,7 @@ import {
   showCalendar
 } from '@renderer/sync/calendar'
 import { answerInvitation } from '@renderer/sync/calendar-edit'
+import { mayAnswer, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { openNotification } from '@renderer/sync/notifications'
 import { useThreads } from '@renderer/sync/threads'
 import { RoomIcon } from '../sidebar/Sidebar'
@@ -49,6 +65,7 @@ const dayStart = (ms: number, add = 0): number => {
 export function TodayView({ account }: { account: AccountState }) {
   const accountId = account.info.id
   const cal = useCalendar((s) => s.accounts[accountId])
+  const calendarOff = useCalendarAccess(accountId) === 'off'
   const hidden = usePrefs((s) => s.hiddenCalendars[accountId])
   const threads = useThreads(account).filter((t) => t.following && t.unread)
   // Re-render when the minute changes, for "now" and greetings
@@ -126,33 +143,37 @@ export function TodayView({ account }: { account: AccountState }) {
         </header>
 
         <div className="today-grid">
-          <Card
-            icon={<CalendarDays size={18} />}
-            title="Meetings"
-            action={
-              <button className="link-btn" onClick={() => showCalendar(accountId, true)}>
-                Open calendar
-              </button>
-            }
-          >
-            {!cal?.upcoming ? (
-              <p className="today-empty">Loading your calendar…</p>
-            ) : today.length === 0 ? (
-              <p className="today-empty">No more meetings today.</p>
-            ) : (
-              today
-                .slice(0, SHOWN)
-                .map((e) => <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />)
-            )}
-            {tomorrow.length > 0 && (
-              <>
-                <div className="today-sub">Tomorrow</div>
-                {tomorrow.slice(0, 3).map((e) => (
-                  <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
-                ))}
-              </>
-            )}
-          </Card>
+          {!calendarOff && (
+            <Card
+              icon={<CalendarDays size={18} />}
+              title="Meetings"
+              action={
+                <button className="link-btn" onClick={() => showCalendar(accountId, true)}>
+                  Open calendar
+                </button>
+              }
+            >
+              {!cal?.upcoming ? (
+                <p className="today-empty">Loading your calendar…</p>
+              ) : today.length === 0 ? (
+                <p className="today-empty">No more meetings today.</p>
+              ) : (
+                today
+                  .slice(0, SHOWN)
+                  .map((e) => (
+                    <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
+                  ))
+              )}
+              {tomorrow.length > 0 && (
+                <>
+                  <div className="today-sub">Tomorrow</div>
+                  {tomorrow.slice(0, 3).map((e) => (
+                    <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
+                  ))}
+                </>
+              )}
+            </Card>
+          )}
 
           <Card icon={<AtSign size={18} />} title="Waiting for you">
             {waiting.length === 0 && threads.length === 0 ? (
@@ -223,9 +244,321 @@ export function TodayView({ account }: { account: AccountState }) {
               ))
             )}
           </Card>
+
+          <TasksCard accountId={accountId} />
+          <RecentFilesCard accountId={accountId} />
+          <DashboardCards accountId={accountId} />
         </div>
       </div>
     </main>
+  )
+}
+
+const dueText = (t: Task, now: number): { text: string; late: boolean } | null => {
+  if (t.due === undefined) return null
+  const day = new Date(t.due).setHours(0, 0, 0, 0)
+  const today = new Date(now).setHours(0, 0, 0, 0)
+  const days = Math.round((day - today) / 86_400_000)
+  const late = t.dueAllDay ? days < 0 : t.due < now
+  if (days === 0)
+    return {
+      text: t.dueAllDay
+        ? 'Today'
+        : `Today ${new Date(t.due).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`,
+      late
+    }
+  if (days === 1) return { text: 'Tomorrow', late }
+  if (days === -1) return { text: 'Yesterday', late }
+  return { text: new Date(t.due).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), late }
+}
+
+/** The files you changed lately (Nextcloud Files' Recent), to open or share a link to */
+function RecentFilesCard({ accountId }: { accountId: string }) {
+  const on = usePrefs((s) => s.todayRecentFiles)
+  const [files, setFiles] = useState<DavFile[] | null>(null)
+  const [menu, setMenu] = useState<{ anchor: Anchor; file: DavFile } | null>(null)
+  useEffect(() => {
+    if (!on) return
+    let current = true
+    const load = (): void =>
+      void recentFiles(accountId)
+        .then((f) => current && setFiles(f))
+        .catch(() => current && setFiles([]))
+    load()
+    const t = setInterval(load, 5 * 60_000)
+    return () => {
+      current = false
+      clearInterval(t)
+    }
+  }, [accountId, on])
+  if (!on || !files?.length) return null
+  const open = (f: DavFile): void => {
+    if (f.fileId) void window.hubbub.app.openExternal(fileLink(accountId, f.fileId))
+  }
+  return (
+    <Card icon={<FileClock size={18} />} title="Recent files">
+      {files.map((f) => (
+        <button
+          key={f.path}
+          className="today-row"
+          title={f.path}
+          onClick={() => open(f)}
+          onContextMenu={(e) => {
+            e.preventDefault()
+            setMenu({ anchor: { x: e.clientX, y: e.clientY }, file: f })
+          }}
+        >
+          {f.hasPreview && f.fileId && f.mime?.startsWith('image/') ? (
+            <img className="today-row-img" src={media.preview(accountId, f.fileId, 64)} alt="" />
+          ) : (
+            <span className="today-row-icon">
+              <FileTypeIcon mime={f.mime} />
+            </span>
+          )}
+          <span className="today-row-text">
+            <span className="today-row-title">{f.name}</span>
+            <span className="today-row-sub">
+              {[f.path.split('/').slice(0, -1).join('/') || '/', f.modified ? formatAgo(f.modified) : '']
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          </span>
+        </button>
+      ))}
+      {menu && (
+        <Menu anchor={menu.anchor} onClose={() => setMenu(null)}>
+          <MenuItem
+            icon={<ExternalLink size={18} />}
+            label="Open in Nextcloud"
+            onClick={() => {
+              setMenu(null)
+              open(menu.file)
+            }}
+          />
+          {menu.file.fileId && (
+            <MenuItem
+              icon={<Link2 size={18} />}
+              label="Copy link"
+              onClick={() => {
+                setMenu(null)
+                void copyText(fileLink(accountId, menu.file.fileId!), 'Link copied')
+              }}
+            />
+          )}
+          {menu.file.shareable && (
+            <MenuItem
+              icon={<Globe size={18} />}
+              label="Create a public link and copy it"
+              onClick={() => {
+                setMenu(null)
+                void copyPublicLink(accountId, menu.file.path)
+              }}
+            />
+          )}
+        </Menu>
+      )}
+    </Card>
+  )
+}
+
+/** "5 minutes ago", "3 hours ago", "2 days ago" */
+function formatAgo(ms: number): string {
+  const minutes = Math.round((Date.now() - ms) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} min ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} h ago`
+  const days = Math.round(hours / 24)
+  return days === 1 ? 'yesterday' : `${days} days ago`
+}
+
+/** Your open tasks from Nextcloud Tasks, to tick off or add to */
+function TasksCard({ accountId }: { accountId: string }) {
+  const data = useTasks((s) => s.accounts[accountId])
+  // Re-render when the list for new tasks changes
+  usePrefs((s) => s.defaultTaskLists[accountId])
+  const [title, setTitle] = useState('')
+  const [all, setAll] = useState(false)
+  const now = Date.now()
+  useEffect(() => {
+    void loadTasks(accountId)
+    const t = setInterval(() => void loadTasks(accountId), 120_000)
+    return () => clearInterval(t)
+  }, [accountId])
+  const lists = writableLists(data)
+  if (!lists.length && !data?.tasks.length) return null
+  const list = defaultList(accountId)
+  const shown = all ? data.tasks : data.tasks.slice(0, 6)
+  const colorOf = (t: Task): string | undefined => data.lists.find((l) => l.href === t.listHref)?.color
+  const add = async (): Promise<void> => {
+    const text = title.trim()
+    if (!text) return
+    setTitle('')
+    if (!(await addTask(accountId, { title: text }))) setTitle(text)
+  }
+  return (
+    <Card
+      icon={<CheckSquare size={18} />}
+      title={data.tasks.length ? `Tasks · ${data.tasks.length}` : 'Tasks'}
+      action={
+        lists.length > 1 ? (
+          <select
+            className="today-task-list"
+            title="New tasks go into"
+            value={list?.href ?? ''}
+            onChange={(e) =>
+              usePrefs.getState().set({
+                defaultTaskLists: { ...usePrefs.getState().defaultTaskLists, [accountId]: e.target.value }
+              })
+            }
+          >
+            {lists.map((l) => (
+              <option key={l.href} value={l.href}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        ) : undefined
+      }
+    >
+      {!data.tasks.length && <p className="today-empty">Nothing to do. Nice.</p>}
+      {shown.map((t) => {
+        const due = dueText(t, now)
+        return (
+          <div key={t.href} className="today-row today-task" title={t.description}>
+            <input
+              type="checkbox"
+              aria-label={`Done: ${t.title}`}
+              style={{ accentColor: colorOf(t) }}
+              onChange={() => void setTaskDone(accountId, t, true)}
+            />
+            <span
+              className={`today-row-text${t.url ? ' link' : ''}`}
+              onClick={() => t.url && openLink(accountId, t.url)}
+            >
+              <span className="today-row-title">{t.title}</span>
+              {due && <span className={`today-row-sub${due.late ? ' late' : ''}`}>{due.text}</span>}
+            </span>
+          </div>
+        )
+      })}
+      {data.tasks.length > 6 && (
+        <button className="link-btn today-more" onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${data.tasks.length}`}
+        </button>
+      )}
+      <input
+        className="input today-task-add"
+        placeholder={list ? `Add a task to ${list.name}` : 'Add a task'}
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && void add()}
+      />
+    </Card>
+  )
+}
+
+/** The server's dashboard widgets Today shows (Important mail, Deck, recent files, …) */
+function DashboardCards({ accountId }: { accountId: string }) {
+  const { dashboard, shown, items } = useDashboard(accountId)
+  const [customize, setCustomize] = useState<Anchor | null>(null)
+  const recent = usePrefs((s) => s.todayRecentFiles)
+  if (!dashboard || !Object.keys(dashboard.widgets).length) return null
+  const icon = (url?: string): ReactNode =>
+    url ? (
+      <img className="today-widget-icon" src={media.serverImage(accountId, url)} alt="" />
+    ) : (
+      <Bell size={18} />
+    )
+  return (
+    <>
+      {shown.map((id) => {
+        const w = dashboard.widgets[id]
+        const list = items[id]
+        return (
+          <Card
+            key={id}
+            icon={icon(w.icon_url)}
+            title={w.title}
+            action={
+              w.widget_url ? (
+                <button
+                  className="link-btn"
+                  onClick={() => void window.hubbub.app.openExternal(w.widget_url!)}
+                >
+                  More
+                </button>
+              ) : undefined
+            }
+          >
+            {!list ? (
+              <p className="today-empty">Loading…</p>
+            ) : !list.items.length ? (
+              <p className="today-empty">{list.empty || 'Nothing here.'}</p>
+            ) : (
+              list.items.map((item, i) => (
+                <button
+                  key={`${item.sinceId}-${i}`}
+                  className="today-row"
+                  onClick={() => item.link && openLink(accountId, item.link)}
+                >
+                  {item.iconUrl && (
+                    <img
+                      className={`today-row-img${w.item_icons_round ? ' round' : ''}`}
+                      src={media.serverImage(accountId, item.iconUrl)}
+                      alt=""
+                      onError={(e) => (e.currentTarget.style.visibility = 'hidden')}
+                    />
+                  )}
+                  <span className="today-row-text">
+                    <span className="today-row-title">{item.title}</span>
+                    {item.subtitle && <span className="today-row-sub">{item.subtitle}</span>}
+                  </span>
+                </button>
+              ))
+            )}
+          </Card>
+        )
+      })}
+      <div className="today-customize">
+        <button className="link-btn" onClick={(e) => setCustomize(anchorFrom(e.currentTarget))}>
+          Choose what Today shows from Nextcloud…
+        </button>
+      </div>
+      {customize && (
+        <Popover anchor={customize} onClose={() => setCustomize(null)} className="popover today-widgets-menu">
+          <label className="today-widget-choice">
+            <input
+              type="checkbox"
+              checked={recent}
+              onChange={(e) => usePrefs.getState().set({ todayRecentFiles: e.target.checked })}
+            />
+            Recent files
+          </label>
+          <div className="smart-picker-title">From your Nextcloud dashboard</div>
+          {Object.values(dashboard.widgets)
+            .sort((a, b) => a.order - b.order)
+            .map((w) => {
+              const on = shown.includes(w.id)
+              return (
+                <label key={w.id} className="today-widget-choice">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={() => {
+                      const prefs = usePrefs.getState()
+                      const current = chosenWidgets(dashboard, prefs.todayWidgets[accountId])
+                      const next = on ? current.filter((x) => x !== w.id) : [...current, w.id]
+                      prefs.set({ todayWidgets: { ...prefs.todayWidgets, [accountId]: next } })
+                    }}
+                  />
+                  {w.title}
+                </label>
+              )
+            })}
+        </Popover>
+      )}
+    </>
   )
 }
 
@@ -296,6 +629,7 @@ const ANSWERS: { answer: Answer; label: string }[] = [
 ]
 
 function InvitationRow({ accountId, e }: { accountId: string; e: CalendarEvent }) {
+  const answers = mayAnswer(useCalendarAccess(accountId))
   return (
     <div className="today-row today-invite">
       <span className="today-row-text" onClick={() => openEvent(accountId, e)}>
@@ -310,17 +644,19 @@ function InvitationRow({ accountId, e }: { accountId: string; e: CalendarEvent }
           {e.organizer ? ` · ${e.organizer.name || e.organizer.email}` : ''}
         </span>
       </span>
-      <span className="today-rsvp">
-        {ANSWERS.map((a) => (
-          <button
-            key={a.answer}
-            className="ev-btn light"
-            onClick={() => void answerInvitation(accountId, e, a.answer)}
-          >
-            {a.label}
-          </button>
-        ))}
-      </span>
+      {answers && (
+        <span className="today-rsvp">
+          {ANSWERS.map((a) => (
+            <button
+              key={a.answer}
+              className="ev-btn light"
+              onClick={() => void answerInvitation(accountId, e, a.answer)}
+            >
+              {a.label}
+            </button>
+          ))}
+        </span>
+      )}
     </div>
   )
 }

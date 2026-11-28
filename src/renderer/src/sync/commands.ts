@@ -16,6 +16,7 @@ import {
   type PersonRef
 } from './actions'
 import { loadDirectory } from './people'
+import { allowed } from './calendar-access'
 import { clearOwnStatusMessage, saveOwnStatus } from './status'
 
 // Runs slash commands (see lib/commands.ts).
@@ -186,6 +187,7 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
         if (!hasFeature(account, 'schedule-meeting')) {
           throw new Error('This server cannot schedule meetings')
         }
+        if (!allowed(accountId, 'change')) break
         setApp({ modal: { type: 'meeting', accountId, token } })
         break
       case 'search':

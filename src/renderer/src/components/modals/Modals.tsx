@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Check, Download, Globe, Lock, Search, X } from 'lucide-react'
-import { RoomType, type Room } from '@shared/talk-types'
+import { RoomType, type Room, type SearchProvider, type UnifiedSearchEntry } from '@shared/talk-types'
+import { entryUrl, searchIn, searchProviders } from '@renderer/sync/search'
+import { openLink } from '@renderer/sync/notifications'
 import { talk } from '@renderer/api/talk'
 import { formatEventTime, isMeeting, sortMeetings } from '@renderer/lib/events'
 import { rankPeople, type Person } from '@renderer/lib/people'
@@ -11,6 +13,7 @@ import {
   createChannel,
   callPeople,
   joinListedRoom,
+  jumpToMessage,
   openConversationWith,
   openDirectMessage,
   openRoom,
@@ -39,6 +42,7 @@ import { CalendarIoDialog } from '../calendar/CalendarIoDialog'
 import { CalendarSourceDialog } from '../calendar/CalendarSourceDialog'
 import { FilesPickerModal } from './FilesPicker'
 import { OutOfOfficeModal } from './OutOfOfficeModal'
+import { ForwardModal } from './ForwardModal'
 
 const close = (): void => setApp({ modal: null })
 
@@ -68,8 +72,17 @@ export function ModalHost() {
       )
     case 'out-of-office':
       return <OutOfOfficeModal accountId={modal.accountId} />
+    case 'forward':
+      return <ForwardModal accountId={modal.accountId} token={modal.token} messageId={modal.messageId} />
     case 'files-picker':
-      return <FilesPickerModal accountId={modal.accountId} token={modal.token} threadId={modal.threadId} />
+      return (
+        <FilesPickerModal
+          accountId={modal.accountId}
+          token={modal.token}
+          threadId={modal.threadId}
+          draftKey={modal.draftKey}
+        />
+      )
     case 'server-settings':
       return <ServerSettingsModal accountId={modal.accountId} />
     case 'switcher':
@@ -111,6 +124,16 @@ type SwitcherItem =
   | { kind: 'person'; accountId: string; label: string; color: string; person: Person }
   /** A conversation joined through its link and left: Talk took it off the list, it can be opened again */
   | { kind: 'visited'; accountId: string; label: string; color: string; room: Room }
+  /** Found by Nextcloud's search (files, mails, messages, …), when Cmd+K is set to search there too */
+  | {
+      kind: 'found'
+      accountId: string
+      label: string
+      color: string
+      provider: string
+      providerName: string
+      entry: UnifiedSearchEntry
+    }
 
 /** The existing one-to-one conversation with a user, if any. */
 function dmRoomFor(rooms: Record<string, Room>, userId: string): Room | undefined {
@@ -126,7 +149,54 @@ function ChannelSwitcher() {
   const [directoryLoaded, setDirectoryLoaded] = useState(0)
   const [filter, setFilter] = useState<SwitcherFilter>('all')
   const meetingOverrides = usePrefs((s) => s.meetingOverrides)
+  const scope = usePrefs((s) => s.switcherSearch)
+  const [found, setFound] = useState<SwitcherItem[]>([])
   const multi = order.length > 1
+
+  // What else Cmd+K searches (Settings → Sidebar), on the active server, after a short pause
+  const scopeKey = scope.join(',')
+  useEffect(() => {
+    const q = query.trim()
+    const a = activeId ? accounts[activeId] : undefined
+    if (!a || q.length < 2 || !scopeKey || filter !== 'all') {
+      setFound([])
+      return
+    }
+    let current = true
+    const t = setTimeout(() => {
+      void Promise.all([
+        searchProviders(a.info.id).catch(() => []),
+        ...scopeKey.split(',').map((p) =>
+          searchIn(a.info.id, p, { term: q, limit: 5 })
+            .then((r) => ({ provider: p, entries: r.entries }))
+            .catch(() => ({ provider: p, entries: [] }))
+        )
+      ]).then(([providers, ...results]) => {
+        if (!current) return
+        const names = Object.fromEntries((providers as SearchProvider[]).map((p) => [p.id, p.name]))
+        setFound(
+          (results as { provider: string; entries: UnifiedSearchEntry[] }[]).flatMap(
+            ({ provider, entries }) =>
+              entries.map((entry) => ({
+                kind: 'found' as const,
+                accountId: a.info.id,
+                label: a.info.label,
+                color: a.info.color,
+                provider,
+                providerName: names[provider] ?? provider,
+                entry
+              }))
+          )
+        )
+      })
+    }, 350)
+    return () => {
+      current = false
+      clearTimeout(t)
+    }
+    // accounts changes often; only who is active matters here
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, activeId, scopeKey, filter])
 
   useEffect(() => {
     if (activeId)
@@ -135,12 +205,13 @@ function ChannelSwitcher() {
         .catch(() => undefined)
   }, [activeId])
 
-  const items = useMemo((): SwitcherItem[] => {
+  const base = useMemo((): SwitcherItem[] => {
     const all = order.flatMap((id) => {
       const a = accounts[id]
       return a
         ? Object.values(a.rooms)
-            .filter((r) => !r.isArchived)
+            // Archived conversations only when searched for
+            .filter((r) => !r.isArchived || !!query.trim())
             .filter((r) =>
               filter === 'meetings'
                 ? isMeeting(r, meetingOverrides[id])
@@ -224,13 +295,21 @@ function ChannelSwitcher() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accounts, order, query, activeId, directoryLoaded, filter, meetingOverrides])
 
+  const items = filter === 'all' ? [...base, ...found] : base
+
   useEffect(() => setIndex(0), [query, filter])
 
   const choose = (item: SwitcherItem | undefined): void => {
     if (!item) return
     close()
     selectAccount(item.accountId)
-    if (item.kind === 'room') openRoom(item.accountId, item.room.token)
+    if (item.kind === 'found') {
+      const e = item.entry
+      const token = e.attributes?.conversation
+      const id = Number(e.attributes?.messageId)
+      if (item.provider === 'talk-message' && token && id) void jumpToMessage(item.accountId, token, id)
+      else openLink(item.accountId, entryUrl(item.accountId, e))
+    } else if (item.kind === 'room') openRoom(item.accountId, item.room.token)
     else if (item.kind === 'visited')
       void reopenByLink(item.accountId, item.room.token, item.room.displayName)
     else void openDirectMessage(item.accountId, item.person.id)
@@ -301,6 +380,24 @@ function ChannelSwitcher() {
                 />
                 <span className="si-name">{item.person.name}</span>
                 <span className="si-sub">@{item.person.id}</span>
+                {server}
+              </button>
+            )
+          }
+          if (item.kind === 'found') {
+            return (
+              <button
+                key={`${item.accountId}/found/${item.provider}/${item.entry.resourceUrl}/${i}`}
+                {...common}
+                className={`${common.className} found`}
+              >
+                <span className="si-found-icon">
+                  <Search size={14} />
+                </span>
+                <span className="si-name">{item.entry.title}</span>
+                <span className="si-sub">
+                  {[item.providerName, item.entry.subline].filter(Boolean).join(' · ')}
+                </span>
                 {server}
               </button>
             )

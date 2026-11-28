@@ -12,6 +12,7 @@ import { AddPeople } from './components/calls/AddPeople'
 import { CallPopout } from './components/calls/CallPopout'
 import { CallView } from './components/calls/CallView'
 import { IncomingCalls } from './components/calls/IncomingCalls'
+import { PushToTalk } from './components/calls/PushToTalk'
 import { ScreenPicker } from './components/calls/ScreenPicker'
 import { GlobalHeader } from './components/GlobalHeader'
 import { ModalHost } from './components/modals/Modals'
@@ -286,6 +287,7 @@ export function App() {
       <ModalHost />
       <Toast />
       <IncomingCalls />
+      <PushToTalk />
       <ProfileCardHost />
       {callPoppedOut && <CallPopout />}
       {screenPicker && !callPoppedOut && <ScreenPicker />}

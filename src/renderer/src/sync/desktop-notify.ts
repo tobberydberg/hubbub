@@ -1,0 +1,49 @@
+import { create } from 'zustand'
+import type { NotifyOptions, NotifyResult } from '@shared/ipc'
+import { showToast } from '@renderer/store/app'
+
+// Desktop notifications go through the main process, which hears it when the system refuses one. Then
+// Hubbub says so once (and Settings → Notifications shows why) instead of staying silent.
+
+const handlers = new Map<string, () => void>()
+const KEEP_HANDLERS = 200
+
+/** Why the system refused the last notification; null once one was shown again */
+export const useNotifyBlocked = create<{ reason: string | null }>(() => ({ reason: null }))
+
+let listening = false
+let told = false
+
+function listen(): void {
+  if (listening) return
+  listening = true
+  window.hubbub.notify.onClick((id) => {
+    handlers.get(id)?.()
+    handlers.delete(id)
+  })
+}
+
+export async function desktopNotify(opts: NotifyOptions, onClick?: () => void): Promise<NotifyResult> {
+  listen()
+  const id = crypto.randomUUID()
+  if (onClick) {
+    handlers.set(id, onClick)
+    // The oldest go first; nobody clicks a notification from hundreds ago
+    if (handlers.size > KEEP_HANDLERS) handlers.delete(handlers.keys().next().value as string)
+  }
+  const result = await window.hubbub.notify.show(id, opts).catch((err: unknown): NotifyResult => ({
+    shown: false,
+    reason: err instanceof Error ? err.message : String(err)
+  }))
+  if (result.shown) {
+    useNotifyBlocked.setState({ reason: null })
+  } else {
+    handlers.delete(id)
+    useNotifyBlocked.setState({ reason: result.reason })
+    if (!told) {
+      told = true
+      showToast(`A notification couldn’t be shown: ${result.reason}`, 'error')
+    }
+  }
+  return result
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   Bell,
+  Phone,
   CalendarClock,
   Copy,
   ExternalLink,
@@ -50,6 +51,10 @@ import { FollowButton, Post } from '../channel/Post'
 import { RemindersPanel, ScheduledPanel } from './Lists'
 import { EventPanel } from '../calendar/EventPanel'
 import { usePrefs } from '@renderer/store/prefs'
+import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
+import { searchIn } from '@renderer/sync/search'
+import { roomTitle } from '@renderer/lib/rooms'
+import { cachedPeople, loadDirectory } from '@renderer/sync/people'
 
 const DEFAULT_WIDTH = 400
 const MIN_WIDTH = 320
@@ -458,6 +463,22 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
       {hasFeature(account, 'schedule-meeting') && room.type !== RoomType.NoteToSelf && (
         <UpcomingMeetings account={account} room={room} />
       )}
+      {!!room.sipEnabled && room.attendeePin && (
+        <div className="info-block">
+          <div className="label">
+            <Phone size={12} /> Join by phone
+          </div>
+          <div className="info-sip">
+            <span>Conversation ID</span>
+            <b>{room.token}</b>
+            <span>Your PIN</span>
+            <b>{room.attendeePin}</b>
+          </div>
+          <div className="info-muted">
+            Call the dial-in number your administrator gave you, then enter these.
+          </div>
+        </div>
+      )}
       <RetentionInfo account={account} room={room} />
       {canModerate(room) && <ModerationSection account={account} room={room} />}
       {canModerate(room) &&
@@ -493,6 +514,7 @@ function UpcomingMeetings({ account, room }: { account: AccountState; room: Room
   const token = room.token
   const [events, setEvents] = useState<MeetingEvent[] | null>(null)
   const modal = useApp((s) => s.modal)
+  const access = useCalendarAccess(accountId)
   const source =
     room.type === RoomType.OneToOne
       ? hasFeature(account, 'mutual-calendar-events') && 'mutual'
@@ -514,6 +536,7 @@ function UpcomingMeetings({ account, room }: { account: AccountState; room: Room
   }, [accountId, token, modal, source])
 
   const minutes = (e: MeetingEvent): number => Math.round((e.end - e.start) / 60)
+  if (access === 'off') return null
   return (
     <div className="info-block">
       <div className="label">
@@ -535,13 +558,15 @@ function UpcomingMeetings({ account, room }: { account: AccountState; room: Room
       ) : (
         events && <div className="info-muted">Nothing in your calendars for the next 7 days</div>
       )}
-      <button
-        className="btn btn-tertiary small"
-        style={{ marginTop: 8 }}
-        onClick={() => setApp({ modal: { type: 'meeting', accountId, token } })}
-      >
-        <CalendarClock size={14} /> Schedule a meeting…
-      </button>
+      {mayChange(access) && (
+        <button
+          className="btn btn-tertiary small"
+          style={{ marginTop: 8 }}
+          onClick={() => setApp({ modal: { type: 'meeting', accountId, token } })}
+        >
+          <CalendarClock size={14} /> Schedule a meeting…
+        </button>
+      )}
     </div>
   )
 }
@@ -554,6 +579,14 @@ function parseEntry(e: UnifiedSearchEntry): { token: string; messageId: number }
   return m ? { token: m[1], messageId: Number(m[2]) } : null
 }
 
+const WHEN: { label: string; days: number | null }[] = [
+  { label: 'Any time', days: null },
+  { label: 'Today', days: 0 },
+  { label: 'Last 7 days', days: 7 },
+  { label: 'Last 30 days', days: 30 },
+  { label: 'Last year', days: 365 }
+]
+
 function SearchPanel({
   account,
   rhs
@@ -563,40 +596,127 @@ function SearchPanel({
 }) {
   const accountId = account.info.id
   const [results, setResults] = useState<UnifiedSearchEntry[] | null>(null)
+  const [cursor, setCursor] = useState<number | string | null>(null)
+  const [more, setMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Filters, as Talk on the web has them
+  const [inRoom, setInRoom] = useState('')
+  const [from, setFrom] = useState('')
+  const [when, setWhen] = useState(0)
+  const [people, setPeople] = useState(() => cachedPeople(accountId))
+  const rooms = useMemo(
+    () => Object.values(account.rooms).sort((a, b) => b.lastActivity - a.lastActivity),
+    [account.rooms]
+  )
+  const fromId = from === 'me' ? account.user?.id : people.find((p) => p.id === from)?.id
+  const filters = useMemo(() => {
+    const days = WHEN[when].days
+    const since =
+      days === null ? undefined : new Date(new Date().setHours(0, 0, 0, 0) - days * 86_400_000).toISOString()
+    return { term: rhs.query, conversation: inRoom || undefined, person: fromId || undefined, since }
+  }, [rhs.query, inRoom, fromId, when])
+
+  useEffect(() => {
+    void loadDirectory(accountId)
+      .then((d) => setPeople(d.people))
+      .catch(() => undefined)
+  }, [accountId])
 
   useEffect(() => {
     let cancelled = false
     setResults(null)
     setError(null)
-    talk(accountId)
-      .searchMessages(rhs.query, 30)
-      .then((r) => !cancelled && setResults(r.entries))
+    searchIn(accountId, 'talk-message', { ...filters, limit: 30 })
+      .then((r) => {
+        if (cancelled) return
+        setResults(r.entries)
+        setCursor(r.cursor)
+      })
       .catch((e) => !cancelled && setError(String(e.message ?? e)))
     return () => {
       cancelled = true
     }
-  }, [accountId, rhs.query])
+  }, [accountId, filters])
 
-  if (error) return <div className="empty-state">{error}</div>
+  const loadMore = async (): Promise<void> => {
+    if (cursor === null || more) return
+    setMore(true)
+    try {
+      const r = await searchIn(accountId, 'talk-message', { ...filters, limit: 30, cursor })
+      setResults((prev) => [...(prev ?? []), ...r.entries])
+      setCursor(r.entries.length ? r.cursor : null)
+    } catch (e) {
+      setError(String((e as Error).message ?? e))
+    }
+    setMore(false)
+  }
+
+  const filterBar = (
+    <div className="search-filters">
+      <select className="input" aria-label="In" value={inRoom} onChange={(e) => setInRoom(e.target.value)}>
+        <option value="">In all conversations</option>
+        {rooms.map((r) => (
+          <option key={r.token} value={r.token}>
+            In {roomTitle(r, account.user?.displayname)}
+          </option>
+        ))}
+      </select>
+      <select className="input" aria-label="From" value={from} onChange={(e) => setFrom(e.target.value)}>
+        <option value="">From anyone</option>
+        <option value="me">From me</option>
+        {people.map((p) => (
+          <option key={p.id} value={p.id}>
+            From {p.name}
+          </option>
+        ))}
+      </select>
+      <select
+        className="input"
+        aria-label="When"
+        value={when}
+        onChange={(e) => setWhen(Number(e.target.value))}
+      >
+        {WHEN.map((w, i) => (
+          <option key={w.label} value={i}>
+            {w.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+
+  if (error)
+    return (
+      <div className="rhs-body">
+        {filterBar}
+        <div className="empty-state">{error}</div>
+      </div>
+    )
   if (!results) {
     return (
-      <div className="empty-state">
-        <div className="spinner" />
+      <div className="rhs-body">
+        {filterBar}
+        <div className="empty-state">
+          <div className="spinner" />
+        </div>
       </div>
     )
   }
   if (!results.length) {
     return (
-      <div className="empty-state">
-        <Search size={40} />
-        <h2>No results for “{rhs.query}”</h2>
-        <p>Check the spelling or try another search.</p>
+      <div className="rhs-body">
+        {filterBar}
+        <div className="empty-state">
+          <Search size={40} />
+          <h2>No results for “{rhs.query}”</h2>
+          <p>Check the spelling, try another search or fewer filters.</p>
+        </div>
       </div>
     )
   }
   return (
     <div className="rhs-body">
+      {filterBar}
       {results.map((e, i) => {
         const target = parseEntry(e)
         const room = target ? account.rooms[target.token] : undefined
@@ -612,6 +732,15 @@ function SearchPanel({
           </div>
         )
       })}
+      {cursor !== null && results.length >= 30 && (
+        <button
+          className="btn btn-tertiary small search-more"
+          disabled={more}
+          onClick={() => void loadMore()}
+        >
+          {more ? 'Loading…' : 'More results'}
+        </button>
+      )}
     </div>
   )
 }

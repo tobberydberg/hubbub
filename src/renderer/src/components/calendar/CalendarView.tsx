@@ -20,6 +20,8 @@ import { setApp, useApp, type AccountState } from '@renderer/store/app'
 import { allCalendars, eventsOf, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { Linkified } from '../common/Linkified'
+import { EventMenu, SlotMenu, type EventMenuState, type SlotMenuState } from './EventMenu'
+import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import {
   joinEventCall,
   loadView,
@@ -56,6 +58,12 @@ export function CalendarView({ account }: { account: AccountState }) {
   const weekends = usePrefs((s) => s.calendarWeekends)
   const hidden = usePrefs((s) => s.hiddenCalendars[accountId])
   const selected = useApp((s) => (s.rhs?.type === 'event' ? s.rhs.eventId : null))
+  const changes = mayChange(useCalendarAccess(accountId))
+  const cutId = useCalendar((s) =>
+    s.clipboard?.cut && s.clipboard.accountId === accountId ? s.clipboard.event.id : null
+  )
+  const [eventMenu, setEventMenu] = useState<EventMenuState | null>(null)
+  const [slotMenu, setSlotMenu] = useState<SlotMenuState | null>(null)
 
   useEffect(() => {
     void loadView(accountId)
@@ -71,6 +79,21 @@ export function CalendarView({ account }: { account: AccountState }) {
   const shownDays = view === 'week' && !weekends ? days.slice(0, 5) : days
 
   const setView = (v: CalendarViewKind): void => usePrefs.getState().set({ calendarView: v })
+  const menus: MenuProps = {
+    changes,
+    cutId,
+    onEventMenu: (e, event) => {
+      e.preventDefault()
+      e.stopPropagation()
+      setSlotMenu(null)
+      setEventMenu({ anchor: { x: e.clientX, y: e.clientY }, event })
+    },
+    onSlotMenu: (e, start, allDay) => {
+      e.preventDefault()
+      setEventMenu(null)
+      if (changes) setSlotMenu({ anchor: { x: e.clientX, y: e.clientY }, start, allDay })
+    }
+  }
   const go = (d: number): void => setCalendarDate(accountId, d)
 
   return (
@@ -129,6 +152,7 @@ export function CalendarView({ account }: { account: AccountState }) {
         </div>
       ) : view === 'month' ? (
         <MonthGrid
+          {...menus}
           accountId={accountId}
           date={date}
           days={days}
@@ -137,9 +161,17 @@ export function CalendarView({ account }: { account: AccountState }) {
           selected={selected}
         />
       ) : view === 'agenda' ? (
-        <Agenda accountId={accountId} days={days} events={events} calendars={calendars} selected={selected} />
+        <Agenda
+          {...menus}
+          accountId={accountId}
+          days={days}
+          events={events}
+          calendars={calendars}
+          selected={selected}
+        />
       ) : (
         <TimeGrid
+          {...menus}
           accountId={accountId}
           days={shownDays}
           events={events}
@@ -147,11 +179,23 @@ export function CalendarView({ account }: { account: AccountState }) {
           selected={selected}
         />
       )}
+      {eventMenu && <EventMenu accountId={accountId} state={eventMenu} onClose={() => setEventMenu(null)} />}
+      {slotMenu && <SlotMenu accountId={accountId} state={slotMenu} onClose={() => setSlotMenu(null)} />}
     </main>
   )
 }
 
-interface GridProps {
+/** Right-click menus, and what clicking a free time may do */
+interface MenuProps {
+  /** Events may be created and changed (Settings → Calendar) */
+  changes: boolean
+  /** The event that was cut, shown faded until it is pasted */
+  cutId: string | null
+  onEventMenu: (e: React.MouseEvent, event: CalendarEvent) => void
+  onSlotMenu: (e: React.MouseEvent, start: number, allDay: boolean) => void
+}
+
+interface GridProps extends MenuProps {
   accountId: string
   days: number[]
   events: CalendarEvent[]
@@ -162,9 +206,10 @@ interface GridProps {
 const colorOf = (calendars: Record<string, CalendarInfo>, e: CalendarEvent): string =>
   calendars[e.calendarHref]?.color ?? 'var(--button-bg)'
 
-const eventClass = (e: CalendarEvent, selected: string | null): string =>
+const eventClass = (e: CalendarEvent, selected: string | null, cutId: string | null = null): string =>
   [
     'cal-event',
+    e.id === cutId ? 'cut' : '',
     e.myAnswer === 'NEEDS-ACTION' ? 'unanswered' : '',
     e.myAnswer === 'DECLINED' ? 'declined' : '',
     e.status === 'TENTATIVE' || e.myAnswer === 'TENTATIVE' ? 'tentative' : '',
@@ -179,7 +224,17 @@ const eventTitle = (e: CalendarEvent): string =>
     .join('\n')
 
 /** Day and week: a column per day, with all-day events on top and the hours below */
-function TimeGrid({ accountId, days, events, calendars, selected }: GridProps) {
+function TimeGrid({
+  accountId,
+  days,
+  events,
+  calendars,
+  selected,
+  changes,
+  cutId,
+  onEventMenu,
+  onSlotMenu
+}: GridProps) {
   const now = useNow()
   const weeks = usePrefs((s) => s.calendarWeekNumbers)
   const scroller = useRef<HTMLDivElement>(null)
@@ -240,18 +295,20 @@ function TimeGrid({ accountId, days, events, calendars, selected }: GridProps) {
             <div
               key={d}
               className="cal-allday-cell"
-              title="New all-day event"
+              title={changes ? 'New all-day event' : undefined}
               onClick={(e) => {
-                if (e.target === e.currentTarget) newEvent(accountId, d, addDays(d, 1), true)
+                if (changes && e.target === e.currentTarget) newEvent(accountId, d, addDays(d, 1), true)
               }}
+              onContextMenu={(e) => e.target === e.currentTarget && onSlotMenu(e, d, true)}
             >
               {allDay(d).map((e) => (
                 <button
                   key={e.id}
-                  className={`${eventClass(e, selected)} chip`}
+                  className={`${eventClass(e, selected, cutId)} chip`}
                   style={{ ['--c' as string]: colorOf(calendars, e) }}
                   title={eventTitle(e)}
                   onClick={() => openEvent(accountId, e)}
+                  onContextMenu={(ev) => onEventMenu(ev, e)}
                 >
                   {e.title}
                 </button>
@@ -274,17 +331,18 @@ function TimeGrid({ accountId, days, events, calendars, selected }: GridProps) {
               key={d}
               className={`cal-col${isSameDay(d, now) ? ' today' : ''}`}
               onClick={(e) => {
-                if (e.target !== e.currentTarget) return
+                if (e.target !== e.currentTarget || !changes) return
                 // The half hour that was clicked, an hour long
-                const y = e.clientY - e.currentTarget.getBoundingClientRect().top
-                const start = d + Math.floor((y / HOUR_PX) * 2) * 30 * 60_000
+                const start = halfHourAt(e, d)
                 newEvent(accountId, start, start + 3_600_000, false)
               }}
+              onContextMenu={(e) => e.target === e.currentTarget && onSlotMenu(e, halfHourAt(e, d), false)}
             >
               {layoutDay(events, d).map((p) => (
                 <button
                   key={p.event.id}
-                  className={`${eventClass(p.event, selected)}${p.lanes >= 3 || days.length > 5 ? ' narrow' : ''}`}
+                  onContextMenu={(ev) => onEventMenu(ev, p.event)}
+                  className={`${eventClass(p.event, selected, cutId)}${p.lanes >= 3 || days.length > 5 ? ' narrow' : ''}`}
                   style={{
                     ['--c' as string]: colorOf(calendars, p.event),
                     top: (p.top / 60) * HOUR_PX,
@@ -311,6 +369,12 @@ function TimeGrid({ accountId, days, events, calendars, selected }: GridProps) {
   )
 }
 
+/** The start of the half hour under the mouse in a day's column */
+function halfHourAt(e: React.MouseEvent<HTMLElement>, day: number): number {
+  const y = e.clientY - e.currentTarget.getBoundingClientRect().top
+  return day + Math.floor((y / HOUR_PX) * 2) * 30 * 60_000
+}
+
 /** Opens the new-event dialog at a time, in calendars the user can write to */
 function newEvent(accountId: string, start: number, end: number, allDay: boolean): void {
   setApp({ modal: { type: 'event-edit', accountId, start, end, allDay } })
@@ -318,7 +382,17 @@ function newEvent(accountId: string, start: number, end: number, allDay: boolean
 
 const MONTH_CHIPS = 3
 
-function MonthGrid({ accountId, date, days, events, calendars, selected }: GridProps & { date: number }) {
+function MonthGrid({
+  accountId,
+  date,
+  days,
+  events,
+  calendars,
+  selected,
+  cutId,
+  onEventMenu,
+  onSlotMenu
+}: GridProps & { date: number }) {
   const now = useNow()
   const weeks = usePrefs((s) => s.calendarWeekNumbers)
   const showWeek = (d: number): void => {
@@ -352,6 +426,7 @@ function MonthGrid({ accountId, date, days, events, calendars, selected }: GridP
               )}
               <div
                 className={`cal-month-cell${new Date(d).getMonth() !== month ? ' other' : ''}${isSameDay(d, now) ? ' today' : ''}`}
+                onContextMenu={(e) => e.target === e.currentTarget && onSlotMenu(e, d, true)}
               >
                 <button className="cal-month-day" title="Show this day" onClick={() => showDay(d)}>
                   {new Date(d).getDate()}
@@ -359,10 +434,11 @@ function MonthGrid({ accountId, date, days, events, calendars, selected }: GridP
                 {dayEvents.slice(0, MONTH_CHIPS).map((e) => (
                   <button
                     key={e.id}
-                    className={`${eventClass(e, selected)} chip${e.allDay ? '' : ' timed'}`}
+                    className={`${eventClass(e, selected, cutId)} chip${e.allDay ? '' : ' timed'}`}
                     style={{ ['--c' as string]: colorOf(calendars, e) }}
                     title={eventTitle(e)}
                     onClick={() => openEvent(accountId, e)}
+                    onContextMenu={(ev) => onEventMenu(ev, e)}
                   >
                     {!e.allDay && <span className="cal-chip-time">{formatTime(Math.max(e.start, d))}</span>}
                     {e.title}
@@ -382,7 +458,7 @@ function MonthGrid({ accountId, date, days, events, calendars, selected }: GridP
   )
 }
 
-function Agenda({ accountId, days, events, calendars, selected }: GridProps) {
+function Agenda({ accountId, days, events, calendars, selected, cutId, onEventMenu }: GridProps) {
   const now = useNow()
   const groups = days
     .map((d) => ({
@@ -418,8 +494,9 @@ function Agenda({ accountId, days, events, calendars, selected }: GridProps) {
             return (
               <div
                 key={e.id}
-                className={`cal-agenda-row${e.id === selected ? ' selected' : ''}`}
+                className={`cal-agenda-row${e.id === selected ? ' selected' : ''}${e.id === cutId ? ' cut' : ''}`}
                 onClick={() => openEvent(accountId, e)}
+                onContextMenu={(ev) => onEventMenu(ev, e)}
               >
                 <span className="cal-agenda-time">{formatEventTime(e)}</span>
                 <span className="cal-dot" style={{ background: colorOf(calendars, e) }} />

@@ -133,6 +133,10 @@ export interface Room {
   objectId?: string
   /** Permissions everyone has unless set per person (see Permission) */
   defaultPermissions?: number
+  /** Joining by phone: 0 off, 1 with a PIN, 2 also without (SIP bridge) */
+  sipEnabled?: number
+  /** The user's PIN for joining by phone */
+  attendeePin?: string
   /** 0 off, 1 the lobby is on: only moderators get in */
   lobbyState?: number
   /** Unix seconds when the lobby opens by itself, or 0 */
@@ -342,11 +346,42 @@ export interface UnifiedSearchEntry {
   subline: string
   resourceUrl: string
   thumbnailUrl?: string
+  /** An icon class or URL */
+  icon?: string
+  rounded?: boolean
   attributes?: {
     conversation?: string
     messageId?: string
     actorId?: string
     actorType?: string
     timestamp?: string
+    [key: string]: string | undefined
   }
+}
+
+/** One of the server's unified search providers (Files, Mails, Messages, …) */
+export interface SearchProvider {
+  id: string
+  appId?: string
+  name: string
+  order?: number
+  /** The filters it understands: term, since, until, person, conversation, … */
+  filters?: Record<string, string>
+}
+
+export interface SearchResult {
+  name: string
+  isPaginated: boolean
+  entries: UnifiedSearchEntry[]
+  cursor: number | string | null
+}
+
+/** A Smart Picker provider: what can be linked in a message, and how to find it */
+export interface ReferenceProvider {
+  id: string
+  title: string
+  icon_url: string
+  order: number
+  /** The unified search providers that find its items; none means it has a picker of its own */
+  search_providers_ids: string[] | null
 }

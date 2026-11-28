@@ -3,11 +3,12 @@ import { Archive, X } from 'lucide-react'
 import type { Room } from '@shared/talk-types'
 import { formatAt } from '@renderer/lib/time'
 import { expiryOf } from '@renderer/lib/retention'
+import { meetingEnd, OBJECT_TYPE_INSTANT_MEETING } from '@renderer/lib/events'
 import { hasFeature, type AccountState } from '@renderer/store/app'
 import { canModerate, keepConversation } from '@renderer/sync/moderation'
 
 // Talk deletes meeting conversations by itself some time after the meeting, chat and all. Moderators
-// get a bar to keep one, once the meeting is over.
+// get a bar to keep one for good, once the meeting is over (like Talk's own "Keep" in the chat).
 
 /** Whether you can keep this conversation from being deleted */
 export function canKeep(account: AccountState, room: Room): boolean {
@@ -15,11 +16,12 @@ export function canKeep(account: AccountState, room: Room): boolean {
 }
 
 export function KeepBar({ account, room }: { account: AccountState; room: Room }) {
-  const [hidden, setHidden] = useState(false)
+  // Hidden for this conversation only (the bar stays mounted when you switch)
+  const [hiddenFor, setHiddenFor] = useState<string | null>(null)
+  const hidden = hiddenFor === room.token
   const [busy, setBusy] = useState(false)
   const expiry = expiryOf(room, account.caps)
-  const over =
-    expiry && (room.objectType === 'instant_meeting' || expiry.at - Date.now() / 1000 < 14 * 86_400)
+  const over = room.objectType === OBJECT_TYPE_INSTANT_MEETING || meetingEnd(room) <= Date.now() / 1000
   if (hidden || !expiry || !over || !canKeep(account, room)) return null
   return (
     <div className="keep-bar">
@@ -37,9 +39,9 @@ export function KeepBar({ account, room }: { account: AccountState; room: Room }
           setBusy(false)
         }}
       >
-        Keep it
+        Keep forever
       </button>
-      <button className="icon-btn small" title="Hide" onClick={() => setHidden(true)}>
+      <button className="icon-btn small" title="Hide" onClick={() => setHiddenFor(room.token)}>
         <X size={15} />
       </button>
     </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RoomType, type Room } from '@shared/talk-types'
-import { buildCategories, visibleRooms, type CategoryInput } from './categories'
+import { buildCategories, moveCategory, visibleRooms, type CategoryInput } from './categories'
 
 function room(token: string, partial: Partial<Room> = {}): Room {
   return {
@@ -107,7 +107,7 @@ describe('meetings', () => {
   const recent = event('yesterday', now - 86_400, now - 82_800)
   const old = event('old', now - 30 * 86_400, now - 30 * 86_400 + 3600)
 
-  it('groups event conversations in a collapsed Meetings category, upcoming first', () => {
+  it('groups event conversations in a Meetings category, upcoming first', () => {
     const cats = buildCategories({
       ...base,
       now,
@@ -115,7 +115,7 @@ describe('meetings', () => {
       hideMeetingsBefore: null
     })
     const meetings = cats.find((c) => c.kind === 'meetings')
-    expect(meetings?.collapsed).toBe(true)
+    expect(meetings?.collapsed).toBe(false)
     expect(meetings?.rooms.map((r) => r.token)).toEqual(['running', 'soon', 'tomorrow', 'yesterday', 'old'])
     expect(cats.find((c) => c.kind === 'channels')?.rooms.map((r) => r.token)).toEqual(['general'])
   })
@@ -134,6 +134,18 @@ describe('meetings', () => {
     expect(tokens).toEqual(['yesterday', 'unread-old', 'open-old'])
   })
 
+  it('keeps past meetings with recent activity', () => {
+    // A recurring event's conversation has the first occurrence's time; the call was just now
+    const recurring = event('weekly', now - 90 * 86_400, now - 90 * 86_400 + 3600, { lastActivity: now - 60 })
+    const cats = buildCategories({
+      ...base,
+      now,
+      rooms: [old, recurring],
+      hideMeetingsBefore: now - 30 * 86_400 + 7200
+    })
+    expect(cats.find((c) => c.kind === 'meetings')?.rooms.map((r) => r.token)).toEqual(['weekly'])
+  })
+
   it('keeps favorites and custom categories over Meetings', () => {
     const fav = event('fav', now + 100, now + 200, { isFavorite: true })
     const cats = buildCategories({ ...base, now, rooms: [fav] })
@@ -141,11 +153,23 @@ describe('meetings', () => {
     expect(cats[0].rooms.map((r) => r.token)).toEqual(['fav'])
   })
 
-  it('shows running and soon-starting meetings when collapsed', () => {
-    const [meetings] = buildCategories({ ...base, now, rooms: [upcoming, running, soon] }).filter(
-      (c) => c.kind === 'meetings'
-    )
-    expect(visibleRooms(meetings, null, now).map((r) => r.token)).toEqual(['running', 'soon'])
+  it('shows running, soon-starting and just-over meetings when collapsed', () => {
+    const justOver = event('just-over', now - 7200, now - 3600)
+    const calledToday = event('called', now - 90 * 86_400, now - 90 * 86_400 + 3600, {
+      lastActivity: now - 600
+    })
+    const [meetings] = buildCategories({
+      ...base,
+      now,
+      rooms: [upcoming, running, soon, justOver, calledToday, old],
+      collapsed: { meetings: true }
+    }).filter((c) => c.kind === 'meetings')
+    expect(visibleRooms(meetings, null, now).map((r) => r.token)).toEqual([
+      'running',
+      'soon',
+      'just-over',
+      'called'
+    ])
   })
 
   it("follows the user's own meeting choices over Talk's", () => {
@@ -163,5 +187,35 @@ describe('meetings', () => {
       'general',
       'tomorrow'
     ])
+  })
+})
+
+describe('category order', () => {
+  const ids = (input: Partial<CategoryInput>): string[] =>
+    buildCategories({ ...base, ...input }).map((c) => c.id)
+  const rooms = [room('fav', { isFavorite: true }), room('chan'), room('dm', { type: RoomType.OneToOne })]
+
+  it('follows the saved order', () => {
+    expect(ids({ rooms })).toEqual(['favorites', 'channels', 'dms'])
+    expect(ids({ rooms, order: ['dms', 'favorites', 'channels'] })).toEqual(['dms', 'favorites', 'channels'])
+  })
+
+  it('places categories the order does not know after their usual neighbour', () => {
+    const localCategories = [{ id: 'local-1', name: 'Projects', tokens: [] }]
+    expect(ids({ rooms, localCategories, order: ['dms', 'channels', 'favorites'] })).toEqual([
+      'dms',
+      'channels',
+      'favorites',
+      'local-1'
+    ])
+    // Not even the first one known
+    expect(ids({ rooms, order: ['gone'] })).toEqual(['favorites', 'channels', 'dms'])
+  })
+
+  it('moves a category', () => {
+    const cats = buildCategories({ ...base, rooms })
+    expect(moveCategory(cats, 'dms', 0)).toEqual(['dms', 'favorites', 'channels'])
+    expect(moveCategory(cats, 'favorites', 1)).toEqual(['channels', 'favorites', 'dms'])
+    expect(moveCategory(cats, 'favorites', 9)).toEqual(['channels', 'dms', 'favorites'])
   })
 })

@@ -18,11 +18,20 @@ import { setApp, useApp } from '@renderer/store/app'
 import { useExternal } from '@renderer/store/external'
 import { setBackgroundBlur, switchCamera, switchMicrophone, switchSpeaker } from '@renderer/calls/call'
 import { deviceLabel, playTestSound, useMediaDevices } from '@renderer/calls/devices'
-import { usePrefs, type ThemeName } from '@renderer/store/prefs'
+import { usePrefs, type CalendarAccess, type ThemeName } from '@renderer/store/prefs'
 import { useCalendar } from '@renderer/store/calendar'
-import { mailOnlyAddresses, refreshCalendars, reloadMyAddresses } from '@renderer/sync/calendar'
+import {
+  mailOnlyAddresses,
+  refreshCalendars,
+  reloadMyAddresses,
+  setCalendarAccess
+} from '@renderer/sync/calendar'
+import { calendarAccess, mayChange } from '@renderer/sync/calendar-access'
 import { AddAddress } from '../calendar/AddAddress'
 import { AiSettings } from './AiSettings'
+import { useSearchProviders } from '@renderer/sync/search'
+import { usePush } from '@renderer/sync/push'
+import { desktopNotify, useNotifyBlocked } from '@renderer/sync/desktop-notify'
 import {
   forgetHandledMail,
   mailInvitationState,
@@ -36,15 +45,7 @@ import { copyText } from '@renderer/sync/actions'
 import { Modal, Toggle } from '../common/Modal'
 
 type Tab =
-  | 'display'
-  | 'notifications'
-  | 'sidebar'
-  | 'calls'
-  | 'calendar'
-  | 'ai'
-  | 'desktop'
-  | 'advanced'
-  | 'about'
+  'display' | 'notifications' | 'sidebar' | 'calls' | 'calendar' | 'ai' | 'desktop' | 'advanced' | 'about'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -147,14 +148,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
               <Row title="Notification sound" sub="Play the system sound with notifications">
                 <Toggle on={prefs.notifySound} onChange={(v) => prefs.set({ notifySound: v })} />
               </Row>
-              <Row title="Test" sub="Send a test notification to check your system settings">
-                <button
-                  className="btn btn-tertiary small"
-                  onClick={() => new Notification('Hubbub', { body: 'Notifications are working 🎉' })}
-                >
-                  Send test
-                </button>
-              </Row>
+              <TestNotification />
               <p className="help" style={{ fontSize: 12, marginTop: 12 }}>
                 Per-conversation levels (all messages, mentions only, muted) are set from the conversation's
                 Info panel and are synced with Nextcloud.
@@ -170,6 +164,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
               >
                 <Toggle on={prefs.showArchived} onChange={(v) => prefs.set({ showArchived: v })} />
               </Row>
+              <SwitcherScope />
               <p className="help" style={{ fontSize: 12, marginTop: 12 }}>
                 Custom categories are stored on the server when it supports conversation tags (Talk 24+), and
                 locally on this computer otherwise. Drag conversations between categories to organize them.
@@ -181,6 +176,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
 
           {tab === 'calendar' && (
             <>
+              <CalendarUse />
               <DefaultCalendars />
               <MyAddresses />
               <OtherCalendars />
@@ -199,6 +195,15 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
                 sub="From 10 minutes before a meeting with a call until it ends, with Join"
               >
                 <Toggle on={prefs.meetingStrip} onChange={(v) => prefs.set({ meetingStrip: v })} />
+              </Row>
+              <Row
+                title="Event reminders"
+                sub="Nextcloud’s reminders for your events as desktop notifications (they stay in the notification center either way)"
+              >
+                <Toggle on={prefs.eventReminders} onChange={(v) => prefs.set({ eventReminders: v })} />
+              </Row>
+              <Row title="Count unanswered invitations" sub="On the calendar switch under the server">
+                <Toggle on={prefs.invitationBadge} onChange={(v) => prefs.set({ invitationBadge: v })} />
               </Row>
             </>
           )}
@@ -221,6 +226,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
               >
                 <Toggle on={prefs.convertEmoticons} onChange={(v) => prefs.set({ convertEmoticons: v })} />
               </Row>
+              <LiveUpdates />
               <TrustedCertificates />
             </>
           )}
@@ -815,24 +821,80 @@ function MyAddressesFor({ accountId, label }: { accountId: string; label?: strin
 }
 
 /** Per server: the calendar new events go into */
+const ACCESS: { value: CalendarAccess; label: string; sub: string }[] = [
+  {
+    value: 'full',
+    label: 'View and change',
+    sub: 'Create, change, move and delete events, and answer invitations'
+  },
+  {
+    value: 'answer',
+    label: 'View and answer invitations',
+    sub: 'Yes, Maybe and No to invitations; events aren’t created, changed or deleted'
+  },
+  {
+    value: 'view',
+    label: 'View only',
+    sub: 'Hubbub doesn’t change anything in your calendars (and adds no invitations from mail or busy time)'
+  },
+  {
+    value: 'off',
+    label: 'Off',
+    sub: 'No calendar in Hubbub: no calendar view, meetings in Today, next-meeting strip or invitations'
+  }
+]
+
+/** What Hubbub does with each server's calendars, from hiding them to everything */
+function CalendarUse() {
+  const order = useApp((s) => s.accountOrder)
+  const accounts = useApp((s) => s.accounts)
+  const chosen = usePrefs((s) => s.calendarAccess)
+  return (
+    <>
+      {order.map((id) => {
+        const value = chosen[id] ?? 'full'
+        const label = order.length > 1 ? `Calendar on ${accounts[id]?.info.label ?? id}` : 'Calendar'
+        return (
+          <Row key={id} title={label} sub={ACCESS.find((a) => a.value === value)?.sub}>
+            <select
+              className="setting-select"
+              value={value}
+              onChange={(e) => setCalendarAccess(id, e.target.value as CalendarAccess)}
+            >
+              {ACCESS.map((a) => (
+                <option key={a.value} value={a.value}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </Row>
+        )
+      })}
+    </>
+  )
+}
+
 function DefaultCalendars() {
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const calendars = useCalendar((s) => s.accounts)
   const chosen = usePrefs((s) => s.defaultCalendars)
+  // Only where Hubbub creates events
+  usePrefs((s) => s.calendarAccess)
+  const shown = order.filter((id) => mayChange(calendarAccess(id)))
   useEffect(() => {
     for (const id of order) if (!useCalendar.getState().accounts[id]?.calendars) void refreshCalendars(id)
   }, [order])
   return (
     <>
-      {order.map((id) => {
+      {shown.map((id) => {
         const writable = (calendars[id]?.calendars ?? []).filter((c) => c.writable)
         const current = writable.find((c) => c.href === chosen[id]) ?? writable.find((c) => !c.sharedBy)
         return (
           <Row
             key={id}
             title="Default calendar for new events"
-            sub={order.length > 1 ? accounts[id]?.info.label : undefined}
+            sub={shown.length > 1 ? accounts[id]?.info.label : undefined}
           >
             <select
               className="setting-select"
@@ -854,6 +916,65 @@ function DefaultCalendars() {
         )
       })}
     </>
+  )
+}
+
+/** Whether each server's push server (notify_push) keeps Hubbub up to date */
+function LiveUpdates() {
+  const order = useApp((s) => s.accountOrder)
+  const accounts = useApp((s) => s.accounts)
+  const connected = usePush((s) => s.connected)
+  return (
+    <Row
+      title="Live updates"
+      sub="With Nextcloud’s push server (notify_push), new notifications and calendar and task changes arrive at once; otherwise Hubbub checks every few seconds."
+    >
+      <span className="help" style={{ textAlign: 'right' }}>
+        {order.map((id) => (
+          <div key={id}>
+            {order.length > 1 ? `${accounts[id]?.info.label}: ` : ''}
+            {connected[id] ? 'connected' : 'not available'}
+          </div>
+        ))}
+      </span>
+    </Row>
+  )
+}
+
+/** What Cmd+K searches besides conversations and people, from the search providers of the server */
+function SwitcherScope() {
+  const activeId = useApp((s) => s.activeAccountId)
+  const providers = useSearchProviders(activeId ?? undefined)
+  const scope = usePrefs((s) => s.switcherSearch)
+  const offered = (providers ?? []).filter((p) => p.id !== 'talk-conversations')
+  const toggle = (id: string, on: boolean): void =>
+    usePrefs.getState().set({ switcherSearch: on ? [...scope, id] : scope.filter((x) => x !== id) })
+  return (
+    <div className="setting-row column">
+      <div className="sr-label">
+        <div className="sr-title">Cmd+K also finds</div>
+        <div className="sr-sub">
+          Besides conversations and people. Results come from your Nextcloud’s search, on the server you’re
+          on.
+        </div>
+      </div>
+      {!providers ? (
+        <p className="help">Asking the server…</p>
+      ) : (
+        <div className="scope-choices">
+          {offered.map((p) => (
+            <label key={p.id} className="perm-row">
+              <input
+                type="checkbox"
+                checked={scope.includes(p.id)}
+                onChange={(e) => toggle(p.id, e.target.checked)}
+              />
+              {p.name}
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -911,6 +1032,21 @@ function CallsTab() {
         sub="Others see you sharp and your surroundings blurred. Done on this computer; also in the call controls."
       >
         <Toggle on={prefs.backgroundBlur} onChange={(v) => void setBackgroundBlur(v)} />
+      </Row>
+      <Row
+        title="Noise suppression"
+        sub="Filters out steady background noise from your microphone. Turn it off for music. From the next call on."
+      >
+        <Toggle on={prefs.noiseSuppression} onChange={(v) => prefs.set({ noiseSuppression: v })} />
+      </Row>
+      <Row title="Push to talk" sub="While you’re muted in a call, hold Space to talk">
+        <Toggle on={prefs.pushToTalk} onChange={(v) => prefs.set({ pushToTalk: v })} />
+      </Row>
+      <Row
+        title="Share recordings in the chat"
+        sub="When a call you recorded is ready (and its transcript or summary), post it in the conversation right away. Otherwise Hubbub notifies you and asks."
+      >
+        <Toggle on={prefs.shareRecordings} onChange={(v) => prefs.set({ shareRecordings: v })} />
       </Row>
       <Row title="Speaker">
         <span className="cs-row">
@@ -993,6 +1129,44 @@ function TrustedCertificates() {
           </button>
         </Row>
       ))}
+    </>
+  )
+}
+
+/** Sends a test notification and says what the system did with it */
+function TestNotification() {
+  const blocked = useNotifyBlocked((s) => s.reason)
+  const [state, setState] = useState<'idle' | 'sending' | 'shown'>('idle')
+  const send = async (): Promise<void> => {
+    setState('sending')
+    const result = await desktopNotify({
+      title: 'Hubbub',
+      body: 'Notifications are working 🎉',
+      silent: !usePrefs.getState().notifySound
+    })
+    setState(result.shown ? 'shown' : 'idle')
+  }
+  return (
+    <>
+      <Row title="Test" sub="Send a test notification to check your system settings">
+        <button className="btn btn-tertiary small" disabled={state === 'sending'} onClick={() => void send()}>
+          {state === 'sending' ? 'Sending…' : 'Send test'}
+        </button>
+      </Row>
+      {state === 'shown' && !blocked && (
+        <p className="help notify-result">
+          Sent. If nothing showed up, check that Focus or Do Not Disturb is off, and the notification style
+          for Hubbub in the system settings.
+        </p>
+      )}
+      {blocked && (
+        <p className="help notify-result error-text">
+          {blocked}{' '}
+          <button className="link-btn" onClick={() => void window.hubbub.notify.openSettings()}>
+            Open notification settings
+          </button>
+        </p>
+      )}
     </>
   )
 }

@@ -6,6 +6,8 @@ import { setApp, useApp } from '@renderer/store/app'
 import { reorderAccounts, selectAccount } from '@renderer/sync/actions'
 import { openInvitations, showCalendar } from '@renderer/sync/calendar'
 import { useCalendar } from '@renderer/store/calendar'
+import { usePrefs } from '@renderer/store/prefs'
+import { useCalendarAccess } from '@renderer/sync/calendar-access'
 import { accountTotals } from '@renderer/sync/engine'
 import { useAiTaskTypes } from '@renderer/sync/ai'
 import { showAssistant } from '@renderer/sync/assistant'
@@ -15,12 +17,31 @@ const shortcut = window.hubbub.platform === 'darwin' ? '⌘' : 'Ctrl+'
 /** How many invitations wait for an answer, on the calendar switch */
 function InvitationBadge({ accountId }: { accountId: string }) {
   useCalendar((s) => s.accounts[accountId]?.invitations)
+  const shown = usePrefs((s) => s.invitationBadge)
   const n = openInvitations(accountId).length
-  return n ? (
+  return n && shown ? (
     <span className="server-mode-badge" title={`${n} unanswered ${n === 1 ? 'invitation' : 'invitations'}`}>
       {n}
     </span>
   ) : null
+}
+
+/** The switch to the calendar, unless it is turned off for the server */
+function CalendarMode({ accountId, on }: { accountId: string; on: boolean }) {
+  if (useCalendarAccess(accountId) === 'off') return null
+  return (
+    <button
+      role="tab"
+      aria-selected={on}
+      className={`server-mode${on ? ' on' : ''}`}
+      title="Calendar"
+      onClick={() => showCalendar(accountId, true)}
+    >
+      <Calendar size={19} strokeWidth={1.75} />
+      <span className="server-mode-date">{new Date().getDate()}</span>
+      <InvitationBadge accountId={accountId} />
+    </button>
+  )
 }
 
 /** The switch to the AI assistant, when the server has AI */
@@ -102,17 +123,7 @@ export function ServerRail() {
                 >
                   <MessagesSquare size={17} />
                 </button>
-                <button
-                  role="tab"
-                  aria-selected={calendar}
-                  className={`server-mode${calendar ? ' on' : ''}`}
-                  title="Calendar"
-                  onClick={() => showCalendar(id, true)}
-                >
-                  <Calendar size={19} strokeWidth={1.75} />
-                  <span className="server-mode-date">{new Date().getDate()}</span>
-                  <InvitationBadge accountId={id} />
-                </button>
+                <CalendarMode accountId={id} on={calendar} />
                 <AssistantMode accountId={id} on={ai} />
               </div>
             )}

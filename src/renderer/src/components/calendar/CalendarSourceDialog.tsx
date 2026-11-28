@@ -8,6 +8,7 @@ import { useCalendar } from '@renderer/store/calendar'
 import { useExternal } from '@renderer/store/external'
 import { usePrefs } from '@renderer/store/prefs'
 import { BUSY_DAYS } from '@renderer/sync/busy-time'
+import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { removeSource, saveSource } from '@renderer/sync/external'
 import { ColorPicker } from '../common/ColorPicker'
 import { Modal, Toggle } from '../common/Modal'
@@ -62,6 +63,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const [confirmRemove, setConfirmRemove] = useState(false)
 
   const preferred = usePrefs((s) => s.defaultCalendars[accountId])
+  const changes = mayChange(useCalendarAccess(accountId))
   // The calendar new events go into, unless another is chosen
   const target =
     targets.find((c) => c.href === busyCalendar) ?? targets.find((c) => c.href === preferred) ?? targets[0]
@@ -338,6 +340,11 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
               copies have only the time and that title: no names, places or notes, and nobody is sent
               anything.
             </div>
+            {busyOn && !changes && (
+              <div className="help warn">
+                Paused while Hubbub may not change your calendar (Settings → Calendar).
+              </div>
+            )}
           </div>
           <Toggle on={busyOn} onChange={setBusyOn} />
         </div>

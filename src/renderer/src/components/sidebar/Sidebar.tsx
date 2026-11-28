@@ -29,6 +29,12 @@ import {
   Search,
   Settings,
   Star,
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  RotateCcw,
+  BookmarkCheck,
+  ArchiveRestore,
   Trash2,
   UserPlus,
   UserX,
@@ -50,6 +56,7 @@ import {
   copyText,
   markRoomRead,
   markUnread,
+  moveCategoryTo,
   moveRoomToCategory,
   openRoom,
   setCategoryCollapsed,
@@ -60,7 +67,8 @@ import {
   showThreadsView,
   showTodayView,
   sidebarCategories,
-  toggleFavorite
+  toggleFavorite,
+  setArchived
 } from '@renderer/sync/actions'
 import { getSync, roomMentionCount } from '@renderer/sync/engine'
 import { useThreads } from '@renderer/sync/threads'
@@ -79,6 +87,9 @@ import {
   type Anchor
 } from '../common/Menu'
 import { isGroupMessage, roomTitle } from '@renderer/lib/rooms'
+import { calendarAccess, mayChange } from '@renderer/sync/calendar-access'
+import { keepConversation } from '@renderer/sync/moderation'
+import { canKeep } from '../channel/KeepBar'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -154,8 +165,8 @@ export function Sidebar() {
             <span className="sidebar-item-name">Threads</span>
           </div>
         )}
-        {categories.map((cat) => (
-          <Category key={cat.id} account={account} cat={cat} />
+        {categories.map((cat, i) => (
+          <Category key={cat.id} account={account} cat={cat} index={i} count={categories.length} />
         ))}
         {account.roomsLoaded && Object.keys(account.rooms).length === 0 && (
           <div className="sidebar-empty">No conversations yet</div>
@@ -290,29 +301,57 @@ export async function reviewCertificate(account: AccountState): Promise<void> {
 }
 
 const DRAG_TYPE = 'application/x-hubbub-room'
+const CATEGORY_DRAG_TYPE = 'application/x-hubbub-category'
 
 export const PAST_MEETING_OPTIONS: { days: number | null; label: string }[] = [
   { days: 1, label: 'Until a day after' },
-  { days: 3, label: 'Until 3 days after' },
   { days: 7, label: 'Until a week after' },
+  { days: 30, label: 'Until 30 days after' },
   { days: null, label: 'Always' }
 ]
 
-function Category({ account, cat }: { account: AccountState; cat: SidebarCategory }) {
+function Category({
+  account,
+  cat,
+  index,
+  count
+}: {
+  account: AccountState
+  cat: SidebarCategory
+  /** Where it is among the shown categories, for moving it */
+  index: number
+  count: number
+}) {
   const accountId = account.info.id
-  const [dropTarget, setDropTarget] = useState(false)
+  // A conversation dropped into this category, or a category dropped above it
+  const [drop, setDrop] = useState<'room' | 'category' | null>(null)
+  const customOrder = usePrefs((s) => !!s.categoryOrder[accountId])
   const menu = useMenuState()
   const rooms = visibleRooms(cat, account.view === 'room' ? account.activeToken : null)
   const setSort = usePrefs((s) => s.setSortMode)
   const hidePastDays = usePrefs((s) => s.hidePastMeetingsDays)
 
   const onDragOver = (e: DragEvent): void => {
+    // A dragged category goes above this one
+    if (e.dataTransfer.types.includes(CATEGORY_DRAG_TYPE)) {
+      e.preventDefault()
+      setDrop('category')
+      return
+    }
     if (cat.kind === 'archived' || !e.dataTransfer.types.includes(DRAG_TYPE)) return
     e.preventDefault()
-    setDropTarget(true)
+    setDrop('room')
   }
   const onDrop = (e: DragEvent): void => {
-    setDropTarget(false)
+    setDrop(null)
+    const moved = e.dataTransfer.getData(CATEGORY_DRAG_TYPE)
+    if (moved) {
+      if (moved !== cat.id) {
+        const from = sidebarCategories(account).findIndex((c) => c.id === moved)
+        moveCategoryTo(accountId, moved, from < index ? index - 1 : index)
+      }
+      return
+    }
     const token = e.dataTransfer.getData(DRAG_TYPE)
     if (!token) return
     const target = cat.kind === 'channels' || cat.kind === 'dms' ? 'none' : cat.id
@@ -321,14 +360,19 @@ function Category({ account, cat }: { account: AccountState; cat: SidebarCategor
 
   return (
     <div
-      className={`category${dropTarget ? ' drop-target' : ''}`}
+      className={`category${drop === 'room' ? ' drop-target' : drop === 'category' ? ' drop-above' : ''}`}
       onDragOver={onDragOver}
-      onDragLeave={() => setDropTarget(false)}
+      onDragLeave={() => setDrop(null)}
       onDrop={onDrop}
     >
       <div
         className={`category-header${cat.collapsed ? ' collapsed' : ''}`}
         onClick={() => void setCategoryCollapsed(accountId, cat)}
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(CATEGORY_DRAG_TYPE, cat.id)
+          e.dataTransfer.effectAllowed = 'move'
+        }}
       >
         <ChevronDown size={14} className="chev" />
         <span className="category-name">{cat.name}</span>
@@ -425,6 +469,37 @@ function Category({ account, cat }: { account: AccountState; cat: SidebarCategor
                 }}
               />
             </>
+          )}
+          <MenuSeparator />
+          {index > 0 && (
+            <MenuItem
+              icon={<ArrowUp size={18} />}
+              label="Move up"
+              onClick={() => {
+                menu.close()
+                moveCategoryTo(accountId, cat.id, index - 1)
+              }}
+            />
+          )}
+          {index < count - 1 && (
+            <MenuItem
+              icon={<ArrowDown size={18} />}
+              label="Move down"
+              onClick={() => {
+                menu.close()
+                moveCategoryTo(accountId, cat.id, index + 1)
+              }}
+            />
+          )}
+          {customOrder && (
+            <MenuItem
+              icon={<RotateCcw size={18} />}
+              label="Usual category order"
+              onClick={() => {
+                menu.close()
+                moveCategoryTo(accountId, null)
+              }}
+            />
           )}
           <MenuSeparator />
           <MenuItem
@@ -541,6 +616,20 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
             label={room.isFavorite ? 'Unfavorite' : 'Favorite'}
             onClick={run(() => toggleFavorite(accountId, room.token))}
           />
+          {hasFeature(account, 'archived-conversations-v2') && room.type !== RoomType.NoteToSelf && (
+            <MenuItem
+              icon={room.isArchived ? <ArchiveRestore size={18} /> : <Archive size={18} />}
+              label={room.isArchived ? 'Unarchive' : 'Archive'}
+              onClick={run(() => setArchived(accountId, room.token, !room.isArchived))}
+            />
+          )}
+          {canKeep(account, room) && (
+            <MenuItem
+              icon={<BookmarkCheck size={18} />}
+              label="Keep forever (Talk won’t delete it)"
+              onClick={run(() => keepConversation(accountId, room))}
+            />
+          )}
           <MenuItem
             icon={muted ? <Bell size={18} /> : <BellOff size={18} />}
             label={muted ? 'Unmute conversation' : 'Mute conversation'}
@@ -590,13 +679,15 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
               onClick={run(() => setMeeting(accountId, room.token, !meeting))}
             />
           )}
-          {hasFeature(account, 'schedule-meeting') && room.type !== RoomType.NoteToSelf && (
-            <MenuItem
-              icon={<CalendarClock size={18} />}
-              label="Schedule a meeting…"
-              onClick={run(() => setApp({ modal: { type: 'meeting', accountId, token: room.token } }))}
-            />
-          )}
+          {hasFeature(account, 'schedule-meeting') &&
+            room.type !== RoomType.NoteToSelf &&
+            mayChange(calendarAccess(accountId)) && (
+              <MenuItem
+                icon={<CalendarClock size={18} />}
+                label="Schedule a meeting…"
+                onClick={run(() => setApp({ modal: { type: 'meeting', accountId, token: room.token } }))}
+              />
+            )}
           <MenuItem
             icon={<Link size={18} />}
             label="Copy link"

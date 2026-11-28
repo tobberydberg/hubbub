@@ -9,6 +9,7 @@ import {
   newEventIcs,
   parseStored,
   repeatOf,
+  retimeEventIcs,
   setAnswerIcs,
   updateEventIcs,
   type EventDraft
@@ -170,6 +171,30 @@ describe('updateEventIcs', () => {
     )
     const start = new ICAL.Event(parseStored(updated).master).startDate
     expect([start.day, start.hour]).toEqual([2, 10])
+  })
+})
+
+describe('retimeEventIcs', () => {
+  it('moves an event and keeps its details, invitees and answers', () => {
+    const bob = { name: 'Bob Test', email: 'bob@example.test' }
+    const ics = newEventIcs(draft({ attendees: [bob], location: 'Room 1' }), 'uid-r', me)
+      .replace('PARTSTAT=NEEDS-ACTION', 'PARTSTAT=ACCEPTED')
+      .replace('END:VEVENT', 'DURATION:PT1H\r\nX-OTHER-APP:keep me\r\nEND:VEVENT')
+      .replace(/DTEND[^\r\n]*\r\n/, '')
+    const moved = retimeEventIcs(ics, at(27, 9, 30), at(27, 11), false)
+    const [event] = read(moved)
+    expect([event.start, event.end]).toEqual([at(27, 9, 30), at(27, 11)])
+    expect(event.location).toBe('Room 1')
+    expect(event.attendees.find((a) => a.email === bob.email)?.answer).toBe('ACCEPTED')
+    expect(moved).toContain('X-OTHER-APP:keep me')
+    expect(moved).not.toContain('DURATION')
+    expect(parseStored(moved).master.getFirstPropertyValue('sequence')).toBe(1)
+  })
+
+  it('moves an all-day event to other days', () => {
+    const ics = newEventIcs(draft({ allDay: true, start: at(26, 0), end: at(27, 0) }), 'uid-a', null)
+    const [event] = read(retimeEventIcs(ics, at(30, 0), at(31, 0), true))
+    expect([event.allDay, event.start, event.end]).toEqual([true, at(30, 0), at(31, 0)])
   })
 })
 

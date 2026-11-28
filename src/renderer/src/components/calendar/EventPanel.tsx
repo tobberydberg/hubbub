@@ -24,6 +24,7 @@ import { Avatar } from '../common/Avatar'
 import { Linkified } from '../common/Linkified'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { AliasHint } from './AliasHint'
+import { mayAnswer, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 
 // A calendar event in the side panel: when and where, its call and chat, your answer, and who is
 // coming.
@@ -71,6 +72,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   /** For a repeating event: answer for this occurrence only, or for all of them */
   const [onlyThis, setOnlyThis] = useState(false)
   const [moving, setMoving] = useState(false)
+  const access = useCalendarAccess(accountId)
 
   useEffect(() => {
     void loadDirectory(accountId)
@@ -103,11 +105,11 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   const invited = dedupe([...(event.organizer ? [event.organizer] : []), ...event.attendees])
   const yes = invited.filter((p) => p === event.organizer || p.answer === 'ACCEPTED').length
   const mine = !event.organizer || event.organizer.isMe
-  const canEdit = !!calendar?.writable && mine
+  const canEdit = !!calendar?.writable && mine && mayChange(access)
   const answer = answering ?? event.myAnswer
   // Events move between the user's own calendars (Nextcloud moves only within one owner's)
   const own = (calendars ?? []).filter((c) => c.writable && !c.sharedBy)
-  const movable = !!calendar && own.includes(calendar) && own.length > 1
+  const movable = !!calendar && own.includes(calendar) && own.length > 1 && mayChange(access)
 
   const remove = async (onlyThis: boolean): Promise<void> => {
     if (await deleteEvent(accountId, event, onlyThis)) setApp({ rhs: null })
@@ -265,7 +267,8 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
                 ]
                   .filter(Boolean)
                   .join(' ')}
-                disabled={!!answering}
+                disabled={!!answering || !mayAnswer(access)}
+                title={mayAnswer(access) ? undefined : 'The calendar is view-only (Settings → Calendar)'}
                 onClick={() => void respond(c.answer)}
               >
                 {c.label}

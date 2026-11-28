@@ -90,14 +90,16 @@ export function onlineMeetingIn(...texts: (string | undefined)[]): OnlineMeeting
 }
 
 /** Calendars that hold events, in the order the user arranged them in Nextcloud. */
-export function parseCalendarList(xml: string, userId: string): CalendarInfo[] {
+export function parseCalendarList(xml: string, userId: string, component = 'VEVENT'): CalendarInfo[] {
   const calendars: CalendarInfo[] = []
   for (const response of element('response', xml)) {
     const types = text('resourcetype', response)
     const subscription = element('subscribed', types).length > 0
     if (!element('calendar', types).length && !subscription) continue
     const components = element('comp', response).map((c) => /name="([^"]+)"/.exec(c)?.[1])
-    if (components.length && !components.includes('VEVENT')) continue
+    if (components.length && !components.includes(component)) continue
+    // Task lists (Nextcloud Tasks) are calendars for to-dos; a list for nothing else isn't an event calendar
+    if (!components.length && component === 'VTODO') continue
     const href = decode(text('href', response))
     const privileges = text('current-user-privilege-set', response)
     const owner = decode(text('owner-principal', response))

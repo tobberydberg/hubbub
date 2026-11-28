@@ -6,6 +6,7 @@ import { useCall } from '@renderer/store/call'
 import { CallView } from './CallView'
 import { PortalDocument } from '../common/Menu'
 import { setCallWindow } from '@renderer/calls/popout-window'
+import { PushToTalk } from './PushToTalk'
 
 // The popped-out call: a child window of this one that React renders into through a portal. Being
 // the same page, it shows the call's media streams directly, and nothing is reconnected when the
@@ -77,6 +78,7 @@ export function CallPopout() {
         // Menus and pickers of the call window open in it, not in the main window
         <PortalDocument.Provider value={container.ownerDocument}>
           <CallView popout />
+          <PushToTalk doc={container.ownerDocument} />
         </PortalDocument.Provider>,
         container
       )

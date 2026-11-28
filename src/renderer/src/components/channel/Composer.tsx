@@ -20,14 +20,31 @@ import {
   BellOff,
   CalendarClock,
   ChevronDown,
-  Clock
+  Clock,
+  Mic,
+  Blocks
 } from 'lucide-react'
 import { RoomType, type MentionSuggestion } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
 import { toEditableText, toPlainText } from '@renderer/lib/messages'
 import { chatKey, hasFeature, setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
-import { sendMessage, uploadFiles } from '@renderer/sync/actions'
+import { postFiles, sendMessage } from '@renderer/sync/actions'
+import {
+  NO_FILES,
+  attachFiles,
+  releaseAttachments,
+  removeAttachment,
+  restoreAttachments,
+  takeAttachments,
+  useAttachments,
+  type PendingFile
+} from '@renderer/store/attachments'
+import { media } from '@shared/ipc'
+import { formatBytes } from '@renderer/lib/messages'
+import { FileTypeIcon } from './Attachments'
+import { VoiceRecorder } from './VoiceRecorder'
+import { SmartPicker } from './SmartPicker'
 import { aiErrorText, runTask, translateText, type TaskUpdate } from '@renderer/sync/ai'
 import { ordinal, type TaskStage } from '@renderer/lib/ai-tasks'
 import { WritingHelp, type WritingJob } from './WritingHelp'
@@ -128,6 +145,11 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const key = chatKey(accountId, token)
   const draftKey = thread ? `${key}#${thread.rootId}` : key
   const draft = useApp((s) => s.drafts[draftKey] ?? '')
+  const files = useAttachments((s) => s.byDraft[draftKey] ?? NO_FILES)
+  const voiceSupported = useApp((s) => hasFeature(s.accounts[accountId], 'voice-message-sharing'))
+  const roomName = useApp((s) => s.accounts[accountId]?.rooms[token]?.displayName ?? '')
+  const [recording, setRecording] = useState(false)
+  const [picker, setPicker] = useState<Anchor | null>(null)
   const replyTo = useApp((s) => (thread ? null : s.replyTo[key]))
   const threadsSupported = useApp((s) => hasFeature(s.accounts[accountId], 'threads'))
   const pollsSupported = useApp((s) => hasFeature(s.accounts[accountId], 'talk-polls'))
@@ -352,9 +374,28 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
     if (await scheduleMessage(accountId, token, text, at, extras())) sent()
   }
 
+  /** Sends the waiting files, with the text going with the last one */
+  const sendFiles = (text: string, silent = false): void => {
+    const pending = takeAttachments(draftKey)
+    const caption = text ? unescapeSlash(withEmoji(text)) : undefined
+    const opts = { ...extras(), caption, silent }
+    sent()
+    void postFiles(accountId, token, pending, opts).then(({ failed, textSent }) => {
+      // What couldn't be sent comes back into the box, to try again
+      restoreAttachments(draftKey, failed)
+      releaseAttachments(pending.filter((f) => !failed.includes(f)))
+      if (!textSent && caption && !useApp.getState().drafts[draftKey]) setDraft(caption)
+    })
+  }
+
   const submit = (value = draft): void => {
     const text = value.trim()
-    if (!text || disabled) return
+    if (disabled) return
+    if (files.length && value === draft) {
+      sendFiles(text)
+      return
+    }
+    if (!text) return
     const command = parseCommand(text)
     // Cleared first: a command may put text back into the box (/help, usage hints)
     sent()
@@ -488,7 +529,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
       }
       return
     }
-    if (e.key === 'ArrowUp' && !draft && !thread) {
+    if (e.key === 'ArrowUp' && !draft && !files.length && !thread) {
       if (editLastOwn()) e.preventDefault()
       return
     }
@@ -523,10 +564,11 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
     })
   }
 
-  const upload = (files: File[]): void => {
-    if (files.length)
-      void uploadFiles(accountId, token, files, { threadId: thread?.native ? thread.rootId : undefined })
+  const upload = (picked: File[]): void => {
+    attachFiles(draftKey, picked)
+    requestAnimationFrame(() => ref.current?.focus())
   }
+  const canSend = (!!draft.trim() || files.length > 0) && !disabled
 
   const sendHint = sendOnCtrlEnter ? `${isMac ? '⌘' : 'Ctrl'}+Enter to send` : 'Shift+Enter for a new line'
 
@@ -672,7 +714,37 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
             autoFocus
           />
         )}
+        {files.length > 0 && (
+          <div className="composer-files">
+            {files.map((f) => (
+              <AttachmentChip
+                key={f.id}
+                accountId={accountId}
+                file={f}
+                onRemove={() => removeAttachment(draftKey, f.id)}
+              />
+            ))}
+          </div>
+        )}
+        {recording && (
+          <VoiceRecorder
+            roomName={roomName}
+            onDone={() => setRecording(false)}
+            onSend={(file) =>
+              void postFiles(
+                accountId,
+                token,
+                [{ id: file.name, name: file.name, size: file.size, mime: file.type, file }],
+                {
+                  ...extras(),
+                  voice: true
+                }
+              )
+            }
+          />
+        )}
         <textarea
+          hidden={recording}
           ref={ref}
           rows={1}
           value={draft}
@@ -740,7 +812,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
               />
               <MenuItem
                 icon={<FolderOpen size={18} />}
-                label="Share from Nextcloud Files…"
+                label="Add from Nextcloud Files…"
                 onClick={() => {
                   setAttachMenu(null)
                   setApp({
@@ -748,7 +820,8 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                       type: 'files-picker',
                       accountId,
                       token,
-                      threadId: thread?.native ? thread.rootId : undefined
+                      threadId: thread?.native ? thread.rootId : undefined,
+                      draftKey
                     }
                   })
                 }}
@@ -762,6 +835,37 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           >
             <Smile size={16} />
           </button>
+          <button
+            className={`icon-btn small${picker ? ' active' : ''}`}
+            title="Insert a link from Nextcloud (Smart Picker)"
+            disabled={disabled}
+            onClick={(e) => setPicker(anchorFrom(e.currentTarget))}
+          >
+            <Blocks size={16} />
+          </button>
+          {picker && (
+            <SmartPicker
+              accountId={accountId}
+              anchor={picker}
+              onClose={() => setPicker(null)}
+              onPick={(url) => {
+                setPicker(null)
+                const before =
+                  ref.current?.value.slice(0, ref.current.selectionStart ?? draft.length) ?? draft
+                insertText(`${before && !/\s$/.test(before) ? ' ' : ''}${url} `)
+              }}
+            />
+          )}
+          {voiceSupported && (
+            <button
+              className={`icon-btn small${recording ? ' active' : ''}`}
+              title="Record a voice message"
+              disabled={disabled || recording}
+              onClick={() => setRecording(true)}
+            >
+              <Mic size={16} />
+            </button>
+          )}
           <WritingHelp
             accountId={accountId}
             disabled={!draft.trim() || !!aiBusy || !!disabled}
@@ -797,18 +901,13 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           )}
           <span className="spacer" />
           <span className="send-group">
-            <button
-              className="send-btn"
-              disabled={!draft.trim() || disabled}
-              onClick={() => submit()}
-              title="Send"
-            >
+            <button className="send-btn" disabled={!canSend} onClick={() => submit()} title="Send">
               <SendHorizontal size={16} />
             </button>
             {(scheduling || silentSupported) && (
               <button
                 className="send-more"
-                disabled={!draft.trim() || disabled}
+                disabled={!canSend}
                 title="Send later or without notification"
                 onClick={(e) => setSendMenu(anchorFrom(e.currentTarget, 'right'))}
               >
@@ -818,7 +917,8 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           </span>
           {sendMenu && (
             <Menu anchor={sendMenu} onClose={() => setSendMenu(null)}>
-              {scheduling && (
+              {scheduling && files.length > 0 && <MenuTitle>Files can’t be sent later</MenuTitle>}
+              {scheduling && !files.length && (
                 <>
                   <MenuTitle>Send later</MenuTitle>
                   {laterChoices().map((c) => (
@@ -852,9 +952,10 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                     onClick={() => {
                       setSendMenu(null)
                       const text = draft.trim()
+                      if (files.length) return sendFiles(text, true)
                       if (!text) return
                       sent()
-                      post(unescapeSlash(text), true)
+                      post(unescapeSlash(withEmoji(text)), true)
                     }}
                   />
                 </>
@@ -875,9 +976,47 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
       </div>
       <div className="composer-hint">
         {!thread && <TypingIndicator accountId={accountId} token={token} />}
-        <span className="composer-hint-text">{draft ? sendHint : ''}</span>
+        <span className="composer-hint-text">{draft || files.length ? sendHint : ''}</span>
       </div>
       {emoji && <EmojiPopover anchor={emoji} onClose={() => setEmoji(null)} onSelect={insertText} />}
+    </div>
+  )
+}
+
+/** A file waiting in the message box: a picture's preview or the file's kind, its name and size */
+function AttachmentChip({
+  accountId,
+  file,
+  onRemove
+}: {
+  accountId: string
+  file: PendingFile
+  onRemove: () => void
+}) {
+  const src = file.preview ?? (file.fileId ? media.preview(accountId, file.fileId, 128) : undefined)
+  return (
+    <div
+      className={`composer-file${src ? ' image' : ''}`}
+      title={file.path ? `${file.name} (from Nextcloud Files)` : file.name}
+    >
+      {src ? (
+        <img src={src} alt="" draggable={false} />
+      ) : (
+        <span className="composer-file-icon">
+          <FileTypeIcon mime={file.mime} />
+        </span>
+      )}
+      <span className="composer-file-text">
+        <span className="composer-file-name">{file.name}</span>
+        <span className="composer-file-size">
+          {[file.size !== undefined ? formatBytes(file.size) : '', file.path ? 'Nextcloud' : '']
+            .filter(Boolean)
+            .join(' · ')}
+        </span>
+      </span>
+      <button className="composer-file-remove" title="Remove" onClick={onRemove}>
+        <X size={12} />
+      </button>
     </div>
   )
 }

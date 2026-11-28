@@ -12,6 +12,7 @@ import { addDays, startOfDay } from '@renderer/lib/calendar-time'
 import { useCalendar } from '@renderer/store/calendar'
 import { setSourceStatus } from '@renderer/store/external'
 import { sourceEvents } from './external'
+import { calendarAccess, mayChange } from './calendar-access'
 
 // Busy time from a calendar from elsewhere, copied into one of your Nextcloud calendars as events
 // with only a title such as "Busy" (see lib/busy.ts): from today and the coming weeks, kept in step
@@ -47,7 +48,7 @@ const put = async (accountId: string, href: string, ics: string, etag: string | 
 /** Brings a source's busy copies in its Nextcloud calendar up to date */
 export async function syncBusy(source: CalendarSourceConfig): Promise<void> {
   const busy = source.busy
-  if (!busy) return
+  if (!busy || !mayChange(calendarAccess(source.accountId))) return
   const target = useCalendar
     .getState()
     .accounts[source.accountId]?.calendars?.find((c) => c.href === busy.calendarHref)

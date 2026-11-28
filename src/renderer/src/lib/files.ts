@@ -19,6 +19,19 @@ export interface DavFile {
 
 /** The entries of a folder (not the folder itself), folders first, then by name */
 export function parseFolder(xml: string, userId: string): DavFile[] {
+  const files = parseEntries(xml, userId)
+  // The first response is the folder itself
+  const self = files.shift()
+  return files
+    .filter((f) => f.path !== self?.path)
+    .sort(
+      (a, b) =>
+        Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name, undefined, { numeric: true })
+    )
+}
+
+/** The files in a WebDAV response, in its order (a search's results, newest first) */
+export function parseEntries(xml: string, userId: string): DavFile[] {
   const root = `/remote.php/dav/files/${encodeURIComponent(userId)}`
   const files: DavFile[] = []
   for (const response of element('response', xml)) {
@@ -43,14 +56,7 @@ export function parseFolder(xml: string, userId: string): DavFile[] {
       shareable: !permissions || permissions.includes('R')
     })
   }
-  // The first response is the folder itself
-  const self = files.shift()
   return files
-    .filter((f) => f.path !== self?.path)
-    .sort(
-      (a, b) =>
-        Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name, undefined, { numeric: true })
-    )
 }
 
 /** The folders on the way to a path: [{ name: 'Home', path: '/' }, { name: 'Documents', path: '/Documents' }] */

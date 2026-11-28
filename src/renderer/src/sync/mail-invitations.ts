@@ -19,6 +19,7 @@ import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { calendarAddresses, myAddresses, refreshCalendars } from './calendar'
 import { logMailDebug } from './mail-debug'
+import { calendarAccess, mayAnswer } from './calendar-access'
 
 // Invitations that arrive by mail (from Microsoft Teams, Outlook, Google, …) in the calendar.
 //
@@ -386,6 +387,8 @@ const scanning = new Map<string, Promise<void>>()
 /** Looks through the last 30 days of the inbox for invitations not handled yet. */
 /** Looks for invitations now; a check already running is waited for instead of starting another */
 export function scanMail(accountId: string): Promise<void> {
+  // Adding invitations to the calendar is answering's business; view-only leaves the calendar alone
+  if (!mayAnswer(calendarAccess(accountId))) return Promise.resolve()
   const running = scanning.get(accountId)
   if (running) return running
   const scan = runScan(accountId).finally(() => scanning.delete(accountId))

@@ -104,14 +104,17 @@ export type ModalState =
   | { type: 'pick-time'; title: string; confirmLabel: string; initial: number; onPick: (at: number) => void }
   | { type: 'poll'; accountId: string; token: string; threadId?: number; question?: string }
   | { type: 'meeting'; accountId: string; token: string }
+  /** Forwarding a message to another conversation */
+  | { type: 'forward'; accountId: string; token: string; messageId: number }
   | { type: 'call-setup'; accountId: string; token: string }
   | { type: 'status'; accountId: string }
   | { type: 'calendar-io'; accountId: string; mode: 'import' | 'export' }
   /** Adding a calendar from elsewhere, or changing one */
   | { type: 'calendar-source'; accountId: string; sourceId?: string }
   | { type: 'out-of-office'; accountId: string }
-  | { type: 'files-picker'; accountId: string; token: string; threadId?: number }
-  /** New calendar event (optionally at a time), or editing one by its id */
+  /** With a draft key, the chosen files wait in that message box; without, they're shared at once */
+  | { type: 'files-picker'; accountId: string; token: string; threadId?: number; draftKey?: string }
+  /** New calendar event (optionally at a time, or filled in from another), or editing one by its id */
   | {
       type: 'event-edit'
       accountId: string
@@ -119,7 +122,19 @@ export type ModalState =
       start?: number
       end?: number
       allDay?: boolean
+      /** A copy of another event: what the new one starts with */
+      template?: EventTemplate
     }
+
+/** What a copied or duplicated event takes over from the original */
+export interface EventTemplate {
+  title: string
+  location: string
+  description: string
+  reminder: number | null
+  attendees: { name: string; email: string }[]
+  calendarHref?: string
+}
 
 export interface AppState {
   accounts: Record<string, AccountState>

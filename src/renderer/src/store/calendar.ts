@@ -28,14 +28,23 @@ export interface AccountCalendars {
   loading: boolean
 }
 
+/** An event copied or cut from the calendar's menu, to paste at another time */
+export interface EventClipboard {
+  accountId: string
+  event: CalendarEvent
+  /** Cut: pasting moves the event instead of adding a copy */
+  cut: boolean
+}
+
 interface CalendarStore {
   accounts: Record<string, AccountCalendars>
   /** The date the calendar shows */
   date: number
+  clipboard: EventClipboard | null
 }
 
 export const useCalendar = create<CalendarStore>()(
-  immer(() => ({ accounts: {}, date: startOfDay(Date.now()) }) as CalendarStore)
+  immer(() => ({ accounts: {}, date: startOfDay(Date.now()), clipboard: null }) as CalendarStore)
 )
 
 export const emptyCalendars = (): AccountCalendars => ({

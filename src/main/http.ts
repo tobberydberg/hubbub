@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { app, session, type Session } from 'electron'
 import { cleanEtag } from '@shared/etag'
 import type { OcsRequest, OcsResponse, QueryValue } from '@shared/ipc'
@@ -432,6 +433,131 @@ export async function davEvents(
 <c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
   <d:prop><d:getetag/><c:calendar-data><c:expand ${range}/></c:calendar-data></d:prop>
   <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range ${range}/>${unanswered ? '<c:prop-filter name="ATTENDEE"><c:param-filter name="PARTSTAT"><c:text-match>NEEDS-ACTION</c:text-match></c:param-filter></c:prop-filter>' : ''}</c:comp-filter></c:comp-filter></c:filter>
+</c:calendar-query>`
+  })
+  if (!res.ok && res.status !== 207) throw new Error(`HTTP ${res.status}`)
+  return res.text()
+}
+
+/**
+ * Asks the server when people are busy (CalDAV scheduling, as Nextcloud Calendar's "Find a time"):
+ * one VFREEBUSY request to the user's outbox for everyone at once; raw schedule-response.
+ */
+export async function davFreeBusy(
+  creds: Credentials,
+  userId: string,
+  organizer: string,
+  attendees: string[],
+  start: string,
+  end: string
+): Promise<string> {
+  if (!UTC_STAMP.test(start) || !UTC_STAMP.test(end)) throw new Error('Invalid time range')
+  const clean = (email: string): string => {
+    if (!/^[^\s@<>"]+@[^\s@<>"]+$/.test(email)) throw new Error('Invalid address')
+    return email
+  }
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+  const body = [
+    'BEGIN:VCALENDAR',
+    'PRODID:-//Hubbub//Hubbub Calendar//EN',
+    'VERSION:2.0',
+    'METHOD:REQUEST',
+    'BEGIN:VFREEBUSY',
+    `DTSTAMP:${stamp}`,
+    `UID:hubbub-${randomUUID()}`,
+    `DTSTART:${start}`,
+    `DTEND:${end}`,
+    `ORGANIZER:mailto:${clean(organizer)}`,
+    ...attendees.map((a) => `ATTENDEE:mailto:${clean(a)}`),
+    'END:VFREEBUSY',
+    'END:VCALENDAR',
+    ''
+  ].join('\r\n')
+  const res = await accountSession(creds.id).fetch(`${calendarHome(creds, userId)}outbox/`, {
+    method: 'POST',
+    headers: { ...authHeaders(creds), 'Content-Type': 'text/calendar; charset=utf-8' },
+    body
+  })
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  return res.text()
+}
+
+/** The rooms that can be booked for meetings (Nextcloud's room and resource backends); raw WebDAV */
+export async function davRooms(creds: Credentials): Promise<string> {
+  const res = await accountSession(creds.id).fetch(
+    `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/principals/calendar-rooms/`,
+    {
+      method: 'PROPFIND',
+      headers: { ...authHeaders(creds), Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
+      body: `<?xml version="1.0"?>
+<d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:nc="http://nextcloud.com/ns">
+  <d:prop><d:displayname/><c:calendar-user-address-set/><c:calendar-user-type/><nc:room-type/>
+  <nc:room-seating-capacity/><nc:room-building-name/><nc:room-number/><nc:room-features/></d:prop>
+</d:propfind>`
+    }
+  )
+  if (res.status === 404) return ''
+  if (!res.ok && res.status !== 207) throw new Error(`HTTP ${res.status}`)
+  return res.text()
+}
+
+/** The user's files changed most recently (Nextcloud Files' Recent view), newest first; raw WebDAV */
+export async function davRecentFiles(creds: Credentials, userId: string, limit: number): Promise<string> {
+  const since = Math.floor(Date.now() / 1000) - 60 * 86_400
+  const res = await accountSession(creds.id).fetch(`${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/`, {
+    method: 'SEARCH',
+    headers: { ...authHeaders(creds), 'Content-Type': 'text/xml; charset=utf-8' },
+    body: `<?xml version="1.0"?>
+<d:searchrequest xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
+  <d:basicsearch>
+    <d:select><d:prop><d:getlastmodified/><d:getcontenttype/><d:getcontentlength/><oc:fileid/>
+      <nc:has-preview/><oc:permissions/><d:resourcetype/></d:prop></d:select>
+    <d:from><d:scope><d:href>/files/${encodeURIComponent(userId)}</d:href><d:depth>infinity</d:depth></d:scope></d:from>
+    <d:where><d:and><d:not><d:is-collection/></d:not>
+      <d:gt><d:prop><d:getlastmodified/></d:prop><d:literal>${since}</d:literal></d:gt></d:and></d:where>
+    <d:orderby><d:order><d:prop><d:getlastmodified/></d:prop><d:descending/></d:order></d:orderby>
+    <d:limit><d:nresults>${Math.min(50, Math.max(1, Math.floor(limit)))}</d:nresults></d:limit>
+  </d:basicsearch>
+</d:searchrequest>`
+  })
+  if (!res.ok && res.status !== 207) throw new Error(`HTTP ${res.status}`)
+  return res.text()
+}
+
+/** Creates a task list (a calendar for to-dos only), as Nextcloud Tasks does on first use; its path */
+export async function davMakeTaskList(creds: Credentials, userId: string, name: string): Promise<string> {
+  const home = calendarHome(creds, userId)
+  const escape = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  for (let i = 0; i < 20; i++) {
+    const slug = `hubbub-tasks${i ? `-${i}` : ''}`
+    const res = await accountSession(creds.id).fetch(`${home}${slug}/`, {
+      method: 'MKCALENDAR',
+      headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
+      body: `<?xml version="1.0"?>
+<c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/">
+  <d:set><d:prop>
+    <d:displayname>${escape(name)}</d:displayname>
+    <a:calendar-color>#0082c9</a:calendar-color>
+    <c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set>
+  </d:prop></d:set>
+</c:mkcalendar>`
+    })
+    if (res.status === 201) return new URL(`${home}${slug}/`).pathname
+    // The name is taken: the next one
+    if (res.status !== 405) throw new Error(`HTTP ${res.status}`)
+  }
+  throw new Error('Could not find a free name for the list')
+}
+
+/** The open tasks (to-dos without a completion) of one task list; raw CalDAV */
+export async function davTasks(creds: Credentials, userId: string, href: string): Promise<string> {
+  const res = await accountSession(creds.id).fetch(calendarUrl(creds, userId, href), {
+    method: 'REPORT',
+    headers: { ...authHeaders(creds), Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
+    body: `<?xml version="1.0"?>
+<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
+  <d:prop><d:getetag/><c:calendar-data/></d:prop>
+  <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO"><c:prop-filter name="COMPLETED"><c:is-not-defined/></c:prop-filter></c:comp-filter></c:comp-filter></c:filter>
 </c:calendar-query>`
   })
   if (!res.ok && res.status !== 207) throw new Error(`HTTP ${res.status}`)

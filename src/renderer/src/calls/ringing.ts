@@ -1,5 +1,6 @@
 import { RoomType, type Room } from '@shared/talk-types'
 import { selectAccount, openRoom } from '@renderer/sync/actions'
+import { desktopNotify } from '@renderer/sync/desktop-notify'
 import { useApp, type AccountState } from '@renderer/store/app'
 import { isInCall, useCall, type IncomingCall } from '@renderer/store/call'
 import { usePrefs } from '@renderer/store/prefs'
@@ -44,18 +45,21 @@ function ring(account: AccountState, room: Room, caller: string): void {
 
   const multi = useApp.getState().accountOrder.length > 1
   const direct = room.type === RoomType.OneToOne
-  const n = new Notification(direct ? `${room.displayName} is calling` : `Call in ${room.displayName}`, {
-    body: [direct ? 'Incoming call' : caller && `${caller} started a call`, multi ? account.info.label : '']
-      .filter(Boolean)
-      .join(' · '),
-    silent: true,
-    tag: `call/${k}`
-  })
-  n.onclick = () => {
-    void window.hubbub.app.focusWindow()
-    selectAccount(accountId)
-    openRoom(accountId, room.token)
-  }
+  void desktopNotify(
+    {
+      title: direct ? `${room.displayName} is calling` : `Call in ${room.displayName}`,
+      body: [direct ? 'Incoming call' : caller && `${caller} started a call`, multi ? account.info.label : '']
+        .filter(Boolean)
+        .join(' · '),
+      silent: true,
+      tag: `call/${k}`
+    },
+    () => {
+      void window.hubbub.app.focusWindow()
+      selectAccount(accountId)
+      openRoom(accountId, room.token)
+    }
+  )
 }
 
 export function dismissIncoming(accountId: string, token: string): void {

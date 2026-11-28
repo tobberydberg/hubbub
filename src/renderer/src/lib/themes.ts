@@ -1,6 +1,8 @@
 import type { ThemeName } from '@renderer/store/prefs'
 
-// Colors follow Mattermost's built-in themes so the app feels familiar.
+// Colors follow Mattermost's built-in themes so the app feels familiar, plus Cleura's: cleura.com (navy,
+// orange and blue) and the Cleura AI Inference dashboard in its light and night modes. White text on
+// Cleura's orange (#ff6644) is hard to read, so buttons use a deeper shade of it.
 export interface Theme {
   label: string
   dark: boolean
@@ -164,6 +166,87 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     errorTextColor: '#da6c6e',
     mentionHighlightBg: '#0d6e6e',
     mentionHighlightLink: '#a4f4f4'
+  },
+  cleura: {
+    label: 'Cleura',
+    dark: false,
+    sidebarBg: '#000033',
+    sidebarText: '#ffffff',
+    sidebarUnreadText: '#ffffff',
+    sidebarTextHoverBg: '#10104a',
+    sidebarTextActiveBorder: '#ff6644',
+    sidebarTextActiveColor: '#ffffff',
+    sidebarHeaderBg: '#00002a',
+    sidebarHeaderTextColor: '#ffffff',
+    sidebarTeamBarBg: '#000022',
+    onlineIndicator: '#3db887',
+    awayIndicator: '#ffbc1f',
+    dndIndicator: '#d24b4e',
+    mentionBg: '#ff6644',
+    mentionColor: '#000033',
+    centerChannelBg: '#ffffff',
+    centerChannelColor: '#272727',
+    newMessageSeparator: '#ff6644',
+    linkColor: '#2643ff',
+    buttonBg: '#e8512f',
+    buttonColor: '#ffffff',
+    errorTextColor: '#d24b4e',
+    mentionHighlightBg: '#ffe0d6',
+    mentionHighlightLink: '#a71000'
+  },
+  'cleura-ai': {
+    label: 'Cleura AI',
+    dark: false,
+    sidebarBg: '#f7f7f9',
+    sidebarText: '#272727',
+    sidebarUnreadText: '#000000',
+    sidebarTextHoverBg: '#eaeaee',
+    sidebarTextActiveBorder: '#ff6644',
+    sidebarTextActiveColor: '#272727',
+    sidebarHeaderBg: '#efeff2',
+    sidebarHeaderTextColor: '#272727',
+    sidebarTeamBarBg: '#e6e6eb',
+    onlineIndicator: '#10b981',
+    awayIndicator: '#f59e0b',
+    dndIndicator: '#ef4444',
+    mentionBg: '#e8512f',
+    mentionColor: '#ffffff',
+    centerChannelBg: '#ffffff',
+    centerChannelColor: '#272727',
+    newMessageSeparator: '#ff6644',
+    linkColor: '#2563eb',
+    buttonBg: '#e8512f',
+    buttonColor: '#ffffff',
+    errorTextColor: '#dc2626',
+    mentionHighlightBg: '#ffe4dc',
+    mentionHighlightLink: '#a71000'
+  },
+  'cleura-ai-night': {
+    label: 'Cleura AI Night',
+    dark: true,
+    sidebarBg: '#0e121d',
+    sidebarText: '#ffffff',
+    sidebarUnreadText: '#ffffff',
+    sidebarTextHoverBg: '#1a2133',
+    sidebarTextActiveBorder: '#3b82f6',
+    sidebarTextActiveColor: '#ffffff',
+    sidebarHeaderBg: '#0b0e17',
+    sidebarHeaderTextColor: '#e2e8f0',
+    sidebarTeamBarBg: '#0a0a0f',
+    onlineIndicator: '#10b981',
+    awayIndicator: '#f59e0b',
+    dndIndicator: '#ef4444',
+    mentionBg: '#3b82f6',
+    mentionColor: '#ffffff',
+    centerChannelBg: '#121829',
+    centerChannelColor: '#e2e8f0',
+    newMessageSeparator: '#ff6644',
+    linkColor: '#60a5fa',
+    buttonBg: '#2563eb',
+    buttonColor: '#ffffff',
+    errorTextColor: '#f87171',
+    mentionHighlightBg: '#1e3a8a',
+    mentionHighlightLink: '#bfdbfe'
   }
 }
 

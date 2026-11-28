@@ -42,6 +42,12 @@ const api: HubbubApi = {
   },
   addressBooks: (accountId) => invoke('dav:addressbooks', accountId),
   contacts: (accountId, href) => invoke('dav:contacts', accountId, href),
+  calendarTasks: (accountId, href) => invoke('dav:tasks', accountId, href),
+  calendarRooms: (accountId) => invoke('dav:rooms', accountId),
+  makeTaskList: (accountId, name) => invoke('dav:makeTaskList', accountId, name),
+  recentFiles: (accountId, limit) => invoke('dav:recent', accountId, limit),
+  freeBusy: (accountId, organizer, attendees, start, end) =>
+    invoke('dav:freebusy', accountId, organizer, attendees, start, end),
   calendarEvents: (accountId, href, start, end, unanswered) =>
     invoke('dav:events', accountId, href, start, end, unanswered),
   calendarFindByUid: (accountId, calendarHref, uid) => invoke('dav:findByUid', accountId, calendarHref, uid),
@@ -78,6 +84,25 @@ const api: HubbubApi = {
     chooseScreen: (id) => invoke('calls:chooseScreen', id),
     screenAccess: () => invoke('calls:screenAccess'),
     openScreenSettings: () => invoke('calls:openScreenSettings')
+  },
+  notify: {
+    show: (id, opts) => invoke('notify:show', id, opts),
+    onClick: (cb) => {
+      const listener = (_e: unknown, id: string): void => cb(id)
+      ipcRenderer.on('notify:click', listener)
+      return () => ipcRenderer.removeListener('notify:click', listener)
+    },
+    openSettings: () => invoke('notify:openSettings')
+  },
+  push: {
+    start: (accountId, url) => invoke('push:start', accountId, url),
+    stop: (accountId) => invoke('push:stop', accountId),
+    onEvent: (cb) => {
+      const listener = (_e: unknown, accountId: string, type: Parameters<typeof cb>[1]): void =>
+        cb(accountId, type)
+      ipcRenderer.on('push:event', listener)
+      return () => ipcRenderer.removeListener('push:event', listener)
+    }
   },
   updates: {
     check: () => invoke('updates:check'),

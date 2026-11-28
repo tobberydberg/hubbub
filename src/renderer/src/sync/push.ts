@@ -1,0 +1,37 @@
+import { create } from 'zustand'
+import { talk } from '@renderer/api/talk'
+import { refreshCalendars } from './calendar'
+import { getSync } from './engine'
+import { loadTasks } from './tasks'
+
+// Live updates from the server's push server (notify_push), when it has one: a new notification is
+// fetched at once, and activity (a calendar or task changed, something shared) brings the calendars
+// and tasks up to date right away. The regular checks go on as before, so nothing depends on it.
+
+export const usePush = create<{ connected: Record<string, boolean> }>(() => ({ connected: {} }))
+
+let listening = false
+
+function listen(): void {
+  if (listening) return
+  listening = true
+  window.hubbub.push.onEvent((accountId, type) => {
+    if (type === 'connected' || type === 'disconnected') {
+      usePush.setState((s) => ({ connected: { ...s.connected, [accountId]: type === 'connected' } }))
+    } else if (type === 'notification') {
+      getSync(accountId)?.checkNotificationsNow()
+    } else if (type === 'activity') {
+      void refreshCalendars(accountId)
+      void loadTasks(accountId)
+    }
+  })
+}
+
+/** Connects to the server's push server, if it has one */
+export async function startLivePush(accountId: string): Promise<void> {
+  listen()
+  const url = await talk(accountId)
+    .pushEndpoint()
+    .catch(() => null)
+  if (url) await window.hubbub.push.start(accountId, url).catch(() => false)
+}

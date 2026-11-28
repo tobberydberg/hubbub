@@ -93,6 +93,16 @@ export interface ScreenSource {
 }
 
 /** Settings that live in the main process because they matter before or without the window. */
+export interface NotifyOptions {
+  title: string
+  body?: string
+  silent?: boolean
+  /** A newer notification with the same tag replaces the older one */
+  tag?: string
+}
+
+export type NotifyResult = { shown: true } | { shown: false; reason: string }
+
 export interface DesktopSettings {
   /** Keep running in the tray/menu bar when the window is closed (Windows and Linux) */
   runInBackground: boolean
@@ -266,6 +276,22 @@ export interface HubbubApi {
   addressBooks(accountId: string): Promise<string>
   /** The contacts of one address book (its path from addressBooks), as the raw CardDAV response */
   contacts(accountId: string, href: string): Promise<string>
+  /** When people are busy between two UTC times (yyyymmddThhmmssZ); raw CalDAV schedule-response */
+  freeBusy(
+    accountId: string,
+    organizer: string,
+    attendees: string[],
+    start: string,
+    end: string
+  ): Promise<string>
+  /** Rooms that can be booked (empty when the server has none); raw WebDAV */
+  calendarRooms(accountId: string): Promise<string>
+  /** The user's most recently changed files (the last 60 days), newest first; raw WebDAV */
+  recentFiles(accountId: string, limit: number): Promise<string>
+  /** Creates a task list (to-dos only); its path */
+  makeTaskList(accountId: string, name: string): Promise<string>
+  /** The open tasks of one task list; raw CalDAV */
+  calendarTasks(accountId: string, href: string): Promise<string>
   /** Events of one calendar between two UTC times (yyyymmddThhmmssZ), repeats expanded; raw CalDAV */
   calendarEvents(
     accountId: string,
@@ -326,6 +352,24 @@ export interface HubbubApi {
     screenAccess(): Promise<'granted' | 'denied' | 'unknown'>
     openScreenSettings(): Promise<void>
   }
+  /** Desktop notifications; the result says when the system refused to show one */
+  notify: {
+    show(id: string, opts: NotifyOptions): Promise<NotifyResult>
+    onClick(cb: (id: string) => void): () => void
+    openSettings(): Promise<void>
+  }
+  /** Live updates from the server's push server (notify_push), when it has one */
+  push: {
+    /** False when the address isn't on the account's own server */
+    start(accountId: string, url: string): Promise<boolean>
+    stop(accountId: string): Promise<void>
+    onEvent(
+      cb: (
+        accountId: string,
+        type: 'notification' | 'activity' | 'file' | 'connected' | 'disconnected'
+      ) => void
+    ): () => void
+  }
   updates: {
     check(): Promise<void>
     install(): Promise<void>
@@ -344,6 +388,12 @@ export const media = {
   /** A link preview's image, which Nextcloud serves for the page it previewed */
   referencePreview: (accountId: string, id: string): string =>
     `hubbub-media://${accountId}/reference/${encodeURIComponent(id)}`,
+  /** An image the server serves (an app icon, an avatar), by its address on the server */
+  serverImage: (accountId: string, url: string): string =>
+    `hubbub-media://${accountId}/image?url=${encodeURIComponent(url)}`,
+  /** A sound in the user's files (a voice message), by its path there, to play */
+  audio: (accountId: string, path: string): string =>
+    `hubbub-media://${accountId}/audio/${path.split('/').filter(Boolean).map(encodeURIComponent).join('/')}`,
   /** A file an AI task made (an image, speech) */
   taskFile: (accountId: string, taskId: number, fileId: number): string =>
     `hubbub-media://${accountId}/task-file/${taskId}/${fileId}`

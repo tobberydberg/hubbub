@@ -6,6 +6,7 @@ import { crumbs, parseFolder, type DavFile } from '@renderer/lib/files'
 import { formatBytes, newReferenceId } from '@renderer/lib/messages'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
+import { attachNextcloudFiles } from '@renderer/store/attachments'
 import { FileTypeIcon } from '../channel/Attachments'
 import { Modal } from '../common/Modal'
 
@@ -20,11 +21,14 @@ const errorText = (err: unknown): string => (err instanceof Error ? err.message 
 export function FilesPickerModal({
   accountId,
   token,
-  threadId
+  threadId,
+  draftKey
 }: {
   accountId: string
   token: string
   threadId?: number
+  /** The message box the files go into, to be shared when the message is sent */
+  draftKey?: string
 }) {
   const userId = useApp((s) => s.accounts[accountId]?.info.userId ?? '')
   const roomName = useApp((s) => s.accounts[accountId]?.rooms[token]?.displayName)
@@ -77,6 +81,11 @@ export function FilesPickerModal({
 
   const share = async (): Promise<void> => {
     if (!selected.size || sharing) return
+    if (draftKey) {
+      attachNextcloudFiles(draftKey, [...selected.values()])
+      close()
+      return
+    }
     setSharing(true)
     const api = talk(accountId)
     let failed = 0
@@ -99,7 +108,7 @@ export function FilesPickerModal({
 
   return (
     <Modal
-      title="Share from Nextcloud Files"
+      title={draftKey ? 'Add from Nextcloud Files' : 'Share from Nextcloud Files'}
       size="large"
       onClose={close}
       footer={
@@ -115,7 +124,7 @@ export function FilesPickerModal({
             disabled={!selected.size || sharing}
             onClick={() => void share()}
           >
-            {sharing ? 'Sharing…' : roomName ? `Share in ${roomName}` : 'Share'}
+            {draftKey ? 'Add to message' : sharing ? 'Sharing…' : roomName ? `Share in ${roomName}` : 'Share'}
           </button>
         </>
       }

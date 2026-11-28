@@ -15,6 +15,7 @@ import { formatDate } from '@renderer/lib/calendar-time'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { myAddresses, refreshCalendars } from './calendar'
+import { allowed } from './calendar-access'
 
 // Changing events on the server: answering invitations, creating, editing and deleting. Every
 // change starts from the event as the server has it now and is saved with its ETag, so nothing
@@ -79,6 +80,7 @@ export async function answerInvitation(
   answer: Answer,
   onlyThis = false
 ): Promise<boolean> {
+  if (!allowed(accountId, 'answer')) return false
   const emails = myAddresses(accountId)
   const occurrence = onlyThis ? event.recurrenceId : undefined
   try {
@@ -108,6 +110,7 @@ export interface SaveRequest {
 
 /** Creates or changes an event. Resolves with false when it couldn't be saved (a toast says why). */
 export async function saveEvent(accountId: string, req: SaveRequest): Promise<boolean> {
+  if (!allowed(accountId, 'change')) return false
   const a = account(accountId)
   // A meeting you organized from another of your addresses stays organized from that one
   const was = req.existing?.organizer
@@ -175,6 +178,7 @@ export async function moveEvent(
   event: CalendarEvent,
   calendarHref: string
 ): Promise<boolean> {
+  if (!allowed(accountId, 'change')) return false
   try {
     await moveObject(accountId, event.href, calendarHref)
     const name = useCalendar
@@ -196,6 +200,7 @@ export async function deleteEvent(
   event: CalendarEvent,
   onlyThis: boolean
 ): Promise<boolean> {
+  if (!allowed(accountId, 'change')) return false
   try {
     if (onlyThis && event.recurrenceId) {
       const recurrenceId = event.recurrenceId

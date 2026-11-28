@@ -5,6 +5,7 @@ import { detectIncomingCalls } from '@renderer/calls/ringing'
 import { toPlainText } from '@renderer/lib/messages'
 import { chatKey, setApp, useApp, type AccountState } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
+import { isGroupMessage } from '@renderer/lib/rooms'
 import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
 import { jumpToMessage, openRoom, selectAccount } from './actions'
@@ -15,7 +16,11 @@ import { rememberVisited } from './visited'
 import { initThreadBaseline, refreshSubscribedThreads } from './threads'
 import { formatEventTime } from '@renderer/lib/calendar-time'
 import { useCalendar } from '@renderer/store/calendar'
-import { openEvent, showCalendar, upcomingEvents } from './calendar'
+import { nextcloudCalendarUrl, openEvent, showCalendar, upcomingEvents } from './calendar'
+import { calendarOn } from './calendar-access'
+import { startLivePush } from './push'
+import { desktopNotify } from './desktop-notify'
+import { isRecordingNotice, onRecordingNotice } from './recordings'
 
 const ACTIVE_INTERVAL = 10_000
 const BACKGROUND_INTERVAL = 30_000
@@ -59,17 +64,20 @@ class AccountSync {
     const account = useApp.getState().accounts[this.accountId]
     if (!account || !token) return
     const room = account.rooms[token]
-    const notification = new Notification(n.subject || 'Reminder', {
-      body: room?.isSensitive ? undefined : n.message,
-      silent: !usePrefs.getState().notifySound,
-      tag: `reminder/${n.notification_id}`
-    })
-    notification.onclick = () => {
-      void window.hubbub.app.focusWindow()
-      selectAccount(this.accountId)
-      if (messageId) void jumpToMessage(this.accountId, token, Number(messageId))
-      else openRoom(this.accountId, token)
-    }
+    void desktopNotify(
+      {
+        title: n.subject || 'Reminder',
+        body: room?.isSensitive ? undefined : n.message,
+        silent: !usePrefs.getState().notifySound,
+        tag: `reminder/${n.notification_id}`
+      },
+      () => {
+        void window.hubbub.app.focusWindow()
+        selectAccount(this.accountId)
+        if (messageId) void jumpToMessage(this.accountId, token, Number(messageId))
+        else openRoom(this.accountId, token)
+      }
+    )
   }
 
   /**
@@ -77,6 +85,7 @@ class AccountSync {
    * event, so it is matched by title among the coming events; clicking opens it in the calendar.
    */
   private showEventReminder(n: ServerNotification): void {
+    if (!usePrefs.getState().eventReminders) return
     const title = n.subject.replace(/\s*\([^()]*\)\s*$/, '')
     const event = upcomingEvents(this.accountId).find((e) => e.title === title)
     const calendar = useCalendar
@@ -91,17 +100,26 @@ class AccountSync {
           .filter(Boolean)
           .join(' · ')
       : (n.message ?? '').split(/\r?\n/)[0]
-    const notification = new Notification(n.subject || 'Reminder', {
-      body,
-      silent: !usePrefs.getState().notifySound,
-      tag: `event-reminder/${n.notification_id}`
-    })
-    notification.onclick = () => {
+    const onClick = (): void => {
+      // The calendar turned off in Hubbub: Nextcloud Calendar on the web
+      if (!calendarOn(this.accountId)) {
+        void window.hubbub.app.openExternal(nextcloudCalendarUrl(this.accountId, Date.now()))
+        return
+      }
       void window.hubbub.app.focusWindow()
       selectAccount(this.accountId)
       showCalendar(this.accountId, true)
       if (event) openEvent(this.accountId, event)
     }
+    void desktopNotify(
+      {
+        title: n.subject || 'Reminder',
+        body,
+        silent: !usePrefs.getState().notifySound,
+        tag: `event-reminder/${n.notification_id}`
+      },
+      onClick
+    )
   }
 
   private async checkNotifications(): Promise<void> {
@@ -116,7 +134,10 @@ class AccountSync {
           const newTalk =
             last === null ? [] : res.list.filter((n) => n.app === 'spreed' && n.notification_id > last)
           const fresh = newTalk.length > 0
-          for (const n of newTalk) if (n.object_type === 'reminder') this.showReminder(n)
+          for (const n of newTalk) {
+            if (n.object_type === 'reminder') this.showReminder(n)
+            else if (isRecordingNotice(n)) void onRecordingNotice(this.accountId, n)
+          }
           if (last !== null) {
             for (const n of res.list)
               if (n.app === 'dav' && n.notification_id > last) this.showEventReminder(n)
@@ -130,6 +151,12 @@ class AccountSync {
       if (err instanceof TalkError && err.status === 404) return
     }
     this.scheduleNotifications()
+  }
+
+  /** Checks notifications now (the push server said there's a new one) */
+  checkNotificationsNow(): void {
+    if (this.notificationTimer) clearTimeout(this.notificationTimer)
+    void this.checkNotifications()
   }
 
   /** Refresh now and restart the timer. */
@@ -173,6 +200,7 @@ class AccountSync {
       void this.refreshTags()
       void refreshOwnStatus(this.accountId)
       void loadOwnAbsence(this.accountId)
+      void startLivePush(this.accountId)
     } catch (err) {
       this.failed(err)
     }
@@ -216,7 +244,8 @@ class AccountSync {
       before.status !== 'unauthorized' &&
       usePrefs.getState().notificationsEnabled
     ) {
-      new Notification(`Signed out of ${before.info.label}`, {
+      void desktopNotify({
+        title: `Signed out of ${before.info.label}`,
         body: 'The app password was revoked or has expired. Open Hubbub to sign in again.',
         silent: !usePrefs.getState().notifySound
       })
@@ -492,9 +521,13 @@ function shouldNotify(room: Room, account: AccountState): boolean {
   if (level === NotificationLevel.Never) return false
   if (level === NotificationLevel.Always) return true
   if (level === NotificationLevel.Mention) return room.unreadMention
-  // Default: always for one-to-one, mentions otherwise
-  return room.type === RoomType.OneToOne || room.type === RoomType.NoteToSelf ? true : room.unreadMention
+  // Default: always for direct messages (one-to-one and group messages, as in Mattermost), mentions
+  // otherwise
+  return directMessage(room) || room.type === RoomType.NoteToSelf ? true : room.unreadMention
 }
+
+/** One-to-one conversations and group messages: every message counts like a mention */
+const directMessage = (room: Room): boolean => room.type === RoomType.OneToOne || isGroupMessage(room)
 
 function detectNotifications(prev: AccountState, rooms: Room[]): void {
   const prefs = usePrefs.getState()
@@ -525,22 +558,25 @@ function showNotification(account: AccountInfo, room: Room, msg: ChatMessage): v
   // Sensitive conversations show that there is a message, not what it says
   const text = room.isSensitive ? 'New message' : toPlainText(msg) || 'Sent an attachment'
   const body = isDirect ? text : `${msg.actorDisplayName || 'Someone'}: ${text}`
-  const n = new Notification(title, {
-    body: body.length > 200 ? `${body.slice(0, 197)}…` : body,
-    silent: !usePrefs.getState().notifySound,
-    tag: `${account.id}/${room.token}`
-  })
-  n.onclick = () => {
-    void window.hubbub.app.focusWindow()
-    selectAccount(account.id)
-    openRoom(account.id, room.token)
-  }
+  void desktopNotify(
+    {
+      title,
+      body: body.length > 200 ? `${body.slice(0, 197)}…` : body,
+      silent: !usePrefs.getState().notifySound,
+      tag: `${account.id}/${room.token}`
+    },
+    () => {
+      void window.hubbub.app.focusWindow()
+      selectAccount(account.id)
+      openRoom(account.id, room.token)
+    }
+  )
 }
 
 export function roomMentionCount(room: Room): number {
   if (room.isArchived) return 0
   if (room.notificationLevel === NotificationLevel.Never) return 0
-  if (room.type === RoomType.OneToOne) return room.unreadMessages
+  if (directMessage(room)) return room.unreadMessages
   return room.unreadMention ? Math.max(1, room.unreadMessages) : 0
 }
 

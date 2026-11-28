@@ -38,6 +38,7 @@ import {
   showCalendar,
   upcomingEvents
 } from '@renderer/sync/calendar'
+import { mayAnswer, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { CallWidget } from '../calls/CallWidget'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
@@ -45,16 +46,26 @@ import { CallWidget } from '../calls/CallWidget'
 export function CalendarSidebar() {
   const account = useActiveAccount()
   if (!account) return <aside className="sidebar" />
-  const accountId = account.info.id
+  return <SidebarFor accountId={account.info.id} label={account.info.label} />
+}
+
+function SidebarFor({ accountId, label }: { accountId: string; label: string }) {
+  const changes = mayChange(useCalendarAccess(accountId))
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <span className="sidebar-header-title static">{account.info.label}</span>
+        <span className="sidebar-header-title static">{label}</span>
       </div>
       <div className="sidebar-scroll cal-side">
-        <button className="cal-new" onClick={() => setApp({ modal: { type: 'event-edit', accountId } })}>
-          <Plus size={16} /> New event
-        </button>
+        {changes ? (
+          <button className="cal-new" onClick={() => setApp({ modal: { type: 'event-edit', accountId } })}>
+            <Plus size={16} /> New event
+          </button>
+        ) : (
+          <p className="cal-view-only">
+            View only: Hubbub doesn’t change this calendar (Settings → Calendar).
+          </p>
+        )}
         <MiniMonth accountId={accountId} />
         <CalendarList accountId={accountId} />
         <NextUp accountId={accountId} />
@@ -66,12 +77,14 @@ export function CalendarSidebar() {
           <ExternalLink size={14} /> Open Nextcloud Calendar
         </button>
         <div className="cal-side-io">
-          <button
-            className="cal-side-link"
-            onClick={() => setApp({ modal: { type: 'calendar-io', accountId, mode: 'import' } })}
-          >
-            <Upload size={14} /> Import .ics…
-          </button>
+          {changes && (
+            <button
+              className="cal-side-link"
+              onClick={() => setApp({ modal: { type: 'calendar-io', accountId, mode: 'import' } })}
+            >
+              <Upload size={14} /> Import .ics…
+            </button>
+          )}
           <button
             className="cal-side-link"
             onClick={() => setApp({ modal: { type: 'calendar-io', accountId, mode: 'export' } })}
@@ -174,6 +187,7 @@ function Invitations({ accountId }: { accountId: string }) {
   useCalendar((s) => s.accounts[accountId]?.invitations)
   const [busy, setBusy] = useState<string | null>(null)
   const [all, setAll] = useState(false)
+  const answers = mayAnswer(useCalendarAccess(accountId))
   const list = openInvitations(accountId)
   if (!list.length) return null
   const shown = all ? list : list.slice(0, INVITATIONS_SHOWN)
@@ -201,20 +215,22 @@ function Invitations({ accountId }: { accountId: string }) {
           {e.organizer && (
             <span className="cal-invite-from">From {e.organizer.name || e.organizer.email}</span>
           )}
-          <span className="cal-invite-answers">
-            {ANSWERS.map((x) => (
-              <button
-                key={x.answer}
-                disabled={busy === e.id}
-                onClick={(ev) => {
-                  ev.stopPropagation()
-                  void answer(e, x.answer)
-                }}
-              >
-                {x.label}
-              </button>
-            ))}
-          </span>
+          {answers && (
+            <span className="cal-invite-answers">
+              {ANSWERS.map((x) => (
+                <button
+                  key={x.answer}
+                  disabled={busy === e.id}
+                  onClick={(ev) => {
+                    ev.stopPropagation()
+                    void answer(e, x.answer)
+                  }}
+                >
+                  {x.label}
+                </button>
+              ))}
+            </span>
+          )}
         </div>
       ))}
       {list.length > INVITATIONS_SHOWN && (

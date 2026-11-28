@@ -29,6 +29,8 @@ export interface CategoryInput {
   /** The user's own "is a meeting" choices by token */
   meetingOverrides?: Record<string, boolean>
   activeToken?: string | null
+  /** The user's own order of the categories, by id; categories not in it keep their place after their usual neighbour */
+  order?: string[]
   now?: number
 }
 
@@ -83,11 +85,13 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
       list.push(r)
       custom.set(catId, list)
     } else if (isMeeting(r, input.meetingOverrides)) {
-      // Conversations the user marked as meetings have no end time (often recurring syncs), so never hide them
+      // Conversations the user marked as meetings have no end time (often recurring syncs), so never hide
+      // them. A call or chat after the meeting (a recurring event's conversation keeps the first
+      // occurrence's time) counts as the end too.
       const hidden =
         input.meetingOverrides?.[r.token] !== true &&
         input.hideMeetingsBefore !== null &&
-        meetingEnd(r) < input.hideMeetingsBefore &&
+        Math.max(meetingEnd(r), r.lastActivity) < input.hideMeetingsBefore &&
         r.unreadMessages === 0 &&
         r.token !== input.activeToken
       if (!hidden) meetings.push(r)
@@ -151,7 +155,7 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
       name: 'Meetings',
       kind: 'meetings',
       rooms: sortMeetings(meetings, now),
-      collapsed: collapsed.meetings ?? true,
+      collapsed: !!collapsed.meetings,
       sortMode: 'recent'
     })
   }
@@ -174,12 +178,37 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
       sortMode: 'recent'
     })
   }
-  return result
+  return input.order?.length ? orderCategories(result, input.order) : result
 }
 
 /**
+ * Puts categories in the user's order. One the order doesn't know (a new custom category, Meetings when it
+ * first has a meeting) goes right after the category it follows by default.
+ */
+export function orderCategories(cats: SidebarCategory[], order: string[]): SidebarCategory[] {
+  const byId = new Map(cats.map((c) => [c.id, c]))
+  const ids = order.filter((id, i) => byId.has(id) && order.indexOf(id) === i)
+  cats.forEach((c, i) => {
+    if (ids.includes(c.id)) return
+    const before = i > 0 ? ids.indexOf(cats[i - 1].id) : -1
+    ids.splice(before + 1, 0, c.id)
+  })
+  return ids.map((id) => byId.get(id)!)
+}
+
+/** The order after moving a category to `index` among the shown ones */
+export function moveCategory(cats: SidebarCategory[], id: string, index: number): string[] {
+  const ids = cats.map((c) => c.id).filter((x) => x !== id)
+  ids.splice(Math.max(0, Math.min(index, ids.length)), 0, id)
+  return ids
+}
+
+/** Meetings that ended or had a call or message this recently still show in a collapsed Meetings */
+const JUST_OVER = 24 * 3600
+
+/**
  * Rooms shown for a category: collapsed categories still show unread and active rooms, like Mattermost,
- * and collapsed Meetings also show meetings that are running or about to start.
+ * and collapsed Meetings also show meetings that are running, about to start or just over.
  */
 export function visibleRooms(
   cat: SidebarCategory,
@@ -192,6 +221,8 @@ export function visibleRooms(
       r.token === activeToken ||
       r.unreadMessages > 0 ||
       r.unreadMention ||
-      (cat.kind === 'meetings' && isSoon(r, now))
+      (cat.kind === 'meetings' &&
+        (isSoon(r, now) ||
+          (meetingEnd(r) <= now && Math.max(meetingEnd(r), r.lastActivity) > now - JUST_OVER)))
   )
 }

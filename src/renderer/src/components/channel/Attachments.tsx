@@ -6,8 +6,15 @@ import {
   FileSpreadsheet,
   FileText,
   FileVideo,
-  Presentation
+  Presentation,
+  ExternalLink,
+  Link2,
+  Globe
 } from 'lucide-react'
+import { useState } from 'react'
+import { Menu, MenuItem, type Anchor } from '../common/Menu'
+import { copyText } from '@renderer/sync/actions'
+import { copyPublicLink, fileLink } from '@renderer/sync/files'
 import { media } from '@shared/ipc'
 import type { RichObjectParameter } from '@shared/talk-types'
 import { formatBytes } from '@renderer/lib/messages'
@@ -28,9 +35,17 @@ export function FileTypeIcon({ mime }: { mime?: string }) {
 }
 
 export function Attachments({ accountId, files }: { accountId: string; files: RichObjectParameter[] }) {
+  const [menu, setMenu] = useState<{ anchor: Anchor; file: RichObjectParameter } | null>(null)
   if (!files.length) return null
+  const onMenu = (f: RichObjectParameter) => (e: React.MouseEvent) => {
+    e.preventDefault()
+    setMenu({ anchor: { x: e.clientX, y: e.clientY }, file: f })
+  }
   return (
     <div className="attachments">
+      {menu && (
+        <FileMenu accountId={accountId} file={menu.file} anchor={menu.anchor} onClose={() => setMenu(null)} />
+      )}
       {files.map((f) => {
         const isImage = f['preview-available'] === 'yes' && (f.mimetype?.startsWith('image/') ?? false)
         if (isImage) {
@@ -42,6 +57,7 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
               alt={f.name}
               title={f.name}
               loading="lazy"
+              onContextMenu={onMenu(f)}
               onClick={() =>
                 setApp({
                   modal: {
@@ -55,11 +71,23 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
             />
           )
         }
+        // Voice messages and other sounds play right here
+        if (f.mimetype?.startsWith('audio/') && typeof f.path === 'string') {
+          return (
+            <div key={f.id} className="attachment-audio" title={f.name} onContextMenu={onMenu(f)}>
+              <span className="file-icon">
+                <FileTypeIcon mime={f.mimetype} />
+              </span>
+              <audio controls preload="metadata" src={media.audio(accountId, f.path)} />
+            </div>
+          )
+        }
         const ext = f.name.includes('.') ? f.name.split('.').pop()?.toUpperCase() : ''
         return (
           <button
             key={f.id}
             className="attachment-file"
+            onContextMenu={onMenu(f)}
             onClick={() => f.link && void window.hubbub.app.openExternal(f.link)}
             title={`Open ${f.name} in Nextcloud`}
           >
@@ -74,5 +102,46 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
         )
       })}
     </div>
+  )
+}
+
+/** Right-click on a file in a message: open it in Nextcloud, or share a link to it */
+function FileMenu({
+  accountId,
+  file,
+  anchor,
+  onClose
+}: {
+  accountId: string
+  file: RichObjectParameter
+  anchor: Anchor
+  onClose: () => void
+}) {
+  const act = (fn: () => void) => () => {
+    onClose()
+    fn()
+  }
+  const link = file.link ?? fileLink(accountId, file.id)
+  return (
+    <Menu anchor={anchor} onClose={onClose}>
+      <MenuItem
+        icon={<ExternalLink size={18} />}
+        label="Open in Nextcloud"
+        onClick={act(() => void window.hubbub.app.openExternal(link))}
+      />
+      <MenuItem
+        icon={<Link2 size={18} />}
+        label="Copy link"
+        hint="for people who can see it"
+        onClick={act(() => void copyText(link, 'Link copied'))}
+      />
+      {typeof file.path === 'string' && (
+        <MenuItem
+          icon={<Globe size={18} />}
+          label="Create a public link and copy it"
+          onClick={act(() => void copyPublicLink(accountId, file.path as string))}
+        />
+      )}
+    </Menu>
   )
 }

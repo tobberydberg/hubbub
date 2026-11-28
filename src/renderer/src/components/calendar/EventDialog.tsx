@@ -19,6 +19,8 @@ import { useContactSearch } from '@renderer/sync/contacts'
 import { Avatar } from '../common/Avatar'
 import { Modal, Toggle } from '../common/Modal'
 import { RepeatEditor } from './RepeatEditor'
+import { FindATime } from './FindATime'
+import { RoomPicker } from './RoomPicker'
 
 // Creating and editing calendar events. Editing starts from the event as the server has it, so
 // what the dialog doesn't show (a custom repeat rule, other apps' details) is kept.
@@ -62,6 +64,7 @@ function defaultTimes(): { start: number; end: number } {
 export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'event-edit' }> }) {
   const { accountId } = modal
   const existing = modal.eventId ? findEvent(accountId, modal.eventId) : undefined
+  const template = existing ? undefined : modal.template
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const talkSupported = useApp((s) => hasFeature(s.accounts[accountId], 'conversation-v4'))
   const writable = useMemo(() => (calendars ?? []).filter((c) => c.writable), [calendars])
@@ -79,19 +82,24 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
     : modal.start !== undefined
       ? { start: modal.start, end: modal.end ?? modal.start + 3_600_000 }
       : defaultTimes()
-  const [title, setTitle] = useState(existing?.title ?? '')
+  const [title, setTitle] = useState(existing?.title ?? template?.title ?? '')
   const [allDay, setAllDay] = useState(existing?.allDay ?? modal.allDay ?? false)
   const [startDate, setStartDate] = useState(dateInput(initial.start))
   const [startTime, setStartTime] = useState(timeInput(initial.start))
   const [endDate, setEndDate] = useState(dateInput(initial.end))
   const [endTime, setEndTime] = useState(timeInput(initial.end))
   const [repeat, setRepeat] = useState<Repeat>(null)
-  const [calendarHref, setCalendarHref] = useState(existing?.calendarHref ?? '')
-  const [location, setLocation] = useState(existing?.talkToken ? '' : (existing?.location ?? ''))
-  const [description, setDescription] = useState(existing?.description ?? '')
-  const [reminder, setReminder] = useState<number | null>(existing ? (existing.reminders[0] ?? null) : 10)
+  const [calendarHref, setCalendarHref] = useState(existing?.calendarHref ?? template?.calendarHref ?? '')
+  const [location, setLocation] = useState(
+    existing?.talkToken ? '' : (existing?.location ?? template?.location ?? '')
+  )
+  const [description, setDescription] = useState(existing?.description ?? template?.description ?? '')
+  const [reminder, setReminder] = useState<number | null>(
+    existing ? (existing.reminders[0] ?? null) : template ? template.reminder : 10
+  )
   const [guests, setGuests] = useState<Guest[]>(
     existing?.attendees.filter((a) => !a.isMe && a.email).map((a) => ({ name: a.name, email: a.email! })) ??
+      template?.attendees ??
       []
   )
   const [withTalk, setWithTalk] = useState(false)
@@ -138,7 +146,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const start = allDay ? fromInputs(startDate) : fromInputs(startDate, startTime)
   const end = allDay ? addDays(fromInputs(endDate), 1) : fromInputs(endDate, endTime)
   const timesValid = !Number.isNaN(start) && !Number.isNaN(end) && end > start
-  const needsEmail = guests.length > 0 && !organizerFor(accountId)
+  const organizer = organizerFor(accountId)
+  const needsEmail = guests.length > 0 && !organizer
 
   const save = async (): Promise<void> => {
     if (!timesValid || saving || !calendarHref) return
@@ -152,7 +161,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       description,
       reminder,
       repeat,
-      attendees: guests.map(({ name, email }) => ({ name, email })),
+      attendees: guests.map(({ name, email, room }) => ({ name, email, ...(room ? { room } : {}) })),
       forwarding,
       proposals
     }
@@ -182,7 +191,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
   return (
     <Modal
-      title={existing ? 'Edit event' : 'New event'}
+      title={existing ? 'Edit event' : template ? 'Copy of event' : 'New event'}
       onClose={close}
       footer={
         <>
@@ -316,6 +325,19 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           value={location}
           onChange={(e) => setLocation(e.target.value)}
         />
+        {timesValid && !allDay && (
+          <RoomPicker
+            accountId={accountId}
+            organizer={organizer?.email}
+            start={start}
+            end={end}
+            booked={guests.map((g) => g.email.toLowerCase())}
+            onBook={(room) => {
+              setGuests([...guests, { name: room.name, email: room.email, room: true }])
+              if (!location.trim()) setLocation(room.name)
+            }}
+          />
+        )}
 
         <label className="field-label">Invite people</label>
         <GuestPicker accountId={accountId} guests={guests} onChange={setGuests} onError={setError} />
@@ -326,6 +348,17 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           </p>
         )}
         {error && <p className="error-text">{error}</p>}
+        {guests.length > 0 && organizer && timesValid && (
+          <FindATime
+            accountId={accountId}
+            me={organizer}
+            people={guests}
+            start={start}
+            end={end}
+            allDay={allDay}
+            onPick={(at) => moveStart(dateInput(at), timeInput(at))}
+          />
+        )}
         {guests.length > 0 && (
           <div className="invite-options">
             <label className="perm-row">

@@ -1,8 +1,14 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type ThemeName = 'denim' | 'sapphire' | 'quartz' | 'indigo' | 'onyx' | 'system'
+export type ThemeName =
+  'denim' | 'sapphire' | 'quartz' | 'indigo' | 'onyx' | 'cleura' | 'cleura-ai' | 'cleura-ai-night' | 'system'
 export type SortMode = 'recent' | 'alpha'
+/**
+ * How much Hubbub does with a server's calendars: nothing (no calendar), only show them, also answer
+ * invitations, or everything (create, change, move and delete events)
+ */
+export type CalendarAccess = 'off' | 'view' | 'answer' | 'full'
 
 /** Custom sidebar category kept locally, used when the server has no conversation-tags support. */
 /** What Hubbub remembers of a conversation you joined through its link */
@@ -34,6 +40,8 @@ interface PrefsState {
   hidePastMeetingsDays: number | null
   /** Conversations the user marked as (not) a meeting: meetingOverrides[accountId][token] */
   meetingOverrides: Record<string, Record<string, boolean>>
+  /** The user's order of the sidebar categories by account, as category ids */
+  categoryOrder: Record<string, string[]>
   /** collapsed[accountId][categoryId] */
   collapsed: Record<string, Record<string, boolean>>
   sortMode: Record<string, Record<string, SortMode>>
@@ -45,6 +53,10 @@ interface PrefsState {
   cameraId: string | null
   /** Blur the background of our camera in calls */
   backgroundBlur: boolean
+  /** The browser's noise suppression on the microphone */
+  noiseSuppression: boolean
+  /** While muted in a call, holding Space talks */
+  pushToTalk: boolean
   /** Show the call options (devices, preview, how to show the call) before starting or joining */
   callSetup: boolean
   /** How a call shows when it starts: the sidebar widget, the call view, or its own window */
@@ -70,6 +82,12 @@ interface PrefsState {
   defaultCalendars: Record<string, string>
   /** A strip in the chat sidebar for the next meeting with a call, from 10 minutes before */
   meetingStrip: boolean
+  /** What Hubbub may do with each server's calendars; a server left out has 'full' */
+  calendarAccess: Record<string, CalendarAccess>
+  /** Nextcloud's event reminders as desktop notifications */
+  eventReminders: boolean
+  /** The number of unanswered invitations on the calendar switch */
+  invitationBadge: boolean
   /** ":-)" becomes 🙂 and ":tada:" 🎉 while typing */
   convertEmoticons: boolean
   /** Ring and show a notification when a call starts in a conversation */
@@ -91,6 +109,16 @@ interface PrefsState {
   aiOptions: Record<string, Record<string, string | number>>
   /** Conversations joined through their link, per server (Talk drops you from them when you leave) */
   visitedRooms: Record<string, VisitedRoom[]>
+  /** What Cmd+K searches besides conversations and people: Nextcloud search providers (files, mails, …) */
+  switcherSearch: string[]
+  /** The files you changed lately, in Today */
+  todayRecentFiles: boolean
+  /** Share your call recordings (and transcripts, summaries) in the chat as soon as they're ready */
+  shareRecordings: boolean
+  /** The task list new tasks go into, per server (its href) */
+  defaultTaskLists: Record<string, string>
+  /** Nextcloud dashboard widgets in Today, per server; none chosen shows those of the web dashboard */
+  todayWidgets: Record<string, string[]>
   /** Call view: everyone the same size, or the speaker large */
   callLayout: 'grid' | 'speaker'
   lastAccountId: string | null
@@ -113,8 +141,9 @@ export const usePrefs = create<PrefsState>()(
       showArchived: false,
       sendOnCtrlEnter: false,
       collapsedThreads: true,
-      hidePastMeetingsDays: 3,
+      hidePastMeetingsDays: 30,
       meetingOverrides: {},
+      categoryOrder: {},
       collapsed: {},
       sortMode: {},
       localCategories: {},
@@ -123,6 +152,8 @@ export const usePrefs = create<PrefsState>()(
       speakerId: null,
       cameraId: null,
       backgroundBlur: false,
+      noiseSuppression: true,
+      pushToTalk: true,
       callSetup: true,
       callStartView: 'sidebar',
       sidebarWidth: null,
@@ -137,6 +168,9 @@ export const usePrefs = create<PrefsState>()(
       mailInvitationSource: {},
       mailInvitationCheck: {},
       meetingStrip: true,
+      calendarAccess: {},
+      eventReminders: true,
+      invitationBadge: true,
       startWithCamera: false,
       startMuted: false,
       ringForCalls: true,
@@ -147,6 +181,11 @@ export const usePrefs = create<PrefsState>()(
       translateTo: null,
       aiOptions: {},
       visitedRooms: {},
+      todayWidgets: {},
+      defaultTaskLists: {},
+      switcherSearch: [],
+      todayRecentFiles: true,
+      shareRecordings: false,
       lastAccountId: null,
       lastRooms: {},
 
@@ -171,6 +210,15 @@ export const usePrefs = create<PrefsState>()(
       rememberEmoji: (emoji) =>
         set((s) => ({ recentEmojis: [emoji, ...s.recentEmojis.filter((e) => e !== emoji)].slice(0, 6) }))
     }),
-    { name: 'hubbub-prefs', version: 1 }
+    {
+      name: 'hubbub-prefs',
+      version: 2,
+      migrate: (persisted, version) => {
+        const prefs = persisted as Partial<PrefsState>
+        // Past meetings stayed 3 days by default; now as long as Talk keeps them (about 30 days)
+        if (version < 2 && prefs.hidePastMeetingsDays === 3) prefs.hidePastMeetingsDays = 30
+        return prefs as PrefsState
+      }
+    }
   )
 )

@@ -15,6 +15,8 @@ export type Repeat = RepeatRule | null | 'keep'
 export interface Invitee {
   name: string
   email: string
+  /** A room booked for the meeting (CUTYPE=ROOM), not a person */
+  room?: boolean
 }
 
 export interface EventDraft {
@@ -127,6 +129,7 @@ function setAttendees(vevent: ICAL.Component, attendees: Invitee[], organizer: O
       continue
     }
     const p = person(a.name, a.email, 'attendee', vevent)
+    if (a.room) p.setParameter('cutype', 'ROOM')
     p.setParameter('partstat', 'NEEDS-ACTION')
     p.setParameter('role', 'REQ-PARTICIPANT')
     p.setParameter('rsvp', 'TRUE')
@@ -237,6 +240,24 @@ export function updateEventIcs(
     }
   }
   master.updatePropertyWithValue('sequence', Number(master.getFirstPropertyValue('sequence') ?? 0) + 1)
+  return calendar.toString()
+}
+
+/**
+ * Moves a stored event to another time and leaves the rest as it is (for a cut and paste). Meant for
+ * single events: a repeating one would move its first occurrence only.
+ */
+export function retimeEventIcs(ics: string, start: number, end: number, allDay: boolean): string {
+  const { calendar, master } = parseStored(ics)
+  setTime(master, 'dtstart', start, allDay)
+  master.removeAllProperties('duration')
+  setTime(master, 'dtend', end, allDay)
+  for (const p of [...master.getAllProperties('organizer'), ...master.getAllProperties('attendee')]) {
+    p.removeParameter('schedule-agent')
+  }
+  master.updatePropertyWithValue('sequence', Number(master.getFirstPropertyValue('sequence') ?? 0) + 1)
+  master.updatePropertyWithValue('dtstamp', utcNow())
+  master.updatePropertyWithValue('last-modified', utcNow())
   return calendar.toString()
 }
 

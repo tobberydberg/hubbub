@@ -10,7 +10,7 @@ import {
   useMediaDevices,
   useMicrophoneLevel
 } from '@renderer/calls/devices'
-import { setApp, useApp, type ModalState } from '@renderer/store/app'
+import { hasFeature, setApp, useApp, type ModalState } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { Modal } from '../common/Modal'
 
@@ -43,6 +43,9 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
   const [micOn, setMicOn] = useState(!prefs.startMuted)
   const [camOn, setCamOn] = useState(prefs.startWithCamera)
   const [view, setView] = useState(prefs.callStartView)
+  /** Start the call without ringing anyone (Talk's silent call) */
+  const [silent, setSilent] = useState(false)
+  const silentSupported = useApp((s) => hasFeature(s.accounts[modal.accountId], 'silent-call'))
   const [microphone, setMicrophone] = useState<MediaStream | null>(null)
   const [camera, setCamera] = useState<MediaStreamTrack | null>(null)
   const [blur, setBlur] = useState<BackgroundBlur | null>(null)
@@ -147,6 +150,7 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
     prefs.set({ startMuted: !micOn, startWithCamera: camOn, callStartView: view })
     close()
     void startCall(modal.accountId, modal.token, {
+      silent: silent && !room?.hasCall,
       prepared: {
         microphone: canAudio ? microphone : null,
         camera: withCamera ? camera : null,
@@ -196,6 +200,15 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
             />
             Show these options before every call
           </label>
+          {silentSupported && !joining && (
+            <label
+              className="cs-again"
+              title="Nobody is called; people see the call in the conversation and can join"
+            >
+              <input type="checkbox" checked={silent} onChange={(e) => setSilent(e.target.checked)} />
+              Don’t ring anyone
+            </label>
+          )}
           <button className="btn btn-tertiary" onClick={close}>
             Cancel
           </button>

@@ -7,8 +7,9 @@ import {
 } from '@renderer/lib/caldav'
 import { addDays, startOfDay, viewRange } from '@renderer/lib/calendar-time'
 import { setApp, showToast, useApp } from '@renderer/store/app'
-import { updateCalendars, useCalendar, type EventSet } from '@renderer/store/calendar'
-import { usePrefs } from '@renderer/store/prefs'
+import { emptyCalendars, updateCalendars, useCalendar, type EventSet } from '@renderer/store/calendar'
+import { usePrefs, type CalendarAccess } from '@renderer/store/prefs'
+import { calendarOn } from './calendar-access'
 import { requestCall } from '@renderer/calls/call'
 import { talk } from '@renderer/api/talk'
 import { openRoom } from './actions'
@@ -244,7 +245,7 @@ const invitationRange = (): [number, number] => {
  */
 export function openInvitations(accountId: string): CalendarEvent[] {
   const set = useCalendar.getState().accounts[accountId]?.invitations
-  if (!set) return []
+  if (!set || !calendarOn(accountId)) return []
   const now = Date.now()
   const seen = new Set<string>()
   return Object.values(set.byCalendar)
@@ -256,6 +257,7 @@ export function openInvitations(accountId: string): CalendarEvent[] {
 
 /** Brings one server's calendars up to date for the date and view on screen. */
 export async function refreshCalendars(accountId: string, force = false): Promise<void> {
+  if (!calendarOn(accountId)) return
   await loadMyAddresses(accountId)
   const calendars = await loadCalendarList(accountId)
   if (!calendars) return
@@ -290,6 +292,7 @@ export function calendarShown(accountId: string): boolean {
 
 /** Shows a server's calendar, or its chat again. */
 export function showCalendar(accountId: string, on: boolean): void {
+  if (on && !calendarOn(accountId)) on = false
   setApp((s) => {
     const a = s.accounts[accountId]
     if (!a) return
@@ -303,6 +306,7 @@ export function showCalendar(accountId: string, on: boolean): void {
 
 /** Loads the range on screen, after the date or view changed. */
 export async function loadView(accountId: string): Promise<void> {
+  if (!calendarOn(accountId)) return
   updateCalendars(accountId, (a) => void (a.loading = true))
   try {
     if (!useCalendar.getState().accounts[accountId]?.calendars) await loadCalendarList(accountId)
@@ -343,7 +347,7 @@ export function startCalendarSync(): void {
 export function upcomingEvents(accountId: string): CalendarEvent[] {
   const a = useCalendar.getState().accounts[accountId]
   const hidden = usePrefs.getState().hiddenCalendars[accountId] ?? []
-  if (!a?.upcoming) return []
+  if (!a?.upcoming || !calendarOn(accountId)) return []
   const now = Date.now()
   return Object.entries(a.upcoming.byCalendar)
     .filter(([href]) => !hidden.includes(href))
@@ -388,6 +392,27 @@ export function openEventChat(accountId: string, event: CalendarEvent): void {
   showCalendar(accountId, false)
   if (useApp.getState().accounts[accountId]?.rooms[token]) openRoom(accountId, token)
   else void reopenByLink(accountId, token, event.title)
+}
+
+/**
+ * Changes what Hubbub does with a server's calendars. Turned off, the calendar is put away: its view
+ * closes and what was loaded is forgotten, so nothing of it shows until it is turned on again.
+ */
+export function setCalendarAccess(accountId: string, access: CalendarAccess): void {
+  const prefs = usePrefs.getState()
+  const next = { ...prefs.calendarAccess }
+  if (access === 'full') delete next[accountId]
+  else next[accountId] = access
+  prefs.set({ calendarAccess: next })
+  if (access === 'off') {
+    if (useApp.getState().accounts[accountId]?.view === 'calendar') showCalendar(accountId, false)
+    useCalendar.setState((s) => {
+      if (s.accounts[accountId]) s.accounts[accountId] = emptyCalendars()
+      if (s.clipboard?.accountId === accountId) s.clipboard = null
+    })
+  } else {
+    void refreshCalendars(accountId, true)
+  }
 }
 
 /** The event in Nextcloud Calendar on the web (its day) */

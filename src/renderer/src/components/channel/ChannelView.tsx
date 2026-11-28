@@ -16,7 +16,8 @@ import { formatEventRange } from '@renderer/lib/events'
 import { isCollapsedReply } from '@renderer/lib/messages'
 import { chatKey, emptyChat, hasFeature, setApp, useApp, type AccountState } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
-import { toggleFavorite, uploadFiles } from '@renderer/sync/actions'
+import { toggleFavorite } from '@renderer/sync/actions'
+import { attachFiles } from '@renderer/store/attachments'
 import { loadOlder } from '@renderer/sync/chat'
 import { useThreads, type ThreadEntry } from '@renderer/sync/threads'
 import { CallButton } from '../calls/CallButton'
@@ -24,6 +25,7 @@ import { RoomIcon } from '../sidebar/Sidebar'
 import { AbsenceBanner } from './AbsenceBanner'
 import { BreakoutBanner } from '../rhs/BreakoutRooms'
 import { KeepBar } from './KeepBar'
+import { RecordingBar } from './RecordingBar'
 import { SelfJoinedBar } from './SelfJoinedBar'
 import { inLobby } from '@renderer/sync/moderation'
 import { canSummarizeChat } from '@renderer/sync/ai'
@@ -67,7 +69,8 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
     e.preventDefault()
     setDragOver(false)
     const files = Array.from(e.dataTransfer.files)
-    if (files.length && !readOnly) void uploadFiles(accountId, room.token, files)
+    // Into the message box, to send with a text (as in Mattermost)
+    if (files.length && !readOnly) attachFiles(key, files)
   }
 
   return (
@@ -90,6 +93,7 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
       <BreakoutBanner account={account} room={room} />
       {!lobby && <SummaryBar account={account} room={room} />}
       <KeepBar account={account} room={room} />
+      <RecordingBar account={account} room={room} />
       <SelfJoinedBar account={account} room={room} />
       {lobby ? (
         <div className="empty-state lobby">

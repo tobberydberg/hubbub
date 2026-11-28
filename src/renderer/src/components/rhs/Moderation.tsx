@@ -16,7 +16,7 @@ import {
   type Participant,
   type Room
 } from '@shared/talk-types'
-import { talk } from '@renderer/api/talk'
+import { talk, type TalkBot } from '@renderer/api/talk'
 import { fromLocalInput, toLocalInput } from '@renderer/lib/time'
 import { hasFeature, type AccountState } from '@renderer/store/app'
 import { confirmClearHistory, confirmRemove, isModeratorType, moderate } from '@renderer/sync/moderation'
@@ -94,6 +94,21 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
             }}
           />
         </label>
+      )}
+
+      {!!call?.['sip-enabled'] && group && (
+        <div className="mod-row">
+          <div className="mod-text">
+            <div className="mod-title">Join by phone</div>
+            <div className="mod-sub">People can dial in with the conversation ID and their PIN</div>
+          </div>
+          <Toggle
+            on={!!room.sipEnabled}
+            onChange={(on) =>
+              void moderate(accountId, 'Changing dial-in', () => talk(accountId).setSip(token, on ? 1 : 0))
+            }
+          />
+        </div>
       )}
 
       {hasFeature(account, 'read-only-rooms') && (
@@ -220,6 +235,7 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       </div>
 
       {hasFeature(account, 'ban-v1') && <BannedList accountId={accountId} token={token} />}
+      {hasFeature(account, 'bots-v1') && <BotsList accountId={accountId} token={token} />}
 
       {editing && (
         <PermissionsDialog
@@ -552,5 +568,46 @@ function BanDialog({
         autoFocus
       />
     </Modal>
+  )
+}
+
+/** The server's Talk bots, turned on or off for this conversation */
+function BotsList({ accountId, token }: { accountId: string; token: string }) {
+  const [bots, setBots] = useState<TalkBot[] | null>(null)
+  const load = (): void =>
+    void talk(accountId)
+      .bots(token)
+      .then(setBots)
+      .catch(() => setBots([]))
+  useEffect(load, [accountId, token])
+  if (!bots?.length) return null
+  return (
+    <div className="mod-bots">
+      <div className="mod-title">Bots</div>
+      {bots.map((b) => (
+        <div key={b.id} className="mod-row">
+          <div className="mod-text">
+            <div className="mod-title">{b.name}</div>
+            <div className="mod-sub">
+              {[b.description, b.state === 2 ? 'Always on (set by the administrator)' : '']
+                .filter(Boolean)
+                .join(' · ')}
+            </div>
+          </div>
+          <Toggle
+            on={b.state !== 0}
+            disabled={b.state === 2}
+            onChange={(on) =>
+              void moderate(
+                accountId,
+                on ? 'Turning the bot on' : 'Turning the bot off',
+                () => talk(accountId).setBot(token, b.id, on),
+                on ? `${b.name} is on here` : `${b.name} is off here`
+              ).then(load)
+            }
+          />
+        </div>
+      ))}
+    </div>
   )
 }
