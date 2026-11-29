@@ -6,6 +6,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-30
+
+More of Nextcloud inside Hubbub: files open signed in, Activity, booking pages, Find a time and room booking,
+and live updates through the push server. Conversations get guests, pictures, voice messages, bots and the Smart
+Picker, and the calendar a right-click menu.
+
 ### Added
 
 - Guests in a conversation (moderators, Info panel): "Guests can join with the link", with or without a
@@ -564,7 +570,8 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/tobberydberg/hubbub/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/tobberydberg/hubbub/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/tobberydberg/hubbub/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/tobberydberg/hubbub/compare/v0.5.0...v0.6.0
