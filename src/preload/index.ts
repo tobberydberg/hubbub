@@ -21,6 +21,9 @@ const api: HubbubApi = {
   abortRequest: (requestId) => invoke('ocs:abort', requestId),
   upload: (req) => invoke('dav:upload', req),
   calendars: (accountId) => invoke('dav:calendars', accountId),
+  roomAvatar: (accountId, token, data, type) => invoke('talk:roomAvatar', accountId, token, data, type),
+  bookingPage: (accountId, token) => invoke('dav:bookingPage', accountId, token),
+  setCalendarColor: (accountId, href, color) => invoke('dav:calendarColor', accountId, href, color),
   folder: (accountId, path) => invoke('dav:folder', accountId, path),
   exportCalendar: (accountId, href, name) => invoke('dav:export', accountId, href, name),
   openIcsFile: () => invoke('files:openIcs'),
@@ -56,6 +59,7 @@ const api: HubbubApi = {
   app: {
     version: () => invoke('app:version'),
     openExternal: (url) => invoke('app:openExternal', url),
+    openNextcloud: (accountId, url) => invoke('app:openNextcloud', accountId, url),
     focusWindow: () => invoke('app:focusWindow'),
     setBadge: (count, mention) => invoke('app:setBadge', count, mention),
     onMenuCommand: (cb) => {

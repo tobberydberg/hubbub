@@ -5261,6 +5261,22 @@ textarea.input {
   object-fit: cover;
 }
 
+/* A booking page of Nextcloud Calendar in a message */
+.booking-card .link-preview-site {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.booking-card-free {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--cc-72);
+}
+.booking-card-book {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
 /* Unanswered invitations */
 .server-mode-badge {
   position: absolute;
@@ -7973,6 +7989,13 @@ button.cv-more:hover {
   text-align: center;
   padding: 4px 0 12px;
 }
+.cal-color-menu {
+  max-width: 280px;
+  padding: 10px 12px 12px;
+}
+.cal-color-menu .smart-picker-title {
+  padding: 0 0 8px;
+}
 .today-widgets-menu {
   min-width: 260px;
   padding: 8px 0;
@@ -8147,4 +8170,182 @@ button.cv-more:hover {
   border-bottom: 1px solid var(--cc-08);
   font-size: 12px;
   color: var(--cc-64);
+}
+
+/* Activity: what happened in Nextcloud, by day */
+.activity-tabs {
+  flex-wrap: wrap;
+}
+.activity-day {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 24px 6px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--cc-64);
+  background: var(--center-channel-bg);
+}
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--cc-08);
+  cursor: pointer;
+}
+.activity-item:hover {
+  background: var(--cc-04);
+}
+.activity-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--button-bg-08);
+  color: var(--button-bg);
+}
+.activity-app {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--center-channel-bg);
+  background: var(--button-bg);
+  color: var(--button-color);
+}
+.activity-app svg {
+  width: 10px;
+  height: 10px;
+}
+.activity-body {
+  flex: 1;
+  min-width: 0;
+}
+.activity-subject {
+  overflow-wrap: anywhere;
+}
+.activity-param {
+  font-weight: 600;
+}
+.activity-param.link {
+  padding: 0;
+  color: var(--link-color);
+  text-align: left;
+}
+.activity-param.link:hover {
+  text-decoration: underline;
+}
+.activity-message {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--cc-72);
+  overflow-wrap: anywhere;
+}
+.activity-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.activity-previews button {
+  width: 64px;
+  height: 64px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--cc-08);
+}
+.activity-previews img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.activity-time {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--cc-56);
+}
+.activity-more {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* Conversation settings: call notifications, guests, picture, adding members */
+.info-toggle {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.room-picture {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.room-picture-current {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--cc-08);
+  color: var(--cc-64);
+}
+.room-emoji-menu {
+  max-width: 300px;
+  padding: 10px 12px 12px;
+}
+.room-emoji-menu .smart-picker-title {
+  padding: 0 0 8px;
+}
+.room-emoji-preview {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  font-size: 30px;
+}
+.room-emoji-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.members-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 4px;
+}
+.members-search .input {
+  flex: 1;
+}
+.member-kind {
+  margin-left: 6px;
+  font-size: 11px;
+  color: var(--cc-56);
+}
+.add-members {
+  width: 340px;
+}
+.add-member-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--button-bg-08);
+  color: var(--button-bg);
 }

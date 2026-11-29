@@ -26,7 +26,7 @@ export interface AccountState {
   tags: ConversationTag[]
   activeToken: string | null
   /** What the server shows: a conversation, the threads list, the calendar, or the AI assistant */
-  view: 'room' | 'threads' | 'calendar' | 'today' | 'assistant'
+  view: 'room' | 'threads' | 'calendar' | 'today' | 'assistant' | 'activity'
   userStatus?: string
   /** Your status with its message, as the status menu shows it */
   ownStatus?: UserStatus

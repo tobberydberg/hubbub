@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Search,
   Sparkles,
+  UserPlus,
   X
 } from 'lucide-react'
 import {
@@ -39,6 +40,8 @@ import { Avatar } from '../common/Avatar'
 import { openProfileCard } from '../common/ProfileCard'
 import { SharedItemsPanel } from './SharedItems'
 import { MemberActions, ModerationSection } from './Moderation'
+import { AddMembers, CallNotifications, GuestAccess, RoomPicture } from './ConversationSettings'
+import { anchorFrom, type Anchor } from '../common/Menu'
 import { BreakoutSection } from './BreakoutRooms'
 import { SummaryPanel } from './Summary'
 import { RetentionInfo } from './RetentionInfo'
@@ -292,6 +295,17 @@ function ThreadPanel({
   )
 }
 
+/** A member's name; guests invited by email have their address until they pick one */
+const nameOf = (m: Participant): string =>
+  m.displayName || (m.actorType === 'emails' ? m.invitedActorId : undefined) || m.actorId
+
+/** Members that aren't one person */
+const KIND: Record<string, string> = {
+  groups: 'Group',
+  circles: 'Team',
+  emails: 'Invited by email'
+}
+
 const ROLE: Record<number, string> = {
   [ParticipantType.Owner]: 'Owner',
   [ParticipantType.Moderator]: 'Moderator',
@@ -304,6 +318,7 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
   const [members, setMembers] = useState<Participant[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [filter, setFilter] = useState('')
+  const [adding, setAdding] = useState<Anchor | null>(null)
 
   const [reload, setReload] = useState(0)
   useEffect(() => {
@@ -330,8 +345,8 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
   }
   const q = filter.toLowerCase()
   const shown = members
-    .filter((m) => !q || m.displayName.toLowerCase().includes(q) || m.actorId.toLowerCase().includes(q))
-    .sort((a, b) => a.displayName.localeCompare(b.displayName))
+    .filter((m) => !q || nameOf(m).toLowerCase().includes(q) || m.actorId.toLowerCase().includes(q))
+    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
   const online = shown.filter((m) => m.status && m.status !== 'offline' && m.status !== 'invisible')
   const moderator = canModerate(room)
   const offline = shown.filter((m) => !online.includes(m))
@@ -349,7 +364,7 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
         <Avatar
           accountId={accountId}
           userId={m.actorType === 'users' ? m.actorId : undefined}
-          name={m.displayName || m.actorId}
+          name={nameOf(m)}
           size={32}
           status={m.actorType === 'users' ? (m.status ?? 'offline') : null}
         />
@@ -363,8 +378,9 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
               : undefined
           }
         >
-          {m.displayName || m.actorId}
+          {nameOf(m)}
         </span>
+        {KIND[m.actorType] && <span className="member-kind">{KIND[m.actorType]}</span>}
         {m.actorId === account.user?.id && m.actorType === 'users' ? ' (you)' : ''}
         {m.statusMessage && (
           <div className="role">
@@ -390,14 +406,36 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
 
   return (
     <div className="rhs-body">
-      <div style={{ padding: '12px 20px 4px' }}>
+      <div className="members-search">
         <input
           className="input"
           placeholder="Search members"
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
+        {moderator && (room.type === RoomType.Group || room.type === RoomType.Public) && (
+          <button
+            className="btn btn-tertiary small"
+            title="Add people, groups, Teams or guests by email"
+            onClick={(e) => setAdding(anchorFrom(e.currentTarget, 'right'))}
+          >
+            <UserPlus size={14} /> Add
+          </button>
+        )}
       </div>
+      {adding && (
+        <AddMembers
+          account={account}
+          room={room}
+          members={members}
+          anchor={adding}
+          onClose={() => setAdding(null)}
+          onAdded={() => {
+            setReload((r) => r + 1)
+            void getSync(accountId)?.refreshRooms()
+          }}
+        />
+      )}
       {online.length > 0 && <div className="rhs-section-title">Online — {online.length}</div>}
       {online.map(row)}
       {offline.length > 0 && <div className="rhs-section-title">Offline — {offline.length}</div>}
@@ -461,6 +499,7 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
             </option>
           ))}
         </select>
+        <CallNotifications account={account} room={room} />
       </div>
       {hasFeature(account, 'schedule-meeting') && room.type !== RoomType.NoteToSelf && (
         <UpcomingMeetings account={account} room={room} />
@@ -482,6 +521,12 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
         </div>
       )}
       <RetentionInfo account={account} room={room} />
+      {canModerate(room) && (room.type === RoomType.Group || room.type === RoomType.Public) && (
+        <>
+          <RoomPicture account={account} room={room} />
+          <GuestAccess account={account} room={room} />
+        </>
+      )}
       {canModerate(room) && <ModerationSection account={account} room={room} />}
       {canModerate(room) &&
         room.objectType !== 'room' &&

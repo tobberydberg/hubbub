@@ -17,7 +17,7 @@ import { openLink } from '@renderer/sync/notifications'
 import { Menu, MenuItem, Popover, anchorFrom, type Anchor } from '../common/Menu'
 import { FileTypeIcon } from '../channel/Attachments'
 import { copyText } from '@renderer/sync/actions'
-import { copyPublicLink, fileLink, recentFiles } from '@renderer/sync/files'
+import { copyPublicLink, fileLink, openInNextcloud, recentFiles } from '@renderer/sync/files'
 import type { DavFile } from '@renderer/lib/files'
 import {
   AtSign,
@@ -363,7 +363,7 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
   }, [accountId, on])
   if (!on || !files?.length) return null
   const open = (f: DavFile): void => {
-    if (f.fileId) void window.hubbub.app.openExternal(fileLink(accountId, f.fileId))
+    if (f.fileId) openInNextcloud(accountId, fileLink(accountId, f.fileId))
   }
   return (
     <Card id="recent-files" icon={<FileClock size={18} />} title="Recent files">

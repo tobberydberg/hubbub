@@ -80,7 +80,7 @@ describe('shouldRing', () => {
       shouldRing(before, room({ hasCall: true, lastMessage: callStarted('bob', { silent: true }) }), 'alice')
     ).toBe(false)
     expect(shouldRing(room({ hasCall: true }), room({ hasCall: true }), 'alice')).toBe(false)
-    expect(shouldRing(before, room({ hasCall: true, notificationCalling: 0 }), 'alice')).toBe(false)
+    expect(shouldRing(before, room({ hasCall: true, notificationCalls: 0 }), 'alice')).toBe(false)
     expect(shouldRing(before, room({ hasCall: false }), 'alice')).toBe(false)
   })
 })

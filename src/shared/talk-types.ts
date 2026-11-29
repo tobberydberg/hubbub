@@ -108,7 +108,9 @@ export interface Room {
   callFlag?: number
   callStartTime?: number
   /** 0: no notifications for calls in this conversation */
-  notificationCalling?: number
+  notificationCalls?: number
+  /** Guests need a password to join (public conversations) */
+  hasPassword?: boolean
   /** 1: participants must agree to recording before joining a call */
   recordingConsent?: number
   /** Last message read by everyone with public read status (0 when ours is private) */
@@ -232,6 +234,8 @@ export interface Participant {
   actorId: string
   displayName: string
   participantType: number
+  /** For a guest invited by email: the address */
+  invitedActorId?: string
   /** What this person may do (see Permission); attendeePermissions when set for them */
   permissions?: number
   attendeePermissions?: number
@@ -284,6 +288,8 @@ export interface TalkCapabilities {
     }
     conversations?: {
       'can-create'?: boolean
+      /** Conversations open to guests need a password */
+      'force-passwords'?: boolean
       /** Days after the meeting that Talk deletes an event conversation (0: never) */
       'retention-event'?: number
       /** Days without activity after which Talk deletes an instant meeting (0: never) */

@@ -6,6 +6,7 @@ import { talk, type SharedItemType } from '@renderer/api/talk'
 import { formatBytes, params } from '@renderer/lib/messages'
 import { setApp } from '@renderer/store/app'
 import { jumpToMessage } from '@renderer/sync/actions'
+import { openInNextcloud } from '@renderer/sync/files'
 import { FileTypeIcon } from '../channel/Attachments'
 
 // Everything shared in a conversation, like Talk's "Shared items": pictures and videos, files,
@@ -101,7 +102,9 @@ export function SharedItemsPanel({ accountId, token }: { accountId: string; toke
                 ))}
               </div>
             ) : (
-              list.map((m) => <ItemRow key={m.id} type={type} m={m} onGo={() => go(m)} />)
+              list.map((m) => (
+                <ItemRow key={m.id} accountId={accountId} type={type} m={m} onGo={() => go(m)} />
+              ))
             )}
             {!complete[type] && (
               <button className="shared-more" disabled={loading === type} onClick={() => void more(type)}>
@@ -140,7 +143,7 @@ function MediaTile({ accountId, m, onGo }: { accountId: string; m: ChatMessage; 
               modal: { type: 'image', src: media.preview(accountId, f.id, 2048), name: f.name, link: f.link }
             })
           : f.link
-            ? void window.hubbub.app.openExternal(f.link)
+            ? openInNextcloud(accountId, f.link)
             : onGo()
       }
     >
@@ -167,13 +170,23 @@ const ICONS: Partial<Record<SharedItemType, ReactNode>> = {
   deckcard: <KanbanSquare size={20} />
 }
 
-function ItemRow({ type, m, onGo }: { type: SharedItemType; m: ChatMessage; onGo: () => void }) {
+function ItemRow({
+  accountId,
+  type,
+  m,
+  onGo
+}: {
+  accountId: string
+  type: SharedItemType
+  m: ChatMessage
+  onGo: () => void
+}) {
   const f = fileOf(m)
   const o = objectOf(m)
   const name = f?.name ?? o?.name ?? m.message
   const meta = [f ? formatBytes(f.size) : '', m.actorDisplayName, when(m)].filter(Boolean).join(' · ')
   // Files open in Nextcloud; the rest is best seen where it was shared
-  const open = f?.link ? () => void window.hubbub.app.openExternal(f.link!) : onGo
+  const open = f?.link ? () => openInNextcloud(accountId, f.link!) : onGo
   return (
     <div className="shared-row">
       <button

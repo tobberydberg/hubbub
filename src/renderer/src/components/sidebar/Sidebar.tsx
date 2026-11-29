@@ -1,5 +1,6 @@
 import { useMemo, useState, type DragEvent, type MouseEvent } from 'react'
 import {
+  Activity,
   ArrowDownAZ,
   CalendarClock,
   CalendarDays,
@@ -64,6 +65,7 @@ import {
   setImportant,
   setMuted,
   setSensitive,
+  showActivityView,
   showThreadsView,
   showTodayView,
   sidebarCategories,
@@ -165,6 +167,15 @@ export function Sidebar() {
             <span className="sidebar-item-name">Threads</span>
           </div>
         )}
+        <div
+          className={`sidebar-item sidebar-item-static${account.view === 'activity' ? ' active' : ''}`}
+          onClick={() => showActivityView(accountId)}
+        >
+          <span className="sidebar-item-icon">
+            <Activity size={18} />
+          </span>
+          <span className="sidebar-item-name">Activity</span>
+        </div>
         {categories.map((cat, i) => (
           <Category key={cat.id} account={account} cat={cat} index={i} count={categories.length} />
         ))}
@@ -518,6 +529,18 @@ function Category({
 
 export function RoomIcon({ accountId, room, size = 18 }: { accountId: string; room: Room; size?: number }) {
   const overrides = usePrefs((s) => s.meetingOverrides[accountId])
+  // A picture the conversation's moderators chose
+  if (room.isCustomAvatar && room.type !== RoomType.OneToOne) {
+    return (
+      <Avatar
+        accountId={accountId}
+        roomToken={room.token}
+        roomVersion={room.avatarVersion}
+        name={room.displayName}
+        size={size + 2}
+      />
+    )
+  }
   if (isMeeting(room, overrides)) return <CalendarDays size={size} />
   if (isGroupMessage(room)) return <Users size={size} />
   switch (room.type) {

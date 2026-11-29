@@ -256,6 +256,21 @@ export interface HubbubApi {
   upload(req: UploadRequest): Promise<UploadResult>
   /** The user's calendars, as the raw CalDAV response */
   calendars(accountId: string): Promise<string>
+  /** A Nextcloud Calendar booking page's name, length (seconds) and owner; null when there's none */
+  bookingPage(
+    accountId: string,
+    token: string
+  ): Promise<{
+    name: string
+    description: string
+    length: number
+    userId: string
+    displayName: string
+  } | null>
+  /** Uploads a picture (PNG or JPEG) as a conversation's picture */
+  roomAvatar(accountId: string, token: string, data: Uint8Array, type: string): Promise<OcsResponse>
+  /** Sets the color of one of the user's calendars in Nextcloud */
+  setCalendarColor(accountId: string, href: string, color: string): Promise<void>
   /** Saves a whole calendar as an .ics file where the user chooses; the path, or null when cancelled */
   exportCalendar(accountId: string, href: string, name: string): Promise<string | null>
   /** Lets the user pick an .ics file and reads it; null when cancelled */
@@ -338,6 +353,8 @@ export interface HubbubApi {
   app: {
     version(): Promise<string>
     openExternal(url: string): Promise<void>
+    /** A page of the account's server in a Hubbub window, signed in; other links open in the browser */
+    openNextcloud(accountId: string, url: string): Promise<void>
     focusWindow(): Promise<void>
     setBadge(count: number, mention: boolean): Promise<void>
     onMenuCommand(cb: (cmd: MenuCommand) => void): () => void

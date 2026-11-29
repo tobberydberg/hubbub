@@ -17,7 +17,7 @@ export function callUnsupportedReason(caps: TalkCapabilities | undefined, room: 
  */
 export function shouldRing(before: Room | undefined, room: Room, selfId: string | undefined): boolean {
   if (!room.hasCall || before?.hasCall) return false
-  if (room.notificationCalling === 0) return false
+  if (room.notificationCalls === 0) return false
   const last = Array.isArray(room.lastMessage) ? undefined : room.lastMessage
   if (last?.systemMessage !== 'call_started') return true
   if (last.silent) return false

@@ -39,3 +39,23 @@ export function loginServerUrl(reported: string | undefined, serverUrl: string):
   // Behind a proxy that doesn't tell Nextcloud about https, it reports its own address as http
   return serverUrl.startsWith('https://') && url.startsWith('http://') ? `https://${url.slice(7)}` : url
 }
+
+/** Whether `url` is a page of the Nextcloud at `serverUrl` (same site, under its path) */
+export function isServerPage(serverUrl: string, url: string): boolean {
+  try {
+    const base = new URL(serverUrl.replace(/\/*$/, '/'))
+    const page = new URL(url)
+    return page.origin === base.origin && `${page.pathname}/`.startsWith(base.pathname)
+  } catch {
+    return false
+  }
+}
+
+/** Nextcloud's sign-out page */
+export function isLogout(url: string): boolean {
+  try {
+    return /\/logout\/?$/.test(new URL(url).pathname)
+  } catch {
+    return false
+  }
+}

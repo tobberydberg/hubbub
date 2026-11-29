@@ -208,6 +208,36 @@ async function fill(
   })
 }
 
+const colorWrites = new Map<string, { timer: ReturnType<typeof setTimeout>; before: string }>()
+
+/**
+ * Changes a calendar's color in Nextcloud. It shows at once; Nextcloud gets it when the user has
+ * stopped picking (the system color picker reports every step), and it's put back if Nextcloud refuses.
+ */
+export function setCalendarColor(accountId: string, href: string, color: string): void {
+  const key = `${accountId} ${href}`
+  const pending = colorWrites.get(key)
+  const before =
+    pending?.before ??
+    useCalendar.getState().accounts[accountId]?.calendars?.find((c) => c.href === href)?.color
+  const paint = (value: string): void =>
+    updateCalendars(accountId, (a) => {
+      const c = a.calendars?.find((x) => x.href === href)
+      if (c) c.color = value
+    })
+  if (pending) clearTimeout(pending.timer)
+  paint(color)
+  if (!before) return
+  const timer = setTimeout(() => {
+    colorWrites.delete(key)
+    window.hubbub.setCalendarColor(accountId, href, color).catch((err: unknown) => {
+      paint(before)
+      showToast(`The color couldn’t be changed: ${errorText(err)}`, 'error')
+    })
+  }, 600)
+  colorWrites.set(key, { timer, before })
+}
+
 /** Reloads the calendar list; returns it, or null if that failed. */
 async function loadCalendarList(accountId: string): Promise<CalendarInfo[] | null> {
   const account = useApp.getState().accounts[accountId]

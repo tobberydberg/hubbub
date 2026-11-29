@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  Palette,
   Plus,
   Settings2,
   Upload,
@@ -34,12 +35,16 @@ import {
   nextcloudCalendarUrl,
   openEvent,
   openInvitations,
+  setCalendarColor,
   setCalendarDate,
   showCalendar,
   upcomingEvents
 } from '@renderer/sync/calendar'
 import { mayAnswer, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { CallWidget } from '../calls/CallWidget'
+import { ColorPicker } from '../common/ColorPicker'
+import { anchorFrom, Popover, type Anchor } from '../common/Menu'
+import { CALENDAR_COLORS } from './CalendarSourceDialog'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
 
@@ -67,7 +72,7 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
           </p>
         )}
         <MiniMonth accountId={accountId} />
-        <CalendarList accountId={accountId} />
+        <CalendarList accountId={accountId} changes={changes} />
         <NextUp accountId={accountId} />
         <Invitations accountId={accountId} />
         <button
@@ -242,7 +247,8 @@ function Invitations({ accountId }: { accountId: string }) {
   )
 }
 
-function CalendarList({ accountId }: { accountId: string }) {
+function CalendarList({ accountId, changes }: { accountId: string; changes: boolean }) {
+  const [coloring, setColoring] = useState<{ anchor: Anchor; href: string } | null>(null)
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const external = useCalendar((s) => s.accounts[accountId]?.external) ?? NONE_CALENDARS
   const error = useCalendar((s) => s.accounts[accountId]?.error)
@@ -286,11 +292,36 @@ function CalendarList({ accountId }: { accountId: string }) {
             <Settings2 size={13} />
           </button>
         )}
+        {/* Nextcloud's own calendars; those from elsewhere get theirs in their settings */}
+        {changes && !c.source && (
+          <button
+            className="cal-item-edit"
+            title="Color"
+            onClick={(e) => setColoring({ anchor: anchorFrom(e.currentTarget), href: c.href })}
+          >
+            <Palette size={13} />
+          </button>
+        )}
       </div>
     )
   }
+  const colored = coloring && calendars.find((c) => c.href === coloring.href)
   return (
     <>
+      {colored && (
+        <Popover
+          anchor={coloring.anchor}
+          onClose={() => setColoring(null)}
+          className="popover cal-color-menu"
+        >
+          <div className="smart-picker-title">Color of {colored.name}</div>
+          <ColorPicker
+            colors={CALENDAR_COLORS}
+            value={colored.color}
+            onChange={(color) => setCalendarColor(accountId, colored.href, color)}
+          />
+        </Popover>
+      )}
       <div className="cal-section">
         <div className="cal-section-title">My calendars</div>
         {own.length ? own.map((c) => item(c)) : <p className="cal-side-note">No calendars yet</p>}

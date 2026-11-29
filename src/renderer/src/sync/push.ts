@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { talk } from '@renderer/api/talk'
+import { activityChanged } from './activity'
 import { refreshCalendars } from './calendar'
 import { getSync } from './engine'
 import { loadTasks } from './tasks'
@@ -21,6 +22,7 @@ function listen(): void {
     } else if (type === 'notification') {
       getSync(accountId)?.checkNotificationsNow()
     } else if (type === 'activity') {
+      activityChanged(accountId)
       void refreshCalendars(accountId)
       void loadTasks(accountId)
     }

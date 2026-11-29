@@ -239,6 +239,55 @@ export interface DashboardItem {
   sinceId: string
 }
 
+/** What can be added to a conversation */
+export type InviteeSource = 'users' | 'groups' | 'circles' | 'emails'
+
+/** One of the user's booking pages in Nextcloud Calendar ("appointments") */
+export interface AppointmentConfig {
+  id: number
+  token: string
+  name: string
+  description: string | null
+  /** PRIVATE: only for those who get the link */
+  visibility: 'PUBLIC' | 'PRIVATE'
+  /** Seconds */
+  length: number
+}
+
+/** A filter of Nextcloud's Activity stream (all, by others, files, calendar, …) */
+export interface ActivityFilter {
+  id: string
+  name: string
+  icon: string
+  priority: number
+}
+
+/** A parameter of an activity's rich text, e.g. {file} or {user} */
+export interface ActivityParameter {
+  type: string
+  id: string
+  name: string
+  link?: string
+  path?: string
+}
+
+/** One thing that happened, from Nextcloud's Activity app */
+export interface Activity {
+  activity_id: number
+  app: string
+  type: string
+  user: string
+  subject: string
+  subject_rich?: [string, Record<string, ActivityParameter>] | [string, never[]]
+  message: string
+  link: string
+  icon: string
+  datetime: string
+  object_type: string
+  object_id: number
+  previews?: { link: string; source: string; isMimeTypeIcon: boolean; fileId?: number; filename?: string }[]
+}
+
 /** A Talk bot as a conversation's moderators see it */
 export interface TalkBot {
   id: number
@@ -297,6 +346,35 @@ export function talk(accountId: string) {
       on ? post(`${SPREED}/v4/room/${token}/sensitive`) : del(`${SPREED}/v4/room/${token}/sensitive`),
     setNotificationLevel: (token: string, level: number) =>
       post(`${SPREED}/v4/room/${token}/notify`, { level }),
+    /** Whether calls in the conversation ring for the user (notification-calls) */
+    setCallNotifications: (token: string, on: boolean) =>
+      post(`${SPREED}/v4/room/${token}/notify-calls`, { level: on ? 1 : 0 }),
+    /**
+     * Guests can join with the link (a public conversation), optionally with a password; rejects with
+     * the server's reason (a password its policy refuses, one missing where it's required)
+     */
+    async setPublic(token: string, on: boolean, password?: string): Promise<void> {
+      const res = await raw<{ message?: string }>(
+        accountId,
+        on ? 'POST' : 'DELETE',
+        `${SPREED}/v4/room/${token}/public`,
+        {
+          body: on && password ? { password } : undefined
+        }
+      )
+      if (!res.ok) throw new TalkError(res.data?.message || res.error || 'Failed', res.status)
+    },
+    /** Sets the password guests need, or removes it (''); rejects with the server's reason */
+    async setPassword(token: string, password: string): Promise<void> {
+      const res = await raw<{ message?: string }>(accountId, 'PUT', `${SPREED}/v4/room/${token}/password`, {
+        body: { password }
+      })
+      if (!res.ok) throw new TalkError(res.data?.message || res.error || 'Failed', res.status)
+    },
+    /** A conversation's picture: an emoji on a color (hex without #), or none */
+    setEmojiAvatar: (token: string, emoji: string, color: string) =>
+      post(`${SPREED}/v1/room/${token}/avatar/emoji`, { emoji, color: color.replace(/^#/, '') }),
+    removeAvatar: (token: string) => del(`${SPREED}/v1/room/${token}/avatar`),
     leave: (token: string) => del(`${SPREED}/v4/room/${token}/participants/self`),
     joinListed: (token: string) => post(`${SPREED}/v4/room/${token}/participants/active`, { force: true }),
     createRoom: (body: {
@@ -528,8 +606,9 @@ export function talk(accountId: string) {
         toLanguage,
         fromLanguage: fromLanguage ?? null
       }),
-    addParticipant: (token: string, userId: string) =>
-      post(`${SPREED}/v4/room/${token}/participants`, { newParticipant: userId, source: 'users' }),
+    /** Adds a user, or a group, a Team (circles) or a guest by email address (emails) */
+    addParticipant: (token: string, id: string, source: InviteeSource = 'users') =>
+      post(`${SPREED}/v4/room/${token}/participants`, { newParticipant: id, source }),
     /** Rings a conversation member who isn't in the call (moderators, send-call-notification) */
     ring: (token: string, attendeeId: number) => post(`${SPREED}/v4/call/${token}/ring/${attendeeId}`),
     joinCall: (token: string, body: { flags: number; silent?: boolean; recordingConsent?: boolean }) =>
@@ -764,11 +843,44 @@ export function talk(accountId: string) {
         `/index.php/apps/mail/api/messages/${messageId}/body`
       ),
 
+    // Nextcloud Calendar's booking pages, by its web API (404 without the Calendar app)
+    appointmentConfigs: () =>
+      get<{ data?: AppointmentConfig[] }>('/index.php/apps/calendar/v1/appointment_configs').then(
+        (r) => r.data ?? []
+      ),
+    /** Free times of a booking page on one day (YYYY-MM-DD), anyone's page; unix seconds */
+    appointmentSlots: (token: string, day: string, timeZone: string) =>
+      get<{ data?: { start: number; end: number }[] }>(
+        `/index.php/apps/calendar/appointment/${encodeURIComponent(token)}/slots`,
+        { query: { dateSelected: day, timeZone } }
+      ).then((r) => r.data ?? []),
+
+    // Nextcloud's Activity app
+    activityFilters: () => get<ActivityFilter[]>('/ocs/v2.php/apps/activity/api/v2/activity/filters'),
+    /**
+     * Newest first, `limit` at a time; the next ones come after the last's id as `since`. 304 (no
+     * data) when there are no more
+     */
+    activity: (filter: string, since?: number, limit = 40) =>
+      raw<Activity[]>(
+        accountId,
+        'GET',
+        `/ocs/v2.php/apps/activity/api/v2/activity/${encodeURIComponent(filter)}`,
+        {
+          query: { since, limit, previews: true }
+        }
+      ),
+
     // Users & search
     /** Nextcloud's preview of a link: its page's title, description and image (Talk on the web shows the same) */
     resolveReference: (reference: string) =>
       get<{ references: Record<string, LinkReference | null> }>('/ocs/v2.php/references/resolve', {
         query: { reference }
+      }),
+    /** Who can be added to a conversation: users, and groups, Teams and email addresses (share types) */
+    autocompleteInvitees: (token: string, search: string, shareTypes: number[], limit = 20) =>
+      get<AutocompleteResult[]>('/ocs/v2.php/core/autocomplete/get', {
+        query: { search, itemType: 'call', itemId: token, limit, shareTypes }
       }),
     autocompleteUsers: (search: string, limit = 20) =>
       get<AutocompleteResult[]>('/ocs/v2.php/core/autocomplete/get', {

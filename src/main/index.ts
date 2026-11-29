@@ -47,6 +47,7 @@ import {
   useFakeMediaForTests
 } from './calls'
 import { installContextMenu } from './context-menu'
+import { closeNextcloudWindows, openNextcloudWindow } from './nextcloud-window'
 import {
   applySettings,
   getSettings,
@@ -60,6 +61,9 @@ import {
   abortRequest,
   addAccountEmail,
   davAddressBooks,
+  davBookingPage,
+  roomAvatarUpload,
+  davCalendarColor,
   davCalendars,
   davContacts,
   davExportCalendar,
@@ -126,6 +130,10 @@ function isSafeExternalUrl(url: string): boolean {
   } catch {
     return false
   }
+}
+
+function openOutside(url: string): void {
+  if (isSafeExternalUrl(url)) void shell.openExternal(url)
 }
 
 function createWindow(): void {
@@ -267,6 +275,7 @@ function registerIpc(): void {
   })
   handle('accounts:remove', (id: string) => {
     stopPush(id)
+    closeNextcloudWindows(id)
     removeImapSettings(id)
     removeSourcesOf(id)
     return removeAccount(id)
@@ -274,12 +283,23 @@ function registerIpc(): void {
 
   handle('ocs:request', (req: OcsRequest) => ocsRequest(getCredentials(req.accountId), req))
   handle('ocs:abort', (requestId: string) => abortRequest(requestId))
+  handle('talk:roomAvatar', (accountId: string, token: string, data: Uint8Array, type: string) =>
+    roomAvatarUpload(getCredentials(accountId), token, data, type)
+  )
 
   handle('dav:calendars', (accountId: string) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
     return davCalendars(getCredentials(accountId), account.userId)
   })
+  handle('dav:calendarColor', (accountId: string, href: string, color: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davCalendarColor(getCredentials(accountId), account.userId, href, color)
+  })
+  handle('dav:bookingPage', (accountId: string, token: string) =>
+    davBookingPage(getCredentials(accountId), token)
+  )
   handle('sources:list', () => listSources())
   handle('sources:test', (input: CalendarSourceInput) => testSource(input))
   handle('sources:save', (input: CalendarSourceInput) => {
@@ -408,6 +428,9 @@ function registerIpc(): void {
   handle('app:openExternal', (url: string) => {
     if (isSafeExternalUrl(url)) return shell.openExternal(url)
   })
+  handle('app:openNextcloud', (accountId: string, url: string) =>
+    openNextcloudWindow(accountId, url, openOutside, isSafeExternalUrl)
+  )
   handle('app:focusWindow', () => showWindow(() => mainWindow))
   handle('app:getSettings', () => getSettings())
   handle('app:setSettings', (patch: Partial<DesktopSettings>) => setSettings(patch, () => mainWindow))

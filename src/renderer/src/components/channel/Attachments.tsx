@@ -14,7 +14,7 @@ import {
 import { useState } from 'react'
 import { Menu, MenuItem, type Anchor } from '../common/Menu'
 import { copyText } from '@renderer/sync/actions'
-import { copyPublicLink, fileLink } from '@renderer/sync/files'
+import { copyPublicLink, fileLink, openInNextcloud } from '@renderer/sync/files'
 import { media } from '@shared/ipc'
 import type { RichObjectParameter } from '@shared/talk-types'
 import { formatBytes } from '@renderer/lib/messages'
@@ -88,8 +88,8 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
             key={f.id}
             className="attachment-file"
             onContextMenu={onMenu(f)}
-            onClick={() => f.link && void window.hubbub.app.openExternal(f.link)}
-            title={`Open ${f.name} in Nextcloud`}
+            onClick={() => openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))}
+            title={`Open ${f.name}`}
           >
             <span className="file-icon">
               <FileTypeIcon mime={f.mimetype} />
@@ -105,7 +105,7 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
   )
 }
 
-/** Right-click on a file in a message: open it in Nextcloud, or share a link to it */
+/** Right-click on a file in a message: open it (here or in the browser), or share a link to it */
 function FileMenu({
   accountId,
   file,
@@ -125,8 +125,14 @@ function FileMenu({
   return (
     <Menu anchor={anchor} onClose={onClose}>
       <MenuItem
+        icon={<FileText size={18} />}
+        label="Open"
+        hint="in Nextcloud, in a window"
+        onClick={act(() => openInNextcloud(accountId, link))}
+      />
+      <MenuItem
         icon={<ExternalLink size={18} />}
-        label="Open in Nextcloud"
+        label="Open in browser"
         onClick={act(() => void window.hubbub.app.openExternal(link))}
       />
       <MenuItem

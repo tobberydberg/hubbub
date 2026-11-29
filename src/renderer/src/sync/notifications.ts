@@ -102,7 +102,24 @@ export function talkLinkTarget(
   return { token, messageId: id ? Number(id) : undefined }
 }
 
-/** Opens a link from Nextcloud: Talk conversations and messages in Hubbub, the rest in the browser */
+/** A link to a file or folder in Nextcloud Files on this server ({server}/f/{id}, {server}/apps/files/…) */
+export function isFileLink(link: string, serverUrl: string): boolean {
+  let url: URL
+  let base: URL
+  try {
+    url = new URL(link)
+    base = new URL(serverUrl.replace(/\/*$/, '/'))
+  } catch {
+    return false
+  }
+  if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) return false
+  return /^(?:index\.php\/)?(?:f\/\d+|apps\/files(?:\/|$))/.test(url.pathname.slice(base.pathname.length))
+}
+
+/**
+ * Opens a link from Nextcloud: Talk conversations and messages in Hubbub, files in a Nextcloud window
+ * of Hubbub's, the rest in the browser
+ */
 export function openLink(accountId: string, link: string): void {
   const a = useApp.getState().accounts[accountId]
   const target = a ? talkLinkTarget(link, a.info.serverUrl) : null
@@ -112,5 +129,6 @@ export function openLink(accountId: string, link: string): void {
     else openRoom(accountId, target.token)
     return
   }
-  void window.hubbub.app.openExternal(link)
+  if (a && isFileLink(link, a.info.serverUrl)) void window.hubbub.app.openNextcloud(accountId, link)
+  else void window.hubbub.app.openExternal(link)
 }

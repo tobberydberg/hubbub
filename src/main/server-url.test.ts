@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { flowUrl, loginServerUrl, normalizeServerUrl } from './server-url'
+import { flowUrl, isLogout, isServerPage, loginServerUrl, normalizeServerUrl } from './server-url'
 
 describe('server addresses', () => {
   it('normalizes what the user types', () => {
@@ -33,5 +33,19 @@ describe('server addresses', () => {
     )
     expect(loginServerUrl(undefined, 'https://cloud.example.com')).toBe('https://cloud.example.com')
     expect(loginServerUrl('http://127.0.0.1:8090', 'http://127.0.0.1:8090')).toBe('http://127.0.0.1:8090')
+  })
+
+  it('knows the pages of a server', () => {
+    const server = 'https://example.com/nextcloud'
+    expect(isServerPage(server, 'https://example.com/nextcloud/index.php/f/12')).toBe(true)
+    expect(isServerPage(server, 'https://example.com/nextcloud')).toBe(true)
+    expect(isServerPage(server, 'https://example.com/other/f/12')).toBe(false)
+    expect(isServerPage(server, 'https://example.com/nextcloudx/f/12')).toBe(false)
+    expect(isServerPage(server, 'http://example.com/nextcloud/f/12')).toBe(false)
+    expect(isServerPage(server, 'https://evil.example/nextcloud/f/12')).toBe(false)
+    expect(isServerPage('http://127.0.0.1:8090', 'http://127.0.0.1:8090/apps/files/')).toBe(true)
+    expect(isServerPage(server, 'not a link')).toBe(false)
+    expect(isLogout('https://example.com/nextcloud/index.php/logout?requesttoken=x')).toBe(true)
+    expect(isLogout('https://example.com/nextcloud/apps/files/logout-notes.md')).toBe(false)
   })
 })

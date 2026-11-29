@@ -261,6 +261,30 @@ export async function davCalendars(creds: Credentials, userId: string): Promise<
   return res.text()
 }
 
+/** Sets a calendar's color (for the user alone, when it's shared with them), as Nextcloud Calendar does */
+export async function davCalendarColor(
+  creds: Credentials,
+  userId: string,
+  href: string,
+  color: string
+): Promise<void> {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Not a color')
+  const res = await accountSession(creds.id).fetch(calendarUrl(creds, userId, href), {
+    method: 'PROPPATCH',
+    headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
+    body: `<?xml version="1.0"?>
+<d:propertyupdate xmlns:d="DAV:" xmlns:a="http://apple.com/ns/ical/">
+  <d:set><d:prop><a:calendar-color>${color}</a:calendar-color></d:prop></d:set>
+</d:propertyupdate>`
+  })
+  // A multi-status answer says whether the property was set
+  const status =
+    res.status === 207
+      ? Number(/<(?:\w+:)?status>[^<]*?(\d{3})/i.exec(await res.text())?.[1] ?? 0)
+      : res.status
+  if (status < 200 || status >= 300) throw new Error(`HTTP ${status || res.status}`)
+}
+
 /** A path inside the user's calendar home as a full URL, or an error for anything else */
 function calendarUrl(creds: Credentials, userId: string, href: string): string {
   const home = new URL(calendarHome(creds, userId))
@@ -624,6 +648,76 @@ export async function addAccountEmail(
   }
   const needsPassword = /password confirmation/i.test(error)
   return { ok: false, needsPassword, error: status === 401 && password ? 'Wrong password' : error }
+}
+
+/**
+ * A Nextcloud Calendar booking page's name, length and owner, from the page itself (it's public, and
+ * Calendar has no API for other people's pages); null when there is no such page
+ */
+export async function davBookingPage(
+  creds: Credentials,
+  token: string
+): Promise<{
+  name: string
+  description: string
+  length: number
+  userId: string
+  displayName: string
+} | null> {
+  if (!/^[A-Za-z0-9]{4,64}$/.test(token)) throw new Error('Not a booking page')
+  const res = await accountSession(creds.id).fetch(
+    buildUrl(creds.serverUrl, `/index.php/apps/calendar/appointment/${token}`),
+    { headers: { ...authHeaders(creds), Accept: 'text/html' } }
+  )
+  if (res.status === 404) return null
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const html = await res.text()
+  const state = <T>(key: string): Partial<T> => {
+    const value = new RegExp(`id="initial-state-calendar-${key}"\\s+value="([A-Za-z0-9+/=]*)"`).exec(
+      html
+    )?.[1]
+    try {
+      return value ? (JSON.parse(Buffer.from(value, 'base64').toString('utf8')) as Partial<T>) : {}
+    } catch {
+      return {}
+    }
+  }
+  const config = state<{ name: string; description: string; length: number; userId: string }>('config')
+  const user = state<{ uid: string; displayName: string }>('userInfo')
+  if (typeof config.name !== 'string') return null
+  return {
+    name: config.name,
+    description: typeof config.description === 'string' ? config.description : '',
+    length: Number(config.length) || 0,
+    userId: String(user.uid ?? config.userId ?? ''),
+    displayName: String(user.displayName ?? '')
+  }
+}
+
+/** Sets an uploaded picture (PNG or JPEG) as a conversation's picture; Talk's multipart upload */
+export async function roomAvatarUpload(
+  creds: Credentials,
+  token: string,
+  data: Uint8Array,
+  type: string
+): Promise<OcsResponse> {
+  if (!/^[a-z0-9]{4,30}$/i.test(token)) throw new Error('Not a conversation')
+  if (type !== 'image/png' && type !== 'image/jpeg') throw new Error('Only PNG and JPEG pictures can be used')
+  if (data.byteLength > 10 * 1024 * 1024) throw new Error('The picture is too big')
+  const form = new FormData()
+  form.append('file', new Blob([data], { type }), type === 'image/png' ? 'avatar.png' : 'avatar.jpg')
+  const res = await accountSession(creds.id).fetch(
+    buildUrl(creds.serverUrl, `/ocs/v2.php/apps/spreed/api/v1/room/${token}/avatar`),
+    { method: 'POST', headers: authHeaders(creds), body: form, signal: AbortSignal.timeout(60_000) }
+  )
+  const json = (await res.json().catch(() => null)) as {
+    ocs?: { data?: { message?: string } | unknown; meta?: { message?: string } }
+  } | null
+  const out = json?.ocs?.data ?? null
+  const message = (out as { message?: string } | null)?.message || json?.ocs?.meta?.message
+  return res.ok
+    ? { ok: true, status: res.status, data: out, headers: {} }
+    : { ok: false, status: res.status, data: out, headers: {}, error: message || `HTTP ${res.status}` }
 }
 
 /** A whole calendar as one iCalendar file (Nextcloud's ?export), as text */

@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { ChevronLeft, Link2, Search, UserRound } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { CalendarClock, ChevronLeft, Link2, Search, UserRound } from 'lucide-react'
 import type { ReferenceProvider } from '@shared/talk-types'
+import { bookingUrl, formatFreeTimes, type BookingPage } from '@renderer/lib/booking-pages'
 import { useApp } from '@renderer/store/app'
+import { nextFreeTimes, ownBookingPages } from '@renderer/sync/booking-pages'
 import { usePeopleSearch } from '@renderer/sync/people'
 import { entryUrl, useReferenceProviders, useSearch } from '@renderer/sync/search'
 import { Avatar } from '../common/Avatar'
@@ -10,7 +12,7 @@ import { Popover, type Anchor } from '../common/Menu'
 // Nextcloud's Smart Picker in the message box: find something on the server (a file, a Deck card, a
 // conversation, a person, whatever its apps offer) and put its link in the message, where it shows as a
 // preview, as in Talk on the web. Pickers that need the app's own window (AI, GIFs with their own
-// dialog) are left out.
+// dialog) are left out. Your booking pages from Nextcloud Calendar are offered too.
 
 interface Choice {
   id: string
@@ -37,11 +39,21 @@ export function SmartPicker({
   accountId: string
   anchor: Anchor
   onClose: () => void
-  onPick: (url: string) => void
+  /** The text to put in the message: a link */
+  onPick: (text: string) => void
 }) {
   const providers = useReferenceProviders(accountId)
-  const [choice, setChoice] = useState<Choice | null>(null)
+  const [choice, setChoice] = useState<Choice | 'booking' | null>(null)
+  const [pages, setPages] = useState<BookingPage[] | null>(null)
   const choices = providers ? choicesOf(providers) : null
+
+  useEffect(() => {
+    let alive = true
+    void ownBookingPages(accountId).then((p) => alive && setPages(p))
+    return () => {
+      alive = false
+    }
+  }, [accountId])
 
   return (
     <Popover anchor={anchor} onClose={onClose} className="popover smart-picker">
@@ -52,17 +64,32 @@ export function SmartPicker({
             <div className="smart-picker-empty">
               <span className="spinner small" />
             </div>
-          ) : !choices.length ? (
+          ) : !choices.length && !pages?.length ? (
             <div className="smart-picker-empty">This server has nothing to pick from.</div>
           ) : (
-            choices.map((c) => (
-              <button key={c.id} className="menu-item" onClick={() => setChoice(c)}>
-                {c.search === 'people' ? <UserRound size={18} /> : <Link2 size={18} />}
-                <span>{c.title}</span>
-              </button>
-            ))
+            <>
+              {!!pages?.length && (
+                <button className="menu-item" onClick={() => setChoice('booking')}>
+                  <CalendarClock size={18} />
+                  <span>Your booking pages</span>
+                </button>
+              )}
+              {choices.map((c) => (
+                <button key={c.id} className="menu-item" onClick={() => setChoice(c)}>
+                  {c.search === 'people' ? <UserRound size={18} /> : <Link2 size={18} />}
+                  <span>{c.title}</span>
+                </button>
+              ))}
+            </>
           )}
         </>
+      ) : choice === 'booking' ? (
+        <BookingPages
+          accountId={accountId}
+          pages={pages ?? []}
+          onBack={() => setChoice(null)}
+          onPick={onPick}
+        />
       ) : (
         <Finder accountId={accountId} choice={choice} onBack={() => setChoice(null)} onPick={onPick} />
       )}
@@ -131,6 +158,69 @@ function Finder({
           <div className="smart-picker-empty">{found.error ?? 'Nothing found.'}</div>
         )}
         {!people && term.trim().length < 2 && <div className="smart-picker-empty">Type to search.</div>}
+      </div>
+    </>
+  )
+}
+
+/** Your booking pages, each with its next free times, to send a link so others can pick a time */
+function BookingPages({
+  accountId,
+  pages,
+  onBack,
+  onPick
+}: {
+  accountId: string
+  pages: BookingPage[]
+  onBack: () => void
+  onPick: (text: string) => void
+}) {
+  const server = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
+  const [free, setFree] = useState<Record<string, number[]>>({})
+  useEffect(() => {
+    let alive = true
+    for (const p of pages) {
+      void nextFreeTimes(accountId, p.token)
+        .catch(() => [])
+        .then((times) => alive && setFree((f) => ({ ...f, [p.token]: times })))
+    }
+    return () => {
+      alive = false
+    }
+  }, [accountId, pages])
+
+  return (
+    <>
+      <div className="smart-picker-head">
+        <button className="icon-btn small" title="Back" onClick={onBack}>
+          <ChevronLeft size={16} />
+        </button>
+        <span>Your booking pages</span>
+      </div>
+      <div className="smart-picker-list">
+        {pages.map((p) => {
+          const times = free[p.token]
+          return (
+            <button
+              key={p.token}
+              className="smart-picker-item"
+              onClick={() => onPick(`${p.name}: ${bookingUrl(server, p.token)}`)}
+            >
+              <span className="spi-text">
+                <span className="spi-title">
+                  {p.name} · {p.minutes} min
+                </span>
+                <span className="spi-sub">
+                  {!times
+                    ? 'Looking for free times…'
+                    : times.length
+                      ? `Next free: ${formatFreeTimes(times)}`
+                      : 'No free times in the next two weeks'}
+                </span>
+              </span>
+            </button>
+          )
+        })}
       </div>
     </>
   )

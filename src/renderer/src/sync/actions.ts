@@ -75,6 +75,15 @@ export function showThreadsView(accountId: string): void {
   })
 }
 
+/** What happened in this server's Nextcloud: files, shares, calendars, comments */
+export function showActivityView(accountId: string): void {
+  updateCall((c) => void (c.expanded = false))
+  setApp((s) => {
+    const a = s.accounts[accountId]
+    if (a) a.view = 'activity'
+  })
+}
+
 /** Your day at a glance for this server */
 export function showTodayView(accountId: string): void {
   updateCall((c) => void (c.expanded = false))

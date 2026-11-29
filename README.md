@@ -45,7 +45,7 @@
   Yes, Maybe and No.
 - **Calendar.** Your Nextcloud calendars next to the chat, by day, week, month or as an agenda, kept in sync
   with Nextcloud Calendar. Meetings with a Talk call join right in Hubbub, and the next one shows in the chat
-  sidebar shortly before it starts.
+  sidebar shortly before it starts. Change a calendar's color from its row, and it changes in Nextcloud too.
 - **Schedule a meeting** for a conversation into your Nextcloud calendar, inviting everyone in it; the Info
   panel shows the conversation's meetings this week.
 - **Important and sensitive conversations.** Important ones notify you even on Do not disturb; sensitive
@@ -53,10 +53,18 @@
 - **Today.** Your day at a glance: meetings with Join, what's waiting for you in the chat, open invitations and
   notifications.
 - **Notification center** with all of Nextcloud's notifications, not only Talk's.
+- **Activity**: what happened to your files, shares, calendars, tasks and comments, by day, with filters, as
+  in Nextcloud's Activity app.
+- **Booking pages.** Send a link to one of your Nextcloud Calendar booking pages from the Smart Picker, with
+  its next free times. A booking link in a message shows whose page it is, how long, and when they're free.
 - **Out of office** with a message and a stand-in, shown to people who write to you, and theirs to you.
-- **Share from Nextcloud Files** and **shared items** per conversation.
+- **Share from Nextcloud Files** and **shared items** per conversation. Files open in Nextcloud (Text,
+  Office, the viewer) in a window of Hubbub's, already signed in.
 - **Contacts** from Nextcloud Contacts when inviting people, and on their cards.
 - **Moderation and breakout rooms.** Lobby, read-only, permissions, moderators, banning, and breakout rooms.
+- **Guests and members.** Let guests join with the link, with or without a password; add people, whole groups
+  and Teams, or guests by email address; give the conversation a picture or an emoji; and turn off ringing for
+  calls in a conversation.
 - **Recording and live captions** in calls, when the server has them.
 - **AI from your Nextcloud.** Summaries of what you missed and of threads, translating messages, and writing
   help in the message box, with whatever AI your server has set up.

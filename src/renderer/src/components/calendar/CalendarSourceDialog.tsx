@@ -19,7 +19,8 @@ import { Modal, Toggle } from '../common/Modal'
 
 const close = (): void => setApp({ modal: null })
 
-const COLORS = [
+/** Colors to pick for a calendar */
+export const CALENDAR_COLORS = [
   '#b64fc8',
   '#1c58d9',
   '#3db887',
@@ -53,7 +54,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const [password, setPassword] = useState('')
   const [name, setName] = useState(existing?.name ?? '')
   const [nameTouched, setNameTouched] = useState(!!existing)
-  const [color, setColor] = useState(existing?.color ?? COLORS[0])
+  const [color, setColor] = useState(existing?.color ?? CALENDAR_COLORS[0])
   const [busyOn, setBusyOn] = useState(!!existing?.busy)
   const [busyCalendar, setBusyCalendar] = useState(existing?.busy?.calendarHref ?? '')
   const [busyTitle, setBusyTitle] = useState(existing?.busy?.title ?? 'Busy')
@@ -333,7 +334,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
       {kind === 'link' && (
         <div className="field">
           <label>Color</label>
-          <ColorPicker colors={COLORS} value={color} onChange={setColor} />
+          <ColorPicker colors={CALENDAR_COLORS} value={color} onChange={setColor} />
         </div>
       )}
 

@@ -8,6 +8,27 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- Guests in a conversation (moderators, Info panel): "Guests can join with the link", with or without a
+  password. When the server requires passwords, Hubbub asks for one first. If the server refuses a password,
+  its reason is shown.
+- Add to a conversation from the Members panel (moderators): people, whole groups and Teams (later members
+  get access too), and guests by email address, who get a link to join. Groups, Teams and email guests are
+  marked as such in the list.
+- A conversation's picture (moderators, Info panel): upload a PNG or JPEG, or pick an emoji and a background
+  color, or remove it. Pictures show in the sidebar, as in Talk on the web.
+- "Ring for calls" per conversation in the Info panel: off, calls there don't ring or notify you.
+- Files open in Nextcloud in a window of Hubbub's, already signed in, so documents open straight in Text, Office
+  or the viewer. This applies to files in messages, Shared items, Recent files, notifications and Activity.
+  "Open in browser" is still in a file's right-click menu. The window uses the server's app password, which
+  Hubbub adds to requests to that server only; links elsewhere open in the browser, and signing out there
+  closes the window instead.
+- Activity, in the sidebar: what happened to your files, shares, calendars, tasks and comments, by day, with the
+  server's filters (By others, By you, Files, Calendar, …). It updates on its own, at once with a push server.
+- Booking pages from Nextcloud Calendar: "Your booking pages" in the Smart Picker sends a link to one, with
+  its next free times shown. A booking link in a message shows as a card with whose page it is, how long a
+  meeting is, the next free times and Book a time.
+- Change the color of a Nextcloud calendar from its row in the calendar sidebar. The color is saved in
+  Nextcloud; for a calendar shared with you, only for you.
 - Right-click an event in the calendar (any view) for what you can do with it:
   - show its details, join its call or open its chat;
   - answer Yes, Maybe or No;
@@ -132,6 +153,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- Turning off call notifications for a conversation (in Talk on the web) is now respected: Hubbub read the
+  setting under the wrong name, so those calls rang anyway.
 - "Send without notification" notified everyone all the same: the setting wasn't passed on to Talk.
 - The test notification in Settings → Notifications showed nothing and said nothing when macOS refused it. It
   now says what happened, with a link to the system's notification settings.

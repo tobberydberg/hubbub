@@ -13,6 +13,14 @@ export function fileLink(accountId: string, fileId: string): string {
   return `${server}/f/${encodeURIComponent(fileId)}`
 }
 
+/**
+ * Opens a file (or another page of the server) in a Hubbub window, signed in to Nextcloud: documents
+ * open in Text or Office right away. Links elsewhere open in the browser.
+ */
+export function openInNextcloud(accountId: string, link: string): void {
+  void window.hubbub.app.openNextcloud(accountId, link)
+}
+
 /** Makes a public link to a file (anyone with the link can open it) and copies it */
 export async function copyPublicLink(accountId: string, path: string): Promise<void> {
   try {
