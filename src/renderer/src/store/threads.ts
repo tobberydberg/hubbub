@@ -13,6 +13,8 @@ interface ThreadPrefsState {
 
   setFollow: (accountId: string, key: string, follow: boolean | null) => void
   markSeen: (accountId: string, key: string, replyId: number) => void
+  /** Sets what was seen, also back (Mark as unread) */
+  setSeen: (accountId: string, key: string, replyId: number) => void
   initBaseline: (accountId: string, messageId: number) => void
 }
 
@@ -38,6 +40,8 @@ export const useThreadPrefs = create<ThreadPrefsState>()(
           if (entries.length > MAX_SEEN) entries = entries.sort((a, b) => b[1] - a[1]).slice(0, MAX_SEEN)
           return { seen: { ...s.seen, [accountId]: Object.fromEntries(entries) } }
         }),
+      setSeen: (accountId, key, replyId) =>
+        set((s) => ({ seen: { ...s.seen, [accountId]: { ...s.seen[accountId], [key]: replyId } } })),
       initBaseline: (accountId, messageId) =>
         set((s) =>
           s.baseline[accountId] !== undefined ? s : { baseline: { ...s.baseline, [accountId]: messageId } }

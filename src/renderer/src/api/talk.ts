@@ -786,6 +786,11 @@ export function talk(accountId: string) {
         '/ocs/v2.php/apps/dashboard/api/v2/widget-items',
         { query: { widgets, limit } }
       ),
+    /** The same for widgets that only have the first item API (Recommended files) */
+    widgetItemsV1: (widgets: string[], limit = 5) =>
+      get<Record<string, DashboardItem[]>>('/ocs/v2.php/apps/dashboard/api/v1/widget-items', {
+        query: { widgets, limit }
+      }),
     /** Nextcloud's unified search: what can be searched, and one provider's results */
     searchProviders: () => get<SearchProvider[]>('/ocs/v2.php/search/providers'),
     search: (provider: string, filters: Record<string, string | number | undefined>) =>

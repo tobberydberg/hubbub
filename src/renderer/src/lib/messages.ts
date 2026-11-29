@@ -1,4 +1,5 @@
 import type { ChatMessage, RichObjectParameter } from '@shared/talk-types'
+import { mentionText, type DraftMention } from './draft-mentions'
 
 /** System messages that only carry an update to another message and must not be displayed. */
 export const UPDATE_SYSTEM_MESSAGES = new Set([
@@ -278,6 +279,30 @@ export function colorFor(key: string): string {
 }
 
 /** Converts a message back to the text a user would type, e.g. for editing. Returns null if not editable. */
+/**
+ * A message as the message box shows it for editing: mentions by name, with what they stand for (see
+ * draft-mentions.ts); null when it can't be edited
+ */
+export function toEditableWithNames(m: ChatMessage): { text: string; mentions: DraftMention[] } | null {
+  const ids = toEditableText(m)
+  if (ids === null) return null
+  const p = params(m)
+  let mentions: DraftMention[] = []
+  const text = m.message.replace(PLACEHOLDER, (whole, key: string) => {
+    const param = p[key]
+    if (!param) return whole
+    if (param.type === 'call') return '@all'
+    if (MENTION_TYPES.has(param.type)) {
+      const id = typeof param.mention === 'string' ? param.mention : param.id
+      const added = mentionText(mentions, param.name, /[\s/]/.test(id) ? `@"${id}"` : `@${id}`)
+      mentions = added.mentions
+      return added.text
+    }
+    return param.name
+  })
+  return { text, mentions }
+}
+
 export function toEditableText(m: ChatMessage): string | null {
   const p = params(m)
   // Files and polls can't be edited

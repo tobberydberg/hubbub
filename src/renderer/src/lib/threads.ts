@@ -140,6 +140,7 @@ export function isThreadUnread(
   baseline: number,
   selfId: string | undefined
 ): boolean {
-  if (!t.lastReplyId || t.lastReplyId <= Math.max(seenId ?? 0, baseline)) return false
+  // What the user saw (or marked unread from) counts over the baseline
+  if (!t.lastReplyId || t.lastReplyId <= (seenId ?? baseline)) return false
   return !(t.last && isSelf(t.last, selfId))
 }

@@ -27,6 +27,7 @@ import {
 import { RoomType, type MentionSuggestion } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
 import { toEditableText, toPlainText } from '@renderer/lib/messages'
+import { mentionText, mentionsIn, withMentionIds, type DraftMention } from '@renderer/lib/draft-mentions'
 import { chatKey, hasFeature, setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { postFiles, sendMessage } from '@renderer/sync/actions'
@@ -127,6 +128,8 @@ function applyFormat(
   }
 }
 
+const NO_MENTIONS: DraftMention[] = []
+
 function mentionToken(s: MentionSuggestion): string {
   const id = s.mentionId ?? (s.source === 'calls' ? 'all' : s.source === 'groups' ? `group/${s.id}` : s.id)
   return /[\s/]/.test(id) ? `@"${id}"` : `@${id}`
@@ -145,6 +148,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const key = chatKey(accountId, token)
   const draftKey = thread ? `${key}#${thread.rootId}` : key
   const draft = useApp((s) => s.drafts[draftKey] ?? '')
+  const mentions = useApp((s) => s.draftMentions[draftKey] ?? NO_MENTIONS)
   const files = useAttachments((s) => s.byDraft[draftKey] ?? NO_FILES)
   const voiceSupported = useApp((s) => hasFeature(s.accounts[accountId], 'voice-message-sharing'))
   const roomName = useApp((s) => s.accounts[accountId]?.rooms[token]?.displayName ?? '')
@@ -203,13 +207,19 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const typing = useTypingSignal(accountId, token, !thread && !disabled)
 
   const setDraft = useCallback(
-    (value: string) =>
+    (value: string, add?: DraftMention[]) =>
       setApp((s) => {
         if (value) s.drafts[draftKey] = value
         else delete s.drafts[draftKey]
+        // Mentions whose name was deleted from the text are forgotten
+        const kept = mentionsIn(value, add ?? s.draftMentions[draftKey] ?? [])
+        if (kept.length) s.draftMentions[draftKey] = kept
+        else delete s.draftMentions[draftKey]
       }),
     [draftKey]
   )
+  /** The text as Talk gets it: mentions picked by name become user ids */
+  const toSend = (text: string): string => withMentionIds(text, mentions)
 
   const runWritingHelp = async (job: WritingJob): Promise<void> => {
     const before = draft
@@ -336,9 +346,14 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const insertMention = (s: MentionSuggestion): void => {
     if (!suggest || !ref.current) return
     const caret = ref.current.selectionStart
-    const token = `${mentionToken(s)} `
+    // Shown by name; "everyone" stays @all
+    const picked =
+      s.source === 'calls'
+        ? { text: mentionToken(s), mentions }
+        : mentionText(mentions, s.label, mentionToken(s))
+    const token = `${picked.text} `
     const next = draft.slice(0, suggest.start) + token + draft.slice(caret)
-    setDraft(next)
+    setDraft(next, picked.mentions)
     setSuggest(null)
     const pos = suggest.start + token.length
     requestAnimationFrame(() => ref.current?.setSelectionRange(pos, pos))
@@ -369,7 +384,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const withEmoji = (text: string): string => (convertEmoticons ? convertLastWord(text) : text)
 
   const sendLater = async (at: number): Promise<void> => {
-    const text = unescapeSlash(withEmoji(draft.trim()))
+    const text = unescapeSlash(withEmoji(toSend(draft).trim()))
     if (!text) return
     if (await scheduleMessage(accountId, token, text, at, extras())) sent()
   }
@@ -389,7 +404,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   }
 
   const submit = (value = draft): void => {
-    const text = value.trim()
+    const text = toSend(value).trim()
     if (disabled) return
     if (files.length && value === draft) {
       sendFiles(text)

@@ -13,6 +13,7 @@ import {
   newReferenceId,
   rootOf,
   toEditableText,
+  toEditableWithNames,
   toPlainText,
   toRenderable
 } from './messages'
@@ -120,6 +121,17 @@ describe('toPlainText / toEditableText', () => {
       }
     })
     expect(toEditableText(e)).toBe('Ping @"jane doe" and @all')
+  })
+
+  it('edits mentions by name', () => {
+    const e = msg({
+      message: 'Ping {mention-user1}',
+      messageParameters: { 'mention-user1': { type: 'user', id: 'jane doe', name: 'Jane' } }
+    })
+    expect(toEditableWithNames(e)).toEqual({
+      text: 'Ping @Jane',
+      mentions: [{ label: 'Jane', token: '@"jane doe"' }]
+    })
   })
 })
 

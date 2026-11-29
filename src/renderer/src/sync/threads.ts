@@ -10,6 +10,7 @@ import {
   type ThreadSummary
 } from '@renderer/lib/threads'
 import { chatKey, setApp, showToast, useApp, type AccountState, type ChatState } from '@renderer/store/app'
+import { belongsTo } from '@renderer/lib/messages'
 import { useThreadPrefs } from '@renderer/store/threads'
 import { catchUp, loadInitial } from './chat'
 
@@ -54,14 +55,17 @@ export async function refreshSubscribedThreads(accountId: string): Promise<void>
   }
 }
 
-let scanning: Promise<void> | null = null
+/** Scans running, per account */
+const scanning = new Map<string, Promise<void>>()
 
 /**
  * Fetches recent history of recently active conversations (read-only: no read markers are set) so
  * reply chains the user took part in can be listed. Conversations already loaded are only caught up.
  */
 export function scanRecentConversations(accountId: string): Promise<void> {
-  scanning ??= (async () => {
+  const running = scanning.get(accountId)
+  if (running) return running
+  const scan = (async () => {
     const s = useApp.getState()
     const a = s.accounts[accountId]
     if (!a) return
@@ -84,10 +88,9 @@ export function scanRecentConversations(accountId: string): Promise<void> {
       }
     }
     await Promise.all(Array.from({ length: SCAN_CONCURRENCY }, worker))
-  })().finally(() => {
-    scanning = null
-  })
-  return scanning
+  })().finally(() => scanning.delete(accountId))
+  scanning.set(accountId, scan)
+  return scan
 }
 
 // Collecting threads walks every loaded message; cache per chat object (immer keeps unchanged ones).
@@ -153,9 +156,72 @@ export function useThreads(account: AccountState | undefined): ThreadEntry[] {
   }, [account, chats, prefix, follows, seen, baseline])
 }
 
+/**
+ * The open thread the user just marked as unread: like a conversation, it stays unread until the user
+ * leaves it or replies, instead of being marked seen again straight away.
+ */
+let keptUnread: string | null = null
+
+/**
+ * Whether the user follows a thread, to be told about its new replies: their own choice, else Talk's (a
+ * native thread you started or replied to), else whether they took part in the reply chain. Talk's list
+ * of followed threads may be a minute old, so it's fetched again when the thread isn't in it, and a
+ * conversation that isn't loaded yet is read (without marking anything read).
+ */
+export async function followsThread(
+  accountId: string,
+  token: string,
+  rootId: number,
+  native: boolean
+): Promise<boolean> {
+  const explicit = useThreadPrefs.getState().follows[accountId]?.[threadKey(token, rootId)]
+  if (explicit !== undefined) return explicit
+  if (native) {
+    const listed = (): boolean =>
+      !!useApp
+        .getState()
+        .accounts[accountId]?.subscribedThreads?.some(
+          (x) => x.thread.roomToken === token && x.thread.id === rootId
+        )
+    if (listed()) return true
+    await refreshSubscribedThreads(accountId)
+    return listed()
+  }
+  const key = chatKey(accountId, token)
+  if (!useApp.getState().chats[key]?.loaded) await loadInitial(accountId, token, SCAN_PAGE)
+  else await catchUp(accountId, token)
+  const s = useApp.getState()
+  const chat = s.chats[key]
+  const selfId = s.accounts[accountId]?.user?.id
+  return !!chat && threadsOf(token, chat, selfId).some((t) => t.rootId === rootId && t.involved)
+}
+
 /** Remembers the newest reply the user has seen in a thread. */
 export function markThreadSeen(accountId: string, token: string, rootId: number, replyId: number): void {
-  if (replyId > 0) useThreadPrefs.getState().markSeen(accountId, threadKey(token, rootId), replyId)
+  const key = threadKey(token, rootId)
+  if (replyId > 0 && keptUnread !== `${accountId}/${key}`)
+    useThreadPrefs.getState().markSeen(accountId, key, replyId)
+}
+
+/** Mattermost's "Mark as Unread" on a reply: the thread is unread from this reply on. */
+export function markThreadUnreadFrom(
+  accountId: string,
+  token: string,
+  rootId: number,
+  replyId: number
+): void {
+  const chat = useApp.getState().chats[chatKey(accountId, token)]
+  const before = chat?.ids
+    .filter((id) => id < replyId && chat.byId[id] && belongsTo(chat.byId[id], rootId, chat.byId))
+    .at(-1)
+  const key = threadKey(token, rootId)
+  keptUnread = `${accountId}/${key}`
+  useThreadPrefs.getState().setSeen(accountId, key, before ?? rootId)
+}
+
+/** The thread was left or replied to: it is marked seen again as usual */
+export function releaseThreadUnread(accountId: string, token: string, rootId: number): void {
+  if (keptUnread === `${accountId}/${threadKey(token, rootId)}`) keptUnread = null
 }
 
 /**
@@ -195,6 +261,7 @@ export async function setThreadFollow(
 
 /** Replying to a reply chain follows it again, like in Mattermost (native threads keep the server's choice). */
 export function followAfterReply(accountId: string, token: string, rootId: number): void {
+  releaseThreadUnread(accountId, token, rootId)
   const key = threadKey(token, rootId)
   if (useThreadPrefs.getState().follows[accountId]?.[key] === false) {
     useThreadPrefs.getState().setFollow(accountId, key, null)

@@ -34,7 +34,7 @@ import {
 } from '@renderer/store/app'
 import { closeRhs, copyText, jumpToMessage, openDirectMessage, setMuted } from '@renderer/sync/actions'
 import { getSync } from '@renderer/sync/engine'
-import { markThreadSeen, useThreads } from '@renderer/sync/threads'
+import { markThreadSeen, releaseThreadUnread, useThreads } from '@renderer/sync/threads'
 import { Avatar } from '../common/Avatar'
 import { openProfileCard } from '../common/ProfileCard'
 import { SharedItemsPanel } from './SharedItems'
@@ -234,6 +234,8 @@ function ThreadPanel({
     () => markThreadSeen(accountId, room.token, rootId, newestReply),
     [accountId, room.token, rootId, newestReply]
   )
+  // Marked as unread here: stays so until the thread is closed
+  useEffect(() => () => releaseThreadUnread(accountId, room.token, rootId), [accountId, room.token, rootId])
   const pending = useMemo(
     () => chat.pending.filter((p) => p.threadId === rootId || p.replyTo === rootId),
     [chat.pending, rootId]

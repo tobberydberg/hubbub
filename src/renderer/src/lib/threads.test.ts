@@ -110,4 +110,13 @@ describe('collectThreads', () => {
     const [own] = collectThreads('abc', chatOf([root, r2, msg({ ...r1, id: 15 })]), 'alice')
     expect(isThreadUnread(own, 12, 0, 'alice')).toBe(false)
   })
+
+  it('is unread again when marked unread from a reply older than the baseline', () => {
+    const root = msg({ id: 10, actorId: 'alice' })
+    const r1 = msg({ id: 11, parent: root })
+    const r2 = msg({ id: 12, parent: root })
+    const [t] = collectThreads('abc', chatOf([root, r1, r2]), 'alice')
+    // Marked unread from reply 11: seen up to the root, although the baseline is past both replies
+    expect(isThreadUnread(t, 10, 12, 'alice')).toBe(true)
+  })
 })

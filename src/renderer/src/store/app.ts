@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { AccountInfo, CertificateInfo, UpdateStatus } from '@shared/ipc'
 import type { OutOfOffice, ServerNotification } from '@renderer/api/talk'
+import type { DraftMention } from '@renderer/lib/draft-mentions'
 import type {
   ChatMessage,
   ConversationTag,
@@ -144,6 +145,8 @@ export interface AppState {
   rhs: RhsState | null
   modal: ModalState | null
   drafts: Record<string, string>
+  /** The mentions picked into each draft, shown by name (see lib/draft-mentions.ts) */
+  draftMentions: Record<string, DraftMention[]>
   replyTo: Record<string, ChatMessage | null>
   editing: { chatKey: string; id: number } | null
   /** Message to scroll to and highlight (search results, permalinks) */
@@ -189,6 +192,7 @@ export const useApp = create<AppState>()(
     modal: null,
     profileCard: null,
     drafts: {},
+    draftMentions: {},
     replyTo: {},
     editing: null,
     jumpTo: null,
@@ -203,20 +207,28 @@ export const setApp = useApp.setState
 // Drafts survive restarts, like in Mattermost. Kept out of the zustand persist middleware so the rest
 // of the (large, volatile) app state is never written to storage.
 const DRAFTS_KEY = 'hubbub-drafts'
+const MENTIONS_KEY = 'hubbub-draft-mentions'
 try {
   const saved = JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? '{}') as Record<string, string>
   if (saved && typeof saved === 'object') setApp({ drafts: saved })
+  const mentions = JSON.parse(localStorage.getItem(MENTIONS_KEY) ?? '{}') as Record<string, DraftMention[]>
+  if (mentions && typeof mentions === 'object') setApp({ draftMentions: mentions })
 } catch {
   // Storage unavailable or corrupt: start without drafts
 }
 let draftsTimer: ReturnType<typeof setTimeout> | null = null
 useApp.subscribe((s, prev) => {
-  if (s.drafts === prev.drafts) return
+  if (s.drafts === prev.drafts && s.draftMentions === prev.draftMentions) return
   if (draftsTimer) clearTimeout(draftsTimer)
   draftsTimer = setTimeout(() => {
-    const nonEmpty = Object.fromEntries(Object.entries(useApp.getState().drafts).filter(([, v]) => v.trim()))
+    const { drafts, draftMentions } = useApp.getState()
+    const nonEmpty = Object.fromEntries(Object.entries(drafts).filter(([, v]) => v.trim()))
+    const mentions = Object.fromEntries(
+      Object.entries(draftMentions).filter(([k, v]) => nonEmpty[k] && v.length)
+    )
     try {
       localStorage.setItem(DRAFTS_KEY, JSON.stringify(nonEmpty))
+      localStorage.setItem(MENTIONS_KEY, JSON.stringify(mentions))
     } catch {
       // Quota or storage errors only cost the draft
     }

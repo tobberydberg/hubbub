@@ -2,18 +2,30 @@ import type { AccountInfo } from '@shared/ipc'
 import { NotificationLevel, RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk, TalkError, type ServerNotification } from '@renderer/api/talk'
 import { detectIncomingCalls } from '@renderer/calls/ringing'
-import { toPlainText } from '@renderer/lib/messages'
+import {
+  isCollapsedReply,
+  isFullMessage,
+  isThreadReply,
+  rootOf,
+  toPlainText,
+  toRenderable
+} from '@renderer/lib/messages'
 import { chatKey, setApp, useApp, type AccountState } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { isGroupMessage } from '@renderer/lib/rooms'
 import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
-import { jumpToMessage, openRoom, selectAccount } from './actions'
+import { jumpToMessage, openRoom, openThread, selectAccount } from './actions'
 import { ChatPoller, loadInitial, loadThread } from './chat'
 import { notePresenceInRooms, refreshOwnStatus } from './status'
 import { loadOwnAbsence } from './absence'
 import { rememberVisited } from './visited'
-import { initThreadBaseline, refreshSubscribedThreads } from './threads'
+import {
+  followsThread,
+  initThreadBaseline,
+  refreshSubscribedThreads,
+  scanRecentConversations
+} from './threads'
 import { formatEventTime } from '@renderer/lib/calendar-time'
 import { useCalendar } from '@renderer/store/calendar'
 import { nextcloudCalendarUrl, openEvent, showCalendar, upcomingEvents } from './calendar'
@@ -25,6 +37,8 @@ import { isRecordingNotice, onRecordingNotice } from './recordings'
 const ACTIVE_INTERVAL = 10_000
 const BACKGROUND_INTERVAL = 30_000
 const THREADS_INTERVAL = 60_000
+/** After signing in, conversations are read for threads once the rest has loaded */
+const THREADS_FIRST_SCAN = 5_000
 /** Cheap with ETags; a new Talk notification (call, mention) refreshes the conversations at once */
 const NOTIFICATIONS_INTERVAL = 4_000
 
@@ -196,7 +210,7 @@ class AccountSync {
       // refreshRooms marks the account online, so conversations only open once rooms are known
       await this.refreshRooms()
       initThreadBaseline(this.accountId)
-      this.refreshThreads()
+      this.refreshThreads(THREADS_FIRST_SCAN)
       void this.refreshTags()
       void refreshOwnStatus(this.accountId)
       void loadOwnAbsence(this.accountId)
@@ -252,9 +266,19 @@ class AccountSync {
     }
   }
 
-  refreshThreads(): void {
+  /**
+   * The threads you follow, and new replies in reply chains: those are only found in the conversations'
+   * messages, so recently active conversations are read in the background (without marking anything
+   * read), as the Threads view does. Afterwards only conversations with new messages are fetched.
+   */
+  refreshThreads(scanDelay = 0): void {
     this.threadsRefreshedAt = Date.now()
     void refreshSubscribedThreads(this.accountId)
+    if (!useApp.getState().accounts[this.accountId]?.caps?.features.includes('threads')) return
+    const id = this.accountId
+    setTimeout(() => {
+      if (useApp.getState().accounts[id]?.status === 'online') void scanRecentConversations(id)
+    }, scanDelay)
   }
 
   async refreshTags(): Promise<void> {
@@ -513,17 +537,42 @@ function markRead(accountId: string, token: string): void {
 
 // --- Notifications & badge ----------------------------------------------------
 
-function shouldNotify(room: Room, account: AccountState): boolean {
-  if (room.muteUntil && room.muteUntil * 1000 > Date.now()) return false
+/** Muted, set to never notify, or silenced by Do not disturb */
+function silenced(room: Room, account: AccountState): boolean {
+  if (room.muteUntil && room.muteUntil * 1000 > Date.now()) return true
   // Do not disturb silences everything but important conversations, as on the user's other devices
-  if (account.userStatus === 'dnd' && !room.isImportant) return false
-  const level = room.notificationLevel
-  if (level === NotificationLevel.Never) return false
-  if (level === NotificationLevel.Always) return true
-  if (level === NotificationLevel.Mention) return room.unreadMention
-  // Default: always for direct messages (one-to-one and group messages, as in Mattermost), mentions
-  // otherwise
-  return directMessage(room) || room.type === RoomType.NoteToSelf ? true : room.unreadMention
+  if (account.userStatus === 'dnd' && !room.isImportant) return true
+  return room.notificationLevel === NotificationLevel.Never
+}
+
+/** Conversations where every message notifies: direct messages, and those set to always notify */
+const everyMessage = (room: Room): boolean =>
+  room.notificationLevel === NotificationLevel.Always ||
+  (room.notificationLevel !== NotificationLevel.Mention &&
+    (directMessage(room) || room.type === RoomType.NoteToSelf))
+
+/** Whether a new message mentions the user: by name, @all, a group of theirs, or a reply to them */
+function mentionsMe(
+  msg: ChatMessage,
+  room: Room,
+  before: Room | undefined,
+  selfId: string | undefined
+): boolean {
+  if (toRenderable(msg, selfId).mentionsSelf) return true
+  if (isFullMessage(msg.parent) && msg.parent.actorType === 'users' && msg.parent.actorId === selfId)
+    return true
+  // Talk marks group mentions too
+  return room.unreadMention && !before?.unreadMention
+}
+
+/**
+ * Whether a new message notifies: every one in direct messages (one-to-one and group messages, as in
+ * Mattermost) and conversations set to always notify, otherwise when it mentions the user. That is the
+ * message itself: an older unread mention in the conversation doesn't make every later message notify.
+ */
+function shouldNotify(room: Room, account: AccountState, mentioned: boolean): boolean {
+  if (silenced(room, account)) return false
+  return everyMessage(room) || mentioned
 }
 
 /** One-to-one conversations and group messages: every message counts like a mention */
@@ -540,24 +589,55 @@ function detectNotifications(prev: AccountState, rooms: Room[]): void {
     const beforeLast = before && !Array.isArray(before.lastMessage) ? before.lastMessage : undefined
     if (beforeLast && last.id <= beforeLast.id) continue
     if (last.actorId === prev.user?.id && last.actorType === 'users') continue
-    if (room.unreadMessages === 0) continue
-    const viewing =
-      document.hasFocus() &&
-      s.activeAccountId === prev.info.id &&
-      prev.activeToken === room.token &&
-      prev.view === 'room'
-    if (viewing || !shouldNotify(room, prev)) continue
-    showNotification(prev.info, room, last)
+    const focused = document.hasFocus() && s.activeAccountId === prev.info.id
+    const open = prev.activeToken === room.token && prev.view === 'room'
+    // A reply that shows in its thread, not in the conversation, isn't seen by having the conversation
+    // open (which marks it read all the same), only by having its thread open
+    const chat = s.chats[chatKey(prev.info.id, room.token)]
+    const byId = { ...chat?.byId, [last.id]: last }
+    const opts = {
+      collapseReplies: prefs.collapsedThreads,
+      nativeThreads: !!prev.caps?.features.includes('threads')
+    }
+    const thread = isCollapsedReply(last, byId, opts) ? rootOf(last, byId) : null
+    const threadOpen =
+      thread !== null &&
+      s.rhs?.type === 'thread' &&
+      s.rhs.accountId === prev.info.id &&
+      s.rhs.token === room.token &&
+      s.rhs.rootId === thread
+    if (room.unreadMessages === 0 && !(thread !== null && open)) continue
+    const viewing = focused && (thread === null ? open : threadOpen)
+    if (viewing) continue
+    // A reply in a thread or reply chain of a channel notifies when it mentions you, or when you follow
+    // the thread: you started it or replied in it (unless you unfollowed it), as in Mattermost
+    const replyRoot =
+      thread ?? (isThreadReply(last) || isFullMessage(last.parent) ? rootOf(last, byId) : null)
+    if (replyRoot !== null && replyRoot !== last.id && !everyMessage(room)) {
+      if (silenced(room, prev)) continue
+      if (mentionsMe(last, room, before, prev.user?.id)) {
+        showNotification(prev.info, room, last, replyRoot)
+        continue
+      }
+      const info = prev.info
+      void followsThread(info.id, room.token, replyRoot, isThreadReply(last))
+        .then((follows) => follows && showNotification(info, room, last, replyRoot))
+        .catch(() => undefined)
+      continue
+    }
+    if (!shouldNotify(room, prev, mentionsMe(last, room, before, prev.user?.id))) continue
+    showNotification(prev.info, room, last, thread)
   }
 }
 
-function showNotification(account: AccountInfo, room: Room, msg: ChatMessage): void {
+function showNotification(account: AccountInfo, room: Room, msg: ChatMessage, thread: number | null): void {
   const multi = useApp.getState().accountOrder.length > 1
   const isDirect = room.type === RoomType.OneToOne
   const title = multi ? `${room.displayName} · ${account.label}` : room.displayName
   // Sensitive conversations show that there is a message, not what it says
   const text = room.isSensitive ? 'New message' : toPlainText(msg) || 'Sent an attachment'
-  const body = isDirect ? text : `${msg.actorDisplayName || 'Someone'}: ${text}`
+  const said = isDirect ? text : `${msg.actorDisplayName || 'Someone'}: ${text}`
+  const body = thread !== null ? `In a thread: ${said}` : said
   void desktopNotify(
     {
       title,
@@ -569,6 +649,7 @@ function showNotification(account: AccountInfo, room: Room, msg: ChatMessage): v
       void window.hubbub.app.focusWindow()
       selectAccount(account.id)
       openRoom(account.id, room.token)
+      if (thread !== null) openThread(account.id, room.token, thread)
     }
   )
 }

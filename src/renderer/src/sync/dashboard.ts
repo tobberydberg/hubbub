@@ -9,6 +9,9 @@ import { usePrefs } from '@renderer/store/prefs'
 const COVERED = new Set(['spreed', 'calendar', 'user_status'])
 const MAX_AGE = 10 * 60_000
 const REFRESH = 5 * 60_000
+const FAILED = 'Couldn’t load this from Nextcloud.'
+
+type WidgetItems = Record<string, { items: DashboardItem[]; empty?: string }>
 
 export interface Dashboard {
   /** Widgets with items Hubbub can show, by id */
@@ -44,13 +47,15 @@ export function chosenWidgets(d: Dashboard, chosen: string[] | undefined): strin
 export function useDashboard(accountId: string): {
   dashboard: Dashboard | null
   shown: string[]
-  items: Record<string, { items: DashboardItem[]; empty?: string }>
+  items: WidgetItems
 } {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null)
-  const [items, setItems] = useState<Record<string, { items: DashboardItem[]; empty?: string }>>({})
+  const [items, setItems] = useState<WidgetItems>({})
   const chosen = usePrefs((s) => s.todayWidgets[accountId])
   const shown = dashboard ? chosenWidgets(dashboard, chosen) : []
   const key = shown.join(',')
+  // Widgets with only the first item API, which the second one leaves out (Recommended files)
+  const v1 = shown.filter((id) => !dashboard?.widgets[id].item_api_versions?.includes(2)).join(',')
 
   useEffect(() => {
     let current = true
@@ -66,25 +71,41 @@ export function useDashboard(accountId: string): {
   useEffect(() => {
     if (!key) return
     let current = true
+    const api = talk(accountId)
+    const ids = key.split(',')
+    const old = v1 ? v1.split(',') : []
+    const fetch = async (): Promise<WidgetItems> => {
+      const [v2Items, v1Items] = await Promise.all([
+        ids.length > old.length ? api.widgetItems(ids, 5) : Promise.resolve(undefined),
+        old.length ? api.widgetItemsV1(old, 5) : Promise.resolve(undefined)
+      ])
+      const result: WidgetItems = {}
+      for (const [id, w] of Object.entries(v2Items ?? {}))
+        result[id] = { items: w.items ?? [], empty: w.emptyContentMessage }
+      for (const [id, list] of Object.entries(v1Items ?? {}))
+        result[id] = { items: Array.isArray(list) ? list : [] }
+      // A widget the server didn't answer for (an app turned off meanwhile) shows as empty, not loading
+      for (const id of ids) result[id] ??= { items: [] }
+      return result
+    }
     const load = (): void =>
-      void talk(accountId)
-        .widgetItems(key.split(','), 5)
-        .then((r) => {
-          if (!current) return
-          setItems(
-            Object.fromEntries(
-              Object.entries(r).map(([id, w]) => [id, { items: w.items ?? [], empty: w.emptyContentMessage }])
-            )
-          )
+      void fetch()
+        .then((r) => current && setItems(r))
+        .catch(() => {
+          // What was loaded before stays; only cards still loading say it failed
+          if (current)
+            setItems((was) => ({
+              ...Object.fromEntries(ids.map((id) => [id, { items: [], empty: FAILED }])),
+              ...was
+            }))
         })
-        .catch(() => undefined)
     load()
     const t = setInterval(load, REFRESH)
     return () => {
       current = false
       clearInterval(t)
     }
-  }, [accountId, key])
+  }, [accountId, key, v1])
 
   return { dashboard, shown, items }
 }

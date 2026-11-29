@@ -42,6 +42,8 @@ interface PrefsState {
   meetingOverrides: Record<string, Record<string, boolean>>
   /** The user's order of the sidebar categories by account, as category ids */
   categoryOrder: Record<string, string[]>
+  /** The user's order of the cards in Today by account, as card ids */
+  todayOrder: Record<string, string[]>
   /** collapsed[accountId][categoryId] */
   collapsed: Record<string, Record<string, boolean>>
   sortMode: Record<string, Record<string, SortMode>>
@@ -144,6 +146,7 @@ export const usePrefs = create<PrefsState>()(
       hidePastMeetingsDays: 30,
       meetingOverrides: {},
       categoryOrder: {},
+      todayOrder: {},
       collapsed: {},
       sortMode: {},
       localCategories: {},

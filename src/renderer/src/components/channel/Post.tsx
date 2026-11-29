@@ -1,4 +1,5 @@
-import { memo, useState, type ReactNode } from 'react'
+import { memo, useMemo, useState, type ReactNode } from 'react'
+import { withMentionIds } from '@renderer/lib/draft-mentions'
 import {
   Copy,
   Languages,
@@ -34,12 +35,13 @@ import {
   reactions,
   rootOf,
   toEditableText,
+  toEditableWithNames,
   toPlainText,
   toRenderable
 } from '@renderer/lib/messages'
 import { chatKey, hasFeature, setApp, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
-import { setThreadFollow, type ThreadEntry } from '@renderer/sync/threads'
+import { markThreadUnreadFrom, setThreadFollow, type ThreadEntry } from '@renderer/sync/threads'
 import {
   confirmDeleteMessage,
   copyText,
@@ -106,6 +108,8 @@ export const Post = memo(function Post(props: PostProps) {
   const linkPreviews = usePrefs((s) => s.linkPreviews)
   const key = chatKey(accountId, token)
   const editing = useApp((s) => s.editing?.chatKey === key && s.editing.id === msg.id)
+  // Mentions by name, as in the message box
+  const editText = useMemo(() => (editing ? toEditableWithNames(msg) : null), [editing, msg])
 
   const isSystem = !!msg.systemMessage
   const isDeleted = msg.messageType === 'comment_deleted'
@@ -176,6 +180,16 @@ export const Post = memo(function Post(props: PostProps) {
   }
 
   const reply = (): void => openThread(accountId, token, rootOf(msg))
+  /** In the thread panel: the thread this reply belongs to (null for its first message) */
+  const threadRoot = (): number | null => {
+    const rhs = useApp.getState().rhs
+    return inThread && rhs?.type === 'thread' && rhs.rootId !== msg.id ? rhs.rootId : null
+  }
+  const markUnread = (): void => {
+    const root = threadRoot()
+    if (root !== null) markThreadUnreadFrom(accountId, token, root, msg.id)
+    else void markUnreadFrom(accountId, token, msg)
+  }
   const quoteReply = (): void =>
     setApp((s) => {
       s.replyTo[key] = msg
@@ -188,10 +202,11 @@ export const Post = memo(function Post(props: PostProps) {
   } else if (editing) {
     body = (
       <MessageEditor
-        initial={toEditableText(msg) ?? ''}
+        initial={editText?.text ?? ''}
         onCancel={() => setApp({ editing: null })}
         onSave={async (text) => {
-          if (await editMessage(accountId, token, msg.id, text)) setApp({ editing: null })
+          const sent = withMentionIds(text, editText?.mentions ?? [])
+          if (await editMessage(accountId, token, msg.id, sent)) setApp({ editing: null })
         }}
       />
     )
@@ -244,10 +259,10 @@ export const Post = memo(function Post(props: PostProps) {
         .join(' ')}
       data-message-id={msg.id}
       onClick={(e) => {
-        // Mattermost shortcut: Alt+click a post to mark the conversation unread from there
-        if (e.altKey && !inThread) {
+        // Mattermost shortcut: Alt+click a post to mark the conversation (or thread) unread from there
+        if (e.altKey && (!inThread || threadRoot() !== null)) {
           e.preventDefault()
-          void markUnreadFrom(accountId, token, msg)
+          markUnread()
         }
       }}
     >
@@ -475,12 +490,12 @@ export const Post = memo(function Post(props: PostProps) {
               {msg.isReplyable !== false && !collapsed && (
                 <MenuItem icon={<Quote size={18} />} label="Quote reply" onClick={act(quoteReply)} />
               )}
-              {!inThread && (
+              {(!inThread || threadRoot() !== null) && (
                 <MenuItem
                   icon={<MailWarning size={18} />}
                   label="Mark as unread"
                   hint={isMac ? '⌥ click' : 'Alt+click'}
-                  onClick={act(() => markUnreadFrom(accountId, token, msg))}
+                  onClick={act(markUnread)}
                 />
               )}
               {(remindersSupported || canPin) && <MenuSeparator />}
@@ -540,7 +555,7 @@ export const Post = memo(function Post(props: PostProps) {
               <MenuItem
                 icon={<Copy size={18} />}
                 label="Copy text"
-                onClick={act(() => copyText(toEditableText(msg) ?? toPlainText(msg)))}
+                onClick={act(() => copyText(toEditableWithNames(msg)?.text ?? toPlainText(msg)))}
               />
               <MenuItem
                 icon={<Link size={18} />}
@@ -578,12 +593,16 @@ export const Post = memo(function Post(props: PostProps) {
   )
 })
 
-/** Mattermost's Follow / Following toggle for a thread. */
+/** Mattermost's Follow / Following toggle for a thread: it's in Threads, and its replies notify. */
 export function FollowButton({ accountId, thread }: { accountId: string; thread: ThreadEntry }) {
   return (
     <button
       className={`follow-btn${thread.following ? ' on' : ''}`}
-      title={thread.following ? 'Unfollow thread' : 'Follow thread to see it in Threads'}
+      title={
+        thread.following
+          ? 'You’re notified of new replies. Unfollow to stop (you’re still notified when mentioned).'
+          : 'Follow to see this thread in Threads and be notified of new replies'
+      }
       onClick={(e) => {
         e.stopPropagation()
         void setThreadFollow(accountId, thread, !thread.following)

@@ -1,4 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject
+} from 'react'
 import { media } from '@shared/ipc'
 import { chosenWidgets, useDashboard } from '@renderer/sync/dashboard'
 import { addTask, defaultList, loadTasks, setTaskDone, useTasks, writableLists } from '@renderer/sync/tasks'
@@ -20,13 +30,18 @@ import {
   Globe,
   Link2,
   CalendarOff,
+  ArrowDown,
+  ArrowUp,
   MessagesSquare,
+  MoreHorizontal,
+  RotateCcw,
   Smile,
   Video
 } from 'lucide-react'
 import { RoomType, type Room } from '@shared/talk-types'
 import type { Answer, CalendarEvent } from '@renderer/lib/caldav'
 import { formatEventTime } from '@renderer/lib/calendar-time'
+import { moveCard, placeOf } from '@renderer/lib/card-order'
 import { toPlainText } from '@renderer/lib/messages'
 import { isGroupMessage, roomTitle } from '@renderer/lib/rooms'
 import { formatUntil } from '@renderer/lib/status'
@@ -53,6 +68,53 @@ import { RoomIcon } from '../sidebar/Sidebar'
 // you haven't answered and the server's latest notifications, with your status at the top.
 
 const SHOWN = 6
+const NO_ORDER: string[] = []
+const CARD_DRAG_TYPE = 'application/x-hubbub-today-card'
+
+/** The cards' order for this server (empty: the usual one) */
+const CardOrder = createContext<{ accountId: string; order: string[] }>({ accountId: '', order: [] })
+
+/** The cards shown now, in their order on screen */
+function shownCards(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('.today-grid > .today-card[data-card]')]
+    .map((el, i) => ({ id: el.dataset.card ?? '', place: Number(el.style.order) || 0, i }))
+    .sort((a, b) => a.place - b.place || a.i - b.i)
+    .map((c) => c.id)
+}
+
+/**
+ * How many of the grid's small rows an item spans, so that cards sit right under the one above them
+ * in their column instead of under the tallest card of the row before
+ */
+function useRowSpan<T extends HTMLElement>(): [RefObject<T | null>, string | undefined] {
+  const ref = useRef<T>(null)
+  const [span, setSpan] = useState<number>()
+  useLayoutEffect(() => {
+    const el = ref.current
+    const grid = el?.parentElement
+    if (!el || !grid) return
+    const measure = (): void => {
+      const style = getComputedStyle(grid)
+      const row = parseFloat(style.gridAutoRows) || 1
+      const gap = parseFloat(style.columnGap) || 0
+      setSpan(Math.ceil((el.getBoundingClientRect().height + gap) / row))
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  return [ref, span ? `span ${span}` : undefined]
+}
+
+/** Moves a card to `index` among those shown; null goes back to the usual order */
+function moveCardTo(accountId: string, id: string, index: number | null): void {
+  const prefs = usePrefs.getState()
+  const next = { ...prefs.todayOrder }
+  if (index === null) delete next[accountId]
+  else next[accountId] = moveCard(shownCards(), prefs.todayOrder[accountId] ?? [], id, index)
+  prefs.set({ todayOrder: next })
+}
 
 const greeting = (h: number): string =>
   h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
@@ -99,158 +161,166 @@ export function TodayView({ account }: { account: AccountState }) {
   const notifications = (account.notifications ?? []).filter((n) => n.app !== 'spreed').slice(0, 5)
   const status = account.ownStatus
   const away = absentToday(account.ownAbsence) ? account.ownAbsence : null
+  const order = usePrefs((s) => s.todayOrder[accountId]) ?? NO_ORDER
 
   return (
-    <main className="center">
-      <div className="today-view">
-        <header className="today-head">
-          <div>
-            <h1>
-              {greeting(new Date(now).getHours())}, {first}
-            </h1>
-            <p className="today-date">
-              {new Date(now).toLocaleDateString(undefined, {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long'
-              })}{' '}
-              · {account.info.label}
-            </p>
-          </div>
-          <div className="today-me">
-            {away && (
-              <button
-                className="today-chip away"
-                onClick={() => setApp({ modal: { type: 'out-of-office', accountId } })}
-              >
-                <CalendarOff size={15} /> Out of office until {shortDay(away.lastDay)}
-              </button>
-            )}
-            <button className="today-chip" onClick={() => setApp({ modal: { type: 'status', accountId } })}>
-              {status?.icon ? <span>{status.icon}</span> : <Smile size={15} />}
-              {status?.message ? (
-                <>
-                  {status.message}
-                  {status.clearAt ? (
-                    <span className="today-chip-sub">{formatUntil(status.clearAt)}</span>
-                  ) : null}
-                </>
-              ) : (
-                'Set a status'
-              )}
-            </button>
-          </div>
-        </header>
-
-        <div className="today-grid">
-          {!calendarOff && (
-            <Card
-              icon={<CalendarDays size={18} />}
-              title="Meetings"
-              action={
-                <button className="link-btn" onClick={() => showCalendar(accountId, true)}>
-                  Open calendar
-                </button>
-              }
-            >
-              {!cal?.upcoming ? (
-                <p className="today-empty">Loading your calendar…</p>
-              ) : today.length === 0 ? (
-                <p className="today-empty">No more meetings today.</p>
-              ) : (
-                today
-                  .slice(0, SHOWN)
-                  .map((e) => (
-                    <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
-                  ))
-              )}
-              {tomorrow.length > 0 && (
-                <>
-                  <div className="today-sub">Tomorrow</div>
-                  {tomorrow.slice(0, 3).map((e) => (
-                    <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
-                  ))}
-                </>
-              )}
-            </Card>
-          )}
-
-          <Card icon={<AtSign size={18} />} title="Waiting for you">
-            {waiting.length === 0 && threads.length === 0 ? (
-              <p className="today-empty">
-                Nothing waiting for you.
-                {otherUnread > 0 &&
-                  ` ${otherUnread} ${otherUnread === 1 ? 'conversation has' : 'conversations have'} new messages.`}
+    <CardOrder.Provider value={{ accountId, order }}>
+      <main className="center">
+        <div className="today-view">
+          <header className="today-head">
+            <div>
+              <h1>
+                {greeting(new Date(now).getHours())}, {first}
+              </h1>
+              <p className="today-date">
+                {new Date(now).toLocaleDateString(undefined, {
+                  weekday: 'long',
+                  day: 'numeric',
+                  month: 'long'
+                })}{' '}
+                · {account.info.label}
               </p>
-            ) : (
-              <>
-                {waiting.slice(0, SHOWN).map((r) => (
-                  <button key={r.token} className="today-row" onClick={() => openRoom(accountId, r.token)}>
-                    <RoomIcon accountId={accountId} room={r} />
-                    <span className="today-row-text">
-                      <span className="today-row-title">{roomTitle(r, account.user?.displayname)}</span>
-                      <span className="today-row-sub">{preview(r)}</span>
-                    </span>
-                    <span className={`today-badge${r.unreadMention ? ' mention' : ''}`}>
-                      {r.unreadMention ? '@' : r.unreadMessages}
-                    </span>
-                  </button>
-                ))}
-                {threads.length > 0 && (
-                  <button className="today-row" onClick={() => showThreadsView(accountId)}>
-                    <span className="today-row-icon">
-                      <MessagesSquare size={18} />
-                    </span>
-                    <span className="today-row-text">
-                      <span className="today-row-title">
-                        {threads.length} {threads.length === 1 ? 'thread has' : 'threads have'} new replies
-                      </span>
-                    </span>
-                  </button>
-                )}
-                {otherUnread > 0 && (
-                  <p className="today-note">
-                    And {otherUnread} more {otherUnread === 1 ? 'conversation' : 'conversations'} with new
-                    messages.
-                  </p>
-                )}
-              </>
-            )}
-          </Card>
-
-          {invitations.length > 0 && (
-            <Card icon={<CalendarCheck size={18} />} title={`Invitations · ${invitations.length}`}>
-              {invitations.slice(0, 4).map((e) => (
-                <InvitationRow key={e.uid} accountId={accountId} e={e} />
-              ))}
-            </Card>
-          )}
-
-          <Card icon={<Bell size={18} />} title="Notifications">
-            {notifications.length === 0 ? (
-              <p className="today-empty">No other notifications.</p>
-            ) : (
-              notifications.map((n) => (
+            </div>
+            <div className="today-me">
+              {away && (
                 <button
-                  key={n.notification_id}
-                  className="today-row"
-                  onClick={() => openNotification(accountId, n)}
+                  className="today-chip away"
+                  onClick={() => setApp({ modal: { type: 'out-of-office', accountId } })}
                 >
-                  <span className="today-row-text">
-                    <span className="today-row-title">{n.subject}</span>
-                    {n.message && <span className="today-row-sub">{n.message}</span>}
-                  </span>
+                  <CalendarOff size={15} /> Out of office until {shortDay(away.lastDay)}
                 </button>
-              ))
-            )}
-          </Card>
+              )}
+              <button className="today-chip" onClick={() => setApp({ modal: { type: 'status', accountId } })}>
+                {status?.icon ? <span>{status.icon}</span> : <Smile size={15} />}
+                {status?.message ? (
+                  <>
+                    {status.message}
+                    {status.clearAt ? (
+                      <span className="today-chip-sub">{formatUntil(status.clearAt)}</span>
+                    ) : null}
+                  </>
+                ) : (
+                  'Set a status'
+                )}
+              </button>
+            </div>
+          </header>
 
-          <TasksCard accountId={accountId} />
-          <RecentFilesCard accountId={accountId} />
-          <DashboardCards accountId={accountId} />
+          <div className="today-grid">
+            {!calendarOff && (
+              <Card
+                id="meetings"
+                icon={<CalendarDays size={18} />}
+                title="Meetings"
+                action={
+                  <button className="link-btn" onClick={() => showCalendar(accountId, true)}>
+                    Open calendar
+                  </button>
+                }
+              >
+                {!cal?.upcoming ? (
+                  <p className="today-empty">Loading your calendar…</p>
+                ) : today.length === 0 ? (
+                  <p className="today-empty">No more meetings today.</p>
+                ) : (
+                  today
+                    .slice(0, SHOWN)
+                    .map((e) => (
+                      <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
+                    ))
+                )}
+                {tomorrow.length > 0 && (
+                  <>
+                    <div className="today-sub">Tomorrow</div>
+                    {tomorrow.slice(0, 3).map((e) => (
+                      <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
+                    ))}
+                  </>
+                )}
+              </Card>
+            )}
+
+            <Card id="waiting" icon={<AtSign size={18} />} title="Waiting for you">
+              {waiting.length === 0 && threads.length === 0 ? (
+                <p className="today-empty">
+                  Nothing waiting for you.
+                  {otherUnread > 0 &&
+                    ` ${otherUnread} ${otherUnread === 1 ? 'conversation has' : 'conversations have'} new messages.`}
+                </p>
+              ) : (
+                <>
+                  {waiting.slice(0, SHOWN).map((r) => (
+                    <button key={r.token} className="today-row" onClick={() => openRoom(accountId, r.token)}>
+                      <RoomIcon accountId={accountId} room={r} />
+                      <span className="today-row-text">
+                        <span className="today-row-title">{roomTitle(r, account.user?.displayname)}</span>
+                        <span className="today-row-sub">{preview(r)}</span>
+                      </span>
+                      <span className={`today-badge${r.unreadMention ? ' mention' : ''}`}>
+                        {r.unreadMention ? '@' : r.unreadMessages}
+                      </span>
+                    </button>
+                  ))}
+                  {threads.length > 0 && (
+                    <button className="today-row" onClick={() => showThreadsView(accountId)}>
+                      <span className="today-row-icon">
+                        <MessagesSquare size={18} />
+                      </span>
+                      <span className="today-row-text">
+                        <span className="today-row-title">
+                          {threads.length} {threads.length === 1 ? 'thread has' : 'threads have'} new replies
+                        </span>
+                      </span>
+                    </button>
+                  )}
+                  {otherUnread > 0 && (
+                    <p className="today-note">
+                      And {otherUnread} more {otherUnread === 1 ? 'conversation' : 'conversations'} with new
+                      messages.
+                    </p>
+                  )}
+                </>
+              )}
+            </Card>
+
+            {invitations.length > 0 && (
+              <Card
+                id="invitations"
+                icon={<CalendarCheck size={18} />}
+                title={`Invitations · ${invitations.length}`}
+              >
+                {invitations.slice(0, 4).map((e) => (
+                  <InvitationRow key={e.uid} accountId={accountId} e={e} />
+                ))}
+              </Card>
+            )}
+
+            <Card id="notifications" icon={<Bell size={18} />} title="Notifications">
+              {notifications.length === 0 ? (
+                <p className="today-empty">No other notifications.</p>
+              ) : (
+                notifications.map((n) => (
+                  <button
+                    key={n.notification_id}
+                    className="today-row"
+                    onClick={() => openNotification(accountId, n)}
+                  >
+                    <span className="today-row-text">
+                      <span className="today-row-title">{n.subject}</span>
+                      {n.message && <span className="today-row-sub">{n.message}</span>}
+                    </span>
+                  </button>
+                ))
+              )}
+            </Card>
+
+            <TasksCard accountId={accountId} />
+            <RecentFilesCard accountId={accountId} />
+            <DashboardCards accountId={accountId} />
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </CardOrder.Provider>
   )
 }
 
@@ -296,7 +366,7 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
     if (f.fileId) void window.hubbub.app.openExternal(fileLink(accountId, f.fileId))
   }
   return (
-    <Card icon={<FileClock size={18} />} title="Recent files">
+    <Card id="recent-files" icon={<FileClock size={18} />} title="Recent files">
       {files.map((f) => (
         <button
           key={f.path}
@@ -398,6 +468,7 @@ function TasksCard({ accountId }: { accountId: string }) {
   }
   return (
     <Card
+      id="tasks"
       icon={<CheckSquare size={18} />}
       title={data.tasks.length ? `Tasks · ${data.tasks.length}` : 'Tasks'}
       action={
@@ -478,6 +549,7 @@ function DashboardCards({ accountId }: { accountId: string }) {
         return (
           <Card
             key={id}
+            id={`widget:${id}`}
             icon={icon(w.icon_url)}
             title={w.title}
             action={
@@ -520,11 +592,7 @@ function DashboardCards({ accountId }: { accountId: string }) {
           </Card>
         )
       })}
-      <div className="today-customize">
-        <button className="link-btn" onClick={(e) => setCustomize(anchorFrom(e.currentTarget))}>
-          Choose what Today shows from Nextcloud…
-        </button>
-      </div>
+      <CustomizeLink onClick={(e) => setCustomize(anchorFrom(e.currentTarget))} />
       {customize && (
         <Popover anchor={customize} onClose={() => setCustomize(null)} className="popover today-widgets-menu">
           <label className="today-widget-choice">
@@ -562,25 +630,116 @@ function DashboardCards({ accountId }: { accountId: string }) {
   )
 }
 
+/** Last in the grid, across all columns */
+function CustomizeLink({ onClick }: { onClick: (e: MouseEvent<HTMLButtonElement>) => void }) {
+  const [ref, span] = useRowSpan<HTMLDivElement>()
+  return (
+    <div className="today-customize" ref={ref} style={{ order: 9999, gridRowEnd: span }}>
+      <button className="link-btn" onClick={onClick}>
+        Choose what Today shows from Nextcloud…
+      </button>
+    </div>
+  )
+}
+
 function Card({
+  id,
   icon,
   title,
   action,
   children
 }: {
+  /** Which card it is, for the user's order */
+  id: string
   icon: ReactNode
   title: string
   action?: ReactNode
   children: ReactNode
 }) {
+  const { accountId, order } = useContext(CardOrder)
+  const [menu, setMenu] = useState<Anchor | null>(null)
+  const [dropping, setDropping] = useState(false)
+  const [ref, span] = useRowSpan<HTMLElement>()
+  const shown = menu ? shownCards() : []
+  const at = shown.indexOf(id)
   return (
-    <section className="today-card">
-      <div className="today-card-head">
+    <section
+      className={`today-card${dropping ? ' drop-target' : ''}`}
+      ref={ref}
+      data-card={id}
+      style={{ order: order.length ? placeOf(order, id) : undefined, gridRowEnd: span }}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes(CARD_DRAG_TYPE)) return
+        e.preventDefault()
+        setDropping(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false)
+      }}
+      onDrop={(e) => {
+        setDropping(false)
+        const from = e.dataTransfer.getData(CARD_DRAG_TYPE)
+        if (!from || from === id) return
+        e.preventDefault()
+        // The dragged card takes this one's place
+        moveCardTo(accountId, from, shownCards().indexOf(id))
+      }}
+    >
+      <div
+        className="today-card-head"
+        draggable
+        onDragStart={(e) => {
+          e.dataTransfer.setData(CARD_DRAG_TYPE, id)
+          e.dataTransfer.effectAllowed = 'move'
+        }}
+      >
         <span className="today-card-icon">{icon}</span>
         <h2>{title}</h2>
         {action}
+        <button
+          className="icon-btn small today-card-move"
+          title="Move this card"
+          onClick={(e) => setMenu(anchorFrom(e.currentTarget))}
+        >
+          <MoreHorizontal size={16} />
+        </button>
       </div>
       {children}
+      {menu && (
+        <Menu anchor={menu} onClose={() => setMenu(null)}>
+          {at > 0 && (
+            <MenuItem
+              icon={<ArrowUp size={18} />}
+              label="Move earlier"
+              onClick={() => {
+                setMenu(null)
+                moveCardTo(accountId, id, at - 1)
+              }}
+            />
+          )}
+          {at >= 0 && at < shown.length - 1 && (
+            <MenuItem
+              icon={<ArrowDown size={18} />}
+              label="Move later"
+              onClick={() => {
+                setMenu(null)
+                moveCardTo(accountId, id, at + 1)
+              }}
+            />
+          )}
+          {order.length > 0 && (
+            <MenuItem
+              icon={<RotateCcw size={18} />}
+              label="Usual order"
+              onClick={() => {
+                setMenu(null)
+                moveCardTo(accountId, id, null)
+              }}
+            />
+          )}
+          <div className="today-move-hint">Or drag a card by its title onto another one.</div>
+        </Menu>
+      )}
     </section>
   )
 }

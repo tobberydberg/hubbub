@@ -82,10 +82,23 @@ All notable changes to Hubbub are documented here. The format follows
   another one. "Usual category order" in the same menu puts them back. The order is kept per server.
 - **Three Cleura themes**: Cleura (cleura.com's navy and orange), Cleura AI (the Cleura AI Inference dashboard,
   light) and Cleura AI Night (its night mode).
+- **Mark as unread in threads**: on a reply in the thread panel (menu, or Alt/⌥-click), the thread is unread
+  from that reply on. It stays unread while the thread is open.
+- **Reorder the cards in Today**: drag a card by its title onto another one, or use Move earlier / Move later
+  in the card's menu (on hover). "Usual order" puts them back. The order is kept per server.
+- **Thread notifications in channels**: a reply in a thread you started or replied in notifies you, as in
+  Mattermost. Unfollow the thread to stop that; mentions in it still notify you.
 - **Keep a meeting conversation forever** from its menu in the sidebar, or from the bar in the chat once the
   meeting is over, so Talk doesn't delete it (moderators).
 
 ### Changed
+
+- Today: each card sits right under the one above it, so there's no empty space under a short card when the
+  card next to it is taller.
+- Mentions in the message box show the person's name ("@Jane Doe") instead of their user id. Hubbub sends the
+  id, so it's a mention as before. Editing and copying a message show names too.
+- In a channel that notifies only for mentions, a message notifies only when it mentions you itself. Before,
+  any new message did while an older mention was still unread.
 
 - Group messages (direct messages with several people) count every new message and notify like a one-to-one
   direct message, as in Mattermost, instead of only for mentions. A notification level set for the
@@ -123,6 +136,13 @@ All notable changes to Hubbub are documented here. The format follows
 - The test notification in Settings → Notifications showed nothing and said nothing when macOS refused it. It
   now says what happened, with a link to the system's notification settings.
 - The Smart Picker and the "Choose what Today shows" list had no background, so the chat showed through them.
+- Threads in the sidebar turns bold when a thread you follow has new replies, without opening it first: Hubbub
+  now looks for new replies in the background (reply chains only show up in the conversations' messages).
+- A reply in a thread notifies you even when you have its conversation open (the reply shows in the thread,
+  not in the conversation), unless you have that thread open. The notification says it's in a thread and
+  opens it.
+- Today showed "Loading…" for ever for dashboard widgets that only have Nextcloud's older item API, such as
+  Recommended files, and for any widget whose loading failed. They now load, or say they couldn't.
 
 ## [0.8.0] - 2026-11-27
 

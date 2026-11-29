@@ -6184,10 +6184,13 @@ textarea.input {
   font-weight: 400;
   color: var(--cc-64);
 }
+/* Small rows that each card spans as many of as it needs (useRowSpan), so a short card doesn't leave
+   space under it when the one next to it is taller */
 .today-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 16px;
+  grid-auto-rows: 4px;
+  column-gap: 16px;
   max-width: 1100px;
   margin: 0 auto;
   align-items: start;
@@ -6213,6 +6216,27 @@ textarea.input {
 }
 .today-card-head .link-btn {
   font-size: 12px;
+}
+/* Cards can be dragged by their title to another place; the move menu shows on hover */
+.today-card-head[draggable='true'] {
+  cursor: grab;
+}
+.today-card-move {
+  opacity: 0;
+}
+.today-card:hover .today-card-move,
+.today-card-move:focus-visible {
+  opacity: 1;
+}
+.today-card.drop-target {
+  outline: 2px dashed var(--sidebar-text-active-border);
+  outline-offset: 2px;
+}
+.today-move-hint {
+  max-width: 220px;
+  padding: 6px 16px 4px;
+  font-size: 12px;
+  color: var(--cc-56);
 }
 .today-card-icon {
   display: grid;
