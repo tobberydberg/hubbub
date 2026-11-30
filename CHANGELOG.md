@@ -6,46 +6,49 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-30
+
+Calls get more room, the calendar forwards invitations and copies meeting details, files download straight from
+the chat or open in Nextcloud Office, and `hubbub://` links open Hubbub from other apps. Others now see you online
+while Hubbub runs, thread replies count in Threads, and muted conversations can be unmuted again.
+
 ### Added
 
-- Invitations from mail can come from more folders than the inbox: "Choose folders…" in Settings → Calendar, for
-  Nextcloud Mail and for a mail server (IMAP). The inbox stays the default, and folders show as a tree.
-- The People panel of a call lists who was invited but isn't in the call, at the bottom: the conversation's members
-  and, for a meeting in your calendar, its invitees (also those invited by email), with their answer (Accepted,
-  Maybe, Declined, No answer yet). Ring a member from there, when you may add people to the call.
-- Mute someone in a call (moderators): right-click their tile or their name in the People panel, or use the
-  microphone button that shows when you point at them there. They're muted the way Talk does it, and told so.
-- Zoom in the picture viewer: pinch, Cmd/Ctrl + scroll, + and −, or the buttons at the top (0 fits the window,
-  1 shows the actual size). Double-click switches between fitted and actual size.
-- "Forward invite…" in a meeting's right-click menu in the calendar, to people on your server or anyone by email
-  address. Your own meeting gets them as invitees, and Nextcloud sends them the invitation. Someone else's is
-  mailed to them from Nextcloud Mail, with a message if you like, when its organizer allows forwarding; their
-  answers go to the organizer.
-- Copy a meeting's link, or all its details at once (what, when, where, the link, how to dial in) to paste
-  into a mail or another chat: from the new info button in a call's header, a meeting's right-click menu and
-  side panel in the calendar, the conversation's Info panel, and the right-click menu of a meeting
-  conversation in the sidebar. Your own dial-in PIN is never included.
+- Hubbub links: `hubbub://` and the rest of a Nextcloud link opens it in Hubbub from other apps: a conversation,
+  a message, a direct message with a person, a file or a calendar event. "Copy Hubbub link" in a message's and a
+  conversation's menu makes one. A link only shows: Hubbub asks before joining a conversation or starting one.
+- A larger view in calls: hide the row of people under a shared screen or the speaker (the button next to Grid
+  and Speaker; Hubbub remembers it), and full screen for the call (the button next to it, or double-click a
+  shared screen; Esc leaves it). While the people are hidden, the stage shows who is speaking, and their videos
+  aren't downloaded.
 - Download a file from the chat to your Downloads folder, as in Mattermost: the download button on a file or
   picture when you point at it, Download in its menu (the ⋯ button or a right-click), or in Shared items. A name
   already taken gets a number, and "Show in Finder" (or folder) shows where it went.
 - "Open in Nextcloud Office" in a file's menu opens a document straight in Nextcloud Office's editor, for the
   types it handles, when the server has Nextcloud Office.
-- A larger view in calls: hide the row of people under a shared screen or the speaker (the button next to Grid
-  and Speaker; Hubbub remembers it), and full screen for the call (the button next to it, or double-click a
-  shared screen; Esc leaves it). While the people are hidden, the stage shows who is speaking, and their videos
-  aren't downloaded.
-- Hubbub links: `hubbub://` and the rest of a Nextcloud link opens it in Hubbub from other apps: a conversation,
-  a message, a direct message with a person, a file or a calendar event. "Copy Hubbub link" in a message's and a
-  conversation's menu makes one. A link only shows: Hubbub asks before joining a conversation or starting one.
+- Copy a meeting's link, or all its details at once (what, when, where, the link, how to dial in) to paste
+  into a mail or another chat: from the new info button in a call's header, a meeting's right-click menu and
+  side panel in the calendar, the conversation's Info panel, and the right-click menu of a meeting
+  conversation in the sidebar. Your own dial-in PIN is never included.
+- "Forward invite…" in a meeting's right-click menu in the calendar, to people on your server or anyone by email
+  address. Your own meeting gets them as invitees, and Nextcloud sends them the invitation. Someone else's is
+  mailed to them from Nextcloud Mail, with a message if you like, when its organizer allows forwarding; their
+  answers go to the organizer.
+- The People panel of a call lists who was invited but isn't in the call, at the bottom: the conversation's members
+  and, for a meeting in your calendar, its invitees (also those invited by email), with their answer (Accepted,
+  Maybe, Declined, No answer yet). Ring a member from there, when you may add people to the call.
+- Mute someone in a call (moderators): right-click their tile or their name in the People panel, or use the
+  microphone button that shows when you point at them there. They're muted the way Talk does it, and told so.
 - "Ask the moderators to keep it" in a meeting conversation's Info, for those who aren't moderators (Talk lets
   only moderators keep one from being deleted): a message in the chat that mentions them, sent once you've seen
   it. Servers whose Talk can't keep conversations say so.
+- Invitations from mail can come from more folders than the inbox: "Choose folders…" in Settings → Calendar, for
+  Nextcloud Mail and for a mail server (IMAP). The inbox stays the default, and folders show as a tree.
+- Zoom in the picture viewer: pinch, Cmd/Ctrl + scroll, + and −, or the buttons at the top (0 fits the window,
+  1 shows the actual size). Double-click switches between fitted and actual size.
 
 ### Fixed
 
-- Markdown's marks (`**bold**`, `` `code` ``, links, headings) showed in one-line previews: the pinned message bar,
-  reply quotes, the Threads list, Today and desktop notifications. They now show the text alone.
-- "Import .ics…" and "Export .ics…" under the calendar wrapped onto two lines each in a narrow sidebar.
 - Others saw you as offline while you used Hubbub: Nextcloud keeps you online only while an app tells it every few
   minutes that you're there, as its web pages do. Hubbub now does too, and shows you as away after five minutes
   without using the computer. A status you chose yourself (Busy, Do not disturb, Invisible) stays as it is.
@@ -53,8 +56,6 @@ All notable changes to Hubbub are documented here. The format follows
   "default" level. Unmuting now goes back to what Talk starts with (every message in direct messages, mentions in
   channels), and the Info panel shows that level instead of "Default". /unmute no longer says it worked when it
   didn't.
-- After /rename or /header, the conversation showed its old name or description until the list was next
-  loaded.
 - A reply in a thread made its conversation unread (Talk counts it there), so a direct message lit up for a reply
   you see only in its thread. Replies shown only in their thread are now unread in Threads instead, which shows
   how many threads have new replies, as in Mattermost; the conversation counts only what shows in it. Replies in a
@@ -66,6 +67,11 @@ All notable changes to Hubbub are documented here. The format follows
   window; zoomed in, it scrolls, or drags with the mouse.
 - Invitations in a Nextcloud Mail folder that Mail hadn't copied from the mail server yet made the check fail
   (newer versions of Mail answer differently than before).
+- After /rename or /header, the conversation showed its old name or description until the list was next
+  loaded.
+- Markdown's marks (`**bold**`, `` `code` ``, links, headings) showed in one-line previews: the pinned message bar,
+  reply quotes, the Threads list, Today and desktop notifications. They now show the text alone.
+- "Import .ics…" and "Export .ics…" under the calendar wrapped onto two lines each in a narrow sidebar.
 
 ## [0.9.0] - 2026-11-30
 
@@ -631,7 +637,8 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/tobberydberg/hubbub/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/tobberydberg/hubbub/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/tobberydberg/hubbub/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/tobberydberg/hubbub/compare/v0.6.0...v0.7.0
