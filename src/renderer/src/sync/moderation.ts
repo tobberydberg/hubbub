@@ -3,6 +3,7 @@ import { ParticipantType, RoomType, type Participant, type Room } from '@shared/
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { getSync } from './engine'
+import { sendMessage } from './actions'
 
 // Moderating a conversation: the lobby, read-only, disappearing messages, what everyone may do,
 // moderators, removing and banning people, and clearing the history. Every change is made on the
@@ -113,4 +114,59 @@ export async function keepConversation(accountId: string, room: Room): Promise<b
     })
   }
   return ok
+}
+
+/**
+ * Asks the conversation's moderators in its chat to keep it (Talk lets only them): a message that
+ * mentions them, sent once you've seen it and who gets it
+ */
+export async function askToKeep(accountId: string, room: Room, deletedAround: string): Promise<void> {
+  try {
+    const selfId = useApp.getState().accounts[accountId]?.user?.id
+    const moderators = (await talk(accountId).participants(room.token)).filter(
+      (m) =>
+        m.actorType === 'users' &&
+        m.actorId !== selfId &&
+        (m.participantType === ParticipantType.Owner || m.participantType === ParticipantType.Moderator)
+    )
+    if (!moderators.length) {
+      showToast('No one in this conversation can keep it: it has no moderators', 'error')
+      return
+    }
+    const names = moderators.map((m) => m.displayName || m.actorId)
+    const message =
+      `Could one of you keep this conversation? Otherwise Talk deletes it, chat and all, around ${deletedAround}. ` +
+      `Moderators can keep it. ${moderators.map((m) => `@"${m.actorId}"`).join(' ')}`
+    setApp({
+      modal: {
+        type: 'confirm',
+        title: 'Ask the moderators to keep it?',
+        body:
+          `Hubbub writes in the chat, mentioning ${listNames(names)}: “Could one of you keep this ` +
+          `conversation? Otherwise Talk deletes it, chat and all, around ${deletedAround}. Moderators can keep it.”`,
+        confirmLabel: 'Ask',
+        onConfirm: () =>
+          void sendMessage(accountId, room.token, message)
+            .then(() => showToast(`Asked ${listNames(names)} to keep the conversation`))
+            .catch((err) =>
+              showToast(
+                `The question couldn’t be sent: ${err instanceof Error ? err.message : String(err)}`,
+                'error'
+              )
+            )
+      }
+    })
+  } catch (err) {
+    showToast(
+      `The moderators couldn’t be found: ${err instanceof Error ? err.message : String(err)}`,
+      'error'
+    )
+  }
+}
+
+/** "Bob", "Bob and Carol", "Bob, Carol and 2 others" */
+function listNames(names: string[]): string {
+  if (names.length <= 2) return names.join(' and ')
+  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`
+  return `${names[0]}, ${names[1]} and ${names.length - 2} others`
 }

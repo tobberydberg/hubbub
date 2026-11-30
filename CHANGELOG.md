@@ -37,6 +37,9 @@ All notable changes to Hubbub are documented here. The format follows
 - Hubbub links: `hubbub://` and the rest of a Nextcloud link opens it in Hubbub from other apps: a conversation,
   a message, a direct message with a person, a file or a calendar event. "Copy Hubbub link" in a message's and a
   conversation's menu makes one. A link only shows: Hubbub asks before joining a conversation or starting one.
+- "Ask the moderators to keep it" in a meeting conversation's Info, for those who aren't moderators (Talk lets
+  only moderators keep one from being deleted): a message in the chat that mentions them, sent once you've seen
+  it. Servers whose Talk can't keep conversations say so.
 
 ### Fixed
 

@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Archive } from 'lucide-react'
+import { Archive, MessageCircleQuestion } from 'lucide-react'
 import type { Room } from '@shared/talk-types'
 import { expiryOf } from '@renderer/lib/retention'
 import { formatAt } from '@renderer/lib/time'
-import type { AccountState } from '@renderer/store/app'
-import { keepConversation } from '@renderer/sync/moderation'
+import { hasFeature, type AccountState } from '@renderer/store/app'
+import { askToKeep, keepConversation } from '@renderer/sync/moderation'
 import { canKeep } from '../channel/KeepBar'
 
 /** In a meeting conversation's Info panel: when Talk deletes it, and keeping it */
@@ -33,10 +33,28 @@ export function RetentionInfo({ account, room }: { account: AccountState; room: 
         >
           <Archive size={14} /> Keep this conversation
         </button>
-      ) : (
+      ) : !hasFeature(account, 'unbind-conversation') ? (
         <div className="mod-sub" style={{ marginTop: 6 }}>
-          A moderator can keep it.
+          Talk on this server can’t keep meeting conversations.
         </div>
+      ) : (
+        <>
+          <div className="mod-sub" style={{ marginTop: 6 }}>
+            Only its moderators can keep it: Talk lets no one else.
+          </div>
+          <button
+            className="btn btn-tertiary small"
+            style={{ marginTop: 8 }}
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true)
+              await askToKeep(account.info.id, room, formatAt(expiry.at))
+              setBusy(false)
+            }}
+          >
+            <MessageCircleQuestion size={14} /> Ask the moderators to keep it
+          </button>
+        </>
       )}
     </div>
   )
