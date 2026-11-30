@@ -45,7 +45,7 @@ import { moveCard, placeOf } from '@renderer/lib/card-order'
 import { toPlainText } from '@renderer/lib/messages'
 import { isGroupMessage, roomTitle } from '@renderer/lib/rooms'
 import { formatUntil } from '@renderer/lib/status'
-import { setApp, type AccountState } from '@renderer/store/app'
+import { chatRooms, setApp, type AccountState } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { openRoom, showThreadsView } from '@renderer/sync/actions'
@@ -151,7 +151,7 @@ export function TodayView({ account }: { account: AccountState }) {
   const tomorrow = events.filter((e) => e.start >= dayStart(now, 1))
 
   // Chat: mentions and direct messages first, then the rest with unread messages
-  const rooms = Object.values(account.rooms)
+  const rooms = chatRooms(account)
   const waiting = rooms
     .filter((r) => r.unreadMention || (isDirect(r) && r.unreadMessages > 0))
     .sort((a, b) => b.lastActivity - a.lastActivity)

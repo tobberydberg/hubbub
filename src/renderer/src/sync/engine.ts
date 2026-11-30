@@ -10,13 +10,23 @@ import {
   toPlainText,
   toRenderable
 } from '@renderer/lib/messages'
-import { chatKey, setApp, useApp, type AccountState } from '@renderer/store/app'
+import {
+  chatKey,
+  chatRooms,
+  hasFeature,
+  setApp,
+  useApp,
+  type AccountState,
+  type AppState
+} from '@renderer/store/app'
+import { unreadInThreads } from '@renderer/lib/unread'
+import { useThreadPrefs } from '@renderer/store/threads'
 import { usePrefs } from '@renderer/store/prefs'
 import { isGroupMessage } from '@renderer/lib/rooms'
 import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
 import { jumpToMessage, openRoom, openThread, selectAccount } from './actions'
-import { ChatPoller, loadInitial, loadThread } from './chat'
+import { catchUp, ChatPoller, loadInitial, loadThread } from './chat'
 import { notePresenceInRooms, refreshOwnStatus } from './status'
 import { loadOwnAbsence } from './absence'
 import { rememberVisited } from './visited'
@@ -24,7 +34,8 @@ import {
   followsThread,
   initThreadBaseline,
   refreshSubscribedThreads,
-  scanRecentConversations
+  scanRecentConversations,
+  unreadThreads
 } from './threads'
 import { formatEventTime } from '@renderer/lib/calendar-time'
 import { useCalendar } from '@renderer/store/calendar'
@@ -356,9 +367,65 @@ export async function bootstrap(): Promise<void> {
   document.addEventListener('visibilitychange', scheduleMarkRead)
   window.hubbub.updates.onStatus((st) => setApp({ update: st }))
 
+  startThreadUnread()
   startBadgeUpdates()
   startPollingWatcher()
   startDeepLinks()
+}
+
+/**
+ * Keeps count of each conversation's unread replies that show only in their thread (see lib/unread), so
+ * they are unread in Threads instead of in the conversation. A conversation whose newest unread message
+ * is such a reply is loaded (nothing is marked read), so its thread is known.
+ */
+function startThreadUnread(): void {
+  let seen: [AppState['accounts'], AppState['chats'], boolean] | null = null
+  const loaded = new Set<string>()
+  const check = (): void => {
+    const s = useApp.getState()
+    const collapse = usePrefs.getState().collapsedThreads
+    if (seen && seen[0] === s.accounts && seen[1] === s.chats && seen[2] === collapse) return
+    seen = [s.accounts, s.chats, collapse]
+    const changed: [string, Record<string, number>][] = []
+    for (const [accountId, a] of Object.entries(s.accounts)) {
+      const counts: Record<string, number> = {}
+      // Without Talk's threads there is no Threads view, and every message counts in its conversation
+      const opts = { collapseReplies: collapse, nativeThreads: hasFeature(a, 'threads') }
+      for (const room of opts.nativeThreads ? Object.values(a.rooms) : []) {
+        if (room.unreadMessages <= 0) continue
+        const key = chatKey(accountId, room.token)
+        const chat = s.chats[key]
+        const n = unreadInThreads(room, chat, opts, a.user?.id)
+        if (n > 0) counts[room.token] = n
+        const last = Array.isArray(room.lastMessage) ? undefined : room.lastMessage
+        const reply = last && (isThreadReply(last) || (collapse && isFullMessage(last.parent)))
+        if (
+          reply &&
+          last.id > room.lastReadMessage &&
+          !chat?.byId[last.id] &&
+          !loaded.has(`${key}#${last.id}`)
+        ) {
+          loaded.add(`${key}#${last.id}`)
+          void (chat?.loaded ? catchUp(accountId, room.token) : loadInitial(accountId, room.token))
+        }
+      }
+      const before = a.unreadInThreads ?? {}
+      const same =
+        Object.keys(before).length === Object.keys(counts).length &&
+        Object.entries(counts).every(([token, n]) => before[token] === n)
+      if (!same) changed.push([accountId, counts])
+    }
+    if (changed.length)
+      setApp((st) => {
+        for (const [id, counts] of changed) {
+          const a = st.accounts[id]
+          if (a) a.unreadInThreads = counts
+        }
+      })
+  }
+  useApp.subscribe(check)
+  usePrefs.subscribe(check)
+  check()
 }
 
 /** Re-evaluates which conversation to poll whenever navigation or connectivity changes. */
@@ -663,20 +730,31 @@ export function roomMentionCount(room: Room): number {
   return room.unreadMention ? Math.max(1, room.unreadMessages) : 0
 }
 
+/**
+ * What a server's icon and the app's badge show: mentions and direct messages counted, and whether
+ * anything else is unread. A thread with unread replies counts as one, like a message, in direct messages.
+ */
 export function accountTotals(a: AccountState): { mentions: number; unread: boolean } {
   let mentions = 0
   let unread = false
-  for (const r of Object.values(a.rooms)) {
+  for (const r of chatRooms(a)) {
     mentions += roomMentionCount(r)
     if (r.unreadMessages > 0 && r.notificationLevel !== NotificationLevel.Never && !r.isArchived)
       unread = true
+  }
+  for (const t of unreadThreads(a)) {
+    const room = a.rooms[t.token]
+    if (!room || room.isArchived || room.notificationLevel === NotificationLevel.Never) continue
+    unread = true
+    if (directMessage(room)) mentions++
   }
   return { mentions, unread }
 }
 
 function startBadgeUpdates(): void {
   let last = ''
-  useApp.subscribe((s) => {
+  const update = (): void => {
+    const s = useApp.getState()
     let mentions = 0
     let unread = false
     for (const a of Object.values(s.accounts)) {
@@ -689,5 +767,8 @@ function startBadgeUpdates(): void {
       last = sig
       void window.hubbub.app.setBadge(mentions, unread)
     }
-  })
+  }
+  useApp.subscribe(update)
+  // Reading a thread changes what is unread in Threads
+  useThreadPrefs.subscribe(update)
 }

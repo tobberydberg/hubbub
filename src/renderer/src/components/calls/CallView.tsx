@@ -44,7 +44,7 @@ import {
 import { allTilesShape, gridShape, pickTiles } from '@renderer/calls/layout'
 import { usePrefs } from '@renderer/store/prefs'
 import { openRoom, selectAccount } from '@renderer/sync/actions'
-import { hasFeature, useApp } from '@renderer/store/app'
+import { chatRoom, hasFeature, useApp } from '@renderer/store/app'
 import { updateCall, useCall, type ActiveCall } from '@renderer/store/call'
 import { Avatar } from '../common/Avatar'
 import { AddPeople } from './AddPeople'
@@ -346,7 +346,9 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
             onClick={() => updateCall((c) => void (c.side = c.side === 'chat' ? null : 'chat'))}
           >
             <MessageSquare size={16} />
-            {call.side !== 'chat' && (room?.unreadMessages ?? 0) > 0 && <span className="cv-side-dot" />}
+            {call.side !== 'chat' && account && room && chatRoom(account, room).unreadMessages > 0 && (
+              <span className="cv-side-dot" />
+            )}
           </button>
         </span>
         {popout ? (

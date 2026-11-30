@@ -12,6 +12,7 @@ import { isMeeting } from '@renderer/lib/events'
 import { newReferenceId, reactions, rootOf } from '@renderer/lib/messages'
 import {
   chatKey,
+  chatRooms,
   emptyChat,
   hasFeature,
   setApp,
@@ -106,7 +107,7 @@ export function closeRhs(): void {
 export function sidebarCategories(a: AccountState): SidebarCategory[] {
   const prefs = usePrefs.getState()
   return buildCategories({
-    rooms: Object.values(a.rooms),
+    rooms: chatRooms(a),
     tags: a.tags,
     useServerTags: !!a.caps?.features.includes('conversation-tags'),
     localCategories: prefs.localCategories[a.info.id] ?? [],

@@ -110,7 +110,7 @@ export function Sidebar() {
   )
   const headerMenu = useMenuState()
   const plusMenu = useMenuState()
-  const unreadThreads = useThreads(account).some((t) => t.following && t.unread)
+  const unreadThreads = useThreads(account).filter((t) => t.following && t.unread).length
 
   if (!account)
     return (
@@ -169,6 +169,11 @@ export function Sidebar() {
               <MessagesSquare size={18} />
             </span>
             <span className="sidebar-item-name">Threads</span>
+            {unreadThreads > 0 && (
+              <span className="sidebar-badge" title={`${unreadThreads} unread`}>
+                {unreadThreads > 99 ? '99+' : unreadThreads}
+              </span>
+            )}
           </div>
         )}
         <div

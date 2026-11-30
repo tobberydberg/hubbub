@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
-import { NotificationLevel, type ThreadInfo } from '@shared/talk-types'
+import { NotificationLevel, RoomType, type ThreadInfo } from '@shared/talk-types'
+import { isGroupMessage } from '@renderer/lib/rooms'
 import { talk } from '@renderer/api/talk'
 import {
   collectThreads,
@@ -113,6 +114,9 @@ export function isFollowing(
   const key = threadKey(t.token, t.rootId)
   const explicit = overrides?.[key]
   if (explicit !== undefined) return explicit
+  // In a direct message every reply is for you, as every message there is
+  const room = a.rooms[t.token]
+  if (room && (room.type === RoomType.OneToOne || isGroupMessage(room))) return true
   if (t.native && a.subscribedThreads) {
     return a.subscribedThreads.some((x) => x.thread.roomToken === t.token && x.thread.id === t.rootId)
   }
@@ -122,38 +126,61 @@ export function isFollowing(
 /** All known threads of an account (followed or not), newest activity first. */
 export function useThreads(account: AccountState | undefined): ThreadEntry[] {
   const accountId = account?.info.id ?? ''
-  const prefix = `${accountId}/`
   const chats = useApp((s) => s.chats)
   const follows = useThreadPrefs((s) => s.follows[accountId])
   const seen = useThreadPrefs((s) => s.seen[accountId])
   const baseline = useThreadPrefs((s) => s.baseline[accountId] ?? 0)
 
-  return useMemo(() => {
-    if (!account) return []
-    const selfId = account.user?.id
-    const byKey = new Map<string, ThreadSummary>()
-    const add = (t: ThreadSummary): void => {
-      const k = threadKey(t.token, t.rootId)
-      const prev = byKey.get(k)
-      byKey.set(k, prev ? mergeThread(prev, t) : t)
-    }
-    for (const info of account.subscribedThreads ?? []) add(fromThreadInfo(info))
-    for (const [key, chat] of Object.entries(chats)) {
-      if (!key.startsWith(prefix)) continue
-      const token = key.slice(prefix.length)
-      if (!account.rooms[token]) continue
-      for (const t of threadsOf(token, chat, selfId)) add(t)
-    }
-    return [...byKey.entries()]
-      .filter(([, t]) => account.rooms[t.token])
-      .map(([key, t]) => ({
-        ...t,
-        key,
-        following: isFollowing(account, t, follows),
-        unread: isThreadUnread(t, seen?.[key], baseline, selfId)
-      }))
-      .sort((x, y) => y.lastActivity - x.lastActivity || y.lastReplyId - x.lastReplyId)
-  }, [account, chats, prefix, follows, seen, baseline])
+  return useMemo(
+    () => (account ? threadEntries(account, chats, follows, seen, baseline) : []),
+    [account, chats, follows, seen, baseline]
+  )
+}
+
+/** The threads you follow with replies you haven't seen, for the Threads item and the badges */
+export function unreadThreads(account: AccountState): ThreadEntry[] {
+  const id = account.info.id
+  const prefs = useThreadPrefs.getState()
+  return threadEntries(
+    account,
+    useApp.getState().chats,
+    prefs.follows[id],
+    prefs.seen[id],
+    prefs.baseline[id] ?? 0
+  ).filter((t) => t.following && t.unread)
+}
+
+function threadEntries(
+  account: AccountState,
+  chats: Record<string, ChatState>,
+  follows: Record<string, boolean> | undefined,
+  seen: Record<string, number> | undefined,
+  baseline: number
+): ThreadEntry[] {
+  const prefix = `${account.info.id}/`
+  const selfId = account.user?.id
+  const byKey = new Map<string, ThreadSummary>()
+  const add = (t: ThreadSummary): void => {
+    const k = threadKey(t.token, t.rootId)
+    const prev = byKey.get(k)
+    byKey.set(k, prev ? mergeThread(prev, t) : t)
+  }
+  for (const info of account.subscribedThreads ?? []) add(fromThreadInfo(info))
+  for (const [key, chat] of Object.entries(chats)) {
+    if (!key.startsWith(prefix)) continue
+    const token = key.slice(prefix.length)
+    if (!account.rooms[token]) continue
+    for (const t of threadsOf(token, chat, selfId)) add(t)
+  }
+  return [...byKey.entries()]
+    .filter(([, t]) => account.rooms[t.token])
+    .map(([key, t]) => ({
+      ...t,
+      key,
+      following: isFollowing(account, t, follows),
+      unread: isThreadUnread(t, seen?.[key], baseline, selfId)
+    }))
+    .sort((x, y) => y.lastActivity - x.lastActivity || y.lastReplyId - x.lastReplyId)
 }
 
 /**

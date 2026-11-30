@@ -6,7 +6,7 @@ import { openLink } from '@renderer/sync/notifications'
 import { talk } from '@renderer/api/talk'
 import { formatEventTime, isMeeting, sortMeetings } from '@renderer/lib/events'
 import { rankPeople, type Person } from '@renderer/lib/people'
-import { setApp, useActiveAccount, useApp, type ModalState } from '@renderer/store/app'
+import { chatRooms, setApp, useActiveAccount, useApp, type ModalState } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import {
   createCategory,
@@ -212,7 +212,7 @@ function ChannelSwitcher() {
     const all = order.flatMap((id) => {
       const a = accounts[id]
       return a
-        ? Object.values(a.rooms)
+        ? chatRooms(a)
             // Archived conversations only when searched for
             .filter((r) => !r.isArchived || !!query.trim())
             .filter((r) =>

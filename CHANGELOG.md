@@ -43,6 +43,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- A reply in a thread made its conversation unread (Talk counts it there), so a direct message lit up for a reply
+  you see only in its thread. Replies shown only in their thread are now unread in Threads instead, which shows
+  how many threads have new replies, as in Mattermost; the conversation counts only what shows in it. Replies in a
+  thread of a direct message count as followed, and in the app's badge, like the messages there.
 - Someone in a call could show as muted while you heard them speaking (and their tile lit up). Hubbub missed what
   they said about their microphone while they were still connecting; it now keeps that, and someone you hear
   speaking always shows as unmuted.

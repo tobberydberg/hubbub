@@ -3,6 +3,7 @@ import { immer } from 'zustand/middleware/immer'
 import type { AccountInfo, CertificateInfo, UpdateStatus } from '@shared/ipc'
 import type { OutOfOffice, ServerNotification } from '@renderer/api/talk'
 import type { DraftMention } from '@renderer/lib/draft-mentions'
+import { withoutThreadReplies } from '@renderer/lib/unread'
 import type {
   ChatMessage,
   ConversationTag,
@@ -40,6 +41,9 @@ export interface AccountState {
   absenceSupported?: boolean
   /** Native threads the user follows (Talk 22+); undefined until loaded */
   subscribedThreads?: ThreadInfo[]
+  /** Per conversation, how many of its unread messages are replies shown only in their thread (and so
+   *  unread in Threads instead); see chatRoom */
+  unreadInThreads?: Record<string, number>
 }
 
 export interface PendingMessage {
@@ -252,6 +256,16 @@ export function useActiveRoom(): Room | undefined {
 
 export function hasFeature(account: AccountState | undefined, feature: string): boolean {
   return !!account?.caps?.features.includes(feature) || !!account?.caps?.['features-local']?.includes(feature)
+}
+
+/** A conversation as its chat shows it: unread replies in threads count in Threads, not here */
+export function chatRoom(account: AccountState, room: Room): Room {
+  return withoutThreadReplies(room, account.unreadInThreads?.[room.token] ?? 0)
+}
+
+/** The account's conversations as their chats show them (see chatRoom) */
+export function chatRooms(account: AccountState): Room[] {
+  return Object.values(account.rooms).map((r) => chatRoom(account, r))
 }
 
 let toastId = 0

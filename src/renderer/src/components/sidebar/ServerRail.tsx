@@ -7,6 +7,7 @@ import { reorderAccounts, selectAccount } from '@renderer/sync/actions'
 import { openInvitations, showCalendar } from '@renderer/sync/calendar'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
+import { useThreadPrefs } from '@renderer/store/threads'
 import { useCalendarAccess } from '@renderer/sync/calendar-access'
 import { accountTotals } from '@renderer/sync/engine'
 import { useAiTaskTypes } from '@renderer/sync/ai'
@@ -64,6 +65,9 @@ function AssistantMode({ accountId, on }: { accountId: string; on: boolean }) {
 export function ServerRail() {
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
+  // The badges count unread threads too, which change with what's loaded and read
+  useApp((s) => s.chats)
+  useThreadPrefs((s) => s.seen)
   const activeId = useApp((s) => s.activeAccountId)
   const [dragId, setDragId] = useState<string | null>(null)
 
