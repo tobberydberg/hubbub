@@ -128,6 +128,8 @@ interface PrefsState {
   todayWidgets: Record<string, string[]>
   /** Call view: everyone the same size, or the speaker large */
   callLayout: 'grid' | 'speaker'
+  /** Call view: the row of people under a shared screen or the speaker is hidden, for a larger stage */
+  callHidePeople: boolean
   lastAccountId: string | null
   lastRooms: Record<string, string>
 
@@ -185,6 +187,7 @@ export const usePrefs = create<PrefsState>()(
       ringForCalls: true,
       convertEmoticons: true,
       callLayout: 'grid',
+      callHidePeople: false,
       rhsWidth: null,
       filesPickerFolder: {},
       translateTo: null,

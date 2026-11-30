@@ -154,7 +154,7 @@ export interface AppState {
   /** Message to scroll to and highlight (search results, permalinks) */
   jumpTo: { chatKey: string; id: number } | null
   update: UpdateStatus
-  toast: { id: number; text: string; kind: 'info' | 'error' } | null
+  toast: { id: number; text: string; kind: 'info' | 'error'; action?: ToastAction } | null
   /** Someone's profile card, opened from their name or picture */
   profileCard: {
     accountId: string
@@ -255,10 +255,20 @@ export function hasFeature(account: AccountState | undefined, feature: string): 
 }
 
 let toastId = 0
-export function showToast(text: string, kind: 'info' | 'error' = 'info'): void {
+/** A button on a toast, such as "Show in folder" */
+export interface ToastAction {
+  label: string
+  run: () => void
+}
+
+export function showToast(text: string, kind: 'info' | 'error' = 'info', action?: ToastAction): void {
   const id = ++toastId
-  setApp({ toast: { id, text, kind } })
-  setTimeout(() => {
-    if (useApp.getState().toast?.id === id) setApp({ toast: null })
-  }, 5000)
+  setApp({ toast: { id, text, kind, ...(action ? { action } : {}) } })
+  // A toast with a button stays longer, to be clicked
+  setTimeout(
+    () => {
+      if (useApp.getState().toast?.id === id) setApp({ toast: null })
+    },
+    action ? 8000 : 5000
+  )
 }

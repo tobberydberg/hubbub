@@ -5,11 +5,15 @@ import {
   ExternalLink,
   Hand,
   LayoutGrid,
+  Maximize,
   MessageSquare,
   Mic,
   MicOff,
   MonitorOff,
   MonitorUp,
+  Minimize,
+  PanelBottomClose,
+  PanelBottomOpen,
   PanelLeftOpen,
   PhoneOff,
   SmilePlus,
@@ -46,6 +50,7 @@ import { Avatar } from '../common/Avatar'
 import { AddPeople } from './AddPeople'
 import { DeviceMenu } from './DeviceMenu'
 import { useParticipantMenu } from './ParticipantMenu'
+import { MeetingInfoButton } from './MeetingInfo'
 import { ScreenPicker } from './ScreenPicker'
 import { useElapsed } from './useElapsed'
 import { roomTitle } from '@renderer/lib/rooms'
@@ -55,7 +60,8 @@ import { ModeratorRequestsBar } from './ModeratorRequests'
 import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
 
 // The expanded call: a grid of video tiles in place of the conversation, Mattermost-style, or in a
-// window of its own (popout). A shared screen takes the stage, with the people in a row below it.
+// window of its own (popout). A shared screen takes the stage, with the people in a row below it;
+// the row can be hidden for a larger stage, and the call can fill the screen.
 
 const MAX_TILES = 16
 const MAX_STRIP_TILES = 8
@@ -172,6 +178,9 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       })),
     [tiles, call.participants]
   )
+  // The row of people under the stage, unless hidden for a larger stage
+  const hidePeople = usePrefs((s) => s.callHidePeople)
+  const strip = staged && !hidePeople
   const stripTiles = speaker ? tiles.filter((t) => t.id !== speaker.id) : tiles
   const showAll = call.showAllTiles
   const { shown, hidden } = pickTiles(
@@ -202,7 +211,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
 
   // Only download the video that is on screen, in the quality its tile needs
   const layers: Record<string, number> = {}
-  for (const t of shown) {
+  for (const t of staged && !strip ? [] : shown) {
     if (!t.self && t.videoOn) layers[t.id] = layerForWidth(staged ? STRIP_TILE_WIDTH : tileWidth)
   }
   if (speaker?.videoOn) layers[speaker.id] = 2
@@ -212,6 +221,38 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     setVisibleVideos(JSON.parse(visible) as Record<string, number>)
   }, [visible])
   useEffect(() => () => setVisibleVideos({}), [])
+
+  // Full screen: the window fills the screen and the call covers the rest of Hubbub (Esc leaves it).
+  // The whole window rather than the call alone, so its menus and dialogs still show.
+  const mainRef = useRef<HTMLElement>(null)
+  const [fullScreen, setFullScreen] = useState(false)
+  useEffect(() => {
+    const doc = mainRef.current?.ownerDocument
+    if (!doc) return
+    const update = (): void => {
+      if (!doc.fullscreenElement) setFullScreen(false)
+    }
+    doc.addEventListener('fullscreenchange', update)
+    return () => {
+      doc.removeEventListener('fullscreenchange', update)
+      // The call ended (or moved to another window) in full screen
+      if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => undefined)
+    }
+  }, [])
+  const toggleFullScreen = (): void => {
+    const doc = mainRef.current?.ownerDocument
+    if (!doc) return
+    if (doc.fullscreenElement) {
+      void doc.exitFullscreen().catch(() => undefined)
+      return
+    }
+    void doc.documentElement
+      .requestFullscreen()
+      .then(() => setFullScreen(true))
+      .catch(() => undefined)
+  }
+  // Who is speaking, shown on the stage while the people are hidden
+  const speakingNames = tiles.filter((t) => !t.self && t.speaking && t.id !== speaker?.id).map((t) => t.name)
 
   const status =
     call.status === 'connecting' ? 'Connecting…' : call.status === 'reconnecting' ? 'Reconnecting…' : elapsed
@@ -242,7 +283,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   )
 
   return (
-    <main className="call-view">
+    <main className={`call-view${fullScreen ? ' full-screen' : ''}`} ref={mainRef}>
       {participantMenu.menu}
       <div className="cv-header">
         <span className={`cw-dot ${call.status}`} />
@@ -271,8 +312,26 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           >
             <SquareUser size={16} />
           </button>
+          {staged && (
+            <button
+              className={hidePeople ? 'active' : ''}
+              title={hidePeople ? 'Show the people' : 'Hide the people, for a larger view'}
+              aria-pressed={hidePeople}
+              onClick={() => usePrefs.getState().set({ callHidePeople: !hidePeople })}
+            >
+              {hidePeople ? <PanelBottomOpen size={16} /> : <PanelBottomClose size={16} />}
+            </button>
+          )}
+          <button
+            className={fullScreen ? 'active' : ''}
+            title={fullScreen ? 'Leave full screen (Esc)' : 'Full screen'}
+            onClick={toggleFullScreen}
+          >
+            {fullScreen ? <Minimize size={16} /> : <Maximize size={16} />}
+          </button>
         </span>
         <span className="cv-layout" role="group" aria-label="Side panel">
+          <MeetingInfoButton accountId={call.accountId} token={call.token} />
           <button
             className={call.side === 'people' ? 'active' : ''}
             title={call.side === 'people' ? 'Hide who is in the call' : 'Who is in the call'}
@@ -332,10 +391,11 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
         <div className="cv-area">
           {presentation ? (
             <>
-              <div className="cv-stage">
+              <div className="cv-stage" onDoubleClick={toggleFullScreen}>
                 <ScreenStage presentation={presentation} />
+                {!strip && <SpeakingNow names={speakingNames} />}
               </div>
-              <div className="cv-strip">{people}</div>
+              {strip && <div className="cv-strip">{people}</div>}
             </>
           ) : speaker ? (
             <>
@@ -346,8 +406,9 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                   stage
                   onContextMenu={participantMenu.onContextMenu(speaker)}
                 />
+                {!strip && <SpeakingNow names={speakingNames} />}
               </div>
-              <div className="cv-strip">{people}</div>
+              {strip && <div className="cv-strip">{people}</div>}
             </>
           ) : (
             <div
@@ -466,6 +527,22 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       {popout && call.screenPicker && <ScreenPicker />}
       {popout && call.addPeople && <AddPeople />}
     </main>
+  )
+}
+
+/** Who else is speaking, on the stage while the row of people is hidden */
+function SpeakingNow({ names }: { names: string[] }) {
+  if (!names.length) return null
+  const who =
+    names.length === 1
+      ? names[0]
+      : names.length === 2
+        ? names.join(' and ')
+        : `${names[0]} and ${names.length - 1} others`
+  return (
+    <span className="cv-speaking-now" aria-live="polite">
+      <Mic size={14} /> {who} {names.length === 1 ? 'is' : 'are'} speaking
+    </span>
   )
 }
 

@@ -10,6 +10,7 @@ import {
   Bell,
   BellRing,
   EyeOff,
+  Link2,
   ChevronDown,
   Clock,
   Compass,
@@ -44,8 +45,10 @@ import {
   CheckCheck,
   MailWarning,
   FolderInput,
-  ArrowLeft
+  ArrowLeft,
+  ClipboardCopy
 } from 'lucide-react'
+import { toHubbubLink } from '@shared/deep-link'
 import { NotificationLevel, RoomType, type Room } from '@shared/talk-types'
 import { isDirect, visibleRooms, type SidebarCategory } from '@renderer/lib/categories'
 import { formatEventRange, formatEventTime, isMeeting, isOngoing } from '@renderer/lib/events'
@@ -72,6 +75,7 @@ import {
   toggleFavorite,
   setArchived
 } from '@renderer/sync/actions'
+import { copyMeetingInfo, inCalendar, roomMeetingInfo } from '@renderer/sync/meeting-info'
 import { getSync, roomMentionCount } from '@renderer/sync/engine'
 import { useThreads } from '@renderer/sync/threads'
 import { useCall } from '@renderer/store/call'
@@ -718,6 +722,26 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
               copyText(`${account.info.serverUrl}/index.php/call/${room.token}`, 'Link copied to clipboard')
             )}
           />
+          <MenuItem
+            icon={<Link2 size={18} />}
+            label="Copy Hubbub link"
+            onClick={run(() =>
+              copyText(
+                toHubbubLink(`${account.info.serverUrl}/index.php/call/${room.token}`),
+                'Hubbub link copied: it opens the conversation in Hubbub'
+              )
+            )}
+          />
+          {(meeting || inCalendar(accountId, room.token)) && (
+            <MenuItem
+              icon={<ClipboardCopy size={18} />}
+              label="Copy meeting details"
+              onClick={run(() => {
+                const info = roomMeetingInfo(accountId, room.token)
+                if (info) copyMeetingInfo(info)
+              })}
+            />
+          )}
           {room.canLeaveConversation !== false && room.type !== RoomType.NoteToSelf && (
             <>
               <MenuSeparator />

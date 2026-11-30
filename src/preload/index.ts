@@ -20,6 +20,8 @@ const api: HubbubApi = {
   ocs: (req) => invoke('ocs:request', req),
   abortRequest: (requestId) => invoke('ocs:abort', requestId),
   upload: (req) => invoke('dav:upload', req),
+  downloadFile: (accountId, remotePath, name) => invoke('files:download', accountId, remotePath, name),
+  showDownloaded: (path) => invoke('files:showDownloaded', path),
   calendars: (accountId) => invoke('dav:calendars', accountId),
   roomAvatar: (accountId, token, data, type) => invoke('talk:roomAvatar', accountId, token, data, type),
   mailInvitationAttachment: (accountId, ics) => invoke('mail:invitationAttachment', accountId, ics),
@@ -62,6 +64,12 @@ const api: HubbubApi = {
     openExternal: (url) => invoke('app:openExternal', url),
     openNextcloud: (accountId, url) => invoke('app:openNextcloud', accountId, url),
     focusWindow: () => invoke('app:focusWindow'),
+    takeDeepLinks: () => invoke('app:takeDeepLinks'),
+    onDeepLink: (cb) => {
+      const listener = (): void => cb()
+      ipcRenderer.on('app:deepLink', listener)
+      return () => ipcRenderer.removeListener('app:deepLink', listener)
+    },
     setBadge: (count, mention) => invoke('app:setBadge', count, mention),
     onMenuCommand: (cb) => {
       const listener = (_: unknown, cmd: MenuCommand): void => cb(cmd)

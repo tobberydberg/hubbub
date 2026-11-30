@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import {
   Bell,
   CalendarDays,
+  ClipboardCopy,
   Clock,
+  Copy,
   ExternalLink,
   MapPin,
   MessageSquare,
@@ -19,6 +21,7 @@ import { useCalendar } from '@renderer/store/calendar'
 import { useCall } from '@renderer/store/call'
 import { findEvent, joinEventCall, nextcloudCalendarUrl, openEventChat } from '@renderer/sync/calendar'
 import { answerInvitation, deleteEvent, moveEvent } from '@renderer/sync/calendar-edit'
+import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sync/meeting-info'
 import { loadDirectory } from '@renderer/sync/people'
 import { Avatar } from '../common/Avatar'
 import { Linkified } from '../common/Linkified'
@@ -238,6 +241,24 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
             onClick={() => void window.hubbub.app.openExternal(event.onlineMeeting!.url)}
           >
             <Video size={16} /> Join {event.onlineMeeting.service} meeting
+          </button>
+        </div>
+      )}
+
+      {(event.talkToken || event.onlineMeeting) && (
+        <div className="event-actions event-copy">
+          <button
+            className="ev-btn light"
+            onClick={() => copyMeetingLink(eventMeetingInfo(accountId, event))}
+          >
+            <Copy size={16} /> Copy link
+          </button>
+          <button
+            className="ev-btn light"
+            title="What, when, the link and how to dial in, to paste into a mail or a chat"
+            onClick={() => copyMeetingInfo(eventMeetingInfo(accountId, event))}
+          >
+            <ClipboardCopy size={16} /> Copy details
           </button>
         </div>
       )}

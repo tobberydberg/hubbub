@@ -19,6 +19,12 @@ files:
   - NOTICE
   - '!**/*.map'
 
+# hubbub:// links from other apps (see "Hubbub links" in the README): the macOS app's Info.plist and the
+# Linux .desktop file name Hubbub as the app for them, and the installed app registers itself on Windows
+protocols:
+  - name: Hubbub link
+    schemes: [hubbub]
+
 mac:
   category: public.app-category.social-networking
   icon: build/icon.png

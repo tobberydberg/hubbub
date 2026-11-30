@@ -143,7 +143,7 @@ const time = (ms: number): string =>
 export const formatTime = time
 
 /** "14:00–15:30", "All day", or with dates when it spans days */
-export function formatEventTime(event: CalendarEvent): string {
+export function formatEventTime(event: Pick<CalendarEvent, 'start' | 'end' | 'allDay'>): string {
   if (event.allDay) {
     const days = Math.round((startOfDay(event.end) - startOfDay(event.start)) / DAY_MS)
     if (days <= 1) return 'All day'

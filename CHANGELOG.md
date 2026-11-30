@@ -21,6 +21,22 @@ All notable changes to Hubbub are documented here. The format follows
   address. Your own meeting gets them as invitees, and Nextcloud sends them the invitation. Someone else's is
   mailed to them from Nextcloud Mail, with a message if you like, when its organizer allows forwarding; their
   answers go to the organizer.
+- Copy a meeting's link, or all its details at once (what, when, where, the link, how to dial in) to paste
+  into a mail or another chat: from the new info button in a call's header, a meeting's right-click menu and
+  side panel in the calendar, the conversation's Info panel, and the right-click menu of a meeting
+  conversation in the sidebar. Your own dial-in PIN is never included.
+- Download a file from the chat to your Downloads folder, as in Mattermost: the download button on a file or
+  picture when you point at it, Download in its menu (the ⋯ button or a right-click), or in Shared items. A name
+  already taken gets a number, and "Show in Finder" (or folder) shows where it went.
+- "Open in Nextcloud Office" in a file's menu opens a document straight in Nextcloud Office's editor, for the
+  types it handles, when the server has Nextcloud Office.
+- A larger view in calls: hide the row of people under a shared screen or the speaker (the button next to Grid
+  and Speaker; Hubbub remembers it), and full screen for the call (the button next to it, or double-click a
+  shared screen; Esc leaves it). While the people are hidden, the stage shows who is speaking, and their videos
+  aren't downloaded.
+- Hubbub links: `hubbub://` and the rest of a Nextcloud link opens it in Hubbub from other apps: a conversation,
+  a message, a direct message with a person, a file or a calendar event. "Copy Hubbub link" in a message's and a
+  conversation's menu makes one. A link only shows: Hubbub asks before joining a conversation or starting one.
 
 ### Fixed
 

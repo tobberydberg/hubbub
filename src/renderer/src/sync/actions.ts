@@ -57,6 +57,8 @@ export function openRoom(accountId: string, token: string): void {
     if (s.rhs && (s.rhs.accountId !== accountId || ('token' in s.rhs && s.rhs.token !== token))) {
       if (s.rhs.type !== 'search') s.rhs = null
     }
+    // The event panel belongs to the calendar
+    if (s.rhs?.type === 'event') s.rhs = null
     // Recompute the "New Messages" line each time the room is opened
     const chat = s.chats[chatKey(accountId, token)]
     const room = a.rooms[token]

@@ -3,6 +3,7 @@ import {
   Bell,
   Phone,
   CalendarClock,
+  ClipboardCopy,
   Copy,
   ExternalLink,
   Maximize2,
@@ -35,6 +36,7 @@ import {
 } from '@renderer/store/app'
 import { closeRhs, copyText, jumpToMessage, openDirectMessage, setMuted } from '@renderer/sync/actions'
 import { getSync } from '@renderer/sync/engine'
+import { copyMeetingInfo, roomMeetingInfo } from '@renderer/sync/meeting-info'
 import { markThreadSeen, releaseThreadUnread, useThreads } from '@renderer/sync/threads'
 import { Avatar } from '../common/Avatar'
 import { openProfileCard } from '../common/ProfileCard'
@@ -541,6 +543,16 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
             onClick={() => void copyText(link, 'Link copied to clipboard')}
           >
             <Copy size={14} /> Copy link
+          </button>
+          <button
+            className="btn btn-tertiary small"
+            title="The link with the meeting's time and how to dial in, to paste into a mail or a chat"
+            onClick={() => {
+              const info = roomMeetingInfo(account.info.id, room.token)
+              if (info) copyMeetingInfo(info)
+            }}
+          >
+            <ClipboardCopy size={14} /> Copy details
           </button>
           <button
             className="btn btn-tertiary small"

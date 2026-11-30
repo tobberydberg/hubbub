@@ -12,6 +12,7 @@ import {
   ExternalLink,
   Forward,
   Info,
+  Link,
   Mail,
   MessageSquare,
   MessagesSquare,
@@ -30,7 +31,6 @@ import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { answerInvitation, deleteEvent, moveEvent } from '@renderer/sync/calendar-edit'
 import {
   copyEvent,
-  copyEventDetails,
   duplicateEvent,
   emailParticipants,
   eventRights,
@@ -41,6 +41,7 @@ import {
   pasteEvent
 } from '@renderer/sync/event-actions'
 import { forwardMode } from '@renderer/sync/event-forward'
+import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sync/meeting-info'
 import type { PersonRef } from '@renderer/sync/actions'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 
@@ -271,10 +272,17 @@ export function EventMenu({
           )}
         </>
       )}
+      {(event.talkToken || event.onlineMeeting) && (
+        <MenuItem
+          icon={<Link size={18} />}
+          label="Copy meeting link"
+          onClick={act(() => copyMeetingLink(eventMeetingInfo(accountId, event)))}
+        />
+      )}
       <MenuItem
         icon={<ClipboardCopy size={18} />}
-        label="Copy details"
-        onClick={act(() => copyEventDetails(event))}
+        label={event.talkToken || event.onlineMeeting ? 'Copy meeting details' : 'Copy details'}
+        onClick={act(() => copyMeetingInfo(eventMeetingInfo(accountId, event)))}
       />
       {!rights.calendar?.source && (
         <MenuItem

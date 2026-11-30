@@ -1,12 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { BarChart3, CornerDownRight, KanbanSquare, MapPin, Mic, Paperclip, Video } from 'lucide-react'
+import {
+  BarChart3,
+  CornerDownRight,
+  Download,
+  KanbanSquare,
+  MapPin,
+  Mic,
+  Paperclip,
+  Video
+} from 'lucide-react'
 import { media } from '@shared/ipc'
 import type { ChatMessage, RichObjectParameter } from '@shared/talk-types'
 import { talk, type SharedItemType } from '@renderer/api/talk'
 import { formatBytes, params } from '@renderer/lib/messages'
 import { setApp } from '@renderer/store/app'
 import { jumpToMessage } from '@renderer/sync/actions'
-import { openInNextcloud } from '@renderer/sync/files'
+import { downloadToComputer, openInNextcloud } from '@renderer/sync/files'
 import { FileTypeIcon } from '../channel/Attachments'
 
 // Everything shared in a conversation, like Talk's "Shared items": pictures and videos, files,
@@ -200,6 +209,15 @@ function ItemRow({
           <span className="shared-row-meta">{meta}</span>
         </span>
       </button>
+      {f && typeof f.path === 'string' && (
+        <button
+          className="icon-btn small"
+          title={`Download ${name}`}
+          onClick={() => void downloadToComputer(accountId, f.path as string, f.name)}
+        >
+          <Download size={16} />
+        </button>
+      )}
       <button className="icon-btn small" title="Show in the conversation" onClick={onGo}>
         <CornerDownRight size={16} />
       </button>

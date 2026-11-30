@@ -1083,6 +1083,51 @@ a:hover {
   font-size: 12px;
   color: var(--cc-64);
 }
+.attachment-file .file-text {
+  flex: 1;
+  min-width: 0;
+}
+/* Download and More actions on a file, shown when pointed at (as in Mattermost) */
+.attachment-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 0;
+}
+.attachment-file:hover .attachment-actions,
+.attachment-file:focus-within .attachment-actions,
+.attachment-audio:hover .attachment-actions,
+.attachment-audio:focus-within .attachment-actions,
+.attachment-image-wrap:hover .attachment-actions,
+.attachment-image-wrap:focus-within .attachment-actions {
+  opacity: 1;
+}
+.attachment-actions button {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius);
+  color: var(--cc-64);
+}
+.attachment-actions button:hover {
+  background: var(--cc-08);
+  color: var(--center-channel-color);
+}
+.attachment-image-wrap {
+  position: relative;
+  align-self: flex-start;
+  max-width: 100%;
+}
+.attachment-image-wrap .attachment-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--center-channel-bg);
+  box-shadow: var(--elevation-2);
+}
 
 .jump-new {
   position: absolute;
@@ -2618,6 +2663,20 @@ textarea.input {
 .toast.error {
   background: var(--error-text-color);
 }
+.toast-action {
+  margin-left: 4px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  color: #8ab4ff;
+  font-weight: 600;
+}
+.toast-action:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.toast.error .toast-action {
+  color: #fff;
+  text-decoration: underline;
+}
 
 .update-banner {
   display: flex;
@@ -3098,10 +3157,35 @@ textarea.input {
   background: var(--online-indicator);
 }
 .cv-stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   padding: 12px 12px 0;
   display: flex;
+}
+/* Without the row of people under it, the stage reaches down to the controls */
+.cv-stage:last-child {
+  padding-bottom: 4px;
+}
+/* Who is speaking, while the row of people is hidden */
+.cv-speaking-now {
+  position: absolute;
+  left: 22px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 44px);
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.64);
+  color: #fff;
+  font-size: 13px;
+  pointer-events: none;
+}
+.cv-speaking-now svg {
+  color: var(--online-indicator);
+  flex-shrink: 0;
 }
 .cv-screen {
   position: relative;
@@ -3473,6 +3557,19 @@ textarea.input {
 }
 .call-view {
   position: relative;
+}
+/* Full screen: the call over the rest of Hubbub, under its dialogs and menus */
+.call-view.full-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+}
+/* It lies over the window's drag area (the top bar): its buttons have to say they take clicks */
+.call-view.full-screen .cv-header {
+  -webkit-app-region: drag;
+}
+.call-view.full-screen .cv-header button {
+  -webkit-app-region: no-drag;
 }
 .cv-reactions {
   position: absolute;
@@ -8511,4 +8608,55 @@ button.cv-more:hover {
 .forward-invite-event span {
   color: var(--cc-64);
   font-size: 13px;
+}
+
+/* The meeting's link and details, from the call's header */
+.meeting-info {
+  width: 360px;
+  max-width: calc(100vw - 16px);
+}
+.mi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+.mi-title {
+  font-size: 15px;
+}
+.mi-when,
+.mi-note {
+  color: var(--cc-64);
+  font-size: 13px;
+}
+.mi-link {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+.mi-link .input {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.mi-link .btn,
+.mi-copy-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.mi-phone {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+.mi-phone svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.mi-copy-all {
+  align-self: flex-start;
+  margin-top: 4px;
 }

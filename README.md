@@ -48,6 +48,13 @@
   sidebar shortly before it starts. Change a calendar's color from its row, and it changes in Nextcloud too.
   Right-click a meeting to forward its invitation ("Forward invite…") to people on your server or by email,
   when its organizer allows it.
+- **Files in the chat**: open them in Nextcloud, straight in Nextcloud Office, or download them to your
+  computer, from the buttons on a file or its menu.
+- **More room in calls**: hide the people under a shared screen or the speaker, or put the call in full screen.
+- **Hubbub links** (`hubbub://…`) open a conversation, a message, a person or the calendar in Hubbub from other
+  apps; see [Hubbub links](#hubbub-links).
+- **Meeting link and details** to copy, from the call (the info button at the top), the calendar and the
+  conversation: the link alone, or what, when, where, the link and how to dial in, to paste into a mail.
 - **Schedule a meeting** for a conversation into your Nextcloud calendar, inviting everyone in it; the Info
   panel shows the conversation's meetings this week.
 - **Important and sensitive conversations.** Important ones notify you even on Do not disturb; sensitive
@@ -159,7 +166,24 @@ _Personal settings → Security → Devices & sessions_).
 | <kbd>↑</kbd> in an empty message box            | Edit your last message            |
 | <kbd>Ctrl/⌘</kbd>+<kbd>,</kbd>                  | Settings                          |
 
-## Not yet supported
+## Hubbub links
+
+A Hubbub link is a Nextcloud link with `hubbub` in place of `https`. Clicked in another app (a note, a ticket,
+a mail, a script's `open` command), it opens Hubbub at that place. "Copy Hubbub link" in a message's or a
+conversation's menu makes one.
+
+| Link                                                   | Opens                                  |
+| ------------------------------------------------------ | -------------------------------------- |
+| `hubbub://cloud.example.com`                           | the server                             |
+| `hubbub://cloud.example.com/call/{token}`              | the conversation                       |
+| `hubbub://cloud.example.com/call/{token}#message_{id}` | the message in its conversation        |
+| `hubbub://cloud.example.com/u/{user}`                  | your direct message with the person    |
+| `hubbub://cloud.example.com/f/{fileId}`                | the file, in Hubbub's Nextcloud window |
+| `hubbub://cloud.example.com/apps/calendar/…`           | the calendar on that day, at the event |
+
+The server's name (and folder, such as `/nextcloud`) picks the account, and `index.php/` in the path is fine.
+A link only shows things: Hubbub asks before it joins a conversation you aren't in or starts a new direct
+message, and a link never sends, deletes or calls. A link for a server you haven't added offers to add it.
 
 - **Calls without the High-Performance Backend**, end-to-end encrypted calls and calls in federated
   conversations open in your browser.

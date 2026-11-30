@@ -5,7 +5,7 @@ import { fold } from '@renderer/lib/people'
 import { setApp, showToast, useApp, type EventTemplate } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
-import { copyText, openConversationWith, type PersonRef } from './actions'
+import { openConversationWith, type PersonRef } from './actions'
 import { myAddresses, nextcloudCalendarUrl, refreshCalendars, showCalendar } from './calendar'
 import { allowed, calendarAccess, mayAnswer, mayChange } from './calendar-access'
 import { saveEvent } from './calendar-edit'
@@ -223,20 +223,6 @@ export async function messageParticipants(accountId: string, people: PersonRef[]
   } catch (err) {
     showToast(`The conversation couldn’t be opened: ${errorText(err)}`, 'error')
   }
-}
-
-/** The event as text: what, when, where and how to join */
-export function copyEventDetails(event: CalendarEvent): void {
-  const lines = [
-    event.title,
-    `${formatDate(event.start, { weekday: 'short' })} · ${formatEventTime(event)}`,
-    event.location ? `Where: ${event.location}` : '',
-    event.onlineMeeting && event.onlineMeeting.url !== event.location
-      ? `${event.onlineMeeting.service}: ${event.onlineMeeting.url}`
-      : '',
-    event.description ? `\n${event.description}` : ''
-  ]
-  void copyText(lines.filter(Boolean).join('\n'), 'Event details copied')
 }
 
 export function openInNextcloud(accountId: string, event: CalendarEvent): void {

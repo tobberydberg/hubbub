@@ -195,7 +195,22 @@ function Welcome() {
 function Toast() {
   const toast = useApp((s) => s.toast)
   if (!toast) return null
-  return <div className={`toast ${toast.kind}`}>{toast.text}</div>
+  return (
+    <div className={`toast ${toast.kind}`}>
+      {toast.text}
+      {toast.action && (
+        <button
+          className="toast-action"
+          onClick={() => {
+            toast.action!.run()
+            setApp({ toast: null })
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
+    </div>
+  )
 }
 
 function UpdateBanner() {

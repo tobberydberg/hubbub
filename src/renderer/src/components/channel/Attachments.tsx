@@ -1,20 +1,30 @@
 import {
+  Download,
   File,
   FileArchive,
   FileAudio,
   FileImage,
+  FilePen,
   FileSpreadsheet,
   FileText,
   FileVideo,
   Presentation,
   ExternalLink,
   Link2,
-  Globe
+  Globe,
+  MoreHorizontal
 } from 'lucide-react'
 import { useState } from 'react'
-import { Menu, MenuItem, type Anchor } from '../common/Menu'
+import { Menu, MenuItem, MenuSeparator, anchorFrom, type Anchor } from '../common/Menu'
 import { copyText } from '@renderer/sync/actions'
-import { copyPublicLink, fileLink, openInNextcloud } from '@renderer/sync/files'
+import {
+  copyPublicLink,
+  downloadToComputer,
+  fileLink,
+  officeLink,
+  openInNextcloud,
+  useOpensInOffice
+} from '@renderer/sync/files'
 import { media } from '@shared/ipc'
 import type { RichObjectParameter } from '@shared/talk-types'
 import { formatBytes } from '@renderer/lib/messages'
@@ -41,6 +51,33 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
     e.preventDefault()
     setMenu({ anchor: { x: e.clientX, y: e.clientY }, file: f })
   }
+  // Download and More actions, shown on the file when pointed at, as in Mattermost
+  const actions = (f: RichObjectParameter) => (
+    <span className="attachment-actions">
+      {typeof f.path === 'string' && (
+        <button
+          title={`Download ${f.name}`}
+          aria-label={`Download ${f.name}`}
+          onClick={(e) => {
+            e.stopPropagation()
+            void downloadToComputer(accountId, f.path as string, f.name)
+          }}
+        >
+          <Download size={16} />
+        </button>
+      )}
+      <button
+        title="More actions"
+        aria-label="More actions"
+        onClick={(e) => {
+          e.stopPropagation()
+          setMenu({ anchor: anchorFrom(e.currentTarget, 'right'), file: f })
+        }}
+      >
+        <MoreHorizontal size={16} />
+      </button>
+    </span>
+  )
   return (
     <div className="attachments">
       {menu && (
@@ -50,25 +87,27 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
         const isImage = f['preview-available'] === 'yes' && (f.mimetype?.startsWith('image/') ?? false)
         if (isImage) {
           return (
-            <img
-              key={f.id}
-              className="attachment-image"
-              src={media.preview(accountId, f.id, 800)}
-              alt={f.name}
-              title={f.name}
-              loading="lazy"
-              onContextMenu={onMenu(f)}
-              onClick={() =>
-                setApp({
-                  modal: {
-                    type: 'image',
-                    src: media.preview(accountId, f.id, 2048),
-                    name: f.name,
-                    link: f.link
-                  }
-                })
-              }
-            />
+            <span key={f.id} className="attachment-image-wrap">
+              <img
+                className="attachment-image"
+                src={media.preview(accountId, f.id, 800)}
+                alt={f.name}
+                title={f.name}
+                loading="lazy"
+                onContextMenu={onMenu(f)}
+                onClick={() =>
+                  setApp({
+                    modal: {
+                      type: 'image',
+                      src: media.preview(accountId, f.id, 2048),
+                      name: f.name,
+                      link: f.link
+                    }
+                  })
+                }
+              />
+              {actions(f)}
+            </span>
           )
         }
         // Voice messages and other sounds play right here
@@ -79,33 +118,47 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
                 <FileTypeIcon mime={f.mimetype} />
               </span>
               <audio controls preload="metadata" src={media.audio(accountId, f.path)} />
+              {actions(f)}
             </div>
           )
         }
         const ext = f.name.includes('.') ? f.name.split('.').pop()?.toUpperCase() : ''
+        const open = (): void => openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))
         return (
-          <button
+          <div
             key={f.id}
             className="attachment-file"
+            role="button"
+            tabIndex={0}
             onContextMenu={onMenu(f)}
-            onClick={() => openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))}
-            title={`Open ${f.name}`}
+            onClick={open}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault()
+                open()
+              }
+            }}
+            title={`Open ${f.name} in Nextcloud`}
           >
             <span className="file-icon">
               <FileTypeIcon mime={f.mimetype} />
             </span>
-            <span style={{ minWidth: 0 }}>
+            <span className="file-text">
               <div className="file-name">{f.name}</div>
               <div className="file-meta">{[ext, formatBytes(f.size)].filter(Boolean).join(' · ')}</div>
             </span>
-          </button>
+            {actions(f)}
+          </div>
         )
       })}
     </div>
   )
 }
 
-/** Right-click on a file in a message: open it (here or in the browser), or share a link to it */
+/**
+ * A file's actions, from right-clicking it or its More actions button: open it in Nextcloud (or
+ * straight in Nextcloud Office), download it, or share a link to it
+ */
 function FileMenu({
   accountId,
   file,
@@ -117,6 +170,7 @@ function FileMenu({
   anchor: Anchor
   onClose: () => void
 }) {
+  const office = useOpensInOffice(accountId, file.mimetype)
   const act = (fn: () => void) => () => {
     onClose()
     fn()
@@ -126,15 +180,31 @@ function FileMenu({
     <Menu anchor={anchor} onClose={onClose}>
       <MenuItem
         icon={<FileText size={18} />}
-        label="Open"
-        hint="in Nextcloud, in a window"
+        label="Open in Nextcloud"
+        hint="in a window"
         onClick={act(() => openInNextcloud(accountId, link))}
       />
+      {office && (
+        <MenuItem
+          icon={<FilePen size={18} />}
+          label="Open in Nextcloud Office"
+          onClick={act(() => openInNextcloud(accountId, officeLink(accountId, file.id)))}
+        />
+      )}
+      {typeof file.path === 'string' && (
+        <MenuItem
+          icon={<Download size={18} />}
+          label="Download"
+          hint="to Downloads"
+          onClick={act(() => void downloadToComputer(accountId, file.path as string, file.name))}
+        />
+      )}
       <MenuItem
         icon={<ExternalLink size={18} />}
         label="Open in browser"
         onClick={act(() => void window.hubbub.app.openExternal(link))}
       />
+      <MenuSeparator />
       <MenuItem
         icon={<Link2 size={18} />}
         label="Copy link"

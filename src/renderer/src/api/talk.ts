@@ -1002,6 +1002,17 @@ export function talk(accountId: string) {
       )
       return data.capabilities.notify_push?.endpoints?.websocket ?? null
     },
+    /**
+     * The file types Nextcloud Office (richdocuments) edits, those it opens by default and the ones
+     * it can open besides; null without Nextcloud Office
+     */
+    async officeTypes(): Promise<string[] | null> {
+      const data = await get<{
+        capabilities: { richdocuments?: { mimetypes?: string[]; mimetypesNoDefaultOpen?: string[] } }
+      }>('/ocs/v2.php/cloud/capabilities')
+      const r = data.capabilities.richdocuments
+      return r ? [...(r.mimetypes ?? []), ...(r.mimetypesNoDefaultOpen ?? [])] : null
+    },
     /** Nextcloud Assistant's version when it's installed and on for you, else null */
     async assistantVersion(): Promise<string | null> {
       const data = await get<{ capabilities: { assistant?: { version?: string; enabled?: boolean } } }>(

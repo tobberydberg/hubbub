@@ -5,6 +5,7 @@ import {
   Languages,
   CornerUpLeft,
   Link,
+  Link2,
   MailWarning,
   MessageCircle,
   MoreHorizontal,
@@ -64,6 +65,7 @@ import { Attachments } from './Attachments'
 import { MessageText } from './MessageText'
 import { LinkPreview } from './LinkPreview'
 import { firstLink } from '@renderer/lib/links'
+import { toHubbubLink } from '@shared/deep-link'
 import { PollCard } from './PollCard'
 import { MessageEditor } from './Composer'
 import { pickTime, pinMessage, remindMe, removeReminder, unpinMessage } from '@renderer/sync/messaging'
@@ -562,6 +564,16 @@ export const Post = memo(function Post(props: PostProps) {
                 label="Copy link"
                 onClick={act(() =>
                   copyText(messageLink(accountId, token, msg.id), 'Link copied to clipboard')
+                )}
+              />
+              <MenuItem
+                icon={<Link2 size={18} />}
+                label="Copy Hubbub link"
+                onClick={act(() =>
+                  copyText(
+                    toHubbubLink(messageLink(accountId, token, msg.id)),
+                    'Hubbub link copied: it opens the message in Hubbub'
+                  )
                 )}
               />
               {(editable || deletable) && <MenuSeparator />}

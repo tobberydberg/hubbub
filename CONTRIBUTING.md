@@ -26,6 +26,14 @@ To keep your development data separate from an installed Hubbub, set a separate 
 HUBBUB_USER_DATA=/tmp/hubbub-dev npm run dev
 ```
 
+Files downloaded from the chat go to your Downloads folder; `HUBBUB_DOWNLOADS=/tmp/hubbub-downloads` sends them
+elsewhere (development builds only).
+
+A development build doesn't register itself for `hubbub://` links, which would take them from an installed
+Hubbub. To try a link, start it with one: `HUBBUB_OPEN_LINK='hubbub://cloud.example.com/call/abc123' npm run dev`
+(development builds only). Links are read in `src/renderer/src/lib/deep-link.ts` and opened in
+`src/renderer/src/sync/deep-link.ts`.
+
 ## Checks
 
 Run these before opening a pull request. CI runs them too:

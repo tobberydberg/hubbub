@@ -261,6 +261,10 @@ export interface HubbubApi {
   abortRequest(requestId: string): Promise<void>
   /** Uploads without overwriting: on a name clash a suffix like " (1)" is added. Returns the final path. */
   upload(req: UploadRequest): Promise<UploadResult>
+  /** Downloads a file from the user's files (its path there) to Downloads; resolves with where it went */
+  downloadFile(accountId: string, remotePath: string, name: string): Promise<string>
+  /** Shows a file Hubbub downloaded in Finder or Explorer */
+  showDownloaded(path: string): Promise<void>
   /** The user's calendars, as the raw CalDAV response */
   calendars(accountId: string): Promise<string>
   /** A Nextcloud Calendar booking page's name, length (seconds) and owner; null when there's none */
@@ -365,6 +369,10 @@ export interface HubbubApi {
     /** A page of the account's server in a Hubbub window, signed in; other links open in the browser */
     openNextcloud(accountId: string, url: string): Promise<void>
     focusWindow(): Promise<void>
+    /** The Hubbub links (hubbub://…) waiting to be opened, from other apps or a message */
+    takeDeepLinks(): Promise<string[]>
+    /** Called when there are Hubbub links to take */
+    onDeepLink(cb: () => void): () => void
     setBadge(count: number, mention: boolean): Promise<void>
     onMenuCommand(cb: (cmd: MenuCommand) => void): () => void
     getSettings(): Promise<DesktopSettings>

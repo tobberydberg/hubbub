@@ -33,6 +33,7 @@ import { calendarOn } from './calendar-access'
 import { startLivePush } from './push'
 import { desktopNotify } from './desktop-notify'
 import { isRecordingNotice, onRecordingNotice } from './recordings'
+import { startDeepLinks } from './deep-link'
 
 const ACTIVE_INTERVAL = 10_000
 const BACKGROUND_INTERVAL = 30_000
@@ -357,6 +358,7 @@ export async function bootstrap(): Promise<void> {
 
   startBadgeUpdates()
   startPollingWatcher()
+  startDeepLinks()
 }
 
 /** Re-evaluates which conversation to poll whenever navigation or connectivity changes. */

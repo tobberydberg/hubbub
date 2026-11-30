@@ -3,6 +3,7 @@ import { openNotificationSettings, showNotification } from './notify'
 import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { hubbubLinkIn, isHubbubLink } from '@shared/deep-link'
 import type {
   CalendarSourceInput,
   DesktopSettings,
@@ -48,6 +49,7 @@ import {
 } from './calls'
 import { installContextMenu } from './context-menu'
 import { closeNextcloudWindows, openNextcloudWindow } from './nextcloud-window'
+import { downloadFile, showDownloaded } from './downloads'
 import {
   applySettings,
   getSettings,
@@ -95,6 +97,7 @@ import {
 } from './calendar-sources'
 import { getImapSettings, imapInvitations, removeImapSettings, setImapSettings, testImap } from './imap'
 import { handleMediaProtocol, registerMediaScheme } from './media'
+import { listenForLinks, receiveLink, registerLinkScheme, takeLinks } from './deep-link'
 import { buildMenu } from './menu'
 import { readJson, writeJson } from './storage'
 import { checkForUpdates, initUpdater, installUpdate } from './updater'
@@ -103,6 +106,7 @@ const APP_ID = 'io.github.tobberydberg.hubbub'
 
 // Development aids: a separate profile directory, and automated screenshots (see CONTRIBUTING.md)
 if (process.env.HUBBUB_USER_DATA) app.setPath('userData', process.env.HUBBUB_USER_DATA)
+if (!app.isPackaged && process.env.HUBBUB_DOWNLOADS) app.setPath('downloads', process.env.HUBBUB_DOWNLOADS)
 useFakeMediaForTests()
 
 interface WindowState {
@@ -121,7 +125,12 @@ registerMediaScheme()
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
-  app.on('second-instance', () => showWindow(() => mainWindow))
+  app.on('second-instance', (_e, argv) => {
+    showWindow(() => mainWindow)
+    const link = hubbubLinkIn(argv)
+    if (link) receiveLink(link)
+  })
+  listenForLinks(() => mainWindow)
 }
 
 function isSafeExternalUrl(url: string): boolean {
@@ -205,7 +214,9 @@ function createWindow(): void {
     if (url === 'about:blank' && frameName === CALL_WINDOW) {
       return { action: 'allow', overrideBrowserWindowOptions: callWindowOptions() }
     }
-    if (isSafeExternalUrl(url)) shell.openExternal(url)
+    // A Hubbub link in a message opens in Hubbub, like one from another app
+    if (isHubbubLink(url)) receiveLink(url)
+    else if (isSafeExternalUrl(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
   mainWindow.webContents.on('did-create-window', (child, { frameName }) => {
@@ -216,7 +227,8 @@ function createWindow(): void {
     const devUrl = process.env['ELECTRON_RENDERER_URL']
     if (devUrl && url.startsWith(devUrl)) return
     e.preventDefault()
-    if (isSafeExternalUrl(url)) shell.openExternal(url)
+    if (isHubbubLink(url)) receiveLink(url)
+    else if (isSafeExternalUrl(url)) shell.openExternal(url)
   })
 
   const devUrl = process.env['ELECTRON_RENDERER_URL']
@@ -402,6 +414,12 @@ function registerIpc(): void {
     if (!account) throw new Error('Unknown account')
     return davFindByUid(getCredentials(accountId), account.userId, calendarHref, uid)
   })
+  handle('files:download', (accountId: string, remotePath: string, name: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return downloadFile(getCredentials(accountId), account.userId, String(remotePath), String(name))
+  })
+  handle('files:showDownloaded', (path: string) => showDownloaded(String(path)))
   handle('dav:upload', async (req: UploadRequest): Promise<UploadResult> => {
     const account = getAccount(req.accountId)
     if (!account) return { ok: false, status: 0, path: req.remotePath, error: 'Unknown account' }
@@ -430,12 +448,14 @@ function registerIpc(): void {
 
   handle('app:version', () => app.getVersion())
   handle('app:openExternal', (url: string) => {
+    if (isHubbubLink(url)) return receiveLink(url)
     if (isSafeExternalUrl(url)) return shell.openExternal(url)
   })
   handle('app:openNextcloud', (accountId: string, url: string) =>
     openNextcloudWindow(accountId, url, openOutside, isSafeExternalUrl)
   )
   handle('app:focusWindow', () => showWindow(() => mainWindow))
+  handle('app:takeDeepLinks', () => takeLinks())
   handle('app:getSettings', () => getSettings())
   handle('app:setSettings', (patch: Partial<DesktopSettings>) => setSettings(patch, () => mainWindow))
   handle('certs:rejected', (url: string) => rejectedCertificate(url))
@@ -470,6 +490,7 @@ app.whenReady().then(() => {
   loadAccounts()
   handleMediaProtocol()
   registerIpc()
+  registerLinkScheme()
   buildMenu(() => mainWindow)
   createWindow()
   applySettings(() => mainWindow)
