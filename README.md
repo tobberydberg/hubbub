@@ -9,9 +9,60 @@
   macOS · Windows · Linux
 </p>
 
-![Hubbub with a thread open](docs/screenshots/threads-light.png)
+![Hubbub: a channel with a thread open](docs/screenshots/chat-light.png)
 
-## Features
+Hubbub brings your team's chat, calls and calendar from Nextcloud into one desktop app that feels like
+Mattermost or Slack. Everything stays on your own Nextcloud server: Hubbub talks to Nextcloud Talk and
+Nextcloud's calendar, files and contacts directly, and works side by side with Talk on the web and on phones.
+
+## What it does
+
+### Chat, organized
+
+A sidebar with Favorites, your own categories, Channels, Meetings and Direct Messages, with unread and mention
+badges. Replies collapse into threads, and the **Threads** view lists the ones you follow, with a count of
+those with new replies. Mentions, reactions, polls, pinned messages, reminders, sending later, slash commands,
+message search, and <kbd>Ctrl/⌘</kbd>+<kbd>K</kbd> to jump to any conversation or person.
+
+### Calls
+
+Audio and video calls in any conversation: grid or speaker view, screen sharing, background blur, raised hands
+and reactions. The People panel shows who was invited but isn't there yet, so you can ring them. Hide the people
+for a larger shared screen, go full screen, or pop the call out into its own window and keep chatting.
+
+![A call with the People panel open](docs/screenshots/call-dark.png)
+
+### Calendar and meetings
+
+Your Nextcloud calendars by day, week, month or as an agenda. Meetings with a Talk conversation get Join and
+Open chat, and their conversations are listed under Meetings. Invitations, also those from Microsoft Teams in
+your mail, wait in the sidebar with Yes, Maybe and No. Create and edit events with invitations, forward an
+invite, and copy a meeting's link and dial-in details to paste anywhere.
+
+![The calendar week with a meeting open](docs/screenshots/calendar-dark.png)
+
+### Your day at a glance
+
+**Today** brings together your meetings, the conversations waiting for you, open invitations, notifications
+and recent files. **Activity** shows what happened to your files, shares and calendars, and the notification
+center has all of Nextcloud's notifications, not only Talk's.
+
+![The Today view](docs/screenshots/today-light.png)
+
+### Nextcloud built in
+
+Share files from Nextcloud, open them in Nextcloud or straight in Nextcloud Office, or download them. Set your
+status and out of office, see people's profile cards, and use your server's AI for summaries, translation and
+writing help.
+
+### A real desktop app
+
+Several Nextcloud servers side by side in the server rail. Desktop notifications and badges, a tray icon, and
+starting at login. Themes, light and dark. `hubbub://` links that open a conversation, a message or a meeting
+from other apps. App passwords are kept in your system's keychain.
+
+<details>
+<summary><b>All features</b></summary>
 
 - **Many servers, one app.** Add as many Nextcloud servers as you like. They appear in a server rail on the
   left with unread and mention badges, and you switch with <kbd>Ctrl/⌘</kbd>+<kbd>1…9</kbd>.
@@ -102,7 +153,7 @@
 - **Secure by default.** Browser-based login with app passwords stored in the OS keychain (see [SECURITY.md](SECURITY.md)).
   Servers with self-signed or company-internal certificates work after you review and trust the certificate.
 
-![Onyx dark theme](docs/screenshots/channel-dark.png)
+</details>
 
 ## Requirements
 
@@ -185,9 +236,11 @@ The server's name (and folder, such as `/nextcloud`) picks the account, and `ind
 A link only shows things: Hubbub asks before it joins a conversation you aren't in or starts a new direct
 message, and a link never sends, deletes or calls. A link for a server you haven't added offers to add it.
 
+## Not yet supported
+
 - **Calls without the High-Performance Backend**, end-to-end encrypted calls and calls in federated
   conversations open in your browser.
-- Voice messages and shared locations are shown as links or files, not as rich widgets.
+- Shared locations are shown by name, not on a map.
 
 ## Development
 
