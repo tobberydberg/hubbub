@@ -34,7 +34,14 @@ import {
   type AccountState,
   type RhsState
 } from '@renderer/store/app'
-import { closeRhs, copyText, jumpToMessage, openDirectMessage, setMuted } from '@renderer/sync/actions'
+import {
+  closeRhs,
+  copyText,
+  jumpToMessage,
+  openDirectMessage,
+  setNotificationLevel,
+  usualLevel
+} from '@renderer/sync/actions'
 import { getSync } from '@renderer/sync/engine'
 import { copyMeetingInfo, roomMeetingInfo } from '@renderer/sync/meeting-info'
 import { markThreadSeen, releaseThreadUnread, useThreads } from '@renderer/sync/threads'
@@ -447,7 +454,6 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
 }
 
 const LEVELS = [
-  { value: NotificationLevel.Default, label: 'Default' },
   { value: NotificationLevel.Always, label: 'All messages' },
   { value: NotificationLevel.Mention, label: 'Mentions only' },
   { value: NotificationLevel.Never, label: 'Never (muted)' }
@@ -466,13 +472,9 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
       [RoomType.NoteToSelf]: 'Note to self'
     }[room.type] ?? 'Conversation'
 
-  const setLevel = async (level: number): Promise<void> => {
-    if (level === NotificationLevel.Never) return setMuted(accountId, room.token, true)
-    await talk(accountId)
-      .setNotificationLevel(room.token, level)
-      .catch(() => undefined)
-    void getSync(accountId)?.refreshRooms()
-  }
+  // A conversation Talk notifies about as it starts out has no level of its own: shown as the one it means
+  const level =
+    room.notificationLevel === NotificationLevel.Default ? usualLevel(room) : room.notificationLevel
 
   return (
     <div className="rhs-body">
@@ -492,8 +494,8 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
         </div>
         <select
           className="input"
-          value={room.notificationLevel}
-          onChange={(e) => void setLevel(Number(e.target.value))}
+          value={level}
+          onChange={(e) => void setNotificationLevel(accountId, room.token, Number(e.target.value))}
         >
           {LEVELS.map((l) => (
             <option key={l.value} value={l.value}>

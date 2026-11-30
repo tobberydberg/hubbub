@@ -43,6 +43,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- Others saw you as offline while you used Hubbub: Nextcloud keeps you online only while an app tells it every few
+  minutes that you're there, as its web pages do. Hubbub now does too, and shows you as away after five minutes
+  without using the computer. A status you chose yourself (Busy, Do not disturb, Invisible) stays as it is.
+- A muted conversation couldn't be unmuted ("Could not change notifications: level"): Talk refuses its own
+  "default" level. Unmuting now goes back to what Talk starts with (every message in direct messages, mentions in
+  channels), and the Info panel shows that level instead of "Default". /unmute no longer says it worked when it
+  didn't.
+- After /rename or /header, the conversation showed its old name or description until the list was next
+  loaded.
 - A reply in a thread made its conversation unread (Talk counts it there), so a direct message lit up for a reply
   you see only in its thread. Replies shown only in their thread are now unread in Threads instead, which shows
   how many threads have new replies, as in Mattermost; the conversation counts only what shows in it. Replies in a

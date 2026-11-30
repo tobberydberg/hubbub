@@ -1,6 +1,6 @@
 import { startPush, stopPush } from './push'
 import { openNotificationSettings, showNotification } from './notify'
-import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } from 'electron'
+import { app, BrowserWindow, ipcMain, powerMonitor, session, shell, type IpcMainInvokeEvent } from 'electron'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { hubbubLinkIn, isHubbubLink } from '@shared/deep-link'
@@ -455,6 +455,7 @@ function registerIpc(): void {
     openNextcloudWindow(accountId, url, openOutside, isSafeExternalUrl)
   )
   handle('app:focusWindow', () => showWindow(() => mainWindow))
+  handle('app:idleSeconds', () => powerMonitor.getSystemIdleTime())
   handle('app:takeDeepLinks', () => takeLinks())
   handle('app:getSettings', () => getSettings())
   handle('app:setSettings', (patch: Partial<DesktopSettings>) => setSettings(patch, () => mainWindow))

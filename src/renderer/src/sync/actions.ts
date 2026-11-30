@@ -1,5 +1,5 @@
 import type { AccountInfo } from '@shared/ipc'
-import { RoomType, type ChatMessage, type Room } from '@shared/talk-types'
+import { NotificationLevel, RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
 import {
   buildCategories,
@@ -478,15 +478,39 @@ export async function toggleFavorite(accountId: string, token: string): Promise<
   }
 }
 
-export async function setMuted(accountId: string, token: string, muted: boolean): Promise<void> {
-  const level = muted ? 3 : 0
+/**
+ * The level a conversation notifies at when not muted, as Talk starts it: every message in direct
+ * messages, mentions in channels. Talk takes only these levels, not its own "default".
+ */
+export function usualLevel(room: Room): number {
+  return isDirect(room) ? NotificationLevel.Always : NotificationLevel.Mention
+}
+
+/** When a conversation notifies you; resolves with whether it worked */
+export async function setNotificationLevel(
+  accountId: string,
+  token: string,
+  level: number
+): Promise<boolean> {
+  const before = account(accountId)?.rooms[token]?.notificationLevel
   patchRoom(accountId, token, (r) => void (r.notificationLevel = level))
   try {
     await talk(accountId).setNotificationLevel(token, level)
+    return true
   } catch (err) {
-    showToast(`Could not change notifications: ${errorText(err)}`, 'error')
+    if (before !== undefined) patchRoom(accountId, token, (r) => void (r.notificationLevel = before))
+    showToast(`The notifications couldn’t be changed: ${errorText(err)}`, 'error')
+    return false
+  } finally {
+    void getSync(accountId)?.refreshRooms()
   }
-  void getSync(accountId)?.refreshRooms()
+}
+
+/** Mutes a conversation, or notifies as usual again; resolves with whether it worked */
+export function setMuted(accountId: string, token: string, muted: boolean): Promise<boolean> {
+  const room = account(accountId)?.rooms[token]
+  if (!room) return Promise.resolve(false)
+  return setNotificationLevel(accountId, token, muted ? NotificationLevel.Never : usualLevel(room))
 }
 
 /** Important conversations still notify while on Do not disturb */

@@ -959,6 +959,9 @@ export function talk(accountId: string) {
       }),
     referenceProviders: () => get<ReferenceProvider[]>('/ocs/v2.php/references/providers'),
     userStatus: () => get<UserStatus>('/ocs/v2.php/apps/user_status/api/v1/user_status'),
+    /** Says you're using Nextcloud, which keeps an automatic status online (or away); none when you chose one */
+    heartbeat: (status: 'online' | 'away') =>
+      put<UserStatus | undefined>('/ocs/v2.php/apps/user_status/api/v1/heartbeat', { status }),
     setUserStatus: (statusType: string) =>
       put<UserStatus>('/ocs/v2.php/apps/user_status/api/v1/user_status/status', { statusType }),
     /** Nextcloud's suggested status messages ("In a meeting", "Out sick", …) */

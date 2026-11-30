@@ -1,4 +1,4 @@
-import { RoomType } from '@shared/talk-types'
+import { RoomType, type Room } from '@shared/talk-types'
 import { talk, TalkError } from '@renderer/api/talk'
 import { requestCall } from '@renderer/calls/call'
 import { splitMentions, type SlashCommand } from '@renderer/lib/commands'
@@ -156,15 +156,18 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
         break
       case 'mute':
       case 'unmute':
-        await setMuted(accountId, token, command.name === 'mute')
-        showToast(command.name === 'mute' ? 'Notifications muted' : 'Notifications unmuted')
+        if (await setMuted(accountId, token, command.name === 'mute'))
+          showToast(command.name === 'mute' ? 'Notifications muted' : 'Notifications on again')
         break
       case 'header':
         await api.setDescription(token, args)
+        changeRoom(accountId, token, (r) => void (r.description = args))
         showToast(args ? 'Description updated' : 'Description removed')
         break
       case 'rename':
         await api.rename(token, args)
+        // Shown straight away, not when the list is next loaded
+        changeRoom(accountId, token, (r) => void (r.displayName = r.name = args))
         break
       case 'me':
         ctx.send(`_${args}_`)
@@ -208,4 +211,11 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
 function errorText(err: unknown): string {
   if (err instanceof TalkError && err.status === 403) return 'You aren’t allowed to do that here'
   return err instanceof Error ? err.message : String(err)
+}
+
+function changeRoom(accountId: string, token: string, fn: (r: Room) => void): void {
+  setApp((s) => {
+    const r = s.accounts[accountId]?.rooms[token]
+    if (r) fn(r)
+  })
 }

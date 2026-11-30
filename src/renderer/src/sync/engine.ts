@@ -27,7 +27,7 @@ import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
 import { jumpToMessage, openRoom, openThread, selectAccount } from './actions'
 import { catchUp, ChatPoller, loadInitial, loadThread } from './chat'
-import { notePresenceInRooms, refreshOwnStatus } from './status'
+import { notePresenceInRooms, refreshOwnStatus, startHeartbeat } from './status'
 import { loadOwnAbsence } from './absence'
 import { rememberVisited } from './visited'
 import {
@@ -368,6 +368,7 @@ export async function bootstrap(): Promise<void> {
   window.hubbub.updates.onStatus((st) => setApp({ update: st }))
 
   startThreadUnread()
+  startHeartbeat()
   startBadgeUpdates()
   startPollingWatcher()
   startDeepLinks()

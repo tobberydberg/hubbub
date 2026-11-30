@@ -64,6 +64,7 @@ const api: HubbubApi = {
     openExternal: (url) => invoke('app:openExternal', url),
     openNextcloud: (accountId, url) => invoke('app:openNextcloud', accountId, url),
     focusWindow: () => invoke('app:focusWindow'),
+    idleSeconds: () => invoke('app:idleSeconds'),
     takeDeepLinks: () => invoke('app:takeDeepLinks'),
     onDeepLink: (cb) => {
       const listener = (): void => cb()

@@ -52,7 +52,9 @@ export function VoiceRecorder({
     const stop = (): void => {
       if (timer) clearInterval(timer)
       stream?.getTracks().forEach((t) => t.stop())
-      void meter?.close()
+      // Sending and leaving both stop it: close the meter once
+      void meter?.close().catch(() => undefined)
+      meter = null
     }
     void (async () => {
       try {

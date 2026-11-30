@@ -87,6 +87,43 @@ export async function saveOwnStatus(
   }
 }
 
+// --- Being online -----------------------------------------------------------------
+// Nextcloud shows you online only while one of your apps tells it every few minutes that you're there
+// (its web pages do; it forgets after 15 minutes). Hubbub does the same, saying away once the computer
+// hasn't been used for a while. A status you chose yourself (Busy, Do not disturb, Invisible, …) stays.
+
+const HEARTBEAT = 5 * 60_000
+const CHECK = 30_000
+/** Seconds without using the computer before you show as away */
+const AWAY_AFTER = 5 * 60
+
+/** Keeps your automatic status current on every server, from now on */
+export function startHeartbeat(): void {
+  const sent: Record<string, { status: 'online' | 'away'; at: number }> = {}
+  const tick = async (): Promise<void> => {
+    const idle = await window.hubbub.app.idleSeconds().catch(() => 0)
+    const status = idle >= AWAY_AFTER ? 'away' : 'online'
+    for (const [accountId, a] of Object.entries(useApp.getState().accounts)) {
+      if (a.status !== 'online') {
+        delete sent[accountId]
+        continue
+      }
+      // Coming back from away says so straight away; otherwise every few minutes
+      const last = sent[accountId]
+      if (last && last.status === status && Date.now() - last.at < HEARTBEAT) continue
+      sent[accountId] = { status, at: Date.now() }
+      try {
+        const st = await talk(accountId).heartbeat(status)
+        if (st?.status && st.status !== a.ownStatus?.status) store(accountId, st)
+      } catch {
+        // The server has no user status: nothing to keep
+      }
+    }
+  }
+  void tick()
+  setInterval(() => void tick(), CHECK)
+}
+
 export async function clearOwnStatusMessage(accountId: string): Promise<void> {
   try {
     await talk(accountId).clearStatusMessage()
