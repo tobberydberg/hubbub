@@ -7,7 +7,7 @@ import {
   isFullMessage,
   isThreadReply,
   rootOf,
-  toPlainText,
+  previewText,
   toRenderable
 } from '@renderer/lib/messages'
 import {
@@ -705,7 +705,7 @@ function showNotification(account: AccountInfo, room: Room, msg: ChatMessage, th
   const isDirect = room.type === RoomType.OneToOne
   const title = multi ? `${room.displayName} · ${account.label}` : room.displayName
   // Sensitive conversations show that there is a message, not what it says
-  const text = room.isSensitive ? 'New message' : toPlainText(msg) || 'Sent an attachment'
+  const text = room.isSensitive ? 'New message' : previewText(msg) || 'Sent an attachment'
   const said = isDirect ? text : `${msg.actorDisplayName || 'Someone'}: ${text}`
   const body = thread !== null ? `In a thread: ${said}` : said
   void desktopNotify(

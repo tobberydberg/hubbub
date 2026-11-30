@@ -15,7 +15,8 @@ import {
   toEditableText,
   toEditableWithNames,
   toPlainText,
-  toRenderable
+  toRenderable,
+  withoutMarkdown
 } from './messages'
 
 function msg(partial: Partial<ChatMessage>): ChatMessage {
@@ -197,5 +198,22 @@ describe('helpers', () => {
 
   it('creates 64 character reference ids', () => {
     expect(newReferenceId()).toMatch(/^[0-9a-f]{64}$/)
+  })
+})
+
+describe('withoutMarkdown', () => {
+  it('leaves out the marks of bold, italic, strikethrough, code, links, headings and quotes', () => {
+    expect(withoutMarkdown('**Launch checklist** for _Atlas_ ~~1.0~~ 2.0')).toBe(
+      'Launch checklist for Atlas 1.0 2.0'
+    )
+    expect(withoutMarkdown('Run `npm test` and see [the docs](https://example.com/docs)')).toBe(
+      'Run npm test and see the docs'
+    )
+    expect(withoutMarkdown('## Heading\n> quoted\n```js\ncode()\n```')).toBe('Heading\nquoted\ncode()\n')
+  })
+
+  it('keeps underscores and stars that aren’t marks', () => {
+    expect(withoutMarkdown('snake_case_name and 2 * 3 * 4')).toBe('snake_case_name and 2 * 3 * 4')
+    expect(withoutMarkdown('1. First\n2. Second')).toBe('1. First\n2. Second')
   })
 })

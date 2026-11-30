@@ -42,7 +42,7 @@ import { RoomType, type Room } from '@shared/talk-types'
 import type { Answer, CalendarEvent } from '@renderer/lib/caldav'
 import { formatEventTime } from '@renderer/lib/calendar-time'
 import { moveCard, placeOf } from '@renderer/lib/card-order'
-import { toPlainText } from '@renderer/lib/messages'
+import { previewText } from '@renderer/lib/messages'
 import { isGroupMessage, roomTitle } from '@renderer/lib/rooms'
 import { formatUntil } from '@renderer/lib/status'
 import { chatRooms, setApp, type AccountState } from '@renderer/store/app'
@@ -827,7 +827,7 @@ function preview(r: Room): string {
   const m = r.lastMessage
   if (!m || Array.isArray(m)) return ''
   const who = m.actorDisplayName ? `${m.actorDisplayName.split(' ')[0]}: ` : ''
-  return `${who}${toPlainText(m)}`.slice(0, 120)
+  return `${who}${previewText(m)}`.slice(0, 120)
 }
 
 function shortDay(day: string): string {

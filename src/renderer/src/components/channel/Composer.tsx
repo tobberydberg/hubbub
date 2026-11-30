@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { RoomType, type MentionSuggestion } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
-import { toEditableText, toPlainText } from '@renderer/lib/messages'
+import { previewText, toEditableText } from '@renderer/lib/messages'
 import { mentionText, mentionsIn, withMentionIds, type DraftMention } from '@renderer/lib/draft-mentions'
 import { chatKey, hasFeature, setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
@@ -709,7 +709,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           <div className="composer-banner">
             <Quote size={14} />
             <span className="banner-text">
-              Replying to <b>{replyTo.actorDisplayName}</b>: {toPlainText(replyTo)}
+              Replying to <b>{replyTo.actorDisplayName}</b>: {previewText(replyTo)}
             </span>
             <button
               className="icon-btn small"

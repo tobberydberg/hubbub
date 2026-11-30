@@ -176,6 +176,22 @@ export function toPlainText(m: ChatMessage): string {
     .trim()
 }
 
+/** Markdown's marks left out, for one-line previews (pinned bar, quotes, notifications): **a** → a */
+export function withoutMarkdown(text: string): string {
+  return text
+    .replace(/```[\w-]*\n?/g, '')
+    .replace(/!?\[([^\]\n]+)\]\([^)\s]+\)/g, '$1')
+    .replace(/(\*\*|__|~~)(?=\S)([^\n]*?\S)\1/g, '$2')
+    .replace(/(^|[\s(])([*_])(?=\S)([^*_\n]*?\S)\2(?=[\s).,!?:;]|$)/gm, '$1$3')
+    .replace(/`([^`\n]+)`/g, '$1')
+    .replace(/^ {0,3}(?:#{1,6} +|> ?)/gm, '')
+}
+
+/** A message as a one-line preview: names for mentions and files, without Markdown's marks */
+export function previewText(m: ChatMessage): string {
+  return withoutMarkdown(toPlainText(m))
+}
+
 const EMOJI_ONLY = /^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u
 
 export function isEmojiOnly(text: string): boolean {

@@ -43,6 +43,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- Markdown's marks (`**bold**`, `` `code` ``, links, headings) showed in one-line previews: the pinned message bar,
+  reply quotes, the Threads list, Today and desktop notifications. They now show the text alone.
+- "Import .ics…" and "Export .ics…" under the calendar wrapped onto two lines each in a narrow sidebar.
 - Others saw you as offline while you used Hubbub: Nextcloud keeps you online only while an app tells it every few
   minutes that you're there, as its web pages do. Hubbub now does too, and shows you as away after five minutes
   without using the computer. A status you chose yourself (Busy, Do not disturb, Invisible) stays as it is.

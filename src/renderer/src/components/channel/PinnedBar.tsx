@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pin, X } from 'lucide-react'
 import { ParticipantType, RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
-import { toPlainText } from '@renderer/lib/messages'
+import { previewText } from '@renderer/lib/messages'
 import { chatKey, useApp } from '@renderer/store/app'
 import { jumpToMessage } from '@renderer/sync/actions'
 import { hidePinned, unpinMessage } from '@renderer/sync/messaging'
@@ -38,7 +38,7 @@ export function PinnedBar({ accountId, room }: { accountId: string; room: Room }
         title="Go to the message"
         onClick={() => void jumpToMessage(accountId, room.token, id)}
       >
-        <b>{msg.actorDisplayName}:</b> {toPlainText(msg)}
+        <b>{msg.actorDisplayName}:</b> {previewText(msg)}
       </button>
       {msg.metaData?.pinnedActorDisplayName && (
         <span className="pinned-by">Pinned by {msg.metaData.pinnedActorDisplayName}</span>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CheckCheck, MessageCircle, MessagesSquare } from 'lucide-react'
-import { formatRelative, toPlainText } from '@renderer/lib/messages'
+import { formatRelative, previewText } from '@renderer/lib/messages'
 import { chatKey, useApp, type AccountState } from '@renderer/store/app'
 import { openThread } from '@renderer/sync/actions'
 import { applyMessages } from '@renderer/sync/chat'
@@ -124,7 +124,7 @@ function ThreadItem({
   const accountId = account.info.id
   const room = account.rooms[t.token]
   const root = t.root
-  const text = root ? toPlainText(root) || 'Attachment' : ''
+  const text = root ? previewText(root) || 'Attachment' : ''
   return (
     <div className={`thread-item${selected ? ' selected' : ''}${t.unread ? ' unread' : ''}`} onClick={onOpen}>
       {t.unread && <span className="ti-dot" />}
@@ -174,7 +174,7 @@ function ThreadItem({
         </span>
         {t.last && (
           <span className="last-reply">
-            {t.last.actorDisplayName}: {toPlainText(t.last).slice(0, 80)}
+            {t.last.actorDisplayName}: {previewText(t.last).slice(0, 80)}
           </span>
         )}
       </div>

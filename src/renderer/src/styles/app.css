@@ -4341,6 +4341,7 @@ textarea.input {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  text-align: left;
   padding: 0 6px;
   font-size: 13px;
   color: var(--sb-64);
@@ -7379,10 +7380,11 @@ button.cv-more:hover {
 
 .cal-side-io {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 .cal-side-io .cal-side-link {
-  flex: 1;
+  white-space: nowrap;
 }
 .io-choose {
   height: 36px;

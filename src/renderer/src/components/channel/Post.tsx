@@ -37,6 +37,7 @@ import {
   rootOf,
   toEditableText,
   toEditableWithNames,
+  previewText,
   toPlainText,
   toRenderable
 } from '@renderer/lib/messages'
@@ -326,7 +327,7 @@ export const Post = memo(function Post(props: PostProps) {
         {parent && !inThread && (
           <div className="post-quote" onClick={() => openThread(accountId, token, rootOf(msg))}>
             <span className="quote-author">{parent.actorDisplayName}</span>
-            <span className="quote-text">{toPlainText(parent) || 'Attachment'}</span>
+            <span className="quote-text">{previewText(parent) || 'Attachment'}</span>
           </div>
         )}
         {body}
