@@ -109,6 +109,11 @@ export class HpbSignaling {
     this.send('message', { recipient: { type: 'session', sessionid: sessionId }, data })
   }
 
+  /** A message the signaling server passes on only from moderators, such as muting someone */
+  sendControl(sessionId: string, data: Record<string, unknown>): void {
+    this.send('control', { recipient: { type: 'session', sessionid: sessionId }, data })
+  }
+
   sendToRoom(data: SignalData): void {
     this.send('message', { recipient: { type: 'room' }, data })
   }

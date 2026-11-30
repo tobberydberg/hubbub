@@ -125,7 +125,13 @@ export interface MailAccount {
 
 export interface MailMailbox {
   databaseId: number
+  /** Its full name on the mail server, such as "INBOX" or "Archive/2026" */
+  name: string
+  displayName?: string
+  delimiter?: string | null
   specialRole?: string | null
+  /** IMAP attributes, such as "\\noselect" for a folder that only holds others */
+  attributes?: string[]
 }
 
 export interface LinkReference {
@@ -805,7 +811,7 @@ export function talk(accountId: string) {
       }),
     /**
      * Brings Mail's copy of a mailbox up to date with the mail server, as Nextcloud Mail does while it
-     * is open (it lists only what it has copied). `init` for a mailbox it hasn't copied yet (412).
+     * is open (it lists only what it has copied). `init` for a mailbox it hasn't copied yet (412, or 428 in newer versions).
      * Nothing is marked read.
      */
     mailSync: (mailboxId: number, init = false) =>
@@ -842,6 +848,48 @@ export function talk(accountId: string) {
       get<{ scheduling?: { method: string; contents: string }[] }>(
         `/index.php/apps/mail/api/messages/${messageId}/body`
       ),
+
+    /** A plain-text mail in Mail's outbox, not sent yet; `attachments` are ids of uploaded ones */
+    mailOutbox: (mail: {
+      mailAccountId: number
+      to: { email: string; label?: string }[]
+      subject: string
+      body: string
+      attachments: number[]
+    }) =>
+      raw<{ data?: { id?: number }; message?: string }>(
+        accountId,
+        'POST',
+        '/index.php/apps/mail/api/outbox',
+        {
+          body: {
+            accountId: mail.mailAccountId,
+            subject: mail.subject,
+            bodyPlain: mail.body,
+            editorBody: mail.body,
+            isHtml: false,
+            smimeSign: false,
+            smimeEncrypt: false,
+            to: mail.to,
+            cc: [],
+            bcc: [],
+            attachments: mail.attachments.map((id) => ({ id, type: 'local' }))
+          }
+        }
+      ),
+    /** Sends a mail from the outbox now; when it couldn't, `data` has the mail with Mail's status for why */
+    mailSend: (outboxId: number) =>
+      raw<{ message?: string; data?: { status?: number }[] }>(
+        accountId,
+        'POST',
+        `/index.php/apps/mail/api/outbox/${outboxId}`,
+        {
+          timeoutMs: 60_000
+        }
+      ),
+    /** Takes a mail out of the outbox, unsent */
+    mailOutboxDelete: (outboxId: number) =>
+      raw<unknown>(accountId, 'DELETE', `/index.php/apps/mail/api/outbox/${outboxId}`),
 
     // Nextcloud Calendar's booking pages, by its web API (404 without the Calendar app)
     appointmentConfigs: () =>

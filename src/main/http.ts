@@ -720,6 +720,32 @@ export async function roomAvatarUpload(
     : { ok: false, status: res.status, data: out, headers: {}, error: message || `HTTP ${res.status}` }
 }
 
+/**
+ * Uploads a calendar invitation (.ics) to Nextcloud Mail as an attachment for a message to send;
+ * resolves with the attachment's id. Only invitations: Mail sends it with the type given here.
+ */
+export async function mailInvitationAttachment(creds: Credentials, ics: string): Promise<number> {
+  if (!/^BEGIN:VCALENDAR\r?\n/.test(ics) || !/\r?\nMETHOD:REQUEST\r?\n/.test(ics)) {
+    throw new Error('Not an invitation')
+  }
+  if (ics.length > 1024 * 1024) throw new Error('The invitation is too big')
+  const form = new FormData()
+  form.append(
+    'attachment',
+    new Blob([ics], { type: 'text/calendar; method=REQUEST; charset=utf-8' }),
+    'invite.ics'
+  )
+  const res = await accountSession(creds.id).fetch(
+    buildUrl(creds.serverUrl, '/index.php/apps/mail/api/attachments'),
+    { method: 'POST', headers: authHeaders(creds), body: form, signal: AbortSignal.timeout(60_000) }
+  )
+  const json = (await res.json().catch(() => null)) as { id?: unknown; message?: string } | null
+  if (!res.ok || typeof json?.id !== 'number') {
+    throw new Error(json?.message || `The invitation couldn’t be attached (HTTP ${res.status})`)
+  }
+  return json.id
+}
+
 /** A whole calendar as one iCalendar file (Nextcloud's ?export), as text */
 export async function davExportCalendar(creds: Credentials, userId: string, href: string): Promise<string> {
   const url = calendarUrl(creds, userId, href)

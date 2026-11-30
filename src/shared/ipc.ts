@@ -138,9 +138,12 @@ export interface ImapSettings {
   /** tls: encrypted from the start (993), starttls: upgraded (143), none: unencrypted */
   security: 'tls' | 'starttls' | 'none'
   username: string
-  /** The folder to look in, usually INBOX */
-  folder: string
+  /** The folders to look in; INBOX unless more are chosen */
+  folders: string[]
 }
+
+/** The most folders looked through for invitations */
+export const MAX_INVITATION_FOLDERS = 20
 
 export interface ImapConfig extends ImapSettings {
   hasPassword: boolean
@@ -164,11 +167,15 @@ export interface ImapTestResult {
   error?: string
   /** The server's folders, when signing in worked */
   folders?: string[]
+  /** What separates a folder from its subfolders in their names, such as "/" or "." */
+  delimiter?: string
 }
 
 /** A message with calendar parts; id is "uidvalidity:uid", stable for the folder */
 export interface ImapInvitation {
   id: string
+  /** The folder it's in */
+  folder: string
   subject?: string
   /** ms */
   date?: number
@@ -269,6 +276,8 @@ export interface HubbubApi {
   } | null>
   /** Uploads a picture (PNG or JPEG) as a conversation's picture */
   roomAvatar(accountId: string, token: string, data: Uint8Array, type: string): Promise<OcsResponse>
+  /** Uploads an invitation (.ics, METHOD:REQUEST) to Nextcloud Mail; resolves with the attachment id */
+  mailInvitationAttachment(accountId: string, ics: string): Promise<number>
   /** Sets the color of one of the user's calendars in Nextcloud */
   setCalendarColor(accountId: string, href: string, color: string): Promise<void>
   /** Saves a whole calendar as an .ics file where the user chooses; the path, or null when cancelled */

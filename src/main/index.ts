@@ -63,6 +63,7 @@ import {
   davAddressBooks,
   davBookingPage,
   roomAvatarUpload,
+  mailInvitationAttachment,
   davCalendarColor,
   davCalendars,
   davContacts,
@@ -285,6 +286,9 @@ function registerIpc(): void {
   handle('ocs:abort', (requestId: string) => abortRequest(requestId))
   handle('talk:roomAvatar', (accountId: string, token: string, data: Uint8Array, type: string) =>
     roomAvatarUpload(getCredentials(accountId), token, data, type)
+  )
+  handle('mail:invitationAttachment', (accountId: string, ics: string) =>
+    mailInvitationAttachment(getCredentials(accountId), String(ics))
   )
 
   handle('dav:calendars', (accountId: string) => {

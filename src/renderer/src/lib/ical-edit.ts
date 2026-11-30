@@ -414,6 +414,52 @@ export function excludeOccurrenceIcs(ics: string, recurrenceId: string): string 
   return calendar.toString()
 }
 
+/** Adds invitees to every part of an event (the series and its changed occurrences); answers stay */
+function addInvitees(calendar: ICAL.Component, invitees: Invitee[]): void {
+  for (const vevent of calendar.getAllSubcomponents('vevent')) {
+    const there = new Set(vevent.getAllProperties('attendee').map(emailOf))
+    for (const a of invitees) {
+      if (there.has(a.email.toLowerCase())) continue
+      const p = person(a.name, a.email, 'attendee', vevent)
+      p.setParameter('cutype', 'INDIVIDUAL')
+      p.setParameter('partstat', 'NEEDS-ACTION')
+      p.setParameter('role', 'REQ-PARTICIPANT')
+      p.setParameter('rsvp', 'TRUE')
+      vevent.addProperty(p)
+    }
+  }
+}
+
+/** The organizer's own event with more people invited; Nextcloud sends them the invitation */
+export function inviteMoreIcs(ics: string, invitees: Invitee[]): string {
+  const { calendar } = parseStored(ics)
+  addInvitees(calendar, invitees)
+  for (const vevent of calendar.getAllSubcomponents('vevent'))
+    vevent.updatePropertyWithValue('dtstamp', utcNow())
+  return calendar.toString()
+}
+
+/**
+ * Someone else's meeting as an invitation to forward by mail (METHOD:REQUEST), as Outlook forwards
+ * one: the organizer's event with the new people among the invitees, so their answers go to the
+ * organizer, who then has them invited. Your reminders stay out of it.
+ */
+export function forwardIcs(ics: string, invitees: Invitee[]): string {
+  const { calendar } = parseStored(ics)
+  calendar.updatePropertyWithValue('method', 'REQUEST')
+  calendar.updatePropertyWithValue('prodid', '-//Hubbub//Hubbub//EN')
+  addInvitees(calendar, invitees)
+  for (const vevent of calendar.getAllSubcomponents('vevent')) {
+    for (const alarm of vevent.getAllSubcomponents('valarm')) vevent.removeSubcomponent(alarm)
+    for (const p of [...vevent.getAllProperties('organizer'), ...vevent.getAllProperties('attendee')]) {
+      p.removeParameter('schedule-agent')
+      p.removeParameter('schedule-status')
+    }
+    vevent.updatePropertyWithValue('dtstamp', utcNow())
+  }
+  return calendar.toString()
+}
+
 /** A unique id for a new event, also used for its file name */
 export function newUid(): string {
   return `hubbub-${crypto.randomUUID()}`

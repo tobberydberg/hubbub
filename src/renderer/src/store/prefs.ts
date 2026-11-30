@@ -78,6 +78,11 @@ interface PrefsState {
   mailInvitesSeen: Record<string, (number | string)[]>
   /** Where invitations come from, per server: Nextcloud Mail, or a mail server directly (IMAP) */
   mailInvitationSource: Record<string, 'nextcloud' | 'imap'>
+  /**
+   * The Nextcloud Mail folders looked through for invitations, per server and Mail account (by the folder's
+   * name); a Mail account left out has its inbox looked through
+   */
+  mailInvitationMailboxes: Record<string, Record<number, string[]>>
   /** The last check for invitations per server, and what went wrong */
   mailInvitationCheck: Record<string, { at: number; error?: string; added?: number; changed?: number }>
   /** The calendar new events go into, per account (its href) */
@@ -169,6 +174,7 @@ export const usePrefs = create<PrefsState>()(
       mailInvitations: {},
       mailInvitesSeen: {},
       mailInvitationSource: {},
+      mailInvitationMailboxes: {},
       mailInvitationCheck: {},
       meetingStrip: true,
       calendarAccess: {},

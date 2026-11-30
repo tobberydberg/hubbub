@@ -50,7 +50,7 @@ const timeInput = (ms: number): string => {
 const fromInputs = (date: string, time = '00:00'): number => new Date(`${date}T${time}`).getTime()
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-interface Guest extends Invitee {
+export interface Guest extends Invitee {
   userId?: string
 }
 
@@ -402,7 +402,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 }
 
 /** People to invite: users of this server, found as you type, or email addresses */
-function GuestPicker({
+export function GuestPicker({
   accountId,
   guests,
   onChange,

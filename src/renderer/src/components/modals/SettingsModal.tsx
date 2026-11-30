@@ -12,7 +12,13 @@ import {
   SlidersHorizontal,
   Sparkles
 } from 'lucide-react'
-import { sameImapServer, type DesktopSettings, type ImapSettings, type TrustedCertificate } from '@shared/ipc'
+import {
+  MAX_INVITATION_FOLDERS,
+  sameImapServer,
+  type DesktopSettings,
+  type ImapSettings,
+  type TrustedCertificate
+} from '@shared/ipc'
 import { THEMES } from '@renderer/lib/themes'
 import { setApp, useApp } from '@renderer/store/app'
 import { useExternal } from '@renderer/store/external'
@@ -33,15 +39,19 @@ import { useSearchProviders } from '@renderer/sync/search'
 import { usePush } from '@renderer/sync/push'
 import { desktopNotify, useNotifyBlocked } from '@renderer/sync/desktop-notify'
 import {
+  chosenMailboxes,
   forgetHandledMail,
+  holdsMessages,
   mailInvitationState,
   scanMail,
+  setChosenMailboxes,
   setMailInvitationSource,
   setMailInvitations,
   type MailInvitationState
 } from '@renderer/sync/mail-invitations'
 import { clearMailDebug, mailDebugText, useMailDebug } from '@renderer/sync/mail-debug'
 import { copyText } from '@renderer/sync/actions'
+import { talk, type MailAccount, type MailMailbox } from '@renderer/api/talk'
 import { Modal, Toggle } from '../common/Modal'
 
 type Tab =
@@ -380,7 +390,7 @@ function MailInvitations() {
           <div key={id}>
             <Row
               title={`Invitations from mail${order.length > 1 ? ` · ${accounts[id]?.info.label}` : ''}`}
-              sub="Meeting invitations in your inbox (from Microsoft Teams, Outlook, Google and others) are added to your default calendar, so you can see and answer them. The mails stay unread. Checked every few minutes while Hubbub runs."
+              sub="Meeting invitations in your inbox, and in other folders you choose (from Microsoft Teams, Outlook, Google and others), are added to your default calendar, so you can see and answer them. The mails stay unread. Checked every few minutes while Hubbub runs."
             >
               <select
                 className="setting-select"
@@ -401,12 +411,160 @@ function MailInvitations() {
             {on && source === 'nextcloud' && st?.available === false && (
               <p className="imap-note error">{st.reason}</p>
             )}
+            {on && source === 'nextcloud' && st?.available && <NextcloudMailFolders accountId={id} />}
             {source === 'imap' && on && <ImapSettingsForm accountId={id} />}
             {on && <CheckNow accountId={id} check={check} />}
           </div>
         )
       })}
     </>
+  )
+}
+
+const folderLabel = (name: string): string => (name.toUpperCase() === 'INBOX' ? 'Inbox' : name)
+
+/** A folder's full name for reading, "Team / Meetings" for "Team.Meetings" */
+const folderPath = (name: string, delimiter?: string | null): string =>
+  (delimiter ? name.split(delimiter) : [name]).map(folderLabel).join(' / ')
+
+/** Folders as a tree: the inbox first, each folder before its subfolders, with its own name and depth */
+function folderTree(
+  names: string[],
+  delimiter?: string | null
+): { id: string; label: string; depth: number }[] {
+  const parts = (name: string): string[] => (delimiter ? name.split(delimiter) : [name])
+  const rank = (part: string, i: number): number => (i === 0 && part.toUpperCase() === 'INBOX' ? 0 : 1)
+  return [...new Set(names)]
+    .map((name) => ({ name, parts: parts(name) }))
+    .sort((a, b) => {
+      for (let i = 0; i < Math.min(a.parts.length, b.parts.length); i++) {
+        const order = rank(a.parts[i], i) - rank(b.parts[i], i) || a.parts[i].localeCompare(b.parts[i])
+        if (order) return order
+      }
+      return a.parts.length - b.parts.length
+    })
+    .map(({ name, parts }) => ({
+      id: name,
+      label: folderLabel(parts[parts.length - 1]),
+      depth: parts.length - 1
+    }))
+}
+
+/** Folders to tick; the last one ticked can't be unticked */
+function FolderChecklist({
+  items,
+  chosen,
+  onChange
+}: {
+  items: { id: string; label: string; depth?: number }[]
+  chosen: string[]
+  onChange: (next: string[]) => void
+}) {
+  const full = chosen.length >= MAX_INVITATION_FOLDERS
+  return (
+    <div className="folder-checklist">
+      {items.map((f) => {
+        const on = chosen.includes(f.id)
+        return (
+          <label key={f.id} className="folder-check" style={{ paddingLeft: 6 + (f.depth ?? 0) * 18 }}>
+            <input
+              type="checkbox"
+              checked={on}
+              disabled={on ? chosen.length === 1 : full}
+              onChange={(e) =>
+                onChange(
+                  items
+                    .map((i) => i.id)
+                    .filter((id) => (id === f.id ? e.target.checked : chosen.includes(id)))
+                )
+              }
+            />
+            {f.label}
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
+/** Which Nextcloud Mail folders are looked through for invitations: the inbox, unless more are chosen */
+function NextcloudMailFolders({ accountId }: { accountId: string }) {
+  // Re-render when the choice changes
+  usePrefs((s) => s.mailInvitationMailboxes[accountId])
+  const [open, setOpen] = useState(false)
+  const [mail, setMail] = useState<{ account: MailAccount; mailboxes: MailMailbox[] }[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  // Loaded at once, for the folders' names in the summary
+  useEffect(() => {
+    if (mail) return
+    let alive = true
+    const api = talk(accountId)
+    void (async () => {
+      try {
+        const accounts = await api.mailAccounts()
+        const all = await Promise.all(
+          accounts.map(async (account) => ({
+            account,
+            mailboxes: (await api.mailMailboxes(account.id)).mailboxes
+          }))
+        )
+        if (alive) setMail(all)
+      } catch (err) {
+        if (alive) setError(err instanceof Error ? err.message : String(err))
+      }
+    })()
+    return () => {
+      alive = false
+    }
+  }, [mail, accountId])
+
+  const chosenNames = usePrefs.getState().mailInvitationMailboxes[accountId] ?? {}
+  const summary = mail
+    ? mail.flatMap(({ account, mailboxes }) => {
+        const chosen = chosenMailboxes(accountId, account.id, mailboxes)
+        const delimiter = chosen.find((m) => m.delimiter)?.delimiter
+        return folderTree(
+          chosen.map((m) => m.name),
+          delimiter
+        ).map((f) => folderPath(f.id, delimiter))
+      })
+    : Object.values(chosenNames)
+        .flat()
+        .map((name) => folderPath(name))
+  const unique = [...new Set(summary.length ? summary : ['Inbox'])]
+
+  return (
+    <div className="mail-folders">
+      <div className="mail-folders-summary">
+        <span className="imap-note">Looks in {unique.join(', ')}</span>
+        <button className="btn-link" onClick={() => setOpen(!open)}>
+          {open ? 'Done' : 'Choose folders…'}
+        </button>
+      </div>
+      {open &&
+        (error ? (
+          <p className="imap-note error">{error}</p>
+        ) : !mail ? (
+          <p className="imap-note">Loading folders…</p>
+        ) : (
+          mail.map(({ account, mailboxes }) => {
+            const usable = mailboxes.filter(holdsMessages)
+            return (
+              <div key={account.id}>
+                {mail.length > 1 && <div className="mail-folders-account">{account.emailAddress}</div>}
+                <FolderChecklist
+                  items={folderTree(
+                    usable.map((m) => m.name),
+                    usable.find((m) => m.delimiter)?.delimiter
+                  )}
+                  chosen={chosenMailboxes(accountId, account.id, mailboxes).map((m) => m.name)}
+                  onChange={(next) => setChosenMailboxes(accountId, account.id, next)}
+                />
+              </div>
+            )
+          })
+        ))}
+    </div>
   )
 }
 
@@ -512,12 +670,12 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
     port: 993,
     security: 'tls',
     username: '',
-    folder: 'INBOX'
+    folders: ['INBOX']
   })
   // The settings the saved password was given for
   const [saved, setSaved] = useState<ImapSettings | null>(null)
   const [password, setPassword] = useState('')
-  const [folders, setFolders] = useState<string[]>([])
+  const [folders, setFolders] = useState<{ names: string[]; delimiter?: string } | null>(null)
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState<'test' | 'save' | null>(null)
   const [dirty, setDirty] = useState(false)
@@ -545,9 +703,12 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
     setBusy('test')
     const r = await window.hubbub.imap.test(accountId, config, pass)
     setBusy(null)
+    if (r.folders) setFolders({ names: r.folders, delimiter: r.delimiter })
     if (r.ok) {
-      setFolders(r.folders ?? [])
-      setStatus({ ok: true, text: `Connected. Hubbub can read ${config.folder || 'INBOX'}.` })
+      setStatus({
+        ok: true,
+        text: `Connected. Hubbub can read ${config.folders.map((f) => folderPath(f, r.delimiter)).join(', ')}.`
+      })
     } else {
       setStatus({ ok: false, text: r.error ?? 'Couldn’t connect' })
     }
@@ -632,29 +793,23 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
             }}
           />
         </label>
-        <label className="imap-wide">
-          <span>Folder</span>
-          {folders.length ? (
-            <select
-              className="input"
-              value={config.folder}
-              onChange={(e) => change({ folder: e.target.value })}
-            >
-              {!folders.includes(config.folder) && <option value={config.folder}>{config.folder}</option>}
-              {folders.map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              className="input"
-              value={config.folder}
-              onChange={(e) => change({ folder: e.target.value })}
+        <div className="imap-wide imap-folders">
+          <span>Folders</span>
+          {folders ? (
+            <FolderChecklist
+              items={folderTree([...config.folders, ...folders.names], folders.delimiter)}
+              chosen={config.folders}
+              onChange={(next) => change({ folders: next })}
             />
+          ) : (
+            <div className="mail-folders-summary">
+              <span className="imap-note">{config.folders.map((f) => folderPath(f)).join(', ')}</span>
+              <button className="btn-link" disabled={!ready || !!busy} onClick={() => void test()}>
+                {busy === 'test' ? 'Connecting…' : 'Choose folders…'}
+              </button>
+            </div>
           )}
-        </label>
+        </div>
       </div>
       {config.security === 'none' && (
         <p className="imap-note error">
@@ -676,7 +831,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
         {status && <span className={`imap-status${status.ok ? ' ok' : ' error'}`}>{status.text}</span>}
       </div>
       <p className="imap-note">
-        Hubbub opens the folder read-only, so nothing changes on the server and mails stay unread. The
+        Hubbub opens the folders read-only, so nothing changes on the server and mails stay unread. The
         password is kept in your system’s keychain.
       </p>
     </div>

@@ -1,4 +1,4 @@
-import { talk, TalkError } from '@renderer/api/talk'
+import { talk, TalkError, type MailMailbox } from '@renderer/api/talk'
 import {
   cancellationOf,
   cancelledInvitation,
@@ -38,7 +38,7 @@ const LOOK_BACK = 30 * 86_400_000
 const PAGE = 100
 const PAGES = 10
 /** How many handled message ids are remembered per account (from a mail server: every message looked at) */
-const REMEMBER = 3000
+const REMEMBER = 10_000
 
 export interface MailInvitationState {
   /** Whether this server has Nextcloud Mail with an account */
@@ -303,8 +303,14 @@ const uidOf = (ics: string): string | undefined =>
     .trim()
 
 /**
- * A page of an inbox's messages. Mail answers 412 while it hasn't copied the mailbox yet: then it
- * is asked to, and asked again once.
+ * Whether Mail says it hasn't copied a mailbox from the mail server yet: 412 in older versions; 428 when
+ * syncing and 400 (MailboxNotCachedException) when listing in newer ones
+ */
+const notCopied = (status: number): boolean => status === 412 || status === 428 || status === 400
+
+/**
+ * A page of a mailbox's messages. When Mail hasn't copied the mailbox yet, it is asked to, and asked
+ * again once.
  */
 async function mailMessages(
   accountId: string,
@@ -315,14 +321,14 @@ async function mailMessages(
   try {
     return await api.mailMessages(mailboxId, opts)
   } catch (err) {
-    if (!(err instanceof TalkError && err.status === 412)) throw err
+    if (!(err instanceof TalkError && notCopied(err.status))) throw err
     await api.mailSync(mailboxId, true)
     try {
       return await api.mailMessages(mailboxId, opts)
     } catch (again) {
-      if (again instanceof TalkError && again.status === 412) {
+      if (again instanceof TalkError && notCopied(again.status)) {
         throw new Error(
-          'Nextcloud Mail is still copying your inbox from the mail server; try again in a few minutes'
+          'Nextcloud Mail is still copying a folder from the mail server; try again in a few minutes'
         )
       }
       throw again
@@ -330,7 +336,30 @@ async function mailMessages(
   }
 }
 
-/** The newest messages of the Nextcloud Mail inboxes, through Mail's web API */
+/** Whether a Mail folder can hold messages (not one that only holds other folders) */
+export const holdsMessages = (m: MailMailbox): boolean =>
+  !(m.attributes ?? []).some((a) => /^\\?(noselect|nonexistent)$/i.test(a))
+
+/** The Mail folders looked through for invitations: the chosen ones, or the inbox */
+export function chosenMailboxes(
+  accountId: string,
+  mailAccountId: number,
+  mailboxes: MailMailbox[]
+): MailMailbox[] {
+  const chosen = usePrefs.getState().mailInvitationMailboxes[accountId]?.[mailAccountId]
+  const inbox = mailboxes.filter((m) => m.specialRole === 'inbox')
+  if (!chosen?.length) return inbox
+  const picked = mailboxes.filter((m) => chosen.includes(m.name) && holdsMessages(m))
+  return picked.length ? picked : inbox
+}
+
+export function setChosenMailboxes(accountId: string, mailAccountId: number, names: string[]): void {
+  const prefs = usePrefs.getState()
+  const mine = { ...prefs.mailInvitationMailboxes[accountId], [mailAccountId]: names }
+  prefs.set({ mailInvitationMailboxes: { ...prefs.mailInvitationMailboxes, [accountId]: mine } })
+}
+
+/** The newest messages of the chosen Nextcloud Mail folders (the inboxes, unless more are chosen) */
 async function scanNextcloudMail(
   accountId: string,
   done: Set<number | string>,
@@ -342,45 +371,51 @@ async function scanNextcloudMail(
   ) => Promise<boolean>
 ): Promise<void> {
   const api = talk(accountId)
+  const since = Math.floor((Date.now() - LOOK_BACK) / 1000)
   for (const account of await api.mailAccounts()) {
     const { mailboxes } = await api.mailMailboxes(account.id)
-    const inbox = mailboxes.find((m) => m.specialRole === 'inbox')
-    if (!inbox) continue
-    // Mail lists what it has copied from the mail server, which without its web page open may be
-    // hours old: fetch what is new first
-    const synced = await api.mailSync(inbox.databaseId)
-    if (synced.status === 412) await api.mailSync(inbox.databaseId, true)
-    const since = Math.floor((Date.now() - LOOK_BACK) / 1000)
-    let cursor: number | undefined
-    let listed = 0
-    let invitations = 0
     const fresh: {
       databaseId: number
       subject?: string
       dateInt?: number
       to?: { email?: string }[]
       cc?: { email?: string }[]
+      folder: string
     }[] = []
-    for (let page = 0; page < PAGES; page++) {
-      const messages = await mailMessages(accountId, inbox.databaseId, { limit: PAGE, since, cursor })
-      listed += messages.length
-      for (const msg of messages) {
-        if (msg.imipMessage) invitations++
-        if (msg.imipMessage && !done.has(msg.databaseId)) fresh.push(msg)
+    for (const mailbox of chosenMailboxes(accountId, account.id, mailboxes)) {
+      const folder = mailbox.name.toUpperCase() === 'INBOX' ? 'Inbox' : mailbox.name
+      // Mail lists what it has copied from the mail server, which without its web page open may be
+      // hours old: fetch what is new first
+      const synced = await api.mailSync(mailbox.databaseId)
+      if (notCopied(synced.status)) await api.mailSync(mailbox.databaseId, true)
+      let cursor: number | undefined
+      let listed = 0
+      let invitations = 0
+      let unseen = 0
+      for (let page = 0; page < PAGES; page++) {
+        const messages = await mailMessages(accountId, mailbox.databaseId, { limit: PAGE, since, cursor })
+        listed += messages.length
+        for (const msg of messages) {
+          if (msg.imipMessage) invitations++
+          if (msg.imipMessage && !done.has(msg.databaseId)) {
+            unseen++
+            fresh.push({ ...msg, folder })
+          }
+        }
+        cursor = messages[messages.length - 1]?.dateInt
+        if (messages.length < PAGE || cursor === undefined) break
       }
-      cursor = messages[messages.length - 1]?.dateInt
-      if (messages.length < PAGE || cursor === undefined) break
+      logMailDebug(
+        accountId,
+        'info',
+        `Nextcloud Mail ${account.emailAddress}, ${folder}: ${listed} messages from the last ${LOOK_BACK / 86_400_000} days, ${invitations} with invitations, ${unseen} not handled before`
+      )
     }
-    logMailDebug(
-      accountId,
-      'info',
-      `Nextcloud Mail ${account.emailAddress}: ${listed} messages in the inbox from the last ${LOOK_BACK / 86_400_000} days, ${invitations} with invitations, ${fresh.length} not handled before`
-    )
     // Oldest first, so that a later update or cancellation has the last word
     fresh.sort((a, b) => (a.dateInt ?? 0) - (b.dateInt ?? 0) || a.databaseId - b.databaseId)
     for (const msg of fresh) {
       const { scheduling = [] } = await api.mailScheduling(msg.databaseId)
-      const mail = `mail “${msg.subject ?? '(no subject)'}” (Nextcloud Mail #${msg.databaseId})`
+      const mail = `mail “${msg.subject ?? '(no subject)'}” in ${msg.folder} (Nextcloud Mail #${msg.databaseId})`
       const to = [...(msg.to ?? []), ...(msg.cc ?? [])].map((r) => r.email ?? '').filter(Boolean)
       if (await take(scheduling, mail, to)) handled.push(msg.databaseId)
     }
@@ -389,7 +424,6 @@ async function scanNextcloudMail(
 
 const scanning = new Map<string, Promise<void>>()
 
-/** Looks through the last 30 days of the inbox for invitations not handled yet. */
 /** Looks for invitations now; a check already running is waited for instead of starting another */
 export function scanMail(accountId: string): Promise<void> {
   // Adding invitations to the calendar is answering's business; view-only leaves the calendar alone
@@ -468,7 +502,7 @@ async function runScan(accountId: string): Promise<void> {
         `Mail server: ${messages.length} messages from the last ${LOOK_BACK / 86_400_000} days not looked at before, ${withParts.length} with calendar parts`
       )
       for (const m of messages) {
-        const mail = `mail “${m.subject ?? '(no subject)'}”${m.date ? ` of ${new Date(m.date).toLocaleString()}` : ''}`
+        const mail = `mail “${m.subject ?? '(no subject)'}”${m.date ? ` of ${new Date(m.date).toLocaleString()}` : ''} in ${m.folder}`
         if (!m.parts.length) {
           handled.push(`imap:${m.id}`)
           continue

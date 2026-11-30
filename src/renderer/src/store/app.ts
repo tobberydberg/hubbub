@@ -115,6 +115,8 @@ export type ModalState =
   | { type: 'out-of-office'; accountId: string }
   /** With a draft key, the chosen files wait in that message box; without, they're shared at once */
   | { type: 'files-picker'; accountId: string; token: string; threadId?: number; draftKey?: string }
+  /** Forwarding an event's invitation to more people */
+  | { type: 'event-forward'; accountId: string; eventId: string }
   /** New calendar event (optionally at a time, or filled in from another), or editing one by its id */
   | {
       type: 'event-edit'

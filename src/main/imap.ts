@@ -1,5 +1,6 @@
 import { ImapFlow, type MessageStructureObject } from 'imapflow'
 import {
+  MAX_INVITATION_FOLDERS,
   sameImapServer,
   type ImapConfig,
   type ImapInvitation,
@@ -19,9 +20,18 @@ type Secret = { value: string; encrypted: boolean }
 
 interface Stored extends ImapSettings {
   password?: Secret
+  /** Before more folders could be chosen: the one folder */
+  folder?: string
 }
 
-const load = (): Record<string, Stored> => readJson<Record<string, Stored>>(FILE, {})
+const load = (): Record<string, Stored> => {
+  const all = readJson<Record<string, Stored>>(FILE, {})
+  for (const s of Object.values(all)) {
+    if (!Array.isArray(s.folders)) s.folders = [s.folder || 'INBOX']
+    delete s.folder
+  }
+  return all
+}
 
 export function getImapSettings(accountId: string): ImapConfig | null {
   const s = load()[accountId]
@@ -65,9 +75,24 @@ function clean(s: ImapSettings): ImapSettings {
     port,
     security: s.security,
     username: s.username.trim(),
-    folder: s.folder.trim() || 'INBOX'
+    folders: cleanFolders(s.folders)
   }
 }
+
+function cleanFolders(folders: unknown): string[] {
+  const list = Array.isArray(folders) ? folders : []
+  const clean = [...new Set(list.filter((f): f is string => typeof f === 'string').map((f) => f.trim()))]
+    .filter(Boolean)
+    .slice(0, MAX_INVITATION_FOLDERS)
+  return clean.length ? clean : ['INBOX']
+}
+
+/**
+ * How a message is remembered as looked at: its folder's UIDVALIDITY and its UID, with the folder in front for
+ * any but INBOX (INBOX's were the only ones before, without it)
+ */
+const messageId = (folder: string, validity: string, uid: number): string =>
+  `${folder.toUpperCase() === 'INBOX' ? '' : `${folder}/`}${validity}:${uid}`
 
 function client(s: ImapSettings, password: string): ImapFlow {
   return new ImapFlow({
@@ -108,7 +133,7 @@ const describe = (err: unknown): string => {
 
 /**
  * Tries the settings (with a new password, or the stored one): connects, signs in and opens the
- * folder read-only. Lists the folders for choosing.
+ * folders read-only. Lists the folders for choosing.
  */
 export async function testImap(
   accountId: string,
@@ -130,10 +155,18 @@ export async function testImap(
   const c = client(s, pass)
   try {
     await c.connect()
-    const folders = (await c.list()).map((f) => f.path)
-    const lock = await c.getMailboxLock(s.folder, { readOnly: true })
-    lock.release()
-    return { ok: true, folders }
+    const list = (await c.list()).filter((f) => !f.flags?.has('\\Noselect'))
+    const folders = list.map((f) => f.path)
+    const delimiter = list.find((f) => f.delimiter)?.delimiter
+    for (const folder of s.folders) {
+      try {
+        const lock = await c.getMailboxLock(folder, { readOnly: true })
+        lock.release()
+      } catch (err) {
+        return { ok: false, folders, delimiter, error: `${folder}: ${describe(err)}` }
+      }
+    }
+    return { ok: true, folders, delimiter }
   } catch (err) {
     return { ok: false, error: describe(err) }
   } finally {
@@ -168,8 +201,8 @@ async function text(stream: NodeJS.ReadableStream | undefined): Promise<string> 
 }
 
 /**
- * Invitations in the configured folder from the last days, newest first, leaving out the messages
- * already handled (`skip`, as returned in `id`). At most `limit` messages are read per check.
+ * Invitations in the chosen folders from the last days, leaving out the messages already handled (`skip`, as
+ * returned in `id`). At most `limit` messages are read per folder and check.
  */
 export async function imapInvitations(
   accountId: string,
@@ -178,59 +211,67 @@ export async function imapInvitations(
   const { settings, password } = credentials(accountId)
   const c = client(settings, password)
   const found: ImapInvitation[] = []
+  const skip = new Set(opts.skip)
   try {
     await c.connect()
-    const lock = await c.getMailboxLock(settings.folder, { readOnly: true })
-    try {
-      const mailbox = c.mailbox
-      const validity = mailbox && typeof mailbox === 'object' ? String(mailbox.uidValidity) : '0'
-      const skip = new Set(opts.skip)
-      const since = new Date(Date.now() - opts.sinceDays * 86_400_000)
-      const uids = ((await c.search({ since }, { uid: true })) || [])
-        .filter((uid) => !skip.has(`${validity}:${uid}`))
-        .sort((a, b) => b - a)
-        .slice(0, opts.limit ?? 300)
-      if (!uids.length) return []
+    for (const folder of settings.folders) {
+      const lock = await c.getMailboxLock(folder, { readOnly: true })
+      try {
+        const mailbox = c.mailbox
+        const validity = mailbox && typeof mailbox === 'object' ? String(mailbox.uidValidity) : '0'
+        const since = new Date(Date.now() - opts.sinceDays * 86_400_000)
+        const uids = ((await c.search({ since }, { uid: true })) || [])
+          .filter((uid) => !skip.has(messageId(folder, validity, uid)))
+          .sort((a, b) => b - a)
+          .slice(0, opts.limit ?? 300)
+        if (!uids.length) continue
 
-      // First find the messages with calendar parts, then read those parts (one command at a time)
-      const candidates: {
-        uid: number
-        to: string[]
-        subject?: string
-        date?: number
-        parts: { part: string; method?: string }[]
-      }[] = []
-      for await (const msg of c.fetch(
-        uids.join(','),
-        { uid: true, bodyStructure: true, envelope: true },
-        { uid: true }
-      )) {
-        candidates.push({
-          uid: msg.uid,
-          to: [...(msg.envelope?.to ?? []), ...(msg.envelope?.cc ?? [])]
-            .map((a) => a.address?.toLowerCase())
-            .filter((a): a is string => !!a),
-          subject: msg.envelope?.subject,
-          date: msg.envelope?.date ? new Date(msg.envelope.date).getTime() : undefined,
-          parts: calendarParts(msg.bodyStructure)
-        })
-      }
-      // Oldest first, so that a later update or cancellation has the last word
-      candidates.sort((a, b) => a.uid - b.uid)
-      for (const m of candidates) {
-        const parts = []
-        for (const p of m.parts) {
-          const { content } = await c.download(String(m.uid), p.part, { uid: true })
-          const ics = await text(content)
-          const method = (p.method ?? /^METHOD:(\w+)/im.exec(ics)?.[1] ?? '').toUpperCase()
-          parts.push({ method, ics })
+        // First find the messages with calendar parts, then read those parts (one command at a time)
+        const candidates: {
+          uid: number
+          to: string[]
+          subject?: string
+          date?: number
+          parts: { part: string; method?: string }[]
+        }[] = []
+        for await (const msg of c.fetch(
+          uids.join(','),
+          { uid: true, bodyStructure: true, envelope: true },
+          { uid: true }
+        )) {
+          candidates.push({
+            uid: msg.uid,
+            to: [...(msg.envelope?.to ?? []), ...(msg.envelope?.cc ?? [])]
+              .map((a) => a.address?.toLowerCase())
+              .filter((a): a is string => !!a),
+            subject: msg.envelope?.subject,
+            date: msg.envelope?.date ? new Date(msg.envelope.date).getTime() : undefined,
+            parts: calendarParts(msg.bodyStructure)
+          })
         }
-        found.push({ id: `${validity}:${m.uid}`, subject: m.subject, date: m.date, to: m.to, parts })
+        for (const m of candidates) {
+          const parts = []
+          for (const p of m.parts) {
+            const { content } = await c.download(String(m.uid), p.part, { uid: true })
+            const ics = await text(content)
+            const method = (p.method ?? /^METHOD:(\w+)/im.exec(ics)?.[1] ?? '').toUpperCase()
+            parts.push({ method, ics })
+          }
+          found.push({
+            id: messageId(folder, validity, m.uid),
+            folder,
+            subject: m.subject,
+            date: m.date,
+            to: m.to,
+            parts
+          })
+        }
+      } finally {
+        lock.release()
       }
-    } finally {
-      lock.release()
     }
-    return found
+    // Oldest first, so that a later update or cancellation has the last word (also across folders)
+    return found.sort((a, b) => (a.date ?? 0) - (b.date ?? 0))
   } catch (err) {
     throw new Error(describe(err))
   } finally {

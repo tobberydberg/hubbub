@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import {
   Captions,
   CircleDot,
@@ -45,6 +45,7 @@ import { updateCall, useCall, type ActiveCall } from '@renderer/store/call'
 import { Avatar } from '../common/Avatar'
 import { AddPeople } from './AddPeople'
 import { DeviceMenu } from './DeviceMenu'
+import { useParticipantMenu } from './ParticipantMenu'
 import { ScreenPicker } from './ScreenPicker'
 import { useElapsed } from './useElapsed'
 import { roomTitle } from '@renderer/lib/rooms'
@@ -127,6 +128,8 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     }
     return [me, ...others]
   }, [call, self])
+
+  const participantMenu = useParticipantMenu(call.accountId, call.token)
 
   // The most recently started screen of someone else; our own only when nobody else shares
   const presentation = useMemo<Presentation | null>(() => {
@@ -218,7 +221,12 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   const people = (
     <>
       {shown.map((t) => (
-        <TileView key={t.id} tile={t} accountId={call.accountId} />
+        <TileView
+          key={t.id}
+          tile={t}
+          accountId={call.accountId}
+          onContextMenu={participantMenu.onContextMenu(t)}
+        />
       ))}
       {hidden > 0 && (
         <button
@@ -235,6 +243,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
 
   return (
     <main className="call-view">
+      {participantMenu.menu}
       <div className="cv-header">
         <span className={`cw-dot ${call.status}`} />
         <span className="cv-title">{room ? roomTitle(room, account?.user?.displayname) : 'Call'}</span>
@@ -331,7 +340,12 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           ) : speaker ? (
             <>
               <div className="cv-stage">
-                <TileView tile={speaker} accountId={call.accountId} stage />
+                <TileView
+                  tile={speaker}
+                  accountId={call.accountId}
+                  stage
+                  onContextMenu={participantMenu.onContextMenu(speaker)}
+                />
               </div>
               <div className="cv-strip">{people}</div>
             </>
@@ -478,7 +492,17 @@ function ScreenStage({ presentation }: { presentation: Presentation }) {
   )
 }
 
-function TileView({ tile, accountId, stage }: { tile: Tile; accountId: string; stage?: boolean }) {
+function TileView({
+  tile,
+  accountId,
+  stage,
+  onContextMenu
+}: {
+  tile: Tile
+  accountId: string
+  stage?: boolean
+  onContextMenu?: (e: MouseEvent) => void
+}) {
   // Looked up again whenever streamVersion changes
   const stream = callStream(tile.id)
   const hasVideo = tile.videoOn && !!stream?.getVideoTracks().length
@@ -490,7 +514,7 @@ function TileView({ tile, accountId, stage }: { tile: Tile; accountId: string; s
     tile.handRaised ? 'hand' : ''
   ]
   return (
-    <div className={className.filter(Boolean).join(' ')}>
+    <div className={className.filter(Boolean).join(' ')} onContextMenu={onContextMenu}>
       {hasVideo ? (
         <VideoStream stream={stream!} version={tile.streamVersion} mirror={tile.self} contain={stage} />
       ) : (

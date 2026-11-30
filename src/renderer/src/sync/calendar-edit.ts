@@ -2,6 +2,7 @@ import { talk } from '@renderer/api/talk'
 import type { Answer, CalendarEvent } from '@renderer/lib/caldav'
 import {
   excludeOccurrenceIcs,
+  inviteMoreIcs,
   newEventIcs,
   newUid,
   setAnswerIcs,
@@ -218,6 +219,17 @@ export async function deleteEvent(
     showToast(`The event couldn’t be deleted: ${errorText(err)}`, 'error')
     return false
   }
+}
+
+/** Invites more people to a meeting you organize; Nextcloud sends them the invitation */
+export async function inviteMore(
+  accountId: string,
+  event: CalendarEvent,
+  invitees: Invitee[]
+): Promise<void> {
+  if (!allowed(accountId, 'change')) throw new Error('Hubbub may not change your calendars')
+  await change(accountId, event.href, (ics) => inviteMoreIcs(ics, invitees))
+  void refreshCalendars(accountId, true)
 }
 
 /** A user's address for invitations, as their calendar knows it */

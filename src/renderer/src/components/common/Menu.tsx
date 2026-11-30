@@ -115,11 +115,12 @@ interface ItemProps {
   danger?: boolean
   checked?: boolean
   hint?: string
+  disabled?: boolean
 }
 
-export function MenuItem({ icon, label, onClick, danger, checked, hint }: ItemProps) {
+export function MenuItem({ icon, label, onClick, danger, checked, hint, disabled }: ItemProps) {
   return (
-    <button className={`menu-item${danger ? ' danger' : ''}`} onClick={onClick}>
+    <button className={`menu-item${danger ? ' danger' : ''}`} onClick={onClick} disabled={disabled}>
       {icon}
       <span>{label}</span>
       {checked && <Check size={16} className="menu-check" />}

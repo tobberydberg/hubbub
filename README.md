@@ -40,12 +40,14 @@
   reminders in the account menu.
 - **Send later and silently.** The arrow next to Send schedules a message or sends it without notifying
   anyone. Scheduled messages can be sent now, moved or deleted.
-- **Invitations from mail.** Meeting invitations in your Nextcloud Mail inbox or straight from your IMAP server, for example from Microsoft
-  Teams, are added to your calendar (the mails stay unread), and everything you haven't answered is listed with
+- **Invitations from mail.** Meeting invitations in your Nextcloud Mail inbox or straight from your IMAP server (and in
+  other folders you choose), for example from Microsoft Teams, are added to your calendar (the mails stay unread), and everything you haven't answered is listed with
   Yes, Maybe and No.
 - **Calendar.** Your Nextcloud calendars next to the chat, by day, week, month or as an agenda, kept in sync
   with Nextcloud Calendar. Meetings with a Talk call join right in Hubbub, and the next one shows in the chat
   sidebar shortly before it starts. Change a calendar's color from its row, and it changes in Nextcloud too.
+  Right-click a meeting to forward its invitation ("Forward invite…") to people on your server or by email,
+  when its organizer allows it.
 - **Schedule a meeting** for a conversation into your Nextcloud calendar, inviting everyone in it; the Info
   panel shows the conversation's meetings this week.
 - **Important and sensitive conversations.** Important ones notify you even on Do not disturb; sensitive
@@ -80,7 +82,9 @@
 - **Calls.** Start or join an audio or video call from any conversation, or call several people at once
   from the + menu, after checking your camera, microphone and speaker (and choosing how the call shows).
   Switch devices during the call, share your entire screen or a single window, blur your background, raise
-  your hand, send reactions and add people to a running call. A call widget in the sidebar shows who is talking; the call view
+  your hand, send reactions and add people to a running call. The People panel also lists who was invited
+  (the conversation's members and the meeting's invitees, with their answers) but isn't in the call, to ring
+  them. Moderators can mute someone from their tile or the People panel (right-click). A call widget in the sidebar shows who is talking; the call view
   shows everyone in a grid or the speaker large, and can pop out into its own window so you can keep chatting
   in the main one. Incoming calls ring within seconds, with Join and Decline. Works together with Talk on the
   web and on phones. Needs a server with the High-Performance Backend; other calls open in the browser.

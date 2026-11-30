@@ -10,6 +10,7 @@ import {
   Copy,
   CopyPlus,
   ExternalLink,
+  Forward,
   Info,
   Mail,
   MessageSquare,
@@ -39,12 +40,13 @@ import {
   participantUsers,
   pasteEvent
 } from '@renderer/sync/event-actions'
+import { forwardMode } from '@renderer/sync/event-forward'
 import type { PersonRef } from '@renderer/sync/actions'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 
 // The calendar's right-click menus: on an event, what can be done with it (answer, open, move to
-// another calendar, cut, copy, duplicate, reach the invited people, delete); on a free time, a new
-// event or pasting the copied one there.
+// another calendar, cut, copy, duplicate, forward the invitation, reach the invited people, delete);
+// on a free time, a new event or pasting the copied one there.
 
 const ANSWERS: { answer: Answer; label: string; icon: React.ReactNode }[] = [
   { answer: 'ACCEPTED', label: 'Yes', icon: <CircleCheck size={18} /> },
@@ -240,6 +242,13 @@ export function EventMenu({
       )}
 
       <MenuSeparator />
+      {forwardMode(accountId, event) && (
+        <MenuItem
+          icon={<Forward size={18} />}
+          label="Forward invite…"
+          onClick={act(() => setApp({ modal: { type: 'event-forward', accountId, eventId: event.id } }))}
+        />
+      )}
       {hasOthers && (
         <>
           {emails.length > 0 && (

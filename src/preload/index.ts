@@ -22,6 +22,7 @@ const api: HubbubApi = {
   upload: (req) => invoke('dav:upload', req),
   calendars: (accountId) => invoke('dav:calendars', accountId),
   roomAvatar: (accountId, token, data, type) => invoke('talk:roomAvatar', accountId, token, data, type),
+  mailInvitationAttachment: (accountId, ics) => invoke('mail:invitationAttachment', accountId, ics),
   bookingPage: (accountId, token) => invoke('dav:bookingPage', accountId, token),
   setCalendarColor: (accountId, href, color) => invoke('dav:calendarColor', accountId, href, color),
   folder: (accountId, path) => invoke('dav:folder', accountId, path),

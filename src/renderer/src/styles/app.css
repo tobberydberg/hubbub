@@ -1844,6 +1844,13 @@ a:hover {
 .menu-item.focused {
   background: var(--cc-08);
 }
+.menu-item:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.menu-item:disabled:hover {
+  background: none;
+}
 .menu-item.danger {
   color: var(--error-text-color);
 }
@@ -2471,35 +2478,79 @@ textarea.input {
   display: flex;
   flex-direction: column;
 }
+/* Over the window's title bar: it moves the window like the global header, with room for macOS's window
+   buttons; its own buttons take clicks (the title bar's drag area underneath would otherwise) */
 .image-viewer header {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
+  height: 52px;
+  padding: 0 12px 0 16px;
+  /* Darker than the backdrop, so the app's own header doesn't show through behind the name */
+  background: rgba(0, 0, 0, 0.7);
   color: #fff;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.is-mac .image-viewer header {
+  padding-left: 84px;
 }
 .image-viewer header .name {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
 .image-viewer header button {
   color: #fff;
   opacity: 0.8;
+  -webkit-app-region: no-drag;
 }
 .image-viewer header button:hover {
   opacity: 1;
 }
+.image-viewer .iv-zoom {
+  min-width: 52px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.image-viewer .iv-zoom:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
 .image-viewer .iv-body {
   flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.image-viewer .iv-body.pannable {
+  cursor: grab;
+}
+.image-viewer .iv-body.dragging {
+  cursor: grabbing;
+}
+/* At least the window's size, so a small picture sits in the middle and a large one scrolls */
+.image-viewer .iv-canvas {
+  box-sizing: border-box;
+  width: max-content;
+  height: max-content;
+  min-width: 100%;
+  min-height: 100%;
   display: grid;
   place-items: center;
   padding: 0 24px 24px;
-  min-height: 0;
 }
 .image-viewer img {
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+.image-viewer img.zoomable {
+  cursor: zoom-in;
 }
 
 /* ---------- Empty / welcome ---------- */
@@ -6672,7 +6723,8 @@ textarea.input {
   grid-template-columns: 2fr 1fr 90px;
   gap: 10px;
 }
-.imap-grid label {
+.imap-grid label,
+.imap-grid .imap-folders {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -6687,6 +6739,52 @@ textarea.input {
   height: 34px;
   font-size: 13px;
   font-weight: 400;
+}
+.mail-folders {
+  margin: 4px 0 0;
+}
+.mail-folders-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+.mail-folders-summary .imap-note {
+  margin: 0;
+}
+.mail-folders-summary .btn-link {
+  font-size: 12px;
+}
+.mail-folders-account {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-72);
+}
+.folder-checklist {
+  max-height: 220px;
+  overflow-y: auto;
+  margin-top: 6px;
+  padding: 4px;
+  border: 1px solid var(--cc-16);
+  border-radius: 6px;
+  background: var(--center-channel-bg);
+}
+.imap-grid .folder-checklist .folder-check,
+.folder-checklist .folder-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--center-channel-color);
+  cursor: pointer;
+}
+.folder-check:hover {
+  background: var(--cc-04);
 }
 .imap-actions {
   display: flex;
@@ -6935,6 +7033,14 @@ button.cv-more:hover {
 .cv-person-icons .muted {
   color: var(--dnd-indicator);
 }
+.cv-person-mute {
+  opacity: 0;
+  color: var(--cc-64);
+}
+.cv-person:hover .cv-person-mute,
+.cv-person-mute:focus-visible {
+  opacity: 1;
+}
 .cv-people-add {
   display: flex;
   align-items: center;
@@ -6943,6 +7049,49 @@ button.cv-more:hover {
   font-weight: 600;
   font-size: 13px;
   color: var(--link-color);
+}
+.cv-invited {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--cc-08);
+}
+.cv-invited-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 14px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-64);
+  text-align: left;
+}
+.cv-invited-head:hover {
+  color: var(--center-channel-color);
+}
+.cv-person.invited .avatar {
+  opacity: 0.6;
+}
+.cv-person.invited .cv-person-name {
+  display: flex;
+  flex-direction: column;
+  color: var(--cc-72);
+}
+.cv-person.declined .cv-person-name {
+  color: var(--cc-56);
+}
+.cv-invited-answer {
+  font-size: 12px;
+  color: var(--cc-56);
+}
+.cv-invited-answer.accepted {
+  color: var(--online-indicator);
+}
+.cv-invited-answer.declined {
+  color: var(--dnd-indicator);
+}
+.cv-invited-ring {
+  color: var(--cc-64);
 }
 .cv-chat {
   flex: 1;
@@ -8348,4 +8497,18 @@ button.cv-more:hover {
   border-radius: 50%;
   background: var(--button-bg-08);
   color: var(--button-bg);
+}
+
+/* Forward invite: the event it is about, above who it goes to */
+.forward-invite-event {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--cc-08);
+}
+.forward-invite-event span {
+  color: var(--cc-64);
+  font-size: 13px;
 }

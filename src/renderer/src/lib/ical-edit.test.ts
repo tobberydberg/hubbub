@@ -4,6 +4,8 @@ import { parseEvents } from './caldav'
 import { presetRule } from './repeat'
 import {
   excludeOccurrenceIcs,
+  forwardIcs,
+  inviteMoreIcs,
   localTimeZone,
   optionsOf,
   newEventIcs,
@@ -310,5 +312,76 @@ describe('answers and occurrences', () => {
     )
     const out = excludeOccurrenceIcs(ics, ICAL.Time.fromJSDate(new Date(at(9, 9)), true).toString())
     expect(parseStored(out).master.getAllProperties('exdate')).toHaveLength(1)
+  })
+})
+
+describe('forwarding', () => {
+  const invited = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Other//EN',
+    'BEGIN:VEVENT',
+    'UID:fwd-1',
+    'DTSTAMP:20261120T090000Z',
+    'DTSTART:20261126T130000Z',
+    'DTEND:20261126T140000Z',
+    'RRULE:FREQ=WEEKLY;COUNT=3',
+    'SUMMARY:Planning',
+    'ORGANIZER;CN=Bob;SCHEDULE-AGENT=CLIENT:mailto:bob@example.test',
+    'ATTENDEE;CN=Alice Test;PARTSTAT=ACCEPTED:mailto:alice@example.test',
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    'TRIGGER:-PT10M',
+    'END:VALARM',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'UID:fwd-1',
+    'DTSTAMP:20261120T090000Z',
+    'RECURRENCE-ID:20261203T130000Z',
+    'DTSTART:20261203T140000Z',
+    'DTEND:20261203T150000Z',
+    'SUMMARY:Planning',
+    'ORGANIZER;CN=Bob:mailto:bob@example.test',
+    'ATTENDEE;CN=Alice Test;PARTSTAT=ACCEPTED:mailto:alice@example.test',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n')
+  const carol = { name: 'Carol', email: 'Carol@example.test' }
+
+  it('forwards someone else’s meeting as a request with the new invitee, without your reminders', () => {
+    const ics = forwardIcs(invited, [carol])
+    const cal = new ICAL.Component(ICAL.parse(ics))
+    expect(cal.getFirstPropertyValue('method')).toBe('REQUEST')
+    const vevents = cal.getAllSubcomponents('vevent')
+    expect(vevents).toHaveLength(2)
+    for (const v of vevents) {
+      const carols = v.getAllProperties('attendee').filter((a) => /carol@/i.test(String(a.getFirstValue())))
+      expect(carols).toHaveLength(1)
+      expect(carols[0].getParameter('partstat')).toBe('NEEDS-ACTION')
+      expect(carols[0].getParameter('rsvp')).toBe('TRUE')
+      expect(v.getAllSubcomponents('valarm')).toHaveLength(0)
+      expect(v.getFirstProperty('organizer')?.getParameter('schedule-agent')).toBeUndefined()
+    }
+    // Forwarding again to someone already invited doesn't add them twice
+    const again = new ICAL.Component(ICAL.parse(forwardIcs(ics, [{ name: '', email: 'carol@example.test' }])))
+    expect(again.getFirstSubcomponent('vevent')!.getAllProperties('attendee')).toHaveLength(2)
+  })
+
+  it('invites more people to your own meeting, keeping the answers', () => {
+    const ics = inviteMoreIcs(invited, [carol])
+    const [event] = read(ics)
+    expect(event.attendees.map((a) => [a.email, a.answer])).toEqual([
+      ['alice@example.test', 'ACCEPTED'],
+      ['carol@example.test', 'NEEDS-ACTION']
+    ])
+    expect(ics).not.toContain('METHOD')
+  })
+
+  it('reads whether the organizer lets invitees forward', () => {
+    expect(read(invited)[0].noForward).toBeUndefined()
+    const [event] = read(
+      invited.replace('SUMMARY:Planning', 'SUMMARY:Planning\r\nX-MICROSOFT-DONOTFORWARDMEETING:TRUE')
+    )
+    expect(event.noForward).toBe(true)
   })
 })

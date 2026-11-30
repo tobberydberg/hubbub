@@ -126,6 +126,8 @@ class CallSession {
   private readonly detectors = new Map<string, SpeakingDetector>()
   private readonly names = new Map<string, { name: string; userId?: string }>()
   private readonly remotes = new Set<string>()
+  /** What someone told us before they were in our list (still connecting), applied when they are */
+  private readonly early = new Map<string, Partial<CallParticipant>>()
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
 
   constructor(
@@ -432,8 +434,12 @@ class CallSession {
     void el.play().catch(() => undefined)
     this.players.set(sessionId, el)
     if (sessionId.endsWith(':screen')) return
+    // Someone we hear isn't muted, whatever we were told: a muted microphone sends silence
     this.watchSpeaking(sessionId, stream, (speaking) =>
-      this.setParticipant(sessionId, speaking ? { speaking, lastSpokeAt: Date.now() } : { speaking })
+      this.setParticipant(
+        sessionId,
+        speaking ? { speaking, lastSpokeAt: Date.now(), muted: false } : { speaking }
+      )
     )
   }
 
@@ -642,6 +648,8 @@ class CallSession {
     const isNew = !this.remotes.has(p.sessionId)
     this.remotes.add(p.sessionId)
     const known = this.names.get(p.sessionId)
+    const early = this.early.get(p.sessionId)
+    this.early.delete(p.sessionId)
     useCall.setState((s) => {
       if (!s.active) return
       const prev = s.active.participants[p.sessionId]
@@ -650,13 +658,13 @@ class CallSession {
         name: prev?.name || known?.name || p.displayName || p.actorId || 'Guest',
         userId: known?.userId ?? p.userId,
         inCall: p.inCall,
-        muted: prev?.muted ?? !(p.inCall & InCall.Audio),
-        videoOn: prev?.videoOn ?? false,
+        muted: prev?.muted ?? early?.muted ?? !(p.inCall & InCall.Audio),
+        videoOn: prev?.videoOn ?? early?.videoOn ?? false,
         speaking: prev?.speaking ?? false,
         connected: prev?.connected ?? false,
         joinedAt: prev?.joinedAt ?? Date.now(),
         lastSpokeAt: prev?.lastSpokeAt ?? 0,
-        handRaisedAt: prev?.handRaisedAt ?? 0,
+        handRaisedAt: prev?.handRaisedAt ?? early?.handRaisedAt ?? 0,
         screen: prev?.screen ?? false,
         screenSince: prev?.screenSince ?? 0,
         streamVersion: prev?.streamVersion ?? 0
@@ -684,6 +692,7 @@ class CallSession {
     this.players.delete(sessionId)
     this.detectors.get(sessionId)?.stop()
     this.detectors.delete(sessionId)
+    this.early.delete(sessionId)
     streams.delete(sessionId)
     useCall.setState((s) => {
       if (s.active) delete s.active.participants[sessionId]
@@ -711,6 +720,16 @@ class CallSession {
   }
 
   private setParticipant(sessionId: string, patch: Partial<CallParticipant>): void {
+    if (!useCall.getState().active?.participants[sessionId]) {
+      // Not in our list yet: their microphone, camera and hand count once they are
+      const { muted, videoOn, handRaisedAt } = patch
+      const kept = Object.fromEntries(
+        Object.entries({ muted, videoOn, handRaisedAt }).filter(([, v]) => v !== undefined)
+      )
+      if (Object.keys(kept).length && sessionId !== this.selfId)
+        this.early.set(sessionId, { ...this.early.get(sessionId), ...kept })
+      return
+    }
     useCall.setState((s) => {
       const p = s.active?.participants[sessionId]
       if (p) Object.assign(p, patch)
@@ -769,6 +788,13 @@ class CallSession {
 
   answerModeratorRequest(sessionId: string, granted: boolean): void {
     this.sendTo(sessionId, 'hubbub-moderator-answer', { granted })
+  }
+
+  /** Mutes someone else (moderators), as Talk does: everyone in the call is told, they mute themselves */
+  forceMute(sessionId: string): void {
+    if (!this.remotes.has(sessionId)) return
+    for (const id of this.remotes) this.signaling?.sendControl(id, { action: 'forceMute', peerId: sessionId })
+    this.setParticipant(sessionId, { muted: true })
   }
 
   react(emoji: string): void {
@@ -1175,6 +1201,11 @@ export function sendTypingInCall(accountId: string, token: string, typing: boole
 
 export function setHandRaised(state: boolean): void {
   current?.setHandRaised(state)
+}
+
+/** Mutes someone in the call; only moderators can, the signaling server refuses others */
+export function muteParticipant(sessionId: string): void {
+  current?.forceMute(sessionId)
 }
 
 export function sendReaction(emoji: string): void {

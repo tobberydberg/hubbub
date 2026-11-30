@@ -31,6 +31,8 @@ export interface EventPerson {
   email?: string
   answer?: Answer
   isMe: boolean
+  /** A room or other resource booked for the meeting (CUTYPE), not a person */
+  resource?: boolean
 }
 
 export interface CalendarEvent {
@@ -58,6 +60,8 @@ export interface CalendarEvent {
   reminders: number[]
   /** Shown as free (TRANSP:TRANSPARENT): doesn't block the time */
   free?: boolean
+  /** The organizer doesn't let invitees forward the invitation (Outlook's meeting option) */
+  noForward?: boolean
   /** The Talk conversation the event links to, on the same server */
   talkToken?: string
   /** A meeting elsewhere: Microsoft Teams, Zoom, Google Meet or Webex */
@@ -201,11 +205,13 @@ export function eventFrom(
   const person = (prop: ICAL.Property): EventPerson => {
     const email = mailto(prop.getFirstValue())
     const answer = prop.getParameter('partstat')
+    const cutype = String(prop.getParameter('cutype') ?? '').toUpperCase()
     return {
       name: String(prop.getParameter('cn') ?? email ?? ''),
       email,
       answer: typeof answer === 'string' ? (answer.toUpperCase() as Answer) : undefined,
-      isMe: !!email && mine.has(email)
+      isMe: !!email && mine.has(email),
+      ...(cutype === 'ROOM' || cutype === 'RESOURCE' ? { resource: true } : {})
     }
   }
   const organizerProp = vevent.getFirstProperty('organizer')
@@ -226,6 +232,8 @@ export function eventFrom(
   const description = event.description || undefined
   const url = vevent.getFirstPropertyValue('url')?.toString()
   const transparent = vevent.getFirstPropertyValue('transp')?.toString().toUpperCase() === 'TRANSPARENT'
+  const noForward =
+    vevent.getFirstPropertyValue('x-microsoft-donotforwardmeeting')?.toString().toUpperCase() === 'TRUE'
   return {
     id: `${href}#${recurrenceId ?? ''}`,
     href,
@@ -244,6 +252,7 @@ export function eventFrom(
     myAnswer: me && !organizer?.isMe ? me.answer : undefined,
     reminders: reminders.filter((m) => m >= 0).sort((a, b) => a - b),
     ...(transparent ? { free: true } : {}),
+    ...(noForward ? { noForward: true } : {}),
     talkToken:
       talkTokenIn(location, ctx.serverUrl) ??
       talkTokenIn(url, ctx.serverUrl) ??

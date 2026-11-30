@@ -6,6 +6,32 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Invitations from mail can come from more folders than the inbox: "Choose folders…" in Settings → Calendar, for
+  Nextcloud Mail and for a mail server (IMAP). The inbox stays the default, and folders show as a tree.
+- The People panel of a call lists who was invited but isn't in the call, at the bottom: the conversation's members
+  and, for a meeting in your calendar, its invitees (also those invited by email), with their answer (Accepted,
+  Maybe, Declined, No answer yet). Ring a member from there, when you may add people to the call.
+- Mute someone in a call (moderators): right-click their tile or their name in the People panel, or use the
+  microphone button that shows when you point at them there. They're muted the way Talk does it, and told so.
+- Zoom in the picture viewer: pinch, Cmd/Ctrl + scroll, + and −, or the buttons at the top (0 fits the window,
+  1 shows the actual size). Double-click switches between fitted and actual size.
+- "Forward invite…" in a meeting's right-click menu in the calendar, to people on your server or anyone by email
+  address. Your own meeting gets them as invitees, and Nextcloud sends them the invitation. Someone else's is
+  mailed to them from Nextcloud Mail, with a message if you like, when its organizer allows forwarding; their
+  answers go to the organizer.
+
+### Fixed
+
+- Someone in a call could show as muted while you heard them speaking (and their tile lit up). Hubbub missed what
+  they said about their microphone while they were still connecting; it now keeps that, and someone you hear
+  speaking always shows as unmuted.
+- A picture larger than the window couldn't be scrolled in the picture viewer. It now opens fitted to the
+  window; zoomed in, it scrolls, or drags with the mouse.
+- Invitations in a Nextcloud Mail folder that Mail hadn't copied from the mail server yet made the check fail
+  (newer versions of Mail answer differently than before).
+
 ## [0.9.0] - 2026-11-30
 
 More of Nextcloud inside Hubbub: files open signed in, Activity, booking pages, Find a time and room booking,
