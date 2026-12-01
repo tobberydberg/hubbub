@@ -94,8 +94,11 @@ function cleanFolders(folders: unknown): string[] {
 const messageId = (folder: string, validity: string, uid: number): string =>
   `${folder.toUpperCase() === 'INBOX' ? '' : `${folder}/`}${validity}:${uid}`
 
+/** Why a connection dropped, which says more than the command it failed ("Connection not available") */
+const dropped = new WeakMap<ImapFlow, Error>()
+
 function client(s: ImapSettings, password: string): ImapFlow {
-  return new ImapFlow({
+  const c = new ImapFlow({
     host: s.host,
     port: s.port,
     secure: s.security === 'tls',
@@ -109,6 +112,14 @@ function client(s: ImapSettings, password: string): ImapFlow {
     greetingTimeout: 15_000,
     socketTimeout: 60_000
   })
+  // A dropped or timed-out connection fails the command in progress, which reports it. The client also
+  // emits it as an event, which must be listened to: unheard, Node treats it as an uncaught exception
+  // and the app shows an error dialog.
+  c.on('error', (err: Error) => {
+    dropped.set(c, err)
+    console.warn('[imap]', err.message)
+  })
+  return c
 }
 
 function credentials(accountId: string): { settings: ImapSettings; password: string } {
@@ -126,6 +137,7 @@ const describe = (err: unknown): string => {
   if (e?.code === 'ENOTFOUND') return 'The server wasn’t found'
   if (e?.code === 'ECONNREFUSED') return 'The server refused the connection; check the port'
   if (e?.code === 'ETIMEDOUT' || e?.code === 'CONNECT_TIMEOUT') return 'The server didn’t answer'
+  if (e?.code === 'ETIMEOUT') return 'The server stopped answering'
   if (e?.code && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(e.code))
     return 'The server’s certificate isn’t trusted'
   return e?.responseText || e?.message || String(err)
@@ -163,12 +175,12 @@ export async function testImap(
         const lock = await c.getMailboxLock(folder, { readOnly: true })
         lock.release()
       } catch (err) {
-        return { ok: false, folders, delimiter, error: `${folder}: ${describe(err)}` }
+        return { ok: false, folders, delimiter, error: `${folder}: ${describe(dropped.get(c) ?? err)}` }
       }
     }
     return { ok: true, folders, delimiter }
   } catch (err) {
-    return { ok: false, error: describe(err) }
+    return { ok: false, error: describe(dropped.get(c) ?? err) }
   } finally {
     await c.logout().catch(() => c.close())
   }
@@ -273,7 +285,7 @@ export async function imapInvitations(
     // Oldest first, so that a later update or cancellation has the last word (also across folders)
     return found.sort((a, b) => (a.date ?? 0) - (b.date ?? 0))
   } catch (err) {
-    throw new Error(describe(err))
+    throw new Error(describe(dropped.get(c) ?? err))
   } finally {
     await c.logout().catch(() => c.close())
   }

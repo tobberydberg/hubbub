@@ -6,6 +6,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- When the mail server stopped answering during the check for invitations from mail (IMAP), Hubbub showed an
+  "Uncaught Exception: Socket timeout" dialog. The check now fails quietly and tries again later, and testing the
+  mail server in Settings says "The server stopped answering".
+
 ## [0.10.0] - 2026-11-30
 
 Calls get more room, the calendar forwards invitations and copies meeting details, files download straight from
