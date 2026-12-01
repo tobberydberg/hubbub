@@ -20,6 +20,8 @@ export interface AccountState {
   info: AccountInfo
   status: ConnectionStatus
   error?: string
+  /** The HTTP status that came with the error, when the server answered */
+  errorStatus?: number
   user?: CurrentUser
   caps?: TalkCapabilities
   rooms: Record<string, Room>
@@ -169,6 +171,8 @@ export interface AppState {
     anchor: { x: number; y: number; height?: number; alignRight?: boolean }
   } | null
   initialized: boolean
+  /** Whether the computer has a network connection, as the system says */
+  networkOnline: boolean
 }
 
 export const chatKey = (accountId: string, token: string): string => `${accountId}/${token}`
@@ -204,7 +208,8 @@ export const useApp = create<AppState>()(
     jumpTo: null,
     update: { state: 'idle' },
     toast: null,
-    initialized: false
+    initialized: false,
+    networkOnline: navigator.onLine
   }))
 )
 

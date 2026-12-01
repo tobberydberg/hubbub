@@ -6,6 +6,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Losing the connection** reads better. Without a network, one bar across the window says you're offline, instead
+  of every server saying so in its sidebar, and Hubbub reconnects as soon as the network is back instead of at its
+  next try. A server that can't be reached says why in words ("The server isn't answering", "The server wasn't
+  found"), with **Try now**; the technical error is shown when you point at it.
+
 ### Fixed
 
 - When the mail server stopped answering during the check for invitations from mail (IMAP), Hubbub showed an

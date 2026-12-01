@@ -82,7 +82,7 @@ import { useCall } from '@renderer/store/call'
 import { CallWidget } from '../calls/CallWidget'
 import { MeetingStrip } from '../calendar/CalendarSidebar'
 import { Avatar } from '../common/Avatar'
-import { isCertificateError } from '../common/Certificate'
+import { ConnectionNotice } from '../common/Connection'
 import {
   anchorFrom,
   Menu,
@@ -146,7 +146,11 @@ export function Sidebar() {
         <kbd>{isMac ? '⌘K' : 'Ctrl+K'}</kbd>
       </button>
 
-      <ConnectionBanner account={account} />
+      <ConnectionNotice
+        account={account}
+        onSignIn={() => signInAgain(account)}
+        onReviewCertificate={() => void reviewCertificate(account)}
+      />
 
       <div className="sidebar-scroll">
         <div
@@ -282,31 +286,6 @@ export function Sidebar() {
         </Menu>
       )}
     </aside>
-  )
-}
-
-function ConnectionBanner({ account }: { account: AccountState }) {
-  if (account.status === 'online' || (account.status === 'connecting' && !account.roomsLoaded)) return null
-  if (account.status === 'unauthorized') {
-    return (
-      <div className="sidebar-status">
-        Your session for this server has expired or the app password was revoked.{' '}
-        <button onClick={() => signInAgain(account)}>Sign in again</button>
-      </div>
-    )
-  }
-  if (isCertificateError(account.error)) {
-    return (
-      <div className="sidebar-status">
-        The server’s security certificate isn’t trusted.{' '}
-        <button onClick={() => void reviewCertificate(account)}>Review certificate</button>
-      </div>
-    )
-  }
-  return (
-    <div className="sidebar-status">
-      Cannot reach the server. Retrying… {account.error ? `(${account.error})` : ''}
-    </div>
   )
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Calendar, MessagesSquare, Plus, Sparkles } from 'lucide-react'
 import { toolTypes } from '@renderer/lib/ai-tasks'
+import { connectionProblem } from '@renderer/lib/connection'
 import { initials } from '@renderer/lib/messages'
 import { setApp, useApp } from '@renderer/store/app'
 import { reorderAccounts, selectAccount } from '@renderer/sync/actions'
@@ -108,7 +109,13 @@ export function ServerRail() {
               {a.status !== 'online' && (
                 <span
                   className={`server-status ${a.status === 'connecting' ? 'connecting' : a.status === 'unauthorized' ? 'unauthorized' : ''}`}
-                  title={a.status === 'unauthorized' ? 'Signed out – sign in again' : a.error}
+                  title={
+                    a.status === 'unauthorized'
+                      ? 'Signed out – sign in again'
+                      : !a.error
+                        ? 'Connecting…'
+                        : connectionProblem(a.error, a.errorStatus).text
+                  }
                 />
               )}
             </button>

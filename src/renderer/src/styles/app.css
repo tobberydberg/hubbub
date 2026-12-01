@@ -378,19 +378,6 @@ a:hover {
 .sidebar-scroll::-webkit-scrollbar-thumb {
   background: var(--sb-24);
 }
-.sidebar-status {
-  margin: 8px 16px;
-  padding: 8px 10px;
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--dnd-indicator) 24%, transparent);
-  font-size: 12px;
-  line-height: 16px;
-}
-.sidebar-status button {
-  text-decoration: underline;
-  font-weight: 600;
-}
-
 .category {
   margin-top: 12px;
 }
@@ -8661,4 +8648,81 @@ button.cv-more:hover {
 .mi-copy-all {
   align-self: flex-start;
   margin-top: 4px;
+}
+
+/* --- Connection -------------------------------------------------------------- */
+
+/* No network: one bar across the window, under the header */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 5px 12px;
+  background: var(--away-indicator);
+  color: #1b1d22;
+  font-size: 13px;
+  line-height: 18px;
+}
+.offline-banner > svg {
+  flex-shrink: 0;
+}
+.offline-banner .spin {
+  animation: spin 0.8s linear infinite;
+}
+.offline-banner-action {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.offline-banner-action:disabled {
+  opacity: 0.6;
+  text-decoration: none;
+}
+
+/* A server that can't be reached, in its sidebar */
+.connection-notice {
+  display: flex;
+  gap: 10px;
+  margin: 8px 16px 4px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--sb-08);
+  box-shadow: inset 3px 0 0 var(--away-indicator);
+  color: var(--sidebar-text);
+  font-size: 12px;
+  line-height: 16px;
+}
+.connection-notice.error {
+  box-shadow: inset 3px 0 0 var(--dnd-indicator);
+}
+.connection-notice-icon {
+  flex-shrink: 0;
+  color: var(--away-indicator);
+  padding-top: 1px;
+}
+.connection-notice.error .connection-notice-icon {
+  color: var(--dnd-indicator);
+}
+.connection-notice-body {
+  min-width: 0;
+}
+.connection-notice-title {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+.connection-notice-text {
+  color: var(--sb-72);
+}
+.connection-notice-action {
+  display: block;
+  margin-top: 6px;
+  color: var(--sidebar-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.connection-notice-action:disabled {
+  opacity: 0.6;
+  text-decoration: none;
 }

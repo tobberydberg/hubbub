@@ -60,6 +60,8 @@ class AccountSync {
   private timer: ReturnType<typeof setTimeout> | null = null
   private stopped = false
   private threadsRefreshedAt = 0
+  /** The refresh in progress: a poke during it waits for it instead of starting a second one */
+  private ticking: Promise<void> | null = null
   private notificationTimer: ReturnType<typeof setTimeout> | null = null
   private notificationsEtag: string | undefined
   /** Highest notification id seen; null until the first check */
@@ -68,8 +70,7 @@ class AccountSync {
   constructor(readonly accountId: string) {}
 
   async start(): Promise<void> {
-    await this.connect()
-    this.schedule()
+    await this.tick()
     this.scheduleNotifications()
   }
 
@@ -187,17 +188,24 @@ class AccountSync {
 
   /** Refresh now and restart the timer. */
   async poke(): Promise<void> {
+    if (this.ticking) return this.ticking
     if (this.timer) clearTimeout(this.timer)
     await this.tick()
   }
 
   private schedule(): void {
     if (this.stopped) return
+    if (this.timer) clearTimeout(this.timer)
     const active = useApp.getState().activeAccountId === this.accountId
     this.timer = setTimeout(() => void this.tick(), active ? ACTIVE_INTERVAL : BACKGROUND_INTERVAL)
   }
 
-  private async tick(): Promise<void> {
+  private tick(): Promise<void> {
+    this.ticking ??= this.refresh().finally(() => (this.ticking = null))
+    return this.ticking
+  }
+
+  private async refresh(): Promise<void> {
     const state = useApp.getState().accounts[this.accountId]
     if (!state) return
     if (state.status !== 'online') await this.connect()
@@ -218,6 +226,7 @@ class AccountSync {
         a.user = user
         a.caps = caps
         a.error = undefined
+        a.errorStatus = undefined
       })
       // refreshRooms marks the account online, so conversations only open once rooms are known
       await this.refreshRooms()
@@ -262,6 +271,7 @@ class AccountSync {
     update(this.accountId, (a) => {
       a.status = unauthorized ? 'unauthorized' : 'offline'
       a.error = err instanceof Error ? err.message : String(err)
+      a.errorStatus = err instanceof TalkError && err.status ? err.status : undefined
     })
     // A revoked app password needs the user; tell them once instead of silently retrying
     if (
@@ -350,6 +360,14 @@ export function removeAccountState(accountId: string): void {
   ensureActivePolling()
 }
 
+/** Tries the servers that can't be reached again now */
+export function reconnectAll(): void {
+  const accounts = useApp.getState().accounts
+  for (const [id, sync] of syncs) {
+    if (accounts[id]?.status === 'offline') void sync.poke()
+  }
+}
+
 export async function bootstrap(): Promise<void> {
   const accounts = await window.hubbub.accounts.list()
   for (const info of accounts) addAccountState(info)
@@ -365,6 +383,12 @@ export async function bootstrap(): Promise<void> {
     scheduleMarkRead()
   })
   document.addEventListener('visibilitychange', scheduleMarkRead)
+  // Back online: reconnect now rather than at the next try. Going offline shows at once too.
+  window.addEventListener('online', () => {
+    setApp({ networkOnline: true })
+    reconnectAll()
+  })
+  window.addEventListener('offline', () => setApp({ networkOnline: false }))
   window.hubbub.updates.onStatus((st) => setApp({ update: st }))
 
   startThreadUnread()

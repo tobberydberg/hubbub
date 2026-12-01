@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MessagesSquare, Plus, X } from 'lucide-react'
+import { CloudOff, MessagesSquare, Plus, X } from 'lucide-react'
 import { applyTheme } from '@renderer/lib/themes'
 import { setApp, useActiveAccount, useApp } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
@@ -21,6 +21,9 @@ import { ProfileCardHost } from './components/common/ProfileCard'
 import { Rhs } from './components/rhs/Rhs'
 import { ServerRail } from './components/sidebar/ServerRail'
 import { isCertificateError } from './components/common/Certificate'
+import { OfflineBanner } from './components/common/Connection'
+import { connectionProblem } from './lib/connection'
+import { getSync } from './sync/engine'
 import { reviewCertificate, Sidebar, signInAgain } from './components/sidebar/Sidebar'
 import logoUrl from './assets/logo.svg'
 import { CalendarSidebar } from './components/calendar/CalendarSidebar'
@@ -142,18 +145,31 @@ function Center() {
         <div className="empty-state">
           {account.status === 'offline' || account.status === 'unauthorized' ? (
             <>
+              <CloudOff size={56} strokeWidth={1.5} />
               <h2>Can’t connect to {account.info.label}</h2>
-              <p>{account.status === 'unauthorized' ? 'You have been signed out.' : account.error}</p>
               {account.status === 'unauthorized' ? (
-                <button className="btn btn-primary" onClick={() => signInAgain(account)}>
-                  Sign in again
-                </button>
-              ) : (
-                isCertificateError(account.error) && (
+                <>
+                  <p>You have been signed out.</p>
+                  <button className="btn btn-primary" onClick={() => signInAgain(account)}>
+                    Sign in again
+                  </button>
+                </>
+              ) : isCertificateError(account.error) ? (
+                <>
+                  <p>The server’s security certificate isn’t trusted.</p>
                   <button className="btn btn-primary" onClick={() => void reviewCertificate(account)}>
                     Review certificate
                   </button>
-                )
+                </>
+              ) : (
+                <>
+                  <p title={connectionProblem(account.error, account.errorStatus).detail}>
+                    {connectionProblem(account.error, account.errorStatus).text} Hubbub keeps trying.
+                  </p>
+                  <button className="btn btn-tertiary" onClick={() => void getSync(account.info.id)?.poke()}>
+                    Try now
+                  </button>
+                </>
               )}
             </>
           ) : (
@@ -270,6 +286,7 @@ export function App() {
     <div className={`app${isMac ? ' is-mac' : ''}`}>
       <UpdateBanner />
       <GlobalHeader />
+      <OfflineBanner />
       <div className="app-body" style={{ ['--sidebar-width' as string]: `${dragWidth ?? sidebarWidth}px` }}>
         {initialized && !hasAccounts ? (
           <Welcome />
