@@ -447,4 +447,8 @@ export interface MailApi {
   testSmtp(accountId: string, smtp: SmtpSettings, password?: string): Promise<{ ok: boolean; error?: string }>
   /** Something changed that the window should read again (a scheduled message went, a snooze ended) */
   onChanged(cb: (accountId: string) => void): () => void
+  /** The largest message the server for sending takes (SMTP SIZE), when it says */
+  smtpSize(accountId: string): Promise<number | null>
+  /** How far a message being sent is: bytes handed to the server for sending, of all */
+  onSendProgress(cb: (p: { sent: number; total: number }) => void): () => void
 }

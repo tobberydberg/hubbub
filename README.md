@@ -68,7 +68,8 @@ SMTP; Hubbub can find the settings from your address). Folders, conversations, s
 menus, keys for almost everything, and Undo. Messages are shown cleaned and sandboxed, with pictures from the
 internet blocked until you show them, and warnings for senders that can't be confirmed and links that go
 elsewhere than they say. Write with formatting, pictures and signatures, with suggestions from your contacts,
-drafts saved as you go, templates, send later and a few seconds to take a message back. Attachments save to
+drafts saved as you go, templates, send later and a few seconds to take a message back; large files go as
+a link to Nextcloud instead. Attachments save to
 your computer or into Nextcloud; a message becomes a task, an event or a post in a conversation. Sign and encrypt
 with OpenPGP or S/MIME (your keys stay on your computer, or for Nextcloud Mail optionally on the server so its
 webmail reads encrypted mail too), signed by default when you have a key, with passphrases kept or asked when

@@ -49,7 +49,7 @@ import {
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast } from '@renderer/store/app'
 import { contactsOf, useContacts } from '@renderer/store/contacts'
-import { useMail, type Compose, type ComposeAttachment } from '@renderer/store/mail'
+import { useMail, type Compose, type ComposeAttachment, type MailLink } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { loadAddressBooks } from '@renderer/sync/contact-book'
 import {
@@ -67,6 +67,8 @@ import { pickTime } from '@renderer/sync/messaging'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, anchorFrom, useMenuState } from '../common/Menu'
 import { OfferTimes } from '../common/OfferTimes'
 import { calendarOn } from '@renderer/sync/calendar-access'
+import { linkBlock, linkLimit } from '@renderer/sync/mail-links'
+import { LargeFiles, LinkChips, type BigFile } from './LargeFiles'
 
 // Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
 // the subject, and the text, with formatting or as plain text. Pictures pasted or dropped into the text
@@ -103,6 +105,22 @@ export function MailComposer() {
   const [keys, setKeys] = useState<SecurityStatus | null>(null)
   const templates = usePrefs((s) => s.mailTemplates)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [big, setBig] = useState<BigFile[]>([])
+  const [limit, setLimit] = useState(10 * 1024 * 1024)
+  const limitMb = usePrefs((s) => s.mailLinkLimitMb)
+  useEffect(() => {
+    void linkLimit(c.accountId).then(setLimit)
+  }, [c.accountId, limitMb])
+  // How far sending is, from the main process (mail server accounts)
+  useEffect(
+    () =>
+      window.hubbub.mail.onSendProgress((p) =>
+        useMail.setState((s) => {
+          if (s.compose?.sending) s.compose.progress = { sent: p.sent, total: p.total }
+        })
+      ),
+    []
+  )
 
   // The editor starts with its text once; after that it's the editor's own
   useEffect(() => {
@@ -174,10 +192,15 @@ export function MailComposer() {
   }
 
   const addFiles = async (files: FileList | File[]): Promise<void> => {
+    // Taken at once: the file picker's list empties when it's reset
+    const all = [...files]
     const list: ComposeAttachment[] = []
-    for (const f of [...files]) {
-      if (f.size > MAX_FILE) {
-        showToast(`${f.name} is too big (more than 25 MB)`, 'error')
+    const lim = await linkLimit(c.accountId)
+    const tooBig: BigFile[] = []
+    for (const f of all) {
+      // Larger than the mail (or its server) should carry: offered as a link
+      if (f.size > lim || f.size > MAX_FILE) {
+        tooBig.push({ id: crypto.randomUUID(), file: f, attachable: f.size <= MAX_FILE })
         continue
       }
       list.push({
@@ -190,6 +213,49 @@ export function MailComposer() {
       })
     }
     if (list.length) changeCompose((x) => void x.attachments.push(...list))
+    if (tooBig.length) setBig((b) => [...b, ...tooBig])
+  }
+
+  const attachAnyway = async (f: BigFile): Promise<void> => {
+    setBig((b) => b.filter((x) => x.id !== f.id))
+    const data = await readFile(f.file)
+    changeCompose(
+      (x) =>
+        void x.attachments.push({
+          uid: crypto.randomUUID(),
+          kind: 'file',
+          name: f.file.name,
+          type: f.file.type || 'application/octet-stream',
+          data,
+          size: f.file.size
+        })
+    )
+  }
+
+  /** A link to a large file into the text: above the signature and the quote */
+  const linked = (f: BigFile, link: MailLink): void => {
+    setBig((b) => b.filter((x) => x.id !== f.id))
+    const block = linkBlock(link)
+    const el = editor.current
+    if (c.plain || !el) {
+      changeCompose((x) => {
+        const at = x.text.search(/\n-- \n|\n\nOn .* wrote:\n/)
+        x.text =
+          at >= 0
+            ? `${x.text.slice(0, at)}\n\n${block.text}${x.text.slice(at)}`
+            : `${x.text}\n\n${block.text}\n`
+        x.links = [...(x.links ?? []), link]
+      })
+      return
+    }
+    const div = document.createElement('div')
+    div.innerHTML = block.html
+    const node = div.firstElementChild ?? div
+    const before = el.querySelector('.hubbub-signature') ?? el.querySelector('blockquote')
+    const anchor = before?.previousElementSibling ?? before
+    if (anchor) el.insertBefore(node, anchor)
+    else el.appendChild(node)
+    changeCompose((x) => void (x.links = [...(x.links ?? []), link]))
   }
 
   const fromNextcloud = (): void => {
@@ -619,6 +685,28 @@ export function MailComposer() {
                 </button>
               </span>
             ))}
+          </div>
+        )}
+        <LinkChips links={c.links ?? NONE} encrypted={c.security.encrypt} />
+        <LargeFiles
+          accountId={c.accountId}
+          files={big}
+          limit={limit}
+          encrypted={c.security.encrypt}
+          onAttach={(f) => void attachAnyway(f)}
+          onLinked={linked}
+          onDrop={(f) => setBig((b) => b.filter((x) => x.id !== f.id))}
+        />
+        {c.sending && c.progress && c.progress.total > 0 && (
+          <div className="mail-send-progress">
+            <div className="mail-big-progress">
+              <span style={{ width: `${Math.round((c.progress.sent / c.progress.total) * 100)}%` }} />
+            </div>
+            <span>
+              {c.progress.files
+                ? `Uploading attachments: ${c.progress.sent} of ${c.progress.total}`
+                : `Sending: ${formatBytes(c.progress.sent)} of ${formatBytes(c.progress.total)}`}
+            </span>
           </div>
         )}
         {c.error && <div className="mail-compose-error">{c.error}</div>}

@@ -48,6 +48,44 @@ export function MailPreferences() {
         <Toggle on={p.mailPlainText} onChange={(v) => p.set({ mailPlainText: v })} />
       </Row>
       <Row
+        title="Large files as links"
+        sub="Files larger than this are offered as a link instead (uploaded to Mail attachments in your files). A mail server that takes less makes it smaller."
+      >
+        <select
+          className="setting-select"
+          value={p.mailLinkLimitMb}
+          onChange={(e) => p.set({ mailLinkLimitMb: Number(e.target.value) })}
+        >
+          <option value={5}>5 MB</option>
+          <option value={10}>10 MB</option>
+          <option value={15}>15 MB</option>
+          <option value={20}>20 MB</option>
+          <option value={25}>25 MB</option>
+        </select>
+      </Row>
+      <Row
+        title="Links to large files work for"
+        sub="Then the link stops working; the file stays in your files."
+      >
+        <select
+          className="setting-select"
+          value={p.mailLinkDays}
+          onChange={(e) => p.set({ mailLinkDays: Number(e.target.value) })}
+        >
+          <option value={7}>7 days</option>
+          <option value={14}>14 days</option>
+          <option value={30}>30 days</option>
+          <option value={90}>90 days</option>
+          <option value={0}>No end</option>
+        </select>
+      </Row>
+      <Row
+        title="Protect links to large files with a password"
+        sub="Each link gets its own password, which you tell the recipients another way (it isn’t put in the mail)."
+      >
+        <Toggle on={p.mailLinkPassword} onChange={(v) => p.set({ mailLinkPassword: v })} />
+      </Row>
+      <Row
         title="Time to take back a sent message"
         sub="Sending waits this long, with Undo, before the message goes."
       >

@@ -106,6 +106,12 @@ const api: HubbubApi = {
       const listener = (_: unknown, accountId: string): void => cb(accountId)
       ipcRenderer.on('mail:changed', listener)
       return () => ipcRenderer.removeListener('mail:changed', listener)
+    },
+    smtpSize: (accountId) => invoke('mail:smtpSize', accountId),
+    onSendProgress: (cb) => {
+      const listener = (_: unknown, p: { sent: number; total: number }): void => cb(p)
+      ipcRenderer.on('mail:sendProgress', listener)
+      return () => ipcRenderer.removeListener('mail:sendProgress', listener)
     }
   },
   mailKeys: {

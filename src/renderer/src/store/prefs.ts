@@ -224,6 +224,12 @@ export interface PrefsState {
   mailConversations: boolean
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
+  /** Files larger than this (MB) are offered as a link instead of attached */
+  mailLinkLimitMb: number
+  /** Days a link to a large file works; 0 for no end */
+  mailLinkDays: number
+  /** Links to large files get a password */
+  mailLinkPassword: boolean
   /** Mail: a desktop notification for new mail in the inbox */
   mailNotify: boolean
   mailTemplates: MailTemplate[]
@@ -333,6 +339,9 @@ export const usePrefs = create<PrefsState>()(
       mailMarkRead: 'open',
       mailConversations: true,
       mailPlainText: false,
+      mailLinkLimitMb: 10,
+      mailLinkDays: 30,
+      mailLinkPassword: false,
       mailNotify: true,
       mailTemplates: [],
       mailSavedSearches: {},

@@ -8,6 +8,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Large mail attachments as links**: a file over 10 MB (or less, when your mail server takes less) is offered
+  as "Send as a link instead": it's uploaded to "Mail attachments" in your Nextcloud files with progress, shared
+  by a view-only public link that ends after 30 days, optionally with a password (told to the recipients another
+  way, never put in the mail), and the text gets its name, size, address and end. An encrypted mail warns that
+  the linked file isn't encrypted. Settings → Mail: from which size, how long links work, and passwords. Sending
+  shows its progress (bytes for a mail server, attachments for Nextcloud Mail).
 - **Menu bar icon** (macOS; the tray on Windows and Linux): how long until the next meeting next to the icon,
   and in its menu the next meeting with Join call and Open hub, the rest of today, unread conversations and
   mail, your status to change, and Open Hubbub. Settings → Features → Menu bar icon (on for macOS, off

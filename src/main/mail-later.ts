@@ -3,7 +3,8 @@ import type { BrowserWindow } from 'electron'
 import type { OutgoingMail, ScheduledMail } from '@shared/mail'
 import { getImapSettings } from './imap'
 import { ensureFolder, folderFor, imapEnvelopes, imapFind, imapMove, imapSetFlags } from './mail-imap'
-import { sendMail, settle } from './mail-send'
+import { onSendProgress, sendMail, settle } from './mail-send'
+import { setTaskProgress } from './task-progress'
 import { readJson, writeJson } from './storage'
 
 // Mail for later, for mail server accounts (Nextcloud Mail does both on the server): messages to send at
@@ -35,6 +36,15 @@ const changed = (accountId: string): void => getWindow()?.webContents.send('mail
 
 export function startMailLater(window: () => BrowserWindow | null): void {
   getWindow = window
+  // Sending's progress to the composer, and the Dock or taskbar
+  let last = 0
+  onSendProgress((sent, total) => {
+    const now = Date.now()
+    if (sent < total && now - last < 150) return
+    last = now
+    getWindow()?.webContents.send('mail:sendProgress', { sent, total })
+    setTaskProgress('mail-send', sent < total ? sent : null, total)
+  })
   if (timer) return
   timer = setInterval(() => void tick(), 30_000)
   setTimeout(() => void tick(), 10_000)

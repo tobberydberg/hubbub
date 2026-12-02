@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import nodemailer, { type Transporter } from 'nodemailer'
 import MailComposer from 'nodemailer/lib/mail-composer'
+import SMTPConnection from 'nodemailer/lib/smtp-connection'
+import { Readable } from 'node:stream'
 import type Mail from 'nodemailer/lib/mailer'
 import type { MailAddress, MailSource, OutgoingAttachment, OutgoingMail, SmtpSettings } from '@shared/mail'
 import { getAccount, getCredentials } from './accounts'
@@ -148,15 +150,82 @@ const protecting = (mail: OutgoingMail): boolean =>
   !!mail.security && (mail.security.sign || mail.security.encrypt)
 
 /** Sends one prepared message by SMTP to these addresses */
+/** How far sending is (bytes handed to the server of all), for the composer */
+let sendProgress: (sent: number, total: number) => void = () => undefined
+export function onSendProgress(fn: (sent: number, total: number) => void): void {
+  sendProgress = fn
+}
+
+/** A message as a stream the server reads at its own pace, telling how far it got */
+function counted(raw: Buffer): Readable {
+  const CHUNK = 64 * 1024
+  let at = 0
+  return new Readable({
+    read() {
+      if (at >= raw.length) {
+        this.push(null)
+        return
+      }
+      const next = raw.subarray(at, at + CHUNK)
+      at += next.length
+      sendProgress(at, raw.length)
+      this.push(next)
+    }
+  })
+}
+
 async function deliver(accountId: string, from: string, to: string[], raw: Buffer): Promise<void> {
   const t = transport(accountId)
   try {
-    await t.sendMail({ envelope: { from, to }, raw })
+    await t.sendMail({ envelope: { from, to }, raw: counted(raw) })
   } catch (err) {
     throw new Error(describeSmtp(err))
   } finally {
     t.close()
   }
+}
+
+const sizes = new Map<string, { at: number; size: number | null }>()
+
+/**
+ * The largest message the server for sending takes (its SIZE), or null when it doesn't say or can't be
+ * asked. Asked without signing in, and remembered for an hour.
+ */
+export async function smtpMaxSize(accountId: string): Promise<number | null> {
+  const hit = sizes.get(accountId)
+  if (hit && Date.now() - hit.at < 3_600_000) return hit.size
+  let size: number | null = null
+  try {
+    const s = smtpCredentials(accountId)
+    size = await new Promise<number | null>((resolve) => {
+      const conn = new SMTPConnection({
+        host: s.smtp.host,
+        port: s.smtp.port,
+        secure: s.smtp.security === 'tls',
+        requireTLS: s.smtp.security === 'starttls',
+        ignoreTLS: s.smtp.security === 'none',
+        name: '[127.0.0.1]',
+        tls: { servername: s.smtp.host, rejectUnauthorized: true },
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 15_000
+      })
+      const done = (v: number | null): void => {
+        resolve(v)
+        try {
+          conn.quit()
+        } catch {
+          conn.close()
+        }
+      }
+      conn.once('error', () => done(null))
+      conn.connect(() => done((conn as unknown as { _maxAllowedSize?: number })._maxAllowedSize || null))
+    })
+  } catch {
+    size = null
+  }
+  sizes.set(accountId, { at: Date.now(), size })
+  return size
 }
 
 /**
@@ -198,14 +267,8 @@ export async function sendMail(accountId: string, mail: OutgoingMail): Promise<s
     }
     sentCopy = await protectMessage(await compile(opts, true), mail.from.email, [...visible, ...hidden], sec)
   } else {
-    const t = transport(accountId)
-    try {
-      await t.sendMail(opts)
-    } catch (err) {
-      throw new Error(describeSmtp(err))
-    } finally {
-      t.close()
-    }
+    // Made here and handed over as it goes, so the composer can show how far sending is
+    await deliver(accountId, mail.from.email, [...visible, ...hidden], await compile(opts, false))
     sentCopy = await compile(opts, true)
   }
   if (getImapSettings(accountId)?.saveSent !== false) {

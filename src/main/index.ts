@@ -529,8 +529,8 @@ function registerIpc(): void {
           signal: controller.signal
         })
         if (res.status === 412) continue // name taken, try the next suffix
-        if (res.status === 409 && !createdDir) {
-          // Parent folder is missing: create it and retry the same name
+        if ((res.status === 409 || res.status === 404) && !createdDir) {
+          // Parent folder is missing (409; 404 for a large file sent in chunks): create it and retry
           createdDir = true
           await davMkcol(creds, account.userId, dir)
           attempt--

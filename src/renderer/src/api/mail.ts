@@ -15,6 +15,7 @@ import type {
 } from '@shared/mail'
 import { nextcloudFilter } from '@renderer/lib/mail-query'
 import { usePrefs } from '@renderer/store/prefs'
+import { useMail } from '@renderer/store/mail'
 
 // Mail's two ways to the mail: Nextcloud Mail (its web API on the user's server) and the mail server
 // itself (IMAP and SMTP, done by the main process). Both look the same to the rest of Hubbub.
@@ -351,7 +352,21 @@ function nextcloudBackend(accountId: string): MailBackend {
   /** Attachments as Nextcloud Mail takes them: uploaded ones by id, files by path, messages by id */
   const attachments = async (list: OutgoingAttachment[]): Promise<Record<string, unknown>[]> => {
     const out: Record<string, unknown>[] = []
+    // Files go up to Nextcloud Mail one by one: the composer counts them
+    const uploads = list.filter((a) => a.kind === 'file' || a.kind === 'cached').length
+    let done = 0
+    const counted = (): void => {
+      if (!uploads) return
+      useMail.setState((s) => {
+        if (s.compose?.sending) s.compose.progress = { sent: done, total: uploads, files: true }
+      })
+    }
+    counted()
     for (const a of list) {
+      if (a.kind === 'file' || a.kind === 'cached') {
+        done++
+        counted()
+      }
       if (a.kind === 'nextcloud') out.push({ type: 'cloud', fileName: a.path })
       else if (a.kind === 'message' && a.source.kind === 'nextcloud')
         out.push({ type: 'message', id: a.source.id })

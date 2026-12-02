@@ -12429,3 +12429,87 @@ button.cv-more:hover {
 .today-event-links .link-btn {
   font-size: 12px;
 }
+
+/* Mail: large files as links, and how far sending is */
+.mail-big-files,
+.mail-link-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 14px;
+}
+.mail-link-chips {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.mail-big-file {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--cc-16);
+  border-radius: 6px;
+  background: var(--cc-04);
+  font-size: 13px;
+}
+.mail-big-file > svg {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+.mail-big-file-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.mail-big-file-sub {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.mail-big-file-sub.warn,
+.mail-link-warn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--away-indicator);
+  font-size: 12px;
+}
+.mail-big-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.mail-big-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cc-12);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.mail-big-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--button-bg);
+  transition: width 0.2s;
+}
+.mail-chip.link button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.mail-send-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 14px;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.mail-send-progress .mail-big-progress {
+  flex: 1;
+  margin: 0;
+}

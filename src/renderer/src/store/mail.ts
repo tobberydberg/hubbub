@@ -72,6 +72,20 @@ export interface MailAccountState {
 
 export type ComposeAttachment = OutgoingAttachment & { uid: string; size?: number }
 
+/** A large file sent as a link: uploaded to Nextcloud and shared by a public link */
+export interface MailLink {
+  uid: string
+  name: string
+  size: number
+  url: string
+  /** Where it went in your files */
+  path: string
+  /** ms; null when it doesn't end */
+  expires: number | null
+  /** The link's password, to tell the recipients another way */
+  password?: string
+}
+
 export interface Compose {
   id: string
   /** The Hubbub server it's for */
@@ -109,6 +123,10 @@ export interface Compose {
   error?: string
   /** Made smaller, to see the mail behind */
   minimized: boolean
+  /** Large files sent as links in the text */
+  links?: MailLink[]
+  /** While sending: how far it is (bytes, or attachments for Nextcloud Mail) */
+  progress?: { sent: number; total: number; files?: boolean }
 }
 
 export const useMail = create<{

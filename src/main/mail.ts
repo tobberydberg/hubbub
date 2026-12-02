@@ -44,7 +44,16 @@ import { inspectSecure, senderOf } from './mail-protect'
 import { lookupKey } from './mail-lookup'
 import { headerValue, parseHeaders, secureKindOf, splitMessage } from './mail-secure-mime'
 import { convert } from 'html-to-text'
-import { ncUpload, saveDraft, sendMail, sendReceipt, sourceOf, testSmtp, unsubscribe } from './mail-send'
+import {
+  ncUpload,
+  saveDraft,
+  sendMail,
+  sendReceipt,
+  smtpMaxSize,
+  sourceOf,
+  testSmtp,
+  unsubscribe
+} from './mail-send'
 
 // Mail's requests from the window. Messages are read here from the mail server, or from Nextcloud Mail as
 // they came, so both are shown the same way; the window does the rest of Nextcloud Mail itself.
@@ -339,6 +348,7 @@ export function registerMailIpc(handle: Handle): void {
     saveToNextcloud(accountId, key, id, typeof folder === 'string' ? folder : '/')
   )
   handle('mail:discover', (email: string) => discover(String(email)))
+  handle('mail:smtpSize', (accountId: string) => smtpMaxSize(String(accountId)))
   handle('mailKeys:list', () => listKeys())
   handle(
     'mailKeys:import',
