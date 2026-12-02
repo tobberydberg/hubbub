@@ -60,6 +60,7 @@ import { useFeature } from '@renderer/sync/features'
 import { Modal } from '../common/Modal'
 import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common/Menu'
 import { MailComposer } from './MailComposer'
+import { DiscussInChat } from './DiscussInChat'
 import { KeyLookupDialog } from './KeyLookup'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
 import { MailReader } from './MailReader'
@@ -253,6 +254,7 @@ export function MailView({ accountId }: { accountId: string }) {
       )}
       {compose?.accountId === accountId && <MailComposer key={compose.id} />}
       <KeyLookupDialog />
+      <DiscussInChat />
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {source && (
         <Modal

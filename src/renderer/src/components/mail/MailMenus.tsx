@@ -541,6 +541,16 @@ export function MessageMenu({
             label="Share to a conversation…"
             onClick={run(() => shareToTalk(accountId, first))}
           />
+          <MenuItem
+            icon={<MessagesSquare size={18} />}
+            label="Discuss in chat…"
+            onClick={run(() => {
+              // The whole conversation when it's the one open
+              const open = useMail.getState().accounts[accountId]?.open?.messages
+              const thread = open?.some((m) => mailKey(m) === mailKey(first)) ? open : [first]
+              useMail.setState((s) => void (s.discuss = { accountId, messages: thread }))
+            })}
+          />
           <MenuSeparator />
           <MenuItem
             icon={<Code size={18} />}

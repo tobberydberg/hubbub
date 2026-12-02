@@ -24,7 +24,8 @@ import {
   Forward,
   NotebookPen,
   MessageCircleReply,
-  ListTodo
+  ListTodo,
+  Mail
 } from 'lucide-react'
 import { ParticipantType, RoomType, type ChatMessage } from '@shared/talk-types'
 import {
@@ -67,6 +68,7 @@ import { roomTitle } from '@renderer/lib/rooms'
 import { saveMessageAsNote } from '@renderer/sync/notes'
 import { useStatusOf, type PersonStatus } from '@renderer/store/statuses'
 import { STATUS_LABEL } from '@renderer/lib/status'
+import { startChatSelect, toggleChatSelect, useChatSelect } from '@renderer/store/chat-select'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 import { Attachments } from './Attachments'
 import { MessageText } from './MessageText'
@@ -116,6 +118,13 @@ export const Post = memo(function Post(props: PostProps) {
   const collapsed = usePrefs((s) => s.collapsedThreads)
   const linkPreviews = usePrefs((s) => s.linkPreviews)
   const notesOn = useFeature(accountId, 'notes')
+  const mailOn = useFeature(accountId, 'mail')
+  // Choosing messages to mail: this one chosen, or not (undefined: not choosing in this conversation)
+  const chosen = useChatSelect((st) =>
+    st.sel && st.sel.accountId === accountId && st.sel.token === token
+      ? st.sel.ids.includes(msg.id)
+      : undefined
+  )
   // Their status now, next to their name (not for each message in a row)
   const theirStatus = useStatusOf(
     accountId,
@@ -287,12 +296,19 @@ export const Post = memo(function Post(props: PostProps) {
         (menu || emoji) && 'menu-open',
         r.mentionsSelf && !isOwn && 'mentions-me',
         editing && 'editing',
-        props.highlight && 'highlight'
+        props.highlight && 'highlight',
+        chosen !== undefined && 'choosing',
+        chosen && 'chosen'
       ]
         .filter(Boolean)
         .join(' ')}
       data-message-id={msg.id}
       onClick={(e) => {
+        if (chosen !== undefined && !isSystem) {
+          e.preventDefault()
+          toggleChatSelect(msg.id)
+          return
+        }
         // Mattermost shortcut: Alt+click a post to mark the conversation (or thread) unread from there
         if (e.altKey && (!inThread || threadRoot() !== null)) {
           e.preventDefault()
@@ -300,6 +316,16 @@ export const Post = memo(function Post(props: PostProps) {
         }
       }}
     >
+      {chosen !== undefined && !isSystem && (
+        <input
+          type="checkbox"
+          className="post-choose"
+          checked={chosen}
+          aria-label="Choose this message"
+          onChange={() => toggleChatSelect(msg.id)}
+          onClick={(e) => e.stopPropagation()}
+        />
+      )}
       <div className="post-gutter">
         {continuation ? (
           <span className="post-time-hover" title={formatFullDate(msg.timestamp)}>
@@ -572,6 +598,13 @@ export const Post = memo(function Post(props: PostProps) {
                     />
                   )}
                 </>
+              )}
+              {forwardable && mailOn && (
+                <MenuItem
+                  icon={<Mail size={18} />}
+                  label="Mail these…"
+                  onClick={act(() => startChatSelect(accountId, token, msg.id))}
+                />
               )}
               {forwardable && (
                 <MenuItem

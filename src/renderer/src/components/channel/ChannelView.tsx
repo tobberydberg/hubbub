@@ -1,4 +1,4 @@
-import { useMemo, useState, type DragEvent } from 'react'
+import { useEffect, useMemo, useState, type DragEvent } from 'react'
 import {
   BellOff,
   CalendarDays,
@@ -6,6 +6,7 @@ import {
   ExternalLink,
   Files,
   Info,
+  Mail,
   Sparkles,
   Star,
   Users,
@@ -36,6 +37,8 @@ import { openProfileCard } from '../common/ProfileCard'
 import { STATUS_LABEL } from '@renderer/lib/status'
 import { Composer } from './Composer'
 import { MessageList } from './MessageList'
+import { endChatSelect, useChatSelect } from '@renderer/store/chat-select'
+import { mailMessages } from '@renderer/sync/discuss'
 import { PinnedBar } from './PinnedBar'
 import { roomTitle } from '@renderer/lib/rooms'
 
@@ -145,6 +148,7 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
         match={(u) => u.target.kind === 'chat' && u.target.token === room.token}
         className="upload-chat"
       />
+      <ChooseToMailBar accountId={accountId} token={room.token} />
       {!lobby && (
         <Composer accountId={accountId} token={room.token} placeholder={placeholder} disabled={readOnly} />
       )}
@@ -308,6 +312,45 @@ function SummaryBar({ account, room }: { account: AccountState; room: Room }) {
       </button>
       <button className="icon-btn small" title="Hide" onClick={() => setHidden(true)}>
         <X size={15} />
+      </button>
+    </div>
+  )
+}
+
+/** While choosing messages to mail: how many, Mail these, Cancel */
+function ChooseToMailBar({ accountId, token }: { accountId: string; token: string }) {
+  const sel = useChatSelect((s) => (s.sel?.accountId === accountId && s.sel.token === token ? s.sel : null))
+  const choosing = !!sel
+  // Escape stops choosing
+  useEffect(() => {
+    if (!choosing) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') endChatSelect()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [choosing])
+  if (!sel) return null
+  const n = sel.ids.length
+  return (
+    <div className="choose-bar">
+      <Mail size={16} />
+      <span className="choose-bar-text">
+        {n ? `${n} ${n === 1 ? 'message' : 'messages'} chosen` : 'Click the messages to mail'}
+      </span>
+      <button
+        className="btn btn-primary small"
+        disabled={!n}
+        onClick={() => {
+          const ids = sel.ids
+          endChatSelect()
+          void mailMessages(accountId, token, ids)
+        }}
+      >
+        Mail these
+      </button>
+      <button className="btn btn-tertiary small" onClick={endChatSelect}>
+        Cancel
       </button>
     </div>
   )

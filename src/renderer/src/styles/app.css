@@ -12513,3 +12513,88 @@ button.cv-more:hover {
   flex: 1;
   margin: 0;
 }
+
+/* Choosing chat messages to mail */
+.post.choosing {
+  cursor: pointer;
+  padding-left: 30px;
+  position: relative;
+}
+.post.chosen {
+  background: var(--button-bg-08, var(--cc-08));
+}
+.post-choose {
+  position: absolute;
+  left: 8px;
+  top: 10px;
+}
+.choose-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 20px 6px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--button-bg-08, var(--cc-08));
+  font-size: 13px;
+}
+.choose-bar-text {
+  flex: 1;
+}
+
+/* Discuss in chat */
+.discuss {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.discuss-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.discuss-field .input {
+  flex: 1;
+}
+.discuss-rooms {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.discuss-room-list {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--cc-12);
+  border-radius: 6px;
+}
+.discuss-room {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.discuss-room:hover {
+  background: var(--cc-04);
+}
+.discuss-room.on {
+  background: var(--button-bg-08, var(--cc-08));
+  font-weight: 600;
+}
+.discuss-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cc-64);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.discuss-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.discuss-person-name {
+  flex: 1;
+  min-width: 0;
+}

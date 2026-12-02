@@ -134,11 +134,13 @@ export const useMail = create<{
   compose: Compose | null
   /** Unread in the inboxes, per server, for the Mail button */
   unread: Record<string, number>
+  /** A mail thread being taken to a conversation (Discuss in chat) */
+  discuss: { accountId: string; messages: MailSummary[] } | null
   /** A message as it came, shown (View source) */
   source: { subject: string; text: string } | null
   /** Keys looked up online for recipients without one, shown to keep */
   lookup: { emails: string[] } | null
-}>()(immer(() => ({ accounts: {}, compose: null, unread: {}, source: null, lookup: null })))
+}>()(immer(() => ({ accounts: {}, compose: null, unread: {}, source: null, lookup: null, discuss: null })))
 
 const fresh = (backend: MailBackendKind): MailAccountState => ({
   backend,

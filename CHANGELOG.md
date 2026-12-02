@@ -8,6 +8,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Discuss in chat** (in the mail reader and a message's menu): a mail thread taken to a new conversation named
+  after its subject, or to one there is. The people in the thread who are on the server are added, the others
+  invited as guests by mail (the conversation then opens to its link); it starts with who wrote, when, the subject
+  and the beginning of the mail, and the mail itself as an .eml file, pinned where Talk pins.
+- **Mail these** (a chat message's menu): choose messages in a conversation and get a mail with them as a
+  transcript (names and times, files as links), addressed to the conversation's people.
 - **Large mail attachments as links**: a file over 10 MB (or less, when your mail server takes less) is offered
   as "Send as a link instead": it's uploaded to "Mail attachments" in your Nextcloud files with progress, shared
   by a view-only public link that ends after 30 days, optionally with a password (told to the recipients another

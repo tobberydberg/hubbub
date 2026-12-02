@@ -12,6 +12,7 @@ import {
   Mail,
   MailOpen,
   MailX,
+  MessagesSquare,
   MoreHorizontal,
   Pencil,
   Reply,
@@ -146,6 +147,13 @@ export function MailReader({ accountId }: { accountId: string }) {
           </button>
           <button className="icon-btn" title="Forward (F)" onClick={() => void forward(accountId, [latest])}>
             <Forward size={18} />
+          </button>
+          <button
+            className="icon-btn"
+            title="Discuss in chat"
+            onClick={() => useMail.setState((st) => void (st.discuss = { accountId, messages }))}
+          >
+            <MessagesSquare size={18} />
           </button>
           <span className="mail-reader-sep" />
           <button
