@@ -26,6 +26,8 @@ export interface AccountCalendars {
   /** The coming 90 days' events with someone who hasn't answered, for the open invitations */
   invitations: EventSet | null
   loading: boolean
+  /** The meeting hub shows instead of the calendar: for this event (as it was when opened) */
+  hub?: CalendarEvent | null
 }
 
 /** An event copied or cut from the calendar's menu, to paste at another time */

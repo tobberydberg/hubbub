@@ -6,6 +6,7 @@ import {
   Clock,
   Copy,
   ExternalLink,
+  LayoutDashboard,
   MapPin,
   MessageSquare,
   Pencil,
@@ -21,6 +22,7 @@ import { useCalendar } from '@renderer/store/calendar'
 import { useCall } from '@renderer/store/call'
 import { findEvent, joinEventCall, nextcloudCalendarUrl, openEventChat } from '@renderer/sync/calendar'
 import { answerInvitation, deleteEvent, moveEvent } from '@renderer/sync/calendar-edit'
+import { openMeetingHub } from '@renderer/sync/meeting-hub'
 import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sync/meeting-info'
 import { loadDirectory } from '@renderer/sync/people'
 import { Avatar } from '../common/Avatar'
@@ -34,7 +36,7 @@ import { mayAnswer, mayChange, useCalendarAccess } from '@renderer/sync/calendar
 // A calendar event in the side panel: when and where, its call and chat, your answer, and who is
 // coming.
 
-const ANSWER_LABEL: Record<Answer, { label: string; className: string }> = {
+export const ANSWER_LABEL: Record<Answer, { label: string; className: string }> = {
   ACCEPTED: { label: 'Yes', className: 'ans-yes' },
   TENTATIVE: { label: 'Maybe', className: 'ans-maybe' },
   DECLINED: { label: 'No', className: 'ans-no' },
@@ -248,6 +250,16 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
         </div>
       )}
 
+      <div className="event-actions">
+        <button
+          className="ev-btn light"
+          title="The meeting’s notes, mail, chat, files and people on one page"
+          onClick={() => openMeetingHub(accountId, event)}
+        >
+          <LayoutDashboard size={16} /> Open meeting hub
+        </button>
+      </div>
+
       {(event.talkToken || event.onlineMeeting) && (
         <div className="event-actions event-copy">
           <button
@@ -437,7 +449,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
  * Everyone once, the organizer first (usually also an attendee); you once too, with the answer you
  * gave, when you're listed at several addresses
  */
-function dedupe(people: EventPerson[]): EventPerson[] {
+export function dedupe(people: EventPerson[]): EventPerson[] {
   const seen = new Map<string, number>()
   const out: EventPerson[] = []
   for (const p of people) {

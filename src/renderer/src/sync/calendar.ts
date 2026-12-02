@@ -331,6 +331,8 @@ export function showCalendar(accountId: string, on: boolean): void {
     // The event panel belongs to the calendar, the rest to the chat
     if (s.rhs && (on || s.rhs.type === 'event')) s.rhs = null
   })
+  // The calendar comes back as the calendar, not a meeting hub left open
+  updateCalendars(accountId, (c) => void (c.hub = null))
   if (on) void loadView(accountId)
 }
 

@@ -285,6 +285,12 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
                 <Toggle on={prefs.meetingStrip} onChange={(v) => prefs.set({ meetingStrip: v })} />
               </Row>
               <Row
+                title="Create meeting notes automatically"
+                sub="Opening a meeting’s hub makes its notes in Notes (category Meetings, from the template “Meeting notes”) when it has none yet. Off: the hub has a button for them."
+              >
+                <Toggle on={prefs.meetingNotesAuto} onChange={(v) => prefs.set({ meetingNotesAuto: v })} />
+              </Row>
+              <Row
                 title="Event reminders"
                 sub="Nextcloud’s reminders for your events as desktop notifications (they stay in the notification center either way)"
               >

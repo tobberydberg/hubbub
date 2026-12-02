@@ -39,11 +39,16 @@ Open chat, and their conversations are listed under Meetings. Invitations, also 
 your mail, wait in the sidebar with Yes, Maybe and No. Create and edit events with invitations, forward an
 invite, and copy a meeting's link and dial-in details to paste anywhere.
 
+**The meeting hub** puts one meeting on a page of its own (Open meeting hub, from the event or from Today):
+its notes in Nextcloud Notes, made from a template and found again for each occurrence of a repeating meeting;
+the mail and the chat about it; its files and who's coming; and afterwards who joined the call, your action
+items and sharing the notes in the meeting's chat or by mail to everyone invited.
+
 ![The calendar week with a meeting open](docs/screenshots/calendar-dark.png)
 
 ### Your day at a glance
 
-**Today** brings together your meetings, the conversations waiting for you, open invitations, notifications
+**Today** brings together your next meeting (with Join call and its hub) and the rest of your meetings, the conversations waiting for you, open invitations, notifications
 and recent files. **Activity** shows what happened to your files, shares and calendars, and the notification
 center has all of Nextcloud's notifications, not only Talk's.
 

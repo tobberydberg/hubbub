@@ -16,7 +16,8 @@ import { formatDate } from '@renderer/lib/calendar-time'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { myAddresses, refreshCalendars } from './calendar'
-import { allowed } from './calendar-access'
+import { allowed, calendarAccess, mayChange } from './calendar-access'
+import { occurrenceOf, setNoteLinkIcs } from '@renderer/lib/meeting-notes'
 
 // Changing events on the server: answering invitations, creating, editing and deleting. Every
 // change starts from the event as the server has it now and is saved with its ETag, so nothing
@@ -265,4 +266,28 @@ function linkConversation(draft: EventDraft, link: string): EventDraft {
   if (!draft.location.trim()) return { ...draft, location: link }
   const description = draft.description.trim()
   return { ...draft, description: `${description ? `${description}\n\n` : ''}Talk conversation: ${link}` }
+}
+
+/**
+ * Names the user's meeting notes for an occurrence on the event, so other computers find them too.
+ * Quietly does nothing where the event can't be changed (a read-only calendar, or Hubbub may not change
+ * events): the notes are found by their title there.
+ */
+export async function linkMeetingNote(
+  accountId: string,
+  event: CalendarEvent,
+  noteId: number,
+  writable: boolean
+): Promise<boolean> {
+  const user = useApp.getState().accounts[accountId]?.user?.id
+  if (!user || !writable || !mayChange(calendarAccess(accountId))) return false
+  try {
+    await change(accountId, event.href, (ics) =>
+      setNoteLinkIcs(ics, { user, occurrence: occurrenceOf(event), noteId })
+    )
+    void refreshCalendars(accountId, true)
+    return true
+  } catch {
+    return false
+  }
 }

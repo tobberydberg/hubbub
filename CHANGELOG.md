@@ -8,6 +8,18 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Meeting hub**: one meeting on a page of its own, opened from the event ("Open meeting hub") or from Today.
+  The title, time, calendar, organizer and how long until it starts (or when it ended), with Edit and Join call;
+  **meeting notes** in Nextcloud Notes (category Meetings, from the template "Meeting notes": Agenda, Notes,
+  Action items), written right there and saved as you type, kept per occurrence of a repeating meeting and named
+  on the event so other computers find them; the **mail** about it, the meeting's **chat** with a box to write,
+  its **files** and the **people** invited with their answers and status. After the meeting: who joined the
+  call, your open action items, and **Share the notes** in the meeting's chat and/or as a mail to everyone
+  invited (also outside the server), optionally with a view-only link to the note and encrypted. Parts that are
+  switched off in Settings → Features stay out. Settings → Calendar → "Create meeting notes automatically" (off).
+- **Today: Next up**: the next meeting larger, with who's invited and coming, whether it has notes, its files
+  and new messages in its chat, and Join call and Open meeting hub; the other meetings get Start notes and Open
+  hub.
 - **Out of office in one step** (your status menu, Settings → Notifications, and Today while one is set): the days,
   a short message and a longer one, and who to contact instead, set as your Nextcloud absence; and, ticked, a mail
   auto-reply for those days only (Nextcloud Mail's own, following the absence, or a rule on your mail server), Do not

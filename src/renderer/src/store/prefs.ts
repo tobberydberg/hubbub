@@ -139,6 +139,10 @@ export interface PrefsState {
   defaultCalendars: Record<string, string>
   /** A strip in the chat sidebar for the next meeting with a call, from 10 minutes before */
   meetingStrip: boolean
+  /** Opening a meeting's hub makes its notes (from the template "Meeting notes") when it has none */
+  meetingNotesAuto: boolean
+  /** Meeting notes found or made on this computer: note id by "server|event uid|occurrence" */
+  meetingNotes: Record<string, number>
   /** What Hubbub may do with each server's calendars; a server left out has 'full' */
   calendarAccess: Record<string, CalendarAccess>
   /** Nextcloud's event reminders as desktop notifications */
@@ -294,6 +298,8 @@ export const usePrefs = create<PrefsState>()(
       mailInvitationMailboxes: {},
       mailInvitationCheck: {},
       meetingStrip: true,
+      meetingNotesAuto: false,
+      meetingNotes: {},
       calendarAccess: {},
       eventReminders: true,
       invitationBadge: true,

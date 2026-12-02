@@ -28,6 +28,8 @@ import { reviewCertificate, Sidebar, signInAgain } from './components/sidebar/Si
 import logoUrl from './assets/logo.svg'
 import { CalendarSidebar } from './components/calendar/CalendarSidebar'
 import { CalendarView } from './components/calendar/CalendarView'
+import { MeetingHub } from './components/calendar/MeetingHub'
+import { useCalendar } from './store/calendar'
 import { AssistantSidebar } from './components/assistant/AssistantSidebar'
 import { AssistantView } from './components/assistant/AssistantView'
 import { SidebarResizer, useSidebarWidth } from './components/sidebar/SidebarResizer'
@@ -277,6 +279,8 @@ export function App() {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
     return a?.view === 'calendar' ? a : undefined
   })
+  // … with a meeting's hub in place of the calendar
+  const hub = useCalendar((s) => (calendar ? s.accounts[calendar.info.id]?.hub : null))
   // … or its AI assistant
   const assistant = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
@@ -321,7 +325,9 @@ export function App() {
               <CallView />
             ) : (
               <>
-                {calendar ? (
+                {calendar && hub ? (
+                  <MeetingHub accountId={calendar.info.id} opened={hub} />
+                ) : calendar ? (
                   <CalendarView account={calendar} />
                 ) : assistant ? (
                   <AssistantView accountId={assistant} />

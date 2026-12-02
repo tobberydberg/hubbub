@@ -28,6 +28,7 @@ import {
   ExternalLink,
   FileClock,
   Globe,
+  LayoutDashboard,
   Link2,
   CalendarOff,
   ArrowDown,
@@ -45,11 +46,13 @@ import { moveCard, placeOf } from '@renderer/lib/card-order'
 import { previewText } from '@renderer/lib/messages'
 import { isGroupMessage, roomTitle } from '@renderer/lib/rooms'
 import { formatUntil } from '@renderer/lib/status'
-import { chatRooms, setApp, type AccountState } from '@renderer/store/app'
+import { chatRooms, setApp, useApp, type AccountState } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { openRoom, showThreadsView } from '@renderer/sync/actions'
-import { useFeatureOn } from '@renderer/sync/features'
+import { useFeature, useFeatureOn } from '@renderer/sync/features'
+import { createMeetingNote, openMeetingHub } from '@renderer/sync/meeting-hub'
+import { noteFor, occurrenceOf } from '@renderer/lib/meeting-notes'
 import { absentToday } from '@renderer/sync/absence'
 import {
   joinEventCall,
@@ -63,6 +66,7 @@ import { mayAnswer, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { openNotification } from '@renderer/sync/notifications'
 import { useThreads } from '@renderer/sync/threads'
 import { RoomIcon } from '../sidebar/Sidebar'
+import { Avatar } from '../common/Avatar'
 
 // "Today" for one server: your day at a glance. Meetings still to come today and tomorrow's first
 // ones, what's waiting for you in the chat (mentions, direct messages, followed threads), invitations
@@ -150,6 +154,8 @@ export function TodayView({ account }: { account: AccountState }) {
     .filter((e) => e.end > now && e.start < dayStart(now, 2) && e.status !== 'CANCELLED')
     .sort((a, b) => a.start - b.start)
   const today = events.filter((e) => e.start < dayStart(now, 1))
+  // The next meeting (or the one going on), shown larger with its call and hub
+  const next = today.find((e) => !e.allDay && e.end - e.start < 20 * 3_600_000)
   const tomorrow = events.filter((e) => e.start >= dayStart(now, 1))
 
   // Chat: mentions and direct messages first, then the rest with unread messages
@@ -228,11 +234,15 @@ export function TodayView({ account }: { account: AccountState }) {
                 ) : today.length === 0 ? (
                   <p className="today-empty">No more meetings today.</p>
                 ) : (
-                  today
-                    .slice(0, SHOWN)
-                    .map((e) => (
-                      <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
-                    ))
+                  <>
+                    {next && <NextUp accountId={accountId} account={account} e={next} now={now} />}
+                    {today
+                      .filter((e) => e !== next)
+                      .slice(0, SHOWN)
+                      .map((e) => (
+                        <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
+                      ))}
+                  </>
                 )}
                 {tomorrow.length > 0 && (
                   <>
@@ -762,13 +772,43 @@ function EventRow({
 }) {
   const live = e.start - 10 * 60_000 <= now && now < e.end
   const joinable = !!e.talkToken || !!e.onlineMeeting
+  const notesOn = useFeature(accountId, 'notes')
+  const userId = useApp((s) => s.accounts[accountId]?.user?.id)
+  const hasNotes = useHasNotes(accountId, e, userId)
   return (
     <div className={`today-row today-event${live ? ' live' : ''}`} onClick={() => openEvent(accountId, e)}>
       <span className="today-event-time">{timeLabel(e, now)}</span>
       <span className="today-event-bar" style={{ ['--c' as string]: color ?? 'var(--button-bg)' }} />
       <span className="today-row-text">
         <span className="today-row-title">{e.title}</span>
-        <span className="today-row-sub">{formatEventTime(e)}</span>
+        <span className="today-row-sub">
+          {formatEventTime(e)}
+          {notesOn && hasNotes && ' · notes ready'}
+        </span>
+        <span className="today-event-links">
+          {notesOn && !hasNotes && (
+            <button
+              className="link-btn"
+              title="Make the meeting’s notes (from the template “Meeting notes”) and open its hub"
+              onClick={(ev) => {
+                ev.stopPropagation()
+                void createMeetingNote(accountId, e).then((id) => id != null && openMeetingHub(accountId, e))
+              }}
+            >
+              Start notes
+            </button>
+          )}
+          <button
+            className="link-btn"
+            title="The meeting’s notes, mail, chat, files and people on one page"
+            onClick={(ev) => {
+              ev.stopPropagation()
+              openMeetingHub(accountId, e)
+            }}
+          >
+            Open hub
+          </button>
+        </span>
       </span>
       {joinable && (
         <button
@@ -782,6 +822,81 @@ function EventRow({
           <Video size={15} /> Join
         </button>
       )}
+    </div>
+  )
+}
+
+/** Whether a meeting is known to have notes (named on the event, or made or found on this computer) */
+function useHasNotes(accountId: string, e: CalendarEvent, userId: string | undefined): boolean {
+  const known = usePrefs((s) => s.meetingNotes[`${accountId}|${e.uid}|${occurrenceOf(e)}`])
+  return known !== undefined || (!!userId && noteFor(e.noteLinks, userId, occurrenceOf(e)) !== undefined)
+}
+
+/** The next meeting, larger: who's coming, its notes, files and chat, with Join and the hub */
+function NextUp({
+  accountId,
+  account,
+  e,
+  now
+}: {
+  accountId: string
+  account: AccountState
+  e: CalendarEvent
+  now: number
+}) {
+  const notesOn = useFeature(accountId, 'notes')
+  const hasNotes = useHasNotes(accountId, e, account.user?.id)
+  const unread = e.talkToken ? (account.rooms[e.talkToken]?.unreadMessages ?? 0) : 0
+  const people = [...(e.organizer ? [e.organizer] : []), ...e.attendees].filter(
+    (p, i, all) => !p.resource && all.findIndex((q) => (q.email ?? q.name) === (p.email ?? p.name)) === i
+  )
+  const yes = people.filter((p) => p === e.organizer || p.answer === 'ACCEPTED').length
+  const going = e.start <= now
+  const mins = Math.max(0, Math.round((e.start - now) / 60_000))
+  const when = going
+    ? 'Now'
+    : mins < 60
+      ? `In ${mins} min`
+      : `At ${new Date(e.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+  const facts = [
+    formatEventTime(e),
+    people.length > 1 ? `${people.length} invited, ${yes} yes` : '',
+    notesOn ? (hasNotes ? 'notes ready' : 'no notes yet') : '',
+    e.attachments?.length ? `${e.attachments.length} ${e.attachments.length === 1 ? 'file' : 'files'}` : '',
+    unread ? `${unread} new in the chat` : ''
+  ].filter(Boolean)
+  const joinable = !!e.talkToken || !!e.onlineMeeting
+  return (
+    <div className={`today-next${going ? ' live' : ''}`}>
+      <div className="today-next-label">Next up · {when}</div>
+      <button className="today-next-title" onClick={() => openEvent(accountId, e)}>
+        {e.title}
+      </button>
+      <div className="today-next-facts">{facts.join(' · ')}</div>
+      {people.length > 1 && (
+        <div className="today-next-people">
+          {people.slice(0, 6).map((p) => (
+            <Avatar key={p.email ?? p.name} accountId={accountId} name={p.name || p.email || '?'} size={24} />
+          ))}
+          {people.length > 6 && <span className="today-next-more">+{people.length - 6}</span>}
+        </div>
+      )}
+      <div className="today-next-actions">
+        {joinable && (
+          <button
+            className="ev-btn join"
+            onClick={() => {
+              if (e.talkToken) joinEventCall(accountId, e)
+              else if (e.onlineMeeting) void window.hubbub.app.openExternal(e.onlineMeeting.url)
+            }}
+          >
+            <Video size={15} /> Join call
+          </button>
+        )}
+        <button className="ev-btn light" onClick={() => openMeetingHub(accountId, e)}>
+          <LayoutDashboard size={15} /> Open meeting hub
+        </button>
+      </div>
     </div>
   )
 }

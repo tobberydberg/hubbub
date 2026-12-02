@@ -1,5 +1,6 @@
 import ICAL from 'ical.js'
 import { decode, element, text } from './calendars'
+import { NOTE_PROPERTY, noteLinksIn, type MeetingNoteLink } from './meeting-notes'
 
 // The user's Nextcloud calendars and their events, from CalDAV: the same calendars Nextcloud
 // Calendar shows. Events come from a REPORT with the server expanding repeating events, so each
@@ -68,6 +69,8 @@ export interface CalendarEvent {
   onlineMeeting?: OnlineMeeting
   /** Files attached, by link */
   attachments?: EventAttachment[]
+  /** Meeting notes kept for it, per user and occurrence (X-HUBBUB-NOTES) */
+  noteLinks?: MeetingNoteLink[]
 }
 
 /**
@@ -304,7 +307,8 @@ export function eventFrom(
       url,
       description
     ),
-    ...(vevent.hasProperty('attach') ? { attachments: attachmentsOf(vevent) } : {})
+    ...(vevent.hasProperty('attach') ? { attachments: attachmentsOf(vevent) } : {}),
+    ...(vevent.hasProperty(NOTE_PROPERTY.toLowerCase()) ? { noteLinks: noteLinksIn(vevent) } : {})
   }
 }
 
