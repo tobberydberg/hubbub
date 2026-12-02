@@ -39,7 +39,9 @@ All notable changes to Hubbub are documented here. The format follows
   "Keys on this computer" (as before) or "Keys on the Nextcloud server", where Nextcloud Mail decrypts and checks
   S/MIME mail with its own certificates, so its webmail can read encrypted mail too. The server's certificates
   are listed and can be removed, a .p12/.pem can be added to it (the password is used here and never sent), each
-  account and alias picks the certificate it signs with, and a certificate here can be copied to the server.
+  account and alias picks the certificate it signs with, and a certificate here can be copied to the server:
+  one that's there already says "On the server", and a renewed one replaces the older one for its address
+  (taking over the addresses that signed with it).
 - **Looking up recipients' OpenPGP keys** (off by default): at their own domain (WKD), and optionally on
   keys.openpgp.org and key servers you add (https:// or hkps:// only). When you encrypt to someone without a key,
   or ask in the key list, what's found is shown with its fingerprint and addresses before it's kept. Only the

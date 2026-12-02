@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Cloud, Lock, Plus, Trash2, Upload, X } from 'lucide-react'
 import type { MailKeyView } from '@shared/mail'
+import { serverCopy, type ServerCopy } from '@renderer/lib/smime-server'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { hasMail } from '@renderer/sync/features'
@@ -271,6 +272,56 @@ async function nc<T>(
   return res.data as T
 }
 
+const SMIME_CHANGED = 'hubbub:nc-smime-changed'
+type SmimeChange = { server: string; from: 'list' | 'key' }
+/** Tells the certificate list and the key rows that a server's certificates changed */
+const smimeChanged = (server: string, from: SmimeChange['from']): void =>
+  void window.dispatchEvent(new CustomEvent<SmimeChange>(SMIME_CHANGED, { detail: { server, from } }))
+
+async function ncCertificates(accountId: string): Promise<NcCertificate[]> {
+  const list = await nc<{ data?: NcCertificate[] } | NcCertificate[]>(accountId, 'GET', '/smime/certificates')
+  return Array.isArray(list) ? list : (list.data ?? [])
+}
+
+/** The addresses of a server's Nextcloud Mail accounts (theirs and their aliases), with the certificate each signs with */
+async function ncIdentities(accountId: string): Promise<NcIdentity[]> {
+  const accounts = await nc<
+    {
+      id: number
+      emailAddress: string
+      smimeCertificateId?: number | null
+      aliases?: { id: number; alias: string; name?: string | null; smimeCertificateId?: number | null }[]
+    }[]
+  >(accountId, 'GET', '/accounts')
+  return accounts.flatMap((a) => [
+    { account: a.id, email: a.emailAddress, certificate: a.smimeCertificateId ?? null },
+    ...(a.aliases ?? []).map((al) => ({
+      account: a.id,
+      alias: al.id,
+      aliasName: al.name ?? '',
+      email: al.alias,
+      certificate: al.smimeCertificateId ?? null
+    }))
+  ])
+}
+
+async function assignCertificate(
+  accountId: string,
+  who: NcIdentity,
+  certificate: number | null
+): Promise<void> {
+  if (who.alias === undefined)
+    await nc(accountId, 'PUT', `/accounts/${who.account}/smime-certificate`, {
+      smimeCertificateId: certificate
+    })
+  else
+    await nc(accountId, 'PUT', `/accounts/${who.account}/aliases/${who.alias}`, {
+      alias: who.email,
+      aliasName: who.aliasName ?? '',
+      smimeCertificateId: certificate
+    })
+}
+
 /** The servers whose mail goes through Nextcloud Mail */
 export function useNcServers(): { id: string; label: string }[] {
   const order = useApp((s) => s.accountOrder)
@@ -313,32 +364,9 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
 
   const reload = useCallback(async () => {
     try {
-      const list = await nc<{ data?: NcCertificate[] } | NcCertificate[]>(
-        accountId,
-        'GET',
-        '/smime/certificates'
-      )
-      setCerts(Array.isArray(list) ? list : (list.data ?? []))
-      const accounts = await nc<
-        {
-          id: number
-          emailAddress: string
-          smimeCertificateId?: number | null
-          aliases?: { id: number; alias: string; name?: string | null; smimeCertificateId?: number | null }[]
-        }[]
-      >(accountId, 'GET', '/accounts')
-      setIds(
-        accounts.flatMap((a) => [
-          { account: a.id, email: a.emailAddress, certificate: a.smimeCertificateId ?? null },
-          ...(a.aliases ?? []).map((al) => ({
-            account: a.id,
-            alias: al.id,
-            aliasName: al.name ?? '',
-            email: al.alias,
-            certificate: al.smimeCertificateId ?? null
-          }))
-        ])
-      )
+      const list = await ncCertificates(accountId)
+      setCerts(list)
+      setIds(await ncIdentities(accountId))
     } catch (err) {
       setError(errorText(err))
     }
@@ -347,6 +375,15 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
   useEffect(() => {
     if (where === 'server') void reload()
   }, [where, reload])
+  // A certificate copied or replaced from the key list
+  useEffect(() => {
+    const on = (e: Event): void => {
+      const d = (e as CustomEvent<SmimeChange>).detail
+      if (d.server === accountId && d.from === 'key' && where === 'server') void reload()
+    }
+    window.addEventListener(SMIME_CHANGED, on)
+    return () => window.removeEventListener(SMIME_CHANGED, on)
+  }, [accountId, where, reload])
 
   const setWhere = (v: 'local' | 'server'): void => {
     const prefs = usePrefs.getState()
@@ -357,16 +394,7 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
 
   const assign = async (who: NcIdentity, certificate: number | null): Promise<void> => {
     try {
-      if (who.alias === undefined)
-        await nc(accountId, 'PUT', `/accounts/${who.account}/smime-certificate`, {
-          smimeCertificateId: certificate
-        })
-      else
-        await nc(accountId, 'PUT', `/accounts/${who.account}/aliases/${who.alias}`, {
-          alias: who.email,
-          aliasName: who.aliasName ?? '',
-          smimeCertificateId: certificate
-        })
+      await assignCertificate(accountId, who, certificate)
       forgetMail(accountId)
       await reload()
     } catch (err) {
@@ -389,6 +417,7 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
       setNotice(`Added to Nextcloud Mail: ${r.uploaded.map((u) => u.email).join(', ')}`)
       setFiles([])
       setPassword('')
+      smimeChanged(accountId, 'list')
       await reload()
     }
     if (r.errors.length && !r.needsPassword) setError(r.errors.join(' · '))
@@ -435,8 +464,12 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
                 <button
                   className="link-btn danger"
                   onClick={() =>
-                    void nc(accountId, 'DELETE', `/smime/certificates/${c.id}`).then(reload, (err) =>
-                      setError(errorText(err))
+                    void nc(accountId, 'DELETE', `/smime/certificates/${c.id}`).then(
+                      () => {
+                        smimeChanged(accountId, 'list')
+                        return reload()
+                      },
+                      (err) => setError(errorText(err))
                     )
                   }
                 >
@@ -517,23 +550,111 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
 
 /** Copies one of your S/MIME certificates here (with its private key) into a server's Nextcloud Mail */
 export function CopyToServer({ k, servers }: { k: MailKeyView; servers: { id: string; label: string }[] }) {
-  const [note, setNote] = useState('')
   if (k.kind !== 'smime' || !k.hasPrivate || !servers.length) return null
-  const copy = async (accountId: string, label: string): Promise<void> => {
-    try {
-      await withPassphrases(() => window.hubbub.mailKeys.uploadToNextcloud(accountId, { keyId: k.id }))
-      setNote(`Copied to Nextcloud Mail on ${label}`)
-    } catch (err) {
-      setNote(errorText(err))
-    }
-  }
   return (
     <>
       {servers.map((s) => (
-        <button key={s.id} className="link-btn" onClick={() => void copy(s.id, s.label)}>
-          <Cloud size={12} /> Copy to Nextcloud Mail{servers.length > 1 ? ` (${s.label})` : ''}
-        </button>
+        <ServerCopyButton key={s.id} k={k} server={s} many={servers.length > 1} />
       ))}
+    </>
+  )
+}
+
+/**
+ * One server: "On the server" when it has this certificate already, "Replace on the server" when it has an
+ * older one for the address (the new one takes over its addresses, then the old one goes), else "Copy".
+ */
+function ServerCopyButton({
+  k,
+  server,
+  many
+}: {
+  k: MailKeyView
+  server: { id: string; label: string }
+  many: boolean
+}) {
+  const [state, setState] = useState<ServerCopy | null>(null)
+  const [sure, setSure] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+  const where = many ? ` (${server.label})` : ''
+
+  const check = useCallback(async () => {
+    try {
+      setState(serverCopy(k, await ncCertificates(server.id)))
+    } catch {
+      setState({ state: 'none' })
+    }
+  }, [k, server.id])
+  useEffect(() => {
+    void check()
+    // Another certificate copied or replaced on this server changes what's there
+    const on = (e: Event): void => {
+      if ((e as CustomEvent<SmimeChange>).detail.server === server.id) void check()
+    }
+    window.addEventListener(SMIME_CHANGED, on)
+    return () => window.removeEventListener(SMIME_CHANGED, on)
+  }, [check, server.id])
+
+  const copy = async (): Promise<void> => {
+    setBusy(true)
+    setNote('')
+    try {
+      const r = await withPassphrases(() =>
+        window.hubbub.mailKeys.uploadToNextcloud(server.id, { keyId: k.id })
+      )
+      if (r.errors.length) throw new Error(r.errors[0])
+      const added = r.uploaded[0]?.id
+      if (state?.state === 'older' && added != null) {
+        // The addresses that signed with an older one sign with this one, then the older ones go
+        const old = new Set(state.ids)
+        for (const who of await ncIdentities(server.id))
+          if (who.certificate != null && old.has(who.certificate))
+            await assignCertificate(server.id, who, added)
+        for (const id of state.ids) await nc(server.id, 'DELETE', `/smime/certificates/${id}`)
+        forgetMail(server.id)
+        setNote(`Replaced in Nextcloud Mail on ${server.label}`)
+      } else setNote(`Copied to Nextcloud Mail on ${server.label}`)
+      smimeChanged(server.id, 'key')
+      await check()
+    } catch (err) {
+      setNote(errorText(err))
+    }
+    setSure(false)
+    setBusy(false)
+  }
+
+  if (!state) return null
+  if (state.state === 'there')
+    return (
+      <span className="mail-key-ask" title={`Nextcloud Mail on ${server.label} has this certificate`}>
+        <Cloud size={12} /> On the server{where}
+        {note && ` · ${note}`}
+      </span>
+    )
+  if (state.state === 'older' && sure)
+    return (
+      <span className="mail-key-ask">
+        Replace the older certificate in Nextcloud Mail{where}? The addresses signing with it will sign with
+        this one, and the older one is removed from the server.{' '}
+        <button className="link-btn" disabled={busy} onClick={() => void copy()}>
+          Replace
+        </button>{' '}
+        <button className="link-btn" disabled={busy} onClick={() => setSure(false)}>
+          Cancel
+        </button>
+      </span>
+    )
+  return (
+    <>
+      <button
+        className="link-btn"
+        disabled={busy}
+        onClick={() => (state.state === 'older' ? setSure(true) : void copy())}
+      >
+        <Cloud size={12} /> {state.state === 'older' ? 'Replace on the server' : 'Copy to Nextcloud Mail'}
+        {where}
+      </button>
       {note && <span className="mail-key-ask">{note}</span>}
     </>
   )
