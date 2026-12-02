@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Phone,
   Smile,
+  UserRound,
   Video
 } from 'lucide-react'
 import { formatLastSeen, formatUntil, STATUS_LABEL } from '@renderer/lib/status'
@@ -19,6 +20,8 @@ import { absenceOf, absenceUntil } from '@renderer/sync/absence'
 import { contactByEmail } from '@renderer/sync/contacts'
 import type { Contact } from '@renderer/lib/contacts'
 import type { CurrentAbsence } from '@renderer/api/talk'
+import { featureOn, hasMail } from '@renderer/sync/features'
+import { writeTo } from '@renderer/sync/mail'
 import { Avatar } from './Avatar'
 import { Popover } from './Menu'
 
@@ -43,6 +46,28 @@ export function openContactCard(accountId: string, email: string, name: string, 
 }
 
 const close = (): void => setApp({ profileCard: null })
+
+/** Writes to someone: in Mail when it's on and set up, else in the system's mail app */
+async function writeEmail(accountId: string, email: string, name: string): Promise<void> {
+  close()
+  if (featureOn('mail') && (await hasMail(accountId).catch(() => false)))
+    writeTo(accountId, [{ email, name }])
+  else void window.hubbub.app.openExternal(`mailto:${email}`)
+}
+
+/** Opens everything with someone beside what shows (the person view) */
+export function openPerson(accountId: string, p: { userId?: string; email?: string; name: string }): void {
+  setApp({
+    profileCard: null,
+    rhs: {
+      type: 'person',
+      accountId,
+      name: p.name,
+      ...(p.userId ? { userId: p.userId } : {}),
+      ...(p.email ? { email: p.email } : {})
+    }
+  })
+}
 
 export function ProfileCardHost() {
   const card = useApp((s) => s.profileCard)
@@ -202,7 +227,11 @@ function ProfileCard({
               key={a.id + a.target}
               className="pc-detail link"
               title={a.title}
-              onClick={() => void window.hubbub.app.openExternal(a.target)}
+              onClick={() =>
+                a.id === 'email'
+                  ? void writeEmail(accountId, a.target.replace(/^mailto:/i, ''), displayName)
+                  : void window.hubbub.app.openExternal(a.target)
+              }
             >
               {ICONS[a.id] ?? <Link2 size={15} />}
               <span>{contactText(a.id, a.title, a.target)}</span>
@@ -267,6 +296,13 @@ function ProfileCard({
               }}
             >
               <Video size={15} /> Call
+            </button>
+            <button
+              className="ev-btn light"
+              title="Mail, messages, calls, files and meetings with them"
+              onClick={() => openPerson(accountId, { userId, name: displayName, email })}
+            >
+              <UserRound size={15} /> More
             </button>
           </>
         )}
@@ -358,7 +394,7 @@ function ContactCard({
             key={e.value}
             className="pc-detail link"
             title={`Write to ${e.value}`}
-            onClick={() => void window.hubbub.app.openExternal(`mailto:${e.value}`)}
+            onClick={() => void writeEmail(accountId, e.value, displayName)}
           >
             <Mail size={15} />
             <span>
@@ -401,10 +437,19 @@ function ContactCard({
           className="ev-btn"
           onClick={() => {
             close()
-            void window.hubbub.app.openExternal(`mailto:${emails[0].value}`)
+            void writeEmail(accountId, emails[0].value, displayName)
           }}
         >
           <Mail size={15} /> Send email
+        </button>
+        <button
+          className="ev-btn light"
+          title="Mail and meetings with them"
+          onClick={() =>
+            openPerson(accountId, { email: emails[0].value, name: displayName, userId: c?.userId })
+          }
+        >
+          <UserRound size={15} /> More
         </button>
       </div>
     </Popover>

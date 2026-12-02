@@ -9,6 +9,7 @@ import {
   MessagesSquare,
   FolderOpen,
   Paperclip,
+  Presentation,
   Upload,
   Wand2,
   Quote,
@@ -46,6 +47,8 @@ import { formatBytes } from '@renderer/lib/messages'
 import { FileTypeIcon } from './Attachments'
 import { VoiceRecorder } from './VoiceRecorder'
 import { SmartPicker } from './SmartPicker'
+import { OfferTimes } from '../common/OfferTimes'
+import { calendarOn } from '@renderer/sync/calendar-access'
 import { aiErrorText, runTask, translateText, type TaskUpdate } from '@renderer/sync/ai'
 import { ordinal, type TaskStage } from '@renderer/lib/ai-tasks'
 import { WritingHelp, type WritingJob } from './WritingHelp'
@@ -62,6 +65,8 @@ import {
 } from '@renderer/lib/commands'
 import { runCommand } from '@renderer/sync/commands'
 import { pickTime, scheduleMessage } from '@renderer/sync/messaging'
+import { useFeature, useFeatureOn } from '@renderer/sync/features'
+import { newWhiteboardIn } from '@renderer/sync/whiteboard'
 import { choiceHint, laterChoices } from '@renderer/lib/time'
 import {
   convertAtCaret,
@@ -153,7 +158,10 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const voiceSupported = useApp((s) => hasFeature(s.accounts[accountId], 'voice-message-sharing'))
   const roomName = useApp((s) => s.accounts[accountId]?.rooms[token]?.displayName ?? '')
   const [recording, setRecording] = useState(false)
+  const aiOn = useFeatureOn('assistant')
+  const whiteboardOn = useFeature(accountId, 'whiteboard')
   const [picker, setPicker] = useState<Anchor | null>(null)
+  const [offer, setOffer] = useState(false)
   const replyTo = useApp((s) => (thread ? null : s.replyTo[key]))
   const threadsSupported = useApp((s) => hasFeature(s.accounts[accountId], 'threads'))
   const pollsSupported = useApp((s) => hasFeature(s.accounts[accountId], 'talk-polls'))
@@ -841,6 +849,16 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                   })
                 }}
               />
+              {whiteboardOn && (
+                <MenuItem
+                  icon={<Presentation size={18} />}
+                  label="New whiteboard"
+                  onClick={() => {
+                    setAttachMenu(null)
+                    newWhiteboardIn(accountId, token)
+                  }}
+                />
+              )}
             </Menu>
           )}
           <button
@@ -858,6 +876,27 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           >
             <Blocks size={16} />
           </button>
+          {calendarOn(accountId) && (
+            <button
+              className="icon-btn small"
+              title="Offer times (free times from your calendar)"
+              disabled={disabled}
+              onClick={() => setOffer(true)}
+            >
+              <CalendarClock size={16} />
+            </button>
+          )}
+          {offer && (
+            <OfferTimes
+              accountId={accountId}
+              onClose={() => setOffer(false)}
+              onInsert={(text) => {
+                const before =
+                  ref.current?.value.slice(0, ref.current.selectionStart ?? draft.length) ?? draft
+                insertText(`${before && !/\n$/.test(before) ? '\n' : ''}${text}`)
+              }}
+            />
+          )}
           {picker && (
             <SmartPicker
               accountId={accountId}
@@ -881,11 +920,13 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
               <Mic size={16} />
             </button>
           )}
-          <WritingHelp
-            accountId={accountId}
-            disabled={!draft.trim() || !!aiBusy || !!disabled}
-            onRun={(job) => void runWritingHelp(job)}
-          />
+          {aiOn && (
+            <WritingHelp
+              accountId={accountId}
+              disabled={!draft.trim() || !!aiBusy || !!disabled}
+              onRun={(job) => void runWritingHelp(job)}
+            />
+          )}
           {!thread && threadsSupported && (
             <button
               className={`icon-btn small${threadTitle !== null ? ' active' : ''}`}

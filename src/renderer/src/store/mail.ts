@@ -1,0 +1,163 @@
+import { create } from 'zustand'
+import { immer } from 'zustand/middleware/immer'
+import type {
+  MailAccountInfo,
+  MailAddress,
+  MailBody,
+  MailFolder,
+  MailSummary,
+  OutgoingAttachment,
+  SecurityRequest
+} from '@shared/mail'
+import type { DraftRef, MailBackendKind, ScheduledItem } from '@renderer/api/mail'
+
+// What Mail shows for each server: its mail accounts and their folders, the folder (or search) shown with
+// its messages, the messages selected, the conversation open with the messages read, and the message
+// being written.
+
+export type MailPlace = { kind: 'folder'; account: string; folder: string } | { kind: 'scheduled' }
+
+export interface MailList {
+  /** The place and search it is for */
+  key: string
+  messages: MailSummary[]
+  /** Where the next page starts; none at the end */
+  next?: string
+  total?: number
+  loading: boolean
+  error?: string
+}
+
+export interface ReadMessage {
+  body?: MailBody
+  loading: boolean
+  error?: string
+  /** Pictures from the internet loaded */
+  remote: boolean
+}
+
+export interface OpenConversation {
+  /** The key of the message opened */
+  key: string
+  /** Oldest first */
+  messages: MailSummary[]
+  /** By message key */
+  read: Record<string, ReadMessage>
+  /** The messages shown in full (the others as one line) */
+  expanded: string[]
+  error?: string
+}
+
+export interface MailAccountState {
+  backend: MailBackendKind
+  accounts: MailAccountInfo[] | null
+  /** By mail account id */
+  folders: Record<string, MailFolder[]>
+  error?: string
+  place: MailPlace | null
+  /** What the search box says */
+  query: string
+  list: MailList | null
+  /** Message keys */
+  selected: string[]
+  /** The message clicked last, where Shift-click ranges start */
+  anchor?: string
+  open: OpenConversation | null
+  scheduled: ScheduledItem[] | null
+  /** When snoozed messages come back, by message key (mail server accounts) */
+  snoozed: Record<string, number>
+  /** Folders shown without their subfolders, by account::path */
+  collapsed: string[]
+}
+
+export type ComposeAttachment = OutgoingAttachment & { uid: string; size?: number }
+
+export interface Compose {
+  id: string
+  /** The Hubbub server it's for */
+  accountId: string
+  /** The mail account it's sent from, and which of its addresses */
+  account: string
+  identityId: string
+  to: MailAddress[]
+  cc: MailAddress[]
+  bcc: MailAddress[]
+  showCc: boolean
+  showBcc: boolean
+  subject: string
+  /** The text the editor starts with (HTML), and plain text in plain mode */
+  startHtml: string
+  text: string
+  plain: boolean
+  attachments: ComposeAttachment[]
+  inReplyTo?: string
+  references?: string[]
+  /** Marked answered or forwarded once sent */
+  answers?: MailSummary
+  forwards?: MailSummary[]
+  receipt: boolean
+  /** Signing and encrypting it */
+  security: SecurityRequest
+  /** Still as the defaults made it (not changed by hand) */
+  securityAuto?: boolean
+  /** Where it's saved as a draft */
+  draft?: DraftRef
+  /** A draft opened again: it goes away once this one is saved or sent */
+  replaces?: MailSummary
+  saved: 'new' | 'saved' | 'saving' | 'changed' | 'failed'
+  sending: boolean
+  error?: string
+  /** Made smaller, to see the mail behind */
+  minimized: boolean
+}
+
+export const useMail = create<{
+  accounts: Record<string, MailAccountState>
+  compose: Compose | null
+  /** Unread in the inboxes, per server, for the Mail button */
+  unread: Record<string, number>
+  /** A message as it came, shown (View source) */
+  source: { subject: string; text: string } | null
+  /** Keys looked up online for recipients without one, shown to keep */
+  lookup: { emails: string[] } | null
+}>()(immer(() => ({ accounts: {}, compose: null, unread: {}, source: null, lookup: null })))
+
+const fresh = (backend: MailBackendKind): MailAccountState => ({
+  backend,
+  accounts: null,
+  folders: {},
+  place: null,
+  query: '',
+  list: null,
+  selected: [],
+  open: null,
+  scheduled: null,
+  snoozed: {},
+  collapsed: []
+})
+
+export const mailOf = (accountId: string): MailAccountState | undefined =>
+  useMail.getState().accounts[accountId]
+
+export function updateMail(
+  accountId: string,
+  fn: (m: MailAccountState) => void,
+  backend?: MailBackendKind
+): void {
+  useMail.setState((s) => {
+    const current = s.accounts[accountId]
+    if (!current || (backend && current.backend !== backend))
+      s.accounts[accountId] = fresh(backend ?? 'nextcloud')
+    fn(s.accounts[accountId])
+  })
+}
+
+export function updateCompose(fn: (c: Compose) => void): void {
+  useMail.setState((s) => {
+    if (s.compose) fn(s.compose)
+  })
+}
+
+/** The place's key, with the search */
+export const placeKey = (place: MailPlace | null, query: string): string =>
+  `${place ? (place.kind === 'folder' ? `${place.account}::${place.folder}` : place.kind) : ''}|${query.trim()}`

@@ -1,5 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { FeatureId } from '@renderer/lib/features'
+import type { RailShortcut } from '@renderer/lib/rail'
+import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
 export type ThemeName =
   'denim' | 'sapphire' | 'quartz' | 'indigo' | 'onyx' | 'cleura' | 'cleura-ai' | 'cleura-ai-night' | 'system'
@@ -22,13 +25,60 @@ export interface VisitedRoom {
   lastActivity: number
 }
 
+/** A message written once, to start others from (Mail) */
+export interface MailTemplate {
+  id: string
+  name: string
+  subject: string
+  /** The text, as HTML */
+  html: string
+}
+
+/** What Hubbub set for an out-of-office, to take it back (see sync/out-of-office.ts) */
+export interface OooPlan {
+  firstDay: string
+  lastDay: string
+  /** The short message (the status Hubbub set, when it did) */
+  message: string
+  parts: { mail: boolean; status: boolean; calendar: boolean }
+  /** Nextcloud Mail accounts set to follow the absence, and whether they did before */
+  ncMail?: { id: number; followedBefore: boolean }[]
+  /** The mail server rule that replies */
+  sieveRule?: string
+  /** Hubbub set the status (Do not disturb with the message) */
+  statusSet?: boolean
+  /** To set on the first day (servers that don't) */
+  statusPending?: boolean
+  /** The event blocking the days (servers without out-of-office) */
+  eventHref?: string
+}
+
+/** Times offered to someone, held in the calendar */
+export interface OfferHold {
+  accountId: string
+  /** The events holding them */
+  hrefs: string[]
+  /** ms: the times, and their length */
+  slots: number[]
+  minutes: number
+  /** ms: when they're let go anyway */
+  until: number
+}
+
+/** A search kept in Mail's sidebar */
+export interface MailSavedSearch {
+  id: string
+  name: string
+  query: string
+}
+
 export interface LocalCategory {
   id: string
   name: string
   tokens: string[]
 }
 
-interface PrefsState {
+export interface PrefsState {
   theme: ThemeName
   notificationsEnabled: boolean
   notifySound: boolean
@@ -130,6 +180,71 @@ interface PrefsState {
   callLayout: 'grid' | 'speaker'
   /** Call view: the row of people under a shared screen or the speaker is hidden, for a larger stage */
   callHidePeople: boolean
+  /** The parts of Hubbub switched off in Settings → Features; one left out is on */
+  features: Partial<Record<FeatureId, boolean>>
+  /** Files: a list or a grid of pictures */
+  filesLayout: 'list' | 'grid'
+  /** Suggested contacts from who sends you mail, per server (off unless switched on) */
+  contactSuggestions: Record<string, boolean>
+  /** Suggested contacts you said no to, per server (their addresses) */
+  dismissedSuggestions: Record<string, string[]>
+  /** The filter server (ManageSieve) per server, when not the mail server's own at port 4190 */
+  sieveServers: Record<string, { host?: string; port?: number }>
+  /** The left bar: the order of the buttons for Chat, Calendar, Contacts, …; ones left out keep their place */
+  railOrder: string[]
+  /** The left bar: larger buttons */
+  railLarge: boolean
+  /** The left bar: names under the buttons */
+  railLabels: boolean
+  /** The left bar with one server: without its icon and the button to add a server */
+  railSimple: boolean
+  /** When the Calls view was last looked at, per server (unix time): missed calls since then are counted */
+  callsSeen: Record<string, number>
+  /** Your shortcuts in the left bar, per server */
+  railShortcuts: Record<string, RailShortcut[]>
+  /** Where each server's mail rules are kept: through Nextcloud Mail, on the mail server, or whichever works */
+  mailRulesVia: Record<string, 'auto' | 'nextcloud' | 'imap'>
+  /** Mail: the addresses you send from a mail server account (the account's own first), with signatures */
+  mailIdentities: Record<string, MailIdentity[]>
+  /** Mail: pictures from the internet are loaded for these senders and domains ("@example.com") */
+  mailTrustedImages: string[]
+  /** Mail: seconds to take a sent message back (0: sent right away) */
+  mailUndoSend: number
+  /** Mail: ask for a read receipt on every new message */
+  mailReceiptDefault: boolean
+  /** Mail: when a message asks for a read receipt, ask you, or never send one */
+  mailReceipts: 'ask' | 'never'
+  /** Mail: messages marked read when opened, or only by hand */
+  mailMarkRead: 'open' | 'manual'
+  /** Mail: messages grouped into conversations in the list */
+  mailConversations: boolean
+  /** Mail: write new messages as plain text */
+  mailPlainText: boolean
+  /** Mail: a desktop notification for new mail in the inbox */
+  mailNotify: boolean
+  mailTemplates: MailTemplate[]
+  /** Mail: searches kept in the sidebar, per server */
+  mailSavedSearches: Record<string, MailSavedSearch[]>
+  /** Mail: labels known, per server (mail server accounts; Nextcloud Mail keeps its own) */
+  mailLabels: Record<string, string[]>
+  /** Mail: the width of the message list */
+  mailListWidth: number | null
+  /** Mail: signing and encrypting new messages by default, per sender address (lower case) */
+  mailSecurityDefaults: Record<string, SecurityRequest>
+  /** Mail: new messages without a choice for their address: nothing, signed, or also encrypted when they can be */
+  mailSecurityAuto: 'none' | 'sign' | 'sign-encrypt'
+  /** Mail: where S/MIME is done for a server's Nextcloud Mail accounts: here, or by Nextcloud Mail */
+  mailSmimeWhere: Record<string, 'local' | 'server'>
+  /** Mail: looking up recipients' OpenPGP keys: never, at their domain (WKD), or also on key servers */
+  mailKeyLookup: 'off' | 'wkd' | 'all'
+  /** Mail: key servers besides keys.openpgp.org (https:// for VKS, hkps:// for HKP) */
+  mailKeyServers: string[]
+  /** Mail: a passphrase-protected key being added stays protected (asked for when used) */
+  mailKeepPassphrase: boolean
+  /** Out of office: what Hubbub set, per server */
+  oooPlans: Record<string, OooPlan>
+  /** Offered times held in the calendar (tentative), until one is taken or they're old */
+  offerHolds: OfferHold[]
   lastAccountId: string | null
   lastRooms: Record<string, string>
 
@@ -198,6 +313,39 @@ export const usePrefs = create<PrefsState>()(
       switcherSearch: [],
       todayRecentFiles: true,
       shareRecordings: false,
+      features: {},
+      filesLayout: 'list',
+      contactSuggestions: {},
+      dismissedSuggestions: {},
+      sieveServers: {},
+      mailRulesVia: {},
+      mailIdentities: {},
+      mailTrustedImages: [],
+      mailUndoSend: 10,
+      mailReceiptDefault: false,
+      mailReceipts: 'ask',
+      mailMarkRead: 'open',
+      mailConversations: true,
+      mailPlainText: false,
+      mailNotify: true,
+      mailTemplates: [],
+      mailSavedSearches: {},
+      mailLabels: {},
+      mailListWidth: null,
+      mailSecurityDefaults: {},
+      mailSecurityAuto: 'sign',
+      mailSmimeWhere: {},
+      mailKeyLookup: 'off',
+      mailKeyServers: [],
+      mailKeepPassphrase: false,
+      oooPlans: {},
+      offerHolds: [],
+      railOrder: [],
+      railLarge: false,
+      railLabels: false,
+      railSimple: false,
+      railShortcuts: {},
+      callsSeen: {},
       lastAccountId: null,
       lastRooms: {},
 

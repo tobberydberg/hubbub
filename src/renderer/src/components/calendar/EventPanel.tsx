@@ -25,6 +25,8 @@ import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sy
 import { loadDirectory } from '@renderer/sync/people'
 import { Avatar } from '../common/Avatar'
 import { Linkified } from '../common/Linkified'
+import { FileTypeIcon } from '../channel/Attachments'
+import { openInNextcloud } from '@renderer/sync/files'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { AliasHint } from './AliasHint'
 import { mayAnswer, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
@@ -66,6 +68,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
     event?.talkToken ? s.accounts[accountId]?.rooms[event.talkToken]?.displayName : undefined
   )
   const self = useApp((s) => s.accounts[accountId]?.user)
+  const server = useApp((s) => s.accounts[accountId]?.info.serverUrl)
   const inCall = useCall(
     (s) => !!event?.talkToken && s.active?.accountId === accountId && s.active.token === event.talkToken
   )
@@ -346,6 +349,35 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
           <p className="event-description">
             <Linkified text={event.description} />
           </p>
+        </div>
+      )}
+
+      {!!event.attachments?.length && (
+        <div className="event-section">
+          <div className="event-label">Attachments</div>
+          <div className="ev-attachments">
+            {event.attachments.map((a) => {
+              const name = a.name.split('/').pop() || a.name
+              return (
+                <div key={a.fileId ?? a.url} className="ev-attachment">
+                  <span className="file-icon">
+                    <FileTypeIcon mime={a.mime} />
+                  </span>
+                  <button
+                    className="ev-attachment-name"
+                    title={`Open ${name}`}
+                    onClick={() =>
+                      server && a.url.startsWith(server)
+                        ? openInNextcloud(accountId, a.url)
+                        : void window.hubbub.app.openExternal(a.url)
+                    }
+                  >
+                    {name}
+                  </button>
+                </div>
+              )
+            })}
+          </div>
         </div>
       )}
 

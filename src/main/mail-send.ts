@@ -1,0 +1,376 @@
+import { randomUUID } from 'node:crypto'
+import nodemailer, { type Transporter } from 'nodemailer'
+import MailComposer from 'nodemailer/lib/mail-composer'
+import type Mail from 'nodemailer/lib/mailer'
+import type { MailAddress, MailSource, OutgoingAttachment, OutgoingMail, SmtpSettings } from '@shared/mail'
+import { getAccount, getCredentials } from './accounts'
+import { accountSession, authHeaders, buildUrl, ocsRequest } from './http'
+import { describeImapError, smtpCredentials, getImapSettings } from './imap'
+import { ensureFolder, imapAppend, imapRemove, imapSetFlags, imapSource } from './mail-imap'
+import { autocryptHeader } from './mail-keys'
+import { keptAttachment } from './mail-parse'
+import { encryptDraft, protectMessage } from './mail-protect'
+
+// Sending mail from a mail server account: the message is put together here (with its attachments,
+// pictures in the text and reply headers), sent by SMTP, and a copy kept in Sent. Drafts go to Drafts
+// the same way. Nextcloud Mail accounts send through Nextcloud Mail instead (in the window).
+
+const MAX_SIZE = 50 * 1024 * 1024
+
+/** The message as it came, from wherever it is */
+export async function sourceOf(accountId: string, source: MailSource): Promise<Buffer> {
+  if (source.kind === 'imap') return imapSource(accountId, source.folder, source.uid)
+  const res = await ocsRequest(getCredentials(accountId), {
+    accountId,
+    method: 'GET',
+    path: `/index.php/apps/mail/api/messages/${Math.round(source.id)}/source`,
+    timeoutMs: 120_000
+  })
+  const text = (res.data as { source?: unknown } | null)?.source
+  if (!res.ok || typeof text !== 'string') {
+    throw new Error(
+      res.status === 404 ? 'The message isn’t there any more' : res.error || 'The message couldn’t be read'
+    )
+  }
+  return Buffer.from(text, 'utf8')
+}
+
+/** A file of the user's in Nextcloud */
+async function nextcloudFile(accountId: string, path: string): Promise<Buffer> {
+  const account = getAccount(accountId)
+  if (!account) throw new Error('Unknown account')
+  const creds = getCredentials(accountId)
+  const encoded = path
+    .split('/')
+    .filter((p) => p && p !== '.' && p !== '..')
+    .map(encodeURIComponent)
+    .join('/')
+  const url = `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/files/${encodeURIComponent(account.userId)}/${encoded}`
+  const res = await accountSession(accountId).fetch(url, {
+    headers: { ...authHeaders(creds), Accept: '*/*' }
+  })
+  if (!res.ok)
+    throw new Error(`${path.split('/').pop()} couldn’t be read from your files (HTTP ${res.status})`)
+  return Buffer.from(await res.arrayBuffer())
+}
+
+async function attachment(accountId: string, a: OutgoingAttachment): Promise<Mail.Attachment> {
+  switch (a.kind) {
+    case 'file':
+      return { filename: a.name, contentType: a.type || undefined, content: Buffer.from(a.data) }
+    case 'nextcloud':
+      return {
+        filename: a.name,
+        contentType: a.type || undefined,
+        content: await nextcloudFile(accountId, a.path)
+      }
+    case 'cached': {
+      const kept = keptAttachment(a.key, a.id)
+      return { filename: a.name || kept.name, contentType: kept.type, content: kept.content }
+    }
+    case 'message':
+      return {
+        filename: a.name,
+        contentType: 'message/rfc822',
+        content: await sourceOf(a.accountId ?? accountId, a.source)
+      }
+  }
+}
+
+const mailbox = (a: MailAddress): Mail.Address => ({ name: a.name ?? '', address: a.email })
+
+/** A message put together, as nodemailer takes it */
+async function options(accountId: string, mail: OutgoingMail): Promise<Mail.Options> {
+  const attachments = await Promise.all(mail.attachments.map((a) => attachment(accountId, a)))
+  const size = attachments.reduce((n, a) => n + ((a.content as Buffer | undefined)?.length ?? 0), 0)
+  if (size > MAX_SIZE) throw new Error('The attachments are too big together (more than 50 MB)')
+  const domain = mail.from.email.split('@')[1] || 'hubbub.local'
+  return {
+    from: mailbox(mail.from),
+    to: mail.to.map(mailbox),
+    cc: mail.cc.map(mailbox),
+    bcc: mail.bcc.map(mailbox),
+    ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
+    subject: mail.subject,
+    text: mail.text,
+    ...(mail.html ? { html: mail.html } : {}),
+    ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
+    ...(mail.references?.length ? { references: mail.references } : {}),
+    attachments,
+    // Pictures pasted into the text go along as parts of the message (cid:), which mail apps show
+    attachDataUrls: true,
+    messageId: `<${randomUUID()}@${domain}>`,
+    date: new Date(),
+    headers: {
+      'User-Agent': 'Hubbub',
+      ...(mail.receipt ? { 'Disposition-Notification-To': mail.from.email } : {})
+    }
+  }
+}
+
+/** The message as the mail server keeps it; Bcc kept (as in your own copy) */
+function compile(opts: Mail.Options, keepBcc: boolean): Promise<Buffer> {
+  const composer = new MailComposer(opts)
+  const node = composer.compile()
+  ;(node as unknown as { keepBcc: boolean }).keepBcc = keepBcc
+  return node.build()
+}
+
+function transport(accountId: string, smtp?: SmtpSettings, password?: string): Transporter {
+  const s = smtpCredentials(accountId, smtp, password)
+  return nodemailer.createTransport({
+    host: s.smtp.host,
+    port: s.smtp.port,
+    secure: s.smtp.security === 'tls',
+    requireTLS: s.smtp.security === 'starttls',
+    ignoreTLS: s.smtp.security === 'none',
+    auth: { user: s.username, pass: s.password },
+    // Not the computer's name, which can say more about it than the mail server needs to know
+    name: '[127.0.0.1]',
+    tls: { servername: s.smtp.host, rejectUnauthorized: true },
+    connectionTimeout: 20_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 120_000
+  })
+}
+
+const describeSmtp = (err: unknown): string => {
+  const e = err as { code?: string; responseCode?: number; response?: string; message?: string }
+  if (e?.code === 'EAUTH') return 'The server for sending didn’t accept the user name or password'
+  if (e?.code === 'EENVELOPE') return e.response || 'The server for sending refused a recipient'
+  if (e?.code === 'ESOCKET' || e?.code === 'ECONNECTION' || e?.code === 'ETIMEDOUT')
+    return describeImapError(err).replace('The server', 'The server for sending')
+  return e?.response || e?.message || String(err)
+}
+
+/** Sends by SMTP, then keeps a copy in Sent (unless the server does); the Message-ID */
+const protecting = (mail: OutgoingMail): boolean =>
+  !!mail.security && (mail.security.sign || mail.security.encrypt)
+
+/** Sends one prepared message by SMTP to these addresses */
+async function deliver(accountId: string, from: string, to: string[], raw: Buffer): Promise<void> {
+  const t = transport(accountId)
+  try {
+    await t.sendMail({ envelope: { from, to }, raw })
+  } catch (err) {
+    throw new Error(describeSmtp(err))
+  } finally {
+    t.close()
+  }
+}
+
+/**
+ * Sends by SMTP, then keeps a copy in Sent (unless the server does); the Message-ID. A signed or encrypted
+ * message is signed and encrypted here; encrypted, each Bcc recipient gets a copy encrypted for them alone
+ * (so the others can't see that there are more), and the copy in Sent is encrypted for you too.
+ */
+export async function sendMail(accountId: string, mail: OutgoingMail): Promise<string> {
+  if (!mail.to.length && !mail.cc.length && !mail.bcc.length) throw new Error('Add someone to send it to')
+  const opts = await options(accountId, mail)
+  const sec = mail.security
+  if (sec && protecting(mail) && sec.protocol === 'pgp') {
+    const autocrypt = await autocryptHeader(mail.from.email)
+    if (autocrypt) opts.headers = { ...(opts.headers as Record<string, string>), Autocrypt: autocrypt }
+  }
+  const visible = [...mail.to, ...mail.cc].map((a) => a.email)
+  const hidden = mail.bcc.map((a) => a.email)
+  let sentCopy: Buffer
+  if (sec && protecting(mail)) {
+    if (sec.encrypt && hidden.length) {
+      const plain = await compile(opts, false)
+      if (visible.length)
+        await deliver(
+          accountId,
+          mail.from.email,
+          visible,
+          await protectMessage(plain, mail.from.email, visible, sec)
+        )
+      for (const b of hidden)
+        await deliver(accountId, mail.from.email, [b], await protectMessage(plain, mail.from.email, [b], sec))
+    } else {
+      const raw = await protectMessage(
+        await compile(opts, false),
+        mail.from.email,
+        [...visible, ...hidden],
+        sec
+      )
+      await deliver(accountId, mail.from.email, [...visible, ...hidden], raw)
+    }
+    sentCopy = await protectMessage(await compile(opts, true), mail.from.email, [...visible, ...hidden], sec)
+  } else {
+    const t = transport(accountId)
+    try {
+      await t.sendMail(opts)
+    } catch (err) {
+      throw new Error(describeSmtp(err))
+    } finally {
+      t.close()
+    }
+    sentCopy = await compile(opts, true)
+  }
+  if (getImapSettings(accountId)?.saveSent !== false) {
+    try {
+      const sent = await ensureFolder(accountId, 'sent', 'Sent')
+      await imapAppend(accountId, sent, sentCopy, ['\\Seen'])
+    } catch (err) {
+      console.warn('[mail] Sent copy', err)
+    }
+  }
+  return opts.messageId as string
+}
+
+/**
+ * Saves a draft in Drafts (replacing the one before); where it is now. A draft of a message to be encrypted
+ * is kept encrypted to your own key, when you have one, so the copy on the server can't be read there.
+ */
+export async function saveDraft(
+  accountId: string,
+  mail: OutgoingMail,
+  replaces?: { folder: string; uid: number }
+): Promise<{ folder: string; uid: number } | null> {
+  const opts = await options(accountId, mail)
+  const folder = await ensureFolder(accountId, 'drafts', 'Drafts')
+  let raw = await compile(opts, true)
+  if (mail.security?.encrypt) raw = (await encryptDraft(raw, mail.from.email, mail.security.protocol)) ?? raw
+  const uid = await imapAppend(accountId, folder, raw, ['\\Draft', '\\Seen'])
+  if (replaces) await imapRemove(accountId, replaces.folder, [replaces.uid]).catch(() => undefined)
+  return uid ? { folder, uid } : null
+}
+
+/** Tries the settings for sending: connects and signs in, sends nothing */
+export async function testSmtp(
+  accountId: string,
+  smtp: SmtpSettings,
+  password?: string
+): Promise<{ ok: boolean; error?: string }> {
+  let t: Transporter
+  try {
+    t = transport(accountId, smtp, password)
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+  }
+  try {
+    await t.verify()
+    return { ok: true }
+  } catch (err) {
+    return { ok: false, error: describeSmtp(err) }
+  } finally {
+    t.close()
+  }
+}
+
+const header = (raw: string, name: string): string | undefined => {
+  const head = raw.split(/\r?\n\r?\n/)[0].replace(/\r?\n[ \t]+/g, ' ')
+  return new RegExp(`^${name}:\\s*(.*)$`, 'im').exec(head)?.[1]?.trim()
+}
+
+/** Sends a read receipt (RFC 8098) for a message, and marks it as answered ($MDNSent) */
+export async function sendReceipt(accountId: string, source: MailSource, from: MailAddress): Promise<void> {
+  if (source.kind !== 'imap') throw new Error('Not a mail server message')
+  const raw = (await sourceOf(accountId, source)).toString('utf8')
+  const to = header(raw, 'Disposition-Notification-To')
+  const address = to?.match(/[^\s<>,"]+@[^\s<>,"]+/)?.[0]
+  if (!address) throw new Error('The message doesn’t ask for a read receipt')
+  const subject = header(raw, 'Subject') ?? ''
+  const messageId = header(raw, 'Message-ID')
+  const boundary = `hubbub-${randomUUID()}`
+  const text = `This is a read receipt for the message${subject ? ` "${subject}"` : ''} sent to ${from.email}. It says only that the message was shown; it doesn't say that it was read or understood.`
+  const body = [
+    `From: ${from.name ? `"${from.name.replace(/"/g, '')}" ` : ''}<${from.email}>`,
+    `To: <${address}>`,
+    `Subject: Read: ${subject.replace(/[\r\n]/g, ' ')}`,
+    `Date: ${new Date().toUTCString()}`,
+    `Message-ID: <${randomUUID()}@${from.email.split('@')[1] || 'hubbub.local'}>`,
+    'MIME-Version: 1.0',
+    `Content-Type: multipart/report; report-type=disposition-notification; boundary="${boundary}"`,
+    '',
+    `--${boundary}`,
+    'Content-Type: text/plain; charset=utf-8',
+    'Content-Transfer-Encoding: 8bit',
+    '',
+    text,
+    '',
+    `--${boundary}`,
+    'Content-Type: message/disposition-notification',
+    '',
+    'Reporting-UA: Hubbub',
+    `Final-Recipient: rfc822;${from.email}`,
+    ...(messageId ? [`Original-Message-ID: ${messageId}`] : []),
+    'Disposition: manual-action/MDN-sent-manually; displayed',
+    '',
+    `--${boundary}--`,
+    ''
+  ].join('\r\n')
+  const t = transport(accountId)
+  try {
+    await t.sendMail({ envelope: { from: from.email, to: [address] }, raw: body })
+  } catch (err) {
+    throw new Error(describeSmtp(err))
+  } finally {
+    t.close()
+  }
+  await imapSetFlags(accountId, source.folder, [source.uid], { add: ['$MDNSent'] })
+}
+
+/** One-click unsubscribe (RFC 8058): a POST to the list's https address, with nothing of the user's */
+export async function unsubscribe(url: string): Promise<void> {
+  const u = new URL(url)
+  if (u.protocol !== 'https:') throw new Error('Only https addresses can be used for unsubscribing')
+  const res = await fetch(u, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'List-Unsubscribe=One-Click',
+    redirect: 'follow',
+    signal: AbortSignal.timeout(20_000)
+  })
+  if (!res.ok) throw new Error(`The list didn’t accept it (HTTP ${res.status})`)
+}
+
+/** Uploads a file to Nextcloud Mail (its attachments), for a message it sends; the attachment's id */
+export async function ncUpload(
+  accountId: string,
+  file: { name: string; type: string; data?: Uint8Array; key?: string; id?: string }
+): Promise<number> {
+  const content = file.data
+    ? Buffer.from(file.data)
+    : file.key && file.id
+      ? keptAttachment(file.key, file.id).content
+      : null
+  if (!content) throw new Error('Nothing to attach')
+  if (content.length > MAX_SIZE) throw new Error(`${file.name} is too big`)
+  const creds = getCredentials(accountId)
+  const form = new FormData()
+  form.append('attachment', new Blob([content], { type: file.type || 'application/octet-stream' }), file.name)
+  const res = await accountSession(accountId).fetch(
+    buildUrl(creds.serverUrl, '/index.php/apps/mail/api/attachments'),
+    {
+      method: 'POST',
+      headers: authHeaders(creds),
+      body: form,
+      signal: AbortSignal.timeout(300_000)
+    }
+  )
+  const json = (await res.json().catch(() => null)) as { id?: unknown; message?: string } | null
+  if (!res.ok || typeof json?.id !== 'number') {
+    throw new Error(json?.message || `${file.name} couldn’t be attached (HTTP ${res.status})`)
+  }
+  return json.id
+}
+
+/** A message's text and attachments resolved, so it can wait to be sent without what it came from */
+export async function settle(accountId: string, mail: OutgoingMail): Promise<OutgoingMail> {
+  const attachments: OutgoingAttachment[] = []
+  for (const a of mail.attachments) {
+    if (a.kind === 'file') attachments.push(a)
+    else {
+      const r = await attachment(accountId, a)
+      attachments.push({
+        kind: 'file',
+        name: r.filename as string,
+        type: (r.contentType as string) || 'application/octet-stream',
+        data: new Uint8Array(r.content as Buffer)
+      })
+    }
+  }
+  return { ...mail, attachments }
+}

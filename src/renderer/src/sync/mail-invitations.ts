@@ -71,6 +71,14 @@ export function sourceOf(accountId: string): 'nextcloud' | 'imap' {
 export function setMailInvitationSource(accountId: string, source: 'nextcloud' | 'imap'): void {
   const prefs = usePrefs.getState()
   prefs.set({ mailInvitationSource: { ...prefs.mailInvitationSource, [accountId]: source } })
+  sourceListeners.forEach((fn) => fn(accountId))
+}
+
+const sourceListeners: ((accountId: string) => void)[] = []
+
+/** Calls back when a server's mail account changes (Nextcloud Mail or the mail server) */
+export function onMailSourceChanged(fn: (accountId: string) => void): void {
+  sourceListeners.push(fn)
 }
 
 function noteCheck(accountId: string, result: { error?: string; added?: number; changed?: number }): void {

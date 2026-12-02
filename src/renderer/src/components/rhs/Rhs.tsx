@@ -47,6 +47,7 @@ import { copyMeetingInfo, roomMeetingInfo } from '@renderer/sync/meeting-info'
 import { markThreadSeen, releaseThreadUnread, useThreads } from '@renderer/sync/threads'
 import { Avatar } from '../common/Avatar'
 import { openProfileCard } from '../common/ProfileCard'
+import { PersonPanel } from './PersonPanel'
 import { SharedItemsPanel } from './SharedItems'
 import { MemberActions, ModerationSection } from './Moderation'
 import { AddMembers, CallNotifications, GuestAccess, RoomPicture } from './ConversationSettings'
@@ -116,11 +117,13 @@ export function Rhs() {
                   ? 'Upcoming reminders'
                   : rhs.type === 'event'
                     ? 'Event'
-                    : 'Search Results'
+                    : rhs.type === 'person'
+                      ? rhs.name
+                      : 'Search Results'
   const sub =
     rhs.type === 'search'
       ? `"${rhs.query}" on ${account.info.label}`
-      : rhs.type === 'reminders' || rhs.type === 'event'
+      : rhs.type === 'reminders' || rhs.type === 'event' || rhs.type === 'person'
         ? account.info.label
         : [room?.displayName, threadTitle].filter(Boolean).join(' · ')
 
@@ -211,11 +214,22 @@ export function Rhs() {
       {rhs.type === 'scheduled' && <ScheduledPanel account={account} token={rhs.token} />}
       {rhs.type === 'reminders' && <RemindersPanel account={account} />}
       {rhs.type === 'event' && <EventPanel accountId={account.info.id} eventId={rhs.eventId} />}
-      {!room && rhs.type !== 'search' && rhs.type !== 'reminders' && rhs.type !== 'event' && (
-        <div className="empty-state">
-          <p>This conversation is no longer available.</p>
-        </div>
+      {rhs.type === 'person' && (
+        <PersonPanel
+          key={`${rhs.userId ?? ''}/${rhs.email ?? ''}`}
+          accountId={account.info.id}
+          person={{ userId: rhs.userId, email: rhs.email, name: rhs.name }}
+        />
       )}
+      {!room &&
+        rhs.type !== 'search' &&
+        rhs.type !== 'reminders' &&
+        rhs.type !== 'event' &&
+        rhs.type !== 'person' && (
+          <div className="empty-state">
+            <p>This conversation is no longer available.</p>
+          </div>
+        )}
     </aside>
   )
 }

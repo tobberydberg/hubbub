@@ -20,6 +20,11 @@ import {
   type AppState
 } from '@renderer/store/app'
 import { unreadInThreads } from '@renderer/lib/unread'
+import { isOn } from '@renderer/lib/features'
+import { startFeatureWatch } from './features'
+import { startDownloads } from '@renderer/store/downloads'
+import { startStatuses } from './statuses'
+import { startCallLog } from './call-log'
 import { useThreadPrefs } from '@renderer/store/threads'
 import { usePrefs } from '@renderer/store/prefs'
 import { isGroupMessage } from '@renderer/lib/rooms'
@@ -295,6 +300,7 @@ class AccountSync {
    */
   refreshThreads(scanDelay = 0): void {
     this.threadsRefreshedAt = Date.now()
+    if (!isOn(usePrefs.getState().features, 'threads')) return
     void refreshSubscribedThreads(this.accountId)
     if (!useApp.getState().accounts[this.accountId]?.caps?.features.includes('threads')) return
     const id = this.accountId
@@ -369,6 +375,8 @@ export function reconnectAll(): void {
 }
 
 export async function bootstrap(): Promise<void> {
+  // A whiteboard left over from before the window reloaded
+  void window.hubbub.embed.close()
   const accounts = await window.hubbub.accounts.list()
   for (const info of accounts) addAccountState(info)
   const last = usePrefs.getState().lastAccountId
@@ -392,6 +400,10 @@ export async function bootstrap(): Promise<void> {
   window.hubbub.updates.onStatus((st) => setApp({ update: st }))
 
   startThreadUnread()
+  startFeatureWatch()
+  startDownloads()
+  startStatuses()
+  startCallLog()
   startHeartbeat()
   startBadgeUpdates()
   startPollingWatcher()
@@ -404,18 +416,27 @@ export async function bootstrap(): Promise<void> {
  * is such a reply is loaded (nothing is marked read), so its thread is known.
  */
 function startThreadUnread(): void {
-  let seen: [AppState['accounts'], AppState['chats'], boolean] | null = null
+  let seen: [AppState['accounts'], AppState['chats'], boolean, boolean] | null = null
   const loaded = new Set<string>()
   const check = (): void => {
     const s = useApp.getState()
     const collapse = usePrefs.getState().collapsedThreads
-    if (seen && seen[0] === s.accounts && seen[1] === s.chats && seen[2] === collapse) return
-    seen = [s.accounts, s.chats, collapse]
+    // Threads switched off in Settings → Features: replies count in their conversation again
+    const threadsOn = isOn(usePrefs.getState().features, 'threads')
+    if (
+      seen &&
+      seen[0] === s.accounts &&
+      seen[1] === s.chats &&
+      seen[2] === collapse &&
+      seen[3] === threadsOn
+    )
+      return
+    seen = [s.accounts, s.chats, collapse, threadsOn]
     const changed: [string, Record<string, number>][] = []
     for (const [accountId, a] of Object.entries(s.accounts)) {
       const counts: Record<string, number> = {}
       // Without Talk's threads there is no Threads view, and every message counts in its conversation
-      const opts = { collapseReplies: collapse, nativeThreads: hasFeature(a, 'threads') }
+      const opts = { collapseReplies: collapse, nativeThreads: threadsOn && hasFeature(a, 'threads') }
       for (const room of opts.nativeThreads ? Object.values(a.rooms) : []) {
         if (room.unreadMessages <= 0) continue
         const key = chatKey(accountId, room.token)

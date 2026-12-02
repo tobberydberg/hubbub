@@ -10,6 +10,7 @@ import {
 } from '@renderer/lib/ai-tasks'
 import { hasFeature, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
+import { isOn } from '@renderer/lib/features'
 
 // Nextcloud's AI (task processing): whatever the server has set up, such as Nextcloud Assistant with
 // a local model or the OpenAI integration. Hubbub schedules a task and waits for the result; tasks
@@ -60,8 +61,10 @@ export function assistantVersion(accountId: string, fresh = false): Promise<stri
 }
 
 /** Whether the server's AI offers a task type */
+/** Whether the server's AI can do this, and the AI isn't switched off in Settings → Features */
 export function useHasAiTask(accountId: string | undefined, type: string): boolean {
-  return !!useAiTaskTypes(accountId)?.[type]
+  const on = usePrefs((s) => isOn(s.features, 'assistant'))
+  return !!useAiTaskTypes(accountId)?.[type] && on
 }
 
 export class TaskFailed extends Error {}
@@ -182,6 +185,7 @@ export async function runTask(
 // --- Summaries ----------------------------------------------------------------
 
 export function canSummarizeChat(accountId: string): boolean {
+  if (!isOn(usePrefs.getState().features, 'assistant')) return false
   return hasFeature(useApp.getState().accounts[accountId], 'chat-summary-api')
 }
 

@@ -2,6 +2,8 @@
 // Credentials never leave the main process: the renderer asks main to perform
 // requests on behalf of an account, identified by its id.
 
+import type { MailApi, MailKeysApi, SmtpSettings } from './mail'
+
 export interface AccountInfo {
   id: string
   serverUrl: string
@@ -14,7 +16,7 @@ export interface AccountInfo {
   color: string
 }
 
-export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
+export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export type QueryValue = string | number | boolean | undefined | null | Array<string | number>
 
@@ -30,6 +32,8 @@ export interface OcsRequest {
   requestId?: string
   /** ETag of the last response: the server answers 304 when nothing changed */
   ifNoneMatch?: string
+  /** ETag of the version changed: the server answers 412 when it changed elsewhere meanwhile */
+  ifMatch?: string
 }
 
 export interface OcsResponse<T = unknown> {
@@ -47,17 +51,83 @@ export interface LoginFlowStart {
 
 export type LoginResult = { ok: true; account: AccountInfo } | { ok: false; error: string }
 
+/** The Sieve scripts on a mail server, and the text of the active one */
+export interface SieveScripts {
+  scripts: { name: string; active: boolean }[]
+  active: string | null
+  script: string
+  /** The Sieve extensions the server supports (fileinto, vacation, regex, …) */
+  extensions: string[]
+  /** Where the filter server was found: host:port */
+  where: string
+}
+
+/** Someone who sent you mail: their address, name, how many mails and the newest (ms) */
+export interface MailSender {
+  address: string
+  name?: string
+  count: number
+  last: number
+}
+
+/** Where in the window a page of the server shows, in the app's pixels */
+export interface EmbedBounds {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** A change to the user's files (Files in Hubbub) */
+export type FileChange =
+  | { kind: 'mkdir'; path: string }
+  | { kind: 'move' | 'copy'; path: string; to: string }
+  | { kind: 'delete'; path: string }
+  | { kind: 'favorite'; path: string; on: boolean }
+
 export interface UploadRequest {
   accountId: string
   /** Path inside the user's files, e.g. /Talk/image.png */
   remotePath: string
   data: ArrayBuffer
   contentType?: string
+  /** Given to follow the upload (onUploadProgress) and to cancel it */
+  uploadId?: string
+}
+
+/** How far an upload is: bytes sent of all */
+export interface UploadProgress {
+  id: string
+  sent: number
+  total: number
+}
+
+/** A download to the Downloads folder, as the downloads list shows it */
+export interface DownloadItem {
+  id: string
+  /** The name it's saved under */
+  name: string
+  /** Where it's saved, once known */
+  path?: string
+  accountId: string
+  /** Its path in the user's Nextcloud files, to download it again */
+  remotePath: string
+  /** Bytes in all; null while unknown */
+  size: number | null
+  received: number
+  state: 'progress' | 'done' | 'failed' | 'cancelled'
+  error?: string
+  startedAt: number
+  finishedAt?: number
+  /** Finished, but no longer where it was saved (moved or deleted) */
+  missing?: boolean
 }
 
 export interface UploadResult {
   ok: boolean
   status: number
+  /** Stopped with cancelUpload */
+  cancelled?: boolean
   path: string
   error?: string
 }
@@ -140,6 +210,13 @@ export interface ImapSettings {
   username: string
   /** The folders to look in; INBOX unless more are chosen */
   folders: string[]
+  /** Your address and name, to send from (Mail) */
+  email?: string
+  name?: string
+  /** Sending mail (Mail); none when only reading */
+  smtp?: SmtpSettings
+  /** Keep a copy of sent mail in Sent (off for servers that do it themselves) */
+  saveSent?: boolean
 }
 
 /** The most folders looked through for invitations */
@@ -147,6 +224,8 @@ export const MAX_INVITATION_FOLDERS = 20
 
 export interface ImapConfig extends ImapSettings {
   hasPassword: boolean
+  /** A password of its own is saved for sending */
+  hasSmtpPassword?: boolean
 }
 
 /**
@@ -261,10 +340,26 @@ export interface HubbubApi {
   abortRequest(requestId: string): Promise<void>
   /** Uploads without overwriting: on a name clash a suffix like " (1)" is added. Returns the final path. */
   upload(req: UploadRequest): Promise<UploadResult>
+  /** How far uploads given an uploadId are, a few times a second */
+  onUploadProgress(cb: (p: UploadProgress) => void): () => void
+  cancelUpload(uploadId: string): Promise<void>
   /** Downloads a file from the user's files (its path there) to Downloads; resolves with where it went */
   downloadFile(accountId: string, remotePath: string, name: string): Promise<string>
   /** Shows a file Hubbub downloaded in Finder or Explorer */
   showDownloaded(path: string): Promise<void>
+  /** The downloads list (the last 50, newest first), and what's done with it */
+  downloads: {
+    list(): Promise<DownloadItem[]>
+    cancel(id: string): Promise<void>
+    /** Takes them off the list (the files stay); none given: all that aren't under way */
+    forget(ids?: string[]): Promise<void>
+    /** Opens the file in its app (a program is shown in its folder instead) */
+    open(id: string): Promise<void>
+    show(id: string): Promise<void>
+    openFolder(): Promise<void>
+    /** The list, whenever it changes (also while a download goes on) */
+    onChange(cb: (items: DownloadItem[]) => void): () => void
+  }
   /** The user's calendars, as the raw CalDAV response */
   calendars(accountId: string): Promise<string>
   /** A Nextcloud Calendar booking page's name, length (seconds) and owner; null when there's none */
@@ -293,11 +388,31 @@ export interface HubbubApi {
   /** Reading invitations from a mail server (per Hubbub server account); the password stays in main */
   imap: {
     get(accountId: string): Promise<ImapConfig | null>
-    /** password undefined keeps the stored one */
-    set(accountId: string, settings: ImapSettings, password?: string): Promise<void>
+    /** password undefined keeps the stored one (and smtpPassword the one for sending) */
+    set(accountId: string, settings: ImapSettings, password?: string, smtpPassword?: string): Promise<void>
     remove(accountId: string): Promise<void>
     test(accountId: string, settings: ImapSettings, password?: string): Promise<ImapTestResult>
     invitations(accountId: string, opts: { sinceDays: number; skip: string[] }): Promise<ImapInvitation[]>
+    /** Who sent mail to the inbox lately, the most mails first (for suggested contacts) */
+    senders(accountId: string, opts: { sinceDays: number; limit?: number }): Promise<MailSender[]>
+    /** The mail filters (Sieve) on the mail server, with the mail's login; `server` when not at host:4190 */
+    sieveScripts(accountId: string, server?: { host?: string; port?: number }): Promise<SieveScripts>
+    /** Writes the active Sieve script (checked by the server first) */
+    saveSieveScript(
+      accountId: string,
+      script: string,
+      server?: { host?: string; port?: number }
+    ): Promise<void>
+  }
+  /** Mail: reading, sending and organizing (see shared/mail.ts) */
+  mail: MailApi
+  /** Mail: OpenPGP keys and S/MIME certificates (private parts stay in main) */
+  mailKeys: MailKeysApi
+  /** Hubbub as the system's app for email links (mailto:) */
+  mailtoHandler: {
+    /** Whether Hubbub is it now; `possible` false in a development build */
+    get(): Promise<{ isDefault: boolean; possible: boolean }>
+    set(on: boolean): Promise<{ isDefault: boolean; possible: boolean }>
   }
   /** Calendars from elsewhere (a link, iCloud, another CalDAV server) */
   calendarSources: {
@@ -329,6 +444,32 @@ export interface HubbubApi {
   calendarRooms(accountId: string): Promise<string>
   /** The user's most recently changed files (the last 60 days), newest first; raw WebDAV */
   recentFiles(accountId: string, limit: number): Promise<string>
+  /** Files in Hubbub: a folder of yours with its entries (the folder first); raw WebDAV */
+  filesList(accountId: string, path: string): Promise<string>
+  /**
+   * Saves (PUT) or deletes a contact in your address books; `etag` is the version it was read in (none for
+   * a new one). Status 412: it changed elsewhere meanwhile
+   */
+  saveContact(
+    accountId: string,
+    req: { method: 'PUT' | 'DELETE'; href: string; body?: string; etag?: string | null }
+  ): Promise<{ status: number; etag: string | null }>
+  /** Your favorite files and folders; raw WebDAV */
+  filesFavorites(accountId: string): Promise<string>
+  /** Your files by part of their name, or of a kind (a MIME type), newest first; raw WebDAV */
+  filesSearch(accountId: string, query: { name?: string; mime?: string; limit?: number }): Promise<string>
+  /** A new folder, moving, copying (never over something), deleting (to the trash) or a favorite */
+  filesChange(accountId: string, change: FileChange): Promise<void>
+  /**
+   * A page of the server (a whiteboard) inside Hubbub's window, where the app keeps room for it: shown
+   * (again), moved along with the layout (an empty size hides it), reloaded, or closed
+   */
+  embed: {
+    show(accountId: string, url: string, bounds: EmbedBounds): Promise<void>
+    place(bounds: EmbedBounds): Promise<void>
+    reload(): Promise<void>
+    close(): Promise<void>
+  }
   /** Creates a task list (to-dos only); its path */
   makeTaskList(accountId: string, name: string): Promise<string>
   /** The open tasks of one task list; raw CalDAV */

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { HubbubApi, MenuCommand, UpdateStatus } from '@shared/ipc'
+import type { DownloadItem, HubbubApi, MenuCommand, UpdateStatus, UploadProgress } from '@shared/ipc'
 
 const invoke = ipcRenderer.invoke.bind(ipcRenderer)
 
@@ -20,8 +20,27 @@ const api: HubbubApi = {
   ocs: (req) => invoke('ocs:request', req),
   abortRequest: (requestId) => invoke('ocs:abort', requestId),
   upload: (req) => invoke('dav:upload', req),
+  onUploadProgress: (cb) => {
+    const listener = (_: unknown, p: UploadProgress): void => cb(p)
+    ipcRenderer.on('upload:progress', listener)
+    return () => ipcRenderer.removeListener('upload:progress', listener)
+  },
+  cancelUpload: (id) => invoke('upload:cancel', id),
   downloadFile: (accountId, remotePath, name) => invoke('files:download', accountId, remotePath, name),
   showDownloaded: (path) => invoke('files:showDownloaded', path),
+  downloads: {
+    list: () => invoke('downloads:list'),
+    cancel: (id) => invoke('downloads:cancel', id),
+    forget: (ids) => invoke('downloads:forget', ids),
+    open: (id) => invoke('downloads:open', id),
+    show: (id) => invoke('downloads:show', id),
+    openFolder: () => invoke('downloads:openFolder'),
+    onChange: (cb) => {
+      const listener = (_: unknown, items: DownloadItem[]): void => cb(items)
+      ipcRenderer.on('downloads:changed', listener)
+      return () => ipcRenderer.removeListener('downloads:changed', listener)
+    }
+  },
   calendars: (accountId) => invoke('dav:calendars', accountId),
   roomAvatar: (accountId, token, data, type) => invoke('talk:roomAvatar', accountId, token, data, type),
   mailInvitationAttachment: (accountId, ics) => invoke('mail:invitationAttachment', accountId, ics),
@@ -32,10 +51,74 @@ const api: HubbubApi = {
   openIcsFile: () => invoke('files:openIcs'),
   imap: {
     get: (accountId) => invoke('imap:get', accountId),
-    set: (accountId, settings, password) => invoke('imap:set', accountId, settings, password),
+    set: (accountId, settings, password, smtpPassword) =>
+      invoke('imap:set', accountId, settings, password, smtpPassword),
     remove: (accountId) => invoke('imap:remove', accountId),
     test: (accountId, settings, password) => invoke('imap:test', accountId, settings, password),
-    invitations: (accountId, opts) => invoke('imap:invitations', accountId, opts)
+    invitations: (accountId, opts) => invoke('imap:invitations', accountId, opts),
+    senders: (accountId, opts) => invoke('imap:senders', accountId, opts),
+    sieveScripts: (accountId, server) => invoke('sieve:get', accountId, server),
+    saveSieveScript: (accountId, script, server) => invoke('sieve:put', accountId, script, server)
+  },
+  mail: {
+    folders: (accountId) => invoke('mail:folders', accountId),
+    list: (accountId, folder, opts) => invoke('mail:list', accountId, folder, opts),
+    thread: (accountId, folder, uid) => invoke('mail:thread', accountId, folder, uid),
+    body: (accountId, source, opts) => invoke('mail:body', accountId, source, opts),
+    source: (accountId, source) => invoke('mail:source', accountId, source),
+    saveEml: (accountId, source, name) => invoke('mail:saveEml', accountId, source, name),
+    attachment: ((key: string, id: string, to: 'data' | 'downloads') =>
+      invoke('mail:attachment', key, id, to)) as HubbubApi['mail']['attachment'],
+    openAttachment: (key, id) => invoke('mail:openAttachment', key, id),
+    setFlags: (accountId, folder, uids, change) => invoke('mail:setFlags', accountId, folder, uids, change),
+    move: (accountId, folder, uids, to) => invoke('mail:move', accountId, folder, uids, to),
+    copy: (accountId, folder, uids, to) => invoke('mail:copy', accountId, folder, uids, to),
+    remove: (accountId, folder, uids) => invoke('mail:remove', accountId, folder, uids),
+    find: (accountId, folder, messageIds) => invoke('mail:find', accountId, folder, messageIds),
+    createFolder: (accountId, path) => invoke('mail:createFolder', accountId, path),
+    renameFolder: (accountId, path, to) => invoke('mail:renameFolder', accountId, path, to),
+    deleteFolder: (accountId, path) => invoke('mail:deleteFolder', accountId, path),
+    markAllRead: (accountId, folder) => invoke('mail:markAllRead', accountId, folder),
+    emptyFolder: (accountId, folder) => invoke('mail:emptyFolder', accountId, folder),
+    send: (accountId, mail) => invoke('mail:send', accountId, mail),
+    saveDraft: (accountId, mail, replaces) => invoke('mail:saveDraft', accountId, mail, replaces),
+    schedule: (accountId, mail, sendAt) => invoke('mail:schedule', accountId, mail, sendAt),
+    scheduled: (accountId) => invoke('mail:scheduled', accountId),
+    scheduledAction: (id, action) => invoke('mail:scheduledAction', id, action),
+    snooze: (accountId, folder, uids, until) => invoke('mail:snooze', accountId, folder, uids, until),
+    unsnooze: (accountId, uids) => invoke('mail:unsnooze', accountId, uids),
+    snoozed: (accountId) => invoke('mail:snoozed', accountId),
+    sendReceipt: (accountId, source, from) => invoke('mail:sendReceipt', accountId, source, from),
+    unsubscribe: (url) => invoke('mail:unsubscribe', url),
+    ncUpload: (accountId, file) => invoke('mail:ncUpload', accountId, file),
+    saveToNextcloud: (accountId, key, id, folder) =>
+      invoke('mail:saveToNextcloud', accountId, key, id, folder),
+    discover: (email) => invoke('mail:discover', email),
+    testSmtp: (accountId, smtp, password) => invoke('mail:testSmtp', accountId, smtp, password),
+    onChanged: (cb) => {
+      const listener = (_: unknown, accountId: string): void => cb(accountId)
+      ipcRenderer.on('mail:changed', listener)
+      return () => ipcRenderer.removeListener('mail:changed', listener)
+    }
+  },
+  mailKeys: {
+    list: () => invoke('mailKeys:list'),
+    import: (files, password, mine, keep) => invoke('mailKeys:import', files, password, mine, keep),
+    unlock: (id, passphrase) => invoke('mailKeys:unlock', id, passphrase),
+    forgetPassphrases: () => invoke('mailKeys:forgetPassphrases'),
+    setProtection: (id, passphrase, keep) => invoke('mailKeys:setProtection', id, passphrase, keep),
+    lookup: (email, sources) => invoke('mailKeys:lookup', email, sources),
+    keepFound: (armored, email) => invoke('mailKeys:keepFound', armored, email),
+    uploadToNextcloud: (accountId, from) => invoke('mailKeys:uploadToNextcloud', accountId, from),
+    remove: (id) => invoke('mailKeys:remove', id),
+    exportPublic: (id) => invoke('mailKeys:exportPublic', id),
+    status: (from, recipients) => invoke('mailKeys:status', from, recipients),
+    keepSigner: (signerData, email) => invoke('mailKeys:keepSigner', signerData, email),
+    keepAutocrypt: (accountId, source) => invoke('mailKeys:keepAutocrypt', accountId, source)
+  },
+  mailtoHandler: {
+    get: () => invoke('mailto:get'),
+    set: (on) => invoke('mailto:set', on)
   },
   calendarSources: {
     list: () => invoke('sources:list'),
@@ -52,6 +135,17 @@ const api: HubbubApi = {
   calendarRooms: (accountId) => invoke('dav:rooms', accountId),
   makeTaskList: (accountId, name) => invoke('dav:makeTaskList', accountId, name),
   recentFiles: (accountId, limit) => invoke('dav:recent', accountId, limit),
+  filesList: (accountId, path) => invoke('files:list', accountId, path),
+  filesFavorites: (accountId) => invoke('files:favorites', accountId),
+  saveContact: (accountId, req) => invoke('dav:card', accountId, req),
+  filesSearch: (accountId, query) => invoke('files:search', accountId, query),
+  filesChange: (accountId, change) => invoke('files:change', accountId, change),
+  embed: {
+    show: (accountId, url, bounds) => invoke('embed:show', accountId, url, bounds),
+    place: (bounds) => invoke('embed:place', bounds),
+    reload: () => invoke('embed:reload'),
+    close: () => invoke('embed:close')
+  },
   freeBusy: (accountId, organizer, attendees, start, end) =>
     invoke('dav:freebusy', accountId, organizer, attendees, start, end),
   calendarEvents: (accountId, href, start, end, unanswered) =>

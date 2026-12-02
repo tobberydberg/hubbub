@@ -1,0 +1,57 @@
+import { ContactsSidebar } from './contacts/ContactsSidebar'
+import { ContactsView } from './contacts/ContactsView'
+import { FilesSidebar } from './files/FilesSidebar'
+import { NotesSidebar } from './notes/NotesSidebar'
+import { NotesView } from './notes/NotesView'
+import { FilesView } from './files/FilesView'
+import { WhiteboardView } from './whiteboard/WhiteboardView'
+import { PageView } from './sidebar/PageView'
+import { CallsView } from './calls/CallsView'
+import { Sidebar } from './sidebar/Sidebar'
+import { MailSidebar } from './mail/MailSidebar'
+import { MailView } from './mail/MailView'
+
+// The views besides the chat, calendar and assistant: Mail, Files (and a whiteboard opened from it),
+// Contacts and Notes, each with its sidebar.
+
+export type WorkspaceKind = 'files' | 'whiteboard' | 'contacts' | 'notes' | 'page' | 'calls' | 'mail'
+
+export function WorkspaceSidebar({ accountId, view }: { accountId: string; view: WorkspaceKind }) {
+  switch (view) {
+    case 'files':
+    case 'whiteboard':
+      return <FilesSidebar accountId={accountId} />
+    case 'page':
+    case 'calls':
+      return <Sidebar />
+    case 'contacts':
+      return <ContactsSidebar accountId={accountId} />
+    case 'notes':
+      return <NotesSidebar accountId={accountId} />
+    case 'mail':
+      return <MailSidebar accountId={accountId} />
+    default:
+      return null
+  }
+}
+
+export function WorkspaceView({ accountId, view }: { accountId: string; view: WorkspaceKind }) {
+  switch (view) {
+    case 'files':
+      return <FilesView accountId={accountId} />
+    case 'whiteboard':
+      return <WhiteboardView accountId={accountId} />
+    case 'page':
+      return <PageView accountId={accountId} />
+    case 'calls':
+      return <CallsView accountId={accountId} />
+    case 'contacts':
+      return <ContactsView accountId={accountId} />
+    case 'notes':
+      return <NotesView accountId={accountId} />
+    case 'mail':
+      return <MailView accountId={accountId} />
+    default:
+      return null
+  }
+}

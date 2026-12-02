@@ -1,10 +1,37 @@
-import { useState } from 'react'
-import { Calendar, MessagesSquare, Plus, Sparkles } from 'lucide-react'
+import { useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import {
+  BookUser,
+  Calendar,
+  FolderOpen,
+  Globe,
+  Mail,
+  MessagesSquare,
+  NotebookPen,
+  Pencil,
+  Phone,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  X
+} from 'lucide-react'
 import { toolTypes } from '@renderer/lib/ai-tasks'
 import { connectionProblem } from '@renderer/lib/connection'
 import { initials } from '@renderer/lib/messages'
-import { setApp, useApp } from '@renderer/store/app'
-import { reorderAccounts, selectAccount } from '@renderer/sync/actions'
+import { modeOrder, shortcutKey, type ModeId, type RailShortcut } from '@renderer/lib/rail'
+import { useFiles } from '@renderer/store/files'
+import { useNotes } from '@renderer/store/notes'
+import {
+  addShortcut,
+  editShortcut,
+  openShortcut,
+  removeShortcut,
+  shortcutShown
+} from '@renderer/sync/shortcuts'
+import { Menu, MenuItem, MenuSeparator, type Anchor } from '../common/Menu'
+import { ShortcutIcon } from './ShortcutIcons'
+import { setApp, useApp, type AccountState } from '@renderer/store/app'
+import { reorderAccounts, selectAccount, showView } from '@renderer/sync/actions'
+import { useFeature, useFeatureOn } from '@renderer/sync/features'
 import { openInvitations, showCalendar } from '@renderer/sync/calendar'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
@@ -13,8 +40,82 @@ import { useCalendarAccess } from '@renderer/sync/calendar-access'
 import { accountTotals } from '@renderer/sync/engine'
 import { useAiTaskTypes } from '@renderer/sync/ai'
 import { showAssistant } from '@renderer/sync/assistant'
+import { useMissedCalls } from '@renderer/sync/call-log'
+import { useMail } from '@renderer/store/mail'
+import { showMail } from '@renderer/sync/mail'
+
+// The left bar: the servers, and under the one shown its parts (Chat, Mail, Calendar, Contacts, Files,
+// Notes, the Assistant) in the order you dragged them into, larger and with their names when chosen. With one
+// server, the bar can leave out the server itself and the button to add one: its badges go on Chat.
 
 const shortcut = window.hubbub.platform === 'darwin' ? '⌘' : 'Ctrl+'
+
+const DRAG_TYPE = 'application/x-hubbub-mode'
+
+interface DragProps {
+  id: string
+  over: string | null
+  onDragStart: (e: DragEvent, id: string) => void
+  onDragOver: (e: DragEvent, id: string) => void
+  onDrop: (e: DragEvent, id: string) => void
+  onDragEnd: () => void
+}
+
+interface ModeProps {
+  accountId: string
+  on: boolean
+  large: boolean
+  labels: boolean
+  drag: DragProps
+  /** Chat, in the simple bar: the server's badges and connection */
+  extra?: ReactNode
+}
+
+/** One of the parts' buttons: its icon, its name when chosen, and dragging it elsewhere */
+function ModeButton({
+  title,
+  icon,
+  on,
+  labels,
+  drag,
+  onClick,
+  onContextMenu,
+  children
+}: {
+  title: string
+  icon: ReactNode
+  on: boolean
+  labels: boolean
+  drag: DragProps
+  onClick: () => void
+  onContextMenu?: (e: MouseEvent) => void
+  children?: ReactNode
+}) {
+  return (
+    <button
+      role="tab"
+      aria-selected={on}
+      className={`server-mode${on ? ' on' : ''}${drag.over === drag.id ? ' drop-target' : ''}`}
+      title={labels ? undefined : title}
+      aria-label={title}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+      draggable
+      onDragStart={(e) => drag.onDragStart(e, drag.id)}
+      onDragOver={(e) => drag.onDragOver(e, drag.id)}
+      onDrop={(e) => drag.onDrop(e, drag.id)}
+      onDragEnd={drag.onDragEnd}
+    >
+      <span className="server-mode-icon">
+        {icon}
+        {children}
+      </span>
+      {labels && <span className="server-mode-label">{title}</span>}
+    </button>
+  )
+}
+
+const iconSize = (large: boolean, base: number): number => (large ? base + 6 : base)
 
 /** How many invitations wait for an answer, on the calendar switch */
 function InvitationBadge({ accountId }: { accountId: string }) {
@@ -28,38 +129,351 @@ function InvitationBadge({ accountId }: { accountId: string }) {
   ) : null
 }
 
-/** The switch to the calendar, unless it is turned off for the server */
-function CalendarMode({ accountId, on }: { accountId: string; on: boolean }) {
-  if (useCalendarAccess(accountId) === 'off') return null
+function ChatMode({ accountId, on, large, labels, drag, extra }: ModeProps) {
   return (
-    <button
-      role="tab"
-      aria-selected={on}
-      className={`server-mode${on ? ' on' : ''}`}
-      title="Calendar"
-      onClick={() => showCalendar(accountId, true)}
+    <ModeButton
+      title="Chat"
+      icon={<MessagesSquare size={iconSize(large, 17)} />}
+      on={on}
+      labels={labels}
+      drag={drag}
+      onClick={() => showCalendar(accountId, false)}
     >
-      <Calendar size={19} strokeWidth={1.75} />
-      <span className="server-mode-date">{new Date().getDate()}</span>
-      <InvitationBadge accountId={accountId} />
-    </button>
+      {extra}
+    </ModeButton>
   )
 }
 
-/** The switch to the AI assistant, when the server has AI */
-function AssistantMode({ accountId, on }: { accountId: string; on: boolean }) {
+/** The list of calls, with how many were missed since it was last looked at */
+function CallsMode({ accountId, on, large, labels, drag }: ModeProps) {
+  const shown = useFeatureOn('calls')
+  const missed = useMissedCalls(accountId)
+  if (!shown) return null
+  return (
+    <ModeButton
+      title="Calls"
+      icon={<Phone size={iconSize(large, 17)} strokeWidth={1.75} />}
+      on={on}
+      labels={labels}
+      drag={drag}
+      onClick={() => showView(accountId, 'calls')}
+    >
+      {missed > 0 && !on && (
+        <span
+          className="server-mode-badge missed"
+          title={`${missed} missed ${missed === 1 ? 'call' : 'calls'}`}
+        >
+          {missed}
+        </span>
+      )}
+    </ModeButton>
+  )
+}
+
+/** The switch to the calendar, unless it is turned off for the server */
+function CalendarMode({ accountId, on, large, labels, drag }: ModeProps) {
+  const access = useCalendarAccess(accountId)
+  if (access === 'off') return null
+  return (
+    <ModeButton
+      title="Calendar"
+      icon={<Calendar size={iconSize(large, 19)} strokeWidth={1.75} />}
+      on={on}
+      labels={labels}
+      drag={drag}
+      onClick={() => showCalendar(accountId, true)}
+    >
+      <span className="server-mode-date">{new Date().getDate()}</span>
+      <InvitationBadge accountId={accountId} />
+    </ModeButton>
+  )
+}
+
+const VIEWS = {
+  contacts: { title: 'Contacts', icon: BookUser },
+  files: { title: 'Files', icon: FolderOpen },
+  notes: { title: 'Notes', icon: NotebookPen }
+}
+
+/** The switch to Contacts, Files or Notes, when it's on (and the server has Notes) */
+function ViewMode({ view, accountId, on, large, labels, drag }: ModeProps & { view: keyof typeof VIEWS }) {
+  const shown = useFeature(accountId, view)
+  if (!shown) return null
+  const Icon = VIEWS[view].icon
+  return (
+    <ModeButton
+      title={VIEWS[view].title}
+      icon={<Icon size={iconSize(large, 18)} strokeWidth={1.75} />}
+      on={on}
+      labels={labels}
+      drag={drag}
+      onClick={() => showView(accountId, view)}
+    />
+  )
+}
+
+/** The switch to Mail, with how many messages are unread in the inbox */
+function MailMode({ accountId, on, large, labels, drag }: ModeProps) {
+  const shown = useFeature(accountId, 'mail')
+  const unread = useMail((s) => s.unread[accountId] ?? 0)
+  if (!shown && !on) return null
+  return (
+    <ModeButton
+      title="Mail"
+      icon={<Mail size={iconSize(large, 18)} strokeWidth={1.75} />}
+      on={on}
+      labels={labels}
+      drag={drag}
+      onClick={() => showMail(accountId)}
+    >
+      {unread > 0 && (
+        <span className="server-mode-badge mail" title={`${unread} unread in the inbox`}>
+          {unread > 99 ? '99+' : unread}
+        </span>
+      )}
+    </ModeButton>
+  )
+}
+
+/** The switch to the AI assistant, when the server has AI and it isn't switched off */
+function AssistantMode({ accountId, on, large, labels, drag }: ModeProps) {
   const types = useAiTaskTypes(accountId)
+  const switchedOn = useFeatureOn('assistant')
+  if (!switchedOn) return null
   if (!on && (!types || !toolTypes(types).length)) return null
   return (
-    <button
-      role="tab"
-      aria-selected={on}
-      className={`server-mode${on ? ' on' : ''}`}
-      title="Assistant (AI)"
+    <ModeButton
+      title={labels ? 'Assistant' : 'Assistant (AI)'}
+      icon={<Sparkles size={iconSize(large, 18)} strokeWidth={1.75} />}
+      on={on}
+      labels={labels}
+      drag={drag}
       onClick={() => showAssistant(accountId)}
+    />
+  )
+}
+
+/** A server's unread and mention badges, and whether it's connected */
+function ServerBadges({ a, mentions, unread }: { a: AccountState; mentions: number; unread: boolean }) {
+  return (
+    <>
+      {unread && !mentions && <span className="server-unread-dot" />}
+      {mentions > 0 && <span className="server-badge">{mentions > 99 ? '99+' : mentions}</span>}
+      {a.status !== 'online' && (
+        <span
+          className={`server-status ${a.status === 'connecting' ? 'connecting' : a.status === 'unauthorized' ? 'unauthorized' : ''}`}
+          title={
+            a.status === 'unauthorized'
+              ? 'Signed out – sign in again'
+              : !a.error
+                ? 'Connecting…'
+                : connectionProblem(a.error, a.errorStatus).text
+          }
+        />
+      )}
+    </>
+  )
+}
+
+/** One of your shortcuts: opens what it points at; right-click to change or remove it */
+function ShortcutButton({
+  a,
+  shortcut,
+  large,
+  labels,
+  drag,
+  onMenu
+}: {
+  a: AccountState
+  shortcut: RailShortcut
+  large: boolean
+  labels: boolean
+  drag: DragProps
+  onMenu: (e: MouseEvent, s: RailShortcut) => void
+}) {
+  // What it shows lives in Files' and Notes' state too
+  useFiles((s) => s.accounts[a.info.id]?.place)
+  useNotes((s) => s.accounts[a.info.id]?.open?.id)
+  return (
+    <ModeButton
+      title={shortcut.name}
+      icon={<ShortcutIcon name={shortcut.icon} size={iconSize(large, 18)} />}
+      on={shortcutShown(a, shortcut)}
+      labels={labels}
+      drag={drag}
+      onClick={() => openShortcut(a.info.id, shortcut)}
+      onContextMenu={(e) => onMenu(e, shortcut)}
+    />
+  )
+}
+
+function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
+  const id = a.info.id
+  const prefs = usePrefs()
+  const shortcuts = prefs.railShortcuts[id] ?? []
+  const order = modeOrder(
+    prefs.railOrder,
+    shortcuts.map((s) => s.id)
+  )
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [over, setOver] = useState<string | null>(null)
+  const [menu, setMenu] = useState<{ anchor: Anchor; shortcut: RailShortcut | null } | null>(null)
+  const { mentions, unread } = accountTotals(a)
+  const views = ['calendar', 'assistant', 'files', 'whiteboard', 'contacts', 'notes', 'page', 'calls', 'mail']
+  const isOn: Record<ModeId, boolean> = {
+    chat: !views.includes(a.view),
+    mail: a.view === 'mail',
+    calls: a.view === 'calls',
+    calendar: a.view === 'calendar',
+    contacts: a.view === 'contacts',
+    files: a.view === 'files' || a.view === 'whiteboard',
+    notes: a.view === 'notes',
+    assistant: a.view === 'assistant'
+  }
+
+  const drag = (m: string): DragProps => ({
+    id: m,
+    over,
+    onDragStart: (e, which) => {
+      e.dataTransfer.setData(DRAG_TYPE, which)
+      e.dataTransfer.effectAllowed = 'move'
+      setDragging(which)
+    },
+    onDragOver: (e, which) => {
+      if (!dragging || !e.dataTransfer.types.includes(DRAG_TYPE)) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'move'
+      setOver(which === dragging ? null : which)
+    },
+    onDrop: (e, which) => {
+      e.preventDefault()
+      const moved = e.dataTransfer.getData(DRAG_TYPE)
+      setDragging(null)
+      setOver(null)
+      if (!moved || moved === which) return
+      // Dropped on a button: it goes in that one's place, the others move along
+      const next = order.filter((x) => x !== moved)
+      const at = next.indexOf(which)
+      next.splice(order.indexOf(moved) < order.indexOf(which) ? at + 1 : at, 0, moved)
+      prefs.set({ railOrder: next })
+    },
+    onDragEnd: () => {
+      setDragging(null)
+      setOver(null)
+    }
+  })
+
+  const props = (m: ModeId): ModeProps => ({
+    accountId: id,
+    on: isOn[m],
+    large: prefs.railLarge,
+    labels: prefs.railLabels,
+    drag: drag(m)
+  })
+  const openMenu = (e: MouseEvent, shortcut: RailShortcut | null): void => {
+    e.preventDefault()
+    e.stopPropagation()
+    setMenu({ anchor: { x: e.clientX, y: e.clientY }, shortcut })
+  }
+
+  return (
+    <div
+      className={`server-modes${prefs.railLarge ? ' large' : ''}${prefs.railLabels ? ' labels' : ''}${dragging ? ' dragging' : ''}`}
+      role="tablist"
+      aria-label={`${a.info.label}: ${order.length} buttons`}
+      onContextMenu={(e) => openMenu(e, null)}
     >
-      <Sparkles size={18} strokeWidth={1.75} />
-    </button>
+      {order.map((m) => {
+        if (m.startsWith('sc:')) {
+          const shortcut = shortcuts.find((s) => shortcutKey(s.id) === m)
+          return shortcut ? (
+            <ShortcutButton
+              key={m}
+              a={a}
+              shortcut={shortcut}
+              large={prefs.railLarge}
+              labels={prefs.railLabels}
+              drag={drag(m)}
+              onMenu={openMenu}
+            />
+          ) : null
+        }
+        const mode = m as ModeId
+        return mode === 'chat' ? (
+          <ChatMode
+            key={m}
+            {...props(mode)}
+            extra={simple ? <ServerBadges a={a} mentions={mentions} unread={unread} /> : undefined}
+          />
+        ) : mode === 'calls' ? (
+          <CallsMode key={m} {...props(mode)} />
+        ) : mode === 'calendar' ? (
+          <CalendarMode key={m} {...props(mode)} />
+        ) : mode === 'assistant' ? (
+          <AssistantMode key={m} {...props(mode)} />
+        ) : mode === 'mail' ? (
+          <MailMode key={m} {...props(mode)} />
+        ) : (
+          <ViewMode key={m} view={mode} {...props(mode)} />
+        )
+      })}
+      {menu && (
+        <Menu anchor={menu.anchor} onClose={() => setMenu(null)}>
+          {menu.shortcut && (
+            <>
+              <MenuItem
+                icon={<ShortcutIcon name={menu.shortcut.icon} size={18} />}
+                label={`Open ${menu.shortcut.name}`}
+                onClick={() => {
+                  setMenu(null)
+                  openShortcut(id, menu.shortcut!)
+                }}
+              />
+              <MenuItem
+                icon={<Pencil size={18} />}
+                label="Name and icon…"
+                onClick={() => {
+                  setMenu(null)
+                  editShortcut(id, menu.shortcut!.id)
+                }}
+              />
+              <MenuItem
+                icon={<X size={18} />}
+                label="Remove from the bar"
+                onClick={() => {
+                  setMenu(null)
+                  removeShortcut(id, menu.shortcut!.id)
+                }}
+              />
+              <MenuSeparator />
+            </>
+          )}
+          <MenuItem
+            icon={<Globe size={18} />}
+            label="Add a link…"
+            hint="a page in the bar"
+            onClick={() => {
+              setMenu(null)
+              addShortcut(
+                id,
+                { kind: 'link', url: `${a.info.serverUrl.replace(/\/+$/, '')}/apps/`, inside: true },
+                ''
+              )
+            }}
+          />
+          {prefs.railOrder.length > 0 && (
+            <MenuItem
+              icon={<RotateCcw size={18} />}
+              label="Usual order"
+              onClick={() => {
+                setMenu(null)
+                prefs.set({ railOrder: [] })
+              }}
+            />
+          )}
+        </Menu>
+      )}
+    </div>
   )
 }
 
@@ -70,7 +484,11 @@ export function ServerRail() {
   useApp((s) => s.chats)
   useThreadPrefs((s) => s.seen)
   const activeId = useApp((s) => s.activeAccountId)
+  const simpleChosen = usePrefs((s) => s.railSimple)
+  const wide = usePrefs((s) => s.railLarge || s.railLabels)
   const [dragId, setDragId] = useState<string | null>(null)
+  // Only with one server: with more, the servers are how to switch between them
+  const simple = simpleChosen && order.length === 1
 
   const onDrop = (targetId: string): void => {
     if (!dragId || dragId === targetId) return
@@ -80,74 +498,45 @@ export function ServerRail() {
   }
 
   return (
-    <nav className="server-rail" aria-label="Servers">
+    <nav className={`server-rail${wide ? ' wide' : ''}${simple ? ' simple' : ''}`} aria-label="Servers">
       {order.map((id, i) => {
         const a = accounts[id]
         if (!a) return null
         const { mentions, unread } = accountTotals(a)
         const active = id === activeId
         const title = `${a.info.label} — ${a.info.serverUrl.replace(/^https?:\/\//, '')}${i < 9 ? ` (${shortcut}${i + 1})` : ''}`
-        const calendar = a.view === 'calendar'
-        const ai = a.view === 'assistant'
         return (
           <div key={id} className="server-slot">
-            <button
-              className={`server-btn${active ? ' active' : ''}${unread ? ' unread' : ''}${dragId === id ? ' dragging' : ''}`}
-              style={{ background: a.info.color }}
-              title={title}
-              onClick={() => selectAccount(id)}
-              draggable
-              onDragStart={() => setDragId(id)}
-              onDragEnd={() => setDragId(null)}
-              onDragOver={(e) => dragId && e.preventDefault()}
-              onDrop={() => onDrop(id)}
-              onContextMenu={() => setApp({ modal: { type: 'server-settings', accountId: id } })}
-            >
-              {initials(a.info.label)}
-              {unread && !mentions && <span className="server-unread-dot" />}
-              {mentions > 0 && <span className="server-badge">{mentions > 99 ? '99+' : mentions}</span>}
-              {a.status !== 'online' && (
-                <span
-                  className={`server-status ${a.status === 'connecting' ? 'connecting' : a.status === 'unauthorized' ? 'unauthorized' : ''}`}
-                  title={
-                    a.status === 'unauthorized'
-                      ? 'Signed out – sign in again'
-                      : !a.error
-                        ? 'Connecting…'
-                        : connectionProblem(a.error, a.errorStatus).text
-                  }
-                />
-              )}
-            </button>
-            {active && (
-              <div
-                className="server-modes"
-                role="tablist"
-                aria-label={`${a.info.label}: chat, calendar or assistant`}
+            {!simple && (
+              <button
+                className={`server-btn${active ? ' active' : ''}${unread ? ' unread' : ''}${dragId === id ? ' dragging' : ''}`}
+                style={{ background: a.info.color }}
+                title={title}
+                onClick={() => selectAccount(id)}
+                draggable
+                onDragStart={() => setDragId(id)}
+                onDragEnd={() => setDragId(null)}
+                onDragOver={(e) => dragId && e.preventDefault()}
+                onDrop={() => onDrop(id)}
+                onContextMenu={() => setApp({ modal: { type: 'server-settings', accountId: id } })}
               >
-                <button
-                  role="tab"
-                  aria-selected={!calendar && !ai}
-                  className={`server-mode${calendar || ai ? '' : ' on'}`}
-                  title="Chat"
-                  onClick={() => showCalendar(id, false)}
-                >
-                  <MessagesSquare size={17} />
-                </button>
-                <CalendarMode accountId={id} on={calendar} />
-                <AssistantMode accountId={id} on={ai} />
-              </div>
+                {initials(a.info.label)}
+                <ServerBadges a={a} mentions={mentions} unread={unread} />
+              </button>
             )}
+            {(active || simple) && <Modes a={a} simple={simple} />}
           </div>
         )
       })}
-      <button
-        className="server-add"
-        title="Add a server"
-        onClick={() => setApp({ modal: { type: 'add-server' } })}
-      >
-        <Plus size={20} />
-      </button>
+      {!simple && (
+        <button
+          className="server-add"
+          title="Add a server"
+          onClick={() => setApp({ modal: { type: 'add-server' } })}
+        >
+          <Plus size={20} />
+        </button>
+      )}
     </nav>
   )
 }

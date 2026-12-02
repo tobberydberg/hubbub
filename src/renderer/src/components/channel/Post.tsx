@@ -2,6 +2,7 @@ import { memo, useMemo, useState, type ReactNode } from 'react'
 import { withMentionIds } from '@renderer/lib/draft-mentions'
 import {
   Copy,
+  StickyNote,
   Languages,
   CornerUpLeft,
   Link,
@@ -61,6 +62,11 @@ import { ReactionChip } from './ReactionChip'
 import { canTranslate } from '@renderer/sync/ai'
 import { canReplyPrivately, replyPrivately, saveToNoteToSelf } from '@renderer/sync/forward'
 import { taskFromMessage } from '@renderer/sync/tasks'
+import { useFeature } from '@renderer/sync/features'
+import { roomTitle } from '@renderer/lib/rooms'
+import { saveMessageAsNote } from '@renderer/sync/notes'
+import { useStatusOf, type PersonStatus } from '@renderer/store/statuses'
+import { STATUS_LABEL } from '@renderer/lib/status'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 import { Attachments } from './Attachments'
 import { MessageText } from './MessageText'
@@ -109,6 +115,31 @@ export const Post = memo(function Post(props: PostProps) {
   const recent = usePrefs((s) => s.recentEmojis)
   const collapsed = usePrefs((s) => s.collapsedThreads)
   const linkPreviews = usePrefs((s) => s.linkPreviews)
+  const notesOn = useFeature(accountId, 'notes')
+  // Their status now, next to their name (not for each message in a row)
+  const theirStatus = useStatusOf(
+    accountId,
+    !continuation && msg.actorType === 'users' ? msg.actorId : undefined
+  )
+  // Your own as you set it (the server's list lags behind)
+  const ownStatus = useApp((s) =>
+    !continuation && msg.actorType === 'users' && msg.actorId === selfId
+      ? s.accounts[accountId]?.ownStatus
+      : undefined
+  )
+  const personStatus: PersonStatus | undefined = ownStatus
+    ? {
+        // Using Hubbub is being online, unless you chose a status (Nextcloud catches up at its heartbeat)
+        status:
+          ownStatus.status === 'invisible'
+            ? 'offline'
+            : ownStatus.status === 'offline' && !ownStatus.statusIsUserDefined
+              ? 'online'
+              : ownStatus.status,
+        icon: ownStatus.icon,
+        message: ownStatus.message
+      }
+    : theirStatus
   const key = chatKey(accountId, token)
   const editing = useApp((s) => s.editing?.chatKey === key && s.editing.id === msg.id)
   // Mentions by name, as in the message box
@@ -243,7 +274,7 @@ export const Post = memo(function Post(props: PostProps) {
             canClose={isModerator}
           />
         )}
-        <Attachments accountId={accountId} files={r.files} />
+        <Attachments accountId={accountId} token={token} files={r.files} />
       </>
     )
   }
@@ -305,6 +336,7 @@ export const Post = memo(function Post(props: PostProps) {
             >
               {msg.actorDisplayName || (msg.actorType === 'guests' ? 'Guest' : 'Unknown')}
             </span>
+            {msg.actorType === 'users' && personStatus && <PostStatus status={personStatus} />}
             {msg.actorType === 'bots' && <span className="post-tag">Bot</span>}
             {msg.actorType === 'guests' && <span className="post-tag">Guest</span>}
             {pinned && (
@@ -548,6 +580,21 @@ export const Post = memo(function Post(props: PostProps) {
                   onClick={act(() => void taskFromMessage(accountId, token, msg))}
                 />
               )}
+              {forwardable && notesOn && (
+                <MenuItem
+                  icon={<StickyNote size={18} />}
+                  label="Save as a note"
+                  onClick={act(() => {
+                    const room = useApp.getState().accounts[accountId]?.rooms[token]
+                    void saveMessageAsNote(accountId, {
+                      text: toEditableWithNames(msg)?.text ?? toPlainText(msg),
+                      author: msg.actorDisplayName || 'Guest',
+                      timestamp: msg.timestamp,
+                      room: room ? roomTitle(room) : ''
+                    })
+                  })}
+                />
+              )}
               {privately && (
                 <MenuItem
                   icon={<MessageCircleReply size={18} />}
@@ -624,4 +671,17 @@ export function FollowButton({ accountId, thread }: { accountId: string; thread:
       {thread.following ? 'Following' : 'Follow'}
     </button>
   )
+}
+
+/** Someone's status next to their name: their emoji (or a dot in their status color), and in words on hover */
+function PostStatus({ status }: { status: PersonStatus }) {
+  const words = [STATUS_LABEL[status.status] ?? status.status, status.message].filter(Boolean).join(' · ')
+  if (status.icon)
+    return (
+      <span className="post-status-icon" title={words}>
+        {status.icon}
+      </span>
+    )
+  if (status.status === 'offline') return null
+  return <span className={`post-status ${status.status}`} title={words} aria-label={words} />
 }

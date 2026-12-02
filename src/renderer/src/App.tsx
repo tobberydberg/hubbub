@@ -31,6 +31,7 @@ import { CalendarView } from './components/calendar/CalendarView'
 import { AssistantSidebar } from './components/assistant/AssistantSidebar'
 import { AssistantView } from './components/assistant/AssistantView'
 import { SidebarResizer, useSidebarWidth } from './components/sidebar/SidebarResizer'
+import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './components/Workspace'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -281,6 +282,19 @@ export function App() {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
     return a?.view === 'assistant' ? a.info.id : undefined
   })
+  // … or Files (with a whiteboard open in the middle), Contacts or Notes
+  const workspaceKey = useApp((s) => {
+    const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
+    return a && ['files', 'whiteboard', 'contacts', 'notes', 'page', 'calls', 'mail'].includes(a.view)
+      ? `${a.view}/${a.info.id}`
+      : ''
+  })
+  const workspace = workspaceKey
+    ? {
+        view: workspaceKey.slice(0, workspaceKey.indexOf('/')) as WorkspaceKind,
+        id: workspaceKey.slice(workspaceKey.indexOf('/') + 1)
+      }
+    : undefined
 
   return (
     <div className={`app${isMac ? ' is-mac' : ''}`}>
@@ -297,6 +311,8 @@ export function App() {
               <CalendarSidebar />
             ) : assistant ? (
               <AssistantSidebar accountId={assistant} />
+            ) : workspace ? (
+              <WorkspaceSidebar accountId={workspace.id} view={workspace.view} />
             ) : (
               <Sidebar />
             )}
@@ -309,6 +325,8 @@ export function App() {
                   <CalendarView account={calendar} />
                 ) : assistant ? (
                   <AssistantView accountId={assistant} />
+                ) : workspace ? (
+                  <WorkspaceView accountId={workspace.id} view={workspace.view} />
                 ) : (
                   <Center />
                 )}

@@ -1,18 +1,21 @@
 import { ImapFlow, type MessageStructureObject } from 'imapflow'
+import type { SmtpSettings } from '@shared/mail'
 import {
   MAX_INVITATION_FOLDERS,
   sameImapServer,
   type ImapConfig,
   type ImapInvitation,
   type ImapSettings,
-  type ImapTestResult
+  type ImapTestResult,
+  type MailSender
 } from '@shared/ipc'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
 
-// Meeting invitations straight from a mail server (IMAP), for those who don't use Nextcloud Mail.
-// The mailbox is opened read-only (EXAMINE), so nothing in it changes: mails stay unread. The
-// password is kept like the app passwords, encrypted with the system's keychain, and never goes to
-// the window.
+// The mail server (IMAP) Hubbub reads, for those who don't use Nextcloud Mail: its settings, and meeting
+// invitations and suggested contacts read from it. For those, the mailbox is opened read-only (EXAMINE),
+// so nothing in it changes: mails stay unread. Mail (mail-imap.ts) uses the same settings, with SMTP to
+// send. The passwords are kept like the app passwords, encrypted with the system's keychain, and never go
+// to the window.
 
 const FILE = 'imap.json'
 
@@ -20,6 +23,8 @@ type Secret = { value: string; encrypted: boolean }
 
 interface Stored extends ImapSettings {
   password?: Secret
+  /** Sending's own password, when it has one */
+  smtpPassword?: Secret
   /** Before more folders could be chosen: the one folder */
   folder?: string
 }
@@ -36,20 +41,54 @@ const load = (): Record<string, Stored> => {
 export function getImapSettings(accountId: string): ImapConfig | null {
   const s = load()[accountId]
   if (!s) return null
-  const { password, ...settings } = s
-  return { ...settings, hasPassword: !!password }
+  const { password, smtpPassword, ...settings } = s
+  return { ...settings, hasPassword: !!password, hasSmtpPassword: !!smtpPassword }
 }
 
-/** Saves the settings; `password` undefined keeps the stored one, for the same server only */
-export function setImapSettings(accountId: string, settings: ImapSettings, password?: string): void {
+/**
+ * Saves the settings; `password` undefined keeps the stored one, for the same server only, and so does
+ * `smtpPassword` for sending
+ */
+export function setImapSettings(
+  accountId: string,
+  settings: ImapSettings,
+  password?: string,
+  smtpPassword?: string
+): void {
   const all = load()
   const next = clean(settings)
+  const before = all[accountId]
+  const smtpKept =
+    before?.smtpPassword && before.smtp && next.smtp && sameSmtpServer(before.smtp, next.smtp)
+      ? before.smtpPassword
+      : undefined
   all[accountId] = {
     ...next,
-    password: password !== undefined ? encryptSecret(password) : stored(accountId, next)
+    password: password !== undefined ? encryptSecret(password) : stored(accountId, next),
+    smtpPassword: !next.smtp?.ownPassword
+      ? undefined
+      : smtpPassword !== undefined
+        ? encryptSecret(smtpPassword)
+        : smtpKept
   }
+  if (next.smtp?.ownPassword && !all[accountId].smtpPassword)
+    throw new Error('Enter the password for sending')
   writeJson(FILE, all)
+  changedListeners.forEach((fn) => fn(accountId))
 }
+
+const changedListeners: ((accountId: string) => void)[] = []
+
+/** Calls back when an account's mail server settings change (so open connections are made again) */
+export function onImapSettingsChanged(fn: (accountId: string) => void): void {
+  changedListeners.push(fn)
+}
+
+const sameSmtpServer = (a: SmtpSettings, b: SmtpSettings): boolean =>
+  a.host.trim().toLowerCase() === b.host.trim().toLowerCase() &&
+  Number(a.port) === Number(b.port) &&
+  a.security === b.security &&
+  a.username.trim() === b.username.trim()
 
 /** The stored password, when these settings are where it was given for */
 function stored(accountId: string, settings: ImapSettings): Secret {
@@ -63,6 +102,7 @@ export function removeImapSettings(accountId: string): void {
   const all = load()
   delete all[accountId]
   writeJson(FILE, all)
+  changedListeners.forEach((fn) => fn(accountId))
 }
 
 function clean(s: ImapSettings): ImapSettings {
@@ -70,12 +110,32 @@ function clean(s: ImapSettings): ImapSettings {
   if (!s.host.trim() || /[\s/]/.test(s.host.trim())) throw new Error('Invalid server name')
   if (!(port > 0 && port < 65536)) throw new Error('Invalid port')
   if (!['tls', 'starttls', 'none'].includes(s.security)) throw new Error('Invalid security')
+  const email = s.email?.trim()
+  if (email && !/^[^\s@]+@[^\s@]+$/.test(email)) throw new Error('Invalid email address')
   return {
     host: s.host.trim(),
     port,
     security: s.security,
     username: s.username.trim(),
-    folders: cleanFolders(s.folders)
+    folders: cleanFolders(s.folders),
+    ...(email ? { email } : {}),
+    ...(s.name?.trim() ? { name: s.name.trim() } : {}),
+    ...(s.smtp ? { smtp: cleanSmtp(s.smtp) } : {}),
+    ...(s.saveSent === false ? { saveSent: false } : {})
+  }
+}
+
+function cleanSmtp(s: SmtpSettings): SmtpSettings {
+  const port = Math.round(Number(s.port))
+  if (!s.host.trim() || /[\s/]/.test(s.host.trim())) throw new Error('Invalid server name for sending')
+  if (!(port > 0 && port < 65536)) throw new Error('Invalid port for sending')
+  if (!['tls', 'starttls', 'none'].includes(s.security)) throw new Error('Invalid security for sending')
+  return {
+    host: s.host.trim(),
+    port,
+    security: s.security,
+    username: (s.username ?? '').trim(),
+    ownPassword: !!s.ownPassword
   }
 }
 
@@ -95,9 +155,9 @@ const messageId = (folder: string, validity: string, uid: number): string =>
   `${folder.toUpperCase() === 'INBOX' ? '' : `${folder}/`}${validity}:${uid}`
 
 /** Why a connection dropped, which says more than the command it failed ("Connection not available") */
-const dropped = new WeakMap<ImapFlow, Error>()
+export const dropped = new WeakMap<ImapFlow, Error>()
 
-function client(s: ImapSettings, password: string): ImapFlow {
+export function imapClient(s: ImapSettings, password: string): ImapFlow {
   const c = new ImapFlow({
     host: s.host,
     port: s.port,
@@ -125,11 +185,36 @@ function client(s: ImapSettings, password: string): ImapFlow {
 function credentials(accountId: string): { settings: ImapSettings; password: string } {
   const s = load()[accountId]
   if (!s?.password) throw new Error('No mail server is set up')
-  const { password, ...settings } = s
+  const { password, smtpPassword: _, ...settings } = s
   return { settings, password: decrypt(password) }
 }
 
+/** Where and how to send mail: the SMTP settings, with the user name and password to sign in with */
+export function smtpCredentials(
+  accountId: string,
+  smtp?: SmtpSettings,
+  newPassword?: string
+): { smtp: SmtpSettings; username: string; password: string } {
+  const s = load()[accountId]
+  if (!s?.password) throw new Error('No mail server is set up')
+  const settings = smtp ?? s.smtp
+  if (!settings)
+    throw new Error('Sending mail isn’t set up: add the server for outgoing mail (SMTP) in Settings → Mail')
+  let password = decrypt(s.password)
+  if (settings.ownPassword) {
+    if (newPassword !== undefined) password = newPassword
+    else if (s.smtpPassword && s.smtp && sameSmtpServer(s.smtp, settings)) password = decrypt(s.smtpPassword)
+    else throw new Error('Enter the password for sending')
+  } else if (newPassword !== undefined) password = newPassword
+  return { smtp: settings, username: settings.username || s.username, password }
+}
+
+/** The mail server's settings and password, for the filter server (ManageSieve) with the same login */
+export const imapCredentials = credentials
+
 const decrypt = (s: Secret): string => decryptSecret(s.value, s.encrypted)
+
+export const describeImapError = (err: unknown): string => describe(err)
 
 const describe = (err: unknown): string => {
   const e = err as { authenticationFailed?: boolean; code?: string; responseText?: string; message?: string }
@@ -164,7 +249,7 @@ export async function testImap(
   } catch (err) {
     return { ok: false, error: describe(err) }
   }
-  const c = client(s, pass)
+  const c = imapClient(s, pass)
   try {
     await c.connect()
     const list = (await c.list()).filter((f) => !f.flags?.has('\\Noselect'))
@@ -221,7 +306,7 @@ export async function imapInvitations(
   opts: { sinceDays: number; skip: string[]; limit?: number }
 ): Promise<ImapInvitation[]> {
   const { settings, password } = credentials(accountId)
-  const c = client(settings, password)
+  const c = imapClient(settings, password)
   const found: ImapInvitation[] = []
   const skip = new Set(opts.skip)
   try {
@@ -284,6 +369,52 @@ export async function imapInvitations(
     }
     // Oldest first, so that a later update or cancellation has the last word (also across folders)
     return found.sort((a, b) => (a.date ?? 0) - (b.date ?? 0))
+  } catch (err) {
+    throw new Error(describe(dropped.get(c) ?? err))
+  } finally {
+    await c.logout().catch(() => c.close())
+  }
+}
+
+/**
+ * Who sent you mail lately, from the inbox: each address with its name and how many mails it sent, the
+ * most mails first. Only the senders are read (the envelope), and nothing in the mailbox changes.
+ */
+export async function imapSenders(
+  accountId: string,
+  opts: { sinceDays: number; limit?: number }
+): Promise<MailSender[]> {
+  const { settings, password } = credentials(accountId)
+  const c = imapClient(settings, password)
+  const senders = new Map<string, MailSender>()
+  try {
+    await c.connect()
+    const lock = await c.getMailboxLock('INBOX', { readOnly: true })
+    try {
+      const since = new Date(Date.now() - opts.sinceDays * 86_400_000)
+      const uids = ((await c.search({ since }, { uid: true })) || [])
+        .sort((a, b) => b - a)
+        .slice(0, opts.limit ?? 3000)
+      if (uids.length) {
+        for await (const msg of c.fetch(uids.join(','), { uid: true, envelope: true }, { uid: true })) {
+          const from = msg.envelope?.from?.[0]
+          const address = from?.address?.toLowerCase()
+          if (!address) continue
+          const when = msg.envelope?.date ? new Date(msg.envelope.date).getTime() : 0
+          const known = senders.get(address)
+          if (known) {
+            known.count++
+            if (when > known.last) {
+              known.last = when
+              if (from?.name) known.name = from.name
+            }
+          } else senders.set(address, { address, name: from?.name || undefined, count: 1, last: when })
+        }
+      }
+    } finally {
+      lock.release()
+    }
+    return [...senders.values()].sort((a, b) => b.count - a.count || b.last - a.last)
   } catch (err) {
     throw new Error(describe(dropped.get(c) ?? err))
   } finally {

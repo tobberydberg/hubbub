@@ -49,6 +49,7 @@ import { chatRooms, setApp, type AccountState } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { openRoom, showThreadsView } from '@renderer/sync/actions'
+import { useFeatureOn } from '@renderer/sync/features'
 import { absentToday } from '@renderer/sync/absence'
 import {
   joinEventCall,
@@ -129,7 +130,8 @@ export function TodayView({ account }: { account: AccountState }) {
   const cal = useCalendar((s) => s.accounts[accountId])
   const calendarOff = useCalendarAccess(accountId) === 'off'
   const hidden = usePrefs((s) => s.hiddenCalendars[accountId])
-  const threads = useThreads(account).filter((t) => t.following && t.unread)
+  const threadsOn = useFeatureOn('threads')
+  const threads = useThreads(account).filter((t) => threadsOn && t.following && t.unread)
   // Re-render when the minute changes, for "now" and greetings
   const now = Date.now()
 
@@ -160,7 +162,7 @@ export function TodayView({ account }: { account: AccountState }) {
   const invitations = cal?.invitations ? openInvitations(accountId) : []
   const notifications = (account.notifications ?? []).filter((n) => n.app !== 'spreed').slice(0, 5)
   const status = account.ownStatus
-  const away = absentToday(account.ownAbsence) ? account.ownAbsence : null
+  const away = account.ownAbsence ?? null
   const order = usePrefs((s) => s.todayOrder[accountId]) ?? NO_ORDER
 
   return (
@@ -187,7 +189,10 @@ export function TodayView({ account }: { account: AccountState }) {
                   className="today-chip away"
                   onClick={() => setApp({ modal: { type: 'out-of-office', accountId } })}
                 >
-                  <CalendarOff size={15} /> Out of office until {shortDay(away.lastDay)}
+                  <CalendarOff size={15} />{' '}
+                  {absentToday(away)
+                    ? `Out of office until ${shortDay(away.lastDay)}`
+                    : `Out of office from ${shortDay(away.firstDay)}`}
                 </button>
               )}
               <button className="today-chip" onClick={() => setApp({ modal: { type: 'status', accountId } })}>

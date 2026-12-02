@@ -14,6 +14,8 @@ import { jumpToMessage, openDirectMessage, openRoom, selectAccount } from './act
 import { findEvent, openEvent, showCalendar } from './calendar'
 import { calendarOn } from './calendar-access'
 import { reopenByLink } from './visited'
+import { openMailto } from './mail'
+import { isMailtoLink } from '@shared/deep-link'
 
 // Opening Hubbub links (hubbub://server/…) from other apps. Any app or web page can open one, so a link
 // only ever shows something: anything more (joining a conversation, starting one) is asked first, and
@@ -62,6 +64,7 @@ function confirm(title: string, body: string, confirmLabel: string, onConfirm: (
 }
 
 export async function openDeepLink(link: string): Promise<void> {
+  if (isMailtoLink(link)) return openMailto(link)
   const s = useApp.getState()
   const accounts = s.accountOrder.flatMap((id) => {
     const a = s.accounts[id]

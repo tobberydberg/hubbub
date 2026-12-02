@@ -8,6 +8,7 @@ import { absentToday, loadOwnAbsence } from '@renderer/sync/absence'
 import { STATUS_CHOICES } from './modals/StatusModal'
 import { Avatar } from './common/Avatar'
 import { NotificationCenter } from './NotificationCenter'
+import { DownloadsButton } from './Downloads'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './common/Menu'
 import { openSearch } from './rhs/Rhs'
 import logoUrl from '../assets/logo.svg'
@@ -51,6 +52,7 @@ export function GlobalHeader() {
         )}
       </div>
       <div className="gh-right">
+        <DownloadsButton />
         <NotificationCenter />
         <button
           className="gh-icon-btn"
@@ -143,7 +145,7 @@ export function GlobalHeader() {
               }}
             />
           ))}
-          {account.absenceSupported !== false && (
+          {
             <MenuItem
               icon={<CalendarOff size={18} />}
               label={
@@ -166,7 +168,7 @@ export function GlobalHeader() {
                 setApp({ modal: { type: 'out-of-office', accountId: account.info.id } })
               }}
             />
-          )}
+          }
           <MenuSeparator />
           {hasFeature(account, 'remind-me-later') && (
             <MenuItem

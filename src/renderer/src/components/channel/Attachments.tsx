@@ -29,6 +29,7 @@ import { media } from '@shared/ipc'
 import type { RichObjectParameter } from '@shared/talk-types'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp } from '@renderer/store/app'
+import { isWhiteboard, openSharedWhiteboard } from '@renderer/sync/whiteboard'
 
 export function FileTypeIcon({ mime }: { mime?: string }) {
   const m = mime ?? ''
@@ -44,7 +45,16 @@ export function FileTypeIcon({ mime }: { mime?: string }) {
   return <File size={20} />
 }
 
-export function Attachments({ accountId, files }: { accountId: string; files: RichObjectParameter[] }) {
+export function Attachments({
+  accountId,
+  token,
+  files
+}: {
+  accountId: string
+  /** The conversation they're shared in (whiteboards open on its call's stage) */
+  token?: string
+  files: RichObjectParameter[]
+}) {
   const [menu, setMenu] = useState<{ anchor: Anchor; file: RichObjectParameter } | null>(null)
   if (!files.length) return null
   const onMenu = (f: RichObjectParameter) => (e: React.MouseEvent) => {
@@ -123,7 +133,15 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
           )
         }
         const ext = f.name.includes('.') ? f.name.split('.').pop()?.toUpperCase() : ''
-        const open = (): void => openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))
+        const board = isWhiteboard({ name: f.name, mime: f.mimetype })
+        const open = (): void =>
+          board && token
+            ? openSharedWhiteboard(accountId, token, {
+                fileId: f.id,
+                name: f.name,
+                path: typeof f.path === 'string' ? f.path : undefined
+              })
+            : openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))
         return (
           <div
             key={f.id}
@@ -138,10 +156,10 @@ export function Attachments({ accountId, files }: { accountId: string; files: Ri
                 open()
               }
             }}
-            title={`Open ${f.name} in Nextcloud`}
+            title={board ? `Open the whiteboard ${f.name}` : `Open ${f.name} in Nextcloud`}
           >
-            <span className="file-icon">
-              <FileTypeIcon mime={f.mimetype} />
+            <span className={`file-icon${board ? ' board' : ''}`}>
+              {board ? <Presentation size={20} /> : <FileTypeIcon mime={f.mimetype} />}
             </span>
             <span className="file-text">
               <div className="file-name">{f.name}</div>

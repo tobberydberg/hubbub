@@ -62,15 +62,11 @@ export function useOpensInOffice(accountId: string, mime: string | undefined): b
 
 /** Downloads a file of yours (by its path in your files) to the Downloads folder */
 export async function downloadToComputer(accountId: string, path: string, name: string): Promise<void> {
-  showToast(`Downloading ${name}…`)
+  // How it goes shows in the downloads list, top right
   try {
-    const saved = await window.hubbub.downloadFile(accountId, path, name)
-    const savedName = saved.split(/[\\/]/).pop() ?? name
-    showToast(`${savedName} is in your Downloads folder`, 'info', {
-      label: window.hubbub.platform === 'darwin' ? 'Show in Finder' : 'Show in folder',
-      run: () => void window.hubbub.showDownloaded(saved)
-    })
+    await window.hubbub.downloadFile(accountId, path, name)
   } catch (err) {
+    if (/cancelled/.test(errorText(err))) return
     showToast(`${name} couldn’t be downloaded: ${errorText(err)}`, 'error')
   }
 }

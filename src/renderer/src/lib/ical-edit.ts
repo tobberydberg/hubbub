@@ -1,5 +1,5 @@
 import ICAL from 'ical.js'
-import type { Answer } from './caldav'
+import type { Answer, EventAttachment } from './caldav'
 import { fromRRule, toRRule, type RepeatRule } from './repeat'
 
 // Writing events: new ones, changes to existing ones, answers to invitations and removing one
@@ -36,6 +36,8 @@ export interface EventDraft {
   forwarding?: boolean
   /** Invitees may propose a new time (Outlook/Teams); undefined keeps what's stored */
   proposals?: boolean
+  /** Files attached (as links); undefined keeps what's stored */
+  attachments?: EventAttachment[]
 }
 
 // Outlook's meeting options, as Exchange writes them into invitations (MS-OXCICAL)
@@ -155,6 +157,27 @@ function setRepeat(vevent: ICAL.Component, repeat: Repeat, allDay: boolean): voi
   else vevent.addPropertyWithValue('rrule', ICAL.Recur.fromString(toRRule(repeat, allDay)))
 }
 
+/**
+ * The attachments as Nextcloud Calendar writes them (ATTACH;FMTTYPE;FILENAME;X-NC-FILE-ID;…:link). Files
+ * sent inside an invitation (ENCODING=BASE64) are kept as they are.
+ */
+function setAttachments(vevent: ICAL.Component, list: EventAttachment[] | undefined): void {
+  if (!list) return
+  for (const p of vevent.getAllProperties('attach')) {
+    if (!p.getParameter('encoding')) vevent.removeProperty(p)
+  }
+  for (const a of list) {
+    const p = new ICAL.Property('attach', vevent)
+    p.setValue(a.url)
+    if (a.mime) p.setParameter('fmttype', a.mime)
+    p.setParameter('filename', a.name)
+    if (a.fileId) p.setParameter('x-nc-file-id', a.fileId)
+    if (a.fileId) p.setParameter('x-nc-has-preview', a.hasPreview ? 'true' : 'false')
+    if (a.sharedTypes) p.setParameter('x-nc-shared-types', a.sharedTypes)
+    vevent.addProperty(p)
+  }
+}
+
 function apply(vevent: ICAL.Component, draft: EventDraft, organizer: Organizer | null): void {
   setText(vevent, 'summary', draft.title || 'Untitled event')
   setTime(vevent, 'dtstart', draft.start, draft.allDay)
@@ -166,6 +189,7 @@ function apply(vevent: ICAL.Component, draft: EventDraft, organizer: Organizer |
   setReminder(vevent, draft.reminder, draft.title)
   setOption(vevent, NO_FORWARD, draft.forwarding)
   setOption(vevent, NO_COUNTER, draft.proposals)
+  setAttachments(vevent, draft.attachments)
   vevent.updatePropertyWithValue('dtstamp', utcNow())
   vevent.updatePropertyWithValue('last-modified', utcNow())
 }

@@ -1,0 +1,36 @@
+import { ExternalLink, Globe, RefreshCw } from 'lucide-react'
+import { useApp } from '@renderer/store/app'
+import { openInNextcloud } from '@renderer/sync/files'
+import { EmbeddedPage } from '../common/EmbeddedPage'
+
+// A page of the server from a shortcut (a Deck board, a table, a form, …) in the middle of Hubbub's
+// window, signed in.
+
+export function PageView({ accountId }: { accountId: string }) {
+  const page = useApp((s) => s.accounts[accountId]?.page)
+  if (!page) return <main className="center" />
+  return (
+    <main className="center whiteboard-view">
+      <header className="channel-header">
+        <Globe size={18} className="wb-icon" />
+        <div className="ch-main">
+          <div className="ch-title-row">
+            <span className="ch-title">{page.title}</span>
+          </div>
+          <div className="ch-meta">{page.url.replace(/^https?:\/\//, '')}</div>
+        </div>
+        <button className="icon-btn" title="Reload" onClick={() => void window.hubbub.embed.reload()}>
+          <RefreshCw size={17} />
+        </button>
+        <button
+          className="icon-btn"
+          title="Open in a window"
+          onClick={() => openInNextcloud(accountId, page.url)}
+        >
+          <ExternalLink size={18} />
+        </button>
+      </header>
+      <EmbeddedPage key={page.url} accountId={accountId} url={page.url} />
+    </main>
+  )
+}

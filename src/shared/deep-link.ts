@@ -23,6 +23,16 @@ export function hubbubLinkIn(argv: readonly string[]): string | undefined {
   return argv.find(isHubbubLink)
 }
 
+/** Whether a value is an email link (mailto:), of a sensible length */
+export function isMailtoLink(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 8192 && /^mailto:/i.test(value) && !/[\r\n]/.test(value)
+}
+
+/** A Hubbub link or an email link on a command line (Hubbub can be the app for both) */
+export function incomingLinkIn(argv: readonly string[]): string | undefined {
+  return argv.find((a) => isHubbubLink(a) || isMailtoLink(a))
+}
+
 /** The Hubbub link of a Nextcloud link */
 export function toHubbubLink(link: string): string {
   return link.replace(/^https?:/i, `${LINK_SCHEME}:`)

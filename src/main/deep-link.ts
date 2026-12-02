@@ -1,7 +1,8 @@
 import { app, type BrowserWindow } from 'electron'
-import { hubbubLinkIn, isHubbubLink, LINK_SCHEME } from '@shared/deep-link'
+import { incomingLinkIn, isHubbubLink, isMailtoLink, LINK_SCHEME } from '@shared/deep-link'
 
-// Hubbub links (hubbub://…) from other apps. macOS hands them over in "open-url", Windows and Linux on
+// Hubbub links (hubbub://…) and email links (mailto:, when Hubbub is the mail app or one is clicked in
+// Hubbub) from other apps. macOS hands them over in "open-url", Windows and Linux on
 // the command line: of this start, or of a second start that the running Hubbub is told about. They
 // wait here until the window asks for them, so a link that starts Hubbub is opened once it has loaded.
 
@@ -10,7 +11,7 @@ let getWindow: () => BrowserWindow | null = () => null
 
 /** Takes a link from outside: brings the window up and tells it there is a link to open */
 export function receiveLink(link: string): void {
-  if (!isHubbubLink(link)) return
+  if (!isHubbubLink(link) && !isMailtoLink(link)) return
   // A few at a time is plenty; a flood of links is not something to open
   if (waiting.length >= 5) waiting.shift()
   waiting.push(link)
@@ -34,7 +35,7 @@ export function listenForLinks(window: () => BrowserWindow | null): void {
     e.preventDefault()
     receiveLink(url)
   })
-  const link = hubbubLinkIn(process.argv)
+  const link = incomingLinkIn(process.argv)
   if (link) receiveLink(link)
   // A developer's way to try a link without registering the scheme (see CONTRIBUTING.md)
   if (!app.isPackaged && process.env.HUBBUB_OPEN_LINK) receiveLink(process.env.HUBBUB_OPEN_LINK)

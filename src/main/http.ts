@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { app, session, type Session } from 'electron'
+import { app, net, session, type Session } from 'electron'
 import { cleanEtag } from '@shared/etag'
 import type { OcsRequest, OcsResponse, QueryValue } from '@shared/ipc'
 import { withCertificateTrust } from './certificates'
@@ -59,6 +59,7 @@ export async function ocsRequest(creds: Credentials, req: OcsRequest): Promise<O
   try {
     const headers = authHeaders(creds)
     if (req.ifNoneMatch) headers['If-None-Match'] = req.ifNoneMatch
+    if (req.ifMatch) headers['If-Match'] = req.ifMatch
     let body: string | undefined
     if (req.body !== undefined) {
       headers['Content-Type'] = 'application/json'
@@ -123,8 +124,9 @@ export async function davUpload(
   userId: string,
   remotePath: string,
   data: ArrayBuffer,
-  contentType?: string
-): Promise<{ ok: boolean; status: number; error?: string }> {
+  contentType?: string,
+  opts: { onProgress?: (sent: number, total: number) => void; signal?: AbortSignal } = {}
+): Promise<{ ok: boolean; status: number; error?: string; cancelled?: boolean }> {
   // If-None-Match: * makes the server refuse to overwrite an existing file (412)
   const encoded = remotePath
     .split('/')
@@ -132,24 +134,50 @@ export async function davUpload(
     .map((p) => encodeURIComponent(p))
     .join('/')
   const url = `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/files/${encodeURIComponent(userId)}/${encoded}`
-  try {
-    const res = await accountSession(creds.id).fetch(url, {
-      method: 'PUT',
-      headers: {
-        ...authHeaders(creds),
-        'Content-Type': contentType || 'application/octet-stream',
-        'If-None-Match': '*'
-      },
-      body: Buffer.from(data)
-    })
-    return {
-      ok: res.ok,
-      status: res.status,
-      error: res.ok ? undefined : `Upload failed (HTTP ${res.status})`
+  const body = Buffer.from(data)
+  if (opts.signal?.aborted) return { ok: false, status: 0, cancelled: true, error: 'Cancelled' }
+  // A request of Electron's own (not fetch), which tells how much of the file has gone out
+  return new Promise((resolve) => {
+    const req = net.request({ method: 'PUT', url, session: accountSession(creds.id), redirect: 'error' })
+    for (const [k, v] of Object.entries({
+      ...authHeaders(creds),
+      'Content-Type': contentType || 'application/octet-stream',
+      'If-None-Match': '*'
+    }))
+      req.setHeader(k, v)
+    let done = false
+    const finish = (result: { ok: boolean; status: number; error?: string; cancelled?: boolean }): void => {
+      if (done) return
+      done = true
+      clearInterval(timer)
+      opts.signal?.removeEventListener('abort', abort)
+      resolve(result)
     }
-  } catch (err) {
-    return { ok: false, status: 0, error: err instanceof Error ? err.message : String(err) }
-  }
+    const timer = setInterval(() => {
+      const p = req.getUploadProgress()
+      if (p.active && p.started) opts.onProgress?.(p.current, p.total || body.length)
+    }, 150)
+    const abort = (): void => {
+      req.abort()
+      finish({ ok: false, status: 0, cancelled: true, error: 'Cancelled' })
+    }
+    opts.signal?.addEventListener('abort', abort)
+    req.on('response', (res) => {
+      opts.onProgress?.(body.length, body.length)
+      res.on('data', () => undefined)
+      res.on('end', () => {
+        const ok = res.statusCode >= 200 && res.statusCode < 300
+        finish({
+          ok,
+          status: res.statusCode,
+          error: ok ? undefined : `Upload failed (HTTP ${res.statusCode})`
+        })
+      })
+      res.on('error', (err: Error) => finish({ ok: false, status: res.statusCode, error: err.message }))
+    })
+    req.on('error', (err) => finish({ ok: false, status: 0, error: err.message }))
+    req.end(body)
+  })
 }
 
 /** Creates a folder over WebDAV; succeeds silently if it already exists. */
@@ -227,6 +255,39 @@ export async function davContacts(creds: Credentials, userId: string, href: stri
   })
   if (!res.ok && res.status !== 207) throw new Error(`HTTP ${res.status}`)
   return res.text()
+}
+
+/**
+ * Writes or deletes one contact (.vcf) in the user's own address books. A change carries the ETag the card
+ * was read with (If-Match), a new card If-None-Match, so a change made elsewhere is never overwritten.
+ */
+export async function davCard(
+  creds: Credentials,
+  userId: string,
+  req: { method: 'PUT' | 'DELETE'; href: string; body?: string; etag?: string | null }
+): Promise<{ status: number; etag: string | null }> {
+  const home = new URL(addressBookHome(creds, userId))
+  const url = new URL(req.href, home)
+  if (
+    url.origin !== home.origin ||
+    !url.pathname.startsWith(home.pathname) ||
+    url.pathname.includes('/../') ||
+    !url.pathname.endsWith('.vcf')
+  ) {
+    throw new Error('Not a contact in your address books')
+  }
+  const headers: Record<string, string> = { ...authHeaders(creds) }
+  if (req.method === 'PUT') {
+    headers['Content-Type'] = 'text/vcard; charset=utf-8'
+    if (req.etag) headers['If-Match'] = req.etag
+    else headers['If-None-Match'] = '*'
+  } else if (req.etag) headers['If-Match'] = req.etag
+  const res = await accountSession(creds.id).fetch(url.toString(), {
+    method: req.method,
+    headers,
+    body: req.body
+  })
+  return { status: res.status, etag: cleanEtag(res.headers.get('etag')) }
 }
 
 const CALENDARS_PROPFIND = `<?xml version="1.0"?>

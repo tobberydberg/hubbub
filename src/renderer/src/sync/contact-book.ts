@@ -1,0 +1,159 @@
+import {
+  parseAddressBooks,
+  parseContacts,
+  writeVcard,
+  type Contact,
+  type ContactDraft
+} from '@renderer/lib/contacts'
+import { setApp, showToast } from '@renderer/store/app'
+import { contactKey, contactsOf, updateContacts } from '@renderer/store/contacts'
+import { forgetContacts } from './contacts'
+
+// Contacts in Hubbub: your address books with everyone in them, the server's users, and writing contacts
+// (new ones, changes, deleting). Every change is saved in Nextcloud right away, and only over the version
+// that was read: one changed elsewhere meanwhile is read again instead of overwritten.
+
+const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
+
+/** The address books you can add contacts to (not the server's users or the recently contacted) */
+export const writableBooks = (accountId: string): string[] =>
+  (contactsOf(accountId).books ?? []).filter((b) => !b.generated).map((b) => b.href)
+
+const byName = (a: Contact, b: Contact): number =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
+
+/** Reads every address book again (keeping the contact open, when it's still there) */
+export async function loadAddressBooks(accountId: string): Promise<void> {
+  try {
+    const books = parseAddressBooks(await window.hubbub.addressBooks(accountId))
+    const all: Contact[] = []
+    const failed: string[] = []
+    for (const book of books) {
+      try {
+        all.push(...parseContacts(await window.hubbub.contacts(accountId, book.href), book))
+      } catch {
+        failed.push(book.name)
+      }
+    }
+    updateContacts(accountId, (c) => {
+      c.books = books
+      c.contacts = all.sort(byName)
+      c.error = failed.length ? `${failed.join(', ')} couldn’t be read` : undefined
+      if (c.open && !c.contacts.some((x) => contactKey(x) === c.open)) {
+        c.open = null
+        if (c.editing === 'open') c.editing = null
+      }
+    })
+  } catch (err) {
+    updateContacts(accountId, (c) => {
+      c.books = c.books ?? []
+      c.error = errorText(err)
+    })
+  }
+}
+
+/** Saves the form: a change to the contact, or a new one in `book`. Its key, or null when it wasn't saved */
+export async function saveContact(
+  accountId: string,
+  contact: Contact | undefined,
+  draft: ContactDraft,
+  book?: string
+): Promise<string | null> {
+  const uid = crypto.randomUUID()
+  const href =
+    contact?.href ?? `${(book ?? writableBooks(accountId)[0] ?? '').replace(/\/?$/, '/')}${uid}.vcf`
+  if (!contact && !(book ?? writableBooks(accountId)[0])) {
+    showToast('There is no address book to add contacts to', 'error')
+    return null
+  }
+  try {
+    const body = writeVcard(draft, contact?.vcard, new Date(), uid)
+    const res = await window.hubbub.saveContact(accountId, {
+      method: 'PUT',
+      href,
+      body,
+      etag: contact?.etag ?? null
+    })
+    if (res.status === 412) {
+      showToast(
+        'This contact was changed somewhere else meanwhile. Here it is as it is now: make your change again.',
+        'error'
+      )
+      // The form had the old version: closed, so the change is made again on the newest
+      updateContacts(accountId, (c) => {
+        c.editing = null
+      })
+      await loadAddressBooks(accountId)
+      return null
+    }
+    if (res.status === 403) throw new Error('This address book can’t be changed')
+    if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
+    forgetContacts(accountId)
+    await loadAddressBooks(accountId)
+    updateContacts(accountId, (c) => {
+      c.open = href
+      c.editing = null
+    })
+    return href
+  } catch (err) {
+    showToast(`The contact couldn’t be saved: ${errorText(err)}`, 'error')
+    return null
+  }
+}
+
+export function deleteContact(accountId: string, contact: Contact): void {
+  if (!contact.href) return
+  setApp({
+    modal: {
+      type: 'confirm',
+      title: `Delete ${contact.name}?`,
+      body: 'The contact is deleted from your address book in Nextcloud, on all your devices.',
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: () =>
+        void (async () => {
+          try {
+            const res = await window.hubbub.saveContact(accountId, {
+              method: 'DELETE',
+              href: contact.href!,
+              etag: contact.etag ?? null
+            })
+            if (res.status === 412) {
+              showToast('This contact was changed somewhere else meanwhile; it wasn’t deleted', 'error')
+            } else if (res.status >= 300 && res.status !== 404) {
+              throw new Error(
+                res.status === 403 ? 'This address book can’t be changed' : `HTTP ${res.status}`
+              )
+            }
+            forgetContacts(accountId)
+            updateContacts(accountId, (c) => {
+              if (c.open === contactKey(contact)) c.open = null
+              c.editing = null
+            })
+            await loadAddressBooks(accountId)
+          } catch (err) {
+            showToast(`The contact couldn’t be deleted: ${errorText(err)}`, 'error')
+          }
+        })()
+    }
+  })
+}
+
+/** A meeting with the contact: the new-event dialog with them invited */
+export function inviteToMeeting(accountId: string, contact: Contact): void {
+  const email = contact.emails[0]?.value
+  if (!email) return
+  setApp({
+    modal: {
+      type: 'event-edit',
+      accountId,
+      template: {
+        title: '',
+        location: '',
+        description: '',
+        reminder: null,
+        attendees: [{ name: contact.name, email }]
+      }
+    }
+  })
+}

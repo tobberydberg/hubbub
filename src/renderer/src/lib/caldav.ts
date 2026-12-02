@@ -66,6 +66,47 @@ export interface CalendarEvent {
   talkToken?: string
   /** A meeting elsewhere: Microsoft Teams, Zoom, Google Meet or Webex */
   onlineMeeting?: OnlineMeeting
+  /** Files attached, by link */
+  attachments?: EventAttachment[]
+}
+
+/**
+ * A file attached to an event, as Nextcloud Calendar keeps it: a link (to the file in Nextcloud, or a
+ * public link when it's shared with the invitees) with its name, kind and, for a Nextcloud file, its id
+ */
+export interface EventAttachment {
+  url: string
+  /** The file's name, or its path in the organizer's files (Calendar keeps the path) */
+  name: string
+  mime?: string
+  fileId?: string
+  hasPreview?: boolean
+  /** How it's shared ("3": by link) */
+  sharedTypes?: string
+}
+
+/** The attachments of an event: links only (files sent inside the invitation are left out) */
+export function attachmentsOf(vevent: ICAL.Component): EventAttachment[] {
+  const out: EventAttachment[] = []
+  for (const p of vevent.getAllProperties('attach')) {
+    if (p.getParameter('encoding') || p.getParameter('value')?.toString().toUpperCase() === 'BINARY') continue
+    const url = String(p.getFirstValue() ?? '')
+    if (!/^https?:\/\//i.test(url)) continue
+    const param = (n: string): string | undefined => {
+      const v = p.getParameter(n)
+      return v === undefined || v === null ? undefined : String(Array.isArray(v) ? v[0] : v)
+    }
+    const name = param('filename') ?? decodeURIComponent(url.split('/').pop() || 'Attachment')
+    out.push({
+      url,
+      name,
+      mime: param('fmttype'),
+      fileId: param('x-nc-file-id'),
+      hasPreview: param('x-nc-has-preview') === 'true',
+      sharedTypes: param('x-nc-shared-types')
+    })
+  }
+  return out
 }
 
 export interface OnlineMeeting {
@@ -262,7 +303,8 @@ export function eventFrom(
       location,
       url,
       description
-    )
+    ),
+    ...(vevent.hasProperty('attach') ? { attachments: attachmentsOf(vevent) } : {})
   }
 }
 

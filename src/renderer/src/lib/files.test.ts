@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crumbs, parseFolder } from './files'
+import { crumbs, parseEntries, parseFolder } from './files'
 
 // Shaped like Nextcloud's answer to a PROPFIND of /Documents
 const xml = `<?xml version="1.0"?>
@@ -32,6 +32,29 @@ describe('parseFolder', () => {
       shareable: true
     })
     expect(files[0]).toMatchObject({ folder: true, size: 4096, shareable: false })
+  })
+})
+
+describe('parseEntries', () => {
+  it('reads favorites, shares, the owner and what you may do', () => {
+    const one = `<d:multistatus xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
+<d:response><d:href>/remote.php/dav/files/alice/From%20Bob/Board.whiteboard</d:href><d:propstat><d:prop>
+<d:resourcetype/><oc:fileid>20</oc:fileid><oc:permissions>SRGNVW</oc:permissions><oc:favorite>1</oc:favorite>
+<oc:share-types><oc:share-type>3</oc:share-type><oc:share-type>10</oc:share-type></oc:share-types>
+<oc:owner-id>bob</oc:owner-id><oc:owner-display-name>Bob &amp; Co</oc:owner-display-name>
+</d:prop></d:propstat></d:response>
+<d:response><d:href>/remote.php/dav/files/alice/Mine.txt</d:href><d:propstat><d:prop>
+<d:resourcetype/><oc:favorite>0</oc:favorite><oc:share-types/><oc:owner-id>alice</oc:owner-id>
+</d:prop></d:propstat></d:response>
+</d:multistatus>`
+    const [board, mine] = parseEntries(one, 'alice')
+    expect(board).toMatchObject({
+      favorite: true,
+      shareTypes: [3, 10],
+      owner: { id: 'bob', name: 'Bob & Co' },
+      may: { delete: false, rename: true, move: true, create: false }
+    })
+    expect(mine).toMatchObject({ favorite: false, shareTypes: [], owner: undefined, may: undefined })
   })
 })
 

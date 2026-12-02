@@ -1,6 +1,7 @@
 import { decode, element, text } from './calendars'
 
-// A folder of the user's Nextcloud files from a WebDAV PROPFIND, for picking files to share.
+// The user's Nextcloud files from WebDAV (PROPFIND, SEARCH, REPORT): for picking files to share and for
+// Files in Hubbub.
 
 export interface DavFile {
   /** Path in the user's files, e.g. "/Documents/Plan.pdf" */
@@ -15,6 +16,13 @@ export interface DavFile {
   hasPreview: boolean
   /** Whether it may be shared on (the share permission, R) */
   shareable: boolean
+  favorite?: boolean
+  /** Shared by you with others (the kinds of shares: 0 people, 1 groups, 3 links, 10 conversations, …) */
+  shareTypes?: number[]
+  /** Who it belongs to, when it's someone else's (shared with you) */
+  owner?: { id: string; name: string }
+  /** What you may do with it: delete (D), rename (N), move (V), add files into a folder (C, K) */
+  may?: { delete: boolean; rename: boolean; move: boolean; create: boolean }
 }
 
 /** The entries of a folder (not the folder itself), folders first, then by name */
@@ -43,6 +51,7 @@ export function parseEntries(xml: string, userId: string): DavFile[] {
     const size = Number(text('getcontentlength', response) || text('size', response))
     const modified = Date.parse(text('getlastmodified', response))
     const permissions = text('permissions', response)
+    const ownerId = decode(text('owner-id', response))
     files.push({
       path,
       name: path.split('/').pop() || '/',
@@ -53,7 +62,23 @@ export function parseEntries(xml: string, userId: string): DavFile[] {
       modified: Number.isNaN(modified) ? undefined : modified,
       hasPreview: text('has-preview', response) === 'true',
       // Without the property (older servers) assume it can be shared
-      shareable: !permissions || permissions.includes('R')
+      shareable: !permissions || permissions.includes('R'),
+      favorite: text('favorite', response) === '1',
+      shareTypes: element('share-type', text('share-types', response))
+        .map((t) => Number(t.replace(/<[^>]*>/g, '').trim()))
+        .filter((n) => Number.isFinite(n)),
+      owner:
+        ownerId && ownerId !== userId
+          ? { id: ownerId, name: decode(text('owner-display-name', response)) || ownerId }
+          : undefined,
+      may: permissions
+        ? {
+            delete: permissions.includes('D'),
+            rename: permissions.includes('N'),
+            move: permissions.includes('V'),
+            create: permissions.includes('C') || permissions.includes('K')
+          }
+        : undefined
     })
   }
   return files

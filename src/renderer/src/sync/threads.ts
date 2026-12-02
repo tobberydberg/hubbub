@@ -13,6 +13,8 @@ import {
 import { chatKey, setApp, showToast, useApp, type AccountState, type ChatState } from '@renderer/store/app'
 import { belongsTo } from '@renderer/lib/messages'
 import { useThreadPrefs } from '@renderer/store/threads'
+import { isOn } from '@renderer/lib/features'
+import { usePrefs } from '@renderer/store/prefs'
 import { catchUp, loadInitial } from './chat'
 
 /** How far back and how wide the Threads view looks for reply chains the user took part in. */
@@ -139,6 +141,8 @@ export function useThreads(account: AccountState | undefined): ThreadEntry[] {
 
 /** The threads you follow with replies you haven't seen, for the Threads item and the badges */
 export function unreadThreads(account: AccountState): ThreadEntry[] {
+  // Switched off in Settings → Features: no Threads to be unread in
+  if (!isOn(usePrefs.getState().features, 'threads')) return []
   const id = account.info.id
   const prefs = useThreadPrefs.getState()
   return threadEntries(

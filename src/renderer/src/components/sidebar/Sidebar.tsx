@@ -1,6 +1,7 @@
 import { useMemo, useState, type DragEvent, type MouseEvent } from 'react'
 import {
   Activity,
+  PanelLeft,
   ArrowDownAZ,
   CalendarClock,
   CalendarDays,
@@ -78,11 +79,13 @@ import {
 import { copyMeetingInfo, inCalendar, roomMeetingInfo } from '@renderer/sync/meeting-info'
 import { getSync, roomMentionCount } from '@renderer/sync/engine'
 import { useThreads } from '@renderer/sync/threads'
+import { useFeatureOn } from '@renderer/sync/features'
 import { useCall } from '@renderer/store/call'
 import { CallWidget } from '../calls/CallWidget'
 import { MeetingStrip } from '../calendar/CalendarSidebar'
 import { Avatar } from '../common/Avatar'
 import { ConnectionNotice } from '../common/Connection'
+import { addShortcut } from '@renderer/sync/shortcuts'
 import {
   anchorFrom,
   Menu,
@@ -111,6 +114,9 @@ export function Sidebar() {
   const headerMenu = useMenuState()
   const plusMenu = useMenuState()
   const unreadThreads = useThreads(account).filter((t) => t.following && t.unread).length
+  const todayOn = useFeatureOn('today')
+  const threadsOn = useFeatureOn('threads')
+  const activityOn = useFeatureOn('activity')
 
   if (!account)
     return (
@@ -119,7 +125,7 @@ export function Sidebar() {
       </aside>
     )
   const accountId = account.info.id
-  const threads = hasFeature(account, 'threads')
+  const threads = threadsOn && hasFeature(account, 'threads')
 
   return (
     <aside className="sidebar">
@@ -153,15 +159,17 @@ export function Sidebar() {
       />
 
       <div className="sidebar-scroll">
-        <div
-          className={`sidebar-item sidebar-item-static${account.view === 'today' ? ' active' : ''}`}
-          onClick={() => showTodayView(accountId)}
-        >
-          <span className="sidebar-item-icon">
-            <Sun size={18} />
-          </span>
-          <span className="sidebar-item-name">Today</span>
-        </div>
+        {todayOn && (
+          <div
+            className={`sidebar-item sidebar-item-static${account.view === 'today' ? ' active' : ''}`}
+            onClick={() => showTodayView(accountId)}
+          >
+            <span className="sidebar-item-icon">
+              <Sun size={18} />
+            </span>
+            <span className="sidebar-item-name">Today</span>
+          </div>
+        )}
         {threads && (
           <div
             className={`sidebar-item sidebar-item-static${account.view === 'threads' ? ' active' : ''}${
@@ -180,15 +188,17 @@ export function Sidebar() {
             )}
           </div>
         )}
-        <div
-          className={`sidebar-item sidebar-item-static${account.view === 'activity' ? ' active' : ''}`}
-          onClick={() => showActivityView(accountId)}
-        >
-          <span className="sidebar-item-icon">
-            <Activity size={18} />
-          </span>
-          <span className="sidebar-item-name">Activity</span>
-        </div>
+        {activityOn && (
+          <div
+            className={`sidebar-item sidebar-item-static${account.view === 'activity' ? ' active' : ''}`}
+            onClick={() => showActivityView(accountId)}
+          >
+            <span className="sidebar-item-icon">
+              <Activity size={18} />
+            </span>
+            <span className="sidebar-item-name">Activity</span>
+          </div>
+        )}
         {categories.map((cat, i) => (
           <Category key={cat.id} account={account} cat={cat} index={i} count={categories.length} />
         ))}
@@ -713,6 +723,17 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
               copyText(
                 toHubbubLink(`${account.info.serverUrl}/index.php/call/${room.token}`),
                 'Hubbub link copied: it opens the conversation in Hubbub'
+              )
+            )}
+          />
+          <MenuItem
+            icon={<PanelLeft size={18} />}
+            label="Add to the left bar"
+            onClick={run(() =>
+              addShortcut(
+                accountId,
+                { kind: 'conversation', token: room.token },
+                roomTitle(room, account.user?.displayname)
               )
             )}
           />

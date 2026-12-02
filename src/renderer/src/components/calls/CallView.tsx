@@ -47,6 +47,7 @@ import { openRoom, selectAccount } from '@renderer/sync/actions'
 import { chatRoom, hasFeature, useApp } from '@renderer/store/app'
 import { updateCall, useCall, type ActiveCall } from '@renderer/store/call'
 import { Avatar } from '../common/Avatar'
+import { SharedBoardNotice, WhiteboardButton, WhiteboardStage } from '../whiteboard/CallWhiteboard'
 import { AddPeople } from './AddPeople'
 import { DeviceMenu } from './DeviceMenu'
 import { useParticipantMenu } from './ParticipantMenu'
@@ -158,17 +159,19 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   // Speaker view: whoever is talking or talked last (not us), else whoever joined first
   const layout = usePrefs((s) => s.callLayout)
   const blur = usePrefs((s) => s.backgroundBlur)
+  // A whiteboard you put on the stage, over a shared screen and the speaker
+  const board = call.whiteboard
   const speaker = useMemo<Tile | null>(() => {
-    if (presentation || layout !== 'speaker') return null
+    if (board || presentation || layout !== 'speaker') return null
     const others = tiles.filter((t) => !t.self)
     return (
       [...others].sort(
         (a, b) => Number(b.speaking) - Number(a.speaking) || b.lastSpokeAt - a.lastSpokeAt
       )[0] ?? null
     )
-  }, [presentation, layout, tiles])
+  }, [board, presentation, layout, tiles])
 
-  const staged = presentation !== null || speaker !== null
+  const staged = board !== null || presentation !== null || speaker !== null
   const raisedHands = tiles.filter((t) => t.handRaised).length
   const sidePeople = useMemo<SidePerson[]>(
     () =>
@@ -215,7 +218,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     if (!t.self && t.videoOn) layers[t.id] = layerForWidth(staged ? STRIP_TILE_WIDTH : tileWidth)
   }
   if (speaker?.videoOn) layers[speaker.id] = 2
-  if (presentation && !presentation.self) layers[presentation.key] = 2
+  if (presentation && !presentation.self && !board) layers[presentation.key] = 2
   const visible = JSON.stringify(layers)
   useEffect(() => {
     setVisibleVideos(JSON.parse(visible) as Record<string, number>)
@@ -331,6 +334,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           </button>
         </span>
         <span className="cv-layout" role="group" aria-label="Side panel">
+          <WhiteboardButton call={call} />
           <MeetingInfoButton accountId={call.accountId} token={call.token} />
           <button
             className={call.side === 'people' ? 'active' : ''}
@@ -389,9 +393,22 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       </div>
 
       <ModeratorRequestsBar call={call} />
+      <SharedBoardNotice call={call} selfId={self?.id} />
       <div className="cv-main">
         <div className="cv-area">
-          {presentation ? (
+          {board ? (
+            <>
+              <div className="cv-stage">
+                <WhiteboardStage
+                  call={call}
+                  board={board}
+                  popout={popout}
+                  screen={presentation && !presentation.self ? presentation.name : null}
+                />
+              </div>
+              {strip && <div className="cv-strip">{people}</div>}
+            </>
+          ) : presentation ? (
             <>
               <div className="cv-stage" onDoubleClick={toggleFullScreen}>
                 <ScreenStage presentation={presentation} />

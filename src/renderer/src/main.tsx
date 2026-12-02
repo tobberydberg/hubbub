@@ -14,6 +14,9 @@ import { startPresence } from './sync/presence'
 import { startCalendarSync } from './sync/calendar'
 import { startExternalSync } from './sync/external'
 import { startMailInvitationSync } from './sync/mail-invitations'
+import { startMailSync } from './sync/mail'
+import { startOutOfOfficeWatch } from './sync/out-of-office'
+import { startOfferHoldWatch } from './sync/offer-holds'
 import { App } from './App'
 
 applyTheme(usePrefs.getState().theme)
@@ -22,6 +25,9 @@ startPresence()
 startCalendarSync()
 startExternalSync()
 startMailInvitationSync()
+startMailSync()
+startOutOfOfficeWatch()
+startOfferHoldWatch()
 // Leave the call properly when the app quits
 window.hubbub.calls.onHangup(() => void leaveCall().finally(() => window.hubbub.calls.setActive(false)))
 

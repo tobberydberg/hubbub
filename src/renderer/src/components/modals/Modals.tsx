@@ -43,7 +43,10 @@ import { CalendarIoDialog } from '../calendar/CalendarIoDialog'
 import { CalendarSourceDialog } from '../calendar/CalendarSourceDialog'
 import { FilesPickerModal } from './FilesPicker'
 import { OutOfOfficeModal } from './OutOfOfficeModal'
-import { ForwardModal } from './ForwardModal'
+import { ForwardModal, PickConversationModal } from './ForwardModal'
+import { AskNameModal, PickFolderModal } from '../files/FileModals'
+import { SendersToRuleModal } from '../mail/SendersToRule'
+import { ShortcutModal } from '../sidebar/ShortcutModal'
 
 const close = (): void => setApp({ modal: null })
 
@@ -75,6 +78,23 @@ export function ModalHost() {
       return <OutOfOfficeModal accountId={modal.accountId} />
     case 'forward':
       return <ForwardModal accountId={modal.accountId} token={modal.token} messageId={modal.messageId} />
+    case 'pick-conversation':
+      return (
+        <PickConversationModal
+          accountId={modal.accountId}
+          title={modal.title}
+          placeholder={modal.placeholder}
+          onPick={modal.onPick}
+        />
+      )
+    case 'pick-files':
+      return (
+        <FilesPickerModal
+          accountId={modal.accountId}
+          token=""
+          pick={{ title: modal.title, confirmLabel: modal.confirmLabel, onPick: modal.onPick }}
+        />
+      )
     case 'files-picker':
       return (
         <FilesPickerModal
@@ -98,6 +118,16 @@ export function ModalHost() {
       return <ConfirmModal modal={modal} />
     case 'image':
       return <ImageViewer modal={modal} />
+    case 'ask-name':
+      return <AskNameModal modal={modal} />
+    case 'pick-folder':
+      return <PickFolderModal modal={modal} />
+    case 'shortcut':
+      return <ShortcutModal modal={modal} />
+    case 'senders-to-rule':
+      return <SendersToRuleModal modal={modal} />
+    case 'choose':
+      return <ChooseModal modal={modal} />
     case 'pick-time':
       return <PickTimeModal modal={modal} />
     case 'poll':
@@ -759,6 +789,31 @@ function CategoryNameModal({ modal }: { modal: Extract<ModalState, { type: 'cate
         onChange={(e) => setName(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && submit()}
       />
+    </Modal>
+  )
+}
+
+/** One of a few choices, each a button */
+function ChooseModal({ modal }: { modal: Extract<ModalState, { type: 'choose' }> }) {
+  const close = (): void => setApp({ modal: null })
+  return (
+    <Modal title={modal.title} onClose={close}>
+      {modal.body && <p className="modal-text">{modal.body}</p>}
+      <div className="choose-list">
+        {modal.choices.map((c, i) => (
+          <button
+            key={i}
+            className="choose-item"
+            onClick={() => {
+              close()
+              modal.onChoose(i)
+            }}
+          >
+            <span className="choose-label">{c.label}</span>
+            {c.sub && <span className="choose-sub">{c.sub}</span>}
+          </button>
+        ))}
+      </div>
     </Modal>
   )
 }

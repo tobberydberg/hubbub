@@ -1,0 +1,374 @@
+import { useEffect, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import {
+  Archive,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  FileText,
+  Filter,
+  Folder,
+  FolderPlus,
+  Inbox,
+  MailCheck,
+  PanelLeft,
+  Pencil,
+  Plus,
+  Search,
+  Send,
+  ShieldAlert,
+  Tag,
+  Trash2,
+  X
+} from 'lucide-react'
+import type { MailFolder } from '@shared/mail'
+import { ncTagNames } from '@renderer/api/mail'
+import { childPath, folderRows, labelName, renamedPath } from '@renderer/lib/mail-folders'
+import { setApp, useApp } from '@renderer/store/app'
+import { useMail } from '@renderer/store/mail'
+import { usePrefs } from '@renderer/store/prefs'
+import {
+  deleteFolder,
+  emptyFolder,
+  loadMail,
+  markFolderRead,
+  moveMessages,
+  newFolder,
+  newMessage,
+  openPlace,
+  renameFolder,
+  searchMail,
+  selectedMessages
+} from '@renderer/sync/mail'
+import { addShortcut } from '@renderer/sync/shortcuts'
+import { sourceOf } from '@renderer/sync/mail-invitations'
+import { CallWidget } from '../calls/CallWidget'
+import { Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
+
+// Mail's sidebar: a new message, each mail account's folders (special ones first, with how many are
+// unread), messages waiting to be sent, labels and saved searches. Messages dragged onto a folder move
+// there; right-click a folder for what can be done with it.
+
+/** One empty list, so a selector that finds nothing returns the same value each time */
+const NONE: never[] = []
+
+export const MAIL_DRAG = 'application/x-hubbub-mail'
+
+const ROLE_ICONS: Record<string, ReactNode> = {
+  inbox: <Inbox size={16} />,
+  sent: <Send size={16} />,
+  drafts: <FileText size={16} />,
+  trash: <Trash2 size={16} />,
+  junk: <ShieldAlert size={16} />,
+  archive: <Archive size={16} />,
+  snoozed: <Clock size={16} />
+}
+
+export function MailSidebar({ accountId }: { accountId: string }) {
+  const label = useApp((s) => s.accounts[accountId]?.info.label)
+  const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
+  const state = useMail((s) => s.accounts[accountId])
+  const savedSearches = usePrefs((s) => s.mailSavedSearches[accountId] ?? NONE)
+  const imapLabels = usePrefs((s) => s.mailLabels[accountId] ?? NONE)
+  const [over, setOver] = useState<string | null>(null)
+  const menu = useMenuState<{ folder: MailFolder; name: string; hasChildren: boolean }>()
+  const searchMenu = useMenuState<string>()
+
+  useEffect(() => {
+    if (!state || state.backend !== sourceOf(accountId)) void loadMail(accountId)
+  }, [accountId, state])
+
+  const accounts = state?.accounts ?? []
+  const place = state?.place
+  const many = accounts.length > 1
+  const labels =
+    state?.backend === 'imap'
+      ? imapLabels
+      : [...new Set([...ncTagNames.keys(), ...(state?.list?.messages ?? []).flatMap((m) => m.labels)])]
+
+  const toggleCollapsed = (key: string): void => {
+    useMail.setState((s) => {
+      const m = s.accounts[accountId]
+      if (!m) return
+      m.collapsed = m.collapsed.includes(key) ? m.collapsed.filter((k) => k !== key) : [...m.collapsed, key]
+    })
+  }
+
+  const onDrop = (e: DragEvent, folder: MailFolder): void => {
+    e.preventDefault()
+    setOver(null)
+    if (!e.dataTransfer.types.includes(MAIL_DRAG)) return
+    const ms = selectedMessages(accountId)
+    if (ms.length) void moveMessages(accountId, ms, folder)
+  }
+
+  const openMenu = (e: MouseEvent, folder: MailFolder, name: string, hasChildren: boolean): void => {
+    e.preventDefault()
+    menu.open({ x: e.clientX, y: e.clientY }, { folder, name, hasChildren })
+  }
+
+  return (
+    <aside className="sidebar">
+      <div className="sidebar-header">
+        <span className="sidebar-header-title static">{label}</span>
+      </div>
+      <div className="sidebar-scroll cal-side ws-side mail-side">
+        <button className="cal-new" onClick={() => void newMessage(accountId)}>
+          <Pencil size={16} /> New message
+        </button>
+        {!state?.accounts && !state?.error && (
+          <div className="mail-side-loading">
+            <div className="spinner" />
+          </div>
+        )}
+        {accounts.map((a) => {
+          const rows = folderRows(state?.folders[a.id] ?? [])
+          const hidden = new Set<string>()
+          return (
+            <div key={a.id} className="cal-section">
+              <div className="cal-section-title mail-account-title" title={a.email}>
+                <span>{many ? a.email : 'Folders'}</span>
+                <button
+                  className="mail-side-add"
+                  title="New folder"
+                  onClick={() =>
+                    newFolder(accountId, a.id, (n) => childPath(n, null, state?.folders[a.id] ?? []))
+                  }
+                >
+                  <FolderPlus size={14} />
+                </button>
+              </div>
+              {rows.map((r) => {
+                const key = `${a.id}::${r.folder.path}`
+                // Under a collapsed folder: hidden
+                const parentKey = [...hidden].find((h) => key.startsWith(`${h}${r.folder.delimiter}`))
+                if (parentKey) {
+                  if (r.parent) hidden.add(key)
+                  return null
+                }
+                const collapsed = state?.collapsed.includes(key) ?? false
+                if (collapsed) hidden.add(key)
+                const active =
+                  place?.kind === 'folder' && place.account === a.id && place.folder === r.folder.id
+                return (
+                  <button
+                    key={r.folder.id}
+                    className={`cal-item mail-folder${active ? ' active' : ''}${over === key ? ' drop-target' : ''}${r.folder.selectable ? '' : ' unselectable'}`}
+                    style={{ paddingLeft: 6 + r.depth * 14 }}
+                    onClick={() =>
+                      r.folder.selectable &&
+                      void openPlace(accountId, { kind: 'folder', account: a.id, folder: r.folder.id })
+                    }
+                    onContextMenu={(e) => openMenu(e, r.folder, r.name, r.parent)}
+                    onDragOver={(e) => {
+                      if (!r.folder.selectable || !e.dataTransfer.types.includes(MAIL_DRAG)) return
+                      e.preventDefault()
+                      e.dataTransfer.dropEffect = 'move'
+                      setOver(key)
+                    }}
+                    onDragLeave={() => setOver((o) => (o === key ? null : o))}
+                    onDrop={(e) => onDrop(e, r.folder)}
+                  >
+                    {r.parent ? (
+                      <span
+                        className="mail-folder-toggle"
+                        role="button"
+                        title={collapsed ? 'Show subfolders' : 'Hide subfolders'}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          toggleCollapsed(key)
+                        }}
+                      >
+                        {collapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                      </span>
+                    ) : (
+                      <span className="mail-folder-toggle" />
+                    )}
+                    {(r.folder.role && ROLE_ICONS[r.folder.role]) || <Folder size={16} />}
+                    <span className="cal-item-name">{r.name}</span>
+                    {r.folder.unread > 0 && r.folder.role !== 'sent' && r.folder.role !== 'trash' && (
+                      <span className={`mail-unread${r.folder.role === 'inbox' ? ' strong' : ''}`}>
+                        {r.folder.unread}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )
+        })}
+        {accounts.length > 0 && (
+          <div className="cal-section">
+            <div className="cal-section-title">More</div>
+            <button
+              className={`cal-item${place?.kind === 'scheduled' ? ' active' : ''}`}
+              onClick={() => void openPlace(accountId, { kind: 'scheduled' })}
+            >
+              <MailCheck size={16} />
+              <span className="cal-item-name">Scheduled</span>
+            </button>
+          </div>
+        )}
+        {accounts.length > 0 && labels.length > 0 && (
+          <div className="cal-section">
+            <div className="cal-section-title">Labels</div>
+            {labels.map((l) => {
+              const q = `label:${l}`
+              return (
+                <button
+                  key={l}
+                  className={`cal-item${state?.query === q ? ' active' : ''}`}
+                  title="Messages with this label in the folder shown"
+                  onClick={() => void searchMail(accountId, state?.query === q ? '' : q)}
+                >
+                  <Tag size={16} />
+                  <span className="cal-item-name">{ncTagNames.get(l) ?? labelName(l)}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+        {savedSearches.length > 0 && (
+          <div className="cal-section">
+            <div className="cal-section-title">Saved searches</div>
+            {savedSearches.map((s) => (
+              <button
+                key={s.id}
+                className={`cal-item${state?.query === s.query ? ' active' : ''}`}
+                title={s.query}
+                onClick={() => void searchMail(accountId, s.query)}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  searchMenu.open({ x: e.clientX, y: e.clientY }, s.id)
+                }}
+              >
+                <Search size={16} />
+                <span className="cal-item-name">{s.name}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {state?.error && <p className="cal-side-note error">{state.error}</p>}
+        <button
+          className="cal-side-link"
+          onClick={() => setApp({ modal: { type: 'settings', tab: 'mail' } })}
+        >
+          <Filter size={13} /> Mail settings, filters and out-of-office
+        </button>
+        {state?.backend === 'nextcloud' && (
+          <button
+            className="cal-side-link"
+            onClick={() =>
+              void window.hubbub.app.openNextcloud(accountId, `${serverUrl.replace(/\/+$/, '')}/apps/mail/`)
+            }
+          >
+            <ExternalLink size={13} /> Open Nextcloud Mail
+          </button>
+        )}
+      </div>
+      <CallWidget />
+      {menu.state && (
+        <FolderMenu
+          accountId={accountId}
+          anchor={menu.state.anchor}
+          folder={menu.state.data.folder}
+          name={menu.state.data.name}
+          onClose={menu.close}
+        />
+      )}
+      {searchMenu.state && (
+        <Menu anchor={searchMenu.state.anchor} onClose={searchMenu.close}>
+          <MenuItem
+            icon={<X size={18} />}
+            danger
+            label="Remove saved search"
+            onClick={() => {
+              const id = searchMenu.state?.data
+              searchMenu.close()
+              const prefs = usePrefs.getState()
+              prefs.set({
+                mailSavedSearches: {
+                  ...prefs.mailSavedSearches,
+                  [accountId]: (prefs.mailSavedSearches[accountId] ?? []).filter((x) => x.id !== id)
+                }
+              })
+            }}
+          />
+        </Menu>
+      )}
+    </aside>
+  )
+}
+
+function FolderMenu({
+  accountId,
+  anchor,
+  folder,
+  name,
+  onClose
+}: {
+  accountId: string
+  anchor: { x: number; y: number }
+  folder: MailFolder
+  name: string
+  onClose: () => void
+}) {
+  const folders = useMail((s) => s.accounts[accountId]?.folders[folder.account] ?? NONE)
+  const run = (fn: () => void) => () => {
+    onClose()
+    fn()
+  }
+  const own = !folder.role
+  return (
+    <Menu anchor={anchor} onClose={onClose}>
+      {folder.selectable && (
+        <MenuItem
+          icon={<MailCheck size={18} />}
+          label="Mark all as read"
+          disabled={!folder.unread}
+          onClick={run(() => void markFolderRead(accountId, folder))}
+        />
+      )}
+      {(folder.role === 'trash' || folder.role === 'junk') && (
+        <MenuItem
+          icon={<Trash2 size={18} />}
+          danger
+          label={`Empty ${name}…`}
+          onClick={run(() => emptyFolder(accountId, folder, name))}
+        />
+      )}
+      <MenuItem
+        icon={<Plus size={18} />}
+        label="New folder inside…"
+        onClick={run(() => newFolder(accountId, folder.account, (n) => childPath(n, folder, folders), name))}
+      />
+      {own && (
+        <MenuItem
+          icon={<Pencil size={18} />}
+          label="Rename…"
+          onClick={run(() => renameFolder(accountId, folder, name, (n) => renamedPath(folder, n)))}
+        />
+      )}
+      {folder.selectable && (
+        <MenuItem
+          icon={<PanelLeft size={18} />}
+          label="Add to the left bar"
+          onClick={run(() =>
+            addShortcut(accountId, { kind: 'mailbox', account: folder.account, folder: folder.id }, name)
+          )}
+        />
+      )}
+      {own && (
+        <>
+          <MenuSeparator />
+          <MenuItem
+            icon={<Trash2 size={18} />}
+            danger
+            label="Delete folder…"
+            onClick={run(() => deleteFolder(accountId, folder, name))}
+          />
+        </>
+      )}
+    </Menu>
+  )
+}

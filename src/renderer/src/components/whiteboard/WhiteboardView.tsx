@@ -1,0 +1,74 @@
+import { ArrowLeft, ExternalLink, PanelLeft, Presentation, RefreshCw, Share2 } from 'lucide-react'
+import { useApp } from '@renderer/store/app'
+import { showView } from '@renderer/sync/actions'
+import { shareInConversation } from '@renderer/sync/file-browser'
+import { fileLink } from '@renderer/sync/files'
+import { openWhiteboardWindow } from '@renderer/sync/whiteboard'
+import { EmbeddedPage } from '../common/EmbeddedPage'
+import { addShortcut } from '@renderer/sync/shortcuts'
+
+// A whiteboard in the middle of Hubbub's window: Nextcloud Whiteboard's own editor, so drawing together
+// works as on the web.
+
+export function WhiteboardView({ accountId }: { accountId: string }) {
+  const board = useApp((s) => s.accounts[accountId]?.whiteboard)
+  if (!board) return <main className="center" />
+  return (
+    <main className="center whiteboard-view">
+      <header className="channel-header">
+        <button className="icon-btn" title="Back to Files" onClick={() => showView(accountId, 'files')}>
+          <ArrowLeft size={18} />
+        </button>
+        <Presentation size={18} className="wb-icon" />
+        <div className="ch-main">
+          <div className="ch-title-row">
+            <span className="ch-title">{board.name.replace(/\.whiteboard$/i, '')}</span>
+          </div>
+          <div className="ch-meta">Whiteboard · everyone who can open it draws along</div>
+        </div>
+        {board.path && (
+          <button
+            className="icon-btn"
+            title="Share in a conversation…"
+            onClick={() =>
+              shareInConversation(accountId, {
+                path: board.path!,
+                name: board.name,
+                folder: false,
+                fileId: board.fileId,
+                hasPreview: false,
+                shareable: true
+              })
+            }
+          >
+            <Share2 size={18} />
+          </button>
+        )}
+        <button
+          className="icon-btn"
+          title="Add to the left bar"
+          onClick={() =>
+            addShortcut(
+              accountId,
+              { kind: 'whiteboard', fileId: board.fileId, path: board.path },
+              board.name.replace(/\.whiteboard$/i, '')
+            )
+          }
+        >
+          <PanelLeft size={18} />
+        </button>
+        <button className="icon-btn" title="Reload" onClick={() => void window.hubbub.embed.reload()}>
+          <RefreshCw size={17} />
+        </button>
+        <button
+          className="icon-btn"
+          title="Open in a window"
+          onClick={() => openWhiteboardWindow(accountId, board.fileId)}
+        >
+          <ExternalLink size={18} />
+        </button>
+      </header>
+      <EmbeddedPage key={board.fileId} accountId={accountId} url={fileLink(accountId, board.fileId)} />
+    </main>
+  )
+}

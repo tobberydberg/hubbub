@@ -16,9 +16,9 @@ const prepared = new Set<string>()
 /** Permissions the pages may have: copying (the editors' copy buttons) and full screen */
 const ALLOWED = new Set(['clipboard-sanitized-write', 'fullscreen'])
 
-const partition = (accountId: string): string => `hubbub-web-${accountId}`
+export const partition = (accountId: string): string => `hubbub-web-${accountId}`
 
-function webSession(accountId: string): Session {
+export function webSession(accountId: string): Session {
   const s = withCertificateTrust(session.fromPartition(partition(accountId)))
   if (prepared.has(accountId)) return s
   prepared.add(accountId)

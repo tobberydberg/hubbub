@@ -55,6 +55,34 @@ Share files from Nextcloud, open them in Nextcloud or straight in Nextcloud Offi
 status and out of office, see people's profile cards, and use your server's AI for summaries, translation and
 writing help.
 
+### Mail
+
+Your mail next to the chat, through Nextcloud Mail on your server or straight from your mail server (IMAP and
+SMTP; Hubbub can find the settings from your address). Folders, conversations, search with `from:`,
+`is:unread`, `has:attachment` and more, saved searches, labels, snooze, archive, junk, drag and drop, right-click
+menus, keys for almost everything, and Undo. Messages are shown cleaned and sandboxed, with pictures from the
+internet blocked until you show them, and warnings for senders that can't be confirmed and links that go
+elsewhere than they say. Write with formatting, pictures and signatures, with suggestions from your contacts,
+drafts saved as you go, templates, send later and a few seconds to take a message back. Attachments save to
+your computer or into Nextcloud; a message becomes a task, an event or a post in a conversation. Sign and encrypt
+with OpenPGP or S/MIME (your keys stay on your computer, or for Nextcloud Mail optionally on the server so its
+webmail reads encrypted mail too), signed by default when you have a key, with passphrases kept or asked when
+used and recipients' keys looked up if you turn that on; and read encrypted and signed mail with a clear status
+of who signed it. Hubbub can be your system's mail app, so email links open in it.
+
+### Files, Contacts, Notes and Whiteboards
+
+**Files**: browse your Nextcloud files, Recent, Favorites and what's shared with you or by you; upload by
+dropping files, make folders, rename, move, copy, delete; share with people, groups, conversations or by link,
+and manage who has what (view or edit, expiry, password, stop sharing). **Contacts**: your address books and
+the people on your server, to message, call, email or invite; add and edit contacts, with suggestions from who
+mails you most. **Mail rules**: a Sieve builder in Settings → Mail, with senders added straight from Contacts.
+**Notes**: your Nextcloud Notes in Markdown, saved as you type. **Whiteboards** (Nextcloud Whiteboard) open
+inside Hubbub and on a call's stage, so everyone in the call can draw together.
+
+Each part of Hubbub besides the chat (Mail, Today, Threads, Activity, Calendar, Contacts, Files, Notes,
+Whiteboard, the AI assistant) can be switched off in **Settings → Features**: it then doesn't show anywhere.
+
 ### A real desktop app
 
 Several Nextcloud servers side by side in the server rail. Desktop notifications and badges, a tray icon, and
@@ -117,7 +145,11 @@ from other apps. App passwords are kept in your system's keychain.
   in Nextcloud's Activity app.
 - **Booking pages.** Send a link to one of your Nextcloud Calendar booking pages from the Smart Picker, with
   its next free times. A booking link in a message shows whose page it is, how long, and when they're free.
-- **Out of office** with a message and a stand-in, shown to people who write to you, and theirs to you.
+- **Out of office in one step**: your absence with a message and a stand-in, a mail auto-reply for the days, Do not
+  disturb and the days blocked in your calendar, all set (and ended) from one dialog; and others' absence shown to you.
+- **Person view**: everything with someone in one panel: mail, direct messages, calls, shared files and meetings.
+- **Offer times**: free times from your calendar written into a message or mail, optionally held in your calendar,
+  with a booking page's link.
 - **Share from Nextcloud Files** and **shared items** per conversation. Files open in Nextcloud (Text,
   Office, the viewer) in a window of Hubbub's, already signed in.
 - **Contacts** from Nextcloud Contacts when inviting people, and on their cards.
@@ -166,6 +198,10 @@ from other apps. App passwords are kept in your system's keychain.
 | Editing messages                            | 18+                                        |
 | Threads and the Threads view                | 22+ (Nextcloud 32)                         |
 | Server-synced custom categories             | 24+; older servers keep categories locally |
+
+Notes needs the **Notes** app on the server, and whiteboards the **Whiteboard** app (drawing together at the
+same time also needs its collaboration server, which the server's admin sets up). Hubbub shows these only on
+servers that have them.
 
 ## Install
 

@@ -1,12 +1,17 @@
 import { startPush, stopPush } from './push'
+import { registerMailIpc } from './mail'
+import { mailtoState, setMailtoHandler } from './mailto'
+import { startMailLater } from './mail-later'
 import { openNotificationSettings, showNotification } from './notify'
 import { app, BrowserWindow, ipcMain, powerMonitor, session, shell, type IpcMainInvokeEvent } from 'electron'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { hubbubLinkIn, isHubbubLink } from '@shared/deep-link'
+import { incomingLinkIn, isHubbubLink, isMailtoLink } from '@shared/deep-link'
 import type {
   CalendarSourceInput,
   DesktopSettings,
+  EmbedBounds,
+  FileChange,
   ImapSettings,
   NotifyOptions,
   OcsRequest,
@@ -49,7 +54,18 @@ import {
 } from './calls'
 import { installContextMenu } from './context-menu'
 import { closeNextcloudWindows, openNextcloudWindow } from './nextcloud-window'
-import { downloadFile, showDownloaded } from './downloads'
+import { initTaskProgress, setTaskProgress } from './task-progress'
+import {
+  cancelDownload,
+  downloadFile,
+  forgetDownloads,
+  initDownloads,
+  listDownloads,
+  openDownload,
+  openDownloadsFolder,
+  showDownload,
+  showDownloaded
+} from './downloads'
 import {
   applySettings,
   getSettings,
@@ -78,12 +94,16 @@ import {
   davMakeTaskList,
   davRecentFiles,
   davMkcol,
+  davCard,
   davObject,
   davFindByUid,
   davPrincipalAddresses,
   davUpload,
   ocsRequest
 } from './http'
+import { filesChange, filesFavorites, filesList, filesSearch } from './files'
+import { saveSieveScript, sieveScripts } from './sieve'
+import { closeEmbed, embeddedContents, placeEmbed, reloadEmbed, showEmbed } from './embed'
 import { openIcs, saveIcs } from './ics-files'
 import {
   listSources,
@@ -95,7 +115,14 @@ import {
   sourceFeed,
   testSource
 } from './calendar-sources'
-import { getImapSettings, imapInvitations, removeImapSettings, setImapSettings, testImap } from './imap'
+import {
+  getImapSettings,
+  imapInvitations,
+  imapSenders,
+  removeImapSettings,
+  setImapSettings,
+  testImap
+} from './imap'
 import { handleMediaProtocol, registerMediaScheme } from './media'
 import { listenForLinks, receiveLink, registerLinkScheme, takeLinks } from './deep-link'
 import { buildMenu } from './menu'
@@ -118,6 +145,8 @@ interface WindowState {
 }
 
 let mainWindow: BrowserWindow | null = null
+/** Uploads under way, by the id the window gave them, to cancel them */
+const uploads = new Map<string, AbortController>()
 let quitting = false
 
 registerMediaScheme()
@@ -127,7 +156,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', (_e, argv) => {
     showWindow(() => mainWindow)
-    const link = hubbubLinkIn(argv)
+    const link = incomingLinkIn(argv)
     if (link) receiveLink(link)
   })
   listenForLinks(() => mainWindow)
@@ -214,8 +243,9 @@ function createWindow(): void {
     if (url === 'about:blank' && frameName === CALL_WINDOW) {
       return { action: 'allow', overrideBrowserWindowOptions: callWindowOptions() }
     }
-    // A Hubbub link in a message opens in Hubbub, like one from another app
-    if (isHubbubLink(url)) receiveLink(url)
+    // A Hubbub link in a message opens in Hubbub, like one from another app; an email link in Mail when
+    // it's on (the window decides, and hands it to the system's mail app otherwise)
+    if (isHubbubLink(url) || isMailtoLink(url)) receiveLink(url)
     else if (isSafeExternalUrl(url)) shell.openExternal(url)
     return { action: 'deny' }
   })
@@ -227,7 +257,7 @@ function createWindow(): void {
     const devUrl = process.env['ELECTRON_RENDERER_URL']
     if (devUrl && url.startsWith(devUrl)) return
     e.preventDefault()
-    if (isHubbubLink(url)) receiveLink(url)
+    if (isHubbubLink(url) || isMailtoLink(url)) receiveLink(url)
     else if (isSafeExternalUrl(url)) shell.openExternal(url)
   })
 
@@ -249,6 +279,9 @@ async function captureScreenshot(file: string): Promise<void> {
   }
   const image = await mainWindow?.webContents.capturePage()
   if (image) writeFileSync(file, image.toPNG())
+  // A page shown inside the window (a whiteboard) is a view of its own: next to it, as name-embed.png
+  const embedded = embeddedContents()
+  if (embedded) writeFileSync(file.replace(/(\.png)?$/, '-embed.png'), (await embedded.capturePage()).toPNG())
   // Other windows (the popped-out call) next to it, as name-2.png, …
   const others = BrowserWindow.getAllWindows().filter((w) => w !== mainWindow)
   for (const [i, win] of others.entries()) {
@@ -329,10 +362,13 @@ function registerIpc(): void {
     sourceEvents(id, href, start, end)
   )
   handle('imap:get', (accountId: string) => getImapSettings(accountId))
-  handle('imap:set', (accountId: string, settings: ImapSettings, password?: string) => {
-    if (!getAccount(accountId)) throw new Error('Unknown account')
-    setImapSettings(accountId, settings, password)
-  })
+  handle(
+    'imap:set',
+    (accountId: string, settings: ImapSettings, password?: string, smtpPassword?: string) => {
+      if (!getAccount(accountId)) throw new Error('Unknown account')
+      setImapSettings(accountId, settings, password, smtpPassword)
+    }
+  )
   handle('imap:remove', (accountId: string) => removeImapSettings(accountId))
   handle('imap:test', (accountId: string, settings: ImapSettings, password?: string) =>
     testImap(accountId, settings, password)
@@ -340,6 +376,19 @@ function registerIpc(): void {
   handle('imap:invitations', (accountId: string, opts: { sinceDays: number; skip: string[] }) =>
     imapInvitations(accountId, opts)
   )
+  handle('sieve:get', (accountId: string, server?: { host?: string; port?: number }) =>
+    sieveScripts(accountId, server)
+  )
+  handle('sieve:put', (accountId: string, script: string, server?: { host?: string; port?: number }) => {
+    if (typeof script !== 'string' || script.length > 512 * 1024) throw new Error('Invalid script')
+    return saveSieveScript(accountId, script, server)
+  })
+  handle('imap:senders', (accountId: string, opts: { sinceDays: number; limit?: number }) =>
+    imapSenders(accountId, opts)
+  )
+  registerMailIpc(handle)
+  handle('mailto:get', () => mailtoState())
+  handle('mailto:set', (on: boolean) => setMailtoHandler(!!on))
   handle('dav:export', async (accountId: string, href: string, name: string) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
@@ -361,6 +410,11 @@ function registerIpc(): void {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
     return davContacts(getCredentials(accountId), account.userId, href)
+  })
+  handle('dav:card', (accountId: string, req: Parameters<typeof davCard>[2]) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davCard(getCredentials(accountId), account.userId, req)
   })
   handle('dav:object', (accountId: string, req: Parameters<typeof davObject>[2]) => {
     const account = getAccount(accountId)
@@ -399,6 +453,26 @@ function registerIpc(): void {
     if (!account) throw new Error('Unknown account')
     return davMakeTaskList(getCredentials(accountId), account.userId, name)
   })
+  handle('files:list', (accountId: string, path: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return filesList(getCredentials(accountId), account.userId, path)
+  })
+  handle('files:favorites', (accountId: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return filesFavorites(getCredentials(accountId), account.userId)
+  })
+  handle('files:search', (accountId: string, query: { name?: string; mime?: string; limit?: number }) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return filesSearch(getCredentials(accountId), account.userId, query)
+  })
+  handle('files:change', (accountId: string, change: FileChange) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return filesChange(getCredentials(accountId), account.userId, change)
+  })
   handle('dav:recent', (accountId: string, limit: number) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
@@ -420,6 +494,14 @@ function registerIpc(): void {
     return downloadFile(getCredentials(accountId), account.userId, String(remotePath), String(name))
   })
   handle('files:showDownloaded', (path: string) => showDownloaded(String(path)))
+  handle('downloads:list', () => listDownloads())
+  handle('downloads:cancel', (id: string) => cancelDownload(String(id)))
+  handle('downloads:forget', (ids?: string[]) =>
+    forgetDownloads(Array.isArray(ids) ? ids.map(String) : undefined)
+  )
+  handle('downloads:open', (id: string) => openDownload(String(id)))
+  handle('downloads:show', (id: string) => showDownload(String(id)))
+  handle('downloads:openFolder', () => openDownloadsFolder())
   handle('dav:upload', async (req: UploadRequest): Promise<UploadResult> => {
     const account = getAccount(req.accountId)
     if (!account) return { ok: false, status: 0, path: req.remotePath, error: 'Unknown account' }
@@ -429,22 +511,38 @@ function registerIpc(): void {
     const dot = name.lastIndexOf('.')
     const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
 
-    let createdDir = false
-    for (let attempt = 0; attempt < 50; attempt++) {
-      const path = `${dir}/${attempt === 0 ? name : `${stem} (${attempt})${ext}`}`
-      const res = await davUpload(creds, account.userId, path, req.data, req.contentType)
-      if (res.status === 412) continue // name taken, try the next suffix
-      if (res.status === 409 && !createdDir) {
-        // Parent folder is missing: create it and retry the same name
-        createdDir = true
-        await davMkcol(creds, account.userId, dir)
-        attempt--
-        continue
-      }
-      return { ...res, path }
+    const id = typeof req.uploadId === 'string' ? req.uploadId : null
+    const controller = new AbortController()
+    if (id) uploads.set(id, controller)
+    const progress = (sent: number, total: number): void => {
+      if (id) mainWindow?.webContents.send('upload:progress', { id, sent, total })
+      setTaskProgress(`upload:${id ?? ''}`, sent, total)
     }
-    return { ok: false, status: 412, path: req.remotePath, error: 'Could not find a free file name' }
+    try {
+      let createdDir = false
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const path = `${dir}/${attempt === 0 ? name : `${stem} (${attempt})${ext}`}`
+        const res = await davUpload(creds, account.userId, path, req.data, req.contentType, {
+          onProgress: progress,
+          signal: controller.signal
+        })
+        if (res.status === 412) continue // name taken, try the next suffix
+        if (res.status === 409 && !createdDir) {
+          // Parent folder is missing: create it and retry the same name
+          createdDir = true
+          await davMkcol(creds, account.userId, dir)
+          attempt--
+          continue
+        }
+        return { ...res, path }
+      }
+      return { ok: false, status: 412, path: req.remotePath, error: 'Could not find a free file name' }
+    } finally {
+      if (id) uploads.delete(id)
+      setTaskProgress(`upload:${id ?? ''}`, null)
+    }
   })
+  handle('upload:cancel', (id: string) => uploads.get(String(id))?.abort())
 
   handle('app:version', () => app.getVersion())
   handle('app:openExternal', (url: string) => {
@@ -454,6 +552,16 @@ function registerIpc(): void {
   handle('app:openNextcloud', (accountId: string, url: string) =>
     openNextcloudWindow(accountId, url, openOutside, isSafeExternalUrl)
   )
+  handle('embed:show', (accountId: string, url: string, bounds: EmbedBounds) => {
+    if (mainWindow) showEmbed(mainWindow, accountId, url, bounds, openOutside)
+  })
+  handle('embed:place', (bounds: EmbedBounds) => {
+    if (mainWindow) placeEmbed(mainWindow, bounds)
+  })
+  handle('embed:reload', () => reloadEmbed())
+  handle('embed:close', () => {
+    if (mainWindow) closeEmbed(mainWindow)
+  })
   handle('app:focusWindow', () => showWindow(() => mainWindow))
   handle('app:idleSeconds', () => powerMonitor.getSystemIdleTime())
   handle('app:takeDeepLinks', () => takeLinks())
@@ -496,6 +604,9 @@ app.whenReady().then(() => {
   createWindow()
   applySettings(() => mainWindow)
   initUpdater(() => mainWindow)
+  initDownloads(() => mainWindow)
+  startMailLater(() => mainWindow)
+  initTaskProgress(() => mainWindow)
 
   app.on('activate', () => {
     if (mainWindow) mainWindow.show()

@@ -1,0 +1,211 @@
+import { useEffect, useRef, useState } from 'react'
+import { ChevronRight, Folder, FolderOpen, Paperclip, Upload, X } from 'lucide-react'
+import type { EventAttachment } from '@renderer/lib/caldav'
+import { crumbs, parseFolder, type DavFile } from '@renderer/lib/files'
+import { showToast, useApp } from '@renderer/store/app'
+import { trackedUpload } from '@renderer/store/uploads'
+import { openInNextcloud } from '@renderer/sync/files'
+import { FileTypeIcon } from '../channel/Attachments'
+import { UploadProgressList } from '../common/UploadProgress'
+
+// Files attached to an event, as in Nextcloud Calendar: uploaded from the computer into your Calendar
+// folder, or chosen from your Nextcloud files. The event keeps a link to each; shared with the invitees
+// by link when it's saved (see the event dialog).
+
+const FOLDER = '/Calendar'
+
+const errorText = (err: unknown): string =>
+  (err instanceof Error ? err.message : String(err)).replace(
+    /^Error invoking remote method '[^']+': (Error: )?/,
+    ''
+  )
+
+export const baseName = (a: EventAttachment): string => a.name.split('/').pop() || a.name
+
+/** An attachment for a file of yours: linked to it in Nextcloud, by its path */
+function attachmentFor(server: string, f: DavFile): EventAttachment {
+  return {
+    url: `${server.replace(/\/+$/, '')}/f/${f.fileId}`,
+    name: f.path,
+    mime: f.mime,
+    fileId: f.fileId,
+    hasPreview: f.hasPreview
+  }
+}
+
+export function EventAttachments({
+  accountId,
+  attachments,
+  onChange
+}: {
+  accountId: string
+  attachments: EventAttachment[]
+  onChange: (next: EventAttachment[]) => void
+}) {
+  const server = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
+  const userId = useApp((s) => s.accounts[accountId]?.info.userId ?? '')
+  const input = useRef<HTMLInputElement>(null)
+  const [picking, setPicking] = useState(false)
+  // The latest list, for uploads that finish after others changed it
+  const current = useRef(attachments)
+  current.current = attachments
+
+  const add = (a: EventAttachment): void => {
+    if (current.current.some((x) => (x.fileId && x.fileId === a.fileId) || x.name === a.name)) {
+      showToast(`${baseName(a)} is attached already`)
+      return
+    }
+    onChange([...current.current, a])
+  }
+
+  const upload = async (files: File[]): Promise<void> => {
+    // The Calendar folder, as Nextcloud Calendar keeps attachments; made when missing
+    await window.hubbub.filesChange(accountId, { kind: 'mkdir', path: FOLDER }).catch(() => undefined)
+    for (const file of files) {
+      try {
+        const res = await trackedUpload(
+          {
+            accountId,
+            remotePath: `${FOLDER}/${file.name}`,
+            data: await file.arrayBuffer(),
+            contentType: file.type || undefined
+          },
+          { kind: 'event' },
+          file.name
+        )
+        if (res.cancelled) continue
+        if (!res.ok) throw new Error(res.error ?? `HTTP ${res.status}`)
+        const listed = parseFolder(await window.hubbub.filesList(accountId, FOLDER), userId)
+        const f = listed.find((x) => x.path === res.path)
+        if (!f?.fileId) throw new Error('It was uploaded, but couldn’t be found')
+        add(attachmentFor(server, f))
+      } catch (err) {
+        showToast(`${file.name} couldn’t be attached: ${errorText(err)}`, 'error')
+      }
+    }
+  }
+
+  return (
+    <div className="ev-attachments">
+      {attachments.map((a) => (
+        <div key={a.fileId ?? a.url} className="ev-attachment">
+          <span className="file-icon">
+            <FileTypeIcon mime={a.mime} />
+          </span>
+          <button
+            className="ev-attachment-name"
+            title={`Open ${baseName(a)}`}
+            onClick={() =>
+              a.url.startsWith(server)
+                ? openInNextcloud(accountId, a.url)
+                : void window.hubbub.app.openExternal(a.url)
+            }
+          >
+            {baseName(a)}
+          </button>
+          {a.sharedTypes?.split(',').includes('3') && (
+            <span className="ev-attachment-note">shared by link</span>
+          )}
+          <button
+            className="icon-btn small"
+            title="Remove from the event (the file stays)"
+            onClick={() => onChange(attachments.filter((x) => x !== a))}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      ))}
+      <UploadProgressList
+        accountId={accountId}
+        match={(u) => u.target.kind === 'event'}
+        className="ev-uploads"
+      />
+      <div className="ev-attachment-add">
+        <button className="link-btn" onClick={() => input.current?.click()}>
+          <Upload size={14} /> Upload from this computer…
+        </button>
+        <button className="link-btn" onClick={() => setPicking(!picking)}>
+          <FolderOpen size={14} /> {picking ? 'Close Nextcloud Files' : 'Choose from Nextcloud Files…'}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          hidden
+          onChange={(e) => {
+            const files = [...(e.target.files ?? [])]
+            e.target.value = ''
+            void upload(files)
+          }}
+        />
+      </div>
+      {picking && (
+        <FilePicker
+          accountId={accountId}
+          userId={userId}
+          onPick={(f) => {
+            add(attachmentFor(server, f))
+            setPicking(false)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+/** Your Nextcloud files, folder by folder, to choose one (inside the dialog: a dialog can't open another) */
+function FilePicker({
+  accountId,
+  userId,
+  onPick
+}: {
+  accountId: string
+  userId: string
+  onPick: (f: DavFile) => void
+}) {
+  const [path, setPath] = useState('/')
+  const [entries, setEntries] = useState<DavFile[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let current = true
+    setEntries(null)
+    setError(null)
+    window.hubbub
+      .filesList(accountId, path)
+      .then((xml) => current && setEntries(parseFolder(xml, userId)))
+      .catch((err: unknown) => current && setError(errorText(err)))
+    return () => {
+      current = false
+    }
+  }, [accountId, userId, path])
+  return (
+    <div className="ev-picker">
+      <div className="files-crumbs">
+        {crumbs(path).map((c, i, all) => (
+          <span key={c.path} className="files-crumb">
+            <button onClick={() => setPath(c.path)} disabled={i === all.length - 1}>
+              {i === 0 ? 'All files' : c.name}
+            </button>
+            {i < all.length - 1 && <ChevronRight size={13} />}
+          </span>
+        ))}
+      </div>
+      <div className="files-picker-list">
+        {error && <div className="files-empty">{error}</div>}
+        {!error && !entries && <div className="files-empty">Loading…</div>}
+        {entries?.length === 0 && <div className="files-empty">Nothing in here</div>}
+        {entries?.map((f) => (
+          <button
+            key={f.path}
+            className="files-picker-item"
+            onClick={() => (f.folder ? setPath(f.path) : f.fileId && onPick(f))}
+            title={f.folder ? `Open ${f.name}` : `Attach ${f.name}`}
+          >
+            {f.folder ? <Folder size={16} /> : <Paperclip size={16} />}
+            <span>{f.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}

@@ -5,7 +5,8 @@ import { forwardMessage } from '@renderer/sync/forward'
 import { Modal } from '../common/Modal'
 import { RoomIcon } from '../sidebar/Sidebar'
 
-// Forwarding a message: pick the conversation it goes to, most recent first.
+// Picking a conversation, most recent first: to forward a message to, or to share a file, a note or a
+// whiteboard in.
 
 const close = (): void => setApp({ modal: null })
 
@@ -18,9 +19,39 @@ export function ForwardModal({
   token: string
   messageId: number
 }) {
+  const msg = useApp((s) => s.chats[chatKey(accountId, token)]?.byId[messageId])
+  return (
+    <PickConversationModal
+      accountId={accountId}
+      title="Forward message"
+      placeholder="Forward to…"
+      current={token}
+      onPick={async (to, name) => {
+        if (!msg || !(await forwardMessage(accountId, msg, to))) return false
+        showToast(`Forwarded to ${name}`)
+        return true
+      }}
+    />
+  )
+}
+
+/** A conversation to do something in; `onPick` resolves false to keep the list open */
+export function PickConversationModal({
+  accountId,
+  title,
+  placeholder,
+  current,
+  onPick
+}: {
+  accountId: string
+  title: string
+  placeholder: string
+  /** The conversation open now, marked as such */
+  current?: string
+  onPick: (token: string, name: string) => Promise<boolean | void>
+}) {
   const rooms = useApp((s) => s.accounts[accountId]?.rooms)
   const self = useApp((s) => s.accounts[accountId]?.user?.displayname)
-  const msg = useApp((s) => s.chats[chatKey(accountId, token)]?.byId[messageId])
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -35,22 +66,20 @@ export function ForwardModal({
   }, [rooms, query, self])
 
   const choose = async (to: string | undefined): Promise<void> => {
-    if (!to || !msg || busy) return
+    if (!to || busy) return
     setBusy(true)
-    const ok = await forwardMessage(accountId, msg, to)
-    setBusy(false)
-    if (!ok) return
-    close()
     const name = rooms?.[to] ? roomTitle(rooms[to], self) : 'the conversation'
-    showToast(`Forwarded to ${name}`)
+    const ok = await onPick(to, name).catch(() => false)
+    setBusy(false)
+    if (ok !== false) close()
   }
 
   return (
-    <Modal title="Forward message" onClose={close}>
+    <Modal title={title} onClose={close}>
       <input
         className="input switcher-input"
         autoFocus
-        placeholder="Forward to…"
+        placeholder={placeholder}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -79,7 +108,7 @@ export function ForwardModal({
           >
             <RoomIcon accountId={accountId} room={r} />
             <span className="si-name">{roomTitle(r, self)}</span>
-            {r.token === token && <span className="si-sub">this conversation</span>}
+            {r.token === current && <span className="si-sub">this conversation</span>}
           </button>
         ))}
         {!list.length && <div className="empty-state">No conversation matches.</div>}

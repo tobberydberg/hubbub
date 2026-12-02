@@ -9,7 +9,9 @@ import {
   type Invitee,
   type Repeat
 } from '@renderer/lib/ical-edit'
-import { hasFeature, setApp, useApp, type ModalState } from '@renderer/store/app'
+import { hasFeature, setApp, showToast, useApp, type ModalState } from '@renderer/store/app'
+import { nextcloud, ShareType } from '@renderer/api/nextcloud'
+import { attachmentsOf, type EventAttachment } from '@renderer/lib/caldav'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { findEvent } from '@renderer/sync/calendar'
@@ -21,6 +23,7 @@ import { Modal, Toggle } from '../common/Modal'
 import { RepeatEditor } from './RepeatEditor'
 import { FindATime } from './FindATime'
 import { RoomPicker } from './RoomPicker'
+import { baseName, EventAttachments } from './EventAttachments'
 
 // Creating and editing calendar events. Editing starts from the event as the server has it, so
 // what the dialog doesn't show (a custom repeat rule, other apps' details) is kept.
@@ -108,6 +111,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const [forwarding, setForwarding] = useState(true)
   const [proposals, setProposals] = useState(true)
   const [saving, setSaving] = useState(false)
+  // Files attached; null while the stored event is read
+  const [attachments, setAttachments] = useState<EventAttachment[] | null>(existing ? null : [])
+  const [shareFiles, setShareFiles] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   // New events go into the default calendar from the settings, else the first one the user owns
@@ -129,13 +135,20 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
         if (res.status === 200) {
           const { master } = parseStored(res.body)
           setRepeat(repeatOf(master))
+          setAttachments(attachmentsOf(master))
           const options = optionsOf(master)
           setForwarding(options.forwarding)
           setProposals(options.proposals)
         }
         setLoading(false)
+        // Read or not, attaching starts from what's known
+        setAttachments((a) => a ?? [])
       })
-      .catch(() => alive && setLoading(false))
+      .catch(() => {
+        if (!alive) return
+        setLoading(false)
+        setAttachments((a) => a ?? [])
+      })
     return () => {
       alive = false
     }
@@ -152,6 +165,11 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const save = async (): Promise<void> => {
     if (!timesValid || saving || !calendarHref) return
     setSaving(true)
+    // Invitees can open the files only when they're shared with them: by link, as Nextcloud Calendar does
+    const files =
+      attachments && guests.length && shareFiles
+        ? await shareWithInvitees(accountId, attachments)
+        : attachments
     const draft: EventDraft = {
       title: title.trim(),
       start,
@@ -163,7 +181,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       repeat,
       attendees: guests.map(({ name, email, room }) => ({ name, email, ...(room ? { room } : {}) })),
       forwarding,
-      proposals
+      proposals,
+      attachments: files ?? undefined
     }
     const ok = await saveEvent(accountId, {
       calendarHref,
@@ -191,7 +210,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
   return (
     <Modal
-      title={existing ? 'Edit event' : template ? 'Copy of event' : 'New event'}
+      title={existing ? 'Edit event' : template?.title ? 'Copy of event' : 'New event'}
       onClose={close}
       footer={
         <>
@@ -396,9 +415,56 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />
+
+        <label className="field-label">Attachments</label>
+        {attachments === null ? (
+          <p className="ev-attachment-note">Loading…</p>
+        ) : (
+          <>
+            <EventAttachments accountId={accountId} attachments={attachments} onChange={setAttachments} />
+            {guests.length > 0 && attachments.some((a) => a.fileId && !isShared(a)) && (
+              <label className="share-check ev-attachment-share">
+                <input
+                  type="checkbox"
+                  checked={shareFiles}
+                  onChange={(e) => setShareFiles(e.target.checked)}
+                />
+                Share the files with the invitees (a link anyone in the invitation can open, view only)
+              </label>
+            )}
+          </>
+        )}
       </div>
     </Modal>
   )
+}
+
+const isShared = (a: EventAttachment): boolean => !!a.sharedTypes?.split(',').includes('3')
+
+/** The attachments with a public link (view only) for those not shared yet; one that can't be stays as it was */
+async function shareWithInvitees(accountId: string, list: EventAttachment[]): Promise<EventAttachment[]> {
+  const out: EventAttachment[] = []
+  for (const a of list) {
+    if (!a.fileId || isShared(a)) {
+      out.push(a)
+      continue
+    }
+    try {
+      const share = await nextcloud(accountId).share(
+        a.name,
+        { shareType: ShareType.Link },
+        { permissions: 1 }
+      )
+      out.push(share.url ? { ...a, url: share.url, sharedTypes: '3' } : a)
+    } catch (err) {
+      showToast(
+        `${baseName(a)} couldn’t be shared with the invitees: ${err instanceof Error ? err.message : String(err)}`,
+        'error'
+      )
+      out.push(a)
+    }
+  }
+  return out
 }
 
 /** People to invite: users of this server, found as you type, or email addresses */

@@ -149,7 +149,7 @@ function context(accountId: string, calendarHref: string): Parameters<typeof par
 
 type SetName = 'view' | 'upcoming' | 'invitations'
 
-async function fetchEvents(
+export async function fetchEvents(
   accountId: string,
   calendar: CalendarInfo,
   start: number,

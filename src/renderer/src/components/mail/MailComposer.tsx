@@ -1,0 +1,1013 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactNode
+} from 'react'
+import {
+  Bold,
+  CalendarClock,
+  ChevronDown,
+  Clock,
+  Cloud,
+  FileText,
+  Image as ImageIcon,
+  Italic,
+  Link,
+  List,
+  ListOrdered,
+  Maximize2,
+  Minimize2,
+  Paperclip,
+  Quote,
+  RemoveFormatting,
+  Save,
+  Send,
+  Strikethrough,
+  Trash2,
+  Type,
+  Underline,
+  Lock,
+  LockOpen,
+  FileSignature,
+  X
+} from 'lucide-react'
+import type { MailAddress, SecurityStatus } from '@shared/mail'
+import { searchContacts } from '@renderer/lib/contacts'
+import {
+  escapeHtml,
+  formatAddress,
+  isEmail,
+  mentionsAttachment,
+  parseAddresses,
+  textToHtml
+} from '@renderer/lib/mail-compose'
+import { formatBytes } from '@renderer/lib/messages'
+import { setApp, showToast } from '@renderer/store/app'
+import { contactsOf, useContacts } from '@renderer/store/contacts'
+import { useMail, type Compose, type ComposeAttachment } from '@renderer/store/mail'
+import { usePrefs } from '@renderer/store/prefs'
+import { loadAddressBooks } from '@renderer/sync/contact-book'
+import {
+  backendOf,
+  changeCompose,
+  closeCompose,
+  recentRecipients,
+  saveCompose,
+  applyAutoSecurity,
+  securityDefault,
+  sendCompose,
+  setEditorReader
+} from '@renderer/sync/mail'
+import { pickTime } from '@renderer/sync/messaging'
+import { Menu, MenuItem, MenuSeparator, MenuTitle, anchorFrom, useMenuState } from '../common/Menu'
+import { OfferTimes } from '../common/OfferTimes'
+import { calendarOn } from '@renderer/sync/calendar-access'
+
+// Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
+// the subject, and the text, with formatting or as plain text. Pictures pasted or dropped into the text
+// go along in it; other files dropped are attached. It's saved as a draft by itself every few seconds.
+
+/** One empty list, so a selector that finds nothing returns the same value each time */
+const NONE: never[] = []
+
+const MAX_FILE = 25 * 1024 * 1024
+
+function readFile(file: File): Promise<Uint8Array> {
+  return file.arrayBuffer().then((b) => new Uint8Array(b))
+}
+
+function dataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve(String(r.result))
+    r.onerror = () => reject(r.error)
+    r.readAsDataURL(file)
+  })
+}
+
+export function MailComposer() {
+  const c = useMail((s) => s.compose) as Compose
+  const accounts = useMail((s) => s.accounts[c.accountId]?.accounts ?? NONE)
+  const editor = useRef<HTMLDivElement>(null)
+  const [closing, setClosing] = useState(false)
+  const [large, setLarge] = useState(false)
+  const sendMenu = useMenuState()
+  const templateMenu = useMenuState()
+  const securityMenu = useMenuState()
+  const [offer, setOffer] = useState(false)
+  const [keys, setKeys] = useState<SecurityStatus | null>(null)
+  const templates = usePrefs((s) => s.mailTemplates)
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  // The editor starts with its text once; after that it's the editor's own
+  useEffect(() => {
+    if (editor.current && !c.plain) {
+      editor.current.innerHTML = c.startHtml
+      editor.current.focus()
+      // The cursor at the start, above the signature and quote
+      const range = document.createRange()
+      range.setStart(editor.current, 0)
+      range.collapse(true)
+      const sel = window.getSelection()
+      sel?.removeAllRanges()
+      sel?.addRange(range)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [c.plain])
+
+  useEffect(() => {
+    setEditorReader(() => {
+      const el = editor.current
+      if (!el || useMail.getState().compose?.plain) {
+        const text = useMail.getState().compose?.text ?? ''
+        return { html: textToHtml(text), text }
+      }
+      return { html: el.innerHTML, text: el.innerText }
+    })
+    return () => setEditorReader(null)
+  }, [])
+
+  // Saved as a draft a few seconds after the last change
+  useEffect(() => {
+    if (c.saved !== 'changed') return
+    const t = setTimeout(() => void saveCompose(), 5000)
+    return () => clearTimeout(t)
+  }, [c.saved, c.subject, c.to, c.cc, c.bcc, c.attachments, c.text])
+
+  const identities = useMemo(
+    () => accounts.flatMap((a) => a.identities.map((i) => ({ account: a.id, identity: i }))),
+    [accounts]
+  )
+  const changed = (): void => changeCompose(() => undefined)
+
+  const swapSignature = (account: string, identityId: string): void => {
+    const acc = accounts.find((a) => a.id === account)
+    const next = acc?.identities.find((i) => i.id === identityId)
+    changeCompose((x) => {
+      x.account = account
+      x.identityId = identityId
+      x.security = securityDefault(c.accountId, next?.email)
+      x.securityAuto = !usePrefs.getState().mailSecurityDefaults[(next?.email ?? '').toLowerCase()]
+    })
+    void applyAutoSecurity(c.id)
+    const el = editor.current
+    if (!el || c.plain) return
+    const sig = el.querySelector('.hubbub-signature')
+    const html = next?.signature?.trim()
+      ? `-- <br>${/<[a-z][\s\S]*>/i.test(next.signature) && !next.signatureText ? next.signature : textToHtml(next.signature)}`
+      : ''
+    if (sig && html) sig.innerHTML = html
+    else if (sig) sig.remove()
+    else if (html) {
+      const div = document.createElement('div')
+      div.className = 'hubbub-signature'
+      div.innerHTML = html
+      const quote = el.querySelector('blockquote')
+      if (quote?.previousElementSibling) el.insertBefore(div, quote.previousElementSibling)
+      else el.appendChild(div)
+    }
+  }
+
+  const addFiles = async (files: FileList | File[]): Promise<void> => {
+    const list: ComposeAttachment[] = []
+    for (const f of [...files]) {
+      if (f.size > MAX_FILE) {
+        showToast(`${f.name} is too big (more than 25 MB)`, 'error')
+        continue
+      }
+      list.push({
+        uid: crypto.randomUUID(),
+        kind: 'file',
+        name: f.name,
+        type: f.type || 'application/octet-stream',
+        data: await readFile(f),
+        size: f.size
+      })
+    }
+    if (list.length) changeCompose((x) => void x.attachments.push(...list))
+  }
+
+  const fromNextcloud = (): void => {
+    setApp({
+      modal: {
+        type: 'pick-files',
+        accountId: c.accountId,
+        title: 'Attach from Nextcloud Files',
+        confirmLabel: 'Attach',
+        onPick: (files) =>
+          changeCompose((x) => {
+            for (const f of files)
+              x.attachments.push({
+                uid: crypto.randomUUID(),
+                kind: 'nextcloud',
+                name: f.name,
+                type: f.mime || 'application/octet-stream',
+                path: f.path,
+                size: f.size
+              })
+          })
+      }
+    })
+  }
+
+  const insertImage = async (file: File): Promise<void> => {
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('The picture is too big to put in the text; it’s attached instead')
+      return addFiles([file])
+    }
+    editor.current?.focus()
+    document.execCommand(
+      'insertHTML',
+      false,
+      `<img src="${await dataUrl(file)}" alt="${escapeHtml(file.name)}">`
+    )
+    changed()
+  }
+
+  const onPaste = (e: ClipboardEvent): void => {
+    const images = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'))
+    if (!images.length) return
+    e.preventDefault()
+    for (const f of images) void insertImage(f)
+  }
+
+  const onDrop = (e: DragEvent, inText: boolean): void => {
+    if (!e.dataTransfer.files.length) return
+    e.preventDefault()
+    e.stopPropagation()
+    const files = [...e.dataTransfer.files]
+    const pictures = inText && !c.plain ? files.filter((f) => f.type.startsWith('image/')) : []
+    for (const f of pictures) void insertImage(f)
+    void addFiles(files.filter((f) => !pictures.includes(f)))
+  }
+
+  const command = (cmd: string, value?: string) => () => {
+    editor.current?.focus()
+    document.execCommand(cmd, false, value)
+    changed()
+  }
+
+  const link = (): void => {
+    const sel = window.getSelection()
+    const range = sel?.rangeCount ? sel.getRangeAt(0) : null
+    setApp({
+      modal: {
+        type: 'ask-name',
+        title: 'Link to',
+        placeholder: 'https://',
+        confirmLabel: 'Add link',
+        onSubmit: async (url) => {
+          const href = /^(https?:|mailto:)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`
+          editor.current?.focus()
+          if (range) {
+            sel?.removeAllRanges()
+            sel?.addRange(range)
+          }
+          if (range && !range.collapsed) document.execCommand('createLink', false, href)
+          else
+            document.execCommand('insertHTML', false, `<a href="${escapeHtml(href)}">${escapeHtml(href)}</a>`)
+          changed()
+        }
+      }
+    })
+  }
+
+  const togglePlain = (): void => {
+    if (!c.plain) {
+      const text = editor.current?.innerText ?? ''
+      changeCompose((x) => {
+        x.plain = true
+        x.text = text
+      })
+    } else {
+      changeCompose((x) => {
+        x.plain = false
+        x.startHtml = textToHtml(x.text)
+      })
+    }
+  }
+
+  const send = (at?: number): void => {
+    const text = c.plain ? c.text : (editor.current?.innerText ?? '')
+    const go = (): void => void sendCompose(at)
+    if (!c.attachments.length && mentionsAttachment(text)) {
+      setApp({
+        modal: {
+          type: 'confirm',
+          title: 'Send without an attachment?',
+          body: 'The message mentions an attachment, but nothing is attached.',
+          confirmLabel: at ? 'Schedule anyway' : 'Send anyway',
+          onConfirm: go
+        }
+      })
+    } else go()
+  }
+
+  const sendLater = (): void => {
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    tomorrow.setHours(8, 0, 0, 0)
+    pickTime('Send later', 'Schedule', Math.floor(tomorrow.getTime() / 1000), (unix) => {
+      if (unix * 1000 < Date.now() + 60_000) {
+        showToast('Choose a time in the future', 'error')
+        return
+      }
+      send(unix * 1000)
+    })
+  }
+
+  const close = (): void => {
+    if (c.saved === 'new' || (c.saved === 'saved' && !c.draft && !c.replaces)) {
+      void closeCompose('discard')
+      return
+    }
+    setClosing(true)
+  }
+
+  const insertTemplate = (id: string): void => {
+    const t = templates.find((x) => x.id === id)
+    if (!t) return
+    if (!c.subject && t.subject) changeCompose((x) => void (x.subject = t.subject))
+    if (c.plain) {
+      const plain = new DOMParser().parseFromString(t.html, 'text/html').body.innerText
+      changeCompose((x) => void (x.text = `${plain}${x.text}`))
+    } else {
+      editor.current?.focus()
+      document.execCommand('insertHTML', false, t.html)
+      changed()
+    }
+  }
+
+  const saveTemplate = (): void => {
+    const clone = editor.current?.cloneNode(true) as HTMLElement | undefined
+    clone?.querySelector('.hubbub-signature')?.remove()
+    const html = c.plain ? textToHtml(c.text) : (clone?.innerHTML ?? '')
+    setApp({
+      modal: {
+        type: 'ask-name',
+        title: 'Save as a template',
+        placeholder: 'Template name',
+        confirmLabel: 'Save',
+        initial: c.subject,
+        onSubmit: async (name) => {
+          if (!name.trim()) return false
+          const prefs = usePrefs.getState()
+          prefs.set({
+            mailTemplates: [
+              ...prefs.mailTemplates,
+              { id: crypto.randomUUID().slice(0, 8), name: name.trim(), subject: c.subject, html }
+            ]
+          })
+          showToast('Template saved')
+        }
+      }
+    })
+  }
+
+  const onKey = (e: KeyboardEvent): void => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault()
+      send()
+    } else if (e.key === 'Escape' && !closing) {
+      e.preventDefault()
+      e.stopPropagation()
+      close()
+    }
+  }
+
+  const status =
+    c.saved === 'saving'
+      ? 'Saving…'
+      : c.saved === 'saved' && c.draft
+        ? 'Draft saved'
+        : c.saved === 'failed'
+          ? 'Not saved'
+          : ''
+
+  if (c.minimized)
+    return (
+      <div className="mail-compose-bar" onClick={() => changeCompose((x) => void (x.minimized = false))}>
+        <span>{c.subject || 'New message'}</span>
+        <Maximize2 size={14} />
+      </div>
+    )
+
+  const identityKey = `${c.account}/${c.identityId}`
+  return (
+    <div className="mail-compose-backdrop">
+      <div
+        className={`mail-compose${large ? ' large' : ''}`}
+        role="dialog"
+        aria-label="New message"
+        onKeyDown={onKey}
+        onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
+        onDrop={(e) => onDrop(e, false)}
+      >
+        <header className="mail-compose-head">
+          <span className="mail-compose-title">{c.subject || 'New message'}</span>
+          <span className="mail-compose-status">{status}</span>
+          <button
+            className="icon-btn small"
+            title="Make smaller"
+            onClick={() => changeCompose((x) => void (x.minimized = true))}
+          >
+            <Minimize2 size={15} />
+          </button>
+          <button
+            className="icon-btn small"
+            title={large ? 'Smaller window' : 'Larger window'}
+            onClick={() => setLarge(!large)}
+          >
+            <Maximize2 size={15} />
+          </button>
+          <button className="icon-btn small" title="Close (Esc)" onClick={close}>
+            <X size={16} />
+          </button>
+        </header>
+        {identities.length > 1 && (
+          <div className="mail-compose-row">
+            <span className="mail-compose-label">From</span>
+            <select
+              className="mail-compose-from"
+              value={identityKey}
+              onChange={(e) => {
+                const [account, ...rest] = e.target.value.split('/')
+                swapSignature(account, rest.join('/'))
+              }}
+            >
+              {identities.map(({ account, identity }) => (
+                <option key={`${account}/${identity.id}`} value={`${account}/${identity.id}`}>
+                  {formatAddress({ name: identity.name, email: identity.email })}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <RecipientRow
+          label="To"
+          accountId={c.accountId}
+          list={c.to}
+          onChange={(list) => changeCompose((x) => void (x.to = list))}
+          extra={
+            <span className="mail-compose-ccbcc">
+              {!c.showCc && (
+                <button className="link-btn" onClick={() => changeCompose((x) => void (x.showCc = true))}>
+                  Cc
+                </button>
+              )}
+              {!c.showBcc && (
+                <button className="link-btn" onClick={() => changeCompose((x) => void (x.showBcc = true))}>
+                  Bcc
+                </button>
+              )}
+            </span>
+          }
+          autoFocus={!c.to.length}
+        />
+        {c.showCc && (
+          <RecipientRow
+            label="Cc"
+            accountId={c.accountId}
+            list={c.cc}
+            onChange={(list) => changeCompose((x) => void (x.cc = list))}
+          />
+        )}
+        {c.showBcc && (
+          <RecipientRow
+            label="Bcc"
+            accountId={c.accountId}
+            list={c.bcc}
+            onChange={(list) => changeCompose((x) => void (x.bcc = list))}
+          />
+        )}
+        <div className="mail-compose-row">
+          <input
+            className="mail-compose-subject"
+            placeholder="Subject"
+            value={c.subject}
+            onChange={(e) => changeCompose((x) => void (x.subject = e.target.value))}
+          />
+        </div>
+        {!c.plain && (
+          <div className="mail-compose-tools">
+            <button
+              className="icon-btn small"
+              title="Bold"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={command('bold')}
+            >
+              <Bold size={15} />
+            </button>
+            <button
+              className="icon-btn small"
+              title="Italic"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={command('italic')}
+            >
+              <Italic size={15} />
+            </button>
+            <button
+              className="icon-btn small"
+              title="Underline"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={command('underline')}
+            >
+              <Underline size={15} />
+            </button>
+            <button
+              className="icon-btn small"
+              title="Strikethrough"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={command('strikeThrough')}
+            >
+              <Strikethrough size={15} />
+            </button>
+            <span className="mail-compose-toolsep" />
+            <button
+              className="icon-btn small"
+              title="Bulleted list"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={command('insertUnorderedList')}
+            >
+              <List size={15} />
+            </button>
+            <button
+              className="icon-btn small"
+              title="Numbered list"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={command('insertOrderedList')}
+            >
+              <ListOrdered size={15} />
+            </button>
+            <button
+              className="icon-btn small"
+              title="Quote"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={command('formatBlock', 'blockquote')}
+            >
+              <Quote size={15} />
+            </button>
+            <button
+              className="icon-btn small"
+              title="Link"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={link}
+            >
+              <Link size={15} />
+            </button>
+            <label className="icon-btn small" title="Picture">
+              <ImageIcon size={15} />
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  for (const f of e.target.files ?? []) void insertImage(f)
+                  e.target.value = ''
+                }}
+              />
+            </label>
+            <button
+              className="icon-btn small"
+              title="Remove formatting"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={command('removeFormat')}
+            >
+              <RemoveFormatting size={15} />
+            </button>
+          </div>
+        )}
+        {c.plain ? (
+          <textarea
+            className="mail-compose-text"
+            value={c.text}
+            autoFocus={!!c.to.length}
+            onChange={(e) => changeCompose((x) => void (x.text = e.target.value))}
+            onDrop={(e) => onDrop(e, false)}
+          />
+        ) : (
+          <div
+            ref={editor}
+            className="mail-compose-editor"
+            contentEditable
+            suppressContentEditableWarning
+            spellCheck
+            onInput={changed}
+            onPaste={onPaste}
+            onDrop={(e) => onDrop(e, true)}
+          />
+        )}
+        {c.attachments.length > 0 && (
+          <div className="mail-compose-attachments">
+            {c.attachments.map((a) => (
+              <span key={a.uid} className="mail-chip attachment" title={a.name}>
+                {a.kind === 'nextcloud' ? <Cloud size={13} /> : <FileText size={13} />}
+                <span className="mail-chip-name">{a.name}</span>
+                {a.size ? <span className="mail-chip-size">{formatBytes(a.size)}</span> : null}
+                <button
+                  title="Remove"
+                  onClick={() =>
+                    changeCompose((x) => void (x.attachments = x.attachments.filter((y) => y.uid !== a.uid)))
+                  }
+                >
+                  <X size={12} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        {c.error && <div className="mail-compose-error">{c.error}</div>}
+        {closing && (
+          <div className="mail-compose-closing">
+            <span>Keep this message as a draft?</span>
+            <button className="btn btn-primary small" onClick={() => void closeCompose('save')}>
+              Save draft
+            </button>
+            <button className="btn btn-tertiary small danger" onClick={() => void closeCompose('discard')}>
+              {c.replaces ? 'Discard changes' : 'Discard'}
+            </button>
+            <button className="btn btn-tertiary small" onClick={() => setClosing(false)}>
+              Keep writing
+            </button>
+          </div>
+        )}
+        <footer className="mail-compose-foot">
+          <div className="mail-send">
+            <button
+              className="btn btn-primary"
+              disabled={c.sending}
+              onClick={() => send()}
+              title="Send (⌘/Ctrl+Enter)"
+            >
+              <Send size={15} /> Send
+            </button>
+            <button
+              className="btn btn-primary mail-send-more"
+              title="Send later and options"
+              onClick={(e) => sendMenu.open(anchorFrom(e.currentTarget), true)}
+            >
+              <ChevronDown size={15} />
+            </button>
+          </div>
+          <button className="icon-btn" title="Attach files" onClick={() => fileInput.current?.click()}>
+            <Paperclip size={17} />
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files) void addFiles(e.target.files)
+              e.target.value = ''
+            }}
+          />
+          <button className="icon-btn" title="Attach from Nextcloud Files" onClick={fromNextcloud}>
+            <Cloud size={17} />
+          </button>
+          {calendarOn(c.accountId) && (
+            <button
+              className="icon-btn"
+              title="Offer times (free times from your calendar)"
+              onClick={() => setOffer(true)}
+            >
+              <CalendarClock size={17} />
+            </button>
+          )}
+          <button
+            className="icon-btn"
+            title="Templates"
+            onClick={(e) => templateMenu.open(anchorFrom(e.currentTarget), true)}
+          >
+            <FileText size={17} />
+          </button>
+          <button
+            className={`icon-btn${c.plain ? ' active' : ''}`}
+            title={c.plain ? 'Write with formatting' : 'Write plain text'}
+            onClick={togglePlain}
+          >
+            <Type size={17} />
+          </button>
+          <button
+            className={`icon-btn mail-security-btn${c.security.sign || c.security.encrypt ? ' active' : ''}`}
+            title="Signing and encryption"
+            onClick={(e) => {
+              securityMenu.open(anchorFrom(e.currentTarget), true)
+              const acc = accounts.find((a) => a.id === c.account)
+              const identity = acc?.identities.find((i) => i.id === c.identityId) ?? acc?.identities[0]
+              setKeys(null)
+              if (identity)
+                void backendOf(c.accountId)
+                  .securityStatus(
+                    identity,
+                    [...c.to, ...c.cc, ...c.bcc].map((a) => a.email)
+                  )
+                  .then(setKeys, () => setKeys(null))
+            }}
+          >
+            {c.security.encrypt ? (
+              <Lock size={17} />
+            ) : c.security.sign ? (
+              <FileSignature size={17} />
+            ) : (
+              <LockOpen size={17} />
+            )}
+          </button>
+          {(c.security.sign || c.security.encrypt) && (
+            <span className="mail-security-chip">
+              {[
+                c.security.protocol === 'pgp' ? 'OpenPGP' : 'S/MIME',
+                c.security.sign && 'signed',
+                c.security.encrypt && 'encrypted'
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </span>
+          )}
+          <span className="mail-compose-spacer" />
+          <button className="icon-btn" title="Save draft now" onClick={() => void saveCompose()}>
+            <Save size={17} />
+          </button>
+          <button
+            className="icon-btn"
+            title="Discard"
+            onClick={() => (c.saved === 'new' ? void closeCompose('discard') : setClosing(true))}
+          >
+            <Trash2 size={17} />
+          </button>
+        </footer>
+      </div>
+      {sendMenu.state && (
+        <Menu anchor={sendMenu.state.anchor} onClose={sendMenu.close}>
+          <MenuItem
+            icon={<Clock size={18} />}
+            label="Send later…"
+            onClick={() => {
+              sendMenu.close()
+              sendLater()
+            }}
+          />
+          <MenuSeparator />
+          <MenuItem
+            icon={<Send size={18} />}
+            label="Ask for a read receipt"
+            checked={c.receipt}
+            onClick={() => {
+              sendMenu.close()
+              changeCompose((x) => void (x.receipt = !x.receipt))
+            }}
+          />
+        </Menu>
+      )}
+      {offer && (
+        <OfferTimes
+          accountId={c.accountId}
+          people={[...c.to, ...c.cc].map((x) => x.email)}
+          onClose={() => setOffer(false)}
+          onInsert={(text) => {
+            if (c.plain) changeCompose((x) => void (x.text = `${text}\n\n${x.text}`))
+            else {
+              editor.current?.focus()
+              document.execCommand('insertHTML', false, textToHtml(text))
+              changed()
+            }
+          }}
+        />
+      )}
+      {securityMenu.state && (
+        <Menu anchor={securityMenu.state.anchor} onClose={securityMenu.close}>
+          <MenuTitle>Signing and encryption</MenuTitle>
+          {(['pgp', 'smime'] as const)
+            .filter((p) => backendOf(c.accountId).sends[p])
+            .map((p) => (
+              <MenuItem
+                key={p}
+                label={p === 'pgp' ? 'OpenPGP' : 'S/MIME'}
+                checked={c.security.protocol === p}
+                hint={keys ? (keys.sign[p] ? 'your key ✓' : 'no key of yours') : undefined}
+                onClick={() =>
+                  changeCompose((x) => {
+                    x.security = { ...x.security, protocol: p }
+                    x.securityAuto = false
+                  })
+                }
+              />
+            ))}
+          <MenuSeparator />
+          <MenuItem
+            icon={<FileSignature size={18} />}
+            label="Sign"
+            checked={c.security.sign}
+            disabled={!!keys && !keys.sign[c.security.protocol] && !c.security.sign}
+            onClick={() =>
+              changeCompose((x) => {
+                x.security = { ...x.security, sign: !x.security.sign }
+                x.securityAuto = false
+              })
+            }
+          />
+          <MenuItem
+            icon={<Lock size={18} />}
+            label="Encrypt"
+            checked={c.security.encrypt}
+            onClick={() =>
+              changeCompose((x) => {
+                x.security = { ...x.security, encrypt: !x.security.encrypt }
+                x.securityAuto = false
+              })
+            }
+          />
+          {keys && c.security.encrypt && keys.recipients.some((r) => !r[c.security.protocol]) && (
+            <div className="mail-security-missing">
+              No key for{' '}
+              {keys.recipients
+                .filter((r) => !r[c.security.protocol])
+                .map((r) => r.email)
+                .join(', ')}
+            </div>
+          )}
+        </Menu>
+      )}
+      {templateMenu.state && (
+        <Menu anchor={templateMenu.state.anchor} onClose={templateMenu.close}>
+          {templates.length > 0 && <MenuTitle>Insert a template</MenuTitle>}
+          {templates.map((t) => (
+            <MenuItem
+              key={t.id}
+              icon={<FileText size={18} />}
+              label={t.name}
+              onClick={() => {
+                templateMenu.close()
+                insertTemplate(t.id)
+              }}
+            />
+          ))}
+          {templates.length > 0 && <MenuSeparator />}
+          <MenuItem
+            icon={<Save size={18} />}
+            label="Save this message as a template…"
+            onClick={() => {
+              templateMenu.close()
+              saveTemplate()
+            }}
+          />
+        </Menu>
+      )}
+    </div>
+  )
+}
+
+/** Addresses to write to: chips, and an input with suggestions */
+function RecipientRow({
+  label,
+  accountId,
+  list,
+  onChange,
+  extra,
+  autoFocus
+}: {
+  label: string
+  accountId: string
+  list: MailAddress[]
+  onChange: (list: MailAddress[]) => void
+  extra?: ReactNode
+  autoFocus?: boolean
+}) {
+  const [text, setText] = useState('')
+  const [focus, setFocus] = useState(false)
+  const [active, setActive] = useState(0)
+  const [remote, setRemote] = useState<MailAddress[]>([])
+  const books = useContacts((s) => s.accounts[accountId]?.books)
+  const contacts = useContacts((s) => s.accounts[accountId]?.contacts)
+
+  useEffect(() => {
+    if (!books) void loadAddressBooks(accountId)
+  }, [accountId, books])
+
+  useEffect(() => {
+    const term = text.trim()
+    if (term.length < 2) {
+      setRemote([])
+      return
+    }
+    const backend = backendOf(accountId)
+    if (!backend.suggest) return
+    let current = true
+    const t = setTimeout(() => {
+      void backend.suggest?.(term).then((r) => current && setRemote(r))
+    }, 250)
+    return () => {
+      current = false
+      clearTimeout(t)
+    }
+  }, [accountId, text])
+
+  const suggestions = useMemo(() => {
+    const q = text.trim().toLowerCase()
+    if (!q) return []
+    const taken = new Set(list.map((a) => a.email.toLowerCase()))
+    const out: MailAddress[] = []
+    const add = (a: MailAddress): void => {
+      const k = a.email.toLowerCase()
+      if (taken.has(k) || out.some((x) => x.email.toLowerCase() === k)) return
+      out.push(a)
+    }
+    for (const c of searchContacts(contacts ?? contactsOf(accountId).contacts, q, 6))
+      for (const e of c.emails) add({ name: c.name, email: e.value })
+    for (const r of recentRecipients())
+      if (r.email.toLowerCase().includes(q) || r.name?.toLowerCase().includes(q)) add(r)
+    for (const r of remote) add(r)
+    return out.slice(0, 8)
+  }, [text, list, contacts, accountId, remote])
+
+  const commit = (input = text): boolean => {
+    const found = parseAddresses(input)
+    if (!found.length) return false
+    onChange([
+      ...list,
+      ...found.filter((f) => !list.some((a) => a.email.toLowerCase() === f.email.toLowerCase()))
+    ])
+    setText('')
+    setActive(0)
+    return true
+  }
+
+  const choose = (a: MailAddress): void => {
+    onChange([...list, a])
+    setText('')
+    setActive(0)
+  }
+
+  return (
+    <div className="mail-compose-row recipients">
+      <span className="mail-compose-label">{label}</span>
+      <div className="mail-recipients">
+        {list.map((a, i) => (
+          <span
+            key={`${a.email}-${i}`}
+            className={`mail-chip${isEmail(a.email) ? '' : ' invalid'}`}
+            title={formatAddress(a)}
+          >
+            <span className="mail-chip-name">{a.name || a.email}</span>
+            <button title="Remove" onClick={() => onChange(list.filter((_, j) => j !== i))}>
+              <X size={12} />
+            </button>
+          </span>
+        ))}
+        <input
+          className="mail-recipient-input"
+          value={text}
+          autoFocus={autoFocus}
+          onChange={(e) => {
+            const v = e.target.value
+            // Typed or pasted with a separator: the addresses before it are taken
+            if (/[,;\n]/.test(v) && commit(v.replace(/[,;\n]\s*$/, ''))) return
+            setText(v)
+            setActive(0)
+          }}
+          onFocus={() => setFocus(true)}
+          onBlur={() => {
+            setFocus(false)
+            if (text.trim()) commit()
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown' && suggestions.length) {
+              e.preventDefault()
+              setActive((a) => Math.min(suggestions.length - 1, a + 1))
+            } else if (e.key === 'ArrowUp' && suggestions.length) {
+              e.preventDefault()
+              setActive((a) => Math.max(0, a - 1))
+            } else if ((e.key === 'Enter' || e.key === 'Tab') && (suggestions[active] || text.trim())) {
+              if (e.key === 'Tab' && !text.trim()) return
+              e.preventDefault()
+              if (suggestions[active]) choose(suggestions[active])
+              else commit()
+            } else if (e.key === 'Backspace' && !text && list.length) {
+              onChange(list.slice(0, -1))
+            }
+          }}
+        />
+        {focus && suggestions.length > 0 && (
+          <div className="mail-suggestions" onMouseDown={(e) => e.preventDefault()}>
+            {suggestions.map((a, i) => (
+              <button
+                key={a.email}
+                className={`mail-suggestion${i === active ? ' active' : ''}`}
+                onClick={() => choose(a)}
+              >
+                <span className="mail-suggestion-name">{a.name || a.email}</span>
+                {a.name && <span className="mail-suggestion-email">{a.email}</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {extra}
+    </div>
+  )
+}

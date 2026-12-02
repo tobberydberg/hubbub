@@ -3,7 +3,9 @@ import { immer } from 'zustand/middleware/immer'
 import type { AccountInfo, CertificateInfo, UpdateStatus } from '@shared/ipc'
 import type { OutOfOffice, ServerNotification } from '@renderer/api/talk'
 import type { DraftMention } from '@renderer/lib/draft-mentions'
+import type { DavFile } from '@renderer/lib/files'
 import { withoutThreadReplies } from '@renderer/lib/unread'
+import type { RailShortcut } from '@renderer/lib/rail'
 import type {
   ChatMessage,
   ConversationTag,
@@ -13,6 +15,29 @@ import type {
   ThreadInfo,
   UserStatus
 } from '@shared/talk-types'
+
+/** A whiteboard file: its id, name and, when known, where it is in your files (for sharing it) */
+export interface Whiteboard {
+  fileId: string
+  name: string
+  path?: string
+}
+
+/** What the server shows in the middle of the window */
+export type AccountView =
+  | 'room'
+  | 'threads'
+  | 'calendar'
+  | 'today'
+  | 'assistant'
+  | 'activity'
+  | 'files'
+  | 'contacts'
+  | 'notes'
+  | 'whiteboard'
+  | 'page'
+  | 'calls'
+  | 'mail'
 
 export type ConnectionStatus = 'connecting' | 'online' | 'offline' | 'unauthorized'
 
@@ -29,7 +54,11 @@ export interface AccountState {
   tags: ConversationTag[]
   activeToken: string | null
   /** What the server shows: a conversation, the threads list, the calendar, or the AI assistant */
-  view: 'room' | 'threads' | 'calendar' | 'today' | 'assistant' | 'activity'
+  view: AccountView
+  /** The whiteboard open in the middle of the window (view 'whiteboard') */
+  whiteboard?: Whiteboard
+  /** The page of the server shown in the middle of the window (view 'page'), from a shortcut */
+  page?: { url: string; title: string }
   userStatus?: string
   /** Your status with its message, as the status menu shows it */
   ownStatus?: UserStatus
@@ -88,11 +117,13 @@ export type RhsState =
   | { type: 'scheduled'; accountId: string; token: string }
   /** A calendar event, by its id (see CalendarEvent) */
   | { type: 'event'; accountId: string; eventId: string }
+  /** Everything with someone: a server user, or someone with only an address */
+  | { type: 'person'; accountId: string; userId?: string; email?: string; name: string }
 
 export type ModalState =
   | { type: 'add-server'; serverUrl?: string }
   | { type: 'certificate'; accountId: string; cert: CertificateInfo }
-  | { type: 'settings'; tab?: 'ai' }
+  | { type: 'settings'; tab?: 'ai' | 'features' | 'mail' }
   | { type: 'server-settings'; accountId: string }
   | { type: 'switcher' }
   | { type: 'new-conversation'; kind: 'channel' | 'dm' | 'call' }
@@ -108,17 +139,72 @@ export type ModalState =
       onCancel?: () => void
     }
   | { type: 'image'; src: string; name: string; link?: string }
+  /** A name for something new or renamed; `onSubmit` resolves false to keep asking (it said why) */
+  | {
+      type: 'ask-name'
+      title: string
+      placeholder: string
+      confirmLabel: string
+      initial?: string
+      /** Selected at first: the name without its extension */
+      selectTo?: number
+      /** An empty answer is one too (clearing something) */
+      allowEmpty?: boolean
+      /** A password: typed out of sight */
+      secret?: boolean
+      /** Resolves false (or a reason, shown) to keep asking */
+      onSubmit: (name: string) => Promise<boolean | void | string>
+      /** Closed without an answer taken */
+      onCancel?: () => void
+    }
+  /** A shortcut in the left bar: made or changed */
+  | { type: 'shortcut'; accountId: string; shortcut: RailShortcut; isNew: boolean }
+  /** Senders (email addresses) to add to a mail rule */
+  | { type: 'senders-to-rule'; accountId: string; addresses: string[] }
+  /** A folder of the user's files, to move or copy into */
+  | {
+      type: 'pick-folder'
+      accountId: string
+      title: string
+      confirmLabel: string
+      start: string
+      onPick: (path: string) => Promise<boolean | void>
+    }
   | { type: 'pick-time'; title: string; confirmLabel: string; initial: number; onPick: (at: number) => void }
+  /** One of a few choices, such as which server an email link is written from */
+  | {
+      type: 'choose'
+      title: string
+      body?: string
+      choices: { label: string; sub?: string }[]
+      onChoose: (i: number) => void
+    }
   | { type: 'poll'; accountId: string; token: string; threadId?: number; question?: string }
   | { type: 'meeting'; accountId: string; token: string }
   /** Forwarding a message to another conversation */
   | { type: 'forward'; accountId: string; token: string; messageId: number }
+  | {
+      type: 'pick-conversation'
+      accountId: string
+      title: string
+      placeholder: string
+      /** Resolves false to keep the list open (it went wrong, and said so) */
+      onPick: (token: string, name: string) => Promise<boolean | void>
+    }
   | { type: 'call-setup'; accountId: string; token: string }
   | { type: 'status'; accountId: string }
   | { type: 'calendar-io'; accountId: string; mode: 'import' | 'export' }
   /** Adding a calendar from elsewhere, or changing one */
   | { type: 'calendar-source'; accountId: string; sourceId?: string }
   | { type: 'out-of-office'; accountId: string }
+  /** Files of the user's to use for something (attaching to a mail) */
+  | {
+      type: 'pick-files'
+      accountId: string
+      title: string
+      confirmLabel: string
+      onPick: (files: DavFile[]) => void
+    }
   /** With a draft key, the chosen files wait in that message box; without, they're shared at once */
   | { type: 'files-picker'; accountId: string; token: string; threadId?: number; draftKey?: string }
   /** Forwarding an event's invitation to more people */
@@ -280,7 +366,13 @@ export interface ToastAction {
   run: () => void
 }
 
-export function showToast(text: string, kind: 'info' | 'error' = 'info', action?: ToastAction): void {
+export function showToast(
+  text: string,
+  kind: 'info' | 'error' = 'info',
+  action?: ToastAction,
+  /** How long it stays (ms), when not as usual */
+  stays?: number
+): void {
   const id = ++toastId
   setApp({ toast: { id, text, kind, ...(action ? { action } : {}) } })
   // A toast with a button stays longer, to be clicked
@@ -288,6 +380,11 @@ export function showToast(text: string, kind: 'info' | 'error' = 'info', action?
     () => {
       if (useApp.getState().toast?.id === id) setApp({ toast: null })
     },
-    action ? 8000 : 5000
+    stays ?? (action ? 8000 : 5000)
   )
+}
+
+/** Takes away the toast showing, when it says this */
+export function hideToast(text: string): void {
+  if (useApp.getState().toast?.text === text) setApp({ toast: null })
 }

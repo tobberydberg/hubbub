@@ -121,6 +121,8 @@ export interface MailAccount {
   aliases?: { alias: string }[]
   /** A mailbox someone delegated to you */
   isDelegated?: boolean
+  /** Whether Mail has a filter server (Sieve) for it */
+  sieveEnabled?: boolean
 }
 
 export interface MailMailbox {
@@ -324,11 +326,11 @@ export function talk(accountId: string) {
 
   return {
     async capabilities(): Promise<TalkCapabilities> {
-      const data = await get<{ capabilities: { spreed?: TalkCapabilities } }>(
-        '/ocs/v2.php/cloud/capabilities'
-      )
+      const data = await get<{
+        capabilities: { spreed?: TalkCapabilities; notes?: TalkCapabilities['notes'] }
+      }>('/ocs/v2.php/cloud/capabilities')
       if (!data.capabilities.spreed) throw new TalkError('Nextcloud Talk is not enabled on this server', 404)
-      return data.capabilities.spreed
+      return { ...data.capabilities.spreed, notes: data.capabilities.notes }
     },
     currentUser: () => get<CurrentUser>('/ocs/v2.php/cloud/user'),
 
@@ -833,6 +835,7 @@ export function talk(accountId: string) {
           subject?: string
           to?: { email?: string }[]
           cc?: { email?: string }[]
+          from?: { email?: string; label?: string }[]
         }[]
       >('/index.php/apps/mail/api/messages', {
         query: {

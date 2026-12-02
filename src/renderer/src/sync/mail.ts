@@ -1,0 +1,1611 @@
+import type {
+  MailAddress,
+  MailFolder,
+  MailFolderRole,
+  MailSummary,
+  OutgoingMail,
+  SecurityRequest
+} from '@shared/mail'
+import { mailBackend, type MailBackend, type Sending } from '@renderer/api/mail'
+import {
+  escapeHtml,
+  forwardHeader,
+  forwardSubject,
+  identityFor,
+  listPostAddress,
+  quoteHeader,
+  quoteText,
+  replyRecipients,
+  replyReferences,
+  replySubject,
+  shortName,
+  textToHtml
+} from '@renderer/lib/mail-compose'
+import { parseQuery } from '@renderer/lib/mail-query'
+import { parseMailto } from '@renderer/lib/mailto'
+import { conversations, mailKey, singles, type Conversation } from '@renderer/lib/mail-threads'
+import { imagesTrusted } from '@renderer/lib/mail-trust'
+import { setApp, showToast, useApp } from '@renderer/store/app'
+import {
+  mailOf,
+  placeKey,
+  updateCompose,
+  updateMail,
+  useMail,
+  type Compose,
+  type ComposeAttachment,
+  type MailPlace
+} from '@renderer/store/mail'
+import { usePrefs } from '@renderer/store/prefs'
+import { showView } from './actions'
+import { desktopNotify } from './desktop-notify'
+import { featureOn, hasMail } from './features'
+import { withPassphrases } from './passphrase'
+import { onMailSourceChanged, sourceOf } from './mail-invitations'
+
+// Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
+// server (as chosen in Settings → Mail). Changes show at once and are taken back when the server refuses
+// them; moves and deletes can be undone for a while.
+
+const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
+
+export const backendOf = (accountId: string): MailBackend => mailBackend(accountId, sourceOf(accountId))
+
+/** Whether a server has mail to show: Nextcloud Mail with an account, or a mail server set up (asked once) */
+export const mailAvailable = (accountId: string): Promise<boolean> => hasMail(accountId)
+
+/** Shows Mail for a server */
+export function showMail(accountId: string): void {
+  showView(accountId, 'mail')
+  const m = mailOf(accountId)
+  if (!m || m.backend !== sourceOf(accountId) || !m.accounts) void loadMail(accountId)
+  else void refreshMail(accountId)
+}
+
+const folderOf = (accountId: string, account: string, folder: string): MailFolder | undefined =>
+  mailOf(accountId)?.folders[account]?.find((f) => f.id === folder)
+
+export const folderOfMessage = (accountId: string, m: MailSummary): MailFolder | undefined =>
+  folderOf(accountId, m.account, m.folder)
+
+/** The folder shown */
+export function currentFolder(accountId: string): MailFolder | undefined {
+  const place = mailOf(accountId)?.place
+  return place?.kind === 'folder' ? folderOf(accountId, place.account, place.folder) : undefined
+}
+
+/** A folder with a role in an account, as known */
+export const roleFolder = (
+  accountId: string,
+  account: string,
+  role: MailFolderRole
+): MailFolder | undefined => mailOf(accountId)?.folders[account]?.find((f) => f.role === role)
+
+/** Reads the mail accounts and their folders, and shows the inbox (or the place shown before) */
+export async function loadMail(accountId: string): Promise<void> {
+  const kind = sourceOf(accountId)
+  const backend = mailBackend(accountId, kind)
+  updateMail(
+    accountId,
+    (m) => {
+      m.error = undefined
+    },
+    kind
+  )
+  try {
+    const accounts = await backend.accounts()
+    const folders: Record<string, MailFolder[]> = {}
+    await Promise.all(
+      accounts.map(async (a) => {
+        folders[a.id] = await backend.folders(a.id)
+      })
+    )
+    updateMail(accountId, (m) => {
+      m.accounts = accounts
+      m.folders = folders
+      if (!accounts.length)
+        m.error =
+          kind === 'nextcloud'
+            ? 'You have no account in Nextcloud Mail. Add one there, or set up your mail server in Settings → Mail.'
+            : 'No mail server is set up. Set it up in Settings → Mail.'
+      const place = m.place
+      const valid =
+        place?.kind === 'scheduled' ||
+        (place?.kind === 'folder' && folders[place.account]?.some((f) => f.id === place.folder))
+      if (!valid) {
+        const first = accounts[0]
+        const inbox = first && (folders[first.id]?.find((f) => f.role === 'inbox') ?? folders[first.id]?.[0])
+        m.place = inbox ? { kind: 'folder', account: first.id, folder: inbox.id } : null
+      }
+    })
+    updateBadge(accountId)
+    if (mailOf(accountId)?.place) await loadList(accountId)
+  } catch (err) {
+    updateMail(accountId, (m) => {
+      m.accounts = m.accounts ?? []
+      m.error = errorText(err)
+    })
+  }
+}
+
+/** Reads the folders again (for their unread counts) */
+export async function refreshFolders(accountId: string): Promise<void> {
+  const m = mailOf(accountId)
+  if (!m?.accounts) return
+  const backend = backendOf(accountId)
+  const folders: Record<string, MailFolder[]> = {}
+  try {
+    await Promise.all(
+      m.accounts.map(async (a) => {
+        folders[a.id] = await backend.folders(a.id)
+      })
+    )
+    updateMail(accountId, (s) => {
+      s.folders = folders
+    })
+    updateBadge(accountId)
+  } catch {
+    // The counts stay as they were
+  }
+}
+
+/** Unread in the inboxes, for the Mail button */
+export function inboxUnread(accountId: string): number {
+  const m = mailOf(accountId)
+  if (!m) return 0
+  return Object.values(m.folders)
+    .flat()
+    .filter((f) => f.role === 'inbox')
+    .reduce((n, f) => n + f.unread, 0)
+}
+
+function updateBadge(accountId: string): void {
+  useMail.setState((s) => {
+    s.unread[accountId] = inboxUnread(accountId)
+  })
+}
+
+/** Reads the folders and the list shown again, and looks for new mail */
+export async function refreshMail(accountId: string): Promise<void> {
+  await refreshFolders(accountId)
+  const m = mailOf(accountId)
+  if (m?.place?.kind === 'folder') await loadList(accountId, false, true)
+  if (m?.place?.kind === 'scheduled') await loadScheduled(accountId)
+}
+
+/** Shows a folder (or the scheduled messages) */
+export async function openPlace(accountId: string, place: MailPlace): Promise<void> {
+  updateMail(accountId, (m) => {
+    m.place = place
+    m.query = ''
+    m.selected = []
+    m.anchor = undefined
+    m.open = null
+    m.list = null
+  })
+  if (place.kind === 'scheduled') await loadScheduled(accountId)
+  else await loadList(accountId)
+}
+
+export async function searchMail(accountId: string, query: string): Promise<void> {
+  updateMail(accountId, (m) => {
+    m.query = query
+    m.selected = []
+    m.anchor = undefined
+  })
+  await loadList(accountId)
+}
+
+/** Reads the folder's messages: the first page again, or (`more`) the next one */
+export async function loadList(accountId: string, more = false, quiet = false): Promise<void> {
+  const m = mailOf(accountId)
+  const place = m?.place
+  if (!m || place?.kind !== 'folder') return
+  const folder = folderOf(accountId, place.account, place.folder)
+  if (!folder) return
+  const key = placeKey(place, m.query)
+  if (more && (!m.list?.next || m.list.loading)) return
+  const cursor = more ? m.list?.next : undefined
+  updateMail(accountId, (s) => {
+    if (s.list?.key === key) {
+      s.list.loading = true
+      if (!quiet) s.list.error = undefined
+    } else s.list = { key, messages: [], loading: true }
+  })
+  const backend = backendOf(accountId)
+  try {
+    if (!more && !m.query) await backend.refresh(folder).catch(() => undefined)
+    const r = await backend.list(folder, cursor, parseQuery(m.query))
+    updateMail(accountId, (s) => {
+      if (s.list?.key !== key) return
+      if (more) {
+        const known = new Set(s.list.messages.map(mailKey))
+        s.list.messages.push(...r.messages.filter((x) => !known.has(mailKey(x))))
+        s.list.next = r.next
+      } else {
+        // Looking again: the later pages read before stay (those older than this page)
+        const oldest = r.messages[r.messages.length - 1]?.date ?? 0
+        const fresh = new Set(r.messages.map(mailKey))
+        const later =
+          quiet && r.next !== undefined
+            ? s.list.messages.filter((x) => x.date < oldest && !fresh.has(mailKey(x)))
+            : []
+        s.list.messages = [...r.messages, ...later]
+        s.list.next = later.length ? s.list.next : r.next
+      }
+      s.list.total = r.total
+      s.list.loading = false
+      s.list.error = undefined
+      // Keep the open conversation's messages up to date
+      if (s.open) {
+        const byKey = new Map(s.list.messages.map((x) => [mailKey(x), x]))
+        s.open.messages = s.open.messages.map((x) => byKey.get(mailKey(x)) ?? x)
+      }
+    })
+    if (!more) void loadSnoozed(accountId, folder)
+  } catch (err) {
+    updateMail(accountId, (s) => {
+      if (s.list?.key !== key) return
+      s.list.loading = false
+      s.list.error = errorText(err)
+    })
+  }
+}
+
+async function loadSnoozed(accountId: string, folder: MailFolder): Promise<void> {
+  if (folder.role !== 'snoozed' || sourceOf(accountId) !== 'imap') return
+  try {
+    const until = await window.hubbub.mail.snoozed(accountId)
+    updateMail(accountId, (m) => {
+      m.snoozed = Object.fromEntries(
+        Object.entries(until).map(([uid, at]) => [
+          mailKey({ account: folder.account, folder: folder.id, id: uid }),
+          at
+        ])
+      )
+    })
+  } catch {
+    // Without the times
+  }
+}
+
+export async function loadScheduled(accountId: string): Promise<void> {
+  try {
+    const list = await backendOf(accountId).scheduled()
+    updateMail(accountId, (m) => {
+      m.scheduled = list.sort((a, b) => a.sendAt - b.sendAt)
+    })
+  } catch (err) {
+    updateMail(accountId, (m) => {
+      m.scheduled = []
+      m.error = errorText(err)
+    })
+  }
+}
+
+/** The list as rows: conversations, or messages one by one */
+export function listRows(accountId: string): Conversation[] {
+  const m = mailOf(accountId)
+  const messages = m?.list?.messages ?? []
+  return usePrefs.getState().mailConversations ? conversations(messages) : singles(messages)
+}
+
+// Reading
+
+/** Opens a conversation: shows its newest message (and those unread), and marks them read */
+export function openConversation(accountId: string, conv: Conversation): void {
+  const messages = conv.messages.slice().sort((a, b) => a.date - b.date)
+  const latest = messages[messages.length - 1]
+  const expanded = messages.filter((x) => x === latest || !x.seen).map(mailKey)
+  updateMail(accountId, (m) => {
+    m.open = { key: conv.key, messages, read: {}, expanded }
+    m.selected = [conv.key]
+    m.anchor = conv.key
+  })
+  for (const x of messages) if (expanded.includes(mailKey(x))) void loadBody(accountId, x)
+  void loadThread(accountId, latest, conv.key)
+  if (usePrefs.getState().mailMarkRead === 'open') {
+    const unseen = messages.filter((x) => !x.seen && !x.draft)
+    if (unseen.length) void setSeen(accountId, unseen, true, true)
+  }
+}
+
+/** The rest of the conversation, from other folders (Sent) and pages */
+async function loadThread(accountId: string, latest: MailSummary, key: string): Promise<void> {
+  try {
+    const thread = await backendOf(accountId).thread(latest)
+    updateMail(accountId, (m) => {
+      if (m.open?.key !== key) return
+      const byId = new Map<string, MailSummary>()
+      for (const x of [...thread, ...m.open.messages]) byId.set(x.messageId ?? mailKey(x), x)
+      m.open.messages = [...byId.values()].sort((a, b) => a.date - b.date)
+    })
+  } catch {
+    // The messages in the list are enough
+  }
+}
+
+/** Reads a message's text (with pictures from the internet when trusted or asked for) */
+export async function loadBody(accountId: string, m: MailSummary, remote?: boolean): Promise<void> {
+  const key = mailKey(m)
+  const folder = folderOfMessage(accountId, m)
+  const load =
+    remote ??
+    (folder?.role !== 'junk' && imagesTrusted(usePrefs.getState().mailTrustedImages, m.from[0]?.email))
+  updateMail(accountId, (s) => {
+    if (!s.open) return
+    s.open.read[key] = { ...s.open.read[key], loading: true, remote: load, error: undefined }
+  })
+  try {
+    const body = await backendOf(accountId).body(m, load)
+    updateMail(accountId, (s) => {
+      if (s.open) s.open.read[key] = { body, loading: false, remote: load }
+    })
+  } catch (err) {
+    updateMail(accountId, (s) => {
+      if (s.open) s.open.read[key] = { loading: false, remote: load, error: errorText(err) }
+    })
+  }
+}
+
+export function toggleExpanded(accountId: string, m: MailSummary): void {
+  const key = mailKey(m)
+  let open = false
+  updateMail(accountId, (s) => {
+    if (!s.open) return
+    open = !s.open.expanded.includes(key)
+    s.open.expanded = open ? [...s.open.expanded, key] : s.open.expanded.filter((k) => k !== key)
+  })
+  if (open && !mailOf(accountId)?.open?.read[key]?.body) void loadBody(accountId, m)
+}
+
+export function closeConversation(accountId: string): void {
+  updateMail(accountId, (m) => {
+    m.open = null
+  })
+}
+
+/** Loads pictures from the internet for this message, and (`always`) from now on for a sender or domain */
+export function allowImages(accountId: string, m: MailSummary, always?: 'sender' | 'domain'): void {
+  const email = m.from[0]?.email?.toLowerCase()
+  if (always && email) {
+    const entry = always === 'domain' ? `@${email.split('@')[1]}` : email
+    const prefs = usePrefs.getState()
+    if (!prefs.mailTrustedImages.includes(entry))
+      prefs.set({ mailTrustedImages: [...prefs.mailTrustedImages, entry] })
+  }
+  void loadBody(accountId, m, true)
+}
+
+// Selecting
+
+/** The messages a selection stands for: every message of each conversation selected */
+export function selectedMessages(accountId: string): MailSummary[] {
+  const m = mailOf(accountId)
+  if (!m) return []
+  const rows = listRows(accountId)
+  const keys = new Set(m.selected)
+  const out = rows.filter((r) => keys.has(r.key)).flatMap((r) => r.messages)
+  // The open conversation can have more (from other pages or Sent): those in the folder shown count
+  if (m.open && keys.has(m.open.key)) {
+    const place = m.place
+    for (const x of m.open.messages)
+      if (
+        place?.kind === 'folder' &&
+        x.folder === place.folder &&
+        !out.some((o) => mailKey(o) === mailKey(x))
+      )
+        out.push(x)
+  }
+  return out
+}
+
+/** Clicking a row: opens it; with Cmd/Ctrl adds or removes it, with Shift selects from the last one */
+export function selectRow(accountId: string, key: string, how: 'open' | 'toggle' | 'range'): void {
+  const rows = listRows(accountId)
+  const row = rows.find((r) => r.key === key)
+  if (!row) return
+  if (how === 'open') {
+    openConversation(accountId, row)
+    return
+  }
+  updateMail(accountId, (m) => {
+    if (how === 'toggle') {
+      m.selected = m.selected.includes(key) ? m.selected.filter((k) => k !== key) : [...m.selected, key]
+      m.anchor = key
+    } else {
+      const from = rows.findIndex((r) => r.key === (m.anchor ?? key))
+      const to = rows.findIndex((r) => r.key === key)
+      const [a, b] = from < 0 ? [to, to] : [Math.min(from, to), Math.max(from, to)]
+      m.selected = [...new Set([...m.selected, ...rows.slice(a, b + 1).map((r) => r.key)])]
+    }
+    if (m.selected.length !== 1) m.open = null
+  })
+}
+
+export function selectAll(accountId: string): void {
+  const rows = listRows(accountId)
+  updateMail(accountId, (m) => {
+    m.selected = rows.map((r) => r.key)
+    m.open = null
+  })
+}
+
+export function clearSelection(accountId: string): void {
+  updateMail(accountId, (m) => {
+    m.selected = m.open ? [m.open.key] : []
+  })
+}
+
+/** Moves to the next or previous conversation in the list (j/k) */
+export function step(accountId: string, by: 1 | -1, extend = false): void {
+  const rows = listRows(accountId)
+  const m = mailOf(accountId)
+  const at = rows.findIndex((r) => r.key === (m?.open?.key ?? m?.anchor ?? m?.selected[0]))
+  const next = rows[Math.max(0, Math.min(rows.length - 1, at < 0 ? 0 : at + by))]
+  if (!next) return
+  if (extend) {
+    updateMail(accountId, (s) => {
+      s.selected = [...new Set([...s.selected, next.key])]
+      s.anchor = next.key
+      s.open = null
+    })
+  } else openConversation(accountId, next)
+  if (at >= rows.length - 5) void loadList(accountId, true)
+}
+
+// Changing messages
+
+const keysOf = (ms: MailSummary[]): Set<string> => new Set(ms.map(mailKey))
+
+/** Changes messages where they show (the list and the open conversation) */
+function patch(accountId: string, ms: MailSummary[], fn: (m: MailSummary) => void): void {
+  const keys = keysOf(ms)
+  updateMail(accountId, (s) => {
+    for (const m of s.list?.messages ?? []) if (keys.has(mailKey(m))) fn(m)
+    for (const m of s.open?.messages ?? []) if (keys.has(mailKey(m))) fn(m)
+  })
+}
+
+/** Takes messages out of the list (moved or deleted); the open conversation closes when they were it */
+function drop(accountId: string, ms: MailSummary[]): void {
+  const keys = keysOf(ms)
+  updateMail(accountId, (s) => {
+    const place = s.place
+    if (s.list) s.list.messages = s.list.messages.filter((m) => !keys.has(mailKey(m)))
+    if (s.open) {
+      s.open.messages = s.open.messages.filter((m) => !keys.has(mailKey(m)))
+      const left = s.open.messages.filter((m) => place?.kind === 'folder' && m.folder === place.folder)
+      if (!left.length) s.open = null
+    }
+    s.selected = s.selected.filter((k) => !keys.has(k))
+  })
+}
+
+function countUnread(accountId: string, ms: MailSummary[], by: number): void {
+  updateMail(accountId, (s) => {
+    for (const m of ms) {
+      const f = s.folders[m.account]?.find((x) => x.id === m.folder)
+      if (f) f.unread = Math.max(0, f.unread + by)
+    }
+  })
+  updateBadge(accountId)
+}
+
+export async function setSeen(
+  accountId: string,
+  ms: MailSummary[],
+  seen: boolean,
+  quiet = false
+): Promise<void> {
+  const changing = ms.filter((m) => m.seen !== seen)
+  if (!changing.length) return
+  patch(accountId, changing, (m) => void (m.seen = seen))
+  countUnread(accountId, changing, seen ? -changing.length : changing.length)
+  try {
+    await backendOf(accountId).setFlags(changing, { seen })
+  } catch (err) {
+    patch(accountId, changing, (m) => void (m.seen = !seen))
+    countUnread(accountId, changing, seen ? changing.length : -changing.length)
+    if (!quiet) showToast(`Couldn’t mark as ${seen ? 'read' : 'unread'}: ${errorText(err)}`, 'error')
+  }
+}
+
+export async function setStarred(accountId: string, ms: MailSummary[], flagged: boolean): Promise<void> {
+  const changing = ms.filter((m) => m.flagged !== flagged)
+  if (!changing.length) return
+  patch(accountId, changing, (m) => void (m.flagged = flagged))
+  try {
+    await backendOf(accountId).setFlags(changing, { flagged })
+  } catch (err) {
+    patch(accountId, changing, (m) => void (m.flagged = !flagged))
+    showToast(`Couldn’t ${flagged ? 'star' : 'unstar'}: ${errorText(err)}`, 'error')
+  }
+}
+
+export async function setLabel(
+  accountId: string,
+  ms: MailSummary[],
+  keyword: string,
+  on: boolean
+): Promise<void> {
+  if (!ms.length) return
+  const changing = ms.filter((m) => m.labels.includes(keyword) !== on)
+  patch(accountId, changing, (m) => {
+    m.labels = on ? [...m.labels, keyword] : m.labels.filter((l) => l !== keyword)
+  })
+  if (sourceOf(accountId) === 'imap') {
+    const prefs = usePrefs.getState()
+    const known = prefs.mailLabels[accountId] ?? []
+    if (on && !known.includes(keyword))
+      prefs.set({ mailLabels: { ...prefs.mailLabels, [accountId]: [...known, keyword] } })
+  }
+  try {
+    await backendOf(accountId).setLabel(changing, keyword, on)
+  } catch (err) {
+    patch(accountId, changing, (m) => {
+      m.labels = on ? m.labels.filter((l) => l !== keyword) : [...m.labels, keyword]
+    })
+    showToast(`The label couldn’t be ${on ? 'added' : 'removed'}: ${errorText(err)}`, 'error')
+  }
+}
+
+let lastUndo: (() => void) | null = null
+
+/** Takes back the last move or delete (z, or Undo on its toast) */
+export function undoLast(): void {
+  const undo = lastUndo
+  lastUndo = null
+  undo?.()
+}
+
+function offerUndo(text: string, undo: () => Promise<void>): void {
+  const run = (): void => {
+    if (lastUndo === run) lastUndo = null
+    showToast('Undoing…')
+    undo().then(
+      () => showToast('Undone'),
+      (err) => showToast(`Couldn’t undo: ${errorText(err)}`, 'error')
+    )
+  }
+  lastUndo = run
+  showToast(text, 'info', { label: 'Undo', run })
+}
+
+const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
+
+/** Moves messages to a folder (with Undo, which finds them there by Message-ID and moves them back) */
+export async function moveMessages(
+  accountId: string,
+  ms: MailSummary[],
+  to: MailFolder,
+  /** What the toast says, for the number of messages and the folder's name */
+  say?: (count: string, folder: string) => string
+): Promise<boolean> {
+  const moving = ms.filter((m) => m.folder !== to.id || m.account !== to.account)
+  if (!moving.length) return false
+  if (new Set(moving.map((m) => m.account)).size > 1 || moving[0].account !== to.account) {
+    showToast('Messages can only be moved within their account', 'error')
+    return false
+  }
+  drop(accountId, moving)
+  const backend = backendOf(accountId)
+  try {
+    await backend.move(moving, to)
+  } catch (err) {
+    showToast(`Couldn’t move: ${errorText(err)}`, 'error')
+    void refreshMail(accountId)
+    return false
+  }
+  void refreshFolders(accountId)
+  const where = new Map<string, string[]>()
+  for (const m of moving) if (m.messageId) where.set(m.folder, [...(where.get(m.folder) ?? []), m.messageId])
+  const name = to.role ? to.role[0].toUpperCase() + to.role.slice(1) : to.path.split(to.delimiter).pop()
+  const count = plural(moving.length, 'message')
+  const text = say ? say(count, name ?? '') : `Moved ${count} to ${name}`
+  if (where.size)
+    offerUndo(text, async () => {
+      for (const [folderId, ids] of where) {
+        const back = folderOf(accountId, to.account, folderId)
+        if (!back) continue
+        const found = await backend.find(to, ids)
+        if (found.length) await backend.move(found, back)
+      }
+      await refreshMail(accountId)
+    })
+  else showToast(text)
+  return true
+}
+
+export async function copyMessages(accountId: string, ms: MailSummary[], to: MailFolder): Promise<void> {
+  const backend = backendOf(accountId)
+  if (!backend.copy) return
+  try {
+    await backend.copy(ms, to)
+    showToast(`Copied ${plural(ms.length, 'message')}`)
+    void refreshFolders(accountId)
+  } catch (err) {
+    showToast(`Couldn’t copy: ${errorText(err)}`, 'error')
+  }
+}
+
+async function roleFor(accountId: string, account: string, role: MailFolderRole): Promise<MailFolder | null> {
+  try {
+    const f = await backendOf(accountId).ensureRole(account, role)
+    if (!roleFolder(accountId, account, role)) await refreshFolders(accountId)
+    return f
+  } catch (err) {
+    showToast(errorText(err), 'error')
+    return null
+  }
+}
+
+const byAccount = (ms: MailSummary[]): Map<string, MailSummary[]> => {
+  const map = new Map<string, MailSummary[]>()
+  for (const m of ms) map.set(m.account, [...(map.get(m.account) ?? []), m])
+  return map
+}
+
+export async function archive(accountId: string, ms: MailSummary[]): Promise<void> {
+  for (const [account, list] of byAccount(ms)) {
+    const to = await roleFor(accountId, account, 'archive')
+    if (to) await moveMessages(accountId, list, to, (n) => `Archived ${n}`)
+  }
+}
+
+/** Deletes: to Trash, or for good from Trash (after asking) */
+export async function deleteMessages(accountId: string, ms: MailSummary[]): Promise<void> {
+  for (const [account, list] of byAccount(ms)) {
+    const inTrash = list.filter((m) => folderOfMessage(accountId, m)?.role === 'trash')
+    const rest = list.filter((m) => !inTrash.includes(m))
+    if (rest.length) {
+      const trash = await roleFor(accountId, account, 'trash')
+      if (trash) await moveMessages(accountId, rest, trash, (n) => `Deleted ${n}`)
+    }
+    if (inTrash.length) deleteForGood(accountId, inTrash)
+  }
+}
+
+export function deleteForGood(accountId: string, ms: MailSummary[]): void {
+  setApp({
+    modal: {
+      type: 'confirm',
+      title: ms.length === 1 ? 'Delete the message for good?' : `Delete ${ms.length} messages for good?`,
+      body: 'They can’t be brought back.',
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: () => {
+        drop(accountId, ms)
+        backendOf(accountId)
+          .remove(ms)
+          .then(
+            () => {
+              showToast(`Deleted ${plural(ms.length, 'message')}`)
+              void refreshFolders(accountId)
+            },
+            (err) => {
+              showToast(`Couldn’t delete: ${errorText(err)}`, 'error')
+              void refreshMail(accountId)
+            }
+          )
+      }
+    }
+  })
+}
+
+/** Reports as junk (to Junk), or not junk (back to the inbox) */
+export async function setJunk(accountId: string, ms: MailSummary[], junk: boolean): Promise<void> {
+  const backend = backendOf(accountId)
+  await backend.setFlags(ms, { junk }).catch(() => undefined)
+  for (const [account, list] of byAccount(ms)) {
+    const to = await roleFor(accountId, account, junk ? 'junk' : 'inbox')
+    if (to)
+      await moveMessages(accountId, list, to, (n) =>
+        junk ? `Reported ${n} as junk` : `Moved ${n} back to the inbox`
+      )
+  }
+}
+
+export async function snoozeMessages(accountId: string, ms: MailSummary[], until: number): Promise<void> {
+  if (!ms.length) return
+  drop(accountId, ms)
+  try {
+    await backendOf(accountId).snooze(ms, until)
+    const when = new Date(until).toLocaleString(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+    showToast(`Snoozed until ${when}`)
+    void refreshFolders(accountId)
+  } catch (err) {
+    showToast(`Couldn’t snooze: ${errorText(err)}`, 'error')
+    void refreshMail(accountId)
+  }
+}
+
+export async function unsnoozeMessages(accountId: string, ms: MailSummary[]): Promise<void> {
+  drop(accountId, ms)
+  try {
+    await backendOf(accountId).unsnooze(ms)
+    showToast('Back in the folder it came from')
+    void refreshFolders(accountId)
+  } catch (err) {
+    showToast(`Couldn’t bring it back: ${errorText(err)}`, 'error')
+    void refreshMail(accountId)
+  }
+}
+
+// Folders
+
+export async function markFolderRead(accountId: string, folder: MailFolder): Promise<void> {
+  try {
+    await backendOf(accountId).markAllRead(folder)
+    updateMail(accountId, (m) => {
+      for (const x of m.list?.messages ?? []) if (x.folder === folder.id) x.seen = true
+    })
+    await refreshFolders(accountId)
+  } catch (err) {
+    showToast(`Couldn’t mark as read: ${errorText(err)}`, 'error')
+  }
+}
+
+export function emptyFolder(accountId: string, folder: MailFolder, name: string): void {
+  setApp({
+    modal: {
+      type: 'confirm',
+      title: `Empty ${name}?`,
+      body: `Everything in ${name} is deleted for good.`,
+      confirmLabel: 'Empty',
+      danger: true,
+      onConfirm: () => {
+        backendOf(accountId)
+          .emptyFolder(folder)
+          .then(
+            () => refreshMail(accountId),
+            (err) => showToast(`Couldn’t empty ${name}: ${errorText(err)}`, 'error')
+          )
+      }
+    }
+  })
+}
+
+export function newFolder(
+  accountId: string,
+  account: string,
+  path: (name: string) => string,
+  inside?: string
+): void {
+  setApp({
+    modal: {
+      type: 'ask-name',
+      title: inside ? `New folder in ${inside}` : 'New folder',
+      placeholder: 'Folder name',
+      confirmLabel: 'Make',
+      onSubmit: async (name) => {
+        if (!name.trim()) return false
+        try {
+          await backendOf(accountId).createFolder(account, path(name))
+          await refreshFolders(accountId)
+        } catch (err) {
+          showToast(`The folder couldn’t be made: ${errorText(err)}`, 'error')
+          return false
+        }
+      }
+    }
+  })
+}
+
+export function renameFolder(
+  accountId: string,
+  folder: MailFolder,
+  current: string,
+  path: (name: string) => string
+): void {
+  setApp({
+    modal: {
+      type: 'ask-name',
+      title: `Rename ${current}`,
+      placeholder: 'Folder name',
+      confirmLabel: 'Rename',
+      initial: current,
+      onSubmit: async (name) => {
+        if (!name.trim() || name.trim() === current) return
+        try {
+          await backendOf(accountId).renameFolder(folder, path(name))
+          await refreshFolders(accountId)
+          const m = mailOf(accountId)
+          if (m?.place?.kind === 'folder' && m.place.folder === folder.id && sourceOf(accountId) === 'imap') {
+            await openPlace(accountId, { kind: 'folder', account: folder.account, folder: path(name) })
+          }
+        } catch (err) {
+          showToast(`The folder couldn’t be renamed: ${errorText(err)}`, 'error')
+          return false
+        }
+      }
+    }
+  })
+}
+
+export function deleteFolder(accountId: string, folder: MailFolder, name: string): void {
+  setApp({
+    modal: {
+      type: 'confirm',
+      title: `Delete the folder ${name}?`,
+      body: 'The folder is deleted on the mail server with the messages in it. They can’t be brought back.',
+      confirmLabel: 'Delete folder',
+      danger: true,
+      onConfirm: () => {
+        backendOf(accountId)
+          .deleteFolder(folder)
+          .then(
+            async () => {
+              const m = mailOf(accountId)
+              if (m?.place?.kind === 'folder' && m.place.folder === folder.id) {
+                const inbox = roleFolder(accountId, folder.account, 'inbox')
+                if (inbox)
+                  await openPlace(accountId, { kind: 'folder', account: folder.account, folder: inbox.id })
+              }
+              await refreshFolders(accountId)
+            },
+            (err) => showToast(`The folder couldn’t be deleted: ${errorText(err)}`, 'error')
+          )
+      }
+    }
+  })
+}
+
+// Writing
+
+/** Reads what the editor holds (set by the composer while it's open) */
+let readEditor: (() => { html: string; text: string }) | null = null
+export function setEditorReader(fn: (() => { html: string; text: string }) | null): void {
+  readEditor = fn
+}
+
+const signatureHtml = (sig: string | undefined, text?: boolean): string => {
+  if (!sig?.trim()) return ''
+  const html = text || !/<[a-z][\s\S]*>/i.test(sig) ? textToHtml(sig) : sig
+  return `<div class="hubbub-signature">-- <br>${html}</div>`
+}
+
+const signatureText = (sig: string | undefined): string => {
+  if (!sig?.trim()) return ''
+  const plain = /<[a-z][\s\S]*>/i.test(sig)
+    ? new DOMParser().parseFromString(sig, 'text/html').body.innerText
+    : sig
+  return `\n\n-- \n${plain.trim()}`
+}
+
+function account(accountId: string, id?: string) {
+  const m = mailOf(accountId)
+  return m?.accounts?.find((a) => a.id === id) ?? m?.accounts?.[0]
+}
+
+/** Your addresses (all accounts and aliases), to leave yourself out of replies */
+const myAddresses = (accountId: string): string[] =>
+  (mailOf(accountId)?.accounts ?? []).flatMap((a) => [a.email, ...a.identities.map((i) => i.email)])
+
+async function ensureLoaded(accountId: string): Promise<boolean> {
+  const m = mailOf(accountId)
+  if (!m?.accounts || m.backend !== sourceOf(accountId)) await loadMail(accountId)
+  return !!mailOf(accountId)?.accounts?.length
+}
+
+/** Starts writing a message */
+export async function newMessage(
+  accountId: string,
+  init: Partial<Omit<Compose, 'id' | 'accountId'>> & { quote?: string; quoteText?: string } = {}
+): Promise<void> {
+  if (!featureOn('mail')) return
+  if (!(await ensureLoaded(accountId))) {
+    showToast(mailOf(accountId)?.error ?? 'Mail isn’t set up', 'error')
+    return
+  }
+  const current = useMail.getState().compose
+  if (current && current.saved === 'changed') await closeCompose('save')
+  const place = mailOf(accountId)?.place
+  const acc = account(accountId, init.account ?? (place?.kind === 'folder' ? place.account : undefined))
+  if (!acc) return
+  const identity = acc.identities.find((i) => i.id === init.identityId) ?? acc.identities[0]
+  const prefs = usePrefs.getState()
+  const plain = init.plain ?? prefs.mailPlainText
+  const sigHtml = signatureHtml(identity?.signature, identity?.signatureText)
+  const startHtml =
+    init.startHtml ?? `<div><br></div>${sigHtml ? `<div><br></div>${sigHtml}` : ''}${init.quote ?? ''}`
+  const text = init.text ?? `${signatureText(identity?.signature)}${init.quoteText ?? ''}`
+  const { quote: _q, quoteText: _qt, ...rest } = init
+  useMail.setState((s) => {
+    s.compose = {
+      to: [],
+      cc: [],
+      bcc: [],
+      showCc: false,
+      showBcc: false,
+      subject: '',
+      attachments: [],
+      receipt: prefs.mailReceiptDefault,
+      security: securityDefault(accountId, identity?.email),
+      securityAuto: !usePrefs.getState().mailSecurityDefaults[(identity?.email ?? '').toLowerCase()],
+      saved: 'new',
+      sending: false,
+      minimized: false,
+      ...rest,
+      id: crypto.randomUUID(),
+      accountId,
+      account: acc.id,
+      identityId: identity?.id ?? 'account',
+      startHtml,
+      text,
+      plain
+    }
+    if (s.compose.cc.length) s.compose.showCc = true
+    if (s.compose.bcc.length) s.compose.showBcc = true
+  })
+  const made = useMail.getState().compose?.id
+  if (made) void applyAutoSecurity(made)
+  if (useApp.getState().accounts[accountId]?.view !== 'mail') showMail(accountId)
+}
+
+/**
+ * Opens an email link (mailto:) in Mail's composer: on the server shown when it has mail, else on the one
+ * server that has, else after asking which. Without Mail, the system's mail app gets it (unless that's
+ * Hubbub itself).
+ */
+export async function openMailto(link: string): Promise<void> {
+  const m = parseMailto(link)
+  if (!m) return
+  const s = useApp.getState()
+  const servers = featureOn('mail')
+    ? (
+        await Promise.all(
+          s.accountOrder.map(async (id) => ((await hasMail(id).catch(() => false)) ? id : null))
+        )
+      ).filter((id): id is string => !!id)
+    : []
+  const write = (id: string): void => {
+    setApp((x) => void (x.activeAccountId = id))
+    writeTo(id, m.to, m.subject, m.body, { cc: m.cc, bcc: m.bcc })
+  }
+  if (!servers.length) {
+    const handler = await window.hubbub.mailtoHandler.get().catch(() => ({ isDefault: false }))
+    if (!handler.isDefault) return void window.hubbub.app.openExternal(link)
+    showToast('Set up Mail to write email from Hubbub', 'error', {
+      label: 'Set up',
+      run: () => setApp({ modal: { type: 'settings', tab: 'mail' } })
+    })
+    return
+  }
+  const active = s.activeAccountId
+  if (servers.length === 1 || (active && servers.includes(active) && s.accounts[active]?.view === 'mail'))
+    return write(active && servers.includes(active) ? active : servers[0])
+  setApp({
+    modal: {
+      type: 'choose',
+      title: 'Write the email from',
+      body: m.to.length ? `To ${m.to.map(shortName).join(', ')}` : undefined,
+      choices: servers.map((id) => ({
+        label: s.accounts[id]?.info.label ?? id,
+        sub: mailOf(id)?.accounts?.[0]?.email ?? s.accounts[id]?.info.serverUrl
+      })),
+      onChoose: (i) => write(servers[i])
+    }
+  })
+}
+
+/** How a new message from this address is signed and encrypted, as chosen in Settings → Mail */
+/**
+ * Signs a new message by default when its address has a key to sign with (Settings → Mail: "New
+ * messages"), unless the address has its own choice or it was changed by hand meanwhile
+ */
+export async function applyAutoSecurity(id: string): Promise<void> {
+  const c = useMail.getState().compose
+  if (!c || c.id !== id || !c.securityAuto || usePrefs.getState().mailSecurityAuto === 'none') return
+  const acc = account(c.accountId, c.account)
+  const identity = acc?.identities.find((i) => i.id === c.identityId) ?? acc?.identities[0]
+  if (!identity) return
+  const backend = backendOf(c.accountId)
+  const status = await backend.securityStatus(identity, []).catch(() => null)
+  if (!status) return
+  const protocol = (['pgp', 'smime'] as const).find((p) => backend.sends[p] && status.sign[p])
+  if (!protocol) return
+  useMail.setState((s) => {
+    if (s.compose?.id === id && s.compose.securityAuto)
+      s.compose.security = { protocol, sign: true, encrypt: false }
+  })
+}
+
+export function securityDefault(accountId: string, email: string | undefined): SecurityRequest {
+  const chosen = email ? usePrefs.getState().mailSecurityDefaults[email.toLowerCase()] : undefined
+  const protocol = backendOf(accountId).sends.pgp ? 'pgp' : 'smime'
+  return chosen
+    ? { ...chosen, ...(backendOf(accountId).sends[chosen.protocol] ? {} : { protocol }) }
+    : { protocol, sign: false, encrypt: false }
+}
+
+/** Writes to someone (from Contacts, or an email link) */
+export function writeTo(
+  accountId: string,
+  to: MailAddress[],
+  subject = '',
+  body = '',
+  more: { cc?: MailAddress[]; bcc?: MailAddress[] } = {}
+): void {
+  void newMessage(accountId, {
+    to,
+    subject,
+    ...(more.cc?.length ? { cc: more.cc } : {}),
+    ...(more.bcc?.length ? { bcc: more.bcc } : {}),
+    ...(body ? { quote: textToHtml(body), quoteText: `\n\n${body}` } : {})
+  })
+}
+
+async function bodyFor(accountId: string, m: MailSummary) {
+  const read = mailOf(accountId)?.open?.read[mailKey(m)]?.body
+  return read ?? (await backendOf(accountId).body(m, false))
+}
+
+/** HTML quoted into a reply or forward: without pictures that weren't loaded */
+const quotable = (html: string): string => html.replace(/<img\b[^>]*data-hubbub-remote[^>]*>/gi, '')
+
+export async function reply(
+  accountId: string,
+  m: MailSummary,
+  mode: 'reply' | 'all' | 'list'
+): Promise<void> {
+  try {
+    const body = await bodyFor(accountId, m)
+    const acc = account(accountId, m.account)
+    const list = listPostAddress(body.headers.listPost)
+    const { to, cc } = replyRecipients(
+      { from: m.from, to: m.to, cc: m.cc, replyTo: body.replyTo },
+      mode,
+      myAddresses(accountId),
+      list
+    )
+    const identity = identityFor(acc?.identities ?? [], m, body.headers.deliveredTo)
+    const header = quoteHeader(m.from[0], m.date)
+    await newMessage(accountId, {
+      account: m.account,
+      identityId: identity?.id,
+      to,
+      cc,
+      subject: replySubject(m.subject),
+      inReplyTo: m.messageId,
+      references: replyReferences(m.references, m.messageId),
+      answers: m,
+      ...(body.security?.encryption?.status === 'decrypted'
+        ? {
+            security: {
+              protocol: body.security.encryption.protocol,
+              sign: !!body.security.signature,
+              encrypt: true
+            }
+          }
+        : {}),
+      quote: `<div><br></div><div>${escapeHtml(header)}</div><blockquote type="cite">${quotable(body.html)}</blockquote>`,
+      quoteText: quoteText(body.text, header)
+    })
+  } catch (err) {
+    showToast(`Couldn’t answer: ${errorText(err)}`, 'error')
+  }
+}
+
+export async function forward(accountId: string, ms: MailSummary[], asAttachment = false): Promise<void> {
+  if (!ms.length) return
+  const backend = backendOf(accountId)
+  const first = ms[0]
+  try {
+    if (asAttachment || ms.length > 1) {
+      await newMessage(accountId, {
+        account: first.account,
+        subject: forwardSubject(ms.length === 1 ? first.subject : `${ms.length} messages`),
+        forwards: ms,
+        attachments: ms.map((m) => ({
+          uid: crypto.randomUUID(),
+          kind: 'message',
+          name: `${(m.subject || 'message').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80)}.eml`,
+          source: backend.source(m)
+        }))
+      })
+      return
+    }
+    const body = await bodyFor(accountId, first)
+    const head = forwardHeader(first)
+    await newMessage(accountId, {
+      account: first.account,
+      subject: forwardSubject(first.subject),
+      forwards: [first],
+      attachments: body.attachments
+        .filter((a) => !a.inline)
+        .map((a) => ({
+          uid: crypto.randomUUID(),
+          kind: 'cached',
+          name: a.name,
+          type: a.type,
+          key: body.key,
+          id: a.id,
+          size: a.size
+        })),
+      quote: `<div><br></div><div>${head.map(escapeHtml).join('<br>')}</div><div><br></div>${quotable(body.html)}`,
+      quoteText: `\n\n${head.join('\n')}\n\n${body.text}`
+    })
+  } catch (err) {
+    showToast(`Couldn’t forward: ${errorText(err)}`, 'error')
+  }
+}
+
+/** Opens a draft to go on writing it */
+export async function editDraft(accountId: string, m: MailSummary): Promise<void> {
+  try {
+    const body = await bodyFor(accountId, m)
+    const acc = account(accountId, m.account)
+    const identity = acc?.identities.find((i) =>
+      m.from.some((f) => f.email.toLowerCase() === i.email.toLowerCase())
+    )
+    await newMessage(accountId, {
+      account: m.account,
+      identityId: identity?.id,
+      to: m.to,
+      cc: m.cc,
+      bcc: body.bcc,
+      subject: m.subject,
+      inReplyTo: m.inReplyTo,
+      references: m.references,
+      plain: body.plain,
+      startHtml: quotable(body.html),
+      text: body.text,
+      attachments: body.attachments
+        .filter((a) => !a.inline)
+        .map((a) => ({
+          uid: crypto.randomUUID(),
+          kind: 'cached',
+          name: a.name,
+          type: a.type,
+          key: body.key,
+          id: a.id,
+          size: a.size
+        })),
+      replaces: m,
+      ...(body.security?.encryption?.status === 'decrypted'
+        ? { security: { protocol: body.security.encryption.protocol, sign: false, encrypt: true } }
+        : {}),
+      saved: 'saved'
+    })
+  } catch (err) {
+    showToast(`The draft couldn’t be opened: ${errorText(err)}`, 'error')
+  }
+}
+
+export function changeCompose(fn: (c: Compose) => void): void {
+  updateCompose((c) => {
+    fn(c)
+    if (c.saved !== 'saving') c.saved = 'changed'
+  })
+}
+
+/** The message being written, ready to send */
+function sending(c: Compose): Sending | null {
+  const acc = account(c.accountId, c.account)
+  if (!acc) return null
+  const identity = acc.identities.find((i) => i.id === c.identityId) ?? acc.identities[0]
+  const content = readEditor?.() ?? { html: c.startHtml, text: c.text }
+  const text = c.plain ? c.text : content.text
+  const strip = (a: ComposeAttachment): OutgoingMail['attachments'][number] => {
+    const { uid: _u, size: _s, ...rest } = a
+    return rest as OutgoingMail['attachments'][number]
+  }
+  return {
+    account: c.account,
+    identity,
+    from: { email: identity.email, ...(identity.name ? { name: identity.name } : {}) },
+    to: c.to,
+    cc: c.cc,
+    bcc: c.bcc,
+    subject: c.subject,
+    ...(c.plain ? {} : { html: content.html }),
+    text,
+    ...(c.inReplyTo ? { inReplyTo: c.inReplyTo } : {}),
+    ...(c.references?.length ? { references: c.references } : {}),
+    attachments: c.attachments.map(strip),
+    receipt: c.receipt,
+    ...(c.security.sign || c.security.encrypt ? { security: c.security } : {}),
+    ...(c.draft ? { draft: c.draft } : {})
+  }
+}
+
+/** Saves the message being written as a draft */
+export async function saveCompose(): Promise<boolean> {
+  const c = useMail.getState().compose
+  if (!c || c.sending) return false
+  const mail = sending(c)
+  if (!mail) return false
+  const id = c.id
+  updateCompose((x) => void (x.saved = 'saving'))
+  try {
+    const backend = backendOf(c.accountId)
+    const ref = await backend.saveDraft(mail, c.draft)
+    const replaces = c.replaces
+    if (replaces) await backend.remove([replaces]).catch(() => undefined)
+    useMail.setState((s) => {
+      if (s.compose?.id !== id) return
+      if (ref) s.compose.draft = ref
+      s.compose.replaces = undefined
+      // Changed again while saving: saved again later
+      if (s.compose.saved === 'saving') s.compose.saved = 'saved'
+    })
+    return true
+  } catch (err) {
+    useMail.setState((s) => {
+      if (s.compose?.id !== id) return
+      s.compose.saved = 'failed'
+      s.compose.error = `The draft couldn’t be saved: ${errorText(err)}`
+    })
+    return false
+  }
+}
+
+/** Closes the message being written: saving it as a draft, or throwing it away */
+export async function closeCompose(how: 'save' | 'discard'): Promise<void> {
+  const c = useMail.getState().compose
+  if (!c) return
+  const backend = backendOf(c.accountId)
+  if (how === 'save') {
+    if (c.saved !== 'saved' || !c.draft) {
+      if (!(await saveCompose())) return
+    }
+    const saved = useMail.getState().compose
+    if (saved?.draft && backend.storeDraft) await backend.storeDraft(saved.draft).catch(() => undefined)
+    useMail.setState((s) => void (s.compose = null))
+    showToast('Saved in Drafts')
+    void refreshFolders(c.accountId)
+    const folder = currentFolder(c.accountId)
+    if (folder?.role === 'drafts') void loadList(c.accountId, false, true)
+    return
+  }
+  useMail.setState((s) => void (s.compose = null))
+  if (c.draft) await backend.deleteDraft(c.draft)
+}
+
+const KEY_NAME = { pgp: 'OpenPGP key', smime: 'S/MIME certificate' }
+
+/**
+ * Whether the message can be signed and encrypted as asked: your key for the sender, and keys for every
+ * recipient. Without keys for some, asks whether to send it unencrypted.
+ */
+async function securityReady(c: Compose, mail: Sending, at?: number): Promise<boolean> {
+  // "Sign, and encrypt when everyone has a key": encrypted when it can be, unless chosen by hand
+  if (
+    c.securityAuto &&
+    c.security.sign &&
+    !c.security.encrypt &&
+    usePrefs.getState().mailSecurityAuto === 'sign-encrypt'
+  ) {
+    const status = await backendOf(c.accountId)
+      .securityStatus(
+        mail.identity,
+        [...mail.to, ...mail.cc, ...mail.bcc].map((a) => a.email)
+      )
+      .catch(() => null)
+    const p = c.security.protocol
+    if (status?.recipients.length && status.recipients.every((r) => r[p])) {
+      c = { ...c, security: { ...c.security, encrypt: true } }
+      mail.security = c.security
+      updateCompose((x) => void (x.security = c.security))
+    }
+  }
+  const sec = c.security
+  if (!sec.sign && !sec.encrypt) return true
+  const backend = backendOf(c.accountId)
+  const fail = (error: string): false => {
+    updateCompose((x) => void (x.error = error))
+    return false
+  }
+  if (!backend.sends[sec.protocol])
+    return fail('OpenPGP mail can’t be sent through Nextcloud Mail; choose S/MIME.')
+  let status
+  try {
+    status = await backend.securityStatus(
+      mail.identity,
+      [...mail.to, ...mail.cc, ...mail.bcc].map((a) => a.email)
+    )
+  } catch (err) {
+    return fail(errorText(err))
+  }
+  if (sec.sign && !status.sign[sec.protocol])
+    return fail(
+      `You have no ${KEY_NAME[sec.protocol]} for ${mail.identity.email} to sign with. ${backend.kind === 'nextcloud' ? 'Add one in Nextcloud Mail.' : 'Add one in Settings → Mail → Keys and certificates.'}`
+    )
+  const missing = status.recipients.filter((r) => !r[sec.protocol]).map((r) => r.email)
+  // Keys can be looked up online (when chosen in Settings): what's found is shown to keep first
+  if (
+    sec.encrypt &&
+    missing.length &&
+    sec.protocol === 'pgp' &&
+    usePrefs.getState().mailKeyLookup !== 'off'
+  ) {
+    const p = usePrefs.getState()
+    const sources =
+      p.mailKeyLookup === 'wkd' ? ['wkd'] : ['wkd', 'https://keys.openpgp.org', ...p.mailKeyServers]
+    const found = await Promise.all(
+      missing.map((e) => window.hubbub.mailKeys.lookup(e, sources).catch(() => null))
+    )
+    if (found.some((r) => r?.found.length)) {
+      useMail.setState((s) => void (s.lookup = { emails: missing }))
+      return false
+    }
+  }
+  if (sec.encrypt && missing.length) {
+    setApp({
+      modal: {
+        type: 'confirm',
+        title: 'Send it without encryption?',
+        body: `There is no ${KEY_NAME[sec.protocol]} for ${missing.join(', ')}, so the message can’t be encrypted for ${missing.length === 1 ? 'them' : 'everyone'}. ${sec.sign ? 'It will still be signed.' : ''}`,
+        confirmLabel: 'Send unencrypted',
+        danger: true,
+        onConfirm: () => {
+          updateCompose((x) => void (x.security = { ...x.security, encrypt: false }))
+          void sendCompose(at)
+        }
+      }
+    })
+    return false
+  }
+  return true
+}
+
+/** Sends the message being written: now (after a few seconds to take it back), or at a time */
+export async function sendCompose(at?: number): Promise<void> {
+  const c = useMail.getState().compose
+  if (!c || c.sending) return
+  const mail = sending(c)
+  if (!mail) return
+  if (!mail.to.length && !mail.cc.length && !mail.bcc.length) {
+    updateCompose((x) => void (x.error = 'Add someone to send it to'))
+    return
+  }
+  const backend = backendOf(c.accountId)
+  if (!(await securityReady(c, mail, at))) return
+  const restore = (error: string): void => {
+    useMail.setState((s) => {
+      s.compose = {
+        ...c,
+        startHtml: mail.html ?? c.startHtml,
+        text: mail.text,
+        sending: false,
+        error,
+        minimized: false
+      }
+    })
+  }
+  const delay = at ? 0 : Math.max(0, usePrefs.getState().mailUndoSend) * 1000
+  useMail.setState((s) => void (s.compose = null))
+  let undone = false
+  if (delay) {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(resolve, delay)
+      showToast(
+        'Sending…',
+        'info',
+        {
+          label: 'Undo',
+          run: () => {
+            undone = true
+            clearTimeout(timer)
+            restore('')
+            resolve()
+          }
+        },
+        delay
+      )
+    })
+    if (undone) return
+  }
+  try {
+    // A key protected by its passphrase asks for it here, and the message goes once it's given
+    await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
+    if (c.replaces) await backend.remove([c.replaces]).catch(() => undefined)
+    showToast(
+      at
+        ? `It will be sent ${new Date(at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+        : 'Sent'
+    )
+    if (c.answers) void backend.setFlags([c.answers], { answered: true }).catch(() => undefined)
+    if (c.forwards?.length) void backend.setFlags(c.forwards, { forwarded: true }).catch(() => undefined)
+    rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
+    void refreshMail(c.accountId)
+  } catch (err) {
+    restore(`It wasn’t sent: ${errorText(err)}`)
+  }
+}
+
+/** People written to lately, for suggestions while typing addresses */
+const RECENT_KEY = 'hubbub-mail-recent'
+export function recentRecipients(): MailAddress[] {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as MailAddress[]
+  } catch {
+    return []
+  }
+}
+function rememberRecipients(list: MailAddress[]): void {
+  const seen = new Set(list.map((a) => a.email.toLowerCase()))
+  const next = [...list, ...recentRecipients().filter((a) => !seen.has(a.email.toLowerCase()))].slice(0, 200)
+  try {
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next))
+  } catch {
+    // Without
+  }
+}
+
+/** Takes a scheduled message back into the composer, or sends it now */
+export async function scheduledAction(
+  accountId: string,
+  id: string,
+  action: 'send' | 'cancel'
+): Promise<void> {
+  const item = mailOf(accountId)?.scheduled?.find((s) => s.id === id)
+  if (!item) return
+  try {
+    const mail = await backendOf(accountId).scheduledAction(item, action)
+    if (mail) {
+      await newMessage(accountId, {
+        account: item.account,
+        to: mail.to,
+        cc: mail.cc,
+        bcc: mail.bcc,
+        subject: mail.subject,
+        startHtml: mail.html ?? textToHtml(mail.text),
+        text: mail.text,
+        plain: !mail.html,
+        attachments: mail.attachments.map((a) => ({ ...a, uid: crypto.randomUUID() }))
+      })
+    } else showToast('Sent')
+  } catch (err) {
+    showToast(errorText(err), 'error')
+  }
+  await loadScheduled(accountId)
+}
+
+// Read receipts and lists
+
+export async function sendReceipt(accountId: string, m: MailSummary): Promise<void> {
+  const acc = account(accountId, m.account)
+  const body = mailOf(accountId)?.open?.read[mailKey(m)]?.body
+  const identity = identityFor(acc?.identities ?? [], m, body?.headers.deliveredTo)
+  if (!identity) return
+  try {
+    await backendOf(accountId).sendReceipt(m, { email: identity.email, name: identity.name })
+    patch(accountId, [m], (x) => void (x.mdnSent = true))
+    showToast('Read receipt sent')
+  } catch (err) {
+    showToast(`The read receipt wasn’t sent: ${errorText(err)}`, 'error')
+  }
+}
+
+export async function declineReceipt(accountId: string, m: MailSummary): Promise<void> {
+  patch(accountId, [m], (x) => void (x.mdnSent = true))
+  await backendOf(accountId)
+    .setFlags([m], { mdnSent: true })
+    .catch(() => undefined)
+}
+
+/** Sends the "unsubscribe" mail a list asks for, from the address it wrote to */
+export async function unsubscribeByMail(
+  accountId: string,
+  m: MailSummary,
+  mail: { to: string; subject: string; body: string }
+): Promise<void> {
+  const acc = account(accountId, m.account)
+  const body = mailOf(accountId)?.open?.read[mailKey(m)]?.body
+  const identity = identityFor(acc?.identities ?? [], m, body?.headers.deliveredTo)
+  if (!acc || !identity) return
+  await backendOf(accountId).send({
+    account: acc.id,
+    identity,
+    from: { email: identity.email, name: identity.name },
+    to: [{ email: mail.to }],
+    cc: [],
+    bcc: [],
+    subject: mail.subject,
+    text: mail.body,
+    attachments: []
+  })
+}
+
+// Keeping up to date: new mail, the unread count on the Mail button, notifications
+
+const notified = new Map<string, Set<string>>()
+const started = Date.now()
+
+async function checkNewMail(accountId: string): Promise<void> {
+  const m = mailOf(accountId)
+  if (!m?.accounts) return
+  const backend = backendOf(accountId)
+  for (const acc of m.accounts) {
+    const inbox = m.folders[acc.id]?.find((f) => f.role === 'inbox')
+    if (!inbox) continue
+    const seenKey = `${accountId}/${acc.id}`
+    const known = notified.get(seenKey)
+    if (known && inbox.unread === 0) continue
+    try {
+      await backend.refresh(inbox).catch(() => undefined)
+      const r = await backend.list(inbox, undefined, parseQuery('is:unread'))
+      const fresh = r.messages.filter((x) => !x.seen && x.date > started - 10 * 60_000)
+      if (!known) {
+        // The first look only learns what's there
+        notified.set(seenKey, new Set(r.messages.map(mailKey)))
+        continue
+      }
+      const news = fresh.filter((x) => !known.has(mailKey(x)))
+      for (const x of r.messages) known.add(mailKey(x))
+      const prefs = usePrefs.getState()
+      if (!news.length || !prefs.mailNotify || !prefs.notificationsEnabled) continue
+      const open = (x?: MailSummary) => () => {
+        void window.hubbub.app.focusWindow()
+        setApp((s) => void (s.activeAccountId = accountId))
+        showMail(accountId)
+        void openPlace(accountId, { kind: 'folder', account: acc.id, folder: inbox.id }).then(() => {
+          const row = x && listRows(accountId).find((c) => c.messages.some((y) => mailKey(y) === mailKey(x)))
+          if (row) openConversation(accountId, row)
+        })
+      }
+      if (news.length > 3) {
+        void desktopNotify(
+          { title: 'New mail', body: `${news.length} new messages`, tag: `mail-${accountId}` },
+          open()
+        )
+      } else {
+        for (const x of news)
+          void desktopNotify(
+            { title: shortName(x.from[0]) || 'New mail', body: x.subject || '(no subject)' },
+            open(x)
+          )
+      }
+    } catch {
+      // Next time
+    }
+  }
+}
+
+let timer: ReturnType<typeof setInterval> | null = null
+
+/** Keeps Mail up to date while Hubbub runs, for servers where it's on and set up */
+export function startMailSync(): void {
+  if (timer) return
+  const tick = async (): Promise<void> => {
+    if (!featureOn('mail')) return
+    for (const id of useApp.getState().accountOrder) {
+      const a = useApp.getState().accounts[id]
+      if (a?.status !== 'online') continue
+      const m = mailOf(id)
+      if (!m || m.backend !== sourceOf(id)) {
+        if (await mailAvailable(id).catch(() => false)) await loadMail(id)
+        else continue
+      } else if (a.view === 'mail' && useApp.getState().activeAccountId === id) await refreshMail(id)
+      else await refreshFolders(id)
+      await checkNewMail(id)
+    }
+  }
+  setTimeout(() => void tick(), 15_000)
+  timer = setInterval(() => void tick(), 120_000)
+  window.hubbub.mail.onChanged((accountId) => {
+    if (mailOf(accountId)) void refreshMail(accountId)
+  })
+}
+
+onMailSourceChanged((accountId) => forgetMail(accountId))
+
+/** When the mail settings change, Mail starts over */
+export function forgetMail(accountId: string): void {
+  useMail.setState((s) => {
+    delete s.accounts[accountId]
+    delete s.unread[accountId]
+    if (s.compose?.accountId === accountId) s.compose = null
+  })
+  notified.forEach((_v, k) => k.startsWith(`${accountId}/`) && notified.delete(k))
+}
+
+export { mailKey }

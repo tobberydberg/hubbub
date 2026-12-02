@@ -6,6 +6,145 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Out of office in one step** (your status menu, Settings → Notifications, and Today while one is set): the days,
+  a short message and a longer one, and who to contact instead, set as your Nextcloud absence; and, ticked, a mail
+  auto-reply for those days only (Nextcloud Mail's own, following the absence, or a rule on your mail server), Do not
+  disturb with the short message, and the days blocked in your calendar. Where Nextcloud does a part itself (the
+  calendar event, the status during the absence), it's left to Nextcloud. The dialog shows what's set, and End now
+  takes back everything Hubbub set. Mail rules can now also depend on the date (Today's date is on or after/before).
+- **Person view**: "More" on anyone's card (from the chat, members, mail senders, contacts, event attendees and the
+  Calls list) opens everything you have with them beside what shows: who they are and whether they're away;
+  message, mail, call or invite them; recent mail with them, your last direct messages and calls, files shared
+  between you, and meetings together, next and recent. Someone with only an address gets mail, meetings and their
+  contact card. Each part loads only when it opens, a few items at a time.
+- **Offer times** in the message box and in Mail's composer: a few free times in the coming days from your
+  calendar's free/busy (and the recipients', when the server knows them), with the length, how far ahead and the
+  working hours to choose, each time to untick or change, written as plain text anyone can read (weekday and date
+  in words, the time zone named). A booking page's link can go along, and the times can be held in your calendar as
+  tentative events, which go away once a meeting is made at one of them, or after a few days.
+- **Signed and encrypted mail (OpenPGP and S/MIME)** in Mail. Add your keys and certificates, and other
+  people's, in Settings → Mail → Signing and encryption: drop or choose files (OpenPGP .asc .gpg .pgp .key .pub;
+  S/MIME .p12 .pfx .pem .crt .cer .der .p7b, a certificate with its separate key file), told apart by their
+  content, with the password asked only when a file has one. Each key shows its addresses, validity, issuer and
+  fingerprint, and can be removed or its public part saved. Private keys stay on the computer, encrypted with the
+  system's keychain. Sign, encrypt or both per message (and by default per sender address); a message to someone
+  without a key asks before going out unencrypted, Bcc recipients get a copy of their own, and drafts and the copy
+  in Sent are encrypted for you. Encrypted mail is opened with its attachments, and signatures are checked: who
+  signed, and whether it's valid, not vouched for, from another address or changed. A signer's certificate can be
+  trusted with one click, and keys offered by mail (Autocrypt) or attached kept. Nextcloud Mail accounts sign and
+  encrypt S/MIME with their certificate in Nextcloud Mail.
+- **S/MIME on the Nextcloud server, if you like** (Settings → Mail → S/MIME with Nextcloud Mail, per server):
+  "Keys on this computer" (as before) or "Keys on the Nextcloud server", where Nextcloud Mail decrypts and checks
+  S/MIME mail with its own certificates, so its webmail can read encrypted mail too. The server's certificates
+  are listed and can be removed, a .p12/.pem can be added to it (the password is used here and never sent), each
+  account and alias picks the certificate it signs with, and a certificate here can be copied to the server.
+- **Looking up recipients' OpenPGP keys** (off by default): at their own domain (WKD), and optionally on
+  keys.openpgp.org and key servers you add (https:// or hkps:// only). When you encrypt to someone without a key,
+  or ask in the key list, what's found is shown with its fingerprint and addresses before it's kept. Only the
+  address is sent, and the help says what that reveals.
+- **Passphrases asked when used**: a key can keep its passphrase (per key, or for every key you add), asked the
+  first time it signs or decrypts and remembered until Hubbub quits; "Forget passphrases now" in Settings.
+- **New messages are signed by default** when you have a key for the sender address; Settings → Mail → New
+  messages: neither, signed, or signed and encrypted when every recipient has a key. An address's own choice
+  still wins.
+- **Hubbub as your mail app** (Settings → Mail): email links (mailto:) from other apps and web pages open in Mail's
+  composer, with the addresses, subject and text they carry, from the server you choose when several have mail.
+  Email links clicked inside Hubbub open there too while Mail is on.
+- **Mail**: read, write and organize your mail in Hubbub (the Mail button in the server rail, with the
+  inbox's unread count). It uses the mail account chosen in Settings → Mail: Nextcloud Mail on your server, or
+  your mail server itself (IMAP to read and SMTP to send, with "Find settings" from your address, asking only
+  its own domain). Folders with unread counts (new, rename, delete, mark all read, empty Trash and Junk),
+  conversations, search (`from:`, `to:`, `subject:`, `is:unread`, `has:attachment`, `label:`, `before:`,
+  `after:`) and saved searches, multi-select with Cmd/Ctrl- and Shift-click, drag and drop to a folder,
+  right-click menus, keys for almost everything (press ?), and Undo for moves, archiving and deleting. Read,
+  star, label, snooze, archive, report as junk, move or copy. Messages are shown cleaned and sandboxed, with
+  pictures from the internet blocked until you show them (or always, for a sender or domain); warnings for
+  senders the receiving server couldn't confirm, names with another address in them and links that go
+  elsewhere than they say; read receipts only when you say so; one-click unsubscribe; invitations with "Add
+  to calendar". Attachments open, save to Downloads or into Nextcloud. Writing with formatting or as plain
+  text, pictures in the text, suggestions from your contacts, several sender addresses with signatures,
+  drafts saved as you write, templates, a reminder for forgotten attachments, a read receipt request, a few
+  seconds to take a sent message back, and send later. Reply, reply all, reply to list, forward (with the
+  attachments) and forward as attachment; create a task or an event from a message, or share it in a
+  conversation; view the source, print or save as .eml. New mail shows as a desktop notification. Mail
+  folders can be shortcuts in the left bar, and Contacts' email buttons write in Hubbub.
+- **Files**: your Nextcloud files in Hubbub (the Files button in the server rail). Browse folders, Recent,
+  Favorites, Shared with you and Shared by you, as a list or a grid of pictures, and search by name. Upload by
+  dropping files from the computer (or New → Upload files), make folders, rename, move, copy and delete (to
+  Nextcloud's trash), add to favorites, download, copy a link or a public link, and share a file in a
+  conversation. Pictures open in Hubbub's viewer, documents in Nextcloud (or straight in Nextcloud Office).
+- **Contacts**: your address books and the people on your server, grouped A to Z, with search and your contact
+  groups. Message, call, email or invite someone to a meeting from their card. Add, edit and delete contacts:
+  a change keeps everything in the card Hubbub doesn't show (pictures and other fields), and a contact changed
+  elsewhere meanwhile is shown as it is now instead of being overwritten.
+- **Notes**: your Nextcloud Notes, written in Markdown with a preview, saved by themselves as you type (and kept
+  on the computer until they are, also while offline). Favorites, categories, and "Save as a note" in a
+  message's menu. A note changed elsewhere while you wrote keeps both versions. Needs the Notes app.
+- **Whiteboards**: Nextcloud Whiteboard's boards open inside Hubbub (from Files, or from the chat) or in a
+  window of their own. In a call, the Whiteboard button puts one of the conversation's boards on the stage, or
+  a new one, shared in the conversation so everyone in the call can open it; the others are told and can show
+  it with one click. "New whiteboard" in the message box's attach menu shares one in a conversation. Needs the
+  Whiteboard app.
+- **Sharing in Files**: see who has a file or folder and change it, in the Sharing panel (a file's menu, or
+  its share mark). Share with people, groups, teams, conversations or email addresses as you type; choose
+  view only or can edit (and file drop for a folder's link), whether they may share it on, until when, and a
+  note; make public links with a password, expiry and name, and copy them; stop sharing or delete a link.
+- **Suggested contacts from mail** (Settings → Mail, off unless switched on): people who send you mail and
+  aren't in your contacts, the most mails first, under Contacts → Suggested from mail. Add one as a contact
+  with their name and address filled in, or say no to them. Only who sent each mail is read, from the inbox
+  of the last 6 months, on this computer; no-reply senders and services are left out.
+- **Mail rules (Sieve)** in Settings → Mail: a Sieve builder. Rules on who sent the mail, who it's to (or Cc),
+  the subject, a mailing list, any header (or that it exists), the text or the size; contains, is, matches,
+  a pattern (regex) or not; then move or copy to a folder (made when missing), mark as read, star, tag,
+  forward (keeping a copy or not), reply automatically, refuse or delete, and stop or go on. Rules are shown as
+  sentences, switched on or off and put in order, and only what the server supports is offered. They're kept
+  in the active Sieve script on the mail server (ManageSieve, found through the mail domain's DNS too) or
+  through Nextcloud Mail's filter server (its Sieve script editor), as chosen or whichever works: for mail
+  servers whose filter port is closed, Nextcloud Mail is the way. Rules already in the script, written by hand,
+  in Roundcube or as Nextcloud Mail's filters, are shown as Hubbub rules where Hubbub can say them, and saved
+  as such; the rest of the script (if/else, variables, Nextcloud Mail's vacation reply) is kept as written,
+  shown, and can be changed as text.
+- **Senders to mail rules**: in Contacts, tick suggested contacts (or use a contact's card) and add them to a
+  rule, or to a new one that moves their mail to a folder.
+- **Settings → Mail**: the mail account Hubbub reads (Nextcloud Mail or the mail server), for invitations,
+  suggested contacts and mail rules.
+- **Downloads list**, top right as in Mattermost: a download shows its progress there (and on the Dock or
+  taskbar icon), and can be cancelled. The list keeps the last 50 downloads, also after a restart: open one,
+  show it in its folder, download it again (when it failed, was cancelled, or was moved or deleted since), or
+  take it off the list. Programs and scripts are shown in their folder rather than opened.
+- **Upload progress**: files sent in a conversation show how far they are above the message box, and files
+  uploaded in Files in a panel there, each with a way to cancel it (a cancelled file goes back into the message
+  box). The Dock or taskbar icon shows uploads and downloads together.
+- **A direct message's header** shows the person's picture with their status, and their status beside the name
+  (Online, Away, Busy, Do not disturb, Offline), as in Mattermost; their status message is under it. The
+  picture opens their profile card.
+- **Status next to names in the chat**, as in Mattermost: someone's status emoji, or a dot in their status color
+  (online, away, busy, do not disturb), with their status in words on hover. Everyone's status is read in one
+  go every minute while Hubbub shows.
+- **The left bar your way**: drag the buttons for Chat, Calendar, Contacts, Files, Notes and the Assistant into
+  the order you like; Settings → Display has larger buttons, names under them, and (with one server) a simple bar
+  without the server's icon and the button to add a server, its badges on Chat.
+- **Shortcuts in the left bar**: a folder, one of Files' lists (Whiteboards, Recent, Favorites, the shares), a
+  file, a whiteboard, a note, a conversation or a link, added with "Add to the left bar" in their menu (right-click
+  a list in Files' sidebar, or the button in Files' header for what it shows), or "Add a link…" by right-clicking
+  the bar or in Settings → Display.
+  Each has a name and an icon of your choice, sits among the other buttons in the order you drag it to, and is
+  lit while it's what you're looking at. A page of your Nextcloud (a Deck board, a table, a form) opens inside
+  Hubbub or in a window of its own; other addresses in the browser. Right-click one to change or remove it.
+- **Calls**, in the left bar: the calls you made, took and missed, by day, with who, when, for how long, and
+  whether you or they called; Missed, Outgoing and Incoming on their own. Call back, or open the conversation.
+  The button shows how many calls you missed since you last looked. Read from your conversations' call messages
+  (the last 90 days), kept on this computer, and only what's new read after that.
+- **Files on invitations and meetings**: attach files to an event in the event dialog, uploaded from the
+  computer (into your Calendar folder, with progress) or chosen from your Nextcloud files, as Nextcloud Calendar
+  does it. With people invited, the files are shared with them by a view-only link when you save (a tick box
+  says so, and can be unticked). The event's panel lists them to open, for you and for those invited.
+- **Settings → Features**: switch off any part of Hubbub besides the chat and calls (Today, Threads, Activity,
+  Calendar, Contacts, Files, Notes, Whiteboard, the AI assistant). One that's off doesn't show anywhere and does
+  nothing in the background; with Threads off, thread replies count as unread in their conversation again.
+
 ## [0.10.1] - 2026-12-01
 
 Losing the connection is clearer, and a mail server that stops answering no longer shows an error dialog.

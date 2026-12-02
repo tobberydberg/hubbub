@@ -22,13 +22,16 @@ export function FilesPickerModal({
   accountId,
   token,
   threadId,
-  draftKey
+  draftKey,
+  pick
 }: {
   accountId: string
   token: string
   threadId?: number
   /** The message box the files go into, to be shared when the message is sent */
   draftKey?: string
+  /** Files chosen for something else (attaching to a mail): what to call it, and what to do with them */
+  pick?: { title: string; confirmLabel: string; onPick: (files: DavFile[]) => void }
 }) {
   const userId = useApp((s) => s.accounts[accountId]?.info.userId ?? '')
   const roomName = useApp((s) => s.accounts[accountId]?.rooms[token]?.displayName)
@@ -81,6 +84,11 @@ export function FilesPickerModal({
 
   const share = async (): Promise<void> => {
     if (!selected.size || sharing) return
+    if (pick) {
+      pick.onPick([...selected.values()])
+      close()
+      return
+    }
     if (draftKey) {
       attachNextcloudFiles(draftKey, [...selected.values()])
       close()
@@ -108,7 +116,7 @@ export function FilesPickerModal({
 
   return (
     <Modal
-      title={draftKey ? 'Add from Nextcloud Files' : 'Share from Nextcloud Files'}
+      title={pick?.title ?? (draftKey ? 'Add from Nextcloud Files' : 'Share from Nextcloud Files')}
       size="large"
       onClose={close}
       footer={
@@ -124,7 +132,14 @@ export function FilesPickerModal({
             disabled={!selected.size || sharing}
             onClick={() => void share()}
           >
-            {draftKey ? 'Add to message' : sharing ? 'Sharing…' : roomName ? `Share in ${roomName}` : 'Share'}
+            {pick?.confirmLabel ??
+              (draftKey
+                ? 'Add to message'
+                : sharing
+                  ? 'Sharing…'
+                  : roomName
+                    ? `Share in ${roomName}`
+                    : 'Share')}
           </button>
         </>
       }
@@ -172,8 +187,8 @@ export function FilesPickerModal({
                 role="option"
                 aria-selected={selected.has(f.path)}
                 className={`fp-row${selected.has(f.path) ? ' selected' : ''}`}
-                disabled={!f.shareable}
-                title={f.shareable ? f.name : 'You may not share this file'}
+                disabled={!f.shareable && !pick}
+                title={f.shareable || pick ? f.name : 'You may not share this file'}
                 onClick={() => toggle(f)}
                 onDoubleClick={() => {
                   if (!selected.has(f.path)) toggle(f)

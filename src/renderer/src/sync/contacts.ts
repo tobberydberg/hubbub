@@ -63,3 +63,8 @@ export function useContactSearch(accountId: string, query: string, limit = 6): C
   useEffect(() => setContacts(all ? searchContacts(all, query, limit) : []), [all, query, limit])
   return contacts
 }
+
+/** Forgets the contacts read, after a change: the next look reads them again */
+export function forgetContacts(accountId: string): void {
+  cache.delete(accountId)
+}

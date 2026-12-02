@@ -264,6 +264,8 @@ export interface AutocompleteResult {
 
 export interface TalkCapabilities {
   features: string[]
+  /** Not Talk's: Nextcloud Notes on the server, when it has it (from the server's capabilities) */
+  notes?: { api_version?: string[]; version?: string; notes_path?: string }
   /** Features of this server only, not of federated ones (e.g. chat-summary-api) */
   'features-local'?: string[]
   config: {

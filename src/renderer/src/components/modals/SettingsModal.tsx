@@ -1,6 +1,20 @@
 import { useEffect, useState } from 'react'
+import { FeatureSettings } from './FeatureSettings'
+import { MailFilters } from './MailFilters'
+import { MailIdentities, MailPreferences } from './MailPreferences'
+import { MailKeys, MailtoSetting } from './MailKeys'
+import { forgetMail } from '@renderer/sync/mail'
+import { hasMail } from '@renderer/sync/features'
+import type { SmtpSettings } from '@shared/mail'
+import { ShortcutIcon } from '../sidebar/ShortcutIcons'
+import { addShortcut, editShortcut, removeShortcut } from '@renderer/sync/shortcuts'
+import { isOn } from '@renderer/lib/features'
+import type { RailShortcut } from '@renderer/lib/rail'
+import { setSuggestionsOn } from '@renderer/sync/contact-suggestions'
 import {
   Bell,
+  Blocks,
+  Mail,
   CalendarDays,
   Info,
   LayoutList,
@@ -55,7 +69,17 @@ import { talk, type MailAccount, type MailMailbox } from '@renderer/api/talk'
 import { Modal, Toggle } from '../common/Modal'
 
 type Tab =
-  'display' | 'notifications' | 'sidebar' | 'calls' | 'calendar' | 'ai' | 'desktop' | 'advanced' | 'about'
+  | 'display'
+  | 'features'
+  | 'notifications'
+  | 'sidebar'
+  | 'calls'
+  | 'calendar'
+  | 'mail'
+  | 'ai'
+  | 'desktop'
+  | 'advanced'
+  | 'about'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -64,6 +88,8 @@ const REPO_URL = 'https://github.com/tobberydberg/hubbub'
 export function SettingsModal({ onClose, initialTab }: { onClose: () => void; initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab ?? 'display')
   const prefs = usePrefs()
+  const serverCount = useApp((s) => s.accountOrder.length)
+  const mailOn = isOn(prefs.features, 'mail')
   const [version, setVersion] = useState('')
 
   useEffect(() => {
@@ -72,10 +98,12 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
 
   const nav: { id: Tab; label: string; icon: React.ReactNode }[] = [
     { id: 'display', label: 'Display', icon: <Palette size={16} /> },
+    { id: 'features', label: 'Features', icon: <Blocks size={16} /> },
     { id: 'notifications', label: 'Notifications', icon: <Bell size={16} /> },
     { id: 'sidebar', label: 'Sidebar', icon: <LayoutList size={16} /> },
     { id: 'calls', label: 'Calls', icon: <Phone size={16} /> },
     { id: 'calendar', label: 'Calendar', icon: <CalendarDays size={16} /> },
+    { id: 'mail', label: 'Mail', icon: <Mail size={16} /> },
     { id: 'ai', label: 'AI', icon: <Sparkles size={16} /> },
     { id: 'desktop', label: 'Desktop', icon: <Monitor size={16} /> },
     { id: 'advanced', label: 'Advanced', icon: <SlidersHorizontal size={16} /> },
@@ -144,11 +172,52 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
               >
                 <Toggle on={prefs.linkPreviews} onChange={(v) => prefs.set({ linkPreviews: v })} />
               </Row>
+              <div className="sr-title settings-group">Left bar</div>
+              <Row
+                title="Larger buttons"
+                sub="Bigger buttons for Chat, Calendar, Contacts, Files, Notes and the Assistant"
+              >
+                <Toggle on={prefs.railLarge} onChange={(v) => prefs.set({ railLarge: v })} />
+              </Row>
+              <Row
+                title="Names under the buttons"
+                sub="Each button with its name, such as “Chat” and “Files”"
+              >
+                <Toggle on={prefs.railLabels} onChange={(v) => prefs.set({ railLabels: v })} />
+              </Row>
+              <Row
+                title="Simple bar for one server"
+                sub={
+                  serverCount === 1
+                    ? 'Leave out the server’s icon and the button to add a server; its unread and mention badges go on Chat. Add a server from the menu (File → Add Server…).'
+                    : 'Only with a single server: with more, the server icons are how to switch between them.'
+                }
+              >
+                <Toggle
+                  on={prefs.railSimple && serverCount === 1}
+                  disabled={serverCount !== 1}
+                  onChange={(v) => prefs.set({ railSimple: v })}
+                />
+              </Row>
+              <Shortcuts />
+              <Row
+                title="Order of the buttons"
+                sub="Drag the buttons in the left bar into the order you like."
+              >
+                <button
+                  className="btn btn-tertiary"
+                  disabled={!prefs.railOrder.length}
+                  onClick={() => prefs.set({ railOrder: [] })}
+                >
+                  Usual order
+                </button>
+              </Row>
             </>
           )}
 
           {tab === 'notifications' && (
             <>
+              <OutOfOfficeRow />
               <Row title="Desktop notifications" sub="Show a notification for direct messages and mentions">
                 <Toggle
                   on={prefs.notificationsEnabled}
@@ -166,6 +235,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
             </>
           )}
 
+          {tab === 'features' && <FeatureSettings />}
           {tab === 'sidebar' && (
             <>
               <Row
@@ -184,6 +254,14 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
 
           {tab === 'calls' && <CallsTab />}
 
+          {tab === 'mail' && (
+            <>
+              <MailSettings />
+              {mailOn && <MailPreferences />}
+              {mailOn && <MailtoSetting />}
+              {mailOn && <MailKeys />}
+            </>
+          )}
           {tab === 'calendar' && (
             <>
               <CalendarUse />
@@ -362,6 +440,158 @@ function UpdateSection({ version }: { version: string }) {
 }
 
 /** Per server: invitations that arrive in Nextcloud Mail go into the calendar */
+/** The same empty list each time: a selector returning a new one makes React render forever */
+const NO_SHORTCUTS: RailShortcut[] = []
+
+/** Your shortcuts in the left bar, for the server shown: to change, remove, or add a link */
+function Shortcuts() {
+  const accountId = useApp((s) => s.activeAccountId)
+  const label = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId]?.info.label : ''))
+  const server = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId]?.info.serverUrl : ''))
+  const list = usePrefs((s) => (accountId ? (s.railShortcuts[accountId] ?? NO_SHORTCUTS) : NO_SHORTCUTS))
+  if (!accountId) return null
+  return (
+    <div className="setting-row shortcut-settings">
+      <div className="sr-label">
+        <div className="sr-title">Shortcuts{label ? ` · ${label}` : ''}</div>
+        <div className="sr-sub">
+          Folders, files, whiteboards, notes, conversations and pages in the left bar: add them with “Add to
+          the left bar” in their menu, or a link here. Right-click one in the bar to change it.
+        </div>
+        {list.map((sc) => (
+          <div key={sc.id} className="shortcut-row">
+            <ShortcutIcon name={sc.icon} size={16} />
+            <span className="shortcut-row-name">{sc.name}</span>
+            <button className="link-btn" onClick={() => editShortcut(accountId, sc.id)}>
+              Change
+            </button>
+            <button className="link-btn danger" onClick={() => removeShortcut(accountId, sc.id)}>
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+      <button
+        className="btn btn-tertiary"
+        onClick={() =>
+          addShortcut(
+            accountId,
+            { kind: 'link', url: `${(server ?? '').replace(/\/+$/, '')}/apps/`, inside: true },
+            ''
+          )
+        }
+      >
+        Add a link…
+      </button>
+    </div>
+  )
+}
+
+/** Out of office for the server shown: set, change or end it (in its own dialog) */
+function OutOfOfficeRow() {
+  const accountId = useApp((s) => s.activeAccountId)
+  const absence = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId]?.ownAbsence : null))
+  if (!accountId) return null
+  return (
+    <Row
+      title="Out of office"
+      sub={
+        absence
+          ? `Set from ${absence.firstDay} to ${absence.lastDay}: “${absence.status}”.`
+          : 'Your absence, a mail auto-reply, Do not disturb and your calendar, in one step.'
+      }
+    >
+      <button
+        className="btn btn-tertiary"
+        onClick={() => setApp({ modal: { type: 'out-of-office', accountId } })}
+      >
+        {absence ? 'Change…' : 'Set…'}
+      </button>
+    </Row>
+  )
+}
+
+/** The mail account Hubbub reads (for invitations, suggested contacts and filters), per server */
+function MailSettings() {
+  const order = useApp((s) => s.accountOrder)
+  const accounts = useApp((s) => s.accounts)
+  const sources = usePrefs((s) => s.mailInvitationSource)
+  const suggestions = usePrefs((s) => s.contactSuggestions)
+  const contactsOn = usePrefs((s) => isOn(s.features, 'contacts'))
+  const [states, setStates] = useState<Record<string, MailInvitationState>>({})
+  useEffect(() => {
+    let alive = true
+    for (const id of order) {
+      void mailInvitationState(id).then((st) => alive && setStates((s) => ({ ...s, [id]: st })))
+    }
+    return () => {
+      alive = false
+    }
+  }, [order])
+  return (
+    <>
+      <p className="settings-intro">
+        Mail in Hubbub, meeting invitations (Settings → Calendar), suggested contacts and mail filters use the
+        mail account you choose here: Nextcloud Mail on your server, or your mail server itself (IMAP to read
+        and SMTP to send).
+      </p>
+      {order.map((id) => {
+        const st = states[id]
+        const source = sources[id] ?? 'nextcloud'
+        const label = order.length > 1 ? ` · ${accounts[id]?.info.label}` : ''
+        return (
+          <div key={id} className="mail-server">
+            <Row title={`Mail account${label}`} sub="Where Hubbub reads your mail">
+              <select
+                className="setting-select"
+                value={source}
+                onChange={(e) => setMailInvitationSource(id, e.target.value as 'nextcloud' | 'imap')}
+              >
+                <option value="nextcloud" disabled={st?.available === false}>
+                  Nextcloud Mail{st?.available === false ? ' (not available)' : ''}
+                </option>
+                <option value="imap">Mail server (IMAP)</option>
+              </select>
+            </Row>
+            {source === 'nextcloud' && st?.available === false && (
+              <p className="imap-note error">{st.reason}</p>
+            )}
+            {source === 'imap' && <ImapSettingsForm accountId={id} full />}
+            {source === 'nextcloud' && st?.available && <NextcloudMailNote accountId={id} />}
+            {contactsOn && (
+              <Row
+                title="Suggested contacts from mail"
+                sub="In Contacts: people who send you mail and aren’t in your contacts, the most mails first. Only who sent each mail is read, on this computer."
+              >
+                <Toggle on={!!suggestions[id]} onChange={(v) => setSuggestionsOn(id, v)} />
+              </Row>
+            )}
+            <MailFilters accountId={id} source={source} />
+          </div>
+        )
+      })}
+    </>
+  )
+}
+
+/** Nextcloud Mail's accounts are set up in Nextcloud Mail; Hubbub uses them as they are */
+function NextcloudMailNote({ accountId }: { accountId: string }) {
+  const server = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
+  return (
+    <p className="imap-note">
+      Mail uses your accounts, sender addresses and signatures in Nextcloud Mail.{' '}
+      <button
+        className="btn-link"
+        onClick={() =>
+          void window.hubbub.app.openNextcloud(accountId, `${server.replace(/\/+$/, '')}/apps/mail/`)
+        }
+      >
+        Change them in Nextcloud Mail
+      </button>
+    </p>
+  )
+}
+
 function MailInvitations() {
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
@@ -664,7 +894,13 @@ function MailDebug({ accountId, busy, onRun }: { accountId: string; busy: boolea
 const DEFAULT_PORT = { tls: 993, starttls: 143, none: 143 } as const
 
 /** The mail server to read invitations from; the password is kept in the system keychain */
-function ImapSettingsForm({ accountId }: { accountId: string }) {
+const SMTP_PORT = { tls: 465, starttls: 587, none: 25 } as const
+
+/**
+ * The mail server Hubbub reads (IMAP), and with `full` (Mail) also your address and the server to send
+ * with (SMTP). Settings can be found from the address.
+ */
+function ImapSettingsForm({ accountId, full }: { accountId: string; full?: boolean }) {
   const [config, setConfig] = useState<ImapSettings>({
     host: '',
     port: 993,
@@ -675,19 +911,68 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
   // The settings the saved password was given for
   const [saved, setSaved] = useState<ImapSettings | null>(null)
   const [password, setPassword] = useState('')
+  const [smtpPassword, setSmtpPassword] = useState('')
+  const [smtpSaved, setSmtpSaved] = useState(false)
   const [folders, setFolders] = useState<{ names: string[]; delimiter?: string } | null>(null)
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
-  const [busy, setBusy] = useState<'test' | 'save' | null>(null)
+  const [busy, setBusy] = useState<'test' | 'save' | 'find' | null>(null)
   const [dirty, setDirty] = useState(false)
 
   useEffect(() => {
     void window.hubbub.imap.get(accountId).then((c) => {
       if (!c) return
-      const { hasPassword, ...settings } = c
+      const { hasPassword, hasSmtpPassword, ...settings } = c
       setConfig(settings)
       if (hasPassword) setSaved(settings)
+      setSmtpSaved(!!hasSmtpPassword)
     })
   }, [accountId])
+
+  const smtp = config.smtp
+  const changeSmtp = (patch: Partial<SmtpSettings>): void =>
+    change({
+      smtp: {
+        host: '',
+        port: 587,
+        security: 'starttls',
+        username: '',
+        ownPassword: false,
+        ...config.smtp,
+        ...patch
+      }
+    })
+
+  /** Fills in the servers found for the address */
+  const find = async (): Promise<void> => {
+    const email = config.email?.trim()
+    if (!email) return
+    setBusy('find')
+    setStatus(null)
+    const found = await window.hubbub.mail.discover(email).catch(() => null)
+    setBusy(null)
+    if (!found?.imap) {
+      setStatus({ ok: false, text: 'No settings were found for this address. Enter them yourself.' })
+      return
+    }
+    change({
+      host: found.imap.host,
+      port: found.imap.port,
+      security: found.imap.security,
+      username: found.imap.username,
+      ...(found.smtp
+        ? {
+            smtp: {
+              host: found.smtp.host,
+              port: found.smtp.port,
+              security: found.smtp.security,
+              username: found.smtp.username === found.imap.username ? '' : found.smtp.username,
+              ownPassword: false
+            }
+          }
+        : {})
+    })
+    setStatus({ ok: true, text: `Settings found (from ${found.via}). Enter your password and save.` })
+  }
 
   const change = (patch: Partial<ImapSettings>): void => {
     setConfig((c) => ({ ...c, ...patch }))
@@ -699,31 +984,54 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
   const ready = !!config.host.trim() && !!config.username.trim() && (keepsPassword || !!password)
   const pass = password ? password : undefined
 
+  const sending = full && !!smtp?.host.trim()
+  const smtpPass = smtp?.ownPassword ? smtpPassword || undefined : pass
+
   const test = async (): Promise<boolean> => {
     setBusy('test')
     const r = await window.hubbub.imap.test(accountId, config, pass)
-    setBusy(null)
     if (r.folders) setFolders({ names: r.folders, delimiter: r.delimiter })
-    if (r.ok) {
-      setStatus({
-        ok: true,
-        text: `Connected. Hubbub can read ${config.folders.map((f) => folderPath(f, r.delimiter)).join(', ')}.`
-      })
-    } else {
+    if (!r.ok) {
+      setBusy(null)
       setStatus({ ok: false, text: r.error ?? 'Couldn’t connect' })
+      return false
     }
-    return r.ok
+    if (sending && smtp) {
+      const t = await window.hubbub.mail.testSmtp(accountId, smtp, smtpPass)
+      setBusy(null)
+      if (!t.ok) {
+        setStatus({ ok: false, text: `Reading works, but sending doesn’t: ${t.error ?? 'couldn’t connect'}` })
+        return false
+      }
+      setStatus({ ok: true, text: 'Connected. Hubbub can read and send your mail.' })
+      return true
+    }
+    setBusy(null)
+    setStatus({
+      ok: true,
+      text: `Connected. Hubbub can read ${config.folders.map((f) => folderPath(f, r.delimiter)).join(', ')}.`
+    })
+    return true
   }
 
   const save = async (): Promise<void> => {
     if (!(await test())) return
     setBusy('save')
     try {
-      await window.hubbub.imap.set(accountId, config, pass)
+      await window.hubbub.imap.set(
+        accountId,
+        sending ? config : { ...config, smtp: full ? undefined : config.smtp },
+        pass,
+        smtp?.ownPassword && smtpPassword ? smtpPassword : undefined
+      )
       setSaved(config)
       setPassword('')
+      setSmtpPassword('')
+      if (smtp?.ownPassword) setSmtpSaved(true)
       setDirty(false)
-      setStatus({ ok: true, text: 'Saved. Checking for invitations now.' })
+      setStatus({ ok: true, text: full ? 'Saved.' : 'Saved. Checking for invitations now.' })
+      forgetMail(accountId)
+      void hasMail(accountId, true)
       void scanMail(accountId)
     } catch (err) {
       setStatus({ ok: false, text: err instanceof Error ? err.message : String(err) })
@@ -733,6 +1041,39 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
 
   return (
     <div className="imap-form">
+      {full && (
+        <div className="imap-grid">
+          <label className="imap-wide">
+            <span>Your name</span>
+            <input
+              className="input"
+              placeholder="As people see it"
+              value={config.name ?? ''}
+              onChange={(e) => change({ name: e.target.value })}
+            />
+          </label>
+          <label className="imap-wide imap-email">
+            <span>Email address</span>
+            <span className="imap-email-row">
+              <input
+                className="input"
+                placeholder="you@example.com"
+                value={config.email ?? ''}
+                onChange={(e) => change({ email: e.target.value.trim() })}
+              />
+              <button
+                className="btn btn-tertiary small"
+                disabled={!config.email?.includes('@') || !!busy}
+                title="Look up the servers for this address (asks only the address’s own domain)"
+                onClick={() => void find()}
+              >
+                {busy === 'find' ? 'Looking…' : 'Find settings'}
+              </button>
+            </span>
+          </label>
+        </div>
+      )}
+      {full && <div className="imap-section-title">Incoming mail (IMAP)</div>}
       <div className="imap-grid">
         <label className="imap-host">
           <span>Server</span>
@@ -794,7 +1135,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           />
         </label>
         <div className="imap-wide imap-folders">
-          <span>Folders</span>
+          <span>{full ? 'Folders for invitations' : 'Folders'}</span>
           {folders ? (
             <FolderChecklist
               items={folderTree([...config.folders, ...folders.names], folders.delimiter)}
@@ -811,7 +1152,92 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           )}
         </div>
       </div>
-      {config.security === 'none' && (
+      {full && (
+        <>
+          <div className="imap-section-title">Outgoing mail (SMTP)</div>
+          <div className="imap-grid">
+            <label className="imap-host">
+              <span>Server</span>
+              <input
+                className="input"
+                placeholder="smtp.example.com"
+                value={smtp?.host ?? ''}
+                onChange={(e) => changeSmtp({ host: e.target.value })}
+              />
+            </label>
+            <label>
+              <span>Security</span>
+              <select
+                className="input"
+                value={smtp?.security ?? 'starttls'}
+                onChange={(e) => {
+                  const security = e.target.value as SmtpSettings['security']
+                  changeSmtp({ security, port: SMTP_PORT[security] })
+                }}
+              >
+                <option value="tls">SSL/TLS</option>
+                <option value="starttls">STARTTLS</option>
+                <option value="none">None (unencrypted)</option>
+              </select>
+            </label>
+            <label>
+              <span>Port</span>
+              <input
+                className="input"
+                type="number"
+                value={smtp?.port ?? 587}
+                onChange={(e) => changeSmtp({ port: Number(e.target.value) })}
+              />
+            </label>
+            <label className="imap-wide">
+              <span>User name</span>
+              <input
+                className="input"
+                autoComplete="off"
+                placeholder="The same as for incoming mail"
+                value={smtp?.username ?? ''}
+                onChange={(e) => changeSmtp({ username: e.target.value })}
+              />
+            </label>
+            <label className="imap-wide imap-checkbox">
+              <input
+                type="checkbox"
+                checked={!!smtp?.ownPassword}
+                onChange={(e) => changeSmtp({ ownPassword: e.target.checked })}
+              />
+              <span>Another password for sending</span>
+            </label>
+            {smtp?.ownPassword && (
+              <label className="imap-wide">
+                <span>Password for sending</span>
+                <input
+                  className="input"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder={smtpSaved ? 'Saved; type to change' : ''}
+                  value={smtpPassword}
+                  onChange={(e) => {
+                    setSmtpPassword(e.target.value)
+                    setDirty(true)
+                    setStatus(null)
+                  }}
+                />
+              </label>
+            )}
+            <label className="imap-wide imap-checkbox">
+              <input
+                type="checkbox"
+                checked={config.saveSent !== false}
+                onChange={(e) => change({ saveSent: e.target.checked ? undefined : false })}
+              />
+              <span>
+                Keep a copy of sent mail in Sent (turn off when the server does it itself, as Gmail does)
+              </span>
+            </label>
+          </div>
+        </>
+      )}
+      {(config.security === 'none' || (full && smtp?.security === 'none' && !!smtp.host)) && (
         <p className="imap-note error">
           Your password and mail go over the network unencrypted. Use this only for a server on your own
           computer or network.
@@ -831,9 +1257,17 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
         {status && <span className={`imap-status${status.ok ? ' ok' : ' error'}`}>{status.text}</span>}
       </div>
       <p className="imap-note">
-        Hubbub opens the folders read-only, so nothing changes on the server and mails stay unread. The
-        password is kept in your system’s keychain.
+        {full
+          ? 'For invitations and suggested contacts Hubbub only reads, so mails stay unread; in Mail, what you do (reading, moving, deleting, sending) happens on the server, as in any mail app. The passwords are kept in your system’s keychain.'
+          : 'Hubbub opens the folders read-only, so nothing changes on the server and mails stay unread. The password is kept in your system’s keychain.'}
       </p>
+      {full && saved && (
+        <MailIdentities
+          accountId={accountId}
+          email={config.email || (config.username.includes('@') ? config.username : '')}
+          name={config.name ?? ''}
+        />
+      )}
     </div>
   )
 }

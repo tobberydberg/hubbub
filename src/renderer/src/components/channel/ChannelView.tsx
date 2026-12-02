@@ -30,6 +30,10 @@ import { SelfJoinedBar } from './SelfJoinedBar'
 import { inLobby } from '@renderer/sync/moderation'
 import { canSummarizeChat } from '@renderer/sync/ai'
 import { formatAt } from '@renderer/lib/time'
+import { UploadProgressList } from '../common/UploadProgress'
+import { Avatar } from '../common/Avatar'
+import { openProfileCard } from '../common/ProfileCard'
+import { STATUS_LABEL } from '@renderer/lib/status'
 import { Composer } from './Composer'
 import { MessageList } from './MessageList'
 import { PinnedBar } from './PinnedBar'
@@ -136,6 +140,11 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
       {room.type === RoomType.OneToOne && (
         <AbsenceBanner accountId={accountId} userId={room.name} name={room.displayName} />
       )}
+      <UploadProgressList
+        accountId={accountId}
+        match={(u) => u.target.kind === 'chat' && u.target.token === room.token}
+        className="upload-chat"
+      />
       {!lobby && (
         <Composer accountId={accountId} token={room.token} placeholder={placeholder} disabled={readOnly} />
       )}
@@ -172,13 +181,31 @@ function ChannelHeader({ account, room }: { account: AccountState; room: Room })
     })
   const webUrl = `${account.info.serverUrl}/index.php/call/${room.token}`
   const isDm = room.type === RoomType.OneToOne
+  // Someone who shows as invisible is offline to others
+  const dmStatus = !room.status || room.status === 'invisible' ? 'offline' : room.status
   const eventRange = formatEventRange(room)
 
   return (
     <header className="channel-header">
+      {isDm && (
+        <button
+          className="ch-avatar"
+          title={`${room.displayName}: profile`}
+          onClick={(e) => openProfileCard(accountId, room.name, room.displayName, e.currentTarget)}
+        >
+          <Avatar
+            accountId={accountId}
+            userId={room.name}
+            name={room.displayName}
+            size={32}
+            status={dmStatus}
+          />
+        </button>
+      )}
       <div className="ch-main">
         <div className="ch-title-row">
           <span className="ch-title">{roomTitle(room, account.user?.displayname)}</span>
+          {isDm && <span className={`ch-status ${dmStatus}`}>{STATUS_LABEL[dmStatus] ?? dmStatus}</span>}
           <button
             className={`icon-btn small star-btn${room.isFavorite ? ' on' : ''}`}
             title={room.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
@@ -199,8 +226,8 @@ function ChannelHeader({ account, room }: { account: AccountState; room: Room })
               <Users size={14} /> Members
             </button>
           )}
-          {isDm && room.statusMessage ? (
-            <span className="ch-desc">
+          {isDm && (room.statusMessage || room.statusIcon) ? (
+            <span className="ch-desc" title={room.statusMessage ?? undefined}>
               {room.statusIcon} {room.statusMessage}
             </span>
           ) : (

@@ -20,10 +20,15 @@ files:
   - '!**/*.map'
 
 # hubbub:// links from other apps (see "Hubbub links" in the README): the macOS app's Info.plist and the
-# Linux .desktop file name Hubbub as the app for them, and the installed app registers itself on Windows
+# Linux .desktop file name Hubbub as the app for them, and the installed app registers itself on Windows.
+# mailto: is declared too (CFBundleURLTypes, the .desktop MimeType), so Hubbub can be the mail app
 protocols:
   - name: Hubbub link
     schemes: [hubbub]
+  # Email links: declared so the system offers Hubbub as a mail app; Hubbub only becomes the default one
+  # when chosen in Settings → Mail
+  - name: Email link
+    schemes: [mailto]
 
 mac:
   category: public.app-category.social-networking

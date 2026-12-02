@@ -28,6 +28,7 @@ import { applyMessages } from './chat'
 import { addAccountState, getSync, keepUnreadWhileOpen, removeAccountState, scheduleMarkRead } from './engine'
 import { followAfterReply } from './threads'
 import type { PendingFile } from '@renderer/store/attachments'
+import { trackedUpload } from '@renderer/store/uploads'
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
@@ -84,6 +85,19 @@ export function showActivityView(accountId: string): void {
   setApp((s) => {
     const a = s.accounts[accountId]
     if (a) a.view = 'activity'
+  })
+}
+
+/** One of the server's other views: Files, Contacts or Notes */
+export function showView(accountId: string, view: 'files' | 'contacts' | 'notes' | 'calls' | 'mail'): void {
+  updateCall((c) => void (c.expanded = false))
+  setApp((s) => {
+    const a = s.accounts[accountId]
+    if (!a) return
+    s.activeAccountId = accountId
+    a.view = view
+    // The right-hand panel belongs to the chat or the calendar
+    s.rhs = null
   })
 }
 
@@ -361,6 +375,9 @@ export interface PostFilesOptions {
   voice?: boolean
 }
 
+/** An upload stopped on purpose */
+class Cancelled extends Error {}
+
 /**
  * Sends files into a conversation: uploads the ones from this computer (into the conversation's
  * attachment folder, or the Talk folder on older servers) and shares the ones already in Nextcloud.
@@ -396,22 +413,24 @@ export async function postFiles(
       if (f.path) {
         await api.shareFile(token, f.path, referenceId, meta)
       } else if (f.file) {
-        showToast(`Uploading ${f.name}…`)
+        // How far it is shows above the message box
         const data = await f.file.arrayBuffer()
         const contentType = f.file.type
+        const target = { kind: 'chat', token } as const
         if (useAttachmentApi) {
           const { folder } = await api.attachmentFolder(token, [f.name])
           const path = `${folder.replace(/\/+$/, '')}/${crypto.randomUUID()}-${f.name}`
-          const up = await window.hubbub.upload({ accountId, remotePath: path, data, contentType })
+          const up = await trackedUpload({ accountId, remotePath: path, data, contentType }, target, f.name)
+          if (up.cancelled) throw new Cancelled()
           if (!up.ok) throw new Error(up.error)
           await api.postAttachment(token, path, f.name, referenceId, meta)
         } else {
-          const up = await window.hubbub.upload({
-            accountId,
-            remotePath: `${baseFolder}/${f.name}`,
-            data,
-            contentType
-          })
+          const up = await trackedUpload(
+            { accountId, remotePath: `${baseFolder}/${f.name}`, data, contentType },
+            target,
+            f.name
+          )
+          if (up.cancelled) throw new Cancelled()
           if (!up.ok) throw new Error(up.error)
           await api.shareFile(token, up.path, referenceId, meta)
         }
@@ -419,7 +438,8 @@ export async function postFiles(
       if (meta.caption) textSent = true
     } catch (err) {
       failed.push(f)
-      showToast(`${f.name} couldn’t be sent: ${errorText(err)}`, 'error')
+      // A cancelled one goes back into the message box, without more ado
+      if (!(err instanceof Cancelled)) showToast(`${f.name} couldn’t be sent: ${errorText(err)}`, 'error')
     }
   }
   // Servers without captions: the text as a message of its own, after the files

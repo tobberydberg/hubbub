@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState } from 'react'
+import { deceptiveLink } from '@renderer/lib/mail-trust'
+import { setApp } from '@renderer/store/app'
+
+// A message's text, shown in a frame of its own: no scripts run in it (it's sandboxed, and its HTML was
+// cleaned in the main process), nothing loads from the internet (the window's rules and its own forbid
+// it), and its styles can't touch Hubbub's. The frame grows to the height of the text. Links open in the
+// browser; one whose text names another site than it goes to asks first.
+
+const POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"
+
+function frameDoc(html: string, plain: boolean): string {
+  const css = plain
+    ? `body{font:14px/1.55 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif);color:${color('--center-channel-color', '#3f4350')};background:transparent;}
+a{color:${color('--link-color', '#386fe5')}}`
+    : `body{font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#222;background:#fff;}`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}">
+<style>html,body{margin:0;padding:0}body{padding:${plain ? '0' : '12px'};overflow-wrap:anywhere;word-break:break-word}
+${css}
+img{max-width:100%;height:auto}pre{white-space:pre-wrap}
+blockquote[type=cite],blockquote{margin:0 0 0 4px;padding-left:10px;border-left:3px solid #c8cbd2;color:inherit}
+img[data-hubbub-remote]{display:none}
+a.hubbub-deceptive{outline:2px solid #d24b4e;outline-offset:1px;border-radius:2px}
+</style></head><body>${html}</body></html>`
+}
+
+function color(name: string, fallback: string): string {
+  return getComputedStyle(document.body).getPropertyValue(name).trim() || fallback
+}
+
+export function MailFrame({
+  html,
+  plain,
+  onLink
+}: {
+  html: string
+  plain: boolean
+  /** A mailto: link clicked */
+  onLink?: (href: string) => void
+}) {
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [height, setHeight] = useState(80)
+
+  useEffect(() => {
+    const el = frame.current
+    if (!el) return
+    let observer: ResizeObserver | null = null
+    const ready = (): void => {
+      const doc = el.contentDocument
+      if (!doc?.body) return
+      const fit = (): void => setHeight(Math.max(40, doc.documentElement.scrollHeight))
+      fit()
+      observer?.disconnect()
+      observer = new ResizeObserver(fit)
+      observer.observe(doc.body)
+      for (const a of doc.querySelectorAll('a[href]')) {
+        if (deceptiveLink(a.textContent ?? '', a.getAttribute('href') ?? '')) {
+          a.classList.add('hubbub-deceptive')
+          a.setAttribute('title', `This link goes to ${a.getAttribute('href')}`)
+        }
+      }
+      doc.addEventListener('click', (e) => {
+        const a = (e.target as Element | null)?.closest?.('a[href]')
+        if (!a) return
+        e.preventDefault()
+        const href = a.getAttribute('href') ?? ''
+        if (/^mailto:/i.test(href)) {
+          onLink?.(href)
+          return
+        }
+        if (!/^https?:/i.test(href)) return
+        if (a.classList.contains('hubbub-deceptive')) {
+          setApp({
+            modal: {
+              type: 'confirm',
+              title: 'Open this link?',
+              body: `The link says “${(a.textContent ?? '').trim()}”, but it goes to ${href}. Open it only if you trust it.`,
+              confirmLabel: 'Open',
+              danger: true,
+              onConfirm: () => void window.hubbub.app.openExternal(href)
+            }
+          })
+        } else void window.hubbub.app.openExternal(href)
+      })
+    }
+    el.addEventListener('load', ready)
+    return () => {
+      el.removeEventListener('load', ready)
+      observer?.disconnect()
+    }
+  }, [html, onLink])
+
+  return (
+    <iframe
+      ref={frame}
+      className={`mail-frame${plain ? ' plain' : ''}`}
+      title="Message"
+      sandbox="allow-same-origin"
+      srcDoc={frameDoc(html, plain)}
+      style={{ height }}
+    />
+  )
+}

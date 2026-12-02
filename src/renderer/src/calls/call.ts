@@ -1125,6 +1125,7 @@ export async function startCall(
       participants: {},
       side: null,
       showAllTiles: false,
+      whiteboard: null,
       moderatorRequests: [],
       moderatorAsk: null,
       captionsOn: false,
