@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseEvents } from './caldav'
 import {
+  invitationGlance,
   cancelledInvitation,
   cancellationOf,
   revives,
@@ -143,5 +144,44 @@ describe('mail invitations', () => {
     expect(refusedChange(own, own, mine)).toMatch(/you organize/)
     const plain = stored.replace(/ORGANIZER[^\r]*\r\n/, '')
     expect(refusedChange(plain, teams(1), mine)).toMatch(/your own event/)
+  })
+})
+
+describe('invitation glance', () => {
+  const reply = (start: string): string =>
+    [
+      'BEGIN:VCALENDAR',
+      'METHOD:REPLY',
+      'BEGIN:VEVENT',
+      'UID:abc-123',
+      'SUMMARY:Accepté : Planning\\, Q1',
+      start,
+      'END:VEVENT',
+      'END:VCALENDAR'
+    ].join('\r\n')
+
+  it('reads a UTC start, the title and the UID', () => {
+    const g = invitationGlance(reply('DTSTART:20261204T090000Z'))
+    expect(g).toEqual({
+      uid: 'abc-123',
+      summary: 'Accepté : Planning, Q1',
+      start: Date.UTC(2026, 11, 4, 9, 0)
+    })
+  })
+
+  it('reads a local start in the computer’s time', () => {
+    expect(invitationGlance(reply('DTSTART;TZID=Europe/Stockholm:20261204T090000')).start).toBe(
+      new Date(2026, 11, 4, 9, 0).getTime()
+    )
+  })
+
+  it('treats the 1601 placeholder of some Outlook replies as no date', () => {
+    expect(invitationGlance(reply('DTSTART;TZID=W. Europe Standard Time:16010101T000000')).start).toBeNull()
+    expect(invitationGlance(reply('DTSTART:16010101T000000Z')).start).toBeNull()
+  })
+
+  it('has no date without a start, or with one that isn’t a date', () => {
+    expect(invitationGlance(reply('X-NOTHING:1')).start).toBeNull()
+    expect(invitationGlance(reply('DTSTART:20261399T000000Z')).start).toBeNull()
   })
 })

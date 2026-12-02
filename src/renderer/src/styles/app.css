@@ -10607,10 +10607,12 @@ button.cv-more:hover {
 .mail-view {
   flex-direction: row;
   position: relative;
+  /* The list gives way to the reader when the room gets tight (a panel open beside Mail, a small window) */
+  container: mailview / inline-size;
 }
 .mail-list-pane {
-  width: 400px;
-  min-width: 280px;
+  width: min(var(--mail-list-width, 400px), max(240px, calc(100cqw - 420px)));
+  min-width: 0;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -10630,7 +10632,7 @@ button.cv-more:hover {
 }
 .mail-reader-pane {
   flex: 1;
-  min-width: 0;
+  min-width: 360px;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -10866,14 +10868,15 @@ button.cv-more:hover {
 }
 .mail-reader-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   min-height: 62px;
   padding: 8px 12px 8px 24px;
   border-bottom: 1px solid var(--cc-12);
 }
 .mail-reader-subject {
-  flex: 1;
+  flex: 1 1 220px;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -10882,16 +10885,40 @@ button.cv-more:hover {
 }
 .mail-reader-subject h2 {
   margin: 0;
+  min-width: 0;
   font-family: var(--font-heading);
   font-size: 17px;
   font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .mail-reader-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2px;
   flex-shrink: 0;
+  margin-left: auto;
+}
+.mail-reader-back {
+  display: none;
+}
+/* Too narrow for both: the list, or the conversation open with a way back to the list */
+@container mailview (max-width: 640px) {
+  .mail-view .mail-list-pane {
+    width: 100%;
+  }
+  .mail-view .mail-reader-pane,
+  .mail-view .mail-resizer,
+  .mail-view.reading .mail-list-pane {
+    display: none;
+  }
+  .mail-view.reading .mail-reader-pane {
+    display: flex;
+    min-width: 0;
+  }
+  .mail-view.reading .mail-reader-back {
+    display: grid;
+  }
 }
 .mail-reader-sep {
   width: 1px;
@@ -10948,12 +10975,13 @@ button.cv-more:hover {
 }
 .mail-message-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   padding: 12px 12px 8px 14px;
 }
 .mail-message-who {
-  flex: 1;
+  flex: 1 1 160px;
   min-width: 0;
 }
 .mail-message-from {
@@ -10966,6 +10994,16 @@ button.cv-more:hover {
   font-weight: 700;
   font-size: 14px;
   text-align: left;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-from-address {
+  flex: 1 1 0;
+  min-width: 0;
 }
 .mail-from-address,
 .mail-message-to {
@@ -10979,6 +11017,7 @@ button.cv-more:hover {
   font-size: 12px;
   color: var(--cc-64);
   white-space: nowrap;
+  margin-left: auto;
 }
 .mail-message-loading {
   display: grid;

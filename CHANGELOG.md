@@ -145,6 +145,14 @@ All notable changes to Hubbub are documented here. The format follows
   Calendar, Contacts, Files, Notes, Whiteboard, the AI assistant). One that's off doesn't show anywhere and does
   nothing in the background; with Threads off, thread replies count as unread in their conversation again.
 
+### Fixed
+
+- Mail with a panel open beside it (a person, an event): the conversation keeps a readable width. The list
+  narrows first, and when there's no room for both, Mail shows the list or the conversation with a way back;
+  the subject wraps by words, the buttons move under it, and long names end in "…".
+- An answer to an invitation from Outlook no longer shows the date "1 Jan 1601": a placeholder date is treated
+  as none, and the event's date from your calendar is shown when it's there.
+
 ## [0.10.1] - 2026-12-01
 
 Losing the connection is clearer, and a mail server that stops answering no longer shows an error dialog.

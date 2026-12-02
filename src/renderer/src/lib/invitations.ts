@@ -246,3 +246,29 @@ export function refusedChange(stored: string, incoming: string, myEmails: string
   if (from !== organizer) return `it names ${from || 'no one'} as the organizer, not ${organizer}`
   return null
 }
+
+/** Before this, a start is a placeholder (Outlook writes 1601-01-01 into some replies), not a date */
+const EARLIEST = Date.UTC(1900, 0, 1)
+
+/**
+ * A mail's invitation part at a glance: its UID, title and when it starts (ms), for the banner above the
+ * message. A start that's missing, unreadable or a placeholder is null: the banner shows no date then.
+ */
+export function invitationGlance(ics: string): { uid?: string; summary?: string; start: number | null } {
+  const unfold = ics.replace(/\r?\n[ \t]/g, '')
+  const uid = /^UID[^:]*:(.*)$/im.exec(unfold)?.[1]?.trim() || undefined
+  const summary =
+    /^SUMMARY[^:]*:(.*)$/im
+      .exec(unfold)?.[1]
+      ?.trim()
+      .replace(/\\([,;\\])/g, '$1') || undefined
+  const m = /^DTSTART[^:]*:(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/im.exec(unfold)
+  if (!m) return { uid, summary, start: null }
+  const [, y, mo, d, h, mi, , z] = m
+  const local = !!h && !z
+  const start = local
+    ? new Date(+y, +mo - 1, +d, +h, +mi).getTime()
+    : Date.UTC(+y, +mo - 1, +d, +(h ?? 0), +(mi ?? 0))
+  const fine = Number.isFinite(start) && start >= EARLIEST && +mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31
+  return { uid, summary, start: fine ? start : null }
+}

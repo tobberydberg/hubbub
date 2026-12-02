@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import {
   Archive,
   BookmarkPlus,
@@ -230,12 +230,15 @@ export function MailView({ accountId }: { accountId: string }) {
 
   const setup = state?.accounts && !state.accounts.length
   return (
-    <main className="center mail-view">
+    <main className={`center mail-view${state?.open ? ' reading' : ''}`}>
       {setup || (!shown && !state?.accounts) ? (
         <MailSetup accountId={accountId} error={state?.error} />
       ) : (
         <>
-          <div className="mail-list-pane" style={listWidth ? { width: listWidth } : undefined}>
+          <div
+            className="mail-list-pane"
+            style={listWidth ? ({ '--mail-list-width': `${listWidth}px` } as CSSProperties) : undefined}
+          >
             {state?.place?.kind === 'scheduled' ? (
               <ScheduledList accountId={accountId} />
             ) : (
@@ -275,7 +278,7 @@ function ListResizer() {
     const left = pane.getBoundingClientRect().left
     const move = (ev: globalThis.MouseEvent): void => {
       const width = Math.max(280, Math.min(720, ev.clientX - left))
-      pane.style.width = `${width}px`
+      pane.style.setProperty('--mail-list-width', `${width}px`)
     }
     const up = (ev: globalThis.MouseEvent): void => {
       document.removeEventListener('mousemove', move)

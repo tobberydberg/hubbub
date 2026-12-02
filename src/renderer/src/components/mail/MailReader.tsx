@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Archive,
+  ArrowLeft,
   CalendarDays,
   Download,
   ExternalLink,
@@ -26,13 +27,14 @@ import {
 import type { MailAttachment, MailBody, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { splitIcs } from '@renderer/lib/ics-import'
+import { invitationGlance } from '@renderer/lib/invitations'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
 import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
 import { parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast, useApp } from '@renderer/store/app'
-import { useCalendar } from '@renderer/store/calendar'
+import { eventsOf, useCalendar } from '@renderer/store/calendar'
 import { contactsOf } from '@renderer/store/contacts'
 import { useMail, type ReadMessage } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
@@ -43,6 +45,7 @@ import {
   allowImages,
   archive,
   backendOf,
+  closeConversation,
   declineReceipt,
   deleteMessages,
   editDraft,
@@ -111,6 +114,13 @@ export function MailReader({ accountId }: { accountId: string }) {
   return (
     <div className="mail-reader">
       <header className="mail-reader-head">
+        <button
+          className="icon-btn mail-reader-back"
+          title="Back to the list"
+          onClick={() => closeConversation(accountId)}
+        >
+          <ArrowLeft size={18} />
+        </button>
         <div className="mail-reader-subject">
           <h2>{latest.subject || '(no subject)'}</h2>
           {labels.map((l) => (
@@ -561,17 +571,18 @@ function Invitation({ accountId, calendar }: { accountId: string; calendar: Mail
   const access = calendarAccess(accountId)
   const [busy, setBusy] = useState(false)
   const ics = calendar[0].ics
-  const summary = /^SUMMARY[^:]*:(.*)$/im.exec(ics)?.[1]?.trim()
-  const start = /^DTSTART[^:]*:(\d{8}(T\d{6}Z?)?)/im.exec(ics)?.[1]
-  const startMs = start
-    ? Date.UTC(
-        Number(start.slice(0, 4)),
-        Number(start.slice(4, 6)) - 1,
-        Number(start.slice(6, 8)),
-        Number(start.slice(9, 11) || 0),
-        Number(start.slice(11, 13) || 0)
-      ) + (start.endsWith('Z') || start.length === 8 ? 0 : new Date().getTimezoneOffset() * 60_000)
-    : null
+  const glance = invitationGlance(ics)
+  const summary = glance.summary
+  // No date of its own (or a placeholder one): the event's, when it's in the calendar
+  const known = useCalendar((st) => {
+    if (glance.start != null || !glance.uid) return null
+    const a = st.accounts[accountId]
+    const found = [a?.view, a?.upcoming, a?.invitations]
+      .flatMap((set) => eventsOf(set ?? null))
+      .find((e) => e.uid === glance.uid)
+    return found?.start ?? null
+  })
+  const startMs = glance.start ?? known
   const method = calendar[0].method
   const add = async (): Promise<void> => {
     setBusy(true)
