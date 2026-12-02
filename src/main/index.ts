@@ -13,6 +13,7 @@ import type {
   EmbedBounds,
   FileChange,
   ImapSettings,
+  MenuBarState,
   NotifyOptions,
   OcsRequest,
   UploadRequest,
@@ -72,6 +73,7 @@ import {
   keepRunningOnClose,
   launchedAtLogin,
   setSettings,
+  setMenuBar,
   setTrayUnread,
   showWindow
 } from './desktop'
@@ -571,6 +573,7 @@ function registerIpc(): void {
   handle('certs:trust', (host: string, fingerprint: string) => trustCertificate(host, fingerprint))
   handle('certs:list', () => listTrustedCertificates())
   handle('certs:remove', (host: string) => removeTrustedCertificate(host))
+  handle('app:setMenuBar', (state: MenuBarState | null) => setMenuBar(state, () => mainWindow))
   handle('app:setBadge', (count: number, mention: boolean) => {
     setTrayUnread(count, mention)
     if (process.platform === 'darwin') {

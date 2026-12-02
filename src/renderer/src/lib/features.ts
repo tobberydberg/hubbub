@@ -14,6 +14,7 @@ export type FeatureId =
   | 'notes'
   | 'whiteboard'
   | 'assistant'
+  | 'menubar'
 
 export interface Feature {
   id: FeatureId
@@ -79,6 +80,12 @@ export const FEATURES: Feature[] = [
     needs: 'Whiteboard'
   },
   {
+    id: 'menubar',
+    name: 'Menu bar icon',
+    description:
+      'The next meeting with Join and its hub, the rest of today, unread chat and mail, and your status: in the macOS menu bar, or the tray on Windows and Linux'
+  },
+  {
     id: 'assistant',
     name: 'Assistant (AI)',
     description: 'The server’s AI: the Assistant, summaries and writing help',
@@ -86,6 +93,9 @@ export const FEATURES: Feature[] = [
   }
 ]
 
-/** Whether a part is on: one never switched off is */
+/** Whether a part is on: one never switched off is (the menu bar icon has its own default) */
 export const isOn = (features: Partial<Record<FeatureId, boolean>>, id: FeatureId): boolean =>
-  features[id] !== false
+  id === 'menubar' && features[id] === undefined ? MENU_BAR_DEFAULT : features[id] !== false
+
+/** The menu bar icon starts on in macOS; on Windows and Linux, where it's the tray, when you turn it on */
+const MENU_BAR_DEFAULT = typeof window !== 'undefined' && window.hubbub?.platform === 'darwin'

@@ -2,11 +2,12 @@ import { app, Menu, nativeImage, session, Tray, type BrowserWindow } from 'elect
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import type { DesktopSettings } from '@shared/ipc'
+import type { DesktopSettings, MenuBarAction, MenuBarState } from '@shared/ipc'
 import { readJson, writeJson } from './storage'
 
 // Desktop integration: settings that matter without the window (background mode, login item,
-// spell checking) and the tray icon on Windows and Linux.
+// spell checking), the tray icon on Windows and Linux, and the menu bar icon (macOS; the same tray
+// elsewhere) with the next meeting, the rest of today, what's unread and your status.
 
 const FILE = 'desktop-settings.json'
 const isMac = process.platform === 'darwin'
@@ -43,8 +44,8 @@ export function applySettings(getWindow: () => BrowserWindow | null): void {
   setOpenAtLogin(s.openAtLogin)
   session.defaultSession.setSpellCheckerEnabled(s.spellcheck)
   if (s.spellcheck) setSpellCheckerLanguages()
-  if (!isMac && s.runInBackground) createTray(getWindow)
-  else destroyTray()
+  trayWindow = getWindow
+  refreshTray()
 }
 
 /** macOS uses the system spell checker; elsewhere pick the dictionaries for the user's languages. */
@@ -96,6 +97,12 @@ let unread = false
 const resource = (name: string): string => join(__dirname, '../../resources', name)
 
 function trayImage(): Electron.NativeImage {
+  // The menu bar's template image: macOS colors it for light and dark menu bars
+  if (isMac) {
+    const image = nativeImage.createFromPath(resource('trayTemplate.png'))
+    image.setTemplateImage(true)
+    return image
+  }
   return nativeImage.createFromPath(resource(unread ? 'tray-unread.png' : 'tray.png'))
 }
 
@@ -107,18 +114,125 @@ export function showWindow(getWindow: () => BrowserWindow | null): void {
   win.focus()
 }
 
-function createTray(getWindow: () => BrowserWindow | null): void {
-  if (tray) return
-  tray = new Tray(trayImage())
-  tray.setToolTip('Hubbub')
-  tray.on('click', () => showWindow(getWindow))
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: 'Open Hubbub', click: () => showWindow(getWindow) },
-      { type: 'separator' },
-      { label: 'Quit Hubbub', click: () => app.quit() }
-    ])
+let trayWindow: () => BrowserWindow | null = () => null
+/** What the menu bar icon shows; null while it's switched off */
+let menuBar: MenuBarState | null = null
+
+/** The tray as things are: there with the menu bar's menu, there as the background-mode icon, or gone */
+function refreshTray(): void {
+  const wanted = !!menuBar || (!isMac && getSettings().runInBackground)
+  if (!wanted) return destroyTray()
+  if (!tray) {
+    tray = new Tray(trayImage())
+    tray.setToolTip('Hubbub')
+    // On Windows and Linux a click opens the window; macOS opens the menu
+    if (!isMac) tray.on('click', () => showWindow(trayWindow))
+  }
+  if (isMac) tray.setTitle(menuBar?.title ? ` ${menuBar.title}` : '')
+  tray.setContextMenu(Menu.buildFromTemplate(trayMenu()))
+}
+
+/** Tells the window what was chosen, and shows it */
+function act(action: MenuBarAction): void {
+  showWindow(trayWindow)
+  trayWindow()?.webContents.send('menuBar:action', action)
+}
+
+const STATUSES: { status: string; label: string }[] = [
+  { status: 'online', label: 'Online' },
+  { status: 'away', label: 'Away' },
+  { status: 'dnd', label: 'Do not disturb' },
+  { status: 'invisible', label: 'Invisible' }
+]
+
+function trayMenu(): Electron.MenuItemConstructorOptions[] {
+  const m = menuBar
+  const items: Electron.MenuItemConstructorOptions[] = []
+  if (m?.next) {
+    const n = m.next
+    items.push(
+      { label: n.when, enabled: false },
+      { label: n.title, click: () => act({ kind: 'hub', accountId: n.accountId, eventId: n.eventId }) },
+      ...(n.sub ? [{ label: n.sub, enabled: false }] : []),
+      ...(n.joinable
+        ? [
+            {
+              label: 'Join call',
+              click: () => act({ kind: 'join', accountId: n.accountId, eventId: n.eventId })
+            }
+          ]
+        : []),
+      { label: 'Open hub', click: () => act({ kind: 'hub', accountId: n.accountId, eventId: n.eventId }) },
+      { type: 'separator' }
+    )
+  } else if (m) items.push({ label: 'No more meetings today', enabled: false }, { type: 'separator' })
+  if (m?.later.length) {
+    items.push(
+      { label: 'Later today', enabled: false },
+      ...m.later.map((e) => ({
+        label: `${e.time}  ${e.title}`,
+        click: () => act({ kind: 'hub', accountId: e.accountId, eventId: e.eventId })
+      })),
+      { type: 'separator' }
+    )
+  }
+  if (m?.chat || m?.mail) {
+    if (m.chat) {
+      const c = m.chat
+      items.push({
+        label: c.unread ? `Chat · ${c.unread} unread` : 'Chat',
+        click: () => act({ kind: 'chat', accountId: c.accountId })
+      })
+    }
+    if (m.mail) {
+      const mail = m.mail
+      items.push({
+        label: mail.unread ? `Mail · ${mail.unread} unread` : 'Mail',
+        click: () => act({ kind: 'mail', accountId: mail.accountId })
+      })
+    }
+    items.push({ type: 'separator' })
+  }
+  if (m?.status) {
+    const st = m.status
+    items.push(
+      {
+        label: `${st.label} · Change`,
+        submenu: STATUSES.map((s) => ({
+          label: s.label,
+          type: 'radio' as const,
+          checked: s.status === st.status,
+          click: () => act({ kind: 'status', accountId: st.accountId, status: s.status })
+        }))
+      },
+      { type: 'separator' }
+    )
+  }
+  items.push(
+    { label: 'Open Hubbub', click: () => showWindow(trayWindow) },
+    { type: 'separator' },
+    { label: 'Quit Hubbub', click: () => app.quit() }
   )
+  return items
+}
+
+/** The window's view of the day for the menu bar icon; null puts it away */
+export function setMenuBar(state: MenuBarState | null, getWindow: () => BrowserWindow | null): void {
+  trayWindow = getWindow
+  menuBar = state
+  refreshTray()
+  // Automated checks of a development build read the menu from the log
+  if (!app.isPackaged && process.env.HUBBUB_SCREENSHOT)
+    console.log(
+      '[menubar]',
+      JSON.stringify({
+        title: state?.title ?? null,
+        tray: !!tray,
+        menu: trayMenu().map((i) =>
+          i.type === 'separator' ? '---' : `${i.label}${i.enabled === false ? ' (label)' : ''}`
+        )
+      })
+    )
 }
 
 function destroyTray(): void {
@@ -131,7 +245,7 @@ export function setTrayUnread(count: number, mention: boolean): void {
   const next = count > 0 || mention
   if (next === unread) return
   unread = next
-  tray?.setImage(trayImage())
+  if (!isMac) tray?.setImage(trayImage())
   tray?.setToolTip(next ? `Hubbub – ${count > 0 ? `${count} unread` : 'unread messages'}` : 'Hubbub')
 }
 

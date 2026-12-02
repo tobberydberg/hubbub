@@ -2,6 +2,7 @@
 //   build/icon.svg  -> build/icon.png (1024), resources/icon.png (512), src/renderer/src/assets/logo.svg,
 //                      build/icons/<size>x<size>.png (the sizes Linux icon themes look up)
 //   build/tray.svg  -> resources/tray.png (+ @2x) and resources/tray-unread.png (+ @2x)
+//   build/trayTemplate.svg -> resources/trayTemplate.png (+ @2x), the macOS menu bar icon
 import { app, BrowserWindow } from 'electron'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -68,8 +69,18 @@ app.whenReady().then(async () => {
       big.resize({ width: 32, height: 32, quality: 'best' }).toPNG()
     )
   }
+  // The macOS menu bar's template image (black on transparent; "Template" in the name tells macOS)
+  const template = await render(read('build/trayTemplate.svg'), 256)
+  writeFileSync(
+    join(root, 'resources/trayTemplate.png'),
+    template.resize({ width: 16, height: 16, quality: 'best' }).toPNG()
+  )
+  writeFileSync(
+    join(root, 'resources/trayTemplate@2x.png'),
+    template.resize({ width: 32, height: 32, quality: 'best' }).toPNG()
+  )
   console.log(
-    'Wrote build/icon.png, build/icons/, resources/icon.png, resources/tray*.png and the renderer logo'
+    'Wrote build/icon.png, build/icons/, resources/icon.png, resources/tray*.png (and the menu bar's template) and the renderer logo'
   )
   app.quit()
 })

@@ -86,12 +86,13 @@ mails you most. **Mail rules**: a Sieve builder in Settings → Mail, with sende
 inside Hubbub and on a call's stage, so everyone in the call can draw together.
 
 Each part of Hubbub besides the chat (Mail, Today, Threads, Activity, Calendar, Contacts, Files, Notes,
-Whiteboard, the AI assistant) can be switched off in **Settings → Features**: it then doesn't show anywhere.
+Whiteboard, the AI assistant, the menu bar icon) can be switched off in **Settings → Features**: it then doesn't show anywhere.
 
 ### A real desktop app
 
-Several Nextcloud servers side by side in the server rail. Desktop notifications and badges, a tray icon, and
-starting at login. Themes, light and dark. `hubbub://` links that open a conversation, a message or a meeting
+Several Nextcloud servers side by side in the server rail. Desktop notifications and badges, a menu bar icon
+(the tray on Windows and Linux) with your next meeting, Join, the rest of today, what's unread and your status,
+and starting at login. Themes, light and dark. `hubbub://` links that open a conversation, a message or a meeting
 from other apps. App passwords are kept in your system's keychain.
 
 <details>

@@ -1,5 +1,12 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { DownloadItem, HubbubApi, MenuCommand, UpdateStatus, UploadProgress } from '@shared/ipc'
+import type {
+  DownloadItem,
+  HubbubApi,
+  MenuBarAction,
+  MenuCommand,
+  UpdateStatus,
+  UploadProgress
+} from '@shared/ipc'
 
 const invoke = ipcRenderer.invoke.bind(ipcRenderer)
 
@@ -172,7 +179,13 @@ const api: HubbubApi = {
       return () => ipcRenderer.removeListener('menu:command', listener)
     },
     getSettings: () => invoke('app:getSettings'),
-    setSettings: (patch) => invoke('app:setSettings', patch)
+    setSettings: (patch) => invoke('app:setSettings', patch),
+    setMenuBar: (state) => invoke('app:setMenuBar', state),
+    onMenuBarAction: (cb) => {
+      const listener = (_: unknown, action: MenuBarAction): void => cb(action)
+      ipcRenderer.on('menuBar:action', listener)
+      return () => ipcRenderer.removeListener('menuBar:action', listener)
+    }
   },
   certificates: {
     rejected: (url) => invoke('certs:rejected', url),

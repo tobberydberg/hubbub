@@ -143,6 +143,35 @@ export type UpdateStatus =
   | { state: 'error'; message: string }
   | { state: 'unsupported'; reason: string }
 
+/** What the menu bar icon (the tray on Windows and Linux) shows, as the window last told it */
+export interface MenuBarState {
+  /** Next to the icon on macOS: "12 min", "Now", "13:00"; empty for the icon alone */
+  title: string
+  next: {
+    accountId: string
+    eventId: string
+    /** "Next up · in 12 min" */
+    when: string
+    title: string
+    /** "10:00–11:00 · 2 new in the chat" */
+    sub: string
+    joinable: boolean
+  } | null
+  /** The rest of today */
+  later: { accountId: string; eventId: string; time: string; title: string }[]
+  /** Conversations with unread messages, and the server to open */
+  chat: { unread: number; accountId: string } | null
+  /** Unread in the inbox, when Mail is on */
+  mail: { unread: number; accountId: string } | null
+  /** Your status on the server shown */
+  status: { accountId: string; status: string; label: string } | null
+}
+
+export type MenuBarAction =
+  | { kind: 'join' | 'hub'; accountId: string; eventId: string }
+  | { kind: 'chat' | 'mail'; accountId: string }
+  | { kind: 'status'; accountId: string; status: string }
+
 export type MenuCommand =
   | { type: 'open-settings' }
   | { type: 'add-server' }
@@ -520,6 +549,10 @@ export interface HubbubApi {
     onMenuCommand(cb: (cmd: MenuCommand) => void): () => void
     getSettings(): Promise<DesktopSettings>
     setSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>
+    /** The menu bar icon (tray): what it shows, or null to put it away */
+    setMenuBar(state: MenuBarState | null): Promise<void>
+    /** Something chosen in its menu */
+    onMenuBarAction(cb: (action: MenuBarAction) => void): () => void
   }
   certificates: {
     /** The certificate last rejected for the host of `url`, if any */

@@ -8,6 +8,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Menu bar icon** (macOS; the tray on Windows and Linux): how long until the next meeting next to the icon,
+  and in its menu the next meeting with Join call and Open hub, the rest of today, unread conversations and
+  mail, your status to change, and Open Hubbub. Settings → Features → Menu bar icon (on for macOS, off
+  elsewhere until you turn it on). Without a calendar or mail it shows what there is.
 - **Meeting hub**: one meeting on a page of its own, opened from the event ("Open meeting hub") or from Today.
   The title, time, calendar, organizer and how long until it starts (or when it ended), with Edit and Join call;
   **meeting notes** in Nextcloud Notes (category Meetings, from the template "Meeting notes": Agenda, Notes,
