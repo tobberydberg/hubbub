@@ -122,6 +122,7 @@ export const Post = memo(function Post(props: PostProps) {
   const recent = usePrefs((s) => s.recentEmojis)
   const collapsed = usePrefs((s) => s.collapsedThreads)
   const linkPreviews = usePrefs((s) => s.linkPreviews)
+  const teams = usePrefs((s) => s.chatLayout === 'teams')
   const notesOn = useFeature(accountId, 'notes')
   const mailOn = useFeature(accountId, 'mail')
   const followUpOn = useFeatureOn('followup')
@@ -295,10 +296,49 @@ export const Post = memo(function Post(props: PostProps) {
     )
   }
 
+  // The actions on hover: beside the message in Teams style (mirrored for your own), else at the row's end
+  const actions = !isDeleted && !editing && (
+    <div className="post-menu">
+      {recent.slice(0, 3).map((e) => (
+        <button
+          key={e}
+          className="quick-emoji"
+          title={`React with ${e}`}
+          onClick={() => void toggleReaction(accountId, token, msg, e)}
+        >
+          {e}
+        </button>
+      ))}
+      <span className="menu-divider" />
+      <button
+        className="icon-btn"
+        title="Add reaction"
+        onClick={(e) => setEmoji(anchorFrom(e.currentTarget, 'right'))}
+      >
+        <SmilePlus size={18} />
+      </button>
+      {!inThread && (
+        <button className="icon-btn" title="Reply" onClick={reply}>
+          <CornerUpLeft size={18} />
+        </button>
+      )}
+      <button
+        className="icon-btn"
+        title="More"
+        onClick={(e) => setMenu(anchorFrom(e.currentTarget, 'right'))}
+      >
+        <MoreHorizontal size={18} />
+      </button>
+    </div>
+  )
+
   return (
     <div
       className={[
         'post',
+        isOwn && 'own',
+        isDeleted && 'deleted',
+        jumbo && !isDeleted && 'jumbo',
         continuation && 'continuation',
         (menu || emoji) && 'menu-open',
         r.mentionsSelf && !isOwn && 'mentions-me',
@@ -478,42 +518,10 @@ export const Post = memo(function Post(props: PostProps) {
             {readByAll ? <CheckCheck size={14} /> : <Check size={14} />}
           </span>
         )}
+        {teams && actions}
       </div>
 
-      {!isDeleted && !editing && (
-        <div className="post-menu">
-          {recent.slice(0, 3).map((e) => (
-            <button
-              key={e}
-              className="quick-emoji"
-              title={`React with ${e}`}
-              onClick={() => void toggleReaction(accountId, token, msg, e)}
-            >
-              {e}
-            </button>
-          ))}
-          <span className="menu-divider" />
-          <button
-            className="icon-btn"
-            title="Add reaction"
-            onClick={(e) => setEmoji(anchorFrom(e.currentTarget, 'right'))}
-          >
-            <SmilePlus size={18} />
-          </button>
-          {!inThread && (
-            <button className="icon-btn" title="Reply" onClick={reply}>
-              <CornerUpLeft size={18} />
-            </button>
-          )}
-          <button
-            className="icon-btn"
-            title="More"
-            onClick={(e) => setMenu(anchorFrom(e.currentTarget, 'right'))}
-          >
-            <MoreHorizontal size={18} />
-          </button>
-        </div>
-      )}
+      {!teams && actions}
 
       {menu && (
         <Menu anchor={menu} onClose={close}>

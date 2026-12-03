@@ -1,8 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { BubbleTheme, ChatLayout } from '@renderer/lib/chat-style'
 import type { FeatureId } from '@renderer/lib/features'
+import type { InviteTrash } from '@renderer/lib/invitations'
 import type { RailShortcut } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
+import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -173,8 +176,15 @@ export interface PrefsState {
   ringForCalls: boolean
   /** Width of the left sidebar in pixels; null is the default */
   sidebarWidth: number | null
+  /** The left sidebar hidden, per part (chat, mail, calendar, …; see lib/sidebar.ts) */
+  sidebarHidden: Partial<Record<SidebarPart, boolean>>
   /** Previews of the first link in messages, from Nextcloud */
   linkPreviews: boolean
+  /** Conversations: everyone on the left (Mattermost), or your own messages on the right (Teams) */
+  chatLayout: ChatLayout
+  /** Conversations: a box around each message, in these colours */
+  chatBubbles: boolean
+  bubbleTheme: BubbleTheme
   /** Width of the right-hand panel (threads, members, …) in pixels; null is the default */
   rhsWidth: number | null
   /** The folder "Share from Nextcloud Files" opened last, per server */
@@ -242,6 +252,8 @@ export interface PrefsState {
   mailReceiptDefault: boolean
   /** Mail: when a message asks for a read receipt, ask you, or never send one */
   mailReceipts: 'ask' | 'never'
+  /** Mail: an invitation's mail goes to Trash once you answer it from the mail (yes only, or any answer) */
+  mailInviteTrash: InviteTrash
   /** Mail: messages marked read when opened, or only by hand */
   mailMarkRead: 'open' | 'manual'
   /** Mail: messages grouped into conversations in the list */
@@ -316,7 +328,11 @@ export const usePrefs = create<PrefsState>()(
       callSetup: true,
       callStartView: 'sidebar',
       sidebarWidth: null,
+      sidebarHidden: {},
       linkPreviews: true,
+      chatLayout: 'standard',
+      chatBubbles: false,
+      bubbleTheme: 'accent',
       calendarView: 'week',
       calendarWeekends: false,
       calendarWeekNumbers: false,
@@ -373,6 +389,7 @@ export const usePrefs = create<PrefsState>()(
       mailUndoSend: 10,
       mailReceiptDefault: false,
       mailReceipts: 'ask',
+      mailInviteTrash: 'off',
       mailMarkRead: 'open',
       mailConversations: true,
       mailPlainText: false,

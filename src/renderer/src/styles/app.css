@@ -13479,3 +13479,268 @@ button.cv-more:hover {
 .ms-help li {
   margin: 4px 0;
 }
+/* ---- lane chat: answering an invitation in a mail ---- */
+.mail-rsvp {
+  flex-shrink: 0;
+  background: var(--center-channel-bg);
+}
+.mail-rsvp button {
+  flex: none;
+  height: 26px;
+  padding: 0 14px;
+}
+
+/* ---- lane chat: hiding the left sidebar (per part), sliding under the left bar ---- */
+.app-body > .server-rail {
+  position: relative;
+  z-index: 2;
+}
+.app-body > .sidebar {
+  transition:
+    margin-left 180ms ease,
+    visibility 0s linear 0s;
+}
+.app-body.sidebar-hidden > .sidebar {
+  margin-left: calc(-1 * var(--sidebar-width, 240px));
+  visibility: hidden;
+  transition:
+    margin-left 180ms ease,
+    visibility 0s linear 180ms;
+}
+.sidebar-reveal {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--sb-16);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  transition: width 120ms ease;
+}
+.sidebar-reveal:hover,
+.sidebar-reveal:focus-visible {
+  width: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-body > .sidebar,
+  .app-body.sidebar-hidden > .sidebar,
+  .sidebar-reveal {
+    transition: none;
+  }
+}
+
+/* ---- lane chat: Teams-style layout and boxes around messages (Settings → Display) ---- */
+
+/* Box colours: your boxes (own) and others', for light themes, then dark ones */
+.chat-bubbles {
+  --bubble-cc: var(--center-channel-color);
+  --bubble-bg: var(--center-channel-bg);
+  --bubble-other-bg: color-mix(in srgb, var(--bubble-cc) 5%, var(--bubble-bg));
+  --bubble-other-border: transparent;
+  --bubble-own-border: transparent;
+  --bubble-border-width: 1px;
+  /* Inside boxes: links and grey text a little nearer the text colour, for WCAG AA (4.5:1) on every box */
+  --bubble-link: color-mix(in srgb, var(--link-color) 70%, var(--bubble-cc));
+  --bubble-muted: color-mix(in srgb, var(--bubble-cc) 80%, transparent);
+}
+.chat-bubbles.bubble-neutral {
+  --bubble-own-bg: color-mix(in srgb, var(--bubble-cc) 9%, var(--bubble-bg));
+  --bubble-other-bg: var(--bubble-bg);
+  --bubble-other-border: color-mix(in srgb, var(--bubble-cc) 20%, var(--bubble-bg));
+}
+.chat-bubbles.bubble-accent {
+  --bubble-own-bg: color-mix(in srgb, var(--button-bg) 13%, var(--bubble-bg));
+}
+.chat-bubbles.bubble-purple {
+  --bubble-own-bg: color-mix(in srgb, #6264a7 16%, var(--bubble-bg));
+}
+.chat-bubbles.bubble-green {
+  --bubble-own-bg: color-mix(in srgb, #1f8a4c 13%, var(--bubble-bg));
+}
+.chat-bubbles.bubble-contrast {
+  --bubble-own-bg: var(--bubble-bg);
+  --bubble-other-bg: var(--bubble-bg);
+  --bubble-own-border: var(--bubble-cc);
+  --bubble-other-border: color-mix(in srgb, var(--bubble-cc) 60%, var(--bubble-bg));
+  --bubble-border-width: 2px;
+}
+:root[data-dark='true'] .chat-bubbles {
+  --bubble-other-bg: color-mix(in srgb, var(--bubble-cc) 8%, var(--bubble-bg));
+}
+:root[data-dark='true'] .chat-bubbles.bubble-neutral {
+  --bubble-own-bg: color-mix(in srgb, var(--bubble-cc) 14%, var(--bubble-bg));
+  --bubble-other-bg: var(--bubble-bg);
+  --bubble-other-border: color-mix(in srgb, var(--bubble-cc) 26%, var(--bubble-bg));
+}
+:root[data-dark='true'] .chat-bubbles.bubble-accent {
+  --bubble-own-bg: color-mix(in srgb, var(--button-bg) 26%, var(--bubble-bg));
+}
+:root[data-dark='true'] .chat-bubbles.bubble-purple {
+  --bubble-own-bg: color-mix(in srgb, #7f85f5 24%, var(--bubble-bg));
+}
+:root[data-dark='true'] .chat-bubbles.bubble-green {
+  --bubble-own-bg: color-mix(in srgb, #3db887 20%, var(--bubble-bg));
+}
+:root[data-dark='true'] .chat-bubbles.bubble-contrast {
+  --bubble-own-bg: var(--bubble-bg);
+  --bubble-other-bg: var(--bubble-bg);
+}
+
+/* A box around each message: not around system messages, one being edited, or a big emoji */
+.chat-bubbles .post:not(.system):not(.editing):not(.jumbo) .post-content {
+  flex: 0 1 auto;
+  max-width: min(100%, 760px);
+  padding: 6px 12px 7px;
+  border-radius: 10px;
+  background: var(--bubble-other-bg);
+  border: var(--bubble-border-width) solid var(--bubble-other-border);
+}
+.chat-bubbles .post.own:not(.system):not(.editing):not(.jumbo) .post-content {
+  background: var(--bubble-own-bg);
+  border-color: var(--bubble-own-border);
+}
+.chat-bubbles .post.deleted:not(.system):not(.editing):not(.jumbo) .post-content {
+  background: transparent;
+  border: 1px dashed var(--cc-24);
+}
+.chat-bubbles .post.continuation {
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+/* The box shows the message: no row behind it on hover */
+.chat-bubbles .post:not(.mentions-me):not(.highlight):not(.editing):not(.chosen):hover,
+.chat-bubbles .post.menu-open:not(.mentions-me):not(.highlight) {
+  background: transparent;
+}
+.chat-bubbles .post .post-receipt {
+  right: -20px;
+  bottom: 2px;
+}
+.chat-bubbles .post:not(.system) .post-content a,
+.chat-bubbles .post:not(.system) .post-content .mention:not(.self) {
+  color: var(--bubble-link);
+}
+.chat-bubbles
+  .post:not(.system)
+  .post-content
+  :is(.post-time, .post-edited, .quote-text, .reply-count, .last-reply) {
+  color: var(--bubble-muted);
+}
+.chat-bubbles .post-text pre,
+.chat-bubbles .post-quote {
+  background: color-mix(in srgb, var(--bubble-cc) 6%, transparent);
+}
+
+/* Teams style: others on the left with their picture, your own on the right without */
+.chat-teams .post:not(.system) .post-content {
+  flex: 0 1 auto;
+  max-width: 75%;
+}
+.chat-teams .post.editing .post-content {
+  flex: 1;
+  max-width: none;
+}
+.chat-teams .post.own .post-gutter {
+  display: none;
+}
+.chat-teams .post.own .post-content {
+  margin-left: auto;
+}
+.chat-teams .post.own.editing .post-content {
+  margin-left: 0;
+}
+.chat-teams .post.own .post-header {
+  justify-content: flex-end;
+}
+.chat-teams .post.own .post-name,
+.chat-teams .post.own .post-status,
+.chat-teams .post.own .post-status-icon {
+  display: none;
+}
+.chat-teams .post.own .reactions,
+.chat-teams .post.own .thread-footer {
+  justify-content: flex-end;
+}
+/* The actions sit on the message's top corner: the right one for others, the left one for your own */
+.chat-teams .post-content > .post-menu {
+  top: -24px;
+  right: 0;
+}
+.chat-teams .post.continuation .post-content > .post-menu {
+  top: -20px;
+}
+.chat-teams .post.own .post-content > .post-menu {
+  right: auto;
+  left: 0;
+}
+.chat-teams .post.own .post-receipt {
+  right: auto;
+  left: -20px;
+}
+.chat-teams .post.system {
+  justify-content: center;
+}
+.chat-teams .post.system .post-gutter {
+  display: none;
+}
+.chat-teams .post.system .post-content {
+  flex: 0 1 auto;
+  text-align: center;
+}
+
+/* The colour sets in Settings → Display */
+.bubble-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+.bubble-theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 116px;
+  padding: 6px;
+  border: 2px solid var(--cc-16);
+  border-radius: 8px;
+  background: var(--center-channel-bg);
+}
+.bubble-theme-card.selected {
+  border-color: var(--button-bg);
+}
+.bubble-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 4px;
+  background: var(--center-channel-bg);
+  font-size: 11px;
+  line-height: 14px;
+}
+.bubble-swatch-other,
+.bubble-swatch-own {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--bubble-other-bg);
+  border: var(--bubble-border-width) solid var(--bubble-other-border);
+}
+.bubble-swatch-own {
+  align-self: flex-end;
+  background: var(--bubble-own-bg);
+  border-color: var(--bubble-own-border);
+}
+.bubble-swatch:not(.chat-teams) .bubble-swatch-own {
+  align-self: flex-start;
+}

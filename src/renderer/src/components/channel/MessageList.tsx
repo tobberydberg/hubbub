@@ -3,7 +3,9 @@ import { ArrowDown } from 'lucide-react'
 import type { ChatMessage } from '@shared/talk-types'
 import { continuesGroup, formatDateSeparator, isSameDay } from '@renderer/lib/messages'
 import { groupFileBatches } from '@renderer/lib/file-batches'
+import { chatStyleClass } from '@renderer/lib/chat-style'
 import type { PendingMessage } from '@renderer/store/app'
+import { usePrefs } from '@renderer/store/prefs'
 import { discardPending, retryPending } from '@renderer/sync/actions'
 import type { ThreadEntry } from '@renderer/sync/threads'
 import { Avatar } from '../common/Avatar'
@@ -48,6 +50,8 @@ export function MessageList(props: Props) {
     hasMoreOlder,
     loadingOlder
   } = props
+  // Teams style and boxes (Settings → Display)
+  const chatStyle = usePrefs((s) => chatStyleClass(s.chatLayout, s.chatBubbles, s.bubbleTheme))
   const scrollRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const atBottom = useRef(true)
@@ -138,7 +142,7 @@ export function MessageList(props: Props) {
   }, [highlightId, messages.length])
 
   return (
-    <div className="post-list-wrap">
+    <div className={`post-list-wrap ${chatStyle}`.trim()}>
       <div className="post-list" ref={scrollRef} onScroll={onScroll}>
         <div className={`post-list-inner${props.anchorTop ? ' top' : ''}`} ref={innerRef}>
           {hasMoreOlder ? <div className="load-older">{loadingOlder ? 'Loading…' : ''}</div> : props.intro}
@@ -177,7 +181,7 @@ export function MessageList(props: Props) {
             )
           })}
           {pending.map((p) => (
-            <div key={p.referenceId} className={`post pending${p.error ? ' failed' : ''}`}>
+            <div key={p.referenceId} className={`post own pending${p.error ? ' failed' : ''}`}>
               <div className="post-gutter">
                 <Avatar accountId={accountId} userId={selfId} name={props.selfName ?? 'Me'} size={32} />
               </div>

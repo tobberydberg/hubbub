@@ -704,6 +704,20 @@ export async function deleteMessages(accountId: string, ms: MailSummary[]): Prom
   }
 }
 
+/**
+ * Moves an invitation's mail to Trash once it was answered from it (Settings → Mail), saying `text` on the
+ * toast, with Undo. Offline, the move waits with the answer, to be sent when back.
+ */
+export async function trashAnsweredInvitation(
+  accountId: string,
+  m: MailSummary,
+  text: string
+): Promise<void> {
+  if (folderOfMessage(accountId, m)?.role === 'trash') return
+  const trash = await roleFor(accountId, m.account, 'trash')
+  if (trash) await moveMessages(accountId, [m], trash, () => text)
+}
+
 export function deleteForGood(accountId: string, ms: MailSummary[]): void {
   setApp({
     modal: {

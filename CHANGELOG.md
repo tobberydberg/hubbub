@@ -36,6 +36,27 @@ All notable changes to Hubbub are documented here. The format follows
   server shows their phone, company and address from the server. The sidebar keeps each part on its own:
   "People on <your server>", each address book, Recently contacted and your groups.
 
+- **Teams style and message boxes**: Settings → Display can show your own messages on the right and everyone
+  else's on the left with their picture, as in Teams ("Message layout"), and put each message in a rounded box
+  ("Boxes around messages"), in either layout. The boxes come in Neutral, Accent (your theme's colour),
+  Purple, Green and High contrast, each with one colour for your messages and one for others', in light and
+  dark themes alike and readable to WCAG AA. Everything works as before: messages in a row stay together,
+  reactions, threads and their replies, edits and deletions, files (also several sent together), link
+  previews, polls and the thread panel; notices in the conversation sit centred without a box, a message
+  that's only an emoji shows large without one, and the actions on hover sit on the message's corner (the
+  left one for your own).
+
+- **Hide the sidebar**: the list next to the left bar (conversations, Mail's folders, calendars, …) can be
+  hidden for more room, with the button in the top bar, ⌘⇧D (Ctrl+Shift+D) or View → Toggle Sidebar. Each
+  part remembers its own, so Mail can be wide while the chat keeps its conversations. While it's hidden, a
+  tab at the left edge brings it back. It slides away, or simply goes when your system asks for less motion.
+
+- **Answer invitations in the mail**: an invitation in a mail has Yes, Maybe and No once the meeting is in your
+  calendar ("Add to calendar" puts it there), and your answer goes to the organizer as from the calendar.
+  Settings → Mail can move the mail to Trash once you've answered it: after accepting, or after any answer.
+  It's off unless you choose it; the toast says so with Undo, and offline the answer and the move are both
+  done when you're back. For Nextcloud Mail and your own mail server alike.
+
 - **Works offline**: Mail, Calendar, Tasks and Notes stay readable without a connection, also after a
   restart. Hubbub keeps the last 30 days of mail in every folder (but Junk and Trash) on this computer with
   their texts, as clean and safe as when they're read online, for Nextcloud Mail and your own mail server

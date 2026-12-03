@@ -70,6 +70,7 @@ import { copyText } from '@renderer/sync/actions'
 import { talk, type MailAccount, type MailMailbox } from '@renderer/api/talk'
 import { Modal, Toggle } from '../common/Modal'
 import { MicrosoftSettings } from './MicrosoftSettings'
+import { ChatLayoutSettings } from './ChatLayoutSettings'
 
 type Tab =
   | 'display'
@@ -178,6 +179,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
               >
                 <Toggle on={prefs.linkPreviews} onChange={(v) => prefs.set({ linkPreviews: v })} />
               </Row>
+              <ChatLayoutSettings />
               <div className="sr-title settings-group">Left bar</div>
               <Row
                 title="Larger buttons"

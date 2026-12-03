@@ -12,6 +12,7 @@ import {
   parseMailInvitation,
   refusedChange,
   sequenceOf,
+  trashesInvitation,
   updatedInvitation
 } from './invitations'
 
@@ -183,5 +184,22 @@ describe('invitation glance', () => {
   it('has no date without a start, or with one that isn’t a date', () => {
     expect(invitationGlance(reply('X-NOTHING:1')).start).toBeNull()
     expect(invitationGlance(reply('DTSTART:20261399T000000Z')).start).toBeNull()
+  })
+})
+
+describe('trashesInvitation', () => {
+  it('keeps the mail unless asked', () => {
+    expect(trashesInvitation('off', 'ACCEPTED')).toBe(false)
+  })
+  it('after accepting: only a yes', () => {
+    expect(trashesInvitation('accepted', 'ACCEPTED')).toBe(true)
+    expect(trashesInvitation('accepted', 'TENTATIVE')).toBe(false)
+    expect(trashesInvitation('accepted', 'DECLINED')).toBe(false)
+  })
+  it('after any answer: yes, maybe and no, but not taking the answer back', () => {
+    expect(trashesInvitation('answered', 'ACCEPTED')).toBe(true)
+    expect(trashesInvitation('answered', 'TENTATIVE')).toBe(true)
+    expect(trashesInvitation('answered', 'DECLINED')).toBe(true)
+    expect(trashesInvitation('answered', 'NEEDS-ACTION')).toBe(false)
   })
 })
