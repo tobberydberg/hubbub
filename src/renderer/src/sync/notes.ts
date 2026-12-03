@@ -1,11 +1,14 @@
+import { nextcloud } from '@renderer/api/nextcloud'
 import { NoteConflict, notes, titleOf, type Note } from '@renderer/api/notes'
+import { mergeText } from '@renderer/lib/text-merge'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { noteDraft, notesOf, setNoteDraft, updateNotes } from '@renderer/store/notes'
 import { showView } from './actions'
 
 // Notes in Hubbub, kept in Nextcloud Notes: reading them, writing (saved by itself a moment after you
 // stop typing), new notes, favorites, categories and deleting. A note changed elsewhere while you wrote
-// isn't overwritten: what you wrote is kept as a copy next to it.
+// isn't overwritten: the changes are merged when they're to different lines, else what you wrote is kept
+// as a copy next to it.
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
@@ -126,8 +129,9 @@ export async function saveNow(accountId: string): Promise<void> {
           setTimeout(() => void saveNow(accountId), 1200)
         )
     } catch (err) {
-      if (err instanceof NoteConflict) await keepAsCopy(accountId, typed)
-      else {
+      if (err instanceof NoteConflict) {
+        if (!(await mergeTheirs(accountId, typed))) await keepAsCopy(accountId, typed)
+      } else {
         // Kept on this computer: saved again when you type on, open the note again or try again
         updateNotes(accountId, (n) => {
           n.saving = 'failed'
@@ -140,6 +144,55 @@ export async function saveNow(accountId: string): Promise<void> {
   } finally {
     saving = null
   }
+}
+
+/**
+ * The note changed elsewhere while you wrote: both changes, when they're to different lines (saved
+ * next). false when they can't be merged.
+ */
+async function mergeTheirs(accountId: string, typed: { id: number; base: string }): Promise<boolean> {
+  const open = notesOf(accountId).open
+  // The text it was typed on is known only when it's the version open
+  if (open?.id !== typed.id || open.etag !== typed.base) return false
+  const latest = await notes(accountId)
+    .get(typed.id)
+    .catch(() => null)
+  const now = editing.get(accountId)
+  if (!latest || now?.id !== typed.id) return false
+  // Everything typed so far, also while the save was under way
+  const merged = mergeText(open.content, now.content, latest.content ?? '')
+  if (merged === null) return false
+  editing.set(accountId, { id: typed.id, content: merged, base: latest.etag })
+  setNoteDraft(accountId, typed.id, { content: merged, etag: latest.etag })
+  updateNotes(accountId, (n) => {
+    if (n.open?.id === typed.id) {
+      n.open.content = latest.content ?? ''
+      n.open.etag = latest.etag
+    }
+    n.saving = 'waiting'
+  })
+  showToast('This note was changed elsewhere while you wrote. Both changes are kept.')
+  // Saved after this save is done
+  timers.set(
+    accountId,
+    setTimeout(() => void saveNow(accountId), 300)
+  )
+  return true
+}
+
+/** Shows changes made elsewhere to the open note, when nothing typed is waiting to be saved */
+export async function refreshOpenNote(accountId: string, id: number): Promise<void> {
+  if (saving || editing.get(accountId)) return
+  const note = await notes(accountId)
+    .get(id)
+    .catch(() => null)
+  const open = notesOf(accountId).open
+  if (!note || saving || editing.get(accountId) || open?.id !== id || open.etag === note.etag) return
+  updateNotes(accountId, (n) => {
+    if (n.open?.id !== id) return
+    n.open.content = note.content ?? ''
+    n.open.etag = note.etag
+  })
 }
 
 /** The note changed elsewhere while you wrote: yours becomes a note of its own, the other version shows */
@@ -167,6 +220,46 @@ async function keepAsCopy(accountId: string, typed: { id: number; content: strin
   await loadNotes(accountId)
   // Runs within the save: reading, not saving again, which would wait for itself
   await readNote(accountId, typed.id)
+}
+
+const notesFolders = new Map<string, { folder: string; suffix: string }>()
+
+/** A note's file, as Nextcloud Files has it (for a link, to share it, to open it in Text) */
+export async function noteFilePath(accountId: string, noteId: number): Promise<string> {
+  let where = notesFolders.get(accountId)
+  if (!where) {
+    const settings = await window.hubbub
+      .ocs<{ notesPath?: string; fileSuffix?: string }>({
+        accountId,
+        method: 'GET',
+        path: '/index.php/apps/notes/api/v1/settings'
+      })
+      .then((r) => (r.ok ? r.data : null))
+      .catch(() => null)
+    where = {
+      folder: (settings?.notesPath || 'Notes').replace(/^\/+|\/+$/g, ''),
+      suffix: settings?.fileSuffix || '.md'
+    }
+    if (settings) notesFolders.set(accountId, where)
+  }
+  const note = await notes(accountId).get(noteId)
+  return `/${[where.folder, note.category, `${note.title}${where.suffix}`].filter(Boolean).join('/')}`
+}
+
+/**
+ * A note in Nextcloud Text's editor alone (a page that opens once), where Markdown formats as you type
+ * and everyone who has the note writes together live. null when the server has no Text.
+ */
+export async function textEditorUrl(
+  accountId: string,
+  file: { noteId: number } | { path: string }
+): Promise<string | null> {
+  try {
+    const path = 'path' in file ? file.path : await noteFilePath(accountId, file.noteId)
+    return await nextcloud(accountId).directEditing(path, 'text')
+  } catch {
+    return null
+  }
 }
 
 export async function newNote(

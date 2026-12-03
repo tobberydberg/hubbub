@@ -490,6 +490,14 @@ export interface HubbubApi {
   /** A new folder, moving, copying (never over something), deleting (to the trash) or a favorite */
   filesChange(accountId: string, change: FileChange): Promise<void>
   /**
+   * Reads or writes a small text file of yours (a note shared with you) with its version (ETag); a write
+   * carries the version it was made to. Status 412: it changed elsewhere meanwhile
+   */
+  filesText(
+    accountId: string,
+    req: { method: 'GET' | 'PUT'; path: string; body?: string; etag?: string | null }
+  ): Promise<{ status: number; body: string; etag: string | null }>
+  /**
    * A page of the server (a whiteboard) inside Hubbub's window, where the app keeps room for it: shown
    * (again), moved along with the layout (an empty size hides it), reloaded, or closed
    */

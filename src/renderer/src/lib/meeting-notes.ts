@@ -1,5 +1,7 @@
 import ICAL from 'ical.js'
+import type { EventPerson } from './caldav'
 import { escapeHtml } from './mail-compose'
+import { fold, type Person } from './people'
 
 // Meeting notes: a note in Nextcloud Notes for one meeting (one occurrence of a repeating one), made
 // from the template "Meeting notes" (Agenda, Notes, Action items). The event remembers its notes in an
@@ -116,6 +118,110 @@ export function setNoteLinkIcs(ics: string, link: MeetingNoteLink): string {
     vevent.addProperty(prop)
   }
   return calendar.toString()
+}
+
+// Everyone invited can edit: the note's file is shared with each invited server user, to read and change.
+// Hubbub remembers the shares it made, so taking them back leaves any made otherwise alone.
+
+/** What those shares allow: reading and changing (Files' permissions 1 and 2) */
+export const NOTE_EDIT_PERMISSIONS = 1 | 2
+
+export interface Invitee {
+  person: EventPerson
+  /** Their user on the server, when they have one */
+  userId?: string
+}
+
+/**
+ * The people invited (not you) with their server user: found by their address, or by their name when
+ * they have no address (a name alone isn't enough to give someone a note to edit)
+ */
+export function inviteeUsers(invited: EventPerson[], people: Person[]): Invitee[] {
+  return invited
+    .filter((p) => !p.isMe && !p.resource)
+    .map((person) => {
+      const email = person.email?.toLowerCase()
+      const name = fold(person.name)
+      const user = email
+        ? people.find((u) => u.subline?.toLowerCase() === email)
+        : name
+          ? people.find((u) => fold(u.name) === name)
+          : undefined
+      return { person, ...(user ? { userId: user.id } : {}) }
+    })
+}
+
+/** A share of the note's file with one user */
+export interface UserShare {
+  id: string
+  user: string
+  permissions: number
+}
+
+export interface NoteSharePlan {
+  /** Users to share with */
+  add: string[]
+  /** Shares to end (only ones Hubbub made) */
+  remove: string[]
+  /** The shares Hubbub made that stay, by user */
+  made: Record<string, string>
+}
+
+/**
+ * What to change so the note is shared with the users invited (on), or with nobody Hubbub shared it
+ * with (off). Shares made otherwise are left as they are, and someone with one isn't shared with again.
+ */
+export function noteSharePlan(opts: {
+  on: boolean
+  /** The invited users (the owner is left out) */
+  users: string[]
+  owner: string
+  shares: UserShare[]
+  /** The shares Hubbub made, by user */
+  made: Record<string, string>
+}): NoteSharePlan {
+  const ids = new Set(opts.shares.map((s) => s.id))
+  const wanted = new Set(opts.on ? opts.users.filter((u) => u && u !== opts.owner) : [])
+  const made: Record<string, string> = {}
+  const remove: string[] = []
+  for (const [user, id] of Object.entries(opts.made)) {
+    if (!ids.has(id)) continue
+    if (wanted.has(user)) made[user] = id
+    else remove.push(id)
+  }
+  const shared = new Set(opts.shares.filter((s) => !remove.includes(s.id)).map((s) => s.user))
+  return { add: [...wanted].filter((u) => !shared.has(u)), remove, made }
+}
+
+/** A file shared with you, as far as finding meeting notes goes */
+export interface SharedFile {
+  owner: string
+  fileId: number
+  /** Where it is in your files */
+  path: string
+  permissions: number
+}
+
+/**
+ * The meeting's notes someone shared with you: the note named on the event (a note's id is its file's
+ * id), the organizer's first; or, when the event names none, the organizer's file with the notes' name
+ */
+export function sharedMeetingNote<T extends SharedFile>(
+  shares: T[],
+  opts: { links: MeetingNoteLink[]; organizer?: string; fileName: string }
+): T | undefined {
+  const links = [...opts.links].sort(
+    (a, b) => Number(b.user === opts.organizer) - Number(a.user === opts.organizer)
+  )
+  for (const l of links) {
+    const found = shares.find((s) => s.owner === l.user && s.fileId === l.noteId)
+    if (found) return found
+  }
+  if (!opts.organizer) return undefined
+  const name = opts.fileName.toLowerCase()
+  return shares.find(
+    (s) => s.owner === opts.organizer && (s.path.split('/').pop() ?? '').toLowerCase() === name
+  )
 }
 
 export interface ActionItem {

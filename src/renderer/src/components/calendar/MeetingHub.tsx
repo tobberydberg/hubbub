@@ -25,7 +25,7 @@ import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
 import { actionItems, isMine } from '@renderer/lib/meeting-notes'
 import { isDisplayable, previewText } from '@renderer/lib/messages'
 import { fold, type Person } from '@renderer/lib/people'
-import { chatKey, setApp, useApp } from '@renderer/store/app'
+import { chatKey, setApp, showToast, useApp } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { useNotes } from '@renderer/store/notes'
 import { usePrefs } from '@renderer/store/prefs'
@@ -42,16 +42,23 @@ import {
   closeMeetingHub,
   createMeetingNote,
   findMeetingNote,
+  findSharedMeetingNote,
   mailAbout,
   meetingCall,
-  shareMeetingNotes
+  noteSharing,
+  shareMeetingNotes,
+  syncNoteSharing,
+  type NoteAccess,
+  type SharedNote
 } from '@renderer/sync/meeting-hub'
-import { loadNotes, openNote, saveNow, typedText, typeInNote } from '@renderer/sync/notes'
+import { loadNotes, openNote, refreshOpenNote, saveNow, typedText, typeInNote } from '@renderer/sync/notes'
+import { SharedNoteFile, type SharedNoteView } from '@renderer/sync/shared-note'
 import { loadDirectory } from '@renderer/sync/people'
 import { openMailMessage } from '@renderer/sync/person'
 import { useCall } from '@renderer/store/call'
 import { Avatar } from '../common/Avatar'
-import { Modal } from '../common/Modal'
+import { TextEditor, useTextEditor } from '../notes/TextEditor'
+import { Modal, Toggle } from '../common/Modal'
 import { FileTypeIcon } from '../channel/Attachments'
 import { MessageText } from '../channel/MessageText'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
@@ -96,6 +103,9 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
   const callsOn = useFeature(accountId, 'calls')
   const now = useNow()
   const [noteId, setNoteId] = useState<number | null | undefined>(undefined)
+  // Someone else's notes for the meeting, shared with you to open here (and their text, as typed)
+  const [shared, setShared] = useState<SharedNote | null>(null)
+  const [sharedText, setSharedText] = useState('')
   const [call, setCall] = useState<CallEntry | null>(null)
   const [sharing, setSharing] = useState(false)
   const [people, setPeople] = useState<Person[]>([])
@@ -114,16 +124,29 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
       .catch(() => undefined)
   }, [accountId])
 
-  // The notes: found, or made when that's what Settings says
+  // The notes: the organizer's when they share them with you, else yours, found or made when that's
+  // what Settings says
   useEffect(() => {
     if (!notesOn) return
     let current = true
     setNoteId(undefined)
-    void findMeetingNote(accountId, opened).then(async (id) => {
+    setShared(null)
+    void (async () => {
+      const theirs =
+        opened.organizer && !opened.organizer.isMe
+          ? await findSharedMeetingNote(accountId, opened).catch(() => null)
+          : null
+      if (!current) return
+      if (theirs) {
+        setShared(theirs)
+        setNoteId(null)
+        return
+      }
+      let id = await findMeetingNote(accountId, opened)
       if (!current) return
       if (id === null && usePrefs.getState().meetingNotesAuto) id = await createMeetingNote(accountId, opened)
       if (current) setNoteId(id)
-    })
+    })()
     return () => {
       current = false
     }
@@ -221,7 +244,15 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
         <div className="hub-grid">
           <div className="hub-col">
             {notesOn && (
-              <NotesCard accountId={accountId} event={event} noteId={noteId} onMade={(id) => setNoteId(id)} />
+              <NotesCard
+                accountId={accountId}
+                event={event}
+                noteId={noteId}
+                shared={shared}
+                invited={invited}
+                onMade={(id) => setNoteId(id)}
+                onSharedText={setSharedText}
+              />
             )}
             {!ended && mailOn && <MailCard accountId={accountId} title={event.title} />}
           </div>
@@ -229,10 +260,11 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
             {ended && callsOn && event.talkToken && (
               <CallCard call={call} invited={invited} selfId={self?.id} userIdOf={userIdOf} />
             )}
-            {ended && notesOn && noteId != null && (
+            {ended && notesOn && (noteId != null || shared) && (
               <FollowUpCard
                 accountId={accountId}
-                noteId={noteId}
+                noteId={noteId ?? null}
+                sharedText={shared ? sharedText : undefined}
                 me={{ id: self?.id ?? '', name: self?.displayname ?? '' }}
               />
             )}
@@ -297,19 +329,32 @@ function NotesCard({
   accountId,
   event,
   noteId,
-  onMade
+  shared,
+  invited,
+  onMade,
+  onSharedText
 }: {
   accountId: string
   event: CalendarEvent
   noteId: number | null | undefined
+  shared: SharedNote | null
+  invited: EventPerson[]
   onMade: (id: number) => void
+  onSharedText: (text: string) => void
 }) {
   const open = useNotes((s) => s.accounts[accountId]?.open)
-  const saving = useNotes((s) => s.accounts[accountId]?.saving ?? 'saved')
+  const ownSaving = useNotes((s) => s.accounts[accountId]?.saving ?? 'saved')
   const note = useNotes((s) => s.accounts[accountId]?.notes?.find((n) => n.id === noteId))
-  const [text, setText] = useState<string | null>(null)
+  const [ownText, setText] = useState<string | null>(null)
   const [preview, setPreview] = useState(false)
   const [making, setMaking] = useState(false)
+  const [theirs, setTheirs] = useState<SharedNoteView | null>(null)
+  const file = useRef<SharedNoteFile | null>(null)
+  // Nextcloud Text's editor, where everyone writes together live (its page); null: Hubbub's own editor
+  const { url: live, failed: liveFailed } = useTextEditor(
+    accountId,
+    shared ? { path: shared.path } : noteId != null ? { noteId } : null
+  )
 
   // The note opens as Notes' open note: saved by itself as you type, kept when it changes elsewhere
   useEffect(() => {
@@ -318,8 +363,33 @@ function NotesCard({
     void openNote(accountId, noteId)
   }, [accountId, noteId])
   useEffect(() => {
-    if (open && open.id === noteId && typedText(accountId, noteId) === undefined) setText(open.content)
+    if (open && open.id === noteId) setText(typedText(accountId, noteId) ?? open.content)
   }, [accountId, noteId, open?.id, open?.etag, open?.content]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Someone else's notes: their file, saved by itself as you type and merged with their changes
+  useEffect(() => {
+    if (!shared) return
+    setTheirs(null)
+    const f = new SharedNoteFile(accountId, shared.path, (v) => {
+      setTheirs(v)
+      onSharedText(v.text ?? '')
+    })
+    file.current = f
+    void f.load()
+    return () => {
+      file.current = null
+      void f.close()
+    }
+  }, [accountId, shared?.path]) // eslint-disable-line react-hooks/exhaustive-deps
+  // What others change shows while the hub is open (and in what's read from the notes)
+  useEffect(() => {
+    if (noteId == null && !shared) return
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      if (file.current) void file.current.refresh()
+      else if (noteId != null) void refreshOpenNote(accountId, noteId)
+    }, 15_000)
+    return () => clearInterval(t)
+  }, [accountId, noteId, shared])
   // The note's title and category, from Notes' list
   useEffect(() => {
     if (noteId != null && !note) void loadNotes(accountId)
@@ -334,45 +404,71 @@ function NotesCard({
     if (id != null) onMade(id)
   }
 
-  const readonly = !!open?.readonly
+  const readonly = shared ? !shared.edit : !!open?.readonly
+  const text = shared ? (theirs?.text ?? null) : ownText
+  const saving = shared ? (theirs?.saving ?? 'saved') : ownSaving
+  const save = (): void => void (shared ? file.current?.save() : saveNow(accountId))
+  const others = invited.filter((p) => !p.isMe)
+  const previewButton = (
+    <button
+      className={`icon-btn small${preview ? ' active' : ''}`}
+      title={preview ? 'Write' : 'Preview'}
+      onClick={() => setPreview(!preview)}
+    >
+      {preview ? <Pencil size={15} /> : <Eye size={15} />}
+    </button>
+  )
   return (
     <Card
       className="hub-notes"
       icon={<NotebookPen size={16} />}
       title="Meeting notes"
       extra={
-        noteId != null && (
+        shared ? (
           <>
-            <span className="hub-card-sub">
-              Notes › {note?.category || 'Meetings'} › {note?.title ?? '…'}
+            <span className="hub-card-sub" title={shared.path}>
+              {shared.ownerName}’s notes
             </span>
-            <button
-              className={`icon-btn small${preview ? ' active' : ''}`}
-              title={preview ? 'Write' : 'Preview'}
-              onClick={() => setPreview(!preview)}
-            >
-              {preview ? <Pencil size={15} /> : <Eye size={15} />}
-            </button>
-            <button
-              className="link-btn"
-              onClick={() => {
-                void saveNow(accountId).then(() => {
-                  showView(accountId, 'notes')
-                  void openNote(accountId, noteId)
-                })
-              }}
-            >
-              Open in Notes
-            </button>
+            {!live && previewButton}
           </>
+        ) : (
+          noteId != null && (
+            <>
+              <span className="hub-card-sub">
+                Notes › {note?.category || 'Meetings'} › {note?.title ?? '…'}
+              </span>
+              {!live && previewButton}
+              <button
+                className="link-btn"
+                onClick={() => {
+                  void saveNow(accountId).then(() => {
+                    showView(accountId, 'notes')
+                    void openNote(accountId, noteId)
+                  })
+                }}
+              >
+                Open in Notes
+              </button>
+            </>
+          )
         )
       }
     >
-      {noteId === undefined ? (
+      {(noteId != null || shared) && live ? (
+        <TextEditor
+          className="hub-notes-live"
+          accountId={accountId}
+          url={live}
+          clipTo=".hub-scroll"
+          onError={liveFailed}
+        />
+      ) : shared && theirs?.error && theirs.text === null ? (
+        <p className="hub-empty">{theirs.error}</p>
+      ) : noteId === undefined ? (
         <p className="hub-empty">
           <LoaderCircle size={14} className="spin" /> Looking for the notes…
         </p>
-      ) : noteId === null ? (
+      ) : noteId === null && !shared ? (
         <div className="hub-notes-none">
           <p className="hub-empty">
             No notes for this meeting yet. They’re a note in Notes (in Meetings), made from the template
@@ -382,7 +478,7 @@ function NotesCard({
             <NotebookPen size={16} /> Meeting notes
           </button>
         </div>
-      ) : text === null ? (
+      ) : text === null || live === undefined ? (
         <p className="hub-empty">
           <LoaderCircle size={14} className="spin" /> Opening the notes…
         </p>
@@ -398,15 +494,23 @@ function NotesCard({
           spellCheck
           aria-label="Meeting notes"
           onChange={(e) => {
-            setText(e.target.value)
-            typeInNote(accountId, noteId, e.target.value)
+            if (file.current) file.current.type(e.target.value)
+            else if (noteId != null) {
+              setText(e.target.value)
+              typeInNote(accountId, noteId, e.target.value)
+            }
           }}
-          onBlur={() => void saveNow(accountId)}
+          onBlur={save}
         />
       )}
-      {noteId != null && text !== null && (
+      {(noteId != null || shared) && text !== null && (
         <div className={`hub-notes-status note-saving ${saving}`}>
-          {saving === 'saving' ? (
+          {live ? (
+            <>
+              <Users size={12} /> Live in Nextcloud Text: everyone writing shows as they type
+              {shared ? ` · shared by ${shared.ownerName}` : ''}
+            </>
+          ) : saving === 'saving' ? (
             <>
               <LoaderCircle size={12} className="spin" /> Saving…
             </>
@@ -414,20 +518,109 @@ function NotesCard({
             'Not saved yet'
           ) : saving === 'failed' ? (
             <>
-              <CloudOff size={12} /> Not saved: kept on this computer
-              <button className="link-btn" onClick={() => void saveNow(accountId)}>
+              <CloudOff size={12} />{' '}
+              {shared ? theirs?.error || 'Not saved yet' : 'Not saved: kept on this computer'}
+              <button className="link-btn" onClick={save}>
                 Try again
               </button>
             </>
+          ) : shared ? (
+            <>
+              <Check size={12} /> {readonly ? 'Read only' : 'Saved'} · shared by {shared.ownerName}
+              {readonly ? '' : ', everyone invited can edit'} · live editing together needs Nextcloud Text
+            </>
           ) : (
             <>
-              <Check size={12} /> Saved{readonly ? ' · read only' : ''} · only you see these notes until you
-              share them
+              <Check size={12} /> Saved{readonly ? ' · read only' : ''}
+              {others.length
+                ? ' · live editing together needs Nextcloud Text'
+                : ' · only you see these notes until you share them'}
             </>
           )}
         </div>
       )}
+      {noteId != null && others.length > 0 && (
+        <NotesAccess accountId={accountId} noteId={noteId} others={others} />
+      )}
     </Card>
+  )
+}
+
+/** A list of names: "Bob", "Bob and Carol", "Bob, Carol and Dan" */
+const names = (list: string[]): string =>
+  list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`
+
+/** Everyone invited can edit: the note shared with each invited server user, and who has it */
+function NotesAccess({
+  accountId,
+  noteId,
+  others
+}: {
+  accountId: string
+  noteId: number
+  others: EventPerson[]
+}) {
+  const [access, setAccess] = useState<NoteAccess | null>(null)
+  const [busy, setBusy] = useState(false)
+  // Kept in step with who's invited: when the hub opens and when the invitation changes
+  const key = others
+    .map((p) => (p.email ?? p.name).toLowerCase())
+    .sort()
+    .join(',')
+  useEffect(() => {
+    let current = true
+    void syncNoteSharing(accountId, noteId, others)
+      .then((a) => current && setAccess(a))
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+    // When who's invited changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountId, noteId, key])
+
+  const on = access?.on ?? noteSharing(accountId, noteId).on
+  const toggle = async (value: boolean): Promise<void> => {
+    setBusy(true)
+    try {
+      setAccess(await syncNoteSharing(accountId, noteId, others, value))
+    } catch (err) {
+      showToast(
+        `The notes’ sharing couldn’t be changed: ${err instanceof Error ? err.message : String(err)}`,
+        'error'
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+  const editors = access?.users.filter((u) => u.edit).map((u) => u.name) ?? []
+  const readers = access?.users.filter((u) => !u.edit).map((u) => u.name) ?? []
+  const mailOnly = access?.mailOnly.map((p) => p.name || p.email || '') ?? []
+  return (
+    <div className="hub-notes-access">
+      <div className="hub-notes-access-head">
+        <Users size={14} />
+        <span className="hub-notes-access-title">Everyone invited can edit</span>
+        <Toggle on={on} disabled={busy} onChange={(v) => void toggle(v)} />
+      </div>
+      <p className="hub-muted">
+        {!access ? (
+          'Checking who can open the notes…'
+        ) : (
+          <>
+            {editors.length
+              ? `${names(editors)} can edit them, in Hubbub or Nextcloud. `
+              : on
+                ? 'Nobody invited is on this server. '
+                : 'Only you see these notes until you share them. '}
+            {readers.length > 0 && `${names(readers)} can read them. `}
+            {on && access.without.length > 0 && `Not shared with ${names(access.without)} yet. `}
+            {mailOnly.length > 0 &&
+              `${names(mailOnly)} ${mailOnly.length === 1 ? 'is' : 'are'} invited by mail only: share the notes with a view-only link.`}
+          </>
+        )}
+      </p>
+    </div>
   )
 }
 
@@ -760,14 +953,19 @@ function CallCard({
 function FollowUpCard({
   accountId,
   noteId,
+  sharedText,
   me
 }: {
   accountId: string
-  noteId: number
+  noteId: number | null
+  /** Someone else's notes, as typed */
+  sharedText?: string
   me: { id: string; name: string }
 }) {
   const open = useNotes((s) => s.accounts[accountId]?.open)
-  const content = open?.id === noteId ? (typedText(accountId, noteId) ?? open.content) : ''
+  const content =
+    sharedText ??
+    (noteId != null && open?.id === noteId ? (typedText(accountId, noteId) ?? open.content) : '')
   const items = actionItems(content).filter((i) => !i.done)
   const mine = items.filter((i) => isMine(i, me))
   return (

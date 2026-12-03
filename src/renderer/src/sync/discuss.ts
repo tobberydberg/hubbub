@@ -10,8 +10,7 @@ import { openRoom, postFiles, sendMessage } from './actions'
 import { myAddresses } from './calendar'
 import { backendOf, newMessage, showMail } from './mail'
 import { pinMessage } from './messaging'
-import { emailsOf, userOf } from './person'
-import { loadDirectory } from './people'
+import { emailsOf, userByAddress } from './person'
 import { getSync } from './engine'
 
 // Between mail and chat. A mail thread taken to a conversation (new or existing): the people in the
@@ -45,27 +44,9 @@ export async function threadPeople(accountId: string, messages: MailSummary[]): 
       seen.set(email, { email, ...(a.name ? { name: a.name } : {}) })
     }
   const people = [...seen.values()]
-  const directory = await loadDirectory(accountId).catch(() => null)
   await Promise.all(
     people.map(async (p) => {
-      // A server user: from your contacts, the server's people, or the server asked by the address
-      let id =
-        (await userOf(accountId, p.email).catch(() => undefined)) ??
-        directory?.people.find((u) => u.subline?.toLowerCase() === p.email)?.id
-      if (!id) {
-        const found = await talk(accountId)
-          .autocompleteUsers(p.email, 5)
-          .catch(() => [])
-        // The server finds users by their address; it shows it as the subline or the unique name
-        const users = found.filter((r) => r.source === 'users')
-        const named = (r: (typeof users)[number]): string =>
-          (
-            r.subline ||
-            (r as { shareWithDisplayNameUnique?: string }).shareWithDisplayNameUnique ||
-            ''
-          ).toLowerCase()
-        id = (users.find((r) => named(r) === p.email) ?? (users.length === 1 ? users[0] : undefined))?.id
-      }
+      const id = await userByAddress(accountId, p.email)
       if (id) p.userId = id
     })
   )

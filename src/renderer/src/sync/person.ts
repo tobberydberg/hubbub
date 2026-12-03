@@ -13,6 +13,7 @@ import { useCallLog } from './call-log'
 import { calendarOn } from './calendar-access'
 import { fetchEvents, refreshCalendars } from './calendar'
 import { loadContacts } from './contacts'
+import { loadDirectory } from './people'
 import { featureOn, hasMail } from './features'
 import { backendOf, listRows, openConversation, openPlace, searchMail, showMail } from './mail'
 import { loadPersonCard } from './status'
@@ -51,6 +52,28 @@ export async function userOf(accountId: string, email: string): Promise<string |
   const e = email.toLowerCase()
   const contacts = await loadContacts(accountId).catch(() => [])
   return contacts.find((c) => c.userId && c.emails.some((x) => x.value.toLowerCase() === e))?.userId
+}
+
+/** The server user with this address: from your contacts, the server's people, or the server asked */
+export async function userByAddress(accountId: string, address: string): Promise<string | undefined> {
+  const email = address.toLowerCase()
+  const known =
+    (await userOf(accountId, email).catch(() => undefined)) ??
+    (await loadDirectory(accountId).catch(() => null))?.people.find((u) => u.subline?.toLowerCase() === email)
+      ?.id
+  if (known) return known
+  const found = await talk(accountId)
+    .autocompleteUsers(email, 5)
+    .catch(() => [])
+  // The server finds users by their address; it shows it as the subline or the unique name
+  const users = found.filter((r) => r.source === 'users')
+  const named = (r: (typeof users)[number]): string =>
+    (
+      r.subline ||
+      (r as { shareWithDisplayNameUnique?: string }).shareWithDisplayNameUnique ||
+      ''
+    ).toLowerCase()
+  return (users.find((r) => named(r) === email) ?? (users.length === 1 ? users[0] : undefined))?.id
 }
 
 /** The latest mail from and to them (the inbox and Sent of each mail account) */

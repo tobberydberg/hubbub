@@ -293,6 +293,15 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
                 <Toggle on={prefs.meetingNotesAuto} onChange={(v) => prefs.set({ meetingNotesAuto: v })} />
               </Row>
               <Row
+                title="Let everyone invited edit the notes"
+                sub="New notes of meetings you organize are shared with each person invited who is on your server, to edit in Hubbub or Nextcloud. People invited by mail get a view-only link when you share the notes. Each meeting’s hub can turn it off."
+              >
+                <Toggle
+                  on={prefs.meetingNotesEditable}
+                  onChange={(v) => prefs.set({ meetingNotesEditable: v })}
+                />
+              </Row>
+              <Row
                 title="Event reminders"
                 sub="Nextcloud’s reminders for your events as desktop notifications (they stay in the notification center either way)"
               >

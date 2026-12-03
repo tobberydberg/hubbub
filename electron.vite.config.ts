@@ -9,7 +9,13 @@ export default defineConfig({
     resolve: { alias: shared }
   },
   preload: {
-    resolve: { alias: shared }
+    resolve: { alias: shared },
+    build: {
+      rollupOptions: {
+        // The app's own, and the one for the server's pages shown inside its window
+        input: { index: resolve('src/preload/index.ts'), embed: resolve('src/preload/embed.ts') }
+      }
+    }
   },
   renderer: {
     resolve: {

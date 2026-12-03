@@ -2,8 +2,8 @@ import type { HttpMethod, OcsResponse, QueryValue } from '@shared/ipc'
 import { TalkError } from './talk'
 
 // Nextcloud besides Talk: sharing files (with people, groups, teams, conversations, by email and by
-// link), the files shared with you and by you, and new files from the Files app's templates (a new
-// whiteboard is one).
+// link), the files shared with you and by you, new files from the Files app's templates (a new
+// whiteboard is one), and a file opened in an app's editor alone.
 
 const SHARES = '/ocs/v2.php/apps/files_sharing/api/v1/shares'
 const SHAREES = '/ocs/v2.php/apps/files_sharing/api/v1/sharees'
@@ -22,6 +22,7 @@ export const ShareType = {
 /** What a share allows, added together: read 1, change 2, add files 4, delete 8, share on 16 */
 export const SharePermission = { Read: 1, Update: 2, Create: 4, Delete: 8, Share: 16 } as const
 const TEMPLATES = '/ocs/v2.php/apps/files/api/v1/templates'
+const DIRECT_EDITING = '/ocs/v2.php/apps/files/api/v1/directEditing'
 
 /** A share as files_sharing lists it (the fields Hubbub uses) */
 export interface FileShare {
@@ -104,11 +105,11 @@ export function nextcloud(accountId: string) {
   }
   return {
     /** Files and folders others shared with you (not those in Talk conversations' Talk folder only) */
-    sharedWithMe: () => call<FileShare[]>('GET', SHARES, { query: { shared_with_me: true } }),
+    sharedWithMe: () => call<FileShare[]>('GET', SHARES, { query: { shared_with_me: 'true' } }),
     /** What you shared, with people, groups, conversations and by link */
     sharedByMe: () => call<FileShare[]>('GET', SHARES),
     /** The shares of a file or folder (yours, and those others made of it when you own it) */
-    sharesOf: (path: string) => call<FileShare[]>('GET', SHARES, { query: { path, reshares: true } }),
+    sharesOf: (path: string) => call<FileShare[]>('GET', SHARES, { query: { path, reshares: 'true' } }),
     /** Shares a file or folder; `permissions` left out takes the server's default */
     share: (
       path: string,
@@ -156,6 +157,14 @@ export function nextcloud(accountId: string) {
                 ? e.shareWithDisplayNameUnique
                 : e.subline || undefined
         }))
+    },
+    /**
+     * A file of yours opened in an app's editor alone (Nextcloud Text, for one), as the mobile apps do: a
+     * page address that works once, without signing in
+     */
+    async directEditing(path: string, editorId = 'text'): Promise<string> {
+      const data = await call<{ url: string }>('POST', `${DIRECT_EDITING}/open`, { body: { path, editorId } })
+      return data.url
     },
     /** The kinds of new files the server's apps offer */
     fileCreators: () => call<FileCreator[]>('GET', TEMPLATES),

@@ -152,6 +152,13 @@ export interface PrefsState {
   meetingNotesAuto: boolean
   /** Meeting notes found or made on this computer: note id by "server|event uid|occurrence" */
   meetingNotes: Record<string, number>
+  /** New meeting notes of meetings you organize are shared with everyone invited, to edit */
+  meetingNotesEditable: boolean
+  /**
+   * Meeting notes everyone invited can edit (on) or not, and the shares of them Hubbub made (share id by
+   * user), by "server|note id"
+   */
+  meetingNoteShares: Record<string, { on: boolean; made: Record<string, string> }>
   /** What Hubbub may do with each server's calendars; a server left out has 'full' */
   calendarAccess: Record<string, CalendarAccess>
   /** Nextcloud's event reminders as desktop notifications */
@@ -323,6 +330,8 @@ export const usePrefs = create<PrefsState>()(
       focusSummary: true,
       meetingNotesAuto: false,
       meetingNotes: {},
+      meetingNotesEditable: true,
+      meetingNoteShares: {},
       calendarAccess: {},
       eventReminders: true,
       invitationBadge: true,

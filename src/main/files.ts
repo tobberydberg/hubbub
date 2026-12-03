@@ -1,3 +1,4 @@
+import { cleanEtag } from '@shared/etag'
 import type { FileChange } from '@shared/ipc'
 import { accountSession, authHeaders, type Credentials } from './http'
 
@@ -163,4 +164,63 @@ export async function filesChange(creds: Credentials, userId: string, change: Fi
         'The favorite couldn’t be changed'
       )
   }
+}
+
+/** The most a text file read or written here may be (a meeting's notes are far smaller) */
+const MAX_TEXT = 2 * 1024 * 1024
+
+/**
+ * Reads or writes a small text file in the user's files (a note someone shared with them), with its
+ * version (ETag): a write carries the version it was made to (If-Match), so a change made elsewhere
+ * meanwhile is never overwritten (412).
+ */
+export async function filesText(
+  creds: Credentials,
+  userId: string,
+  req: { method: 'GET' | 'PUT'; path: string; body?: string; etag?: string | null }
+): Promise<{ status: number; body: string; etag: string | null }> {
+  const url = fileUrl(creds, userId, req.path)
+  if (url === `${root(creds, userId)}/`) throw new Error('Not a file')
+  if (req.method === 'PUT') {
+    if (typeof req.body !== 'string' || Buffer.byteLength(req.body) > MAX_TEXT)
+      throw new Error('Invalid text')
+    const res = await accountSession(creds.id).fetch(url, {
+      method: 'PUT',
+      headers: {
+        ...authHeaders(creds),
+        'Content-Type': 'text/markdown; charset=utf-8',
+        ...(req.etag ? { 'If-Match': req.etag } : { 'If-None-Match': '*' })
+      },
+      body: req.body
+    })
+    const etag = cleanEtag(res.headers.get('oc-etag') ?? res.headers.get('etag'))
+    return { status: res.status, body: '', etag: res.ok ? (etag ?? (await textEtag(creds, url))) : null }
+  }
+  // Always checked with the server, not taken from Chromium's cache
+  const res = await accountSession(creds.id).fetch(url, {
+    headers: { ...authHeaders(creds), 'Cache-Control': 'no-cache' }
+  })
+  if (!res.ok) return { status: res.status, body: '', etag: null }
+  if (Number(res.headers.get('content-length') ?? 0) > MAX_TEXT) throw new Error('The file is too large')
+  const body = await res.text()
+  // The ETag a GET reports can be altered on the way (compression adds -gzip): take the one Files keeps
+  return {
+    status: res.status,
+    body,
+    etag: (await textEtag(creds, url)) ?? cleanEtag(res.headers.get('etag'))
+  }
+}
+
+/** A file's version as Files keeps it (PROPFIND getetag) */
+async function textEtag(creds: Credentials, url: string): Promise<string | null> {
+  const res = await dav(
+    creds,
+    url,
+    'PROPFIND',
+    { Depth: '0' },
+    `<?xml version="1.0"?><d:propfind ${NS}><d:prop><d:getetag/></d:prop></d:propfind>`
+  ).catch(() => null)
+  if (res?.status !== 207) return null
+  const value = /<(?:[\w-]+:)?getetag>([^<]+)</.exec(await res.text())?.[1]
+  return value ? cleanEtag(value.replace(/&quot;/g, '"')) : null
 }

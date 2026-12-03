@@ -137,9 +137,9 @@ function NoteEditor({ accountId, note }: { accountId: string; note: Note }) {
   const box = useRef<HTMLTextAreaElement>(null)
   const readonly = !!open?.readonly
 
-  // A version read again (after a change elsewhere) replaces the text when nothing is typed on top of it
+  // A version read again (after a change elsewhere) replaces the text, or what's typed merged with it
   useEffect(() => {
-    if (open && typedText(accountId, note.id) === undefined) setText(open.content)
+    if (open?.id === note.id) setText(typedText(accountId, note.id) ?? open.content)
   }, [accountId, note.id, open?.etag, open?.content]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {

@@ -6,6 +6,23 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Meeting notes everyone invited can edit**: the notes in a meeting's hub open in Nextcloud Text, where
+  everyone writing in them shows as they type, here, on the web or in Nextcloud Notes. "Everyone invited can
+  edit" on the notes shares them with each person invited who is on your server, and says who can edit them;
+  people added to or taken off the invitation are added or taken off when the hub opens, and turning it off
+  takes back only what Hubbub shared. People invited by mail only get a view-only link when you share the
+  notes. When you're invited, the hub opens the organizer's notes to write in, instead of making your own. It's
+  on for notes made from now on, for meetings you organize (Settings → Calendar, "Let everyone invited edit
+  the notes"). Without Text on the server, the hub keeps its own editor, and says that live editing needs it.
+
+### Changed
+
+- **Notes changed in two places at once** are merged when the changes are to different lines, in Notes and in
+  the meeting hub, with a short notice. Only when the same lines were changed is your version kept as a copy,
+  as before.
+
 ### Fixed
 
 - **Shared mailboxes in Mail**: folders other people share with you (and public ones) are grouped under
@@ -14,6 +31,8 @@ All notable changes to Hubbub are documented here. The format follows
   own folders, with no folder above them when the server lists none. Someone else's Inbox, Sent or Trash is no
   longer taken for yours, and their folders can't be renamed or deleted from Hubbub. Your own special folders
   are listed as Inbox, Drafts, Sent, Junk, Trash, Archive and Snoozed.
+- **Files → Shared with you** lists what others shared with you. Before, it listed what you shared. The person
+  view now shows the files someone shared with you too, not only those you shared with them.
 - **New message** and **New event** keep their full height, as New contact does, when a long folder or calendar
   list fills the sidebar. Before, they were squeezed thin.
 

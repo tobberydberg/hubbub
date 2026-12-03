@@ -12239,6 +12239,11 @@ button.cv-more:hover {
   color: inherit;
   outline: none;
 }
+.hub-notes-live {
+  height: 520px;
+  flex: none;
+  border-radius: 0;
+}
 .hub-notes-preview {
   padding: 8px 18px 14px;
   min-height: 200px;
@@ -12252,6 +12257,24 @@ button.cv-more:hover {
   border-top: 1px solid var(--cc-08);
   font-size: 12px;
   color: var(--cc-64);
+}
+.hub-notes-access {
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--cc-08);
+}
+.hub-notes-access-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.hub-notes-access-title {
+  flex: 1;
+  font-weight: 600;
+}
+.hub-notes-access .hub-muted {
+  margin: 4px 0 0 22px;
+  line-height: 1.45;
 }
 .hub-row {
   display: flex;

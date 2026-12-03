@@ -2,13 +2,16 @@ import ICAL from 'ical.js'
 import { describe, expect, it } from 'vitest'
 import {
   actionItems,
+  inviteeUsers,
   isMine,
   meetingNoteTemplate,
   meetingNoteTitle,
   noteFor,
   noteLinksIn,
+  noteSharePlan,
   notesToHtml,
   setNoteLinkIcs,
+  sharedMeetingNote,
   withoutEmptyItems
 } from './meeting-notes'
 
@@ -127,6 +130,88 @@ describe('notes as mail', () => {
   it('leaves out the template’s empty items', () => {
     expect(withoutEmptyItems('## Agenda\n\n1. \n\n## Action items\n\n- [ ] \n- [ ] real\n')).toBe(
       '## Agenda\n\n## Action items\n\n- [ ] real'
+    )
+  })
+})
+
+describe('inviteeUsers', () => {
+  const people = [
+    { id: 'bob', name: 'Bob Test', subline: 'bob@example.test' },
+    { id: 'carol', name: 'Carol Test', subline: 'carol@example.test' },
+    { id: 'ake', name: 'Åke Lund' }
+  ]
+  it('finds server users by their address, and leaves you, rooms and mail-only people without one', () => {
+    const found = inviteeUsers(
+      [
+        { name: 'Alice', email: 'alice@example.test', isMe: true },
+        { name: 'Bob', email: 'BOB@example.test', isMe: false },
+        { name: 'Carol Test', email: 'carol@elsewhere.example', isMe: false },
+        { name: 'Room 1', email: 'room1@example.test', isMe: false, resource: true },
+        { name: 'Ake Lund', isMe: false }
+      ],
+      people
+    )
+    expect(found.map((i) => [i.person.name, i.userId])).toEqual([
+      ['Bob', 'bob'],
+      // Same name, another address: not taken for the user
+      ['Carol Test', undefined],
+      ['Ake Lund', 'ake']
+    ])
+  })
+})
+
+describe('noteSharePlan', () => {
+  const shares = [
+    { id: '1', user: 'bob', permissions: 3 },
+    { id: '2', user: 'carol', permissions: 1 },
+    { id: '3', user: 'dave', permissions: 3 }
+  ]
+  it('shares with those invited who have no share yet, and ends its own shares of those no longer invited', () => {
+    expect(
+      noteSharePlan({
+        on: true,
+        users: ['bob', 'carol', 'erin', 'alice'],
+        owner: 'alice',
+        shares,
+        made: { bob: '1', dave: '3', gone: '9' }
+      })
+    ).toEqual({ add: ['erin'], remove: ['3'], made: { bob: '1' } })
+  })
+  it('off: ends only the shares it made', () => {
+    expect(
+      noteSharePlan({ on: false, users: ['bob', 'carol'], owner: 'alice', shares, made: { bob: '1' } })
+    ).toEqual({ add: [], remove: ['1'], made: {} })
+  })
+})
+
+describe('sharedMeetingNote', () => {
+  const shares = [
+    { owner: 'bob', fileId: 7, path: '/2026-12-02 Weekly product sync.md', permissions: 3 },
+    { owner: 'alice', fileId: 42, path: '/2026-12-02 Weekly product sync (2).md', permissions: 3 },
+    { owner: 'alice', fileId: 43, path: '/2026-12-09 Weekly product sync.md', permissions: 1 }
+  ]
+  it('takes the note the event names, the organizer’s first', () => {
+    expect(
+      sharedMeetingNote(shares, {
+        links: [
+          { user: 'bob', occurrence: '', noteId: 7 },
+          { user: 'alice', occurrence: '', noteId: 42 }
+        ],
+        organizer: 'alice',
+        fileName: 'x.md'
+      })?.fileId
+    ).toBe(42)
+  })
+  it('else the organizer’s file with the notes’ name', () => {
+    expect(
+      sharedMeetingNote(shares, {
+        links: [],
+        organizer: 'alice',
+        fileName: '2026-12-09 Weekly product sync.md'
+      })?.fileId
+    ).toBe(43)
+    expect(sharedMeetingNote(shares, { links: [], fileName: '2026-12-09 Weekly product sync.md' })).toBe(
+      undefined
     )
   })
 })

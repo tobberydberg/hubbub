@@ -103,9 +103,9 @@ import {
   davUpload,
   ocsRequest
 } from './http'
-import { filesChange, filesFavorites, filesList, filesSearch } from './files'
+import { filesChange, filesFavorites, filesList, filesSearch, filesText } from './files'
 import { saveSieveScript, sieveScripts } from './sieve'
-import { closeEmbed, embeddedContents, placeEmbed, reloadEmbed, showEmbed } from './embed'
+import { closeEmbed, embeddedContents, embedsClosing, placeEmbed, reloadEmbed, showEmbed } from './embed'
 import { openIcs, saveIcs } from './ics-files'
 import {
   listSources,
@@ -231,6 +231,15 @@ function createWindow(): void {
     if (!quitting && keepRunningOnClose()) {
       e.preventDefault()
       mainWindow?.hide()
+    } else if (mainWindow) {
+      // A page inside (Nextcloud Text) saves and lets go of its file first
+      closeEmbed(mainWindow)
+      const pending = embedsClosing()
+      if (pending) {
+        e.preventDefault()
+        // Stopping the close stops quitting too: quit again, or close
+        void pending.then(() => (quitting ? app.quit() : mainWindow?.close()))
+      }
     }
   })
   mainWindow.on('closed', () => {
@@ -475,6 +484,18 @@ function registerIpc(): void {
     if (!account) throw new Error('Unknown account')
     return filesChange(getCredentials(accountId), account.userId, change)
   })
+  handle(
+    'files:text',
+    (
+      accountId: string,
+      req: { method: 'GET' | 'PUT'; path: string; body?: string; etag?: string | null }
+    ) => {
+      const account = getAccount(accountId)
+      if (!account) throw new Error('Unknown account')
+      if (req?.method !== 'GET' && req?.method !== 'PUT') throw new Error('Invalid request')
+      return filesText(getCredentials(accountId), account.userId, req)
+    }
+  )
   handle('dav:recent', (accountId: string, limit: number) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
@@ -555,7 +576,7 @@ function registerIpc(): void {
     openNextcloudWindow(accountId, url, openOutside, isSafeExternalUrl)
   )
   handle('embed:show', (accountId: string, url: string, bounds: EmbedBounds) => {
-    if (mainWindow) showEmbed(mainWindow, accountId, url, bounds, openOutside)
+    if (mainWindow) return showEmbed(mainWindow, accountId, url, bounds, openOutside)
   })
   handle('embed:place', (bounds: EmbedBounds) => {
     if (mainWindow) placeEmbed(mainWindow, bounds)

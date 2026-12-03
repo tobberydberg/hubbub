@@ -153,6 +153,7 @@ const api: HubbubApi = {
   saveContact: (accountId, req) => invoke('dav:card', accountId, req),
   filesSearch: (accountId, query) => invoke('files:search', accountId, query),
   filesChange: (accountId, change) => invoke('files:change', accountId, change),
+  filesText: (accountId, req) => invoke('files:text', accountId, req),
   embed: {
     show: (accountId, url, bounds) => invoke('embed:show', accountId, url, bounds),
     place: (bounds) => invoke('embed:place', bounds),
