@@ -133,7 +133,12 @@ export async function replayOutbox(accountId: string, change: PendingChange): Pr
     } else {
       const stored = await cacheGet<StoredSending>(accountId, OUTBOX, d.id)
       if (!stored) return { failed: 'The message isn’t kept on this computer any more.' }
-      const mail = readSending<Sending>(stored)
+      const kept = readSending<Sending>(stored)
+      // The address as Nextcloud Mail has it now (its alias and certificate may have changed meanwhile)
+      const now = (await inner.accounts().catch(() => []))
+        .find((a) => a.id === kept.account)
+        ?.identities.find((i) => i.id === kept.identity.id)
+      const mail = now ? { ...kept, identity: now } : kept
       if (d.sendAt && d.sendAt > Date.now()) await inner.schedule(mail, d.sendAt)
       else await inner.send(mail)
       await cacheRemove(accountId, OUTBOX, d.id)
