@@ -240,6 +240,8 @@ export interface Participant {
   permissions?: number
   attendeePermissions?: number
   inCall: number
+  /** Their Nextcloud sessions in the conversation (a call's participants are matched by them) */
+  sessionIds?: string[]
   status?: string
   statusIcon?: string | null
   statusMessage?: string | null

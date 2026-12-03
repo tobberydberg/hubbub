@@ -3,12 +3,13 @@ import { talk } from '@renderer/api/talk'
 import { newReferenceId } from '@renderer/lib/messages'
 import { placeRhsIn, setApp, showToast, useApp, type Whiteboard } from '@renderer/store/app'
 import { filesOf } from '@renderer/store/files'
+import { showBoardInCall } from '@renderer/calls/call'
 import { updateCall, useCall } from '@renderer/store/call'
 import { reloadFiles } from './file-browser'
 import { fileLink, openInNextcloud } from './files'
 
 // Whiteboards (Nextcloud Whiteboard): drawn in Nextcloud's own editor, which Hubbub shows inside its
-// window, beside a call, or in a window of its own.
+// window, on a call's stage for everyone in the call, or in a window of its own.
 
 export const WHITEBOARD_MIME = 'application/vnd.excalidraw+json'
 
@@ -28,6 +29,18 @@ export function openWhiteboard(accountId: string, board: Whiteboard): void {
   })
 }
 
+/**
+ * The page of a whiteboard for inside Hubbub: Whiteboard's editor alone (as the mobile apps open it, without
+ * Files around it), else the file's page in Files
+ */
+export async function whiteboardPage(accountId: string, fileId: string): Promise<string> {
+  try {
+    return await nextcloud(accountId).directEditing('/', 'whiteboard', fileId)
+  } catch {
+    return fileLink(accountId, fileId)
+  }
+}
+
 /** The whiteboard in a window of its own (Nextcloud's page) */
 export function openWhiteboardWindow(accountId: string, fileId: string): void {
   openInNextcloud(accountId, fileLink(accountId, fileId))
@@ -41,7 +54,13 @@ const errorText = (err: unknown): string => (err instanceof Error ? err.message 
  */
 export function newWhiteboard(
   accountId: string,
-  opts: { folder?: string; shareIn?: string; open?: (board: Whiteboard) => void } = {}
+  opts: {
+    folder?: string
+    shareIn?: string
+    /** Said with it in the conversation */
+    caption?: string
+    open?: (board: Whiteboard) => void
+  } = {}
 ): void {
   const place = filesOf(accountId).place
   const folder = opts.folder ?? (place.kind === 'folder' ? place.path : '/')
@@ -62,7 +81,13 @@ export function newWhiteboard(
         try {
           const made = await nextcloud(accountId).createFile(`${folder.replace(/\/+$/, '')}/${file}`)
           const board = { fileId: String(made.fileid), name: made.basename, path: made.filename }
-          if (opts.shareIn) await talk(accountId).shareFile(opts.shareIn, made.filename, newReferenceId(), {})
+          if (opts.shareIn)
+            await talk(accountId).shareFile(
+              opts.shareIn,
+              made.filename,
+              newReferenceId(),
+              opts.caption ? { caption: opts.caption } : {}
+            )
           void reloadFiles(accountId)
           ;(opts.open ?? ((b) => openWhiteboard(accountId, b)))(board)
         } catch (err) {
@@ -88,15 +113,20 @@ export async function whiteboardsIn(accountId: string, token: string): Promise<W
   return boards
 }
 
-/** Shows a whiteboard on the stage of the call you're in (in a window of its own when the call is popped out) */
+/**
+ * Puts a whiteboard on the stage of the call you're in, for everyone in it who uses Hubbub, or takes it
+ * away (null); the stage is shown when it's put there
+ */
 export function showWhiteboardInCall(board: Whiteboard | null): void {
   const call = useCall.getState().active
   if (!call) return
-  if (board && call.poppedOut) return openWhiteboardWindow(call.accountId, board.fileId)
-  updateCall((c) => {
-    c.whiteboard = board
-    if (board) c.expanded = true
-  })
+  showBoardInCall(board)
+  if (board && !call.poppedOut) updateCall((c) => void (c.expanded = true))
+}
+
+/** With a whiteboard and a shared screen both in the call: which of them your stage shows */
+export function showOnStage(which: 'board' | 'screen'): void {
+  updateCall((c) => void (c.stageShows = which))
 }
 
 /**
@@ -113,9 +143,13 @@ export function openSharedWhiteboard(accountId: string, token: string, board: Wh
 export function newWhiteboardIn(accountId: string, token: string): void {
   // In Talk's folder for what's shared in conversations, as an upload from the chat would be
   const folder = useApp.getState().accounts[accountId]?.caps?.config.attachments?.folder || '/'
+  const inCall = useCall.getState().active
+  const call = inCall?.accountId === accountId && inCall.token === token
   newWhiteboard(accountId, {
     folder,
     shareIn: token,
+    // For those in the call without Hubbub (Talk on the web, the phone apps): the board to open
+    caption: call ? 'A whiteboard for the call: open it to draw along' : undefined,
     open: (board) => openSharedWhiteboard(accountId, token, board)
   })
 }

@@ -13,6 +13,7 @@ import type {
   CalendarSourceInput,
   DesktopSettings,
   EmbedBounds,
+  EmbedWindow,
   FileChange,
   ImapSettings,
   MenuBarState,
@@ -109,7 +110,17 @@ import {
 } from './http'
 import { filesChange, filesFavorites, filesList, filesSearch, filesText } from './files'
 import { saveSieveScript, sieveScripts } from './sieve'
-import { closeEmbed, embeddedContents, embedsClosing, placeEmbed, reloadEmbed, showEmbed } from './embed'
+import {
+  closeEmbed,
+  closeEmbeds,
+  embeddedContents,
+  embedsClosing,
+  placeEmbed,
+  reloadEmbed,
+  onPageClosed,
+  showEmbed,
+  snapshotEmbed
+} from './embed'
 import { openIcs, saveIcs } from './ics-files'
 import {
   listSources,
@@ -162,6 +173,8 @@ interface WindowState {
 }
 
 let mainWindow: BrowserWindow | null = null
+/** The popped-out call, while it is */
+let callWindow: BrowserWindow | null = null
 /** Uploads under way, by the id the window gave them, to cancel them */
 const uploads = new Map<string, AbortController>()
 let quitting = false
@@ -248,7 +261,7 @@ function createWindow(): void {
       mainWindow?.hide()
     } else if (mainWindow) {
       // A page inside (Nextcloud Text) saves and lets go of its file first
-      closeEmbed(mainWindow)
+      closeEmbeds()
       const pending = embedsClosing()
       if (pending) {
         e.preventDefault()
@@ -276,8 +289,13 @@ function createWindow(): void {
     return { action: 'deny' }
   })
   mainWindow.webContents.on('did-create-window', (child, { frameName }) => {
-    if (frameName === CALL_WINDOW) secureCallWindow(child)
-    else child.close()
+    if (frameName === CALL_WINDOW) {
+      secureCallWindow(child)
+      callWindow = child
+      // A whiteboard on the call's stage there closes with it
+      child.on('close', () => closeEmbeds(child))
+      child.on('closed', () => callWindow === child && (callWindow = null))
+    } else child.close()
   })
   mainWindow.webContents.on('will-navigate', (e, url) => {
     const devUrl = process.env['ELECTRON_RENDERER_URL']
@@ -306,8 +324,10 @@ async function captureScreenshot(file: string): Promise<void> {
   const image = await mainWindow?.webContents.capturePage()
   if (image) writeFileSync(file, image.toPNG())
   // A page shown inside the window (a whiteboard) is a view of its own: next to it, as name-embed.png
-  const embedded = embeddedContents()
-  if (embedded) writeFileSync(file.replace(/(\.png)?$/, '-embed.png'), (await embedded.capturePage()).toPNG())
+  for (const [i, embedded] of embeddedContents().entries()) {
+    const name = i ? `-embed-${i + 1}.png` : '-embed.png'
+    writeFileSync(file.replace(/(\.png)?$/, name), (await embedded.capturePage()).toPNG())
+  }
   // Other windows (the popped-out call) next to it, as name-2.png, …
   const others = BrowserWindow.getAllWindows().filter((w) => w !== mainWindow)
   for (const [i, win] of others.entries()) {
@@ -629,16 +649,18 @@ function registerIpc(): void {
   handle('app:openNextcloud', (accountId: string, url: string) =>
     openNextcloudWindow(accountId, url, openOutside, isSafeExternalUrl)
   )
-  handle('embed:show', (accountId: string, url: string, bounds: EmbedBounds) => {
-    if (mainWindow) return showEmbed(mainWindow, accountId, url, bounds, openOutside)
-  })
-  handle('embed:place', (bounds: EmbedBounds) => {
-    if (mainWindow) placeEmbed(mainWindow, bounds)
-  })
-  handle('embed:reload', () => reloadEmbed())
-  handle('embed:close', () => {
-    if (mainWindow) closeEmbed(mainWindow)
-  })
+  handle(
+    'embed:show',
+    (id: string, accountId: string, url: string, bounds: EmbedBounds, where?: EmbedWindow) => {
+      const win = where === 'call' ? callWindow : mainWindow
+      if (win && !win.isDestroyed()) return showEmbed(win, id, accountId, url, bounds, openOutside)
+    }
+  )
+  handle('embed:place', (id: string, bounds: EmbedBounds) => placeEmbed(id, bounds))
+  handle('embed:reload', (id: string) => reloadEmbed(id))
+  handle('embed:snapshot', (id: string) => snapshotEmbed(id))
+  onPageClosed((id) => mainWindow?.webContents.send('embed:closed', id))
+  handle('embed:close', (id?: string) => (id ? closeEmbed(id) : closeEmbeds()))
   handle('app:focusWindow', () => showWindow(() => mainWindow))
   handle('app:idleSeconds', () => powerMonitor.getSystemIdleTime())
   handle('app:takeDeepLinks', () => takeLinks())

@@ -17,14 +17,8 @@ import {
 import { useState } from 'react'
 import { Menu, MenuItem, MenuSeparator, anchorFrom, type Anchor } from '../common/Menu'
 import { copyText } from '@renderer/sync/actions'
-import {
-  copyPublicLink,
-  downloadToComputer,
-  fileLink,
-  officeLink,
-  openInNextcloud,
-  useOpensInOffice
-} from '@renderer/sync/files'
+import { copyPublicLink, downloadToComputer, fileLink, openInNextcloud } from '@renderer/sync/files'
+import { isOfficeDocument, openOfficeDocument, useOfficeApp } from '@renderer/sync/office'
 import { media } from '@shared/ipc'
 import type { RichObjectParameter } from '@shared/talk-types'
 import { formatBytes } from '@renderer/lib/messages'
@@ -132,16 +126,16 @@ export function Attachments({
         }
         const ext = f.name.includes('.') ? f.name.split('.').pop()?.toUpperCase() : ''
         const board = isWhiteboard({ name: f.name, mime: f.mimetype })
+        const officeDoc = !board && isOfficeDocument({ name: f.name, mime: f.mimetype })
+        const path = typeof f.path === 'string' ? f.path : undefined
         const open = (): void =>
           isImage
             ? showImage()
             : board && token
-              ? openSharedWhiteboard(accountId, token, {
-                  fileId: f.id,
-                  name: f.name,
-                  path: typeof f.path === 'string' ? f.path : undefined
-                })
-              : openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))
+              ? openSharedWhiteboard(accountId, token, { fileId: f.id, name: f.name, path })
+              : officeDoc
+                ? openOfficeDocument(accountId, { fileId: f.id, name: f.name, path, mime: f.mimetype })
+                : openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))
         return (
           <div
             key={f.id}
@@ -156,7 +150,15 @@ export function Attachments({
                 open()
               }
             }}
-            title={isImage ? f.name : board ? `Open the whiteboard ${f.name}` : `Open ${f.name} in Nextcloud`}
+            title={
+              isImage
+                ? f.name
+                : board
+                  ? `Open the whiteboard ${f.name}`
+                  : officeDoc
+                    ? `Open ${f.name}`
+                    : `Open ${f.name} in Nextcloud`
+            }
           >
             {isImage ? (
               <img className="file-thumb" src={media.preview(accountId, f.id, 128)} alt="" loading="lazy" />
@@ -192,7 +194,7 @@ function FileMenu({
   anchor: Anchor
   onClose: () => void
 }) {
-  const office = useOpensInOffice(accountId, file.mimetype)
+  const office = useOfficeApp(accountId, { name: file.name, mime: file.mimetype })
   const act = (fn: () => void) => () => {
     onClose()
     fn()
@@ -209,8 +211,16 @@ function FileMenu({
       {office && (
         <MenuItem
           icon={<FilePen size={18} />}
-          label="Open in Nextcloud Office"
-          onClick={act(() => openInNextcloud(accountId, officeLink(accountId, file.id)))}
+          label={`Open in ${office.name}`}
+          hint="here"
+          onClick={act(() =>
+            openOfficeDocument(accountId, {
+              fileId: file.id,
+              name: file.name,
+              path: typeof file.path === 'string' ? file.path : undefined,
+              mime: file.mimetype
+            })
+          )}
         />
       )}
       {typeof file.path === 'string' && (

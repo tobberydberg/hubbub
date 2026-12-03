@@ -17,6 +17,8 @@ export interface SignalData {
 /** A participant entry of a "participants update" event */
 export interface CallUpdate {
   sessionId: string
+  /** The Nextcloud session behind the signaling session */
+  nextcloudSessionId?: string
   inCall: number
   userId?: string
   actorType?: string

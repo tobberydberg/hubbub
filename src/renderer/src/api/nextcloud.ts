@@ -93,6 +93,17 @@ export interface ShareChange {
 }
 
 /** A kind of file the Files app can make new, from an app (Text, Office, Whiteboard, …) */
+/** An app that opens files in an editor alone (Nextcloud Text, Nextcloud Office, …), see directEditing */
+export interface DirectEditor {
+  id: string
+  name: string
+  /** What it opens when asked to */
+  mimetypes: string[]
+  /** What it can open too, as asked for by name */
+  optionalMimetypes?: string[]
+  secure?: boolean
+}
+
 export interface FileCreator {
   app: string
   label: string
@@ -205,11 +216,18 @@ export function nextcloud(accountId: string) {
     },
     /**
      * A file of yours opened in an app's editor alone (Nextcloud Text, for one), as the mobile apps do: a
-     * page address that works once, without signing in
+     * page address that works once, without signing in. With `fileId`, the file is found by its id (`path`
+     * a folder it's in, such as '/'), for one whose place in your files isn't known
      */
-    async directEditing(path: string, editorId = 'text'): Promise<string> {
-      const data = await call<{ url: string }>('POST', `${DIRECT_EDITING}/open`, { body: { path, editorId } })
+    async directEditing(path: string, editorId = 'text', fileId?: string): Promise<string> {
+      const body = { path, editorId, ...(fileId ? { fileId: Number(fileId) } : {}) }
+      const data = await call<{ url: string }>('POST', `${DIRECT_EDITING}/open`, { body })
       return data.url
+    },
+    /** The apps that open files in an editor alone (Direct Editing), by id, with the file types they open */
+    async directEditors(): Promise<DirectEditor[]> {
+      const data = await call<{ editors?: Record<string, DirectEditor> | [] }>('GET', DIRECT_EDITING)
+      return Array.isArray(data.editors) ? [] : Object.values(data.editors ?? {})
     },
     /** The kinds of new files the server's apps offer */
     fileCreators: () => call<FileCreator[]>('GET', TEMPLATES),

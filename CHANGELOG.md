@@ -124,6 +124,24 @@ All notable changes to Hubbub are documented here. The format follows
   Hubbub keeps the list on this computer from the mail it shows, and reads through the last half year of
   your inbox and Sent once a week. Typing stays instant: it's looked up on this computer.
 
+- **A whiteboard on everyone's stage in a call**: putting a whiteboard on the stage (the Whiteboard button in the
+  call, or a whiteboard opened from the chat) now shows it to everyone in the call who uses Hubbub, laid out
+  like a shared screen: the board large and the people in the row below. Everyone draws on it together, live.
+  It also shows for those who join later. Anyone can take it off the stage again (the X above it, or "Stop
+  showing the whiteboard"), for everyone. With a screen shared too, you switch between the two above the stage.
+  A new whiteboard is shared in the conversation's chat with a line saying it's for the call, so people in Talk
+  on the web or the phone apps can open it from there. The whiteboard also stays in the call when you pop it
+  out into its own window.
+- **Office documents open inside Hubbub**: Word, Excel, PowerPoint and OpenDocument files open in the middle of
+  the window, from Files and from a file in the chat, in whichever office app the server has: Nextcloud Office
+  (Collabora), Euro-Office or ONLYOFFICE. Everyone who has the document open edits along, as on the web. Going
+  back, or the editor's own close button, saves it and lets go of the file, and you're back where you opened it.
+  "Open in browser" opens the document's page in your default browser, also from the document's menu in Files.
+  Without an office app on the server, a document offers "Open in browser" and "Download".
+- **Several pages of the server open at once**: a whiteboard on the call's stage no longer closes a document,
+  whiteboard or page open in the middle of the window, and a note in Nextcloud Text stays in Text's editor
+  meanwhile. What's open in the middle stays open behind the call too.
+
 ### Changed
 
 - **Files upload as soon as you add them**: picked, dropped or pasted into the message box, each file starts
@@ -156,7 +174,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 - **A note's menu no longer hides the note**: the ••• menu of an open note opens over it, as other menus do.
   Before, the whole note disappeared while the menu was open (Nextcloud Text's page had to step aside for it).
-
+- **Whiteboards inside Hubbub save again** on servers where Whiteboard works together live (with its
+  collaboration server). Hubbub's sign-in replaced the board's own, so what was drawn wasn't saved to the file.
+  Boards inside Hubbub now open in Whiteboard's editor alone, without Files around it.
+- **Menus and dialogs over a whiteboard or another page of the server** no longer make the page disappear: it
+  stays in place, as it was, under them.
 - **Shared mailboxes in Mail**: folders other people share with you (and public ones) are grouped under
   "Shared" at the bottom of the folder list, each mailbox in it closed until you open it, with what's unread in
   it next to its name, as Nextcloud Mail and other mail apps show them. Before, they were mixed in with your
@@ -167,10 +189,11 @@ All notable changes to Hubbub are documented here. The format follows
   view now shows the files someone shared with you too, not only those you shared with them.
 - **New message** and **New event** keep their full height, as New contact does, when a long folder or calendar
   list fills the sidebar. Before, they were squeezed thin.
-- **People with their camera off in a call** show their profile picture if they uploaded one, and otherwise
-  their initials in their colour, in the call and in the small call window. Before, people without a picture
-  showed the one Nextcloud draws from their name, often a single letter. Your own tile says "(you)" without
-  it turning up in your initials.
+- **People with their camera off in a call** show the same picture as in the conversation list, in the call
+  and in the small call window: their profile picture, or the one Nextcloud makes from their name. Hubbub's
+  own initials are only for guests. Someone who joined a moment before the call knew who they were could
+  show a single letter of their user id; the call now looks them up in the conversation's participants.
+  Your own tile says "(you)" without it turning up in your initials.
 
 ## [0.11.0] - 2026-12-03
 

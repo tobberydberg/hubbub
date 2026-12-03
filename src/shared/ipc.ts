@@ -72,6 +72,9 @@ export interface MailSender {
 }
 
 /** Where in the window a page of the server shows, in the app's pixels */
+/** The window a page of the server is shown in: the main one, or the popped-out call's */
+export type EmbedWindow = 'main' | 'call'
+
 export interface EmbedBounds {
   x: number
   y: number
@@ -522,14 +525,19 @@ export interface HubbubApi {
     req: { method: 'GET' | 'PUT'; path: string; body?: string; etag?: string | null }
   ): Promise<{ status: number; body: string; etag: string | null }>
   /**
-   * A page of the server (a whiteboard) inside Hubbub's window, where the app keeps room for it: shown
-   * (again), moved along with the layout (an empty size hides it), reloaded, or closed
+   * Pages of the server (a whiteboard, an office document) inside Hubbub's windows, each by an id the app
+   * gives it, where the app keeps room for it: shown (again), moved along with the layout (an empty size
+   * hides it), reloaded, or closed (without an id, all of them). `where`: the main window, or the
+   * popped-out call's. A snapshot is a still image of it (a data URL), for its place while it's hidden
    */
   embed: {
-    show(accountId: string, url: string, bounds: EmbedBounds): Promise<void>
-    place(bounds: EmbedBounds): Promise<void>
-    reload(): Promise<void>
-    close(): Promise<void>
+    show(id: string, accountId: string, url: string, bounds: EmbedBounds, where?: EmbedWindow): Promise<void>
+    place(id: string, bounds: EmbedBounds): Promise<void>
+    reload(id: string): Promise<void>
+    snapshot(id: string): Promise<string | null>
+    /** A page closed itself (an editor's own close button), by its id */
+    onClosed(cb: (id: string) => void): () => void
+    close(id?: string): Promise<void>
   }
   /** Creates a task list (to-dos only), in a color (#rrggbb); its path */
   makeTaskList(accountId: string, name: string, color?: string): Promise<string>
@@ -638,9 +646,8 @@ export interface HubbubApi {
 
 /** Builds URLs for the hubbub-media:// protocol, which serves authenticated images. */
 export const media = {
-  /** With uploadedOnly, the avatar Nextcloud makes from the name (its initials) isn't found */
-  userAvatar: (accountId: string, userId: string, size = 64, uploadedOnly = false): string =>
-    `hubbub-media://${accountId}/avatar/user/${encodeURIComponent(userId)}/${size}${uploadedOnly ? '?uploaded=1' : ''}`,
+  userAvatar: (accountId: string, userId: string, size = 64): string =>
+    `hubbub-media://${accountId}/avatar/user/${encodeURIComponent(userId)}/${size}`,
   roomAvatar: (accountId: string, token: string, version = '', dark = false): string =>
     `hubbub-media://${accountId}/avatar/room/${token}?v=${encodeURIComponent(version)}${dark ? '&dark=1' : ''}`,
   preview: (accountId: string, fileId: string, size = 600): string =>

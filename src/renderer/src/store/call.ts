@@ -67,8 +67,14 @@ export interface ActiveCall {
   side: 'people' | 'chat' | null
   /** Everyone gets a tile, instead of the most relevant ones and "+N more" */
   showAllTiles: boolean
-  /** A whiteboard on the call's stage (for you; the others open it themselves) */
+  /**
+   * The whiteboard on the call's stage, for everyone in the call who uses Hubbub (anyone can put one there
+   * or take it away), and who put it there ('' for you)
+   */
   whiteboard: Whiteboard | null
+  whiteboardBy: string
+  /** With a whiteboard and a shared screen both there, which one the stage shows you */
+  stageShows: 'board' | 'screen'
   /** People in the call asking to become a moderator, for moderators to answer */
   moderatorRequests: ModeratorRequest[]
   /** Our own request to become a moderator */

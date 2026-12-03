@@ -14,8 +14,6 @@ interface Props {
   status?: string | null
   square?: boolean
   dark?: boolean
-  /** Only a picture the user uploaded, else our initials instead of the one Nextcloud draws */
-  uploadedOnly?: boolean
 }
 
 export function Avatar({
@@ -27,33 +25,21 @@ export function Avatar({
   roomVersion,
   status,
   square,
-  dark,
-  uploadedOnly
+  dark
 }: Props) {
   const src = roomToken
     ? media.roomAvatar(accountId, roomToken, roomVersion, dark)
     : userId
-      ? media.userAvatar(accountId, userId, size > 48 ? 128 : 64, uploadedOnly)
+      ? media.userAvatar(accountId, userId, size > 48 ? 128 : 64)
       : null
   const [failed, setFailed] = useState<string | null>(null)
-  const [loaded, setLoaded] = useState<string | null>(null)
   const showImage = src && failed !== src
-  // Without a picture of their own the initials stay, so they show until one has loaded
-  const waiting = uploadedOnly && loaded !== src
 
   return (
     <span className={`avatar${square ? ' square' : ''}`} style={{ width: size, height: size }}>
-      {showImage && (
-        <img
-          src={src}
-          alt=""
-          draggable={false}
-          hidden={!!waiting}
-          onLoad={() => setLoaded(src)}
-          onError={() => setFailed(src)}
-        />
-      )}
-      {(!showImage || waiting) && (
+      {showImage ? (
+        <img src={src} alt="" draggable={false} onError={() => setFailed(src)} />
+      ) : (
         <span
           className="avatar-fallback"
           style={{ background: colorFor(userId ?? name), fontSize: size * 0.4 }}

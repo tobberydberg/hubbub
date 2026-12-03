@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 
-// Room in the layout for a page of the server (a whiteboard, a meeting's notes in Nextcloud Text), which
-// the app shows there as a view of its own over the window. It follows the room as the layout changes or
-// scrolls, and steps aside while one of the app's dialogs, menus or call alerts is over it (and ends above
-// a notice): the page would otherwise hide them. In a scrolling part it keeps to what's in view.
+// Room in the layout for a page of the server (a whiteboard, an office document, a meeting's notes in
+// Nextcloud Text), which the app shows there as a view of its own over the window: the main one, or the
+// popped-out call's when the room is in it. It follows the room as the layout changes or scrolls. While one
+// of the app's dialogs, menus or call alerts is over it, a still image of the page takes its place, under
+// them (the page itself would hide them); it ends above a notice. In a scrolling part it keeps to what's in
+// view. Several can be open at once.
 
 const OVERLAYS = '.modal-backdrop, .menu, .popover, .incoming-call, .EmojiPickerReact'
 
@@ -20,13 +22,19 @@ function visible(el: HTMLElement, clipTo?: string): DOMRect {
   return new DOMRect(r.left, top, r.width, Math.max(0, bottom - top))
 }
 
+let pages = 0
+
 export function EmbeddedPage({
+  id,
   accountId,
   url,
   className,
   clipTo,
-  onError
+  onError,
+  onClose
 }: {
+  /** To reload it by (window.hubbub.embed.reload); each page gets one of its own otherwise */
+  id?: string
   accountId: string
   url: string
   className?: string
@@ -34,25 +42,63 @@ export function EmbeddedPage({
   clipTo?: string
   /** The page couldn't be loaded */
   onError?: (message: string) => void
+  /** The page closed itself (an editor's own close button) */
+  onClose?: () => void
 }) {
   const room = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
+  /** The page as it was, shown in its place while something of the app is over it */
+  const [still, setStill] = useState<string | null>(null)
+  const [ownId] = useState(() => `page-${++pages}`)
+  const pageId = id ?? ownId
+
+  // Kept current, without showing the page again for it
+  const closed = useRef(onClose)
+  closed.current = onClose
+  useEffect(() => window.hubbub.embed.onClosed((which) => which === pageId && closed.current?.()), [pageId])
 
   useEffect(() => {
     const el = room.current
     if (!el) return
+    // The window the room is in: the main one, or the popped-out call's
+    const doc = el.ownerDocument
+    const win = doc.defaultView ?? window
+    const where = doc === document ? 'main' : 'call'
     let shown = false
     let last = ''
     let frame = 0
+    // Something of the app is over the page now; a still image of it is in its place; one is being taken
+    let coveredNow = false
+    let stillShown = false
+    let taking = false
     const update = (): void => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
+      win.cancelAnimationFrame(frame)
+      frame = win.requestAnimationFrame(() => {
         const r = visible(el, clipTo)
-        const covered = [...document.querySelectorAll(OVERLAYS)].some((o) =>
+        const covered = [...doc.querySelectorAll(OVERLAYS)].some((o) =>
           overlaps(o.getBoundingClientRect(), r)
         )
+        coveredNow = covered
+        // The page stays until its still image is there, then steps aside for what's over it
+        if (covered && shown && !stillShown) {
+          if (taking) return
+          taking = true
+          void window.hubbub.embed
+            .snapshot(pageId)
+            .catch(() => null)
+            .then((image) => {
+              taking = false
+              if (!coveredNow) return
+              stillShown = true
+              setStill(image)
+              update()
+            })
+          return
+        }
+        const uncovered = !covered && stillShown
+        if (uncovered) stillShown = false
         // A notice (toast) at the bottom stays readable: the page ends above it for that moment
-        const toast = document.querySelector('.toast')?.getBoundingClientRect()
+        const toast = doc.querySelector('.toast')?.getBoundingClientRect()
         const bottom = toast && overlaps(toast, r) ? Math.max(r.top, toast.top - 8) : r.bottom
         const bounds =
           covered || r.height < 40
@@ -61,37 +107,46 @@ export function EmbeddedPage({
         const key = JSON.stringify(bounds)
         if (key === last) return
         last = key
-        if (shown) return void window.hubbub.embed.place(bounds)
+        if (shown) {
+          const placed = window.hubbub.embed.place(pageId, bounds)
+          // The page is back over its still image before that goes
+          if (uncovered) void placed.finally(() => setStill(null))
+          return
+        }
         shown = true
-        window.hubbub.embed.show(accountId, url, bounds).catch((err: unknown) => {
+        window.hubbub.embed.show(pageId, accountId, url, bounds, where).catch((err: unknown) => {
           const message = err instanceof Error ? err.message : String(err)
           setError(message)
           onError?.(message)
         })
       })
     }
-    const resized = new ResizeObserver(update)
+    // The observers of the room's own window, which may be the popped-out one
+    const Resize = (win as typeof window).ResizeObserver ?? ResizeObserver
+    const Mutation = (win as typeof window).MutationObserver ?? MutationObserver
+    const resized = new Resize(update)
     resized.observe(el)
-    const changed = new MutationObserver(update)
-    changed.observe(document.body, { childList: true, subtree: true })
-    window.addEventListener('resize', update)
-    document.addEventListener('scroll', update, true)
+    const changed = new Mutation(update)
+    changed.observe(doc.body, { childList: true, subtree: true })
+    win.addEventListener('resize', update)
+    doc.addEventListener('scroll', update, true)
     update()
     return () => {
-      cancelAnimationFrame(frame)
+      win.cancelAnimationFrame(frame)
       resized.disconnect()
       changed.disconnect()
-      window.removeEventListener('resize', update)
-      document.removeEventListener('scroll', update, true)
-      void window.hubbub.embed.close()
+      win.removeEventListener('resize', update)
+      doc.removeEventListener('scroll', update, true)
+      void window.hubbub.embed.close(pageId)
     }
     // Once for a page
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountId, url, clipTo])
+  }, [accountId, url, clipTo, pageId])
 
   return (
     <div ref={room} className={`embedded-page ${className ?? ''}`}>
       {error ? <p className="embedded-error">{error}</p> : <div className="spinner" />}
+      {still && <img className="embedded-still" src={still} alt="" draggable={false} />}
     </div>
   )
 }

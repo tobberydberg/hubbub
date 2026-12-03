@@ -25,7 +25,9 @@ export function webSession(accountId: string): Session {
   s.webRequest.onBeforeSendHeaders((details, callback) => {
     const headers = details.requestHeaders
     const account = getAccount(accountId)
-    if (account && isServerPage(account.serverUrl, details.url)) {
+    // Signed in on every request, but a page's own sign-in stays (Whiteboard saves with a token of its own)
+    const own = Object.keys(headers).some((h) => h.toLowerCase() === 'authorization')
+    if (account && !own && isServerPage(account.serverUrl, details.url)) {
       try {
         const creds = getCredentials(accountId)
         const token = Buffer.from(`${creds.loginName}:${creds.appPassword}`).toString('base64')

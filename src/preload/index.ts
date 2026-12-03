@@ -182,10 +182,16 @@ const api: HubbubApi = {
   filesChange: (accountId, change) => invoke('files:change', accountId, change),
   filesText: (accountId, req) => invoke('files:text', accountId, req),
   embed: {
-    show: (accountId, url, bounds) => invoke('embed:show', accountId, url, bounds),
-    place: (bounds) => invoke('embed:place', bounds),
-    reload: () => invoke('embed:reload'),
-    close: () => invoke('embed:close')
+    show: (id, accountId, url, bounds, where) => invoke('embed:show', id, accountId, url, bounds, where),
+    place: (id, bounds) => invoke('embed:place', id, bounds),
+    reload: (id) => invoke('embed:reload', id),
+    snapshot: (id) => invoke('embed:snapshot', id),
+    onClosed: (cb) => {
+      const listener = (_: unknown, id: string): void => cb(id)
+      ipcRenderer.on('embed:closed', listener)
+      return () => ipcRenderer.removeListener('embed:closed', listener)
+    },
+    close: (id) => invoke('embed:close', id)
   },
   freeBusy: (accountId, organizer, attendees, start, end) =>
     invoke('dav:freebusy', accountId, organizer, attendees, start, end),

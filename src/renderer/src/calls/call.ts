@@ -1,12 +1,13 @@
-import { InCall, type Room, type SignalingSettings } from '@shared/talk-types'
+import { InCall, type Participant, type Room, type SignalingSettings } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
-import { setApp, showToast, useApp, type AccountState } from '@renderer/store/app'
+import { setApp, showToast, useApp, type AccountState, type Whiteboard } from '@renderer/store/app'
 import { updateCall, useCall, type CallParticipant, type ModeratorRequest } from '@renderer/store/call'
 import { usePrefs } from '@renderer/store/prefs'
 import { setTyping, typingKey } from '@renderer/store/typing'
 import { holdPresence, presenceYielded } from '@renderer/sync/presence'
 import { iceServers, PeerLink } from './peer'
 import { callUnsupportedReason } from './rules'
+import { memberFor, whoIs } from './people'
 import { HpbSignaling, type CallUpdate, type JoinedSession, type SignalData } from './signaling'
 import type { BackgroundBlur } from './blur'
 import { openCameraTrack, openMicrophoneStream } from './devices'
@@ -125,10 +126,24 @@ class CallSession {
   private readonly players = new Map<string, HTMLAudioElement>()
   private readonly detectors = new Map<string, SpeakingDetector>()
   private readonly names = new Map<string, { name: string; userId?: string }>()
+  /** The Nextcloud session behind each signaling session, from when they joined */
+  private readonly ncSessions = new Map<string, string>()
+  /** The last call state of each one in the call, to tell who they are again when more is known */
+  private readonly updates = new Map<string, CallUpdate>()
+  /** The conversation's participants, with their sessions: who is behind a call session */
+  private members: Participant[] = []
+  private membersTimer: ReturnType<typeof setTimeout> | null = null
+  /** Sessions the list was loaded again for, so one it doesn't have doesn't load it over and over */
+  private readonly looked = new Set<string>()
   private readonly remotes = new Set<string>()
   /** What someone told us before they were in our list (still connecting), applied when they are */
   private readonly early = new Map<string, Partial<CallParticipant>>()
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
+  /**
+   * The whiteboard on the stage as last decided by anyone, who decided it, and when: later than every
+   * decision seen, so clocks that differ between computers don't put an older one first
+   */
+  private stageBoard: { board: Whiteboard | null; at: number; by: string } = { board: null, at: 0, by: '' }
 
   constructor(
     readonly accountId: string,
@@ -570,6 +585,9 @@ class CallSession {
           showCaption(data.speakerSessionId, name, data.message, data.final !== false)
         }
         break
+      case 'hubbub-whiteboard':
+        if (from !== this.selfId) this.boardFrom(from, payload)
+        break
       case 'reaction':
         if (typeof payload.reaction === 'string') {
           const name = useCall.getState().active?.participants[from]?.name ?? ''
@@ -616,10 +634,55 @@ class CallSession {
 
   private onJoin(sessions: JoinedSession[]): void {
     for (const s of sessions) {
-      const name = s.user?.displayname || s.userid || 'Guest'
-      this.names.set(s.sessionid, { name, userId: s.userid })
-      if (this.remotes.has(s.sessionid)) this.setName(s.sessionid, name)
+      const name = s.user?.displayname || s.userid || ''
+      this.names.set(s.sessionid, { name, userId: s.userid || undefined })
+      if (s.roomsessionid) this.ncSessions.set(s.sessionid, s.roomsessionid)
+      if (this.remotes.has(s.sessionid)) this.identify(s.sessionid)
     }
+  }
+
+  /** Who is behind a call session, from all that is known of it (see people.ts) */
+  private whoIs(p: CallUpdate): { name: string; userId?: string } {
+    const joined = this.names.get(p.sessionId)
+    return whoIs(
+      p,
+      { name: joined?.name, userId: joined?.userId, ncSession: this.ncSessions.get(p.sessionId) },
+      this.members
+    )
+  }
+
+  /** Tells someone's tile who they are again, and looks them up in the conversation when it's unsure */
+  private identify(sessionId: string): void {
+    const update = this.updates.get(sessionId)
+    if (!update) return
+    const who = this.whoIs(update)
+    useCall.setState((s) => {
+      const p = s.active?.participants[sessionId]
+      if (!p) return
+      p.name = who.name
+      p.userId = who.userId
+    })
+    const ncSession = update.nextcloudSessionId ?? this.ncSessions.get(sessionId)
+    if (!memberFor(this.members, ncSession, update) && !this.looked.has(sessionId)) {
+      this.looked.add(sessionId)
+      this.loadMembers()
+    }
+  }
+
+  /** The conversation's participants, loaded again shortly (several joining at once ask once) */
+  private loadMembers(): void {
+    if (this.membersTimer) return
+    this.membersTimer = setTimeout(() => {
+      void this.api
+        .participants(this.token)
+        .then((list) => {
+          this.membersTimer = null
+          if (this.ended) return
+          this.members = list
+          for (const id of this.remotes) this.identify(id)
+        })
+        .catch(() => (this.membersTimer = null))
+    }, 300)
   }
 
   private onParticipants(update: {
@@ -647,7 +710,8 @@ class CallSession {
   private addRemote(p: CallUpdate): void {
     const isNew = !this.remotes.has(p.sessionId)
     this.remotes.add(p.sessionId)
-    const known = this.names.get(p.sessionId)
+    this.updates.set(p.sessionId, p)
+    const who = this.whoIs(p)
     const early = this.early.get(p.sessionId)
     this.early.delete(p.sessionId)
     useCall.setState((s) => {
@@ -655,8 +719,8 @@ class CallSession {
       const prev = s.active.participants[p.sessionId]
       s.active.participants[p.sessionId] = {
         sessionId: p.sessionId,
-        name: prev?.name || known?.name || p.displayName || p.actorId || 'Guest',
-        userId: known?.userId ?? p.userId,
+        name: who.name,
+        userId: who.userId,
         inCall: p.inCall,
         muted: prev?.muted ?? early?.muted ?? !(p.inCall & InCall.Audio),
         videoOn: prev?.videoOn ?? early?.videoOn ?? false,
@@ -670,6 +734,7 @@ class CallSession {
         streamVersion: prev?.streamVersion ?? 0
       }
     })
+    this.identify(p.sessionId)
     if (isNew) {
       this.announceTo(p.sessionId)
       if (this.screenPublisher) this.offerScreenTo(p.sessionId)
@@ -681,6 +746,7 @@ class CallSession {
 
   private removeRemote(sessionId: string): void {
     if (!this.remotes.delete(sessionId)) return
+    this.updates.delete(sessionId)
     this.stopOfferRequests(sessionId)
     this.dropSubscription(sessionId)
     this.dropSubscription(screenKey(sessionId))
@@ -710,6 +776,8 @@ class CallSession {
         this.sendTo(sessionId, videoOn ? 'unmute' : 'mute', { name: 'video' })
         this.sendTo(sessionId, 'nickChanged', { name: this.nick() })
         this.broadcastState()
+        // The whiteboard on the stage, for them to see it too
+        if (this.stageBoard.board) this.sendBoard(sessionId)
       }, delay)
       this.timers.add(t)
     }
@@ -795,6 +863,65 @@ class CallSession {
     if (!this.remotes.has(sessionId)) return
     for (const id of this.remotes) this.signaling?.sendControl(id, { action: 'forceMute', peerId: sessionId })
     this.setParticipant(sessionId, { muted: true })
+  }
+
+  /**
+   * Puts a whiteboard on the call's stage, or takes it away, for everyone in the call who uses Hubbub: Talk
+   * has no such thing, so it goes to their Hubbub over the call connection (and to whoever joins later)
+   */
+  showBoard(board: Whiteboard | null): void {
+    const at = Math.max(Date.now(), this.stageBoard.at + 1)
+    this.stageBoard = { board, at, by: this.nick() }
+    updateCall((c) => {
+      c.whiteboard = board
+      c.whiteboardBy = ''
+      if (board) c.stageShows = 'board'
+    })
+    for (const id of this.remotes) this.sendBoard(id)
+  }
+
+  private sendBoard(sessionId: string): void {
+    const { board, at, by } = this.stageBoard
+    // Its id and name only: where it is in your files isn't where it is in theirs
+    this.sendTo(sessionId, 'hubbub-whiteboard', {
+      board: board && { fileId: board.fileId, name: board.name },
+      at,
+      by
+    })
+  }
+
+  /** Someone put a whiteboard on the stage or took it away (or tells us, who just joined) */
+  private boardFrom(from: string, payload: Record<string, unknown>): void {
+    const at = Number(payload.at) || 0
+    if (at <= this.stageBoard.at) return
+    const b = payload.board as { fileId?: unknown; name?: unknown } | null | undefined
+    const board =
+      b && (typeof b.fileId === 'string' || typeof b.fileId === 'number') && typeof b.name === 'string'
+        ? { fileId: String(b.fileId), name: b.name }
+        : null
+    if (b && !board) return
+    const by =
+      typeof payload.by === 'string' && payload.by
+        ? payload.by
+        : (useCall.getState().active?.participants[from]?.name ?? 'Someone')
+    const was = this.stageBoard.board
+    this.stageBoard = { board, at, by }
+    if (was?.fileId === board?.fileId) return
+    updateCall((c) => {
+      c.whiteboard = board
+      c.whiteboardBy = by
+      if (board) c.stageShows = 'board'
+    })
+    // Said when the call isn't in view
+    const call = useCall.getState().active
+    if (!call || call.expanded || call.poppedOut) return
+    const title = (name: string): string => name.replace(/\.whiteboard$/i, '')
+    if (board)
+      showToast(`${by} put the whiteboard “${title(board.name)}” on the call’s stage`, 'info', {
+        label: 'Show',
+        run: () => setCallExpanded(true)
+      })
+    else if (was) showToast(`${by} took the whiteboard “${title(was.name)}” off the call’s stage`)
   }
 
   react(emoji: string): void {
@@ -1041,6 +1168,7 @@ class CallSession {
 
   private async release(endForEveryone: boolean, handingOver: boolean): Promise<void> {
     for (const t of this.timers) clearTimeout(t)
+    if (this.membersTimer) clearTimeout(this.membersTimer)
     for (const id of [...this.offerTimers.keys()]) this.stopOfferRequests(id)
     this.stopScreenShare()
     this.publisher?.close()
@@ -1126,6 +1254,8 @@ export async function startCall(
       side: null,
       showAllTiles: false,
       whiteboard: null,
+      whiteboardBy: '',
+      stageShows: 'board',
       moderatorRequests: [],
       moderatorAsk: null,
       captionsOn: false,
@@ -1207,6 +1337,11 @@ export function setHandRaised(state: boolean): void {
 /** Mutes someone in the call; only moderators can, the signaling server refuses others */
 export function muteParticipant(sessionId: string): void {
   current?.forceMute(sessionId)
+}
+
+/** Puts a whiteboard on the stage of the call you're in, or takes it away, for everyone in it */
+export function showBoardInCall(board: Whiteboard | null): void {
+  current?.showBoard(board)
 }
 
 export function sendReaction(emoji: string): void {

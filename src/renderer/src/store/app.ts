@@ -17,6 +17,16 @@ import type {
   UserStatus
 } from '@shared/talk-types'
 
+/** An office document (text, spreadsheet, presentation): its id, name, type and where it is in your files */
+export interface OfficeDocument {
+  fileId: string
+  name: string
+  path?: string
+  mime?: string
+  /** Where it was opened from, to go back to */
+  back?: AccountView
+}
+
 /** A whiteboard file: its id, name and, when known, where it is in your files (for sharing it) */
 export interface Whiteboard {
   fileId: string
@@ -38,6 +48,7 @@ export type AccountView =
   | 'notes'
   | 'tasks'
   | 'whiteboard'
+  | 'office'
   | 'page'
   | 'calls'
   | 'mail'
@@ -60,6 +71,8 @@ export interface AccountState {
   view: AccountView
   /** The whiteboard open in the middle of the window (view 'whiteboard') */
   whiteboard?: Whiteboard
+  /** The office document open in the middle of the window (view 'office') */
+  office?: OfficeDocument
   /** The page of the server shown in the middle of the window (view 'page'), from a shortcut */
   page?: { url: string; title: string }
   userStatus?: string
