@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import { media } from '@shared/ipc'
 import { crumbs } from '@renderer/lib/files'
+import { startDrag } from '@renderer/lib/drag'
 import { formatBytes } from '@renderer/lib/messages'
 import { usePrefs } from '@renderer/store/prefs'
 import { useFiles, updateFiles, type FileRow, type FilesPlace } from '@renderer/store/files'
@@ -314,6 +315,8 @@ export function FilesView({ accountId }: { accountId: string }) {
               <div
                 key={f.path}
                 className={`files-tile${selected.has(f.path) ? ' selected' : ''}`}
+                draggable={!f.folder}
+                onDragStart={(e) => dragFile(e, accountId, f)}
                 onClick={(e) => select(e, f)}
                 onDoubleClick={() => openFile(accountId, f)}
                 onContextMenu={(e) => openMenu(e, f)}
@@ -349,6 +352,8 @@ export function FilesView({ accountId }: { accountId: string }) {
                   key={f.path}
                   role="row"
                   className={`files-row${selected.has(f.path) ? ' selected' : ''}`}
+                  draggable={!f.folder}
+                  onDragStart={(e) => dragFile(e, accountId, f)}
                   onClick={(e) => select(e, f)}
                   onDoubleClick={() => openFile(accountId, f)}
                   onContextMenu={(e) => openMenu(e, f)}
@@ -653,4 +658,17 @@ function FileMenu({
       )}
     </Menu>
   )
+}
+
+/** A file dragged to a conversation, a mail being written, an event or Follow up */
+function dragFile(e: DragEvent, accountId: string, f: FileRow): void {
+  startDrag(e, {
+    kind: 'file',
+    accountId,
+    path: f.path,
+    name: f.name,
+    ...(f.mime ? { mime: f.mime } : {}),
+    ...(f.size !== undefined ? { size: f.size } : {}),
+    ...(f.fileId ? { fileId: Number(f.fileId) } : {})
+  })
 }

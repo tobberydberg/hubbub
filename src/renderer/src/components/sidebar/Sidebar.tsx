@@ -103,6 +103,8 @@ import { keepConversation } from '@renderer/sync/moderation'
 import { canKeep } from '../channel/KeepBar'
 import { useFollowUpDue } from '@renderer/sync/followup'
 import { VipBadge } from '../common/VipStar'
+import { useDropTarget } from '../common/drop'
+import { dropInConversation, dropInFollowUp } from '@renderer/sync/drops'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -123,6 +125,9 @@ export function Sidebar() {
   const activityOn = useFeatureOn('activity')
   const followUpOn = useFeatureOn('followup')
   const followUpDue = useFollowUpDue(account?.info.id)
+  const followDrop = useDropTarget(['mail', 'message', 'file', 'person'], (item) => {
+    if (account) void dropInFollowUp(account.info.id, item)
+  })
 
   if (!account)
     return (
@@ -207,8 +212,9 @@ export function Sidebar() {
         )}
         {followUpOn && (
           <div
-            className={`sidebar-item sidebar-item-static${account.view === 'followup' ? ' active' : ''}`}
+            className={`sidebar-item sidebar-item-static${account.view === 'followup' ? ' active' : ''}${followDrop.over ? ' drop-target' : ''}`}
             onClick={() => showFollowUpView(accountId)}
+            {...followDrop.props}
           >
             <span className="sidebar-item-icon">
               <ListChecks size={18} />
@@ -601,6 +607,11 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
   const [menu, setMenu] = useState<{ anchor: Anchor; mode: 'main' | 'move' } | null>(null)
   const [dragging, setDragging] = useState(false)
   const inCall = useCall((s) => s.active?.accountId === accountId && s.active.token === room.token)
+  // A mail, message, file or person from another part, shared in this conversation
+  const drop = useDropTarget(
+    ['mail', 'message', 'file', 'person'],
+    (item) => void dropInConversation(accountId, room.token, item)
+  )
 
   const openMenu = (e: MouseEvent, fromButton: boolean): void => {
     e.preventDefault()
@@ -619,7 +630,8 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
   return (
     <>
       <div
-        className={`sidebar-item${active ? ' active' : ''}${unread ? ' unread' : ''}${muted ? ' muted' : ''}${dragging ? ' dragging' : ''}`}
+        className={`sidebar-item${active ? ' active' : ''}${unread ? ' unread' : ''}${muted ? ' muted' : ''}${dragging ? ' dragging' : ''}${drop.over ? ' drop-target' : ''}`}
+        {...drop.props}
         onClick={() => openRoom(accountId, room.token)}
         onContextMenu={(e) => openMenu(e, false)}
         draggable

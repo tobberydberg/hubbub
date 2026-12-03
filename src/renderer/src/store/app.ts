@@ -230,6 +230,8 @@ export interface EventTemplate {
   reminder: number | null
   attendees: { name: string; email: string }[]
   calendarHref?: string
+  /** A copy of an event (duplicated or pasted), rather than a new one started from something */
+  copy?: boolean
 }
 
 export interface AppState {

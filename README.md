@@ -96,7 +96,8 @@ Whiteboard, the AI assistant, Follow up, the menu bar icon) can be switched off 
 
 ### A real desktop app
 
-Several Nextcloud servers side by side in the server rail. Desktop notifications and badges, a menu bar icon
+Several Nextcloud servers side by side in the server rail. Drag mail, messages, files and people from one
+part to another (the left bar's buttons open as you hold things over them). Desktop notifications and badges, a menu bar icon
 (the tray on Windows and Linux) with your next meeting, Join, the rest of today, what's unread and your status,
 and starting at login. Themes, light and dark. `hubbub://` links that open a conversation, a message or a meeting
 from other apps. App passwords are kept in your system's keychain.

@@ -1,3 +1,5 @@
+import { draggedKinds, droppedItem } from '@renderer/lib/drag'
+import { eventFromDrop } from '@renderer/sync/drops'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CalendarX2, ChevronLeft, ChevronRight, RefreshCw, Video } from 'lucide-react'
 import type { CalendarEvent, CalendarInfo } from '@renderer/lib/caldav'
@@ -21,7 +23,7 @@ import { allCalendars, eventsOf, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { Linkified } from '../common/Linkified'
 import { EventMenu, SlotMenu, type EventMenuState, type SlotMenuState } from './EventMenu'
-import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
+import { calendarAccess, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import {
   joinEventCall,
   loadView,
@@ -330,6 +332,7 @@ function TimeGrid({
             <div
               key={d}
               className={`cal-col${isSameDay(d, now) ? ' today' : ''}`}
+              {...(changes ? dropToCalendar(accountId, (e) => halfHourAt(e, d), false) : {})}
               onClick={(e) => {
                 if (e.target !== e.currentTarget || !changes) return
                 // The half hour that was clicked, an hour long
@@ -369,8 +372,38 @@ function TimeGrid({
   )
 }
 
+/**
+ * Dropping something from another part on a day or a time: a new event there, from a mail (its subject, the
+ * sender invited), a message, a file or a person (invited)
+ */
+function dropToCalendar(
+  accountId: string,
+  at: (e: React.DragEvent<HTMLElement>) => number,
+  allDay: boolean
+): Pick<React.HTMLAttributes<HTMLElement>, 'onDragOver' | 'onDragLeave' | 'onDrop'> {
+  const takes = (e: React.DragEvent): boolean => draggedKinds(e.dataTransfer.types).length > 0
+  return {
+    onDragOver: (e) => {
+      if (!takes(e)) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+      e.currentTarget.classList.add('drop-target')
+    },
+    onDragLeave: (e) => {
+      if (e.target === e.currentTarget) e.currentTarget.classList.remove('drop-target')
+    },
+    onDrop: (e) => {
+      e.currentTarget.classList.remove('drop-target')
+      const item = droppedItem(e, ['mail', 'message', 'file', 'person'])
+      if (!item) return
+      e.preventDefault()
+      eventFromDrop(accountId, item, at(e), allDay)
+    }
+  }
+}
+
 /** The start of the half hour under the mouse in a day's column */
-function halfHourAt(e: React.MouseEvent<HTMLElement>, day: number): number {
+function halfHourAt(e: React.MouseEvent<HTMLElement> | React.DragEvent<HTMLElement>, day: number): number {
   const y = e.clientY - e.currentTarget.getBoundingClientRect().top
   return day + Math.floor((y / HOUR_PX) * 2) * 30 * 60_000
 }
@@ -426,6 +459,7 @@ function MonthGrid({
               )}
               <div
                 className={`cal-month-cell${new Date(d).getMonth() !== month ? ' other' : ''}${isSameDay(d, now) ? ' today' : ''}`}
+                {...(mayChange(calendarAccess(accountId)) ? dropToCalendar(accountId, () => d, true) : {})}
                 onContextMenu={(e) => e.target === e.currentTarget && onSlotMenu(e, d, true)}
               >
                 <button className="cal-month-day" title="Show this day" onClick={() => showDay(d)}>

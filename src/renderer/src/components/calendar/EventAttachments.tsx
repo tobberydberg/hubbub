@@ -12,6 +12,8 @@ import { UploadProgressList } from '../common/UploadProgress'
 // folder, or chosen from your Nextcloud files. The event keeps a link to each; shared with the invitees
 // by link when it's saved (see the event dialog).
 
+import { useDropTarget } from '../common/drop'
+
 const FOLDER = '/Calendar'
 
 const errorText = (err: unknown): string =>
@@ -85,8 +87,20 @@ export function EventAttachments({
     }
   }
 
+  // A file dragged here from Files: attached, linked to it in Nextcloud
+  const drop = useDropTarget(['file'], (item) => {
+    if (item.kind !== 'file' || !item.fileId) return
+    add({
+      url: `${server.replace(/\/+$/, '')}/f/${item.fileId}`,
+      name: item.path,
+      mime: item.mime,
+      fileId: String(item.fileId),
+      hasPreview: false
+    })
+  })
+
   return (
-    <div className="ev-attachments">
+    <div className={`ev-attachments${drop.over ? ' drop-target' : ''}`} {...drop.props}>
       {attachments.map((a) => (
         <div key={a.fileId ?? a.url} className="ev-attachment">
           <span className="file-icon">

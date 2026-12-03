@@ -68,6 +68,8 @@ import { Menu, MenuItem, MenuSeparator, MenuTitle, anchorFrom, useMenuState } fr
 import { OfferTimes } from '../common/OfferTimes'
 import { calendarOn } from '@renderer/sync/calendar-access'
 import { linkBlock, linkLimit } from '@renderer/sync/mail-links'
+import { draggedKinds, droppedItem } from '@renderer/lib/drag'
+import { emailsOf } from '@renderer/sync/person'
 import { LargeFiles, LinkChips, type BigFile } from './LargeFiles'
 
 // Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
@@ -303,6 +305,37 @@ export function MailComposer() {
   }
 
   const onDrop = (e: DragEvent, inText: boolean): void => {
+    // From Files: attached from Nextcloud; a person: added to To
+    const item = droppedItem(e, ['file', 'person'])
+    if (item) {
+      e.preventDefault()
+      e.stopPropagation()
+      if (item.kind === 'file')
+        changeCompose(
+          (x) =>
+            void x.attachments.push({
+              uid: crypto.randomUUID(),
+              kind: 'nextcloud',
+              name: item.name,
+              type: item.mime || 'application/octet-stream',
+              path: item.path,
+              ...(item.size !== undefined ? { size: item.size } : {})
+            })
+        )
+      else if (item.kind === 'person')
+        void (async () => {
+          // A server user dragged from the chat: their address from their profile or card
+          const email =
+            item.email ??
+            (await emailsOf(c.accountId, { userId: item.userId, name: item.name }).catch(() => []))[0]
+          if (!email) return showToast(`${item.name} has no mail address here`, 'error')
+          changeCompose((x) => {
+            if (![...x.to, ...x.cc, ...x.bcc].some((a) => a.email.toLowerCase() === email.toLowerCase()))
+              x.to.push({ email, name: item.name })
+          })
+        })()
+      return
+    }
     if (!e.dataTransfer.files.length) return
     e.preventDefault()
     e.stopPropagation()
@@ -471,7 +504,11 @@ export function MailComposer() {
         role="dialog"
         aria-label="New message"
         onKeyDown={onKey}
-        onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
+        onDragOver={(e) =>
+          (e.dataTransfer.types.includes('Files') ||
+            draggedKinds(e.dataTransfer.types).some((k) => k === 'file' || k === 'person')) &&
+          e.preventDefault()
+        }
         onDrop={(e) => onDrop(e, false)}
       >
         <header className="mail-compose-head">

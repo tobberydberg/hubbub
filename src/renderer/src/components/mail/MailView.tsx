@@ -63,6 +63,7 @@ import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common
 import { MailComposer } from './MailComposer'
 import { DiscussInChat } from './DiscussInChat'
 import { VipBadge } from '../common/VipStar'
+import { startDrag } from '@renderer/lib/drag'
 import { isVip, useVip } from '@renderer/sync/vip'
 import { KeyLookupDialog } from './KeyLookup'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
@@ -561,8 +562,20 @@ function MailList({ accountId }: { accountId: string }) {
                 draggable
                 onDragStart={(e) => {
                   if (!selected.has(c.key)) selectRow(accountId, c.key, 'open')
+                  // To another part too: an event, a conversation, Follow up
+                  startDrag(e, {
+                    kind: 'mail',
+                    accountId,
+                    subject: top.subject,
+                    from: {
+                      email: top.from[0]?.email ?? '',
+                      ...(top.from[0]?.name ? { name: top.from[0].name } : {})
+                    },
+                    date: top.date,
+                    key: c.key,
+                    ...(top.messageId ? { messageId: top.messageId } : {})
+                  })
                   e.dataTransfer.setData(MAIL_DRAG, c.key)
-                  e.dataTransfer.effectAllowed = 'move'
                 }}
               >
                 <input

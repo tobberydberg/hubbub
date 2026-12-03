@@ -43,6 +43,7 @@ import { showAssistant } from '@renderer/sync/assistant'
 import { useMissedCalls } from '@renderer/sync/call-log'
 import { useMail } from '@renderer/store/mail'
 import { showMail } from '@renderer/sync/mail'
+import { useSpringLoad } from '../common/drop'
 
 // The left bar: the servers, and under the one shown its parts (Chat, Mail, Calendar, Contacts, Files,
 // Notes, the Assistant) in the order you dragged them into, larger and with their names when chosen. With one
@@ -91,11 +92,13 @@ function ModeButton({
   onContextMenu?: (e: MouseEvent) => void
   children?: ReactNode
 }) {
+  // Something dragged from another part and held here opens this part, to drop it there
+  const spring = useSpringLoad(onClick)
   return (
     <button
       role="tab"
       aria-selected={on}
-      className={`server-mode${on ? ' on' : ''}${drag.over === drag.id ? ' drop-target' : ''}`}
+      className={`server-mode${on ? ' on' : ''}${drag.over === drag.id ? ' drop-target' : ''}${spring.armed ? ' spring' : ''}`}
       title={labels ? undefined : title}
       aria-label={title}
       onClick={onClick}
@@ -103,7 +106,12 @@ function ModeButton({
       draggable
       onDragStart={(e) => drag.onDragStart(e, drag.id)}
       onDragOver={(e) => drag.onDragOver(e, drag.id)}
-      onDrop={(e) => drag.onDrop(e, drag.id)}
+      onDragEnter={spring.props.onDragEnter}
+      onDragLeave={spring.props.onDragLeave}
+      onDrop={(e) => {
+        spring.props.onDrop()
+        drag.onDrop(e, drag.id)
+      }}
       onDragEnd={drag.onDragEnd}
     >
       <span className="server-mode-icon">

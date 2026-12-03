@@ -12,6 +12,8 @@ import {
 import { hasFeature, setApp, showToast, useApp, type ModalState } from '@renderer/store/app'
 import { nextcloud, ShareType } from '@renderer/api/nextcloud'
 import { attachmentsOf, type EventAttachment } from '@renderer/lib/caldav'
+import { useDropTarget } from '../common/drop'
+import { emailsOf } from '@renderer/sync/person'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { findEvent } from '@renderer/sync/calendar'
@@ -114,6 +116,18 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   // Files attached; null while the stored event is read
   const [attachments, setAttachments] = useState<EventAttachment[] | null>(existing ? null : [])
   const [shareFiles, setShareFiles] = useState(true)
+  // A person dragged here from the chat, a mail or Contacts: invited
+  const personDrop = useDropTarget(['person'], (item) => {
+    if (item.kind !== 'person') return
+    void (async () => {
+      const email =
+        item.email ?? (await emailsOf(accountId, { userId: item.userId, name: item.name }).catch(() => []))[0]
+      if (!email) return setError(`${item.name} has no mail address to invite`)
+      setGuests((g) =>
+        g.some((x) => x.email.toLowerCase() === email.toLowerCase()) ? g : [...g, { name: item.name, email }]
+      )
+    })()
+  })
   const [error, setError] = useState<string | null>(null)
 
   // New events go into the default calendar from the settings, else the first one the user owns
@@ -210,7 +224,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
   return (
     <Modal
-      title={existing ? 'Edit event' : template?.title ? 'Copy of event' : 'New event'}
+      title={existing ? 'Edit event' : template?.copy ? 'Copy of event' : 'New event'}
       onClose={close}
       footer={
         <>
@@ -359,7 +373,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
         )}
 
         <label className="field-label">Invite people</label>
-        <GuestPicker accountId={accountId} guests={guests} onChange={setGuests} onError={setError} />
+        <div className={`ev-guest-drop${personDrop.over ? ' drop-target' : ''}`} {...personDrop.props}>
+          <GuestPicker accountId={accountId} guests={guests} onChange={setGuests} onError={setError} />
+        </div>
         {needsEmail && (
           <p className="error-text">
             Your account has no email address, which invitations are sent from. Add one in your Nextcloud

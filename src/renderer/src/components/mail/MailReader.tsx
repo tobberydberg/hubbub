@@ -29,6 +29,7 @@ import type { MailAttachment, MailBody, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { splitIcs } from '@renderer/lib/ics-import'
 import { invitationGlance } from '@renderer/lib/invitations'
+import { startDrag } from '@renderer/lib/drag'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
 import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
@@ -264,6 +265,11 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
         <div className="mail-message-who">
           <div className="mail-message-from">
             <button
+              draggable={!!from}
+              onDragStart={(e) =>
+                from &&
+                startDrag(e, { kind: 'person', accountId, name: from.name || from.email, email: from.email })
+              }
               className="mail-from-name"
               title={from?.email}
               onClick={(e) =>

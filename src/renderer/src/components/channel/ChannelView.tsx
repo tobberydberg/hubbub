@@ -39,6 +39,8 @@ import { Composer } from './Composer'
 import { MessageList } from './MessageList'
 import { endChatSelect, useChatSelect } from '@renderer/store/chat-select'
 import { mailMessages } from '@renderer/sync/discuss'
+import { draggedKinds, droppedItem } from '@renderer/lib/drag'
+import { dropInConversation } from '@renderer/sync/drops'
 import { PinnedBar } from './PinnedBar'
 import { roomTitle } from '@renderer/lib/rooms'
 
@@ -75,6 +77,13 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
   const onDrop = (e: DragEvent): void => {
     e.preventDefault()
     setDragOver(false)
+    // From another part of Hubbub: a file shared, a mail or message summed up, a person named
+    const item = readOnly ? null : droppedItem(e, ['file', 'mail', 'message', 'person'])
+    if (item) {
+      if (!(item.kind === 'message' && item.token === room.token))
+        void dropInConversation(accountId, room.token, item)
+      return
+    }
     const files = Array.from(e.dataTransfer.files)
     // Into the message box, to send with a text (as in Mattermost)
     if (files.length && !readOnly) attachFiles(key, files)
@@ -84,7 +93,7 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
     <main
       className="center"
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('Files')) {
+        if (e.dataTransfer.types.includes('Files') || draggedKinds(e.dataTransfer.types).length) {
           e.preventDefault()
           setDragOver(true)
         }
@@ -152,7 +161,7 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
       {!lobby && (
         <Composer accountId={accountId} token={room.token} placeholder={placeholder} disabled={readOnly} />
       )}
-      {dragOver && <div className="drop-overlay">Drop files to upload to {room.displayName}</div>}
+      {dragOver && <div className="drop-overlay">Drop here to share in {room.displayName}</div>}
     </main>
   )
 }

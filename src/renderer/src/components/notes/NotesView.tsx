@@ -30,6 +30,8 @@ import {
   typeInNote
 } from '@renderer/sync/notes'
 import { MessageText } from '../channel/MessageText'
+import { useDropTarget } from '../common/drop'
+import { dropInNotes } from '@renderer/sync/drops'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
 
@@ -66,8 +68,13 @@ export function NotesView({ accountId }: { accountId: string }) {
 
   const open = state?.open
   const openNoteMeta = state?.notes?.find((n) => n.id === open?.id)
+  // A message, mail, file or person dragged here: added to the note open, or a new note
+  const drop = useDropTarget(
+    ['message', 'mail', 'file', 'person'],
+    (item) => void dropInNotes(accountId, item)
+  )
   return (
-    <main className="center notes-view">
+    <main className={`center notes-view${drop.over ? ' drop-target' : ''}`} {...drop.props}>
       <div className="contacts-list notes-list">
         <label className="files-search contacts-search">
           <Search size={14} />

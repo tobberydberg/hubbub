@@ -8,6 +8,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Drag between parts**: hold something over a button in the left bar and that part opens, to drop it there.
+  A mail, a chat message (by its left edge), a file or a person dropped on a day or time in the calendar starts
+  an event there (the sender or person invited); on a conversation it's shared (a file) or summed up (a mail or
+  message); on Notes it goes into the note open or a new one; on Follow up it becomes a task for tomorrow. A mail's
+  sender dropped on Contacts starts a new contact; a file dropped on a mail being written is attached from
+  Nextcloud, a person is added to To; in the event dialog a file is attached and a person invited. Where it can go
+  is outlined while dragging.
 - **VIPs**: mark people with the crown on their profile card, in the person view or on their contact. It's the
   group "VIP" on their card in your Nextcloud address book (a new card when they have none), so it syncs. VIPs get
   a crown next to their name in the chat list and in Mail, and Mail can show only mail from VIPs.

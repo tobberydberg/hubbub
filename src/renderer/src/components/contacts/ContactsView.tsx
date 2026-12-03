@@ -38,6 +38,8 @@ import { useContacts, updateContacts, contactKey, type ContactsAccount } from '@
 import { callPeople, openDirectMessage } from '@renderer/sync/actions'
 import { useFeature } from '@renderer/sync/features'
 import { VipToggle } from '../common/VipStar'
+import { useDropTarget } from '../common/drop'
+import { dropInContacts } from '@renderer/sync/drops'
 import { openPerson } from '../common/ProfileCard'
 import { writeTo } from '@renderer/sync/mail'
 import { useCalendarAccess } from '@renderer/sync/calendar-access'
@@ -86,10 +88,12 @@ export function ContactsView({ accountId }: { accountId: string }) {
   const open = state?.contacts.find((c) => contactKey(c) === state.open)
   const editing = state?.editing
 
+  // A mail's sender or a person dragged here: a new contact with their name and address
+  const drop = useDropTarget(['person', 'mail'], (item) => dropInContacts(accountId, item))
   if (state?.filter.kind === 'suggested') return <Suggestions accountId={accountId} />
 
   return (
-    <main className="center contacts-view">
+    <main className={`center contacts-view${drop.over ? ' drop-target' : ''}`} {...drop.props}>
       <div className="contacts-list">
         <label className="files-search contacts-search">
           <Search size={14} />

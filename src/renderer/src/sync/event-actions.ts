@@ -125,7 +125,15 @@ export async function pasteEvent(accountId: string, start: number, allDay: boole
   }
   const template = templateOf(accountId, event)
   if (template.attendees.length || !template.calendarHref) {
-    setApp({ modal: { type: 'event-edit', accountId, ...times, allDay: event.allDay, template } })
+    setApp({
+      modal: {
+        type: 'event-edit',
+        accountId,
+        ...times,
+        allDay: event.allDay,
+        template: { ...template, copy: true }
+      }
+    })
     return
   }
   await saveEvent(accountId, {
@@ -143,7 +151,7 @@ export function duplicateEvent(accountId: string, event: CalendarEvent): void {
       start: event.start,
       end: event.end,
       allDay: event.allDay,
-      template: templateOf(accountId, event)
+      template: { ...templateOf(accountId, event), copy: true }
     }
   })
 }

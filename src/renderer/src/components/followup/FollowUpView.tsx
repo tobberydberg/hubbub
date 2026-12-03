@@ -26,6 +26,8 @@ import {
   type FollowEntry
 } from '@renderer/sync/followup'
 import { pickTime } from '@renderer/sync/messaging'
+import { dropInFollowUp } from '@renderer/sync/drops'
+import { useDropTarget } from '../common/drop'
 
 // Follow up: what you said you'd come back to, by when: overdue, today, this week, later, without a date.
 // Each can be done, moved to later or opened where it is; new ones go into the task list "Follow up".
@@ -123,8 +125,13 @@ export function FollowUpView({ account }: { account: AccountState }) {
     if (ok) setTitle('')
   }
 
+  // Anything dragged here: a Follow up task for tomorrow
+  const drop = useDropTarget(
+    ['mail', 'message', 'file', 'person'],
+    (item) => void dropInFollowUp(accountId, item)
+  )
   return (
-    <main className="center">
+    <main className={`center${drop.over ? ' drop-target' : ''}`} {...drop.props}>
       <header className="channel-header">
         <div className="ch-main">
           <div className="ch-title-row">

@@ -70,6 +70,7 @@ import { saveMessageAsNote } from '@renderer/sync/notes'
 import { useStatusOf, type PersonStatus } from '@renderer/store/statuses'
 import { STATUS_LABEL } from '@renderer/lib/status'
 import { followUpOnMessage } from '@renderer/sync/followup'
+import { startDrag } from '@renderer/lib/drag'
 import { startChatSelect, toggleChatSelect, useChatSelect } from '@renderer/store/chat-select'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 import { Attachments } from './Attachments'
@@ -329,7 +330,23 @@ export const Post = memo(function Post(props: PostProps) {
           onClick={(e) => e.stopPropagation()}
         />
       )}
-      <div className="post-gutter">
+      <div
+        className="post-gutter"
+        draggable={!isSystem && chosen === undefined}
+        title={isSystem ? undefined : 'Drag to an event, Notes, Follow up or another conversation'}
+        onDragStart={(e) =>
+          startDrag(e, {
+            kind: 'message',
+            accountId,
+            token,
+            id: msg.id,
+            author: msg.actorDisplayName || 'Guest',
+            text: toEditableWithNames(msg)?.text ?? toPlainText(msg),
+            timestamp: msg.timestamp,
+            room: useApp.getState().accounts[accountId]?.rooms[token]?.displayName
+          })
+        }
+      >
         {continuation ? (
           <span className="post-time-hover" title={formatFullDate(msg.timestamp)}>
             {formatTime(msg.timestamp)}
@@ -356,6 +373,11 @@ export const Post = memo(function Post(props: PostProps) {
         {!continuation && (
           <div className="post-header">
             <span
+              draggable={msg.actorType === 'users'}
+              onDragStart={(e) => {
+                e.stopPropagation()
+                startDrag(e, { kind: 'person', accountId, name: msg.actorDisplayName, userId: msg.actorId })
+              }}
               className={`post-name${msg.actorType === 'users' ? ' profile-link' : ''}`}
               onClick={
                 msg.actorType === 'users'
