@@ -151,7 +151,7 @@ const api: HubbubApi = {
     events: (id, href, start, end) => invoke('sources:events', id, href, start, end)
   },
   addressBooks: (accountId) => invoke('dav:addressbooks', accountId),
-  contacts: (accountId, href) => invoke('dav:contacts', accountId, href),
+  contacts: (accountId, href, uid) => invoke('dav:contacts', accountId, href, uid),
   calendarTasks: (accountId, href, withDone) => invoke('dav:tasks', accountId, href, !!withDone),
   renameCalendar: (accountId, href, name) => invoke('dav:renameCalendar', accountId, href, name),
   deleteCalendar: (accountId, href) => invoke('dav:deleteCalendar', accountId, href),

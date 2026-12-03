@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { parseAddressBooks, parseContacts, searchContacts, type AddressBook } from './contacts'
+import {
+  mergeEveryone,
+  parseAddressBooks,
+  parseContacts,
+  searchContacts,
+  serverPerson,
+  type AddressBook,
+  type Contact
+} from './contacts'
 
 const books = `<?xml version="1.0"?>
 <d:multistatus xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav">
@@ -84,5 +92,62 @@ describe('searchContacts', () => {
     expect(searchContacts(list, 'customer ab').map((c) => c.name)).toEqual(['Maria Customer'])
     expect(searchContacts(list, 'erik@').map((c) => c.name)).toEqual(['Erik Partner'])
     expect(searchContacts(list, ' ')).toEqual([])
+  })
+})
+
+describe('mergeEveryone', () => {
+  const book = '/remote.php/dav/addressbooks/users/me/contacts/'
+  const system = '/remote.php/dav/addressbooks/users/me/z-server-generated--system/'
+  const card = (name: string, emails: string[], extra: Partial<Contact> = {}): Contact => ({
+    uid: name,
+    name,
+    emails: emails.map((value) => ({ value })),
+    phones: [{ value: '+46 70 000 00 00' }],
+    book,
+    recent: false,
+    groups: [],
+    href: `${book}${name}.vcf`,
+    ...extra
+  })
+  const anna = serverPerson({ id: 'anna', name: 'Anna Berg', email: 'anna@example.com' }, system)
+  const ben = serverPerson({ id: 'ben', name: 'Ben Okafor', email: 'ben@example.com' }, system)
+  const carl = serverPerson({ id: 'carl', name: 'Carl' }, system)
+
+  it('lists your contacts and the server users together, by name', () => {
+    const { all } = mergeEveryone([card('Zoe', ['zoe@example.org'])], [ben, anna])
+    expect(all.map((c) => c.name)).toEqual(['Anna Berg', 'Ben Okafor', 'Zoe'])
+  })
+
+  it('merges a contact with the server user of the same address, keeping your details', () => {
+    const mine = card('Anna B.', ['ANNA@example.com'])
+    const { all, server } = mergeEveryone([mine], [anna, ben])
+    expect(all).toHaveLength(2)
+    const merged = all.find((c) => c.userId === 'anna')!
+    expect(merged.name).toBe('Anna B.')
+    expect(merged.href).toBe(mine.href)
+    expect(merged.phones).toEqual(mine.phones)
+    // The server's list shows the same entry
+    expect(server.find((c) => c.userId === 'anna')).toBe(merged)
+  })
+
+  it('merges by the user a card is about, without an address', () => {
+    const { all } = mergeEveryone([card('Carl C', [], { linkedUser: 'carl' })], [carl])
+    expect(all).toHaveLength(1)
+    expect(all[0]).toMatchObject({ name: 'Carl C', userId: 'carl' })
+  })
+
+  it('leaves out the recently contacted, and server users read from the address book', () => {
+    const recent = card('Recent', ['r@example.org'], { recent: true })
+    const { all } = mergeEveryone([recent, { ...anna }], [ben])
+    expect(all.map((c) => c.name)).toEqual(['Ben Okafor'])
+  })
+
+  it('shows two of your cards for one user both with the user', () => {
+    const { all, server } = mergeEveryone(
+      [card('Ben work', ['ben@example.com']), card('Ben home', ['x@example.org', 'ben@example.com'])],
+      [ben]
+    )
+    expect(all.map((c) => c.userId)).toEqual(['ben', 'ben'])
+    expect(server).toHaveLength(1)
   })
 })

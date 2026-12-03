@@ -8,6 +8,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **All contacts is everyone**: Contacts' "All contacts" lists the people on your server and the contacts
+  in your address books together. Someone who is both shows once, with your contact's details and Message
+  and Call. The people on the server are read a page at a time, so a server with thousands of users stays
+  quick, and while not all of them are read yet a search also asks the server. Opening someone from the
+  server shows their phone, company and address from the server. The sidebar keeps each part on its own:
+  "People on <your server>", each address book, Recently contacted and your groups.
+
 - **Works offline**: Mail, Calendar, Tasks and Notes stay readable without a connection, also after a
   restart. Hubbub keeps the last 30 days of mail in every folder (but Junk and Trash) on this computer with
   their texts, as clean and safe as when they're read online, for Nextcloud Mail and your own mail server

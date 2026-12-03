@@ -225,6 +225,58 @@ export function searchContacts(contacts: Contact[], query: string, limit = 8): C
     .map(([, c]) => c)
 }
 
+/** One of the server's users as a contact, in the server's own address book (`book`) */
+export function serverPerson(u: { id: string; name: string; email?: string }, book: string): Contact {
+  return {
+    uid: u.id,
+    name: u.name || u.id,
+    emails: u.email ? [{ value: u.email }] : [],
+    phones: [],
+    book,
+    recent: false,
+    groups: [],
+    userId: u.id
+  }
+}
+
+const byContactName = (a: Contact, b: Contact): number =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
+
+/**
+ * Everyone, as one list: your own contacts (not the recently contacted) and the server's users. Someone
+ * who is both is one entry: your contact, with their user id for messages and calls. A card is matched
+ * to the user it is about (X-HUBBUB-USERID), else by an email address. `server` is the server's users
+ * alone, with the same entries for those you keep a contact for.
+ */
+export function mergeEveryone(saved: Contact[], people: Contact[]): { all: Contact[]; server: Contact[] } {
+  const byUser = new Map<string, Contact>()
+  const byEmail = new Map<string, Contact>()
+  for (const p of people) {
+    if (!p.userId) continue
+    byUser.set(p.userId, p)
+    for (const e of p.emails) byEmail.set(e.value.toLowerCase(), p)
+  }
+  /** The merged entry for each user that has one */
+  const merged = new Map<string, Contact>()
+  const own: Contact[] = []
+  for (const c of saved) {
+    if (c.recent || c.userId) continue
+    const person =
+      (c.linkedUser && byUser.get(c.linkedUser)) ||
+      c.emails.map((e) => byEmail.get(e.value.toLowerCase())).find(Boolean)
+    if (!person?.userId) {
+      own.push(c)
+      continue
+    }
+    const entry: Contact = { ...c, userId: person.userId }
+    own.push(entry)
+    if (!merged.has(person.userId)) merged.set(person.userId, entry)
+  }
+  const server = people.filter((p) => p.userId).map((p) => merged.get(p.userId!) ?? p)
+  const all = [...own, ...people.filter((p) => p.userId && !merged.has(p.userId))]
+  return { all: all.sort(byContactName), server: server.sort(byContactName) }
+}
+
 /** What the contact form edits */
 export interface ContactDraft {
   firstName: string

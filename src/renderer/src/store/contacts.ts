@@ -3,8 +3,9 @@ import { immer } from 'zustand/middleware/immer'
 import type { MailSender } from '@shared/ipc'
 import type { AddressBook, Contact, ContactDraft } from '@renderer/lib/contacts'
 
-// What Contacts shows for each server: its address books with their contacts, which ones are shown (all,
-// one address book, a group, or the people on the server), and the contact open (or being written).
+// What Contacts shows for each server: its address books with their contacts, the people on the server,
+// which ones are shown (everyone, one address book, a group, or the people on the server), and the contact
+// open (or being written).
 
 export type ContactsFilter =
   | { kind: 'all' }
@@ -15,7 +16,14 @@ export type ContactsFilter =
 
 export interface ContactsAccount {
   books: AddressBook[] | null
+  /** Everyone known: the contacts in your address books and the server's users read so far */
   contacts: Contact[]
+  /** The contacts in your address books */
+  saved: Contact[]
+  /** The server's users read so far (a page at a time), and those found by searching */
+  people: Contact[]
+  /** Reading the server's users: all of them read (else searching asks the server), or still reading */
+  peopleState?: { complete: boolean; loading: boolean; error?: string }
   error?: string
   filter: ContactsFilter
   /** The contact open: its key (see contactKey) */
@@ -41,6 +49,8 @@ export const useContacts = create<{ accounts: Record<string, ContactsAccount> }>
 const fresh = (): ContactsAccount => ({
   books: null,
   contacts: [],
+  saved: [],
+  people: [],
   filter: { kind: 'all' },
   open: null,
   editing: null
@@ -54,4 +64,14 @@ export function updateContacts(accountId: string, fn: (c: ContactsAccount) => vo
     s.accounts[accountId] ??= fresh()
     fn(s.accounts[accountId])
   })
+}
+
+const byName = (a: Contact, b: Contact): number =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
+
+/** Sets your contacts and/or the server's users read, and everyone from them */
+export function setContactLists(c: ContactsAccount, lists: { saved?: Contact[]; people?: Contact[] }): void {
+  if (lists.saved) c.saved = lists.saved
+  if (lists.people) c.people = lists.people
+  c.contacts = [...c.saved, ...c.people].sort(byName)
 }

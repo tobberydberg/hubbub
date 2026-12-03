@@ -73,6 +73,14 @@ export interface Sharee {
   sub?: string
 }
 
+/** One of the server's users, as sharing lists them */
+export interface ServerUser {
+  id: string
+  name: string
+  /** Their email address, when the server shows it */
+  email?: string
+}
+
 /** A change to a share: what it allows, until when, its password, label or note */
 export interface ShareChange {
   permissions?: number
@@ -157,6 +165,43 @@ export function nextcloud(accountId: string) {
                 ? e.shareWithDisplayNameUnique
                 : e.subline || undefined
         }))
+    },
+    /**
+     * A page of the server's users that you may see (the server decides: everyone, your groups only, or
+     * only those you search for), or those matching a search. `count` is how many the page held, to tell
+     * whether there are more
+     */
+    async users(
+      search: string,
+      page: number,
+      perPage: number
+    ): Promise<{ users: ServerUser[]; count: number }> {
+      type Entry = {
+        label: string
+        name?: string
+        shareWithDisplayNameUnique?: string
+        value: { shareType: number; shareWith: string }
+      }
+      const data = await call<{ users?: Entry[]; exact?: { users?: Entry[] } }>('GET', SHAREES, {
+        query: { search, itemType: 'file', page, perPage, shareType: [ShareType.User], lookup: false }
+      })
+      const entries = [...(data.exact?.users ?? []), ...(data.users ?? [])].filter(
+        (e) => e.value?.shareType === ShareType.User && e.value.shareWith
+      )
+      const seen = new Set<string>()
+      const users: ServerUser[] = []
+      for (const e of entries) {
+        if (seen.has(e.value.shareWith)) continue
+        seen.add(e.value.shareWith)
+        const unique = e.shareWithDisplayNameUnique ?? ''
+        users.push({
+          id: e.value.shareWith,
+          // Found by their address, sharing adds it to the label: "Name (name@example.com)"
+          name: e.name || e.label || e.value.shareWith,
+          ...(unique.includes('@') ? { email: unique } : {})
+        })
+      }
+      return { users, count: data.users?.length ?? 0 }
     },
     /**
      * A file of yours opened in an app's editor alone (Nextcloud Text, for one), as the mobile apps do: a

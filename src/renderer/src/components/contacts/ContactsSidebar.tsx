@@ -6,9 +6,10 @@ import { loadAddressBooks, writableBooks } from '@renderer/sync/contact-book'
 import { loadSuggestions } from '@renderer/sync/contact-suggestions'
 import { usePrefs } from '@renderer/store/prefs'
 import { CallWidget } from '../calls/CallWidget'
+import { useEveryone } from '@renderer/sync/server-people'
 
-// Contacts' sidebar: a new contact, and which contacts to show: everyone, one address book, the people on
-// the server, or a group.
+// Contacts' sidebar: a new contact, and which contacts to show: everyone (your contacts and the people on
+// the server), one address book, the people on the server, or a group.
 
 const same = (a: ContactsFilter, b: ContactsFilter): boolean => JSON.stringify(a) === JSON.stringify(b)
 
@@ -22,24 +23,22 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
     if (!loaded) void loadAddressBooks(accountId)
   }, [accountId, loaded])
 
-  const contacts = state?.contacts ?? []
+  const saved = state?.saved ?? []
+  const everyone = useEveryone(accountId)
+  const people = state?.peopleState
   const filter = state?.filter ?? { kind: 'all' }
   // Groups of your own contacts (Nextcloud files the recently contacted under a group of their own)
-  const groups = [...new Set(contacts.filter((c) => !c.recent && !c.userId).flatMap((c) => c.groups))].sort(
-    (a, b) => a.localeCompare(b)
+  const groups = [...new Set(saved.filter((c) => !c.recent).flatMap((c) => c.groups))].sort((a, b) =>
+    a.localeCompare(b)
   )
   const count = (f: ContactsFilter): number =>
     f.kind === 'suggested'
       ? (state?.suggestions?.list?.length ?? 0)
-      : contacts.filter((c) =>
-          f.kind === 'all'
-            ? !c.userId && !c.recent
-            : f.kind === 'server'
-              ? !!c.userId
-              : f.kind === 'book'
-                ? c.book === f.href
-                : f.kind === 'group' && c.groups.includes(f.name)
-        ).length
+      : f.kind === 'all'
+        ? everyone.all.length
+        : f.kind === 'server'
+          ? everyone.server.length
+          : saved.filter((c) => (f.kind === 'book' ? c.book === f.href : c.groups.includes(f.name))).length
   const show = (f: ContactsFilter) => () => {
     updateContacts(accountId, (c) => {
       c.filter = f
@@ -94,8 +93,7 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
               <History size={16} />,
               'Recently contacted'
             )}
-          {(state?.books ?? []).some((b) => b.generated === 'system') &&
-            item({ kind: 'server' }, <Building2 size={16} />, 'People on this server')}
+          {item({ kind: 'server' }, <Building2 size={16} />, `People on ${label ?? 'this server'}`)}
           {suggestions && item({ kind: 'suggested' }, <MailPlus size={16} />, 'Suggested from mail')}
         </div>
         {groups.length > 0 && (
@@ -103,6 +101,14 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
             <div className="cal-section-title">Groups</div>
             {groups.map((g) => item({ kind: 'group', name: g }, <Tag size={16} />, g))}
           </div>
+        )}
+        {people?.loading && (
+          <p className="cal-side-note">
+            Reading the people on {label ?? 'the server'}… {everyone.server.length || ''}
+          </p>
+        )}
+        {people?.error && (
+          <p className="cal-side-note error">The people on the server couldn’t be read: {people.error}</p>
         )}
         {state?.error && <p className="cal-side-note error">{state.error}</p>}
         <button

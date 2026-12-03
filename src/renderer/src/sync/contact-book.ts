@@ -6,11 +6,12 @@ import {
   type ContactDraft
 } from '@renderer/lib/contacts'
 import { setApp, showToast } from '@renderer/store/app'
-import { contactKey, contactsOf, updateContacts } from '@renderer/store/contacts'
+import { contactKey, contactsOf, setContactLists, updateContacts } from '@renderer/store/contacts'
 import { forgetContacts } from './contacts'
+import { loadServerPeople } from './server-people'
 
-// Contacts in Hubbub: your address books with everyone in them, the server's users, and writing contacts
-// (new ones, changes, deleting). Every change is saved in Nextcloud right away, and only over the version
+// Contacts in Hubbub: your address books with everyone in them, and writing contacts (new ones, changes,
+// deleting). The server's users are read apart, a page at a time (see server-people). Every change is saved in Nextcloud right away, and only over the version
 // that was read: one changed elsewhere meanwhile is read again instead of overwritten.
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
@@ -19,16 +20,15 @@ const errorText = (err: unknown): string => (err instanceof Error ? err.message 
 export const writableBooks = (accountId: string): string[] =>
   (contactsOf(accountId).books ?? []).filter((b) => !b.generated).map((b) => b.href)
 
-const byName = (a: Contact, b: Contact): number =>
-  a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
-
 /** Reads every address book again (keeping the contact open, when it's still there) */
 export async function loadAddressBooks(accountId: string): Promise<void> {
   try {
     const books = parseAddressBooks(await window.hubbub.addressBooks(accountId))
     const all: Contact[] = []
     const failed: string[] = []
-    for (const book of books) {
+    // The server's own address book of its users can hold thousands, with their pictures: they're read
+    // as people instead, a page at a time
+    for (const book of books.filter((b) => b.generated !== 'system')) {
       try {
         all.push(...parseContacts(await window.hubbub.contacts(accountId, book.href), book))
       } catch {
@@ -37,13 +37,15 @@ export async function loadAddressBooks(accountId: string): Promise<void> {
     }
     updateContacts(accountId, (c) => {
       c.books = books
-      c.contacts = all.sort(byName)
+      setContactLists(c, { saved: all })
       c.error = failed.length ? `${failed.join(', ')} couldn’t be read` : undefined
       if (c.open && !c.contacts.some((x) => contactKey(x) === c.open)) {
         c.open = null
         if (c.editing === 'open') c.editing = null
       }
     })
+    // The people on the server, read apart (again when it's been a while)
+    void loadServerPeople(accountId)
   } catch (err) {
     updateContacts(accountId, (c) => {
       c.books = c.books ?? []

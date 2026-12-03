@@ -476,8 +476,11 @@ export interface HubbubApi {
   }
   /** The user's address books, as the raw CardDAV response */
   addressBooks(accountId: string): Promise<string>
-  /** The contacts of one address book (its path from addressBooks), as the raw CardDAV response */
-  contacts(accountId: string, href: string): Promise<string>
+  /**
+   * The contacts of one address book (its path from addressBooks), as the raw CardDAV response; with `uid`,
+   * only that contact
+   */
+  contacts(accountId: string, href: string, uid?: string): Promise<string>
   /** When people are busy between two UTC times (yyyymmddThhmmssZ); raw CalDAV schedule-response */
   freeBusy(
     accountId: string,

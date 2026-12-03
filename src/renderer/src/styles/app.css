@@ -13404,3 +13404,11 @@ button.cv-more:hover {
   flex-shrink: 0;
   color: var(--away-indicator);
 }
+
+/* --- Contacts lane: everyone in one list --------------------------------------------------------- */
+.contacts-more-note {
+  padding: 10px 8px;
+  color: var(--cc-64);
+  font-size: 12px;
+  text-align: center;
+}
