@@ -349,6 +349,8 @@ async function syncOnce(
 export interface SharedNote {
   /** Where the file is in your files */
   path: string
+  /** The file's id (the same for everyone it's shared with) */
+  fileId: number
   owner: string
   ownerName: string
   edit: boolean
@@ -384,6 +386,12 @@ export async function findSharedMeetingNote(
     }))
   const found = sharedMeetingNote(shares, { links, organizer, fileName: `${meetingNoteTitle(event)}.md` })
   return found
-    ? { path: found.path, owner: found.owner, ownerName: found.ownerName, edit: !!(found.permissions & 2) }
+    ? {
+        path: found.path,
+        fileId: found.fileId,
+        owner: found.owner,
+        ownerName: found.ownerName,
+        edit: !!(found.permissions & 2)
+      }
     : null
 }

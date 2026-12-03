@@ -22,6 +22,7 @@ import { useNotes } from '@renderer/store/notes'
 import { copyText } from '@renderer/sync/actions'
 import {
   deleteNote,
+  keptNoteText,
   openNote,
   refreshWrittenNote,
   saveNow,
@@ -35,12 +36,15 @@ import { useDropTarget } from '../common/drop'
 import { OfflineNotice } from '../common/PendingChanges'
 import { dropInNotes } from '@renderer/sync/drops'
 import { addShortcut } from '@renderer/sync/shortcuts'
+import { keepYourVersion, liveKey, useLiveNotes } from '@renderer/sync/text-session'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
+import { CollabEditor, CollabPeople, collabSaving, hasContent, useTextSession } from './CollabEditor'
 import { TextEditor, useTextEditor } from './TextEditor'
 
-// Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Nextcloud
-// Text's editor (Markdown formats as you type, and others with the note write along live), or, without
-// Text on the server, as Markdown to write or read. What you write is saved by itself.
+// Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Hubbub's
+// own editor (Markdown formats as you type, and others with the note, here or in Nextcloud Text, write
+// along live), or, without Text on the server, as Markdown to write or read. A note with parts only Text's
+// editor has (a table, an image) opens in Text's editor. What you write is saved by itself.
 
 const when = (unix: number): string => {
   const d = new Date(unix * 1000)
@@ -72,9 +76,10 @@ export function NotesView({ accountId }: { accountId: string }) {
 
   const open = state?.open
   const openNoteMeta = state?.notes?.find((n) => n.id === open?.id)
-  // The note open is named after its first line as it is now: Nextcloud Text can't rename the file while
-  // it's open (Hubbub does once it's closed)
-  const openTitle = open?.content.trim() ? titleOf(open.content) : undefined
+  // The note open is named after its first line as it is now: the file can't be renamed while it's open
+  // for writing together (Hubbub does once it's closed)
+  const written = useLiveNotes((s) => (open ? s[liveKey(accountId, open.id)] : undefined)) ?? open?.content
+  const openTitle = written?.trim() ? titleOf(written) : undefined
   // A message, mail, file or person dragged here: added to the note open, or a new note
   const drop = useDropTarget(
     ['message', 'mail', 'file', 'person'],
@@ -144,23 +149,35 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
   const menu = useMenuState()
   const box = useRef<HTMLTextAreaElement>(null)
   const readonly = !!open?.readonly
-  // Nextcloud Text's editor (its page); null: the plain editor here
-  const { url: live, failed } = useTextEditor(accountId, { noteId: note.id }, () =>
-    refreshWrittenNote(accountId, note.id)
+  const titleNow = useRef(title || note.title)
+  titleNow.current = title || note.title
+  // Written together in Hubbub's editor (a note made offline isn't a file yet: the plain editor until it is)
+  const collab = useTextSession(accountId, note.id < 0 ? null : note.id, {
+    label: () => `Wrote in “${titleNow.current}”`,
+    keepCopy: (markdown) => keepYourVersion(accountId, markdown, note.category),
+    seed: () => keptNoteText(accountId, note.id),
+    // Named after its first line before and after (not while it's open)
+    prepare: () => refreshWrittenNote(accountId, note.id),
+    after: () => void refreshWrittenNote(accountId, note.id)
+  })
+  const view = collab?.view
+  const live = useLiveNotes((s) => s[liveKey(accountId, note.id)])
+  const plain = !collab || view?.status === 'none'
+  // Parts only Text's editor has: the note in Text's editor, inside the window
+  const { url: textUrl, failed } = useTextEditor(
+    accountId,
+    view?.status === 'fallback' ? { noteId: note.id } : null
   )
+  const inCollab = !!collab && !plain && view?.status !== 'fallback' && view?.status !== 'error'
 
-  // What's written in Text shows in the list (its title is the first line), now and then and after
+  // What's written shows in the list (its title is the first line), now and then
   useEffect(() => {
-    if (!live) return
+    if (!inCollab && view?.status !== 'fallback') return
     const t = setInterval(() => {
       if (document.visibilityState === 'visible') void refreshWrittenNote(accountId, note.id)
     }, 10_000)
-    return () => {
-      clearInterval(t)
-      // Once Text has saved and closed
-      setTimeout(() => void refreshWrittenNote(accountId, note.id), 2500)
-    }
-  }, [accountId, note.id, live])
+    return () => clearInterval(t)
+  }, [accountId, note.id, inCollab, view?.status])
 
   // A version read again (after a change elsewhere) replaces the text, or what's typed merged with it
   useEffect(() => {
@@ -174,6 +191,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const state = view && inCollab ? collabSaving(view) : null
   return (
     <div className="note">
       <header className="note-head">
@@ -185,33 +203,58 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
                 <Folder size={12} /> {note.category}
               </span>
             )}
-            <span className={`note-saving ${live ? 'saved' : saving}`}>
-              {live ? (
-                'Formats as you type · saved by Nextcloud Text'
-              ) : saving === 'saving' ? (
-                <>
-                  <LoaderCircle size={12} className="spin" /> Saving…
-                </>
-              ) : saving === 'waiting' ? (
-                'Not saved yet'
-              ) : saving === 'offline' ? (
-                <>
-                  <CloudOff size={12} /> Offline: kept on this computer, saved when you’re back
-                </>
-              ) : saving === 'failed' ? (
-                <>
-                  <CloudOff size={12} /> Not saved: kept on this computer
-                  <button className="link-btn" onClick={() => void saveNow(accountId)}>
-                    Try again
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Check size={12} /> Saved
-                </>
-              )}
-            </span>
-            {readonly && <span>Read only</span>}
+            {view?.status === 'fallback' ? (
+              <span className="note-saving saved">Saved by Nextcloud Text</span>
+            ) : state ? (
+              <span className={`note-saving ${state}`}>
+                {state === 'opening' ? (
+                  <>
+                    <LoaderCircle size={12} className="spin" /> Opening…
+                  </>
+                ) : state === 'saving' ? (
+                  <>
+                    <LoaderCircle size={12} className="spin" /> Saving…
+                  </>
+                ) : state === 'offline' ? (
+                  <>
+                    <CloudOff size={12} /> Offline: kept on this computer, sent when you’re back
+                  </>
+                ) : (
+                  <>
+                    <Check size={12} /> Saved
+                  </>
+                )}
+              </span>
+            ) : (
+              plain && (
+                <span className={`note-saving ${saving}`}>
+                  {saving === 'saving' ? (
+                    <>
+                      <LoaderCircle size={12} className="spin" /> Saving…
+                    </>
+                  ) : saving === 'waiting' ? (
+                    'Not saved yet'
+                  ) : saving === 'offline' ? (
+                    <>
+                      <CloudOff size={12} /> Offline: kept on this computer, saved when you’re back
+                    </>
+                  ) : saving === 'failed' ? (
+                    <>
+                      <CloudOff size={12} /> Not saved: kept on this computer
+                      <button className="link-btn" onClick={() => void saveNow(accountId)}>
+                        Try again
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Check size={12} /> Saved
+                    </>
+                  )}
+                </span>
+              )
+            )}
+            {(readonly || (inCollab && view?.readOnly)) && <span>Read only</span>}
+            {inCollab && view && <CollabPeople others={view.others} />}
           </div>
         </div>
         <button
@@ -221,7 +264,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         >
           <Star size={17} className={note.favorite ? 'files-star' : undefined} />
         </button>
-        {live === null && (
+        {plain && (
           <button
             className={`icon-btn${preview ? ' active' : ''}`}
             title={preview ? 'Write' : 'Preview'}
@@ -238,9 +281,42 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
           <MoreHorizontal size={18} />
         </button>
       </header>
-      {live ? (
-        <TextEditor className="note-live" accountId={accountId} url={live} onError={failed} />
-      ) : live === undefined ? (
+      {inCollab && collab ? (
+        view?.status === 'offline' && !hasContent(collab.session) ? (
+          <p className="note-problem">
+            This note isn’t kept on this computer yet. It opens when you’re back online.
+          </p>
+        ) : view?.status === 'opening' && !hasContent(collab.session) ? (
+          <div className="note-live-wait">
+            <div className="spinner" />
+          </div>
+        ) : (
+          <CollabEditor
+            className="note-collab"
+            session={collab.session}
+            readOnly={readonly || view?.readOnly}
+            placeholder="Write here. The first line is the note’s title; Markdown formats as you type."
+            autoFocus={!text}
+          />
+        )
+      ) : view?.status === 'error' ? (
+        <p className="note-problem">{view.reason}</p>
+      ) : view?.status === 'fallback' ? (
+        <>
+          <p className="note-fallback">
+            This note has {view.reason}, so it opens in Nextcloud Text’s editor here.
+          </p>
+          {textUrl ? (
+            <TextEditor className="note-live" accountId={accountId} url={textUrl} onError={failed} />
+          ) : textUrl === null ? (
+            <p className="note-problem">Nextcloud Text’s editor couldn’t be opened.</p>
+          ) : (
+            <div className="note-live-wait">
+              <div className="spinner" />
+            </div>
+          )}
+        </>
+      ) : !plain ? (
         <div className="note-live-wait">
           <div className="spinner" />
         </div>
@@ -278,7 +354,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
             label="Copy text"
             onClick={() => {
               menu.close()
-              void copyText(text, 'Note copied')
+              void copyText(live ?? text, 'Note copied')
             }}
           />
           <MenuItem
