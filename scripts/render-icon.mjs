@@ -80,7 +80,7 @@ app.whenReady().then(async () => {
     template.resize({ width: 32, height: 32, quality: 'best' }).toPNG()
   )
   console.log(
-    'Wrote build/icon.png, build/icons/, resources/icon.png, resources/tray*.png (and the menu bar's template) and the renderer logo'
+    'Wrote build/icon.png, build/icons/, resources/icon.png, resources/tray*.png (and the menu bar template) and the renderer logo'
   )
   app.quit()
 })
