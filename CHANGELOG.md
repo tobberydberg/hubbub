@@ -14,6 +14,8 @@ All notable changes to Hubbub are documented here. The format follows
   own folders, with no folder above them when the server lists none. Someone else's Inbox, Sent or Trash is no
   longer taken for yours, and their folders can't be renamed or deleted from Hubbub. Your own special folders
   are listed as Inbox, Drafts, Sent, Junk, Trash, Archive and Snoozed.
+- **New message** and **New event** keep their full height, as New contact does, when a long folder or calendar
+  list fills the sidebar. Before, they were squeezed thin.
 
 ## [0.11.0] - 2026-12-03
 

@@ -5007,6 +5007,8 @@ textarea.input {
   justify-content: center;
   gap: 6px;
   height: 34px;
+  /* Full height even when a long folder or calendar list fills the sidebar */
+  flex: none;
   border-radius: var(--radius);
   background: var(--button-bg);
   color: var(--button-color, #fff);
