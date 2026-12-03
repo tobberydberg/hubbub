@@ -6,7 +6,7 @@ import {
   type CalendarInfo
 } from '@renderer/lib/caldav'
 import { addDays, startOfDay, viewRange } from '@renderer/lib/calendar-time'
-import { setApp, showToast, useApp } from '@renderer/store/app'
+import { placeRhsIn, setApp, showToast, useApp } from '@renderer/store/app'
 import { emptyCalendars, updateCalendars, useCalendar, type EventSet } from '@renderer/store/calendar'
 import { usePrefs, type CalendarAccess } from '@renderer/store/prefs'
 import { calendarOn } from './calendar-access'
@@ -328,7 +328,8 @@ export function showCalendar(accountId: string, on: boolean): void {
     if (!a) return
     s.activeAccountId = accountId
     a.view = on ? 'calendar' : 'room'
-    // The event panel belongs to the calendar, the rest to the chat
+    // The event panel belongs to the calendar, the rest to the chat (put away for later)
+    placeRhsIn(s)
     if (s.rhs && (on || s.rhs.type === 'event')) s.rhs = null
   })
   // The calendar comes back as the calendar, not a meeting hub left open

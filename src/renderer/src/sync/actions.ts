@@ -10,15 +10,18 @@ import {
 } from '@renderer/lib/categories'
 import { isMeeting } from '@renderer/lib/events'
 import { newReferenceId, reactions, rootOf } from '@renderer/lib/messages'
+import { isChatPanel, rhsForRoom, rhsGone } from '@renderer/lib/rhs'
 import {
   chatKey,
   chatRooms,
   emptyChat,
   hasFeature,
+  placeRhsIn,
   setApp,
   showToast,
   useApp,
-  type AccountState
+  type AccountState,
+  type AppState
 } from '@renderer/store/app'
 import { updateCall } from '@renderer/store/call'
 import { requestCall, startCall, type CallHandover } from '@renderer/calls/call'
@@ -42,7 +45,8 @@ export function selectAccount(accountId: string): void {
   if (!account(accountId)) return
   setApp((s) => {
     s.activeAccountId = accountId
-    if (s.rhs && s.rhs.accountId !== accountId) s.rhs = null
+    // The other server's chat panel is put away for when you're back (see placeRhsIn)
+    if (s.rhs && s.rhs.accountId !== accountId && !isChatPanel(s.rhs)) s.rhs = null
   })
   usePrefs.getState().set({ lastAccountId: accountId })
   void getSync(accountId)?.poke()
@@ -56,9 +60,10 @@ export function openRoom(accountId: string, token: string): void {
     s.activeAccountId = accountId
     a.activeToken = token
     a.view = 'room'
-    if (s.rhs && (s.rhs.accountId !== accountId || ('token' in s.rhs && s.rhs.token !== token))) {
-      if (s.rhs.type !== 'search') s.rhs = null
-    }
+    if (s.rhs && s.rhs.accountId !== accountId && !isChatPanel(s.rhs)) s.rhs = null
+    placeRhsIn(s)
+    // A thread stays open beside the new conversation; the conversation's own panels follow to it
+    s.rhs = rhsForRoom(s.rhs, accountId, token)
     // The event panel belongs to the calendar
     if (s.rhs?.type === 'event') s.rhs = null
     // Recompute the "New Messages" line each time the room is opened
@@ -105,7 +110,8 @@ export function showView(accountId: string, view: 'files' | 'contacts' | 'notes'
     if (!a) return
     s.activeAccountId = accountId
     a.view = view
-    // The right-hand panel belongs to the chat or the calendar
+    // The right-hand panel belongs to the chat (put away for later) or the calendar
+    placeRhsIn(s)
     s.rhs = null
   })
 }
@@ -125,6 +131,15 @@ export function openThread(accountId: string, token: string, rootId: number): vo
 
 export function closeRhs(): void {
   setApp({ rhs: null })
+}
+
+/** Closes the right-hand panel (shown or put away) of a conversation the server no longer has for you */
+export function closeGoneRhs(s: AppState, accountId: string): void {
+  const rooms = s.accounts[accountId]?.rooms
+  if (!rooms) return
+  if (s.rhs?.accountId === accountId && rhsGone(s.rhs, rooms)) s.rhs = null
+  const put = s.chatRhs[accountId]
+  if (put && rhsGone(put, rooms)) delete s.chatRhs[accountId]
 }
 
 export function sidebarCategories(a: AccountState): SidebarCategory[] {
@@ -640,6 +655,7 @@ export function confirmLeaveRoom(accountId: string, token: string): void {
             if (!a) return
             delete a.rooms[token]
             if (a.activeToken === token) a.activeToken = null
+            closeGoneRhs(s, accountId)
           })
         } catch (err) {
           showToast(`Could not leave: ${errorText(err)}`, 'error')

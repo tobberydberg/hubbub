@@ -1,5 +1,5 @@
 import { defaultIcon, shortcutKey, type RailShortcut, type ShortcutTarget } from '@renderer/lib/rail'
-import { setApp, showToast, useApp, type AccountState } from '@renderer/store/app'
+import { placeRhsIn, setApp, showToast, useApp, type AccountState } from '@renderer/store/app'
 import { filesOf } from '@renderer/store/files'
 import { notesOf } from '@renderer/store/notes'
 import { usePrefs } from '@renderer/store/prefs'
@@ -80,6 +80,7 @@ export function openPage(accountId: string, page: { url: string; title: string }
     s.activeAccountId = accountId
     a.page = page
     a.view = 'page'
+    placeRhsIn(s)
     s.rhs = null
   })
 }

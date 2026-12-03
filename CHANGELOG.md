@@ -35,6 +35,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **The open thread stays on the right**, as in Mattermost: switching to another conversation keeps it open,
+  and replying there still goes to its own conversation. It closes when you close it, open another thread or
+  panel, or the conversation is gone. Members, Info, Shared items and Scheduled messages follow you to the
+  conversation you open. Going to Mail, Calendar, Files or another server puts the panel away, and it's back as
+  you left it when you return to the chat, for each server.
+
 - **Notes changed in two places at once** are merged when the changes are to different lines, in Notes and in
   the meeting hub, with a short notice. Only when the same lines were changed is your version kept as a copy,
   as before.

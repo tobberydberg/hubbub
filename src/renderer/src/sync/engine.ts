@@ -30,7 +30,7 @@ import { usePrefs } from '@renderer/store/prefs'
 import { isGroupMessage } from '@renderer/lib/rooms'
 import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
-import { jumpToMessage, openRoom, openThread, selectAccount } from './actions'
+import { closeGoneRhs, jumpToMessage, openRoom, openThread, selectAccount } from './actions'
 import { catchUp, ChatPoller, loadInitial, loadThread } from './chat'
 import { notePresenceInRooms, refreshOwnStatus, startHeartbeat } from './status'
 import { loadOwnAbsence } from './absence'
@@ -264,6 +264,8 @@ class AccountSync {
         a.status = 'online'
         if (a.activeToken && !next[a.activeToken]) a.activeToken = null
       })
+      // A thread (or other panel) of a conversation you left, or that was deleted, closes
+      setApp((s) => closeGoneRhs(s, this.accountId))
       notePresenceInRooms(this.accountId, rooms)
       rememberVisited(this.accountId, rooms)
     } catch (err) {
@@ -363,6 +365,7 @@ export function removeAccountState(accountId: string): void {
     for (const key of Object.keys(s.chats)) if (key.startsWith(`${accountId}/`)) delete s.chats[key]
     if (s.activeAccountId === accountId) s.activeAccountId = s.accountOrder[0] ?? null
     if (s.rhs?.accountId === accountId) s.rhs = null
+    delete s.chatRhs[accountId]
   })
   ensureActivePolling()
 }

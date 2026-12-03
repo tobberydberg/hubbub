@@ -1,7 +1,7 @@
 import { nextcloud } from '@renderer/api/nextcloud'
 import { talk } from '@renderer/api/talk'
 import { newReferenceId } from '@renderer/lib/messages'
-import { setApp, showToast, useApp, type Whiteboard } from '@renderer/store/app'
+import { placeRhsIn, setApp, showToast, useApp, type Whiteboard } from '@renderer/store/app'
 import { filesOf } from '@renderer/store/files'
 import { updateCall, useCall } from '@renderer/store/call'
 import { reloadFiles } from './file-browser'
@@ -23,6 +23,7 @@ export function openWhiteboard(accountId: string, board: Whiteboard): void {
     s.activeAccountId = accountId
     a.whiteboard = board
     a.view = 'whiteboard'
+    placeRhsIn(s)
     s.rhs = null
   })
 }

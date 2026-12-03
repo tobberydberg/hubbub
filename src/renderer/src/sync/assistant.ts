@@ -2,7 +2,7 @@ import { assistant, pendingActions, type ChatSession } from '@renderer/api/assis
 import { talk, type AiTask } from '@renderer/api/talk'
 import { cleanAiOutput } from '@renderer/lib/ai-output'
 import { toolTypes, type TaskStage } from '@renderer/lib/ai-tasks'
-import { setApp, showToast, useApp } from '@renderer/store/app'
+import { placeRhsIn, setApp, showToast, useApp } from '@renderer/store/app'
 import {
   assistantOf,
   updateAssistant,
@@ -34,6 +34,7 @@ export function showAssistant(accountId: string, on = true): void {
     if (!a) return
     s.activeAccountId = accountId
     a.view = on ? 'assistant' : 'room'
+    placeRhsIn(s)
     if (on) s.rhs = null
   })
   if (on) void loadAssistant(accountId)

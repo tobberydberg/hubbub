@@ -6,6 +6,7 @@ import type { DraftMention } from '@renderer/lib/draft-mentions'
 import type { DavFile } from '@renderer/lib/files'
 import { withoutThreadReplies } from '@renderer/lib/unread'
 import type { RailShortcut } from '@renderer/lib/rail'
+import { placeRhs } from '@renderer/lib/rhs'
 import type {
   ChatMessage,
   ConversationTag,
@@ -240,6 +241,9 @@ export interface AppState {
   activeAccountId: string | null
   chats: Record<string, ChatState>
   rhs: RhsState | null
+  /** Each server's chat panel (a thread, members, …) while the chat doesn't show, to show again when
+   *  it does (see lib/rhs.ts) */
+  chatRhs: Record<string, RhsState>
   modal: ModalState | null
   drafts: Record<string, string>
   /** The mentions picked into each draft, shown by name (see lib/draft-mentions.ts) */
@@ -288,6 +292,7 @@ export const useApp = create<AppState>()(
     activeAccountId: null,
     chats: {},
     rhs: null,
+    chatRhs: {},
     modal: null,
     profileCard: null,
     drafts: {},
@@ -333,6 +338,24 @@ useApp.subscribe((s, prev) => {
       // Quota or storage errors only cost the draft
     }
   }, 400)
+})
+
+/** Puts the chat's right-hand panel away when another part or server shows, and back with the chat
+ *  (for changes made in `s`, a draft of the state) */
+export function placeRhsIn(s: AppState): void {
+  const view = s.activeAccountId ? s.accounts[s.activeAccountId]?.view : undefined
+  const place = { rhs: s.rhs, chatRhs: s.chatRhs, activeAccountId: s.activeAccountId, view }
+  placeRhs(place)
+  if (place.rhs !== s.rhs) s.rhs = place.rhs
+}
+
+// … whatever changed what shows
+let placedFor = ''
+useApp.subscribe((s) => {
+  const sig = `${s.activeAccountId}|${s.activeAccountId ? s.accounts[s.activeAccountId]?.view : ''}`
+  if (sig === placedFor) return
+  placedFor = sig
+  setApp(placeRhsIn)
 })
 
 // --- Selectors ---------------------------------------------------------------
