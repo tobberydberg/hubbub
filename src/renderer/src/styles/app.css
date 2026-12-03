@@ -14084,7 +14084,7 @@ button.cv-more:hover {
   font-size: 12px;
 }
 
-/* --- Settings: pages and sections ------------------------------------------- */
+/* --- Settings: pages, sections and the search over them ------------------------------------------- */
 
 /* One height for every page, so the window doesn't jump between them */
 .modal.large:has(.settings-layout) {
@@ -14098,6 +14098,37 @@ button.cv-more:hover {
   position: sticky;
   top: 0;
   width: 190px;
+}
+.settings-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.settings-search > svg {
+  position: absolute;
+  left: 9px;
+  color: var(--cc-56);
+  pointer-events: none;
+}
+.settings-search .input {
+  width: 100%;
+  padding-left: 28px;
+  padding-right: 26px;
+  height: 32px;
+  font-size: 13px;
+}
+.settings-search-clear {
+  position: absolute;
+  right: 6px;
+  display: flex;
+  padding: 3px;
+  border-radius: 50%;
+  color: var(--cc-56);
+}
+.settings-search-clear:hover {
+  background: var(--cc-08);
+  color: var(--center-channel-color);
 }
 .settings-page-title {
   margin: 2px 0 6px;
@@ -14185,6 +14216,35 @@ button.cv-more:hover {
     animation: none;
     background: var(--button-bg-08);
   }
+}
+.settings-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+.settings-result:hover,
+.settings-result.active {
+  background: var(--button-bg-08);
+}
+.settings-result-title {
+  font-weight: 600;
+}
+.settings-result-where {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.settings-no-results {
+  margin: 16px 0;
+  color: var(--cc-64);
 }
 .mail-invitations + .mail-invitations {
   margin-top: 8px;

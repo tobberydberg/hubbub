@@ -175,6 +175,10 @@ All notable changes to Hubbub are documented here. The format follows
   moved from Advanced to Chat and calls, the menu bar icon to Desktop. Every setting keeps its value, and links
   into Settings from elsewhere open the right place.
 
+- **Search in Settings**: type at the top of Settings to find a setting by its name or words you'd look for
+  it by ("dark", "signature", "imap", "cmd+k", "vacation"); each result says where it is, and choosing it
+  (or Enter, with ↑/↓) opens its page there, unfolds "More" if it's in there, and briefly highlights it.
+
 - **Files upload as soon as you add them**: picked, dropped or pasted into the message box, each file starts
   uploading at once, into your Talk folder where Talk keeps them (not shared until you send), with how far it is
   on its card. Removing a file stops its upload or takes the uploaded file away. Send waits only for uploads

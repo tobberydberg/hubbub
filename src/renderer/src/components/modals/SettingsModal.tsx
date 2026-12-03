@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bell,
   Blocks,
@@ -11,12 +11,15 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
-  UserRound
+  UserRound,
+  X
 } from 'lucide-react'
 import {
   SETTINGS_PAGES,
   pageInfo,
   resolveSettingsTarget,
+  searchSettings,
+  type SettingEntry,
   type SettingsPage,
   type SettingsTarget
 } from '@renderer/lib/settings-index'
@@ -31,8 +34,11 @@ import { AboutPage, AdvancedPage, DesktopPage, SearchPage } from './settings/Sys
 import { Section, SettingsNavContext } from './settings/ui'
 
 // Settings: pages by what you think about (Accounts, Appearance, Notifications, Mail, …), each in
-// sections with a heading. Other places open Settings at a page and section (opening "More" when the
-// setting is folded away there); the tabs Settings had before still work (see lib/settings-index.ts).
+// sections with a heading; a search over every setting by its name and the words it may be looked for by,
+// which jumps to it (opening "More" when it's folded away there). Other places open Settings at a page and
+// section; the tabs Settings had before still work (see lib/settings-index.ts).
+
+const isMac = window.hubbub.platform === 'darwin'
 
 const ICONS: Record<SettingsPage, React.ReactNode> = {
   accounts: <UserRound size={16} />,
@@ -90,9 +96,13 @@ export function SettingsModal({
   const [target, setTarget] = useState<Target | null>(
     start.section ? { section: start.section, at: Date.now() } : null
   )
+  const [query, setQuery] = useState('')
+  const [active, setActive] = useState(0)
   const panel = useRef<HTMLDivElement>(null)
+  const results = useMemo(() => searchSettings(query, isMac), [query])
 
   const go = useCallback((next: SettingsPage, section?: string, title?: string) => {
+    setQuery('')
     setPage(next)
     setTarget({ section, title, at: Date.now() })
   }, [])
@@ -100,7 +110,7 @@ export function SettingsModal({
   // A new page starts at its top
   useEffect(() => {
     panel.current?.closest('.modal-body')?.scrollTo({ top: 0 })
-  }, [page])
+  }, [page, query])
 
   // Show the setting: wait for it (some load from the server), open what folds it away, scroll and flash it
   useEffect(() => {
@@ -130,21 +140,64 @@ export function SettingsModal({
     }
   }, [target, page])
 
+  const onSearchKey = (e: React.KeyboardEvent): void => {
+    if (e.key === 'Escape' && query) {
+      e.stopPropagation()
+      setQuery('')
+    } else if (e.key === 'ArrowDown' && results.length) {
+      e.preventDefault()
+      setActive((a) => Math.min(a + 1, results.length - 1))
+    } else if (e.key === 'ArrowUp' && results.length) {
+      e.preventDefault()
+      setActive((a) => Math.max(a - 1, 0))
+    } else if (e.key === 'Enter' && results[active]) {
+      const r = results[active]
+      go(r.page, r.section, r.title)
+    }
+  }
+
   return (
     <Modal title="Settings" onClose={onClose} size="large">
       <SettingsNavContext.Provider value={go}>
         <div className="settings-layout">
           <nav className="settings-nav">
+            <label className="settings-search">
+              <Search size={14} />
+              <input
+                className="input"
+                placeholder="Search settings"
+                aria-label="Search settings"
+                value={query}
+                autoFocus
+                spellCheck={false}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setActive(0)
+                }}
+                onKeyDown={onSearchKey}
+              />
+              {query && (
+                <button className="settings-search-clear" aria-label="Clear" onClick={() => setQuery('')}>
+                  <X size={13} />
+                </button>
+              )}
+            </label>
             {SETTINGS_PAGES.map((p) => (
-              <button key={p.id} className={page === p.id ? 'active' : ''} onClick={() => go(p.id)}>
+              <button key={p.id} className={!query && page === p.id ? 'active' : ''} onClick={() => go(p.id)}>
                 {ICONS[p.id]}
                 {p.label}
               </button>
             ))}
           </nav>
           <div className="settings-panel" ref={panel}>
-            <h2 className="settings-page-title">{pageInfo(page).label}</h2>
-            <Page page={page} onClose={onClose} />
+            {query ? (
+              <SearchResults query={query} results={results} active={active} onChoose={go} />
+            ) : (
+              <>
+                <h2 className="settings-page-title">{pageInfo(page).label}</h2>
+                <Page page={page} onClose={onClose} />
+              </>
+            )}
           </div>
         </div>
       </SettingsNavContext.Provider>
@@ -187,4 +240,41 @@ function Page({ page, onClose }: { page: SettingsPage; onClose: () => void }) {
     case 'about':
       return <AboutPage />
   }
+}
+
+function SearchResults({
+  query,
+  results,
+  active,
+  onChoose
+}: {
+  query: string
+  results: SettingEntry[]
+  active: number
+  onChoose: (page: SettingsPage, section?: string, title?: string) => void
+}) {
+  if (!results.length) return <p className="settings-no-results">No settings match “{query.trim()}”.</p>
+  return (
+    <div className="settings-results" role="listbox" aria-label="Settings found">
+      {results.map((r, i) => {
+        const info = pageInfo(r.page)
+        const section = info.sections.find((s) => s.id === r.section)?.title
+        return (
+          <button
+            key={`${r.page}-${r.section}-${r.title}`}
+            role="option"
+            aria-selected={i === active}
+            className={`settings-result${i === active ? ' active' : ''}`}
+            onClick={() => onChoose(r.page, r.section, r.title)}
+          >
+            <span className="settings-result-title">{r.title}</span>
+            <span className="settings-result-where">
+              {info.label}
+              {section && section !== r.title ? ` → ${section}` : ''}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
 }

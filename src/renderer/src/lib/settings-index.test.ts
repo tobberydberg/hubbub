@@ -2,12 +2,19 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { SETTINGS_PAGES, resolveSettingsTarget, type SettingsTarget } from './settings-index'
+import { FEATURES } from './features'
+import {
+  SETTINGS_INDEX,
+  SETTINGS_PAGES,
+  resolveSettingsTarget,
+  searchSettings,
+  type SettingsTarget
+} from './settings-index'
 
 /**
  * Every setting Settings had before it was regrouped (by its preference key, or "where:what" for what's
- * kept elsewhere). Each must still be reachable: in the source of Settings as it is now. Never take a key
- * off this list; add new ones.
+ * kept elsewhere). Each must still be reachable: in the source of Settings as it is now, and found by its
+ * search. Never take a key off this list; add new ones.
  */
 const REACHABLE_BEFORE = [
   // Display
@@ -180,15 +187,37 @@ describe('Settings pages', () => {
     // Something unknown opens the first page rather than nothing
     expect(resolveSettingsTarget('nonsense')).toEqual({ page: 'accounts' })
   })
+
+  it('indexes settings only on pages and in sections that exist', () => {
+    for (const e of SETTINGS_INDEX) {
+      const page = SETTINGS_PAGES.find((p) => p.id === e.page)
+      expect(page, `${e.title}: page ${e.page}`).toBeTruthy()
+      expect(
+        page!.sections.some((s) => s.id === e.section),
+        `${e.title}: section ${e.section}`
+      ).toBe(true)
+    }
+  })
 })
 
 describe('Every setting that was in Settings still is', () => {
   const source = settingsSource()
+  const indexed = new Set(SETTINGS_INDEX.flatMap((e) => e.keys ?? []))
 
-  it.each(REACHABLE_BEFORE)('%s is in Settings', (key) => {
+  it.each(REACHABLE_BEFORE)('%s is in Settings, and its search finds it', (key) => {
     const needle = NEEDLE[key]
     if (needle) expect(source.includes(needle), needle).toBe(true)
     else expect(new RegExp(`\\b${key}\\b`).test(source), key).toBe(true)
+    expect(indexed.has(key), `${key} isn't in the search index`).toBe(true)
+  })
+
+  it('names each setting in the index as its page does', () => {
+    const sectionTitles = new Set(SETTINGS_PAGES.flatMap((p) => p.sections.map((s) => s.title)))
+    const featureNames = new Set(FEATURES.map((f) => f.name))
+    for (const e of SETTINGS_INDEX) {
+      const named = sectionTitles.has(e.title) || featureNames.has(e.title) || source.includes(e.title)
+      expect(named, e.title).toBe(true)
+    }
   })
 
   it('opens every section it can jump to', () => {
@@ -198,5 +227,49 @@ describe('Every setting that was in Settings still is', () => {
         expect(source.includes(`page="${p.id}"`) && source.includes(`id="${s.id}"`), `${p.id}#${s.id}`).toBe(
           true
         )
+  })
+})
+
+describe('Searching Settings', () => {
+  const first = (q: string, mac = true): string | undefined => {
+    const r = searchSettings(q, mac)[0]
+    return r && `${r.page}#${r.section}:${r.title}`
+  }
+
+  it('finds settings by name, by other words, and by their page', () => {
+    expect(first('dark')).toBe('appearance#theme:Theme')
+    expect(first('cmd+k')).toBe('search#find-channel:Find channel also finds')
+    expect(first('imap')).toBe('accounts#mail-accounts:Mail account')
+    expect(first('smtp')).toBe('accounts#mail-accounts:Mail account')
+    expect(first('signature')).toBe('accounts#mail-accounts:Sender addresses and signatures')
+    expect(first('teams')).toBe('appearance#conversations:Message layout')
+    expect(first('push to talk')).toBe('chat#devices:Push to talk')
+    expect(first('vip')).toBe('notifications#focus:Focus time')
+    expect(first('sieve')).toBe('mail#rules:Mail rules')
+    expect(first('menu bar')).toBe('desktop#menubar:Menu bar icon')
+    expect(first('Look up other people’s keys')).toBe('mail#security:Look up other people’s keys')
+    expect(first("look up other people's")).toBe('mail#security:Look up other people’s keys')
+  })
+
+  it('puts names that start with what is typed first', () => {
+    const titles = searchSettings('invitation', true).map((e) => e.title)
+    expect(titles[0]).toBe('Invitations from mail')
+    expect(titles).toContain('After answering an invitation in a mail')
+    expect(titles).toContain('Count unanswered invitations')
+  })
+
+  it('needs every word, in any order', () => {
+    expect(searchSettings('mail notify', true).map((e) => e.title)).toContain('Notify me of new mail')
+    expect(searchSettings('zzz notify', true)).toEqual([])
+    expect(searchSettings('   ', true)).toEqual([])
+  })
+
+  it('leaves out what this system does not have', () => {
+    expect(searchSettings('background', true).map((e) => e.title)).not.toContain(
+      'Keep running in the background'
+    )
+    expect(searchSettings('background', false).map((e) => e.title)).toContain(
+      'Keep running in the background'
+    )
   })
 })
