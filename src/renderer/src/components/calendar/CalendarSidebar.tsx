@@ -45,6 +45,8 @@ import { CallWidget } from '../calls/CallWidget'
 import { ColorPicker } from '../common/ColorPicker'
 import { anchorFrom, Popover, type Anchor } from '../common/Menu'
 import { CALENDAR_COLORS } from './CalendarSourceDialog'
+import { useMsShown } from '@renderer/sync/microsoft'
+import { useMicrosoft } from '@renderer/store/microsoft'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
 
@@ -251,6 +253,14 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
   const [coloring, setColoring] = useState<{ anchor: Anchor; href: string } | null>(null)
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const external = useCalendar((s) => s.accounts[accountId]?.external) ?? NONE_CALENDARS
+  const microsoft = useCalendar((s) => s.accounts[accountId]?.microsoft) ?? NONE_CALENDARS
+  const ms = useMsShown(accountId, 'calendar')
+  const msErrors = useMicrosoft((s) =>
+    ms.accounts
+      .map((id) => s.errors[`${id}/calendar`])
+      .filter(Boolean)
+      .join(' · ')
+  )
   const error = useCalendar((s) => s.accounts[accountId]?.error)
   const sources = useExternal((s) => s.sources)
   const status = useExternal((s) => s.status)
@@ -261,10 +271,10 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
     const now = hidden.includes(href) ? hidden.filter((h) => h !== href) : [...hidden, href]
     usePrefs.getState().set({ hiddenCalendars: { ...all, [accountId]: now } })
   }
-  if (!calendars) return error ? <p className="cal-side-note">{error}</p> : null
-  const own = calendars.filter((c) => !c.sharedBy && !c.subscription)
-  const shared = calendars.filter((c) => c.sharedBy)
-  const subscriptions = calendars.filter((c) => c.subscription)
+  if (!calendars && !ms.onlyMs) return error ? <p className="cal-side-note">{error}</p> : null
+  const own = (calendars ?? []).filter((c) => !c.sharedBy && !c.subscription)
+  const shared = (calendars ?? []).filter((c) => c.sharedBy)
+  const subscriptions = (calendars ?? []).filter((c) => c.subscription)
   const mine = sources.filter((s) => s.accountId === accountId)
   const edit = (sourceId: string): void => setApp({ modal: { type: 'calendar-source', accountId, sourceId } })
   const item = (c: CalendarInfo, note?: string, onEdit?: () => void): React.ReactNode => {
@@ -305,7 +315,18 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
       </div>
     )
   }
-  const colored = coloring && calendars.find((c) => c.href === coloring.href)
+  // Microsoft accounts' calendars: alone in an account's hub, else those shown with the server in an account's hub, else those shown with the server
+  const msSection = microsoft.filter((c) => ms.accounts.includes(c.source?.id ?? '')).length > 0 && (
+    <div className="cal-section">
+      <div className="cal-section-title">Microsoft</div>
+      {microsoft
+        .filter((c) => ms.accounts.includes(c.source?.id ?? ''))
+        .map((c) => item(c, c.writable ? '' : 'read-only'))}
+      {msErrors && <p className="cal-side-note error">{msErrors}</p>}
+    </div>
+  )
+  if (ms.onlyMs) return msSection || (msErrors ? <p className="cal-side-note error">{msErrors}</p> : null)
+  const colored = coloring && calendars?.find((c) => c.href === coloring.href)
   return (
     <>
       {colored && (
@@ -338,6 +359,7 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
           {subscriptions.map((c) => item(c))}
         </div>
       )}
+      {msSection}
       {mine.length > 0 && (
         <div className="cal-section">
           <div className="cal-section-title">Other calendars</div>

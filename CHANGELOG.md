@@ -8,6 +8,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Microsoft calendars**: a Microsoft account's calendars show in Calendar (in its hub, or with your
+  server's under "Microsoft"), with each occurrence of repeating events. Make, change, move to another
+  time and delete events there, and answer invitations with Yes, Maybe or No; Microsoft tells the people
+  invited. The repeating of an existing Microsoft event is kept as it is: change it in Outlook.
+
 - **Microsoft 365 and Outlook.com accounts** (Settings → Microsoft 365): sign in with Microsoft in your
   browser and choose how the account shows: as its own hub in the left bar, with its own parts, or in one
   of your servers' parts. Its contacts show as "Microsoft contacts" in Contacts (in All contacts too, as

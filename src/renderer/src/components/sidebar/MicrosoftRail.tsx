@@ -20,7 +20,7 @@ const PARTS: { id: MsPart; title: string; Icon: typeof Mail; view: 'mail' | 'cal
 ]
 
 /** The parts a hub has so far */
-const READY: MsPart[] = ['contacts']
+const READY: MsPart[] = ['calendar', 'contacts']
 
 function open(a: MsAccountInfo, part: MsPart): void {
   enterHub(a.id, () => {

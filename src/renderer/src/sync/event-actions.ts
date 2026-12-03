@@ -1,3 +1,5 @@
+import { isMsHref } from '@renderer/lib/graph-map'
+import { retimeMsEvent } from './ms-calendar'
 import type { CalendarEvent, CalendarInfo, EventPerson } from '@renderer/lib/caldav'
 import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
 import { retimeEventIcs } from '@renderer/lib/ical-edit'
@@ -168,6 +170,7 @@ export async function rescheduleEvent(
     showToast('Repeating events are moved in the event’s Edit dialog', 'error')
     return false
   }
+  if (isMsHref(event.href)) return retimeMsEvent(accountId, event, start, end)
   try {
     for (let attempt = 0; ; attempt++) {
       const got = await window.hubbub.calendarObject(accountId, { method: 'GET', href: event.href })
