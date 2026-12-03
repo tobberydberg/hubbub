@@ -1980,9 +1980,6 @@ a:hover {
   object-fit: cover;
   display: block;
 }
-.avatar img[hidden] {
-  display: none;
-}
 .avatar.square img,
 .avatar.square .avatar-fallback {
   border-radius: 6px;

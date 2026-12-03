@@ -1,4 +1,4 @@
-import { InCall, type Room, type SignalingSettings } from '@shared/talk-types'
+import { InCall, type Participant, type Room, type SignalingSettings } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
 import { setApp, showToast, useApp, type AccountState } from '@renderer/store/app'
 import { updateCall, useCall, type CallParticipant, type ModeratorRequest } from '@renderer/store/call'
@@ -7,6 +7,7 @@ import { setTyping, typingKey } from '@renderer/store/typing'
 import { holdPresence, presenceYielded } from '@renderer/sync/presence'
 import { iceServers, PeerLink } from './peer'
 import { callUnsupportedReason } from './rules'
+import { memberFor, whoIs } from './people'
 import { HpbSignaling, type CallUpdate, type JoinedSession, type SignalData } from './signaling'
 import type { BackgroundBlur } from './blur'
 import { openCameraTrack, openMicrophoneStream } from './devices'
@@ -125,6 +126,15 @@ class CallSession {
   private readonly players = new Map<string, HTMLAudioElement>()
   private readonly detectors = new Map<string, SpeakingDetector>()
   private readonly names = new Map<string, { name: string; userId?: string }>()
+  /** The Nextcloud session behind each signaling session, from when they joined */
+  private readonly ncSessions = new Map<string, string>()
+  /** The last call state of each one in the call, to tell who they are again when more is known */
+  private readonly updates = new Map<string, CallUpdate>()
+  /** The conversation's participants, with their sessions: who is behind a call session */
+  private members: Participant[] = []
+  private membersTimer: ReturnType<typeof setTimeout> | null = null
+  /** Sessions the list was loaded again for, so one it doesn't have doesn't load it over and over */
+  private readonly looked = new Set<string>()
   private readonly remotes = new Set<string>()
   /** What someone told us before they were in our list (still connecting), applied when they are */
   private readonly early = new Map<string, Partial<CallParticipant>>()
@@ -616,10 +626,55 @@ class CallSession {
 
   private onJoin(sessions: JoinedSession[]): void {
     for (const s of sessions) {
-      const name = s.user?.displayname || s.userid || 'Guest'
-      this.names.set(s.sessionid, { name, userId: s.userid })
-      if (this.remotes.has(s.sessionid)) this.setName(s.sessionid, name)
+      const name = s.user?.displayname || s.userid || ''
+      this.names.set(s.sessionid, { name, userId: s.userid || undefined })
+      if (s.roomsessionid) this.ncSessions.set(s.sessionid, s.roomsessionid)
+      if (this.remotes.has(s.sessionid)) this.identify(s.sessionid)
     }
+  }
+
+  /** Who is behind a call session, from all that is known of it (see people.ts) */
+  private whoIs(p: CallUpdate): { name: string; userId?: string } {
+    const joined = this.names.get(p.sessionId)
+    return whoIs(
+      p,
+      { name: joined?.name, userId: joined?.userId, ncSession: this.ncSessions.get(p.sessionId) },
+      this.members
+    )
+  }
+
+  /** Tells someone's tile who they are again, and looks them up in the conversation when it's unsure */
+  private identify(sessionId: string): void {
+    const update = this.updates.get(sessionId)
+    if (!update) return
+    const who = this.whoIs(update)
+    useCall.setState((s) => {
+      const p = s.active?.participants[sessionId]
+      if (!p) return
+      p.name = who.name
+      p.userId = who.userId
+    })
+    const ncSession = update.nextcloudSessionId ?? this.ncSessions.get(sessionId)
+    if (!memberFor(this.members, ncSession, update) && !this.looked.has(sessionId)) {
+      this.looked.add(sessionId)
+      this.loadMembers()
+    }
+  }
+
+  /** The conversation's participants, loaded again shortly (several joining at once ask once) */
+  private loadMembers(): void {
+    if (this.membersTimer) return
+    this.membersTimer = setTimeout(() => {
+      void this.api
+        .participants(this.token)
+        .then((list) => {
+          this.membersTimer = null
+          if (this.ended) return
+          this.members = list
+          for (const id of this.remotes) this.identify(id)
+        })
+        .catch(() => (this.membersTimer = null))
+    }, 300)
   }
 
   private onParticipants(update: {
@@ -647,7 +702,8 @@ class CallSession {
   private addRemote(p: CallUpdate): void {
     const isNew = !this.remotes.has(p.sessionId)
     this.remotes.add(p.sessionId)
-    const known = this.names.get(p.sessionId)
+    this.updates.set(p.sessionId, p)
+    const who = this.whoIs(p)
     const early = this.early.get(p.sessionId)
     this.early.delete(p.sessionId)
     useCall.setState((s) => {
@@ -655,8 +711,8 @@ class CallSession {
       const prev = s.active.participants[p.sessionId]
       s.active.participants[p.sessionId] = {
         sessionId: p.sessionId,
-        name: prev?.name || known?.name || p.displayName || p.actorId || 'Guest',
-        userId: known?.userId ?? p.userId,
+        name: who.name,
+        userId: who.userId,
         inCall: p.inCall,
         muted: prev?.muted ?? early?.muted ?? !(p.inCall & InCall.Audio),
         videoOn: prev?.videoOn ?? early?.videoOn ?? false,
@@ -670,6 +726,7 @@ class CallSession {
         streamVersion: prev?.streamVersion ?? 0
       }
     })
+    this.identify(p.sessionId)
     if (isNew) {
       this.announceTo(p.sessionId)
       if (this.screenPublisher) this.offerScreenTo(p.sessionId)
@@ -681,6 +738,7 @@ class CallSession {
 
   private removeRemote(sessionId: string): void {
     if (!this.remotes.delete(sessionId)) return
+    this.updates.delete(sessionId)
     this.stopOfferRequests(sessionId)
     this.dropSubscription(sessionId)
     this.dropSubscription(screenKey(sessionId))
@@ -1041,6 +1099,7 @@ class CallSession {
 
   private async release(endForEveryone: boolean, handingOver: boolean): Promise<void> {
     for (const t of this.timers) clearTimeout(t)
+    if (this.membersTimer) clearTimeout(this.membersTimer)
     for (const id of [...this.offerTimers.keys()]) this.stopOfferRequests(id)
     this.stopScreenShare()
     this.publisher?.close()

@@ -620,13 +620,7 @@ function TileView({
       {hasVideo ? (
         <VideoStream stream={stream!} version={tile.streamVersion} mirror={tile.self} contain={stage} />
       ) : (
-        <Avatar
-          accountId={accountId}
-          name={tile.name}
-          userId={tile.userId}
-          size={stage ? 128 : 96}
-          uploadedOnly
-        />
+        <Avatar accountId={accountId} name={tile.name} userId={tile.userId} size={stage ? 128 : 96} />
       )}
       {tile.handRaised && (
         <span className="cv-hand" title="Hand raised">

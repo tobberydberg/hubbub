@@ -213,7 +213,7 @@ function Person(props: {
       className={`cw-person${props.speaking ? ' speaking' : ''}${props.connecting ? ' connecting' : ''}`}
       title={label}
     >
-      <Avatar accountId={props.accountId} name={props.name} userId={props.userId} size={28} uploadedOnly />
+      <Avatar accountId={props.accountId} name={props.name} userId={props.userId} size={28} />
       {props.hand && <span className="cw-hand">✋</span>}
       {props.muted && (
         <span className="cw-muted">

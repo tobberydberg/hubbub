@@ -99,10 +99,11 @@ All notable changes to Hubbub are documented here. The format follows
   view now shows the files someone shared with you too, not only those you shared with them.
 - **New message** and **New event** keep their full height, as New contact does, when a long folder or calendar
   list fills the sidebar. Before, they were squeezed thin.
-- **People with their camera off in a call** show their profile picture if they uploaded one, and otherwise
-  their initials in their colour, in the call and in the small call window. Before, people without a picture
-  showed the one Nextcloud draws from their name, often a single letter. Your own tile says "(you)" without
-  it turning up in your initials.
+- **People with their camera off in a call** show the same picture as in the conversation list, in the call
+  and in the small call window: their profile picture, or the one Nextcloud makes from their name. Hubbub's
+  own initials are only for guests. Someone who joined a moment before the call knew who they were could
+  show a single letter of their user id; the call now looks them up in the conversation's participants.
+  Your own tile says "(you)" without it turning up in your initials.
 
 ## [0.11.0] - 2026-12-03
 
