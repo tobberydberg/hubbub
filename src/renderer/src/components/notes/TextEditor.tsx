@@ -3,9 +3,9 @@ import { useCall } from '@renderer/store/call'
 import { textEditorUrl } from '@renderer/sync/notes'
 import { EmbeddedPage } from '../common/EmbeddedPage'
 
-// A note in Nextcloud Text's own editor, inside Hubbub's window: Markdown formats as you type, and
-// everyone who has the note open (here, on the web or in Nextcloud Notes) writes together live. Notes and
-// the meeting hub show their notes in it; where the server has no Text, they keep their plain editor.
+// A note in Nextcloud Text's own editor, inside Hubbub's window (its page for the mobile apps). Notes and
+// the meeting hub write in Hubbub's own editor (CollabEditor); a note with parts only Text's editor has
+// (a table, an image, a callout) opens here instead, as Hubbub's editor would drop them.
 
 /** A note of yours, or a file shared with you (its path in your files) */
 export type NoteFile = { noteId: number } | { path: string }

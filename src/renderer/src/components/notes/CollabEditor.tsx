@@ -1,0 +1,277 @@
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { Editor } from '@tiptap/core'
+import Collaboration from '@tiptap/extension-collaboration'
+import CollaborationCaret from '@tiptap/extension-collaboration-caret'
+import Placeholder from '@tiptap/extension-placeholder'
+import {
+  Bold,
+  Code,
+  Heading1,
+  Heading2,
+  Heading3,
+  Italic,
+  Link2,
+  List,
+  ListChecks,
+  ListOrdered,
+  Quote,
+  Strikethrough
+} from 'lucide-react'
+import { noteExtensions } from '@renderer/lib/collab/schema'
+import { FIELD } from '@renderer/lib/collab/ydoc'
+import { setApp } from '@renderer/store/app'
+import {
+  TextSession,
+  type CollabPerson,
+  type CollabView,
+  type SessionOptions
+} from '@renderer/sync/text-session'
+
+// Hubbub's own editor for notes: Markdown formats as you type (or with the buttons above it), in Hubbub's
+// colors, and everyone who has the note open (here, or in Nextcloud Text on the web) writes in it
+// together, live, each with their cursor and name. See sync/text-session for how it's kept and shared.
+
+export interface TextSessionState {
+  session: TextSession
+  view: CollabView
+}
+
+/**
+ * A note's shared document, open while the component is: null for none (no file yet). `prepare` runs
+ * before it's opened, `after` once it's closed (a note renamed after its first line, which can't be while
+ * the file is held open).
+ */
+export function useTextSession(
+  accountId: string,
+  fileId: number | null,
+  options: SessionOptions & { prepare?: () => Promise<void>; after?: () => void } = {}
+): TextSessionState | null {
+  const [state, setState] = useState<TextSessionState | null>(null)
+  const opts = useRef(options)
+  opts.current = options
+  useEffect(() => {
+    if (fileId == null) return setState(null)
+    const session = new TextSession(accountId, fileId, {
+      label: () => opts.current.label?.() ?? 'Wrote in a note',
+      keepCopy: (markdown) => opts.current.keepCopy?.(markdown),
+      seed: () => opts.current.seed?.() ?? Promise.resolve(null)
+    })
+    setState({ session, view: session.view })
+    const off = session.subscribe(() => setState({ session, view: session.view }))
+    let gone = false
+    void (opts.current.prepare?.() ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => (gone ? undefined : session.start()))
+    return () => {
+      gone = true
+      off()
+      void session.close().then(() => opts.current.after?.())
+    }
+  }, [accountId, fileId])
+  return state
+}
+
+/** Whether the document has anything in it yet (kept on this computer, or read) */
+export const hasContent = (session: TextSession): boolean => session.doc.getXmlFragment(FIELD).length > 0
+
+/** Others' cursors: a line in their color, with their name above it */
+function caret(user: { name?: string; color?: string }): HTMLElement {
+  const line = document.createElement('span')
+  line.className = 'collab-caret'
+  line.style.borderColor = user.color ?? '#888'
+  const label = document.createElement('span')
+  label.className = 'collab-caret-name'
+  label.style.backgroundColor = user.color ?? '#888'
+  label.textContent = user.name || 'Guest'
+  line.append(label)
+  return line
+}
+
+export function CollabEditor({
+  session,
+  readOnly,
+  placeholder = 'Write here. Markdown formats as you type.',
+  autoFocus,
+  toolbar = true,
+  className
+}: {
+  session: TextSession
+  readOnly?: boolean
+  placeholder?: string
+  autoFocus?: boolean
+  toolbar?: boolean
+  className?: string
+}) {
+  const host = useRef<HTMLDivElement>(null)
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const doc = session.doc
+  const awareness = session.awareness
+
+  useEffect(() => {
+    if (!host.current) return
+    const e = new Editor({
+      element: host.current,
+      extensions: [
+        ...noteExtensions(),
+        Collaboration.configure({ document: doc, field: FIELD }),
+        CollaborationCaret.configure({
+          provider: { awareness },
+          user: awareness.getLocalState()?.user ?? { name: '', color: '#888888' },
+          render: caret
+        }),
+        Placeholder.configure({ placeholder })
+      ],
+      editable: !readOnly,
+      autofocus: autoFocus ? 'end' : false,
+      editorProps: {
+        attributes: { class: 'collab-doc', spellcheck: 'true' },
+        // A link opens in the browser with ⌘ or Ctrl held (a click alone places the cursor in it)
+        handleClick: (_view, _pos, event) => {
+          const a = (event.target as HTMLElement | null)?.closest('a')
+          const href = a?.getAttribute('href')
+          if (!href || !(event.metaKey || event.ctrlKey)) return false
+          if (/^https?:\/\//i.test(href)) void window.hubbub.app.openExternal(href)
+          return true
+        }
+      }
+    })
+    setEditor(e)
+    return () => {
+      setEditor(null)
+      e.destroy()
+    }
+    // A new editor for a new document (the note's document started over); readOnly follows below
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [doc, awareness])
+
+  useEffect(() => {
+    editor?.setEditable(!readOnly)
+  }, [editor, readOnly])
+
+  return (
+    <div className={`collab-editor${className ? ` ${className}` : ''}`}>
+      {toolbar && editor && !readOnly && <Toolbar editor={editor} />}
+      <div ref={host} className="collab-host" />
+    </div>
+  )
+}
+
+function Toolbar({ editor }: { editor: Editor }) {
+  // Shows what's on where the cursor is
+  const [, rerender] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => {
+    editor.on('transaction', rerender)
+    return () => void editor.off('transaction', rerender)
+  }, [editor])
+  const chain = (): ReturnType<Editor['chain']> => editor.chain().focus()
+  const button = (
+    title: string,
+    icon: React.ReactNode,
+    active: boolean,
+    run: () => void
+  ): React.ReactNode => (
+    <button
+      key={title}
+      type="button"
+      className={`icon-btn small${active ? ' active' : ''}`}
+      title={title}
+      aria-pressed={active}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={run}
+    >
+      {icon}
+    </button>
+  )
+  const link = (): void => {
+    const current = editor.getAttributes('link').href as string | undefined
+    setApp({
+      modal: {
+        type: 'ask-name',
+        title: current ? 'Change the link' : 'Add a link',
+        placeholder: 'https://…',
+        confirmLabel: 'Save',
+        initial: current ?? '',
+        allowEmpty: true,
+        onSubmit: async (url) => {
+          const href = url.trim()
+          if (!href) chain().extendMarkRange('link').unsetLink().run()
+          else if (!/^(https?:|mailto:)/i.test(href)) return 'A link starts with https://'
+          else if (editor.state.selection.empty && !current)
+            chain()
+              .insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] })
+              .run()
+          else chain().extendMarkRange('link').setLink({ href }).run()
+        }
+      }
+    })
+  }
+  const size = 15
+  return (
+    <div className="collab-toolbar" role="toolbar" aria-label="Formatting">
+      {button('Bold (⌘B)', <Bold size={size} />, editor.isActive('strong'), () => chain().toggleBold().run())}
+      {button('Italic (⌘I)', <Italic size={size} />, editor.isActive('em'), () =>
+        chain().toggleItalic().run()
+      )}
+      {button('Strikethrough', <Strikethrough size={size} />, editor.isActive('strike'), () =>
+        chain().toggleStrike().run()
+      )}
+      {button('Code', <Code size={size} />, editor.isActive('code') || editor.isActive('codeBlock'), () =>
+        editor.state.selection.empty ? chain().toggleCodeBlock().run() : chain().toggleCode().run()
+      )}
+      {button('Link', <Link2 size={size} />, editor.isActive('link'), link)}
+      <span className="collab-toolbar-gap" />
+      {button('Heading 1', <Heading1 size={size} />, editor.isActive('heading', { level: 1 }), () =>
+        chain().toggleHeading({ level: 1 }).run()
+      )}
+      {button('Heading 2', <Heading2 size={size} />, editor.isActive('heading', { level: 2 }), () =>
+        chain().toggleHeading({ level: 2 }).run()
+      )}
+      {button('Heading 3', <Heading3 size={size} />, editor.isActive('heading', { level: 3 }), () =>
+        chain().toggleHeading({ level: 3 }).run()
+      )}
+      <span className="collab-toolbar-gap" />
+      {button('Bulleted list', <List size={size} />, editor.isActive('bulletList'), () =>
+        chain().toggleBulletList().run()
+      )}
+      {button('Numbered list', <ListOrdered size={size} />, editor.isActive('orderedList'), () =>
+        chain().toggleOrderedList().run()
+      )}
+      {button('To-do list', <ListChecks size={size} />, editor.isActive('taskList'), () =>
+        chain().toggleTaskList().run()
+      )}
+      {button('Quote', <Quote size={size} />, editor.isActive('blockquote'), () =>
+        chain().toggleBlockquote().run()
+      )}
+    </div>
+  )
+}
+
+/** "Bob is here", "Bob and Carol are here" */
+export function othersHere(others: CollabPerson[]): string {
+  const names = [...new Set(others.map((o) => o.name))]
+  if (!names.length) return ''
+  const list = names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  return `${list} ${names.length === 1 ? 'is' : 'are'} here`
+}
+
+/** The people writing in it now, as colored dots with their names */
+export function CollabPeople({ others }: { others: CollabPerson[] }) {
+  if (!others.length) return null
+  return (
+    <span className="collab-people" title={othersHere(others)}>
+      {others.slice(0, 5).map((o) => (
+        <span key={o.session} className="collab-person" style={{ backgroundColor: o.color }}>
+          {o.name.slice(0, 1).toUpperCase()}
+        </span>
+      ))}
+      <span className="collab-people-text">{othersHere(others)}</span>
+    </span>
+  )
+}
+
+/** How the note's writing is kept, in words */
+export function collabSaving(view: CollabView): 'saving' | 'saved' | 'offline' | 'opening' {
+  if (view.status === 'offline') return 'offline'
+  if (view.status === 'opening') return 'opening'
+  return view.sent && view.saved ? 'saved' : 'saving'
+}

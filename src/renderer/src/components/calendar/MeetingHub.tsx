@@ -22,7 +22,7 @@ import type { MailAddress, MailSummary } from '@shared/mail'
 import type { CalendarEvent, EventPerson } from '@renderer/lib/caldav'
 import type { CallEntry } from '@renderer/lib/call-log'
 import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
-import { actionItems, isMine } from '@renderer/lib/meeting-notes'
+import { actionItems, isMine, MEETING_CATEGORY } from '@renderer/lib/meeting-notes'
 import { isDisplayable, previewText } from '@renderer/lib/messages'
 import { fold, type Person } from '@renderer/lib/people'
 import { chatKey, setApp, showToast, useApp } from '@renderer/store/app'
@@ -51,13 +51,23 @@ import {
   type NoteAccess,
   type SharedNote
 } from '@renderer/sync/meeting-hub'
-import { loadNotes, openNote, refreshOpenNote, saveNow, typedText, typeInNote } from '@renderer/sync/notes'
+import {
+  keptNoteText,
+  loadNotes,
+  openNote,
+  refreshOpenNote,
+  saveNow,
+  typedText,
+  typeInNote
+} from '@renderer/sync/notes'
 import { SharedNoteFile, type SharedNoteView } from '@renderer/sync/shared-note'
+import { keepYourVersion, liveKey, useLiveNotes } from '@renderer/sync/text-session'
 import { loadDirectory } from '@renderer/sync/people'
 import { openMailMessage } from '@renderer/sync/person'
 import { useCall } from '@renderer/store/call'
 import { Avatar } from '../common/Avatar'
 import { TextEditor, useTextEditor } from '../notes/TextEditor'
+import { CollabEditor, CollabPeople, collabSaving, hasContent, useTextSession } from '../notes/CollabEditor'
 import { Modal, Toggle } from '../common/Modal'
 import { FileTypeIcon } from '../channel/Attachments'
 import { MessageText } from '../channel/MessageText'
@@ -350,10 +360,21 @@ function NotesCard({
   const [making, setMaking] = useState(false)
   const [theirs, setTheirs] = useState<SharedNoteView | null>(null)
   const file = useRef<SharedNoteFile | null>(null)
-  // Nextcloud Text's editor, where everyone writes together live (its page); null: Hubbub's own editor
-  const { url: live, failed: liveFailed } = useTextEditor(
+  // Written together in Hubbub's editor: your note, or the file someone shared with you
+  const fileId = shared ? shared.fileId : (noteId ?? null)
+  const collab = useTextSession(accountId, fileId && fileId > 0 ? fileId : null, {
+    label: () => `Wrote in the notes of “${event.title}”`,
+    keepCopy: (markdown) => keepYourVersion(accountId, markdown, MEETING_CATEGORY),
+    seed: () => (!shared && noteId != null ? keptNoteText(accountId, noteId) : Promise.resolve(null))
+  })
+  const view = collab?.view
+  const live = useLiveNotes((s) => (fileId ? s[liveKey(accountId, fileId)] : undefined))
+  const plain = !collab || view?.status === 'none'
+  const inCollab = !!collab && !plain && view?.status !== 'fallback' && view?.status !== 'error'
+  // Parts only Text's editor has: the notes in Text's editor, inside the window
+  const { url: textUrl, failed: textFailed } = useTextEditor(
     accountId,
-    shared ? { path: shared.path } : noteId != null ? { noteId } : null
+    view?.status === 'fallback' ? (shared ? { path: shared.path } : noteId != null ? { noteId } : null) : null
   )
 
   // The note opens as Notes' open note: saved by itself as you type, kept when it changes elsewhere
@@ -365,9 +386,10 @@ function NotesCard({
   useEffect(() => {
     if (open && open.id === noteId) setText(typedText(accountId, noteId) ?? open.content)
   }, [accountId, noteId, open?.id, open?.etag, open?.content]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Someone else's notes: their file, saved by itself as you type and merged with their changes
+  // Someone else's notes without Text on the server: their file, saved by itself as you type and merged
+  // with their changes
   useEffect(() => {
-    if (!shared) return
+    if (!shared || !plain) return
     setTheirs(null)
     const f = new SharedNoteFile(accountId, shared.path, (v) => {
       setTheirs(v)
@@ -379,17 +401,21 @@ function NotesCard({
       file.current = null
       void f.close()
     }
-  }, [accountId, shared?.path]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [accountId, shared?.path, plain]) // eslint-disable-line react-hooks/exhaustive-deps
+  // What's written together, for following up
+  useEffect(() => {
+    if (shared && live !== undefined) onSharedText(live)
+  }, [shared, live]) // eslint-disable-line react-hooks/exhaustive-deps
   // What others change shows while the hub is open (and in what's read from the notes)
   useEffect(() => {
-    if (noteId == null && !shared) return
+    if ((noteId == null && !shared) || !plain) return
     const t = setInterval(() => {
       if (document.visibilityState !== 'visible') return
       if (file.current) void file.current.refresh()
       else if (noteId != null) void refreshOpenNote(accountId, noteId)
     }, 15_000)
     return () => clearInterval(t)
-  }, [accountId, noteId, shared])
+  }, [accountId, noteId, shared, plain])
   // The note's title and category, from Notes' list
   useEffect(() => {
     if (noteId != null && !note) void loadNotes(accountId)
@@ -429,7 +455,7 @@ function NotesCard({
             <span className="hub-card-sub" title={shared.path}>
               {shared.ownerName}’s notes
             </span>
-            {!live && previewButton}
+            {plain && previewButton}
           </>
         ) : (
           noteId != null && (
@@ -437,7 +463,7 @@ function NotesCard({
               <span className="hub-card-sub">
                 Notes › {note?.category || 'Meetings'} › {note?.title ?? '…'}
               </span>
-              {!live && previewButton}
+              {plain && previewButton}
               <button
                 className="link-btn"
                 onClick={() => {
@@ -454,14 +480,45 @@ function NotesCard({
         )
       }
     >
-      {(noteId != null || shared) && live ? (
-        <TextEditor
-          className="hub-notes-live"
-          accountId={accountId}
-          url={live}
-          clipTo=".hub-scroll"
-          onError={liveFailed}
-        />
+      {(noteId != null || shared) && inCollab && collab ? (
+        view?.status === 'offline' && !hasContent(collab.session) ? (
+          <p className="hub-empty">
+            The notes aren’t kept on this computer yet. They open when you’re back online.
+          </p>
+        ) : view?.status === 'opening' && !hasContent(collab.session) ? (
+          <p className="hub-empty">
+            <LoaderCircle size={14} className="spin" /> Opening the notes…
+          </p>
+        ) : (
+          <CollabEditor
+            className="hub-notes-collab"
+            session={collab.session}
+            readOnly={readonly || view?.readOnly}
+            placeholder="Write the meeting’s notes here. Markdown formats as you type."
+          />
+        )
+      ) : (noteId != null || shared) && view?.status === 'error' ? (
+        <p className="hub-empty">{view.reason}</p>
+      ) : (noteId != null || shared) && view?.status === 'fallback' ? (
+        textUrl ? (
+          <TextEditor
+            className="hub-notes-live"
+            accountId={accountId}
+            url={textUrl}
+            clipTo=".hub-scroll"
+            onError={textFailed}
+          />
+        ) : (
+          <p className="hub-empty">
+            {textUrl === null ? (
+              'Nextcloud Text’s editor couldn’t be opened.'
+            ) : (
+              <>
+                <LoaderCircle size={14} className="spin" /> Opening the notes in Nextcloud Text…
+              </>
+            )}
+          </p>
+        )
       ) : shared && theirs?.error && theirs.text === null ? (
         <p className="hub-empty">{theirs.error}</p>
       ) : noteId === undefined ? (
@@ -478,7 +535,7 @@ function NotesCard({
             <NotebookPen size={16} /> Meeting notes
           </button>
         </div>
-      ) : text === null || live === undefined ? (
+      ) : text === null || !plain ? (
         <p className="hub-empty">
           <LoaderCircle size={14} className="spin" /> Opening the notes…
         </p>
@@ -503,14 +560,34 @@ function NotesCard({
           onBlur={save}
         />
       )}
-      {(noteId != null || shared) && text !== null && (
-        <div className={`hub-notes-status note-saving ${saving}`}>
-          {live ? (
+      {(noteId != null || shared) && inCollab && view && view.status !== 'opening' && (
+        <div className={`hub-notes-status note-saving ${collabSaving(view)}`}>
+          {view.status === 'offline' ? (
             <>
-              <Users size={12} /> Live in Nextcloud Text: everyone writing shows as they type
+              <CloudOff size={12} /> Offline: kept on this computer, sent when you’re back
+            </>
+          ) : collabSaving(view) === 'saving' ? (
+            <>
+              <LoaderCircle size={12} className="spin" /> Saving…
+            </>
+          ) : (
+            <>
+              <Users size={12} /> {readonly || view.readOnly ? 'Read only' : 'Saved'} · everyone writing shows
+              as they type
               {shared ? ` · shared by ${shared.ownerName}` : ''}
             </>
-          ) : saving === 'saving' ? (
+          )}
+          <CollabPeople others={view.others} />
+        </div>
+      )}
+      {(noteId != null || shared) && view?.status === 'fallback' && (
+        <div className="hub-notes-status note-saving saved">
+          <Users size={12} /> In Nextcloud Text: the notes have {view.reason}
+        </div>
+      )}
+      {(noteId != null || shared) && plain && text !== null && (
+        <div className={`hub-notes-status note-saving ${saving}`}>
+          {saving === 'saving' ? (
             <>
               <LoaderCircle size={12} className="spin" /> Saving…
             </>
@@ -531,13 +608,13 @@ function NotesCard({
           ) : shared ? (
             <>
               <Check size={12} /> {readonly ? 'Read only' : 'Saved'} · shared by {shared.ownerName}
-              {readonly ? '' : ', everyone invited can edit'} · live editing together needs Nextcloud Text
+              {readonly ? '' : ', everyone invited can edit'} · writing together live needs Nextcloud Text
             </>
           ) : (
             <>
               <Check size={12} /> Saved{readonly ? ' · read only' : ''}
               {others.length
-                ? ' · live editing together needs Nextcloud Text'
+                ? ' · writing together live needs Nextcloud Text'
                 : ' · only you see these notes until you share them'}
             </>
           )}
@@ -967,8 +1044,10 @@ function FollowUpCard({
   me: { id: string; name: string }
 }) {
   const open = useNotes((s) => s.accounts[accountId]?.open)
+  const live = useLiveNotes((s) => (noteId != null ? s[liveKey(accountId, noteId)] : undefined))
   const content =
     sharedText ??
+    live ??
     (noteId != null && open?.id === noteId ? (typedText(accountId, noteId) ?? open.content) : '')
   const items = actionItems(content).filter((i) => !i.done)
   const mine = items.filter((i) => isMine(i, me))

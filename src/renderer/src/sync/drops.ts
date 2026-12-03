@@ -8,6 +8,7 @@ import { updateContacts } from '@renderer/store/contacts'
 import { messageLink, sendMessage } from './actions'
 import { addFollowUpTask } from './followup'
 import { loadNotes, newNote, openNote } from './notes'
+import { appendToLive } from './text-session'
 
 // What happens when something is dropped on another part: a mail or message becomes an event at that time,
 // a share in a conversation, a note or a Follow up task; a file is shared or attached; a person is saved as
@@ -90,6 +91,8 @@ export async function dropInConversation(accountId: string, token: string, item:
 export async function dropInNotes(accountId: string, item: DragItem): Promise<void> {
   const block = `${describe(item)}${item.kind === 'message' ? `\n${messageLink(item.accountId, item.token, item.id)}` : ''}`
   const open = notesOf(accountId).open
+  // The note open is written in together: added to what's written there
+  if (open && appendToLive(accountId, open.id, block)) return showToast('Added to the note')
   try {
     const added =
       open &&

@@ -89,19 +89,29 @@ All notable changes to Hubbub are documented here. The format follows
   covers is in Settings → Features (all of them, unless a part is off). Mail from your mail server is searched
   there; everything else is searched on your Nextcloud.
 
-- **Meeting notes everyone invited can edit**: the notes in a meeting's hub open in Nextcloud Text, where
-  everyone writing in them shows as they type, here, on the web or in Nextcloud Notes. "Everyone invited can
+- **Meeting notes everyone invited can edit**: the notes in a meeting's hub are written in together, live,
+  in Hubbub's own editor (see "Notes written together"), where everyone writing in them shows as they type,
+  here, on the web or in Nextcloud Notes. "Everyone invited can
   edit" on the notes shares them with each person invited who is on your server, and says who can edit them;
   people added to or taken off the invitation are added or taken off when the hub opens, and turning it off
   takes back only what Hubbub shared. People invited by mail only get a view-only link when you share the
   notes. When you're invited, the hub opens the organizer's notes to write in, instead of making your own. It's
   on for notes made from now on, for meetings you organize (Settings → Calendar, "Let everyone invited edit
-  the notes"). Without Text on the server, the hub keeps its own editor, and says that live editing needs it.
+  the notes"). Without Text on the server, the hub keeps its plain editor, and says that writing together live
+  needs it.
 
-- **Notes format as you type**: Notes shows a note in Nextcloud Text's editor, as Nextcloud Notes does on the
-  web. Headings, lists, checkboxes, links and the rest format while you write, and a note others can open is
-  written in together live. The list follows the first line, which is the note's title. Without Text on the
-  server, Notes keeps its Markdown editor and Preview.
+- **Notes written together, in Hubbub's own editor**: notes and meeting notes open in an editor of Hubbub's,
+  in Hubbub's colors, where Markdown formats as you type (headings, lists, to-do lists, quotes, code, links,
+  bold and the rest, also with the buttons above it). Everyone who has the note open writes in it together
+  live, in Hubbub or in Nextcloud Text on the web, each with their cursor and name, and who's there shows
+  next to the note. It works with Nextcloud Text's own sessions, so nothing else needs to run on the server,
+  and the note stays a plain Markdown file. Offline you keep writing: the note is kept on this computer as you
+  write, and when you're back what you wrote is merged with what others wrote meanwhile, word by word (when
+  the file was changed outside Text meanwhile, by lines, or kept as a copy if the same lines changed). Text
+  dropped on Notes goes into the note open. A note with something only Nextcloud Text shows (a table, an
+  image, a callout and the like) opens in Text's editor instead, so nothing in it is lost. The list follows
+  the first line, which is the note's title. Without Text on the server, Notes keeps its Markdown editor and
+  Preview.
 
 - **Mail rules from Mail**: "Add sender to a mail rule…" in a message's menu and the reader's More menu, and
   "Add senders to a mail rule…" for several messages chosen (in their menu and the bar above the list), with
@@ -132,11 +142,20 @@ All notable changes to Hubbub are documented here. The format follows
   conversation you open. Going to Mail, Calendar, Files or another server puts the panel away, and it's back as
   you left it when you return to the chat, for each server.
 
+- **Notes on light or dark paper, and as Markdown**: the open note has a button for light or dark paper (by
+  default it follows Hubbub's theme, and your choice is remembered; "Paper as Hubbub's theme" in its menu
+  goes back), and one to show the note's Markdown itself instead of formatted. Both are to write in, also
+  together with others: what you type in the Markdown changes only what you changed, so what others write
+  meanwhile stays, and shows as they write it.
+
 - **Notes changed in two places at once** are merged when the changes are to different lines, in Notes and in
   the meeting hub, with a short notice. Only when the same lines were changed is your version kept as a copy,
   as before.
 
 ### Fixed
+
+- **A note's menu no longer hides the note**: the ••• menu of an open note opens over it, as other menus do.
+  Before, the whole note disappeared while the menu was open (Nextcloud Text's page had to step aside for it).
 
 - **Shared mailboxes in Mail**: folders other people share with you (and public ones) are grouped under
   "Shared" at the bottom of the folder list, each mailbox in it closed until you open it, with what's unread in

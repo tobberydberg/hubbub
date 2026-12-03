@@ -97,6 +97,10 @@ async function keepNotesAhead(accountId: string, list: Note[]): Promise<void> {
 const keptNote = (accountId: string, id: number): Promise<Note | null> =>
   cacheGet<Note>(accountId, BUCKET, noteKey(id))
 
+/** A note's text as kept on this computer (to write in offline), null when it isn't */
+export const keptNoteText = (accountId: string, id: number): Promise<string | null> =>
+  keptNote(accountId, id).then((n) => n?.content ?? null)
+
 const pendingNotes = (accountId: string): PendingChange[] =>
   pendingChanges(accountId).filter((c) => c.kind.startsWith('note.'))
 
