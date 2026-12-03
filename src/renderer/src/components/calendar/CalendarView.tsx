@@ -23,6 +23,7 @@ import { allCalendars, eventsOf, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { TASK_EVENT, tasksAsEvents } from '@renderer/lib/tasks'
 import { useFeatureOn } from '@renderer/sync/features'
+import { useCalendarHidden } from '@renderer/sync/ms-calendar'
 import { loadTasks, showTask, useTasks } from '@renderer/sync/tasks'
 import { OfflineNotice } from '../common/PendingChanges'
 import { Linkified } from '../common/Linkified'
@@ -62,7 +63,6 @@ export function CalendarView({ account }: { account: AccountState }) {
   const date = useCalendar((s) => s.date)
   const view = usePrefs((s) => s.calendarView)
   const weekends = usePrefs((s) => s.calendarWeekends)
-  const hidden = usePrefs((s) => s.hiddenCalendars[accountId])
   const selected = useApp((s) => (s.rhs?.type === 'event' ? s.rhs.eventId : null))
   const changes = mayChange(useCalendarAccess(accountId))
   const cutId = useCalendar((s) =>
@@ -77,6 +77,9 @@ export function CalendarView({ account }: { account: AccountState }) {
 
   const { days } = viewRange(view, date)
   const taskLists = useTasks((s) => s.accounts[accountId]?.lists)
+  // As chosen in the sidebar, and only a Microsoft account's in its hub
+  const taskHrefs = useMemo(() => (taskLists ?? []).map((l) => l.href), [taskLists])
+  const hidden = useCalendarHidden(accountId, taskHrefs)
   const calendars = useMemo(
     () => Object.fromEntries([...(taskLists ?? []), ...allCalendars(data)].map((c) => [c.href, c])),
     // eslint-disable-next-line react-hooks/exhaustive-deps

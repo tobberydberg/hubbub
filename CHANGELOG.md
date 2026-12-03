@@ -8,6 +8,34 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Microsoft mail**: a Microsoft account's mail in Mail, in its hub or as another account beside your
+  server's (as Thunderbird lists several). Folders with their unread counts, the list a page at a time,
+  search, conversations, messages shown as cleaned and safe as any other, attachments, read and unread,
+  starred, labels, archive, junk, move, copy and delete with Undo, new folders, and writing with
+  signing, encryption and attachments from your files; sent mail is kept in Sent Items. It works offline
+  like the rest of Mail: the last 30 days are kept, and changes are sent when you're back. Sending later,
+  snoozing and read receipts aren't there yet for Microsoft accounts.
+
+- **Microsoft calendars**: a Microsoft account's calendars show in Calendar (in its hub, or with your
+  server's under "Microsoft"), with each occurrence of repeating events. Make, change, move to another
+  time and delete events there, and answer invitations with Yes, Maybe or No; Microsoft tells the people
+  invited. The repeating of an existing Microsoft event is kept as it is: change it in Outlook.
+
+- **Microsoft 365 and Outlook.com accounts** (Settings → Microsoft 365): sign in with Microsoft in your
+  browser and choose how the account shows: as its own hub in the left bar, with its own parts, or in one
+  of your servers' parts. Its contacts show as "Microsoft contacts" in Contacts (in All contacts too, as
+  one entry with someone on your server who has the same address), and can be added, changed and
+  deleted. Signing in needs the Application (client) ID of an app registered in Microsoft Entra; the
+  settings explain how to register one. The sign-in is kept encrypted on this computer, and Hubbub talks
+  to Microsoft directly, never through your Nextcloud.
+
+- **All contacts is everyone**: Contacts' "All contacts" lists the people on your server and the contacts
+  in your address books together. Someone who is both shows once, with your contact's details and Message
+  and Call. The people on the server are read a page at a time, so a server with thousands of users stays
+  quick, and while not all of them are read yet a search also asks the server. Opening someone from the
+  server shows their phone, company and address from the server. The sidebar keeps each part on its own:
+  "People on <your server>", each address book, Recently contacted and your groups.
+
 - **Works offline**: Mail, Calendar, Tasks and Notes stay readable without a connection, also after a
   restart. Hubbub keeps the last 30 days of mail in every folder (but Junk and Trash) on this computer with
   their texts, as clean and safe as when they're read online, for Nextcloud Mail and your own mail server

@@ -12,6 +12,7 @@ import { usePrefs } from './store/prefs'
 import { bootstrap } from './sync/engine'
 import { startPresence } from './sync/presence'
 import { startCalendarSync } from './sync/calendar'
+import { startMicrosoft } from './sync/microsoft-sync'
 import { startExternalSync } from './sync/external'
 import { startMailInvitationSync } from './sync/mail-invitations'
 import { startMailSync } from './sync/mail'
@@ -27,6 +28,7 @@ applyTheme(usePrefs.getState().theme)
 void bootstrap()
 startPresence()
 startCalendarSync()
+startMicrosoft()
 startExternalSync()
 startMailInvitationSync()
 startMailSync()

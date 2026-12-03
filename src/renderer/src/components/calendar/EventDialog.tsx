@@ -1,3 +1,5 @@
+import { isMsHref } from '@renderer/lib/graph-map'
+import { useMsShown } from '@renderer/sync/microsoft'
 import { useEffect, useMemo, useState } from 'react'
 import { Video, X } from 'lucide-react'
 import { addDays } from '@renderer/lib/calendar-time'
@@ -70,12 +72,29 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const { accountId } = modal
   const existing = modal.eventId ? findEvent(accountId, modal.eventId) : undefined
   const template = existing ? undefined : modal.template
-  const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
+  const ncCalendars = useCalendar((s) => s.accounts[accountId]?.calendars)
+  const msCalendars = useCalendar((s) => s.accounts[accountId]?.microsoft)
+  const ms = useMsShown(accountId, 'calendar')
+  const msKey = `${ms.onlyMs}|${ms.accounts.join(',')}`
+  // Nextcloud's and the Microsoft accounts' shown here; in an account's hub only its own
+  const calendars = useMemo(
+    () => [
+      ...(ms.onlyMs ? [] : (ncCalendars ?? [])),
+      ...(msCalendars ?? []).filter((c) => ms.accounts.includes(c.source?.id ?? ''))
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ncCalendars, msCalendars, msKey]
+  )
   const talkSupported = useApp((s) => hasFeature(s.accounts[accountId], 'conversation-v4'))
-  const writable = useMemo(() => (calendars ?? []).filter((c) => c.writable), [calendars])
-  // An event moves only between the user's own calendars
+  const writable = useMemo(
+    () => calendars.filter((c) => c.writable && !(existing && !isMsHref(existing.href) && isMsHref(c.href))),
+    [calendars, existing]
+  )
+  // An event moves only between the user's own calendars (of Nextcloud, or of one Microsoft account)
   const choices = useMemo(() => {
     if (!existing) return writable
+    if (isMsHref(existing.href) || isMsHref(existing.calendarHref))
+      return writable.filter((c) => c.href === existing.calendarHref)
     const own = writable.filter((c) => !c.sharedBy)
     return own.some((c) => c.href === existing.calendarHref)
       ? own
@@ -93,7 +112,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const [startTime, setStartTime] = useState(timeInput(initial.start))
   const [endDate, setEndDate] = useState(dateInput(initial.end))
   const [endTime, setEndTime] = useState(timeInput(initial.end))
-  const [repeat, setRepeat] = useState<Repeat>(null)
+  // A Microsoft event's repeating is kept as it is (Hubbub doesn't read Graph's rules back)
+  const [repeat, setRepeat] = useState<Repeat>(existing && isMsHref(existing.href) ? 'keep' : null)
   const [calendarHref, setCalendarHref] = useState(existing?.calendarHref ?? template?.calendarHref ?? '')
   const [location, setLocation] = useState(
     existing?.talkToken ? '' : (existing?.location ?? template?.location ?? '')

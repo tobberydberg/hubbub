@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   BookUser,
   Briefcase,
@@ -44,6 +44,8 @@ import { openPerson } from '../common/ProfileCard'
 import { writeTo } from '@renderer/sync/mail'
 import { useCalendarAccess } from '@renderer/sync/calendar-access'
 import { deleteContact, inviteToMeeting, saveContact, writableBooks } from '@renderer/sync/contact-book'
+import { msBooks } from '@renderer/sync/ms-contacts'
+import { useMsShown } from '@renderer/sync/microsoft'
 import {
   addSuggestion,
   dismissSuggestion,
@@ -51,25 +53,33 @@ import {
   loadSuggestions
 } from '@renderer/sync/contact-suggestions'
 import { setApp, showToast } from '@renderer/store/app'
+import {
+  findServerPerson,
+  loadPersonCard,
+  searchServerPeople,
+  useEveryone
+} from '@renderer/sync/server-people'
 
-// Contacts: the people in your address books (and on the server), with search; the one chosen on the
-// right, with what you can do with them, or the form for writing a contact.
+// Contacts: everyone (the people in your address books and on the server, as one list), with search; the
+// one chosen on the right, with what you can do with them, or the form for writing a contact.
 
 const EMAIL_TYPES = ['work', 'home', 'other']
 const PHONE_TYPES = ['cell', 'work', 'home', 'other']
+/** Rows shown at first, and added each time the list is scrolled to its end */
+const ROWS = 300
 
-function shown(state: ContactsAccount | undefined): Contact[] {
-  const all = state?.contacts ?? []
+function shown(
+  state: ContactsAccount | undefined,
+  everyone: { all: Contact[]; server: Contact[] }
+): Contact[] {
   const f = state?.filter ?? { kind: 'all' }
-  return all.filter((c) =>
-    f.kind === 'all'
-      ? !c.userId && !c.recent
-      : f.kind === 'server'
-        ? !!c.userId
-        : f.kind === 'book'
-          ? c.book === f.href
-          : f.kind === 'group' && c.groups.includes(f.name)
-  )
+  if (f.kind === 'all') return everyone.all
+  if (f.kind === 'server') return everyone.server
+  // Your contacts in a book or a group, as they show in everyone
+  const merged = new Map(everyone.all.map((c) => [contactKey(c), c]))
+  return [...(state?.saved ?? []), ...Object.values(state?.ms ?? {}).flat()]
+    .filter((c) => (f.kind === 'book' ? c.book === f.href : f.kind === 'group' && c.groups.includes(f.name)))
+    .map((c) => merged.get(contactKey(c)) ?? c)
 }
 
 /** The first letter a contact is listed under */
@@ -80,13 +90,40 @@ const letterOf = (c: Contact): string => {
 
 export function ContactsView({ accountId }: { accountId: string }) {
   const state = useContacts((s) => s.accounts[accountId])
+  const everyone = useEveryone(accountId)
+  const hubContacts = useMsShown(accountId, 'contacts').onlyMs
   const [query, setQuery] = useState('')
+  const [rows, setRows] = useState(ROWS)
   const list = useMemo(() => {
-    const base = shown(state)
+    const base = shown(state, everyone)
     return query.trim() ? searchContacts(base, query, 200) : base
-  }, [state, query])
-  const open = state?.contacts.find((c) => contactKey(c) === state.open)
+  }, [state, everyone, query])
+  const open =
+    everyone.all.find((c) => contactKey(c) === state?.open) ??
+    everyone.server.find((c) => contactKey(c) === state?.open) ??
+    state?.contacts.find((c) => contactKey(c) === state.open)
   const editing = state?.editing
+  const filterKey = JSON.stringify(state?.filter ?? null)
+  const searchesServer =
+    !state?.peopleState?.complete && (state?.filter.kind === 'all' || state?.filter.kind === 'server')
+
+  // A new list or search starts at its top
+  useEffect(() => setRows(ROWS), [filterKey, query])
+  // Not all of the server's people read yet: the server is searched too
+  useEffect(() => {
+    if (!searchesServer || query.trim().length < 2) return
+    const t = setTimeout(() => void searchServerPeople(accountId, query).catch(() => undefined), 300)
+    return () => clearTimeout(t)
+  }, [accountId, query, searchesServer])
+  // Someone opened: a server user's card, or whether a contact of yours is on the server
+  const openKey = open ? contactKey(open) : null
+  useEffect(() => {
+    if (!open) return
+    if (open.userId && !open.href) void loadPersonCard(accountId, open.userId)
+    else if (!open.userId && open.emails.length) void findServerPerson(accountId, open).catch(() => undefined)
+    // Only when someone else is opened
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accountId, openKey])
 
   // A mail's sender or a person dragged here: a new contact with their name and address
   const drop = useDropTarget(['person', 'mail'], (item) => dropInContacts(accountId, item))
@@ -105,20 +142,26 @@ export function ContactsView({ accountId }: { accountId: string }) {
           )}
         </label>
         <div className="contacts-scroll">
-          {!state?.books ? (
+          {!state?.books && !hubContacts ? (
             <div className="empty-state">
               <div className="spinner" />
             </div>
           ) : !list.length ? (
-            <div className="contacts-none">{query ? 'No contact matches' : 'No contacts here yet'}</div>
+            <div className="contacts-none">
+              {query
+                ? 'No contact matches'
+                : state?.filter.kind === 'server' && !state?.peopleState?.loading
+                  ? 'Search to find people on this server'
+                  : 'No contacts here yet'}
+            </div>
           ) : (
-            list.map((c, i) => (
+            list.slice(0, rows).map((c, i) => (
               <div key={contactKey(c)}>
                 {!query && (i === 0 || letterOf(list[i - 1]) !== letterOf(c)) && (
                   <div className="contacts-letter">{letterOf(c)}</div>
                 )}
                 <button
-                  className={`contacts-row${contactKey(c) === state.open ? ' active' : ''}`}
+                  className={`contacts-row${contactKey(c) === state?.open ? ' active' : ''}`}
                   onClick={() =>
                     updateContacts(accountId, (s) => {
                       s.open = contactKey(c)
@@ -136,6 +179,10 @@ export function ContactsView({ accountId }: { accountId: string }) {
                 </button>
               </div>
             ))
+          )}
+          {list.length > rows && <MoreRows onShow={() => setRows((n) => n + ROWS)} />}
+          {searchesServer && query.trim().length >= 2 && (
+            <div className="contacts-more-note">Also searching the server…</div>
           )}
         </div>
       </div>
@@ -158,6 +205,24 @@ export function ContactsView({ accountId }: { accountId: string }) {
   )
 }
 
+/** The end of the rows shown: more are shown as it scrolls into view */
+function MoreRows({ onShow }: { onShow: () => void }) {
+  const [el, setEl] = useState<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!el) return
+    const seen = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && onShow(), {
+      rootMargin: '400px'
+    })
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [el, onShow])
+  return (
+    <div ref={setEl} className="contacts-more-note">
+      Loading more…
+    </div>
+  )
+}
+
 function ContactAvatar({ accountId, contact, size }: { accountId: string; contact: Contact; size: number }) {
   const [failed, setFailed] = useState(false)
   const src =
@@ -165,7 +230,7 @@ function ContactAvatar({ accountId, contact, size }: { accountId: string; contac
     (contact.userId && !failed ? media.userAvatar(accountId, contact.userId, size * 2) : undefined)
   return (
     <span className="contacts-avatar" style={{ width: size, height: size, fontSize: size * 0.38 }}>
-      {src ? <img src={src} alt="" onError={() => setFailed(true)} /> : initials(contact.name)}
+      {src ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} /> : initials(contact.name)}
     </span>
   )
 }
@@ -353,7 +418,9 @@ function Field({
 }
 
 function ContactForm({ accountId, contact }: { accountId: string; contact?: Contact }) {
-  const books = (useContacts((s) => s.accounts[accountId]?.books) ?? []).filter((b) => !b.generated)
+  const ms = useMsShown(accountId, 'contacts')
+  const ownBooks = (useContacts((s) => s.accounts[accountId]?.books) ?? []).filter((b) => !b.generated)
+  const books = [...(ms.onlyMs ? [] : ownBooks), ...msBooks(ms.accounts)]
   const groups = useContacts((s) => s.accounts[accountId]?.contacts) ?? []
   const known = [...new Set(groups.filter((c) => !c.recent && !c.userId).flatMap((c) => c.groups))]
   const newDraft = useContacts((s) => s.accounts[accountId]?.newDraft)

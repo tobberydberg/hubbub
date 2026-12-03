@@ -79,6 +79,8 @@ function source(v: unknown): MailSource {
   const s = v as MailSource
   if (s?.kind === 'imap' && typeof s.folder === 'string' && Number.isInteger(s.uid)) return s
   if (s?.kind === 'nextcloud' && Number.isInteger(s.id)) return s
+  if (s?.kind === 'graph' && typeof s.ms === 'string' && typeof s.id === 'string' && s.id.length < 512)
+    return s
   throw new Error('Unknown message')
 }
 

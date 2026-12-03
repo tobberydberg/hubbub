@@ -237,8 +237,16 @@ export async function davAddressBooks(creds: Credentials, userId: string): Promi
   return res.text()
 }
 
-/** All contacts (vCards) of one of the user's address books as CardDAV XML; read-only. */
-export async function davContacts(creds: Credentials, userId: string, href: string): Promise<string> {
+/**
+ * All contacts (vCards) of one of the user's address books as CardDAV XML, or only the one with this UID
+ * (a server user's card from the server's own address book, which is too large to read whole); read-only.
+ */
+export async function davContacts(
+  creds: Credentials,
+  userId: string,
+  href: string,
+  uid?: string
+): Promise<string> {
   const home = new URL(addressBookHome(creds, userId))
   const url = new URL(href, home)
   if (
@@ -251,7 +259,14 @@ export async function davContacts(creds: Credentials, userId: string, href: stri
   const res = await accountSession(creds.id).fetch(url.toString(), {
     method: 'REPORT',
     headers: { ...authHeaders(creds), Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
-    body: `<?xml version="1.0"?><card:addressbook-query xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav"><d:prop><d:getetag/><card:address-data/></d:prop></card:addressbook-query>`
+    body: `<?xml version="1.0"?><card:addressbook-query xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav"><d:prop><d:getetag/><card:address-data/></d:prop>${
+      uid
+        ? `<card:filter><card:prop-filter name="UID"><card:text-match match-type="equals">${uid.replace(
+            /[&<>"']/g,
+            (c) => `&#${c.charCodeAt(0)};`
+          )}</card:text-match></card:prop-filter></card:filter>`
+        : ''
+    }</card:addressbook-query>`
   })
   if (!res.ok && res.status !== 207) throw new Error(`HTTP ${res.status}`)
   return res.text()

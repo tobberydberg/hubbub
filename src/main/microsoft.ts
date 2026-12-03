@@ -1,0 +1,430 @@
+import { app, session, shell, type BrowserWindow } from 'electron'
+import { createHash, randomBytes } from 'node:crypto'
+import { createServer, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import {
+  msScopes,
+  type GraphRequest,
+  type GraphResponse,
+  type MsAccountInfo,
+  type MsPart,
+  type MsSignInInput,
+  type MsSignInResult
+} from '@shared/microsoft'
+import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import { userAgent } from './http'
+
+// Microsoft 365 and Outlook.com accounts: signed in in the system browser with OAuth 2.0 (authorization
+// code with PKCE, as a public client: no secret), the answer coming back to a one-time local address
+// (http://localhost:<port>). The refresh token is kept encrypted like the servers' app passwords; access
+// tokens only in memory. Every Graph request goes through here, so the window never sees a token.
+
+/**
+ * A client ID Hubbub could come with (an app registered for all Microsoft tenants by the project). Empty:
+ * each user (or their admin) registers an app and enters its ID in Settings.
+ */
+const BUILT_IN_CLIENT_ID = ''
+
+const FILE = 'microsoft.json'
+const COLORS = ['#0f6cbd', '#0a8a9c', '#6b4dc4', '#c43e8a']
+const SIGN_IN_TIMEOUT = 10 * 60_000
+
+/**
+ * Where to sign in and where Graph is. Only a development build may point them elsewhere (a local stand-in
+ * for testing, HUBBUB_MS_LOGIN_URL and HUBBUB_MS_GRAPH_URL); the app as shipped always uses Microsoft's.
+ */
+const dev = (name: string): string | undefined =>
+  app.isPackaged ? undefined : process.env[name] || undefined
+const loginBase = (): string =>
+  (dev('HUBBUB_MS_LOGIN_URL') ?? 'https://login.microsoftonline.com').replace(/\/+$/, '')
+const graphBase = (): string =>
+  (dev('HUBBUB_MS_GRAPH_URL') ?? 'https://graph.microsoft.com/v1.0').replace(/\/+$/, '')
+
+interface Stored extends MsAccountInfo {
+  refresh: { value: string; encrypted: boolean }
+  /** The scopes agreed to */
+  scopes: string[]
+}
+
+let accounts: Stored[] | null = null
+const tokens = new Map<string, { token: string; expires: number }>()
+const refreshing = new Map<string, Promise<string>>()
+let notify: ((list: MsAccountInfo[]) => void) | null = null
+
+const load = (): Stored[] => (accounts ??= readJson<{ accounts: Stored[] }>(FILE, { accounts: [] }).accounts)
+const save = (): void => {
+  writeJson(FILE, { accounts: load() })
+  notify?.(listMicrosoft())
+}
+
+const missing = (a: Stored): boolean => {
+  const have = new Set(a.scopes.map((s) => s.toLowerCase()))
+  return msScopes(a.parts).some(
+    (s) => !['openid', 'profile', 'offline_access'].includes(s) && !have.has(s.toLowerCase())
+  )
+}
+
+const publicInfo = ({ refresh: _r, scopes: _s, ...a }: Stored): MsAccountInfo => ({
+  ...a,
+  ...(missing({ refresh: _r, scopes: _s, ...a }) ? { missingScopes: true } : {})
+})
+
+export function listMicrosoft(): MsAccountInfo[] {
+  return load().map(publicInfo)
+}
+
+export const builtInClientId = (): string => BUILT_IN_CLIENT_ID
+
+export function watchMicrosoft(getWindow: () => BrowserWindow | null): void {
+  notify = (list) => getWindow()?.webContents.send('ms:changed', list)
+}
+
+const msSession = (): Electron.Session => session.fromPartition('hubbub-microsoft')
+
+const tenantOf = (t: string): string => {
+  const v = t.trim() || 'common'
+  if (!/^[\w.-]{1,100}$/.test(v)) throw new Error('The tenant should be "common", a tenant ID or a domain')
+  return v
+}
+
+const b64url = (buf: Buffer): string => buf.toString('base64url')
+
+// Signing in
+
+let pending: { server: Server; reject: (err: Error) => void } | null = null
+
+/** Waits on a local address for the browser to come back with the code */
+function listen(state: string): Promise<{ port: number; code: Promise<string>; server: Server }> {
+  return new Promise((resolveListen, rejectListen) => {
+    let done: (code: string) => void = () => undefined
+    let fail: (err: Error) => void = () => undefined
+    const code = new Promise<string>((res, rej) => {
+      done = res
+      fail = rej
+    })
+    const server = createServer((req, res) => {
+      const url = new URL(req.url ?? '/', 'http://localhost')
+      const got = url.searchParams
+      if (!got.has('code') && !got.has('error')) {
+        res.writeHead(404).end()
+        return
+      }
+      const ok = got.get('state') === state && got.has('code')
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      res.end(
+        `<!doctype html><meta charset="utf-8"><title>Hubbub</title><body style="font:16px system-ui;margin:4em;text-align:center">${
+          ok
+            ? '<h2>You’re signed in</h2><p>You can close this tab and go back to Hubbub.</p>'
+            : '<h2>Signing in didn’t work</h2><p>Go back to Hubbub and try again.</p>'
+        }</body>`
+      )
+      if (ok) done(got.get('code')!)
+      else
+        fail(
+          new Error(
+            got.get('state') !== state
+              ? 'The answer from Microsoft didn’t match: try again'
+              : got.get('error_description')?.split(/\r?\n/)[0] ||
+                  got.get('error') ||
+                  'Signing in didn’t work'
+          )
+        )
+    })
+    server.on('error', rejectListen)
+    server.listen(0, '127.0.0.1', () =>
+      resolveListen({ port: (server.address() as AddressInfo).port, code, server })
+    )
+    pending = { server, reject: fail }
+  })
+}
+
+interface TokenAnswer {
+  access_token?: string
+  refresh_token?: string
+  expires_in?: number
+  scope?: string
+  error?: string
+  error_description?: string
+}
+
+async function tokenRequest(tenant: string, form: Record<string, string>): Promise<TokenAnswer> {
+  const res = await msSession().fetch(`${loginBase()}/${tenant}/oauth2/v2.0/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': userAgent() },
+    body: new URLSearchParams(form).toString()
+  })
+  const data = (await res.json().catch(() => ({}))) as TokenAnswer
+  if (!res.ok || !data.access_token) {
+    const why = data.error_description?.split(/\r?\n/)[0] || data.error || `HTTP ${res.status}`
+    const err = new Error(why) as Error & { code?: string }
+    err.code = data.error
+    throw err
+  }
+  return data
+}
+
+export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInResult> {
+  cancelSignIn()
+  const clientId = (input.clientId || BUILT_IN_CLIENT_ID).trim()
+  if (!/^[0-9a-f-]{36}$/i.test(clientId))
+    return { ok: false, error: 'Enter the Application (client) ID of your app registration' }
+  let server: Server | null = null
+  try {
+    const tenant = tenantOf(input.tenant)
+    const verifier = b64url(randomBytes(32))
+    const challenge = b64url(createHash('sha256').update(verifier).digest())
+    const state = b64url(randomBytes(16))
+    const listening = await listen(state)
+    server = listening.server
+    const redirect = `http://localhost:${listening.port}`
+    const scope = msScopes(input.parts).join(' ')
+    const authorize = new URL(`${loginBase()}/${tenant}/oauth2/v2.0/authorize`)
+    for (const [k, v] of Object.entries({
+      client_id: clientId,
+      response_type: 'code',
+      redirect_uri: redirect,
+      response_mode: 'query',
+      scope,
+      state,
+      code_challenge: challenge,
+      code_challenge_method: 'S256',
+      prompt: 'select_account'
+    }))
+      authorize.searchParams.set(k, v)
+    const timeout = setTimeout(() => pending?.reject(new Error('Signing in took too long')), SIGN_IN_TIMEOUT)
+    if (dev('HUBBUB_MS_LOGIN_URL')) {
+      // Testing against the local stand-in: it agrees at once, and its answer is followed here
+      void fetch(authorize.toString(), { redirect: 'manual' })
+        .then(async (r) => {
+          const to = r.headers.get('location')
+          if (to?.startsWith(redirect)) await fetch(to.replace('localhost', '127.0.0.1'))
+          else pending?.reject(new Error((await r.text()).slice(0, 200) || `HTTP ${r.status}`))
+        })
+        .catch((err: unknown) => pending?.reject(err instanceof Error ? err : new Error(String(err))))
+    } else await shell.openExternal(authorize.toString())
+    const code = await listening.code.finally(() => clearTimeout(timeout))
+    const answer = await tokenRequest(tenant, {
+      client_id: clientId,
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: redirect,
+      code_verifier: verifier,
+      scope
+    })
+    if (!answer.refresh_token) throw new Error('Microsoft gave no lasting sign-in (offline_access)')
+    const me = await rawGraph(answer.access_token!, { method: 'GET', path: '/me' })
+    const user = me.data as { mail?: string | null; userPrincipalName?: string; displayName?: string } | null
+    if (!me.ok || !user) throw new Error(me.error || 'Your account couldn’t be read')
+    const email = (user.mail || user.userPrincipalName || '').trim()
+    const list = load()
+    const existing =
+      list.find((a) => a.id === input.replaces) ??
+      list.find((a) => a.email.toLowerCase() === email.toLowerCase() && a.clientId === clientId)
+    const secret = encryptSecret(answer.refresh_token)
+    const scopes = (answer.scope ?? scope).split(/\s+/).filter(Boolean)
+    const fields = {
+      email,
+      tenant,
+      clientId,
+      mode: input.mode,
+      serverId: input.serverId,
+      parts: input.parts,
+      refresh: secret,
+      scopes,
+      needsSignIn: undefined
+    }
+    let account: Stored
+    if (existing) {
+      account = Object.assign(existing, fields)
+      delete account.needsSignIn
+    } else {
+      account = {
+        id: b64url(randomBytes(6)).replace(/[^\w]/g, 'x'),
+        name: user.displayName || email,
+        color: COLORS[list.length % COLORS.length],
+        ...fields
+      } as Stored
+      delete account.needsSignIn
+      list.push(account)
+    }
+    tokens.set(account.id, {
+      token: answer.access_token!,
+      expires: Date.now() + (answer.expires_in ?? 3600) * 1000 - 60_000
+    })
+    save()
+    return { ok: true, account: publicInfo(account) }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+  } finally {
+    server?.close()
+    pending = null
+  }
+}
+
+export function cancelSignIn(): void {
+  pending?.reject(new Error('cancelled'))
+  pending?.server.close()
+  pending = null
+}
+
+export function updateMicrosoft(
+  id: string,
+  patch: Partial<Pick<MsAccountInfo, 'mode' | 'serverId' | 'parts' | 'color' | 'name'>>
+): MsAccountInfo[] {
+  const a = load().find((x) => x.id === id)
+  if (a) {
+    if (patch.mode === 'hub' || patch.mode === 'integrated') a.mode = patch.mode
+    if (typeof patch.serverId === 'string' && patch.serverId) a.serverId = patch.serverId
+    if (typeof patch.name === 'string' && patch.name.trim()) a.name = patch.name.trim().slice(0, 80)
+    if (typeof patch.color === 'string' && /^#[0-9a-f]{6}$/i.test(patch.color)) a.color = patch.color
+    if (patch.parts && typeof patch.parts === 'object') {
+      for (const p of ['mail', 'calendar', 'contacts'] as MsPart[])
+        if (typeof patch.parts[p] === 'boolean') a.parts[p] = patch.parts[p]
+    }
+    save()
+  }
+  return listMicrosoft()
+}
+
+export function removeMicrosoft(id: string): MsAccountInfo[] {
+  accounts = load().filter((a) => a.id !== id)
+  tokens.delete(id)
+  save()
+  return listMicrosoft()
+}
+
+/** The accounts that showed with a server that's gone */
+export function removeMicrosoftOf(serverId: string): void {
+  if (!load().some((a) => a.serverId === serverId)) return
+  accounts = load().filter((a) => a.serverId !== serverId)
+  save()
+}
+
+// Tokens and Graph
+
+async function accessToken(id: string): Promise<string> {
+  const have = tokens.get(id)
+  if (have && have.expires > Date.now()) return have.token
+  const busy = refreshing.get(id)
+  if (busy) return busy
+  const run = (async () => {
+    const a = load().find((x) => x.id === id)
+    if (!a) throw new Error('Unknown Microsoft account')
+    if (a.needsSignIn) throw new Error('Sign in to your Microsoft account again (Settings → Microsoft 365)')
+    try {
+      const answer = await tokenRequest(a.tenant, {
+        client_id: a.clientId,
+        grant_type: 'refresh_token',
+        refresh_token: decryptSecret(a.refresh.value, a.refresh.encrypted),
+        scope: a.scopes.join(' ')
+      })
+      if (answer.refresh_token) a.refresh = encryptSecret(answer.refresh_token)
+      tokens.set(id, {
+        token: answer.access_token!,
+        expires: Date.now() + (answer.expires_in ?? 3600) * 1000 - 60_000
+      })
+      writeJson(FILE, { accounts: load() })
+      return answer.access_token!
+    } catch (err) {
+      // The sign-in was taken back or ran out: signing in again is needed (else it's the connection)
+      if ((err as { code?: string }).code === 'invalid_grant') {
+        a.needsSignIn = true
+        save()
+        throw new Error('Sign in to your Microsoft account again (Settings → Microsoft 365)')
+      }
+      throw err
+    }
+  })().finally(() => refreshing.delete(id))
+  refreshing.set(id, run)
+  return run
+}
+
+/** Graph's address for a request: a path under it, or a next or delta link it gave (only its own) */
+function graphUrl(req: GraphRequest): string {
+  const base = graphBase()
+  let url: URL
+  if (/^https?:\/\//i.test(req.path)) {
+    url = new URL(req.path)
+    const origin = new URL(base).origin
+    if (url.origin !== origin) throw new Error('Not a Microsoft Graph address')
+  } else {
+    if (!req.path.startsWith('/') || req.path.includes('..')) throw new Error('Invalid Graph path')
+    url = new URL(base + req.path)
+  }
+  for (const [k, v] of Object.entries(req.query ?? {}))
+    if (v !== undefined) url.searchParams.set(k, String(v))
+  return url.toString()
+}
+
+async function rawGraph<T>(
+  token: string,
+  req: GraphRequest,
+  raw?: 'buffer'
+): Promise<GraphResponse<T> & { buffer?: Buffer }> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
+    'User-Agent': userAgent(),
+    Accept: 'application/json',
+    ...(req.headers ?? {})
+  }
+  let body: string | undefined
+  if (req.body !== undefined) {
+    if (typeof req.body === 'string') body = req.body
+    else {
+      body = JSON.stringify(req.body)
+      headers['Content-Type'] = 'application/json'
+    }
+  }
+  for (let attempt = 0; ; attempt++) {
+    const res = await msSession().fetch(graphUrl(req), { method: req.method, headers, body })
+    // Too many requests: once more, after the wait Graph asks for (up to 10 s)
+    if (res.status === 429 && attempt === 0) {
+      const wait = Math.min(10, Number(res.headers.get('retry-after')) || 2)
+      await new Promise((r) => setTimeout(r, wait * 1000))
+      continue
+    }
+    if (raw === 'buffer' && res.ok) {
+      return { ok: true, status: res.status, data: null, buffer: Buffer.from(await res.arrayBuffer()) }
+    }
+    const text = await res.text()
+    let data: unknown = null
+    try {
+      data = text ? JSON.parse(text) : null
+    } catch {
+      data = text
+    }
+    const error = res.ok
+      ? undefined
+      : ((data as { error?: { message?: string } } | null)?.error?.message ?? `HTTP ${res.status}`)
+    return { ok: res.ok, status: res.status, data: data as T, ...(error ? { error } : {}) }
+  }
+}
+
+/** A request to Graph as the account (a token refreshed when it ran out) */
+export async function graph<T = unknown>(id: string, req: GraphRequest): Promise<GraphResponse<T>> {
+  const res = await rawGraph<T>(await accessToken(id), req)
+  if (res.status === 401) {
+    tokens.delete(id)
+    return rawGraph<T>(await accessToken(id), req)
+  }
+  return res
+}
+
+/** A message as it came (MIME), to read it as any other */
+export async function graphMessageSource(id: string, messageId: string): Promise<Buffer> {
+  const req: GraphRequest = { method: 'GET', path: `/me/messages/${encodeURIComponent(messageId)}/$value` }
+  let res = await rawGraph(await accessToken(id), req, 'buffer')
+  if (res.status === 401) {
+    tokens.delete(id)
+    res = await rawGraph(await accessToken(id), req, 'buffer')
+  }
+  if (!res.buffer)
+    throw new Error(
+      res.status === 404 ? 'The message isn’t there any more' : res.error || 'The message couldn’t be read'
+    )
+  return res.buffer
+}
+
+export function knownMicrosoft(id: string): boolean {
+  return load().some((a) => a.id === id)
+}

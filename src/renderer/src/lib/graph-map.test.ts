@@ -1,0 +1,327 @@
+import { describe, expect, it } from 'vitest'
+import {
+  graphCalendar,
+  graphContact,
+  graphContactBody,
+  graphEvent,
+  graphEventBody,
+  graphFlagPatch,
+  graphFolders,
+  graphMailQuery,
+  graphMessage,
+  graphRecurrence,
+  graphTime,
+  msCalendarHref,
+  occurrenceIdOf,
+  parseMsHref,
+  toGraphTime,
+  type GraphEvent
+} from './graph-map'
+import { draftOf } from './contacts'
+import type { RepeatRule } from './repeat'
+
+describe('paths', () => {
+  it('reads back the account, calendar and event', () => {
+    const cal = msCalendarHref('acc1', 'AAMkAD-x_y=')
+    expect(parseMsHref(cal)).toEqual({ ms: 'acc1', id: 'AAMkAD-x_y=' })
+    expect(parseMsHref(`${cal}|ev1`)).toEqual({ ms: 'acc1', id: 'AAMkAD-x_y=', event: 'ev1' })
+    expect(parseMsHref('/remote.php/dav/calendars/x/')).toBeNull()
+  })
+})
+
+describe('graphMessage', () => {
+  it('maps a message for the list', () => {
+    const m = graphMessage(
+      {
+        id: 'm1',
+        subject: 'Hello',
+        from: { emailAddress: { name: 'Ann', address: 'ann@example.com' } },
+        toRecipients: [{ emailAddress: { name: 'me@example.com', address: 'me@example.com' } }],
+        receivedDateTime: '2026-12-01T10:00:00Z',
+        isRead: false,
+        flag: { flagStatus: 'flagged' },
+        hasAttachments: true,
+        bodyPreview: '  Hi\r\n there ',
+        internetMessageId: '<a@b>',
+        conversationId: 'c1',
+        parentFolderId: 'f1',
+        categories: ['Red'],
+        importance: 'high'
+      },
+      'ms:acc'
+    )
+    expect(m).toMatchObject({
+      id: 'm1',
+      folder: 'f1',
+      account: 'ms:acc',
+      messageId: '<a@b>',
+      threadRoot: 'c1',
+      from: [{ name: 'Ann', email: 'ann@example.com' }],
+      to: [{ email: 'me@example.com' }],
+      date: Date.UTC(2026, 11, 1, 10),
+      seen: false,
+      flagged: true,
+      hasAttachments: true,
+      preview: 'Hi there',
+      labels: ['Red'],
+      important: true
+    })
+  })
+
+  it('uses the sender without a from', () => {
+    expect(graphMessage({ id: 'x', sender: { emailAddress: { address: 's@x.org' } } }, 'a').from).toEqual([
+      { email: 's@x.org' }
+    ])
+  })
+})
+
+describe('graphFolders', () => {
+  it('builds paths and roles, with the role folders first', () => {
+    const list = graphFolders(
+      [
+        { id: 'p', displayName: 'Projects', parentFolderId: 'i', unreadItemCount: 2 },
+        { id: 'i', displayName: 'Inbox', parentFolderId: 'root', unreadItemCount: 5 },
+        { id: 's', displayName: 'Sent Items', parentFolderId: 'root' },
+        { id: 'h', displayName: 'Hidden', isHidden: true }
+      ],
+      new Map([
+        ['i', 'inbox'],
+        ['s', 'sent']
+      ]),
+      'acc'
+    )
+    expect(list.map((f) => [f.path, f.role, f.unread])).toEqual([
+      ['Inbox', 'inbox', 5],
+      ['Sent Items', 'sent', 0],
+      ['Inbox/Projects', undefined, 2]
+    ])
+  })
+})
+
+describe('graphMailQuery', () => {
+  it('searches words and fields with KQL', () => {
+    const q = graphMailQuery({ text: ['budget'], from: 'ann', hasAttachment: true, unread: true })
+    expect(q.search).toBe('"budget from:ann hasattachments:true"')
+    expect(graphMailQuery({ text: [], subject: 'q4 plan' }).search).toBe('"subject:\\"q4 plan\\""')
+    expect(q.filter).toBeUndefined()
+    // Unread is checked on each result
+    expect(q.keep({ seen: true } as never)).toBe(false)
+  })
+
+  it('filters on read and starred alone, newest first', () => {
+    const q = graphMailQuery({ text: [], unread: true, starred: true })
+    expect(q.search).toBeUndefined()
+    expect(q.filter).toBe(
+      "receivedDateTime ge 1900-01-01T00:00:00Z and isRead eq false and flag/flagStatus eq 'flagged'"
+    )
+  })
+})
+
+describe('graphFlagPatch', () => {
+  it('maps read and starred, and nothing else', () => {
+    expect(graphFlagPatch({ seen: true, flagged: false })).toEqual({
+      isRead: true,
+      flag: { flagStatus: 'notFlagged' }
+    })
+    expect(graphFlagPatch({ answered: true })).toBeNull()
+  })
+})
+
+describe('events', () => {
+  const cal = msCalendarHref('acc', 'cal1')
+  const base: GraphEvent = {
+    id: 'occ1',
+    iCalUId: 'uid1',
+    subject: 'Budget review',
+    start: { dateTime: '2026-12-04T13:00:00.0000000', timeZone: 'UTC' },
+    end: { dateTime: '2026-12-04T14:00:00.0000000', timeZone: 'UTC' },
+    isOrganizer: false,
+    organizer: { emailAddress: { name: 'Ann', address: 'ann@example.com' } },
+    attendees: [
+      { emailAddress: { address: 'me@example.com' }, type: 'required', status: { response: 'none' } },
+      {
+        emailAddress: { address: 'room@example.com', name: 'Room' },
+        type: 'resource',
+        status: { response: 'accepted' }
+      }
+    ],
+    responseStatus: { response: 'notResponded' },
+    isReminderOn: true,
+    reminderMinutesBeforeStart: 10,
+    type: 'occurrence',
+    seriesMasterId: 'series1',
+    originalStart: '2026-12-04T13:00:00Z',
+    onlineMeeting: { joinUrl: 'https://teams.microsoft.com/l/meetup-join/x' }
+  }
+
+  it('maps an invitation occurrence', () => {
+    const e = graphEvent(base, cal, ['ME@example.com'])
+    expect(e).toMatchObject({
+      href: `${cal}|series1`,
+      id: `${cal}|series1#occ1`,
+      calendarHref: cal,
+      uid: 'uid1',
+      recurrenceId: '2026-12-04T13:00:00Z',
+      start: Date.UTC(2026, 11, 4, 13),
+      end: Date.UTC(2026, 11, 4, 14),
+      allDay: false,
+      myAnswer: 'NEEDS-ACTION',
+      reminders: [10],
+      onlineMeeting: { service: 'Microsoft Teams' }
+    })
+    expect(e.attendees[0]).toMatchObject({ isMe: true, answer: 'NEEDS-ACTION' })
+    expect(e.attendees[1]).toMatchObject({ resource: true, answer: 'ACCEPTED' })
+    expect(occurrenceIdOf(e)).toBe('occ1')
+  })
+
+  it('keeps all-day events at local midnight', () => {
+    expect(graphTime({ dateTime: '2026-12-24T00:00:00.0000000', timeZone: 'UTC' }, true)).toBe(
+      new Date(2026, 11, 24).getTime()
+    )
+    expect(toGraphTime(new Date(2026, 11, 24).getTime(), true).dateTime).toBe('2026-12-24T00:00:00')
+    expect(toGraphTime(Date.UTC(2026, 11, 24, 8, 30), false)).toEqual({
+      dateTime: '2026-12-24T08:30:00',
+      timeZone: 'UTC'
+    })
+  })
+
+  it('says cancelled and free', () => {
+    const e = graphEvent({ ...base, isCancelled: true, showAs: 'free', isOrganizer: true }, cal, [])
+    expect(e.status).toBe('CANCELLED')
+    expect(e.free).toBe(true)
+    expect(e.myAnswer).toBeUndefined()
+  })
+
+  it('writes the dialog as Graph takes it', () => {
+    const start = Date.UTC(2026, 11, 10, 9)
+    const body = graphEventBody(
+      {
+        title: 'Plan',
+        start,
+        end: start + 3_600_000,
+        allDay: false,
+        location: 'Room 1',
+        description: 'Notes',
+        reminder: 15,
+        repeat: null,
+        attendees: [{ name: 'Ann', email: 'ann@example.com' }]
+      },
+      false
+    )
+    expect(body).toMatchObject({
+      subject: 'Plan',
+      start: { dateTime: '2026-12-10T09:00:00', timeZone: 'UTC' },
+      isReminderOn: true,
+      reminderMinutesBeforeStart: 15,
+      attendees: [{ emailAddress: { address: 'ann@example.com' }, type: 'required' }],
+      recurrence: null
+    })
+  })
+
+  it('maps repeat rules', () => {
+    const rule: RepeatRule = {
+      freq: 'MONTHLY',
+      interval: 2,
+      byDay: [],
+      monthMode: 'weekday',
+      byMonthDay: [],
+      setPos: -1,
+      weekday: 'FR',
+      byMonth: [],
+      end: 'count',
+      count: 5,
+      until: null
+    }
+    const start = new Date(2026, 11, 25, 9).getTime()
+    expect(graphRecurrence(rule, start)).toEqual({
+      pattern: { type: 'relativeMonthly', interval: 2, daysOfWeek: ['friday'], index: 'last' },
+      range: { type: 'numbered', startDate: '2026-12-25', numberOfOccurrences: 5 }
+    })
+    expect(
+      graphRecurrence({ ...rule, freq: 'WEEKLY', byDay: ['MO', 'WE'], end: 'never' }, start).pattern
+    ).toEqual({
+      type: 'weekly',
+      interval: 2,
+      daysOfWeek: ['monday', 'wednesday']
+    })
+  })
+
+  it('maps a calendar', () => {
+    expect(
+      graphCalendar({ id: 'c', name: 'Work', color: 'lightGreen', canEdit: false }, 'acc', 'Me', 3)
+    ).toMatchObject({
+      href: 'ms:acc|c',
+      name: 'Work',
+      color: '#5db85c',
+      writable: false,
+      source: { id: 'acc' }
+    })
+  })
+})
+
+describe('contacts', () => {
+  it('maps a contact', () => {
+    const c = graphContact(
+      {
+        id: 'c1',
+        givenName: 'Ann',
+        surname: 'Example',
+        emailAddresses: [{ address: 'ann@example.com' }, { address: '' }],
+        mobilePhone: '+1 555',
+        businessPhones: ['+1 556'],
+        companyName: 'Fabrikam',
+        businessAddress: { street: 'Main 1', city: 'Town', postalCode: '123' },
+        birthday: '1990-05-17T00:00:00Z',
+        categories: ['Friends'],
+        changeKey: 'k'
+      },
+      'acc'
+    )!
+    expect(c).toMatchObject({
+      uid: 'c1',
+      name: 'Ann Example',
+      emails: [{ value: 'ann@example.com' }],
+      phones: [
+        { value: '+1 555', type: 'cell' },
+        { value: '+1 556', type: 'work' }
+      ],
+      organization: 'Fabrikam',
+      address: 'Main 1, 123 Town',
+      book: 'ms:acc',
+      href: 'ms:acc|c1',
+      etag: 'k',
+      birthday: '1990-05-17',
+      groups: ['Friends']
+    })
+  })
+
+  it('leaves out a contact with nothing to call it', () => {
+    expect(graphContact({ id: 'x' }, 'acc')).toBeNull()
+  })
+
+  it('writes the form back, round trip', () => {
+    const c = graphContact(
+      {
+        id: 'c1',
+        givenName: 'Ann',
+        surname: 'Example',
+        emailAddresses: [{ address: 'ann@example.com' }],
+        mobilePhone: '+1 555',
+        homePhones: ['+1 557'],
+        jobTitle: 'Planner'
+      },
+      'acc'
+    )!
+    const body = graphContactBody(draftOf(c))
+    expect(body).toMatchObject({
+      givenName: 'Ann',
+      surname: 'Example',
+      displayName: 'Ann Example',
+      jobTitle: 'Planner',
+      emailAddresses: [{ address: 'ann@example.com' }],
+      mobilePhone: '+1 555',
+      homePhones: ['+1 557'],
+      birthday: null
+    })
+  })
+})

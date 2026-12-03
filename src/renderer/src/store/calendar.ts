@@ -18,6 +18,8 @@ export interface AccountCalendars {
   calendars: CalendarInfo[] | null
   /** Calendars from elsewhere that Hubbub reads itself (a link, iCloud), shown with these */
   external: CalendarInfo[]
+  /** The calendars of Microsoft accounts read with this server */
+  microsoft?: CalendarInfo[]
   error?: string
   /** The range on screen */
   view: EventSet | null
@@ -66,7 +68,7 @@ export function updateCalendars(accountId: string, fn: (a: AccountCalendars) => 
 
 /** A server's calendars and the ones from elsewhere shown with them */
 export function allCalendars(a: AccountCalendars | undefined): CalendarInfo[] {
-  return [...(a?.calendars ?? []), ...(a?.external ?? [])]
+  return [...(a?.calendars ?? []), ...(a?.external ?? []), ...(a?.microsoft ?? [])]
 }
 
 /** All events of a set, in shown calendars only */

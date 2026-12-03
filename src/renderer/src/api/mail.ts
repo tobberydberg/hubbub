@@ -16,14 +16,20 @@ import type {
 import { nextcloudFilter } from '@renderer/lib/mail-query'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
+import { graphMailBackend } from './mail-graph'
 
-// Mail's two ways to the mail: Nextcloud Mail (its web API on the user's server) and the mail server
-// itself (IMAP and SMTP, done by the main process). Both look the same to the rest of Hubbub.
+// Mail's ways to the mail: Nextcloud Mail (its web API on the user's server), the mail server itself
+// (IMAP and SMTP, done by the main process) and Microsoft accounts (Graph, see mail-graph). All look the
+// same to the rest of Hubbub.
 
-export type MailBackendKind = 'nextcloud' | 'imap'
+export type MailBackendKind = 'nextcloud' | 'imap' | 'graph'
 
 /** Where a draft is kept: in Nextcloud Mail (before it goes to Drafts), or in the Drafts folder */
-export type DraftRef = { kind: 'nextcloud'; id: number } | { kind: 'imap'; folder: string; uid: number }
+export type DraftRef =
+  | { kind: 'nextcloud'; id: number }
+  | { kind: 'imap'; folder: string; uid: number }
+  /** In a Microsoft account's Drafts: the mail account ("ms:<account>") and the message */
+  | { kind: 'graph'; account: string; id: string }
 
 /** A message to send, with what Nextcloud Mail needs besides */
 export interface Sending extends OutgoingMail {
@@ -914,7 +920,12 @@ export function mailBackend(accountId: string, kind: MailBackendKind): MailBacke
   const key = `${accountId}/${kind}`
   let b = backends.get(key)
   if (!b) {
-    b = kind === 'nextcloud' ? nextcloudBackend(accountId) : imapBackend(accountId)
+    b =
+      kind === 'nextcloud'
+        ? nextcloudBackend(accountId)
+        : kind === 'graph'
+          ? graphMailBackend(accountId)
+          : imapBackend(accountId)
     backends.set(key, b)
   }
   return b

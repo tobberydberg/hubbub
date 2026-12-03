@@ -1,5 +1,7 @@
 import { startPush, stopPush } from './push'
 import { registerMailIpc } from './mail'
+import { removeMicrosoftOf } from './microsoft'
+import { registerMicrosoftIpc } from './microsoft-ipc'
 import { mailtoState, setMailtoHandler } from './mailto'
 import { startMailLater } from './mail-later'
 import { openNotificationSettings, showNotification } from './notify'
@@ -349,6 +351,7 @@ function registerIpc(): void {
     closeNextcloudWindows(id)
     removeImapSettings(id)
     removeSourcesOf(id)
+    removeMicrosoftOf(id)
     return removeAccount(id)
   })
 
@@ -428,6 +431,7 @@ function registerIpc(): void {
     imapSenders(accountId, opts)
   )
   registerMailIpc(handle)
+  registerMicrosoftIpc(handle, () => mainWindow)
   handle('mailto:get', () => mailtoState())
   handle('mailto:set', (on: boolean) => setMailtoHandler(!!on))
   handle('dav:export', async (accountId: string, href: string, name: string) => {
@@ -447,10 +451,15 @@ function registerIpc(): void {
     if (!account) throw new Error('Unknown account')
     return davAddressBooks(getCredentials(accountId), account.userId)
   })
-  handle('dav:contacts', (accountId: string, href: string) => {
+  handle('dav:contacts', (accountId: string, href: string, uid?: string) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
-    return davContacts(getCredentials(accountId), account.userId, href)
+    return davContacts(
+      getCredentials(accountId),
+      account.userId,
+      href,
+      typeof uid === 'string' && uid ? uid.slice(0, 256) : undefined
+    )
   })
   handle('dav:card', (accountId: string, req: Parameters<typeof davCard>[2]) => {
     const account = getAccount(accountId)

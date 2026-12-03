@@ -45,6 +45,8 @@ import { useMissedCalls } from '@renderer/sync/call-log'
 import { useMail } from '@renderer/store/mail'
 import { showMail } from '@renderer/sync/mail'
 import { useSpringLoad } from '../common/drop'
+import { useMicrosoft } from '@renderer/store/microsoft'
+import { MicrosoftRail } from './MicrosoftRail'
 
 // The left bar: the servers, and under the one shown its parts (Chat, Mail, Calendar, Contacts, Files,
 // Notes, the Assistant) in the order you dragged them into, larger and with their names when chosen. With one
@@ -341,7 +343,9 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     'calls',
     'mail'
   ]
-  const isOn: Record<ModeId, boolean> = {
+  // In a Microsoft account's hub none of the server's parts is the one shown
+  const inHub = !!useMicrosoft((st) => st.hub)
+  const shownOn: Record<ModeId, boolean> = {
     chat: !views.includes(a.view),
     mail: a.view === 'mail',
     calls: a.view === 'calls',
@@ -352,6 +356,10 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     tasks: a.view === 'tasks',
     assistant: a.view === 'assistant'
   }
+  const isOn = Object.fromEntries(Object.entries(shownOn).map(([k, v]) => [k, v && !inHub])) as Record<
+    ModeId,
+    boolean
+  >
 
   const drag = (m: string): DragProps => ({
     id: m,
@@ -506,6 +514,8 @@ export function ServerRail() {
   useApp((s) => s.chats)
   useThreadPrefs((s) => s.seen)
   const activeId = useApp((s) => s.activeAccountId)
+  // A Microsoft account's hub, shown with its server's views
+  const hub = useMicrosoft((s) => s.hub)
   const simpleChosen = usePrefs((s) => s.railSimple)
   const wide = usePrefs((s) => s.railLarge || s.railLabels)
   const [dragId, setDragId] = useState<string | null>(null)
@@ -525,10 +535,15 @@ export function ServerRail() {
         const a = accounts[id]
         if (!a) return null
         const { mentions, unread } = accountTotals(a)
-        const active = id === activeId
+        const active = id === activeId && !hub
         const title = `${a.info.label} — ${a.info.serverUrl.replace(/^https?:\/\//, '')}${i < 9 ? ` (${shortcut}${i + 1})` : ''}`
         return (
-          <div key={id} className="server-slot">
+          <div
+            key={id}
+            className="server-slot"
+            // Anything of the server's chosen leaves a Microsoft account's hub
+            onClickCapture={() => hub && useMicrosoft.setState({ hub: null })}
+          >
             {!simple && (
               <button
                 className={`server-btn${active ? ' active' : ''}${unread ? ' unread' : ''}${dragId === id ? ' dragging' : ''}`}
@@ -550,6 +565,7 @@ export function ServerRail() {
           </div>
         )
       })}
+      <MicrosoftRail />
       {!simple && (
         <button
           className="server-add"

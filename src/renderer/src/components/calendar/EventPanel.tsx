@@ -65,7 +65,10 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   const event = findEvent(accountId, eventId)
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const external = useCalendar((s) => s.accounts[accountId]?.external)
-  const calendar = [...(calendars ?? []), ...(external ?? [])].find((c) => c.href === event?.calendarHref)
+  const microsoft = useCalendar((s) => s.accounts[accountId]?.microsoft)
+  const calendar = [...(calendars ?? []), ...(external ?? []), ...(microsoft ?? [])].find(
+    (c) => c.href === event?.calendarHref
+  )
   const roomName = useApp((s) =>
     event?.talkToken ? s.accounts[accountId]?.rooms[event.talkToken]?.displayName : undefined
   )
@@ -183,7 +186,8 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
                     {calendar.source && calendar.source.name !== calendar.name
                       ? `${calendar.source.name} · `
                       : ''}
-                    {calendar.subscription ? 'subscription · ' : ''}read-only
+                    {calendar.subscription ? 'subscription · ' : ''}
+                    {calendar.writable ? 'Microsoft' : 'read-only'}
                   </span>
                 )}
               </span>

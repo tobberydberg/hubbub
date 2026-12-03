@@ -11,6 +11,7 @@ import { describeImapError, smtpCredentials, getImapSettings } from './imap'
 import { ensureFolder, imapAppend, imapRemove, imapSetFlags, imapSource } from './mail-imap'
 import { autocryptHeader } from './mail-keys'
 import { keptAttachment } from './mail-parse'
+import { graphMessageSource } from './microsoft'
 import { encryptDraft, protectMessage } from './mail-protect'
 
 // Sending mail from a mail server account: the message is put together here (with its attachments,
@@ -22,6 +23,7 @@ const MAX_SIZE = 50 * 1024 * 1024
 /** The message as it came, from wherever it is */
 export async function sourceOf(accountId: string, source: MailSource): Promise<Buffer> {
   if (source.kind === 'imap') return imapSource(accountId, source.folder, source.uid)
+  if (source.kind === 'graph') return graphMessageSource(source.ms, source.id)
   const res = await ocsRequest(getCredentials(accountId), {
     accountId,
     method: 'GET',
@@ -280,6 +282,29 @@ export async function sendMail(accountId: string, mail: OutgoingMail): Promise<s
     }
   }
   return opts.messageId as string
+}
+
+/**
+ * The message put together as it's sent (signed or encrypted when asked), for a Microsoft account, which
+ * takes it as it is and keeps the copy in Sent Items itself; Bcc kept, for the server to send to
+ */
+export async function mimeOf(accountId: string, mail: OutgoingMail, draft = false): Promise<Buffer> {
+  const opts = await options(accountId, mail)
+  const sec = mail.security
+  if (draft) {
+    const raw = await compile(opts, true)
+    return sec?.encrypt ? ((await encryptDraft(raw, mail.from.email, sec.protocol)) ?? raw) : raw
+  }
+  if (!mail.to.length && !mail.cc.length && !mail.bcc.length) throw new Error('Add someone to send it to')
+  if (sec && protecting(mail)) {
+    if (sec.protocol === 'pgp') {
+      const autocrypt = await autocryptHeader(mail.from.email)
+      if (autocrypt) opts.headers = { ...(opts.headers as Record<string, string>), Autocrypt: autocrypt }
+    }
+    const all = [...mail.to, ...mail.cc, ...mail.bcc].map((a) => a.email)
+    return protectMessage(await compile(opts, true), mail.from.email, all, sec)
+  }
+  return compile(opts, true)
 }
 
 /**

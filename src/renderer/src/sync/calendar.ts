@@ -1,3 +1,4 @@
+import { loadMsRanges, msEventsIn, refreshMsCalendars } from './ms-calendar'
 import {
   parseCalendarList,
   parseEvents,
@@ -239,6 +240,10 @@ async function fill(
       set.ctags[c.href] = c.ctag
     }
     if (which !== 'invitations') Object.assign(set.byCalendar, externalEventsIn(accountId, start, end))
+    // Microsoft accounts' events, as read (a range not read yet comes when it is)
+    for (const [href, list] of Object.entries(msEventsIn(accountId, start, end)))
+      set.byCalendar[href] =
+        which === 'invitations' ? list.filter((e) => e.myAnswer === 'NEEDS-ACTION') : list
     a[which] = set
   })
 }
@@ -347,6 +352,7 @@ export async function refreshCalendars(accountId: string, force = false): Promis
       return changed.length ? fill(accountId, which, start, end, changed) : undefined
     })
   )
+  void refreshMsCalendars(accountId)
   // Kept on this computer, to read offline (after what's on screen)
   if (!useOffline.getState().cached[accountId]?.includes('calendar'))
     void keepCalendarsAhead(accountId, calendars)
@@ -379,10 +385,15 @@ export function showCalendar(accountId: string, on: boolean): void {
 export async function loadView(accountId: string): Promise<void> {
   if (!calendarOn(accountId)) return
   updateCalendars(accountId, (a) => void (a.loading = true))
+  // Microsoft accounts' calendars, apart from Nextcloud's
+  void (useCalendar.getState().accounts[accountId]?.microsoft
+    ? loadMsRanges(accountId)
+    : refreshMsCalendars(accountId))
   try {
     if (!useCalendar.getState().accounts[accountId]?.calendars) await loadCalendarList(accountId)
     const { start, end } = viewRange(usePrefs.getState().calendarView, useCalendar.getState().date)
     await fill(accountId, 'view', start, end)
+    void loadMsRanges(accountId)
   } finally {
     updateCalendars(accountId, (a) => void (a.loading = false))
   }

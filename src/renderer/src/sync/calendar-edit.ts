@@ -1,3 +1,5 @@
+import { isMsHref } from '@renderer/lib/graph-map'
+import { answerMsEvent, deleteMsEvent, saveMsEvent } from './ms-calendar'
 import { talk } from '@renderer/api/talk'
 import type { Answer, CalendarEvent } from '@renderer/lib/caldav'
 import {
@@ -92,6 +94,7 @@ export async function answerInvitation(
   onlyThis = false
 ): Promise<boolean> {
   if (!allowed(accountId, 'answer')) return false
+  if (isMsHref(event.href)) return answerMsEvent(accountId, event, answer, onlyThis)
   const emails = myAddresses(accountId)
   const occurrence = onlyThis ? event.recurrenceId : undefined
   try {
@@ -143,6 +146,8 @@ export interface SaveRequest {
 /** Creates or changes an event. Resolves with false when it couldn't be saved (a toast says why). */
 export async function saveEvent(accountId: string, req: SaveRequest): Promise<boolean> {
   if (!allowed(accountId, 'change')) return false
+  if (isMsHref(req.calendarHref) || isMsHref(req.existing?.href))
+    return saveMsEvent(accountId, req.calendarHref, req.draft, req.existing)
   // A meeting you organized from another of your addresses stays organized from that one
   const was = req.existing?.organizer
   const organizer = was?.isMe && was.email ? { name: was.name, email: was.email } : organizerFor(accountId)
@@ -259,6 +264,10 @@ export async function moveEvent(
   calendarHref: string
 ): Promise<boolean> {
   if (!allowed(accountId, 'change')) return false
+  if (isMsHref(event.href) || isMsHref(calendarHref)) {
+    showToast('Events can’t be moved to or from a Microsoft account’s calendars here', 'error')
+    return false
+  }
   try {
     const name = useCalendar
       .getState()
@@ -296,6 +305,7 @@ export async function deleteEvent(
   onlyThis: boolean
 ): Promise<boolean> {
   if (!allowed(accountId, 'change')) return false
+  if (isMsHref(event.href)) return deleteMsEvent(accountId, event, onlyThis)
   try {
     const data: EventDeleteData = { event, onlyThis }
     const later = await nowOrLater(accountId, serverReachable(accountId), () => sendDelete(accountId, data), {

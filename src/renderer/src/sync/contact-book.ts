@@ -6,21 +6,30 @@ import {
   type ContactDraft
 } from '@renderer/lib/contacts'
 import { setApp, showToast } from '@renderer/store/app'
-import { contactKey, contactsOf, updateContacts } from '@renderer/store/contacts'
+import { contactKey, contactsOf, setContactLists, updateContacts } from '@renderer/store/contacts'
 import { forgetContacts } from './contacts'
+import { loadServerPeople } from './server-people'
+import { msShown } from './microsoft'
+import { deleteMsContact, isMsContact, loadMsContacts, saveMsContact } from './ms-contacts'
+import { msBook } from '@renderer/lib/graph-map'
 
-// Contacts in Hubbub: your address books with everyone in them, the server's users, and writing contacts
-// (new ones, changes, deleting). Every change is saved in Nextcloud right away, and only over the version
+// Contacts in Hubbub: your address books with everyone in them, and writing contacts (new ones, changes,
+// deleting). The server's users are read apart, a page at a time (see server-people). Every change is saved in Nextcloud right away, and only over the version
 // that was read: one changed elsewhere meanwhile is read again instead of overwritten.
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
-/** The address books you can add contacts to (not the server's users or the recently contacted) */
-export const writableBooks = (accountId: string): string[] =>
-  (contactsOf(accountId).books ?? []).filter((b) => !b.generated).map((b) => b.href)
-
-const byName = (a: Contact, b: Contact): number =>
-  a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
+/**
+ * The address books you can add contacts to (not the server's users or the recently contacted), with the
+ * Microsoft accounts' shown; in a Microsoft account's hub, only its own
+ */
+export function writableBooks(accountId: string): string[] {
+  const ms = msShown(accountId, 'contacts')
+  const own = ms.onlyMs
+    ? []
+    : (contactsOf(accountId).books ?? []).filter((b) => !b.generated).map((b) => b.href)
+  return [...own, ...ms.accounts.map(msBook)]
+}
 
 /** Reads every address book again (keeping the contact open, when it's still there) */
 export async function loadAddressBooks(accountId: string): Promise<void> {
@@ -28,7 +37,9 @@ export async function loadAddressBooks(accountId: string): Promise<void> {
     const books = parseAddressBooks(await window.hubbub.addressBooks(accountId))
     const all: Contact[] = []
     const failed: string[] = []
-    for (const book of books) {
+    // The server's own address book of its users can hold thousands, with their pictures: they're read
+    // as people instead, a page at a time
+    for (const book of books.filter((b) => b.generated !== 'system')) {
       try {
         all.push(...parseContacts(await window.hubbub.contacts(accountId, book.href), book))
       } catch {
@@ -37,13 +48,16 @@ export async function loadAddressBooks(accountId: string): Promise<void> {
     }
     updateContacts(accountId, (c) => {
       c.books = books
-      c.contacts = all.sort(byName)
+      setContactLists(c, { saved: all })
       c.error = failed.length ? `${failed.join(', ')} couldn’t be read` : undefined
       if (c.open && !c.contacts.some((x) => contactKey(x) === c.open)) {
         c.open = null
         if (c.editing === 'open') c.editing = null
       }
     })
+    // The people on the server, read apart (again when it's been a while), and Microsoft contacts
+    void loadServerPeople(accountId)
+    void loadMsContacts(accountId)
   } catch (err) {
     updateContacts(accountId, (c) => {
       c.books = c.books ?? []
@@ -59,6 +73,8 @@ export async function saveContact(
   draft: ContactDraft,
   book?: string
 ): Promise<string | null> {
+  if (isMsContact(contact?.href ?? book ?? (contact ? undefined : writableBooks(accountId)[0])))
+    return saveMsContact(accountId, contact, draft, contact?.book ?? book ?? writableBooks(accountId)[0])
   const uid = crypto.randomUUID()
   const href =
     contact?.href ?? `${(book ?? writableBooks(accountId)[0] ?? '').replace(/\/?$/, '/')}${uid}.vcf`
@@ -102,6 +118,7 @@ export async function saveContact(
 }
 
 export function deleteContact(accountId: string, contact: Contact): void {
+  if (isMsContact(contact.href)) return deleteMsContact(accountId, contact)
   if (!contact.href) return
   setApp({
     modal: {
