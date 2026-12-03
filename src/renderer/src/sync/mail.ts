@@ -39,6 +39,7 @@ import {
 import { usePrefs } from '@renderer/store/prefs'
 import { showView } from './actions'
 import { myAddresses as calendarAddressesOf } from './calendar'
+import { noteMail, noteSent, scanCorrespondents } from './correspondents'
 import { desktopNotify } from './desktop-notify'
 import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
@@ -121,6 +122,8 @@ export async function loadMail(accountId: string): Promise<void> {
       }
     })
     updateBadge(accountId)
+    // Everyone you've mailed with, for To, Cc and Bcc: read through once a week, after Mail has settled
+    setTimeout(() => void scanCorrespondents(accountId), 30_000)
     if (mailOf(accountId)?.place) await loadList(accountId)
   } catch (err) {
     updateMail(accountId, (m) => {
@@ -218,6 +221,7 @@ export async function loadList(accountId: string, more = false, quiet = false): 
   try {
     if (!more && !m.query) await backend.refresh(folder).catch(() => undefined)
     const r = await backend.list(folder, cursor, parseQuery(m.query))
+    noteMail(accountId, r.messages)
     updateMail(accountId, (s) => {
       if (s.list?.key !== key) return
       if (more) {
@@ -316,6 +320,7 @@ export function openConversation(accountId: string, conv: Conversation): void {
 async function loadThread(accountId: string, latest: MailSummary, key: string): Promise<void> {
   try {
     const thread = await backendOf(accountId).thread(latest)
+    noteMail(accountId, thread)
     updateMail(accountId, (m) => {
       if (m.open?.key !== key) return
       const byId = new Map<string, MailSummary>()
@@ -1421,6 +1426,7 @@ export async function sendCompose(at?: number): Promise<void> {
     if (c.answers) void backend.setFlags([c.answers], { answered: true }).catch(() => undefined)
     if (c.forwards?.length) void backend.setFlags(c.forwards, { forwarded: true }).catch(() => undefined)
     rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
+    noteSent(c.accountId, [...mail.to, ...mail.cc, ...mail.bcc])
     void refreshMail(c.accountId)
   } catch (err) {
     restore(`It wasn’t sent: ${errorText(err)}`)

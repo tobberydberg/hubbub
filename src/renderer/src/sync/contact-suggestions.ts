@@ -61,6 +61,19 @@ async function nextcloudSenders(accountId: string): Promise<{ senders: MailSende
   return { senders, own }
 }
 
+/**
+ * Who sent you mail in the last half year (each with how many and the latest), from the mail account
+ * Settings → Mail says, with your own addresses there. Also for suggestions while typing addresses.
+ */
+export async function inboxSenders(accountId: string): Promise<{ senders: MailSender[]; own: string[] }> {
+  return sourceOf(accountId) === 'imap'
+    ? {
+        senders: await window.hubbub.imap.senders(accountId, { sinceDays: LOOK_BACK_DAYS }),
+        own: [(await window.hubbub.imap.get(accountId))?.username ?? '']
+      }
+    : nextcloudSenders(accountId)
+}
+
 /** Reads the suggestions (again); kept until read again or Hubbub restarts */
 export async function loadSuggestions(accountId: string): Promise<void> {
   if (!suggestionsOn(accountId)) return
@@ -68,14 +81,7 @@ export async function loadSuggestions(accountId: string): Promise<void> {
     c.suggestions = { list: null }
   })
   try {
-    const source = sourceOf(accountId)
-    const { senders, own } =
-      source === 'imap'
-        ? {
-            senders: await window.hubbub.imap.senders(accountId, { sinceDays: LOOK_BACK_DAYS }),
-            own: [(await window.hubbub.imap.get(accountId))?.username ?? '']
-          }
-        : await nextcloudSenders(accountId)
+    const { senders, own } = await inboxSenders(accountId)
     const me = useApp.getState().accounts[accountId]?.user?.email
     const dismissed = usePrefs.getState().dismissedSuggestions[accountId] ?? []
     const list = suggestionsFrom(

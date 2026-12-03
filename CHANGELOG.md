@@ -27,6 +27,12 @@ All notable changes to Hubbub are documented here. The format follows
   each sender once and without your own addresses. It opens the same choice as in Contacts: one of your rules,
   or a new one that can move their mail to a folder.
 
+- **Addresses from everyone you've mailed with**: To, Cc and Bcc (also in replies and forwards) now suggest
+  people who wrote to you, not only those you wrote to. After your contacts come the people you've mailed
+  with, those you wrote to first, then the most and latest; your own and no-reply addresses are left out.
+  Hubbub keeps the list on this computer from the mail it shows, and reads through the last half year of
+  your inbox and Sent once a week. Typing stays instant: it's looked up on this computer.
+
 ### Changed
 
 - **Notes changed in two places at once** are merged when the changes are to different lines, in Notes and in

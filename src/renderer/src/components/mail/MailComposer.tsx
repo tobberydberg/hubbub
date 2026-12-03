@@ -52,6 +52,7 @@ import { contactsOf, useContacts } from '@renderer/store/contacts'
 import { useMail, type Compose, type ComposeAttachment, type MailLink } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { loadAddressBooks } from '@renderer/sync/contact-book'
+import { correspondentsFor } from '@renderer/sync/correspondents'
 import {
   backendOf,
   changeCompose,
@@ -1044,6 +1045,8 @@ function RecipientRow({
     }
     for (const c of searchContacts(contacts ?? contactsOf(accountId).contacts, q, 6))
       for (const e of c.emails) add({ name: c.name, email: e.value })
+    // Everyone you've mailed with, from this computer: people you wrote to first
+    for (const r of correspondentsFor(accountId, q, taken)) add(r)
     for (const r of recentRecipients())
       if (r.email.toLowerCase().includes(q) || r.name?.toLowerCase().includes(q)) add(r)
     for (const r of remote) add(r)
