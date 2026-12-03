@@ -665,11 +665,21 @@ const isKeyFile = (a: MailAttachment): boolean =>
   /^application\/(pgp-keys|x-x509-ca-cert|pkix-cert|x-pem-file)/i.test(a.type) ||
   /\.(asc|pub|cer|crt)$/i.test(a.name)
 
+/** Read offline, an attachment not kept on this computer says so (true) */
+const notKept = (a: MailAttachment): boolean => {
+  if (a.notKept)
+    showToast(
+      `${a.name} isn’t kept on this computer (only attachments up to 2 MB are). It opens when you’re back online.`
+    )
+  return !!a.notKept
+}
+
 function Attachments({ accountId, body }: { accountId: string; body: MailBody }) {
   const list = body.attachments.filter((a) => !a.inline)
   const filesOn = useApp((s) => !!s.accounts[accountId])
   if (!list.length) return null
   const preview = async (a: MailAttachment): Promise<void> => {
+    if (notKept(a)) return
     try {
       if (a.type.startsWith('image/') && !/svg/.test(a.type)) {
         const data = await window.hubbub.mail.attachment(body.key, a.id, 'data')
@@ -681,6 +691,7 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
     }
   }
   const addKey = async (a: MailAttachment): Promise<void> => {
+    if (notKept(a)) return
     try {
       const data = await window.hubbub.mail.attachment(body.key, a.id, 'data')
       // Other people's keys only: your own are added in Settings
@@ -693,6 +704,7 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
     }
   }
   const download = async (a: MailAttachment): Promise<void> => {
+    if (notKept(a)) return
     try {
       await window.hubbub.mail.attachment(body.key, a.id, 'downloads')
       showToast(`${a.name} saved in Downloads`)
@@ -701,6 +713,7 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
     }
   }
   const toNextcloud = (items: MailAttachment[]): void => {
+    if (items.some(notKept)) return
     setApp({
       modal: {
         type: 'pick-folder',
@@ -746,7 +759,11 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
       </div>
       <div className="mail-attachment-list">
         {list.map((a) => (
-          <div key={a.id} className="mail-attachment">
+          <div
+            key={a.id}
+            className={`mail-attachment${a.notKept ? ' not-kept' : ''}`}
+            title={a.notKept ? 'Not kept on this computer: it opens when you’re back online' : undefined}
+          >
             <button className="mail-attachment-open" title={`Open ${a.name}`} onClick={() => void preview(a)}>
               {a.type.startsWith('image/') ? <Image size={18} /> : <FileText size={18} />}
               <span className="mail-attachment-name">{a.name}</span>
@@ -767,6 +784,7 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
               className="icon-btn small"
               title="Open"
               onClick={() =>
+                !notKept(a) &&
                 void window.hubbub.mail
                   .openAttachment(body.key, a.id)
                   .catch((err) => showToast(errorText(err), 'error'))

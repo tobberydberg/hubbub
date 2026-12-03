@@ -4,6 +4,7 @@ import type { FeatureId } from '@renderer/lib/features'
 import type { RailShortcut } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
 import type { TaskSort } from '@renderer/lib/tasks'
+import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
 export type ThemeName =
@@ -250,6 +251,8 @@ export interface PrefsState {
   mailPlainText: boolean
   /** Files larger than this (MB) are offered as a link instead of attached */
   mailLinkLimitMb: number
+  /** How much mail is kept on this computer to read offline: days, all of it, or none */
+  mailOfflineKeep: MailOfflineKeep
   /** Days a link to a large file works; 0 for no end */
   mailLinkDays: number
   /** Links to large files get a password */
@@ -377,6 +380,7 @@ export const usePrefs = create<PrefsState>()(
       mailConversations: true,
       mailPlainText: false,
       mailLinkLimitMb: 10,
+      mailOfflineKeep: 30,
       mailLinkDays: 30,
       mailLinkPassword: false,
       mailNotify: true,

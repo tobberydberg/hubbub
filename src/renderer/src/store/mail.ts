@@ -26,6 +26,8 @@ export interface MailList {
   total?: number
   loading: boolean
   error?: string
+  /** A search answered from the mail kept on this computer (offline) */
+  kept?: boolean
 }
 
 export interface ReadMessage {

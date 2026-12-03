@@ -1,7 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import type { MailFolder, MailSummary } from '@shared/mail'
-import { addKept, keptThread, mergeKept, messageGone, unreadWithPending, withPending } from './mail-offline'
-import type { PendingChange } from './offline-queue'
+import {
+  addKept,
+  keepDays,
+  keptThread,
+  matchesKept,
+  mergeKept,
+  messageGone,
+  offlineLimits,
+  original,
+  pendingMoves,
+  placeFlagChange,
+  projectFolder,
+  projectInto,
+  searchKept,
+  unreadWithPending,
+  withoutMoves,
+  withPending
+} from './mail-offline'
+import { mailKey } from './mail-threads'
+import { addChange, type PendingChange } from './offline-queue'
+import type { MailQuery } from '@shared/mail'
 
 const DAY = 86_400_000
 const NOW = 100 * DAY
@@ -112,5 +131,144 @@ describe('messageGone', () => {
       )
     ).toBe(true)
     expect(messageGone(new Error('The user name or password was not accepted'))).toBe(false)
+  })
+})
+
+const folder = (id: string, unread = 0): MailFolder =>
+  ({ id, account: 'a', path: id, delimiter: '/', unread, selectable: true }) as MailFolder
+
+let seq = 0
+const move = (messages: MailSummary[], to: MailFolder): PendingChange => ({
+  id: `move${++seq}`,
+  target: `mail:${messages.map(mailKey).join(',')}`,
+  kind: 'mail.move',
+  op: 'move',
+  at: seq,
+  label: 'Moved',
+  data: { backend: 'imap', messages, to }
+})
+
+describe('moves made offline', () => {
+  const archive = folder('Archive', 2)
+  const inbox = folder('INBOX', 3)
+
+  it('show in the folder they were moved to at once, with a stand-in id', () => {
+    const a = msg('7', 1)
+    const there = msg('7', 2, { folder: 'Archive', seen: true })
+    const pending = [move([a], archive)]
+    expect(ids(projectFolder(inbox, [a, msg('8', 3)], pending))).toEqual(['8'])
+    const shown = projectFolder(archive, [there], pending)
+    // The Archive's own message 7 and the one moved there are different messages
+    expect(shown.map((m) => m.id)).toEqual(['offline:INBOX:7', '7'])
+    expect(shown[0].movedFrom).toEqual({ folder: 'INBOX', id: '7' })
+    expect(original(shown[0])).toEqual(a)
+  })
+
+  it('show flags changed after the move', () => {
+    const a = msg('7', 1)
+    const flags: PendingChange = { ...pending('mail.flags', [a], { flagged: true }), id: 'f' }
+    expect(projectFolder(archive, [], [move([a], archive), flags])[0].flagged).toBe(true)
+  })
+
+  it('count as read and unread in both folders', () => {
+    const unread = msg('1', 1)
+    const read = msg('2', 1, { seen: true })
+    const pending = [move([unread, read], archive)]
+    expect(unreadWithPending(inbox, pending)).toBe(2)
+    expect(unreadWithPending(archive, pending)).toBe(3)
+    const opened = [
+      ...pending,
+      pending_('mail.flags', [projectInto(unread, archive)].map(original), { seen: true })
+    ]
+    expect(unreadWithPending(inbox, opened)).toBe(2)
+    expect(unreadWithPending(archive, opened)).toBe(2)
+    expect(unreadWithPending(inbox, [pending_('mail.remove', [unread])])).toBe(2)
+  })
+
+  it('are found by the messages they wait for, and taken back message by message', () => {
+    const a = msg('1', 1)
+    const b = msg('2', 1)
+    const m = move([a, b], archive)
+    const other = pending_('mail.flags', [msg('3', 1)], { seen: true })
+    const queue = [m, other]
+    expect([...pendingMoves(queue).keys()]).toEqual([mailKey(a), mailKey(b)])
+    const less = withoutMoves(queue, new Set([mailKey(a)]))
+    expect(less).toHaveLength(2)
+    expect((less[0].data as { messages: MailSummary[] }).messages).toEqual([b])
+    expect(less[0].target).toBe(`mail:${mailKey(b)}`)
+    // Undoing the whole move leaves nothing of it
+    expect(withoutMoves(queue, new Set([mailKey(a), mailKey(b)]))).toEqual([other])
+  })
+
+  it('come after a flag change to the messages they move', () => {
+    const a = msg('1', 1)
+    const c = msg('3', 1)
+    const m = move([a], archive)
+    const flag: PendingChange = {
+      ...pending_('mail.flags', [a, c], { flagged: true }),
+      id: 'flag'
+    }
+    let n = 0
+    const out = placeFlagChange(
+      [m],
+      flag,
+      (q, next) => addChange(q, next),
+      () => `new${++n}`
+    )
+    expect(out.map((x) => x.kind)).toEqual(['mail.flags', 'mail.move', 'mail.flags'])
+    expect((out[0].data as { messages: MailSummary[] }).messages).toEqual([a])
+    expect((out[2].data as { messages: MailSummary[] }).messages).toEqual([c])
+  })
+})
+
+/** A change of its own id */
+function pending_(kind: string, messages: MailSummary[], change?: Record<string, boolean>): PendingChange {
+  return { ...pending(kind, messages, change), id: `${kind}${++seq}` }
+}
+
+describe('searching kept mail', () => {
+  const q = (extra: Partial<MailQuery>): MailQuery => ({ text: [], ...extra })
+  const anna = msg('1', 2, {
+    subject: 'Quarterly audit findings',
+    from: [{ name: 'Anna Berg', email: 'anna@example.test' }],
+    to: [{ email: 'me@example.test' }]
+  })
+  const bo = msg('2', 1, { subject: 'Lunch', from: [{ email: 'bo@example.test' }], flagged: true })
+
+  it('looks for free words in the sender, recipients, subject and text', () => {
+    expect(matchesKept(anna, q({ text: ['anna', 'audit'] }))).toBe(true)
+    expect(matchesKept(anna, q({ text: ['budget'] }))).toBe(false)
+    expect(matchesKept(anna, q({ text: ['budget'] }), ['budget'])).toBe(true)
+    expect(matchesKept(anna, q({ text: ['ME@EXAMPLE'] }))).toBe(true)
+  })
+
+  it('takes the narrower words as the server would', () => {
+    expect(matchesKept(anna, q({ from: 'berg' }))).toBe(true)
+    expect(matchesKept(anna, q({ subject: 'lunch' }))).toBe(false)
+    expect(matchesKept(anna, q({ body: 'budget' }), [])).toBe(false)
+    expect(matchesKept(bo, q({ starred: true, unread: true }))).toBe(true)
+    expect(matchesKept(bo, q({ before: bo.date }))).toBe(false)
+  })
+
+  it('lists what it finds newest first, with the words found in the texts', () => {
+    const found = { [mailKey(anna)]: ['lunch'] }
+    expect(ids(searchKept([anna, bo], q({ text: ['lunch'] }), found))).toEqual(['2', '1'])
+  })
+})
+
+describe('how much is kept', () => {
+  it('in days, and the room it may take', () => {
+    expect(keepDays(undefined)).toBe(30)
+    expect(keepDays('all')).toBe(Infinity)
+    expect(keepDays('off')).toBe(0)
+    expect(offlineLimits(30)['mail-body']).toBe(200 * 1024 * 1024)
+    expect(offlineLimits(90)['mail-body']).toBeGreaterThan(offlineLimits(30)['mail-body'])
+    expect(offlineLimits('all')['mail-file']).toBeGreaterThan(offlineLimits(90)['mail-file'])
+    expect(offlineLimits('off')['mail-list']).toBe(0)
+  })
+
+  it('keeps everything with All', () => {
+    const old = [msg('recent', 1), ...Array.from({ length: 60 }, (_, i) => msg(`m${i}`, 400 + i))]
+    expect(mergeKept([], old, true, NOW, keepDays('all'))).toHaveLength(61)
   })
 })

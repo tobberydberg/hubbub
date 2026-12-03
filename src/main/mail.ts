@@ -40,6 +40,7 @@ import {
   uploadToNextcloud
 } from './mail-keys'
 import { keepAttachments, keptAttachment, parseMessage, safeHtml } from './mail-parse'
+import { keepFiles, restoreFiles } from './mail-offline'
 import { inspectSecure, senderOf } from './mail-protect'
 import { lookupKey } from './mail-lookup'
 import { headerValue, parseHeaders, secureKindOf, splitMessage } from './mail-secure-mime'
@@ -275,6 +276,20 @@ export function registerMailIpc(handle: Handle): void {
     return new Uint8Array(a.content)
   })
   handle('mail:openAttachment', (key: string, id: string) => openAttachment(key, id))
+  handle('mail:keepFiles', (accountId: string, bodyKey: string, key: string, ids: string[], date?: number) =>
+    getAccount(accountId)
+      ? keepFiles(
+          accountId,
+          str(bodyKey, 'message'),
+          str(key, 'key'),
+          Array.isArray(ids) ? ids.map(String) : [],
+          Number(date) || undefined
+        )
+      : []
+  )
+  handle('mail:restoreFiles', (accountId: string, bodyKey: string, ids: string[]) =>
+    restoreFiles(accountId, str(bodyKey, 'message'), Array.isArray(ids) ? ids.map(String) : [])
+  )
   handle(
     'mail:setFlags',
     (accountId: string, folder: string, list: number[], change: { add?: string[]; remove?: string[] }) =>

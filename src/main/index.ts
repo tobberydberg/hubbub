@@ -132,13 +132,16 @@ import { listenForLinks, receiveLink, registerLinkScheme, takeLinks } from './de
 import { buildMenu } from './menu'
 import {
   offlineClear,
+  offlineClearKinds,
   offlineClearOthers,
+  offlineFind,
   offlineFlush,
   offlineGet,
   offlineKeys,
   offlinePrune,
   offlinePut,
   offlineRemove,
+  offlineSetLimits,
   offlineUsage
 } from './offline'
 import { readJson, writeJson } from './storage'
@@ -364,10 +367,30 @@ function registerIpc(): void {
   handle('offline:remove', (accountId: string, bucket: string, key: string) =>
     offlineRemove(accountId, bucket, String(key))
   )
-  handle('offline:prune', (accountId: string, bucket: string, before: number) =>
-    offlinePrune(accountId, bucket, Number(before))
+  handle('offline:prune', (accountId: string, bucket: string, before: number, strict?: boolean) =>
+    offlinePrune(accountId, bucket, Number(before), !!strict)
   )
   handle('offline:usage', (accountId: string) => offlineUsage(accountId))
+  handle('offline:limits', (limits: Record<string, number>) =>
+    offlineSetLimits(
+      limits,
+      listAccounts().map((a) => a.id)
+    )
+  )
+  handle('offline:clearKinds', (accountId: string, buckets: string[]) =>
+    offlineClearKinds(accountId, Array.isArray(buckets) ? buckets.map(String) : [])
+  )
+  handle(
+    'offline:find',
+    (accountId: string, bucket: string, keys: string[], words: string[], field: string) =>
+      offlineFind(
+        accountId,
+        bucket,
+        Array.isArray(keys) ? keys.map(String) : [],
+        Array.isArray(words) ? words.map(String) : [],
+        String(field)
+      )
+  )
   handle('ocs:request', (req: OcsRequest) => ocsRequest(getCredentials(req.accountId), req))
   handle('ocs:abort', (requestId: string) => abortRequest(requestId))
   handle('talk:roomAvatar', (accountId: string, token: string, data: Uint8Array, type: string) =>

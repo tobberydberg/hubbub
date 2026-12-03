@@ -60,7 +60,7 @@ import {
 import { sourceOf } from '@renderer/sync/mail-invitations'
 import { useFeature } from '@renderer/sync/features'
 import { Modal } from '../common/Modal'
-import { OfflineNotice } from '../common/PendingChanges'
+import { KeptSearchNote, OfflineNotice } from '../common/PendingChanges'
 import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common/Menu'
 import { MailComposer } from './MailComposer'
 import { DiscussInChat } from './DiscussInChat'
@@ -542,6 +542,7 @@ function MailList({ accountId }: { accountId: string }) {
         </div>
       )}
       <OfflineNotice accountId={accountId} part="mail" ownServer={sourceOf(accountId) === 'imap'} />
+      {list?.kept && <KeptSearchNote />}
       <div className="mail-list" onScroll={scroll} role="listbox" aria-multiselectable="true">
         {list?.error && <div className="mail-list-error">{list.error}</div>}
         {!list || (list.loading && !list.messages.length) ? (

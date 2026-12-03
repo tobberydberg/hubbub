@@ -53,7 +53,13 @@ export interface MailBackend {
     folder: MailFolder,
     cursor: string | undefined,
     query: MailQuery | null
-  ): Promise<{ messages: MailSummary[]; next?: string; total?: number }>
+  ): Promise<{
+    messages: MailSummary[]
+    next?: string
+    total?: number
+    /** Found among the mail kept on this computer (searching offline) */
+    kept?: boolean
+  }>
   thread(m: MailSummary): Promise<MailSummary[]>
   body(m: MailSummary, remote: boolean): Promise<MailBody>
   source(m: MailSummary): MailSource

@@ -45,7 +45,15 @@ import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
 import { withPassphrases } from './passphrase'
 import { onMailSourceChanged, sourceOf } from './mail-invitations'
-import { keepMailAhead, mailReachable, offlineMail, replayMail } from './mail-offline'
+import {
+  applyOfflineKeep,
+  keepMailAhead,
+  mailReachable,
+  offlineMail,
+  queuedMove,
+  replayMail
+} from './mail-offline'
+import { offlineLimits } from '@renderer/lib/mail-offline'
 import { NeedsConnection, registerReplay } from './offline'
 
 // Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
@@ -268,6 +276,7 @@ export async function loadList(accountId: string, more = false, quiet = false): 
         s.list.next = later.length ? s.list.next : r.next
       }
       s.list.total = r.total
+      s.list.kept = r.kept
       s.list.loading = false
       s.list.error = undefined
       // Keep the open conversation's messages up to date
@@ -644,7 +653,26 @@ export async function moveMessages(
   const name = to.role ? to.role[0].toUpperCase() + to.role.slice(1) : to.path.split(to.delimiter).pop()
   const count = plural(moving.length, 'message')
   const text = say ? say(count, name ?? '') : `Moved ${count} to ${name}`
-  if (where.size)
+  const back = new Map<string, MailSummary[]>()
+  for (const m of moving) back.set(m.folder, [...(back.get(m.folder) ?? []), m])
+  if (queuedMove(accountId, sourceOf(accountId), moving, to))
+    // Made offline: Undo takes the move waiting back (or moves them back to where they were shown)
+    offerUndo(text, async () => {
+      if (queuedMove(accountId, sourceOf(accountId), moving, to)) {
+        for (const [folderId, ms] of back) {
+          const f = folderOf(accountId, to.account, folderId)
+          if (f) await backend.move(ms, f)
+        }
+      } else {
+        for (const [folderId, ms] of where) {
+          const f = folderOf(accountId, to.account, folderId)
+          const found = f ? await backend.find(to, ms) : []
+          if (f && found.length) await backend.move(found, f)
+        }
+      }
+      await refreshMail(accountId)
+    })
+  else if (where.size)
     offerUndo(text, async () => {
       for (const [folderId, ids] of where) {
         const back = folderOf(accountId, to.account, folderId)
@@ -1648,6 +1676,23 @@ export function startMailSync(): void {
   }
   setTimeout(() => void tick(), 15_000)
   timer = setInterval(() => void tick(), 120_000)
+  // How much mail is kept to read offline (Settings → Mail): the sizes it may take, and changes to it
+  void window.hubbub.offline.limits(offlineLimits(usePrefs.getState().mailOfflineKeep)).catch(() => undefined)
+  usePrefs.subscribe((p, was) => {
+    if (p.mailOfflineKeep === was.mailOfflineKeep) return
+    void applyOfflineKeep(useApp.getState().accountOrder, (id) => {
+      const m = mailOf(id)
+      if (!m?.accounts || m.backend !== sourceOf(id)) return
+      void keepMailAhead(
+        id,
+        m.backend,
+        m.accounts,
+        m.folders,
+        () => sourceOf(id) === m.backend && !!mailOf(id)?.accounts,
+        true
+      )
+    })
+  })
   window.hubbub.mail.onChanged((accountId) => {
     if (mailOf(accountId)) void refreshMail(accountId)
   })

@@ -13404,3 +13404,20 @@ button.cv-more:hover {
   flex-shrink: 0;
   color: var(--away-indicator);
 }
+
+/* Offline mail: attachments not kept, Settings → Mail → Offline */
+.mail-attachment.not-kept {
+  opacity: 0.55;
+}
+.mail-banner > span svg {
+  vertical-align: -2px;
+}
+.offline-clear-ask {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.offline-clear-help {
+  margin: -4px 0 8px;
+  font-size: 12px;
+}

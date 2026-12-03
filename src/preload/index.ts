@@ -17,8 +17,12 @@ const api: HubbubApi = {
     put: (accountId, bucket, key, value, date) => invoke('offline:put', accountId, bucket, key, value, date),
     keys: (accountId, bucket) => invoke('offline:keys', accountId, bucket),
     remove: (accountId, bucket, key) => invoke('offline:remove', accountId, bucket, key),
-    prune: (accountId, bucket, before) => invoke('offline:prune', accountId, bucket, before),
-    usage: (accountId) => invoke('offline:usage', accountId)
+    prune: (accountId, bucket, before, strict) => invoke('offline:prune', accountId, bucket, before, strict),
+    usage: (accountId) => invoke('offline:usage', accountId),
+    limits: (limits) => invoke('offline:limits', limits),
+    clearKinds: (accountId, buckets) => invoke('offline:clearKinds', accountId, buckets),
+    find: (accountId, bucket, keys, words, field) =>
+      invoke('offline:find', accountId, bucket, keys, words, field)
   },
   accounts: {
     list: () => invoke('accounts:list'),
@@ -85,6 +89,9 @@ const api: HubbubApi = {
     attachment: ((key: string, id: string, to: 'data' | 'downloads') =>
       invoke('mail:attachment', key, id, to)) as HubbubApi['mail']['attachment'],
     openAttachment: (key, id) => invoke('mail:openAttachment', key, id),
+    keepFiles: (accountId, bodyKey, key, ids, date) =>
+      invoke('mail:keepFiles', accountId, bodyKey, key, ids, date),
+    restoreFiles: (accountId, bodyKey, ids) => invoke('mail:restoreFiles', accountId, bodyKey, ids),
     setFlags: (accountId, folder, uids, change) => invoke('mail:setFlags', accountId, folder, uids, change),
     move: (accountId, folder, uids, to) => invoke('mail:move', accountId, folder, uids, to),
     copy: (accountId, folder, uids, to) => invoke('mail:copy', accountId, folder, uids, to),
