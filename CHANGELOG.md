@@ -8,6 +8,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **VIPs**: mark people with the crown on their profile card, in the person view or on their contact. It's the
+  group "VIP" on their card in your Nextcloud address book (a new card when they have none), so it syncs. VIPs get
+  a crown next to their name in the chat list and in Mail, and Mail can show only mail from VIPs.
+- **Focus time** (Settings → Notifications): during a busy meeting, a call, Do not disturb or your quiet hours,
+  only VIPs and calls notify (mentions too, if you like). The header says it's focus time and how much is held
+  back, and one notification sums it up when it ends ("While you were focused: 5 messages in 2 conversations and
+  1 mail").
 - **Follow up**: one list (in the sidebar under Activity, and a card in Today) of what you said you'd come back
   to: starred and snoozed mail, chat reminders, the tasks in your Nextcloud task list "Follow up" (made the first
   time something goes into it), invitations not answered and your open action items in meeting notes. Grouped

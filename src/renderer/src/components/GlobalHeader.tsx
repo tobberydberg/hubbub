@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlarmClock, CalendarOff, Plus, Search, Settings, Smile, X } from 'lucide-react'
+import { AlarmClock, CalendarOff, Moon, Plus, Search, Settings, Smile, X } from 'lucide-react'
+import { useFocus } from '@renderer/sync/focus'
 import { formatUntil } from '@renderer/lib/status'
 import { hasFeature, setApp, useActiveAccount } from '@renderer/store/app'
 import { setUserStatus } from '@renderer/sync/actions'
@@ -52,6 +53,7 @@ export function GlobalHeader() {
         )}
       </div>
       <div className="gh-right">
+        <FocusChip />
         <DownloadsButton />
         <NotificationCenter />
         <button
@@ -210,4 +212,20 @@ function shortDay(day: string): string {
     day: 'numeric',
     month: 'short'
   })
+}
+
+/** While it's focus time: why, and how much is held back */
+function FocusChip() {
+  const reason = useFocus((s) => s.reason)
+  const held = useFocus((s) => Object.values(s.missed.chat).reduce((a, b) => a + b, 0) + s.missed.mail)
+  if (!reason) return null
+  return (
+    <button
+      className="gh-focus"
+      title={`Focus time (${reason}): only VIPs and calls notify${held ? `; ${held} held back` : ''}. Settings → Notifications.`}
+      onClick={() => setApp({ modal: { type: 'settings', tab: 'notifications' } })}
+    >
+      <Moon size={14} /> Focus{held ? ` · ${held}` : ''}
+    </button>
+  )
 }

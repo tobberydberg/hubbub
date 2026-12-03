@@ -102,6 +102,7 @@ import { calendarAccess, mayChange } from '@renderer/sync/calendar-access'
 import { keepConversation } from '@renderer/sync/moderation'
 import { canKeep } from '../channel/KeepBar'
 import { useFollowUpDue } from '@renderer/sync/followup'
+import { VipBadge } from '../common/VipStar'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -634,6 +635,7 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
           <RoomIcon accountId={accountId} room={room} />
         </span>
         <span className="sidebar-item-name">{roomTitle(room, account.user?.displayname)}</span>
+        {room.type === RoomType.OneToOne && <VipBadge accountId={accountId} userId={room.name} />}
         {eventLabel && (
           <span className={`sidebar-item-meta${isOngoing(room) ? ' now' : ''}`}>{eventLabel}</span>
         )}

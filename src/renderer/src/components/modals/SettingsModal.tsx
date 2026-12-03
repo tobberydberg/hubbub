@@ -47,6 +47,7 @@ import {
   setCalendarAccess
 } from '@renderer/sync/calendar'
 import { calendarAccess, mayChange } from '@renderer/sync/calendar-access'
+import { FocusSettings } from './FocusSettings'
 import { AddAddress } from '../calendar/AddAddress'
 import { AiSettings } from './AiSettings'
 import { useSearchProviders } from '@renderer/sync/search'
@@ -228,6 +229,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
                 <Toggle on={prefs.notifySound} onChange={(v) => prefs.set({ notifySound: v })} />
               </Row>
               <TestNotification />
+              <FocusSettings />
               <p className="help" style={{ fontSize: 12, marginTop: 12 }}>
                 Per-conversation levels (all messages, mentions only, muted) are set from the conversation's
                 Info panel and are synced with Nextcloud.

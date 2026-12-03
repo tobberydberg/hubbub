@@ -40,6 +40,7 @@ import {
 } from '@renderer/sync/person'
 import { loadPersonCard, type PersonCard } from '@renderer/sync/status'
 import { Avatar } from '../common/Avatar'
+import { VipToggle } from '../common/VipStar'
 
 // The person view, beside whatever shows: who someone is (their status, or that they're away), what you
 // can do (message, mail, call, invite to a meeting), and what you have with them: mail, your direct
@@ -156,6 +157,11 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
           )}
           {!person.userId && email && <div className="person-sub">{email}</div>}
         </div>
+        <VipToggle
+          accountId={accountId}
+          who={{ userId: person.userId, email: email ?? person.email, name }}
+          label
+        />
       </div>
       {absence && (
         <div className="pc-absence">

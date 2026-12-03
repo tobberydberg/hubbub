@@ -23,6 +23,7 @@ import type { CurrentAbsence } from '@renderer/api/talk'
 import { featureOn, hasMail } from '@renderer/sync/features'
 import { writeTo } from '@renderer/sync/mail'
 import { Avatar } from './Avatar'
+import { VipToggle } from './VipStar'
 import { Popover } from './Menu'
 
 // Someone's profile card, like Mattermost's: opened from their name or picture. It shows what they
@@ -165,6 +166,7 @@ function ProfileCard({
           <div className="pc-name" title={`@${userId}`}>
             {displayName}
             {p?.pronouns && <span className="pc-pronouns"> ({p.pronouns})</span>}
+            <VipToggle accountId={accountId} who={{ userId, name: displayName }} />
           </div>
           {p?.role && <div className="pc-line">{p.role}</div>}
           {p?.organisation && <div className="pc-line">{p.organisation}</div>}
@@ -373,7 +375,10 @@ function ContactCard({
           <Avatar accountId={accountId} name={displayName} size={72} />
         )}
         <div className="pc-who">
-          <div className="pc-name">{displayName}</div>
+          <div className="pc-name">
+            {displayName}
+            <VipToggle accountId={accountId} who={{ email, name: displayName || email }} />
+          </div>
           {c?.title && <div className="pc-line">{c.title}</div>}
           {c?.organization && <div className="pc-line">{c.organization}</div>}
           <div className="pc-presence">

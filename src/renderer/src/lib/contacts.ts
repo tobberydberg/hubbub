@@ -46,6 +46,8 @@ export interface Contact {
   groups: string[]
   /** One of the server's users (in its Accounts book): their user id */
   userId?: string
+  /** A card of yours about one of the server's users (X-HUBBUB-USERID), as a VIP card says who */
+  linkedUser?: string
 }
 
 export interface AddressParts {
@@ -185,7 +187,8 @@ export function parseContacts(xml: string, book: AddressBook): Contact[] {
         .flatMap((p) => p.getValues().flatMap(listOf))
         .map((g) => g.trim())
         .filter(Boolean),
-      userId: book.generated === 'system' && uid ? uid : undefined
+      userId: book.generated === 'system' && uid ? uid : undefined,
+      linkedUser: String(card.getFirstPropertyValue('x-hubbub-userid') ?? '') || undefined
     })
   }
   return contacts

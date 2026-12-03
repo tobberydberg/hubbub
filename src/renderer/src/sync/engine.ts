@@ -48,6 +48,7 @@ import { nextcloudCalendarUrl, openEvent, showCalendar, upcomingEvents } from '.
 import { calendarOn } from './calendar-access'
 import { startLivePush } from './push'
 import { desktopNotify } from './desktop-notify'
+import { focusAllows } from './focus'
 import { isRecordingNotice, onRecordingNotice } from './recordings'
 import { startDeepLinks } from './deep-link'
 
@@ -731,7 +732,7 @@ function detectNotifications(prev: AccountState, rooms: Room[]): void {
     if (replyRoot !== null && replyRoot !== last.id && !everyMessage(room)) {
       if (silenced(room, prev)) continue
       if (mentionsMe(last, room, before, prev.user?.id)) {
-        showNotification(prev.info, room, last, replyRoot)
+        showNotification(prev.info, room, last, replyRoot, true)
         continue
       }
       const info = prev.info
@@ -740,12 +741,28 @@ function detectNotifications(prev: AccountState, rooms: Room[]): void {
         .catch(() => undefined)
       continue
     }
-    if (!shouldNotify(room, prev, mentionsMe(last, room, before, prev.user?.id))) continue
-    showNotification(prev.info, room, last, thread)
+    const mention = mentionsMe(last, room, before, prev.user?.id)
+    if (!shouldNotify(room, prev, mention)) continue
+    showNotification(prev.info, room, last, thread, mention)
   }
 }
 
-function showNotification(account: AccountInfo, room: Room, msg: ChatMessage, thread: number | null): void {
+function showNotification(
+  account: AccountInfo,
+  room: Room,
+  msg: ChatMessage,
+  thread: number | null,
+  mention = false
+): void {
+  // Focus time: VIPs (and mentions, when allowed) get through, the rest is summed up afterwards
+  const allowed = focusAllows({
+    accountId: account.id,
+    kind: 'chat',
+    userId: msg.actorType === 'users' ? msg.actorId : undefined,
+    mention,
+    room: room.displayName
+  })
+  if (!allowed) return
   const multi = useApp.getState().accountOrder.length > 1
   const isDirect = room.type === RoomType.OneToOne
   const title = multi ? `${room.displayName} · ${account.label}` : room.displayName

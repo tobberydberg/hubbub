@@ -37,6 +37,7 @@ import { initials } from '@renderer/lib/messages'
 import { useContacts, updateContacts, contactKey, type ContactsAccount } from '@renderer/store/contacts'
 import { callPeople, openDirectMessage } from '@renderer/sync/actions'
 import { useFeature } from '@renderer/sync/features'
+import { VipToggle } from '../common/VipStar'
 import { openPerson } from '../common/ProfileCard'
 import { writeTo } from '@renderer/sync/mail'
 import { useCalendarAccess } from '@renderer/sync/calendar-access'
@@ -181,7 +182,14 @@ function ContactCard({ accountId, contact }: { accountId: string; contact: Conta
       <div className="contact-head">
         <ContactAvatar accountId={accountId} contact={contact} size={72} />
         <div className="contact-head-text">
-          <h2>{contact.name}</h2>
+          <h2>
+            {contact.name}{' '}
+            <VipToggle
+              accountId={accountId}
+              who={{ userId: contact.userId ?? contact.linkedUser, email, name: contact.name }}
+              label
+            />
+          </h2>
           {(contact.title || contact.organization) && (
             <div className="contact-sub">
               {[contact.title, contact.organization].filter(Boolean).join(' · ')}

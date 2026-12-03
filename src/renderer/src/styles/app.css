@@ -12697,3 +12697,59 @@ button.cv-more:hover {
 .today-card .followup-row {
   margin: 0 8px;
 }
+
+/* VIPs and focus time */
+.vip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border-radius: 12px;
+  color: var(--cc-48);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.vip-toggle:hover {
+  color: #c99400;
+  background: var(--cc-04);
+}
+.vip-toggle.on {
+  color: #c99400;
+}
+.vip-toggle.labelled {
+  border: 1px solid var(--cc-16);
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.vip-toggle.labelled.on {
+  border-color: #e3b941;
+  background: color-mix(in srgb, #e3b941 14%, transparent);
+}
+.vip-badge {
+  display: inline-grid;
+  place-items: center;
+  color: #c99400;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+.gh-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  margin-right: 6px;
+}
+.focus-hours {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.focus-hours .input {
+  width: 96px;
+}

@@ -4,6 +4,7 @@ import {
   BookmarkPlus,
   CheckSquare,
   Clock,
+  Crown,
   FolderInput,
   Inbox,
   Lock,
@@ -61,6 +62,8 @@ import { Modal } from '../common/Modal'
 import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common/Menu'
 import { MailComposer } from './MailComposer'
 import { DiscussInChat } from './DiscussInChat'
+import { VipBadge } from '../common/VipStar'
+import { isVip, useVip } from '@renderer/sync/vip'
 import { KeyLookupDialog } from './KeyLookup'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
 import { MailReader } from './MailReader'
@@ -330,8 +333,19 @@ function MailList({ accountId }: { accountId: string }) {
   const [picker, setPicker] = useState<{ kind: 'move' | 'label' | 'snooze'; anchor: Anchor } | null>(null)
   const moreMenu = useMenuState()
   const list = state?.list
+  const [vipOnly, setVipOnly] = useState(false)
+  const vips = useVip((st) => st.accounts[accountId])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const rows = useMemo(() => listRows(accountId), [accountId, list, grouped])
+  const all = useMemo(() => listRows(accountId), [accountId, list, grouped])
+  // VIPs only: the conversations shown here with mail from one of them
+  const rows = useMemo(
+    () =>
+      vipOnly
+        ? all.filter((c) => c.messages.some((m) => m.from.some((f) => isVip(accountId, { email: f.email }))))
+        : all,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [all, vipOnly, vips, accountId]
+  )
   const folder = currentFolder(accountId)
   const name = folder ? folderName(folder) : ''
   const selected = new Set(state?.selected ?? [])
@@ -390,6 +404,16 @@ function MailList({ accountId }: { accountId: string }) {
           <span className="mail-list-name">{state?.query ? 'Search' : name}</span>
           {state?.query && <span className="mail-list-in">in {name}</span>}
           <span className="mail-list-actions">
+            {!!vips?.emails.length && (
+              <button
+                className={`icon-btn${vipOnly ? ' active' : ''}`}
+                title={vipOnly ? 'Show all mail' : 'Only mail from VIPs (of what’s shown here)'}
+                aria-pressed={vipOnly}
+                onClick={() => setVipOnly(!vipOnly)}
+              >
+                <Crown size={16} />
+              </button>
+            )}
             <button
               className="icon-btn"
               title="Look for new mail"
@@ -561,6 +585,7 @@ function MailList({ accountId }: { accountId: string }) {
                       {top.draft && <span className="mail-draft-tag">Draft</span>}
                       {people || '(nobody)'}
                     </span>
+                    <VipBadge accountId={accountId} email={top.from[0]?.email} />
                     {c.messages.length > 1 && <span className="mail-row-count">{c.messages.length}</span>}
                     {top.encrypted && (
                       <span title="Encrypted">

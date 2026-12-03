@@ -24,6 +24,9 @@ badges. Replies collapse into threads, and the **Threads** view lists the ones y
 those with new replies. Mentions, reactions, polls, pinned messages, reminders, sending later, slash commands,
 message search, and <kbd>Ctrl/⌘</kbd>+<kbd>K</kbd> to jump to any conversation or person.
 
+Mark your **VIPs** (kept as a group in your Nextcloud address book) and let **focus time** hold everything
+else back during meetings, calls, Do not disturb or quiet hours, with a summary afterwards.
+
 ### Calls
 
 Audio and video calls in any conversation: grid or speaker view, screen sharing, background blur, raised hands

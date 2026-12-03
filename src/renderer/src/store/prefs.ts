@@ -139,6 +139,15 @@ export interface PrefsState {
   defaultCalendars: Record<string, string>
   /** A strip in the chat sidebar for the next meeting with a call, from 10 minutes before */
   meetingStrip: boolean
+  /** Focus time: when it is, and what gets through */
+  focusBusy: boolean
+  focusCalls: boolean
+  focusDnd: boolean
+  focusQuiet: boolean
+  focusQuietFrom: string
+  focusQuietTo: string
+  focusMentions: boolean
+  focusSummary: boolean
   /** Opening a meeting's hub makes its notes (from the template "Meeting notes") when it has none */
   meetingNotesAuto: boolean
   /** Meeting notes found or made on this computer: note id by "server|event uid|occurrence" */
@@ -304,6 +313,14 @@ export const usePrefs = create<PrefsState>()(
       mailInvitationMailboxes: {},
       mailInvitationCheck: {},
       meetingStrip: true,
+      focusBusy: true,
+      focusCalls: true,
+      focusDnd: true,
+      focusQuiet: false,
+      focusQuietFrom: '18:00',
+      focusQuietTo: '08:00',
+      focusMentions: false,
+      focusSummary: true,
       meetingNotesAuto: false,
       meetingNotes: {},
       calendarAccess: {},

@@ -39,6 +39,7 @@ import {
 import { usePrefs } from '@renderer/store/prefs'
 import { showView } from './actions'
 import { desktopNotify } from './desktop-notify'
+import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
 import { withPassphrases } from './passphrase'
 import { onMailSourceChanged, sourceOf } from './mail-invitations'
@@ -1539,10 +1540,13 @@ async function checkNewMail(accountId: string): Promise<void> {
         notified.set(seenKey, new Set(r.messages.map(mailKey)))
         continue
       }
-      const news = fresh.filter((x) => !known.has(mailKey(x)))
+      const arrived = fresh.filter((x) => !known.has(mailKey(x)))
       for (const x of r.messages) known.add(mailKey(x))
       const prefs = usePrefs.getState()
-      if (!news.length || !prefs.mailNotify || !prefs.notificationsEnabled) continue
+      if (!arrived.length || !prefs.mailNotify || !prefs.notificationsEnabled) continue
+      // Focus time: mail from VIPs gets through, the rest is summed up afterwards
+      const news = arrived.filter((x) => focusAllows({ accountId, kind: 'mail', email: x.from[0]?.email }))
+      if (!news.length) continue
       const open = (x?: MailSummary) => () => {
         void window.hubbub.app.focusWindow()
         setApp((s) => void (s.activeAccountId = accountId))

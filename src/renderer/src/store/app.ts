@@ -124,7 +124,7 @@ export type RhsState =
 export type ModalState =
   | { type: 'add-server'; serverUrl?: string }
   | { type: 'certificate'; accountId: string; cert: CertificateInfo }
-  | { type: 'settings'; tab?: 'ai' | 'features' | 'mail' }
+  | { type: 'settings'; tab?: 'ai' | 'features' | 'mail' | 'notifications' }
   | { type: 'server-settings'; accountId: string }
   | { type: 'switcher' }
   | { type: 'new-conversation'; kind: 'channel' | 'dm' | 'call' }
