@@ -17,6 +17,11 @@ All notable changes to Hubbub are documented here. The format follows
   on for notes made from now on, for meetings you organize (Settings → Calendar, "Let everyone invited edit
   the notes"). Without Text on the server, the hub keeps its own editor, and says that live editing needs it.
 
+- **Notes format as you type**: Notes shows a note in Nextcloud Text's editor, as Nextcloud Notes does on the
+  web. Headings, lists, checkboxes, links and the rest format while you write, and a note others can open is
+  written in together live. The list follows the first line, which is the note's title. Without Text on the
+  server, Notes keeps its Markdown editor and Preview.
+
 ### Changed
 
 - **Notes changed in two places at once** are merged when the changes are to different lines, in Notes and in

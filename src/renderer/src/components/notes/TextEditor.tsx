@@ -16,7 +16,9 @@ export type NoteFile = { noteId: number } | { path: string }
  */
 export function useTextEditor(
   accountId: string,
-  file: NoteFile | null
+  file: NoteFile | null,
+  /** Done first (a note renamed after its first line, which Text can't do while it's open) */
+  prepare?: () => Promise<void>
 ): { url: string | null | undefined; failed: () => void } {
   const [url, setUrl] = useState<string | null | undefined>(undefined)
   // The page of a whiteboard on the call's stage is the one shown inside the window then
@@ -27,7 +29,10 @@ export function useTextEditor(
     if (boardInCall) return setUrl(null)
     let current = true
     setUrl(undefined)
-    void textEditorUrl(accountId, file).then((u) => current && setUrl(u))
+    void (prepare?.() ?? Promise.resolve())
+      .catch(() => undefined)
+      .then(() => textEditorUrl(accountId, file))
+      .then((u) => current && setUrl(u))
     return () => {
       current = false
     }

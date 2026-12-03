@@ -91,17 +91,27 @@ export async function dropInNotes(accountId: string, item: DragItem): Promise<vo
   const block = `${describe(item)}${item.kind === 'message' ? `\n${messageLink(item.accountId, item.token, item.id)}` : ''}`
   const open = notesOf(accountId).open
   try {
-    if (open && !open.readonly) {
-      const note = await notes(accountId).get(open.id)
-      await notes(accountId).update(
-        open.id,
-        { content: `${(note.content ?? '').trimEnd()}\n\n${block}\n` },
-        note.etag
-      )
+    const added =
+      open &&
+      !open.readonly &&
+      (await (async () => {
+        const note = await notes(accountId).get(open.id)
+        await notes(accountId).update(
+          open.id,
+          { content: `${(note.content ?? '').trimEnd()}\n\n${block}\n` },
+          note.etag
+        )
+        return true
+      })().catch(() => false))
+    if (added) {
       await loadNotes(accountId)
       await openNote(accountId, open.id)
       showToast('Added to the note')
-    } else await newNote(accountId, { content: `# ${titleOf(item)}\n\n${block}\n` })
+    } else {
+      // Also when the note open can't be changed now (Nextcloud Text holds it while it's open)
+      await newNote(accountId, { content: `# ${titleOf(item)}\n\n${block}\n` })
+      if (open && !open.readonly) showToast('The note open couldn’t take it, so it’s a new note')
+    }
   } catch (err) {
     showToast(`It couldn’t be added: ${errorText(err)}`, 'error')
   }

@@ -222,6 +222,26 @@ async function keepAsCopy(accountId: string, typed: { id: number; content: strin
   await readNote(accountId, typed.id)
 }
 
+/**
+ * After writing in Nextcloud Text: the open note and the list read again, and the note named after its
+ * first line, as Notes names it (Text writes only the file's text)
+ */
+export async function refreshWrittenNote(accountId: string, id: number): Promise<void> {
+  await refreshOpenNote(accountId, id)
+  const note = await notes(accountId)
+    .get(id)
+    .catch(() => null)
+  if (note && !note.readonly && note.content?.trim()) {
+    const title = titleOf(note.content)
+    // Renamed while Text holds the file may not go through: then the next time
+    if (title !== note.title)
+      await notes(accountId)
+        .update(id, { title })
+        .catch(() => undefined)
+  }
+  await loadNotes(accountId)
+}
+
 const notesFolders = new Map<string, { folder: string; suffix: string }>()
 
 /** A note's file, as Nextcloud Files has it (for a link, to share it, to open it in Text) */

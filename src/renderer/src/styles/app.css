@@ -9481,6 +9481,15 @@ button.cv-more:hover {
   margin-left: 6px;
   font-size: 12px;
 }
+.note-live,
+.note-live-wait {
+  flex: 1;
+  min-height: 0;
+}
+.note-live-wait {
+  display: grid;
+  place-items: center;
+}
 .note-text {
   flex: 1;
   min-height: 0;

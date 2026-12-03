@@ -16,13 +16,14 @@ import {
   Trash2,
   X
 } from 'lucide-react'
-import type { Note } from '@renderer/api/notes'
+import { titleOf, type Note } from '@renderer/api/notes'
 import { useApp } from '@renderer/store/app'
 import { useNotes } from '@renderer/store/notes'
 import { copyText } from '@renderer/sync/actions'
 import {
   deleteNote,
   openNote,
+  refreshWrittenNote,
   saveNow,
   setNoteCategory,
   setNoteFavorite,
@@ -34,9 +35,11 @@ import { useDropTarget } from '../common/drop'
 import { dropInNotes } from '@renderer/sync/drops'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
+import { TextEditor, useTextEditor } from './TextEditor'
 
-// Notes: the notes on the left (newest first, favorites on top), the one open on the right, to write in
-// Markdown or read. What you write is saved by itself.
+// Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Nextcloud
+// Text's editor (Markdown formats as you type, and others with the note write along live), or, without
+// Text on the server, as Markdown to write or read. What you write is saved by itself.
 
 const when = (unix: number): string => {
   const d = new Date(unix * 1000)
@@ -68,6 +71,9 @@ export function NotesView({ accountId }: { accountId: string }) {
 
   const open = state?.open
   const openNoteMeta = state?.notes?.find((n) => n.id === open?.id)
+  // The note open is named after its first line as it is now: Nextcloud Text can't rename the file while
+  // it's open (Hubbub does once it's closed)
+  const openTitle = open?.content.trim() ? titleOf(open.content) : undefined
   // A message, mail, file or person dragged here: added to the note open, or a new note
   const drop = useDropTarget(
     ['message', 'mail', 'file', 'person'],
@@ -101,7 +107,7 @@ export function NotesView({ accountId }: { accountId: string }) {
               >
                 <span className="notes-row-title">
                   {n.favorite && <Star size={12} className="files-star" />}
-                  {n.title}
+                  {(n.id === open?.id && openTitle) || n.title}
                 </span>
                 <span className="notes-row-sub">
                   {when(n.modified)}
@@ -114,7 +120,7 @@ export function NotesView({ accountId }: { accountId: string }) {
       </div>
       <div className="notes-editor">
         {open && openNoteMeta ? (
-          <NoteEditor key={open.id} accountId={accountId} note={openNoteMeta} />
+          <NoteEditor key={open.id} accountId={accountId} note={openNoteMeta} title={openTitle} />
         ) : (
           <div className="empty-state">
             <NotebookPen size={56} strokeWidth={1.5} />
@@ -127,7 +133,7 @@ export function NotesView({ accountId }: { accountId: string }) {
   )
 }
 
-function NoteEditor({ accountId, note }: { accountId: string; note: Note }) {
+function NoteEditor({ accountId, note, title }: { accountId: string; note: Note; title?: string }) {
   const open = useNotes((s) => s.accounts[accountId]?.open)
   const saving = useNotes((s) => s.accounts[accountId]?.saving ?? 'saved')
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
@@ -136,6 +142,23 @@ function NoteEditor({ accountId, note }: { accountId: string; note: Note }) {
   const menu = useMenuState()
   const box = useRef<HTMLTextAreaElement>(null)
   const readonly = !!open?.readonly
+  // Nextcloud Text's editor (its page); null: the plain editor here
+  const { url: live, failed } = useTextEditor(accountId, { noteId: note.id }, () =>
+    refreshWrittenNote(accountId, note.id)
+  )
+
+  // What's written in Text shows in the list (its title is the first line), now and then and after
+  useEffect(() => {
+    if (!live) return
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') void refreshWrittenNote(accountId, note.id)
+    }, 10_000)
+    return () => {
+      clearInterval(t)
+      // Once Text has saved and closed
+      setTimeout(() => void refreshWrittenNote(accountId, note.id), 2500)
+    }
+  }, [accountId, note.id, live])
 
   // A version read again (after a change elsewhere) replaces the text, or what's typed merged with it
   useEffect(() => {
@@ -153,15 +176,17 @@ function NoteEditor({ accountId, note }: { accountId: string; note: Note }) {
     <div className="note">
       <header className="note-head">
         <div className="note-head-text">
-          <div className="note-title">{note.title}</div>
+          <div className="note-title">{title || note.title}</div>
           <div className="note-meta">
             {note.category && (
               <span className="note-category">
                 <Folder size={12} /> {note.category}
               </span>
             )}
-            <span className={`note-saving ${saving}`}>
-              {saving === 'saving' ? (
+            <span className={`note-saving ${live ? 'saved' : saving}`}>
+              {live ? (
+                'Formats as you type · saved by Nextcloud Text'
+              ) : saving === 'saving' ? (
                 <>
                   <LoaderCircle size={12} className="spin" /> Saving…
                 </>
@@ -190,13 +215,15 @@ function NoteEditor({ accountId, note }: { accountId: string; note: Note }) {
         >
           <Star size={17} className={note.favorite ? 'files-star' : undefined} />
         </button>
-        <button
-          className={`icon-btn${preview ? ' active' : ''}`}
-          title={preview ? 'Write' : 'Preview'}
-          onClick={() => setPreview(!preview)}
-        >
-          {preview ? <Pencil size={17} /> : <Eye size={17} />}
-        </button>
+        {live === null && (
+          <button
+            className={`icon-btn${preview ? ' active' : ''}`}
+            title={preview ? 'Write' : 'Preview'}
+            onClick={() => setPreview(!preview)}
+          >
+            {preview ? <Pencil size={17} /> : <Eye size={17} />}
+          </button>
+        )}
         <button
           className="icon-btn"
           title="More"
@@ -205,7 +232,13 @@ function NoteEditor({ accountId, note }: { accountId: string; note: Note }) {
           <MoreHorizontal size={18} />
         </button>
       </header>
-      {preview ? (
+      {live ? (
+        <TextEditor className="note-live" accountId={accountId} url={live} onError={failed} />
+      ) : live === undefined ? (
+        <div className="note-live-wait">
+          <div className="spinner" />
+        </div>
+      ) : preview ? (
         <div className="note-preview">
           {text.trim() ? <MessageText markdown={text} /> : <p className="note-empty">This note is empty.</p>}
         </div>
