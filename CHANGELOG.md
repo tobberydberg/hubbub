@@ -6,6 +6,14 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-03
+
+Mail comes to Hubbub, through Nextcloud Mail or straight from your mail server, signed and encrypted with
+OpenPGP or S/MIME if you like, and Hubbub can be your mail app. Files, Contacts, Notes and Whiteboards join it,
+and the parts work together: a meeting hub with its notes, mail, chat and files on one page, a Follow up list,
+VIPs and focus time, a menu bar icon with your next meeting, mail threads taken to chat, large attachments sent
+as links, out of office in one step, offering free times, and dragging things from one part to another.
+
 ### Added
 
 - **Drag between parts**: hold something over a button in the left bar and that part opens, to drop it there.
