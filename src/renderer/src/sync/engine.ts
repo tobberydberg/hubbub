@@ -51,6 +51,7 @@ import { desktopNotify } from './desktop-notify'
 import { focusAllows } from './focus'
 import { isRecordingNotice, onRecordingNotice } from './recordings'
 import { startDeepLinks } from './deep-link'
+import { discardGoneDrafts } from './attachments'
 
 const ACTIVE_INTERVAL = 10_000
 const BACKGROUND_INTERVAL = 30_000
@@ -266,6 +267,8 @@ class AccountSync {
       })
       // A thread (or other panel) of a conversation you left, or that was deleted, closes
       setApp((s) => closeGoneRhs(s, this.accountId))
+      // … and files waiting to be sent there
+      discardGoneDrafts(this.accountId, useApp.getState().accounts[this.accountId]?.rooms ?? {})
       notePresenceInRooms(this.accountId, rooms)
       rememberVisited(this.accountId, rooms)
     } catch (err) {

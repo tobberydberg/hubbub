@@ -1,8 +1,21 @@
 import { create } from 'zustand'
 
 // Files waiting in a message box until the message is sent, as in Mattermost: from this computer
-// (uploaded when sent) or already in Nextcloud (shared when sent). Kept per draft, so they stay when
-// you switch conversations, but not across restarts.
+// (uploaded as soon as they're added, see sync/attachments.ts) or already in Nextcloud (shared when sent).
+// Kept per draft, so they stay when you switch conversations; uploaded ones also across restarts.
+
+export interface FileUpload {
+  state: 'uploading' | 'done' | 'failed'
+  sent: number
+  total: number
+  /** Where it went, once there */
+  path?: string
+  /** Into the conversation's draft folder, for Talk's attachment API (else into Talk's folder, shared) */
+  draft?: boolean
+  error?: string
+  /** While under way: to follow and stop it */
+  uploadId?: string
+}
 
 export interface PendingFile {
   id: string
@@ -17,13 +30,17 @@ export interface PendingFile {
   fileId?: string
   /** An image from this computer, to show before it's sent (an object URL) */
   preview?: string
+  /** From this computer: on its way to Nextcloud, or there */
+  upload?: FileUpload
 }
 
 interface AttachmentStore {
   byDraft: Record<string, PendingFile[]>
+  /** Message boxes whose message waits for its files to be uploaded, with its text */
+  waiting: Record<string, { caption?: string }>
 }
 
-export const useAttachments = create<AttachmentStore>(() => ({ byDraft: {} }))
+export const useAttachments = create<AttachmentStore>(() => ({ byDraft: {}, waiting: {} }))
 
 export const NO_FILES: PendingFile[] = []
 
@@ -35,7 +52,31 @@ const set = (draftKey: string, files: PendingFile[]): void =>
     return { byDraft }
   })
 
-const filesOf = (draftKey: string): PendingFile[] => useAttachments.getState().byDraft[draftKey] ?? NO_FILES
+export const filesOf = (draftKey: string): PendingFile[] =>
+  useAttachments.getState().byDraft[draftKey] ?? NO_FILES
+
+/** A file waiting in any message box, by its id */
+export function findAttachment(id: string): { draftKey: string; file: PendingFile } | undefined {
+  for (const [draftKey, files] of Object.entries(useAttachments.getState().byDraft)) {
+    const file = files.find((f) => f.id === id)
+    if (file) return { draftKey, file }
+  }
+  return undefined
+}
+
+/** Changes a waiting file's upload, wherever it waits */
+export function patchUpload(id: string, change: Partial<FileUpload>): void {
+  const found = findAttachment(id)
+  if (!found) return
+  set(
+    found.draftKey,
+    filesOf(found.draftKey).map((f) =>
+      f.id === id
+        ? { ...f, upload: { ...(f.upload ?? { state: 'uploading', sent: 0, total: 0 }), ...change } }
+        : f
+    )
+  )
+}
 
 /** A pasted screenshot is called image.png; a name with the time tells them apart */
 function nameOf(file: File): string {
@@ -46,9 +87,9 @@ function nameOf(file: File): string {
   return `Pasted image ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.${ext}`
 }
 
-/** Adds files from this computer to a message box */
-export function attachFiles(draftKey: string, files: File[]): void {
-  if (!files.length) return
+/** Adds files from this computer to a message box (sync/attachments.ts uploads them) */
+export function attachFiles(draftKey: string, files: File[]): PendingFile[] {
+  if (!files.length) return []
   const added = files.map((file) => {
     const name = nameOf(file)
     return {
@@ -61,6 +102,7 @@ export function attachFiles(draftKey: string, files: File[]): void {
     }
   })
   set(draftKey, [...filesOf(draftKey), ...added])
+  return added
 }
 
 /** Adds files already in Nextcloud, to share when the message is sent */
@@ -107,3 +149,56 @@ export function restoreAttachments(draftKey: string, files: PendingFile[]): void
 export function releaseAttachments(files: PendingFile[]): void {
   for (const f of files) if (f.preview) URL.revokeObjectURL(f.preview)
 }
+
+export function setWaiting(draftKey: string, waiting: { caption?: string } | null): void {
+  useAttachments.setState((s) => {
+    const next = { ...s.waiting }
+    if (waiting) next[draftKey] = waiting
+    else delete next[draftKey]
+    return { waiting: next }
+  })
+}
+
+// Uploaded files and files from Nextcloud stay in their message box across restarts (those still on
+// their way, or failed, can't: their content is gone)
+const FILES_KEY = 'hubbub-draft-files'
+
+/** What of a waiting file is kept across restarts; null when it can't be */
+export function keptFile(f: PendingFile): PendingFile | null {
+  if (f.upload) {
+    if (f.upload.state !== 'done' || !f.upload.path) return null
+    const { path, draft } = f.upload
+    return {
+      id: f.id,
+      name: f.name,
+      size: f.size,
+      mime: f.mime,
+      upload: { state: 'done', sent: 0, total: 0, path, draft }
+    }
+  }
+  return f.path ? { ...f, file: undefined, preview: undefined } : null
+}
+
+try {
+  const saved = JSON.parse(localStorage.getItem(FILES_KEY) ?? '{}') as Record<string, PendingFile[]>
+  if (saved && typeof saved === 'object') useAttachments.setState({ byDraft: saved })
+} catch {
+  // Storage unavailable or corrupt: start without
+}
+let filesTimer: ReturnType<typeof setTimeout> | null = null
+useAttachments.subscribe((s, prev) => {
+  if (s.byDraft === prev.byDraft) return
+  if (filesTimer) clearTimeout(filesTimer)
+  filesTimer = setTimeout(() => {
+    const kept: Record<string, PendingFile[]> = {}
+    for (const [key, files] of Object.entries(useAttachments.getState().byDraft)) {
+      const list = files.map(keptFile).filter((f): f is PendingFile => !!f)
+      if (list.length) kept[key] = list
+    }
+    try {
+      localStorage.setItem(FILES_KEY, JSON.stringify(kept))
+    } catch {
+      // Quota or storage errors only cost keeping them
+    }
+  }, 400)
+})

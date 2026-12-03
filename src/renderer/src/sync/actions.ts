@@ -10,6 +10,7 @@ import {
 } from '@renderer/lib/categories'
 import { isMeeting } from '@renderer/lib/events'
 import { newReferenceId, reactions, rootOf } from '@renderer/lib/messages'
+import { batchReferenceIds } from '@renderer/lib/file-batches'
 import { isChatPanel, rhsForRoom, rhsGone } from '@renderer/lib/rhs'
 import {
   chatKey,
@@ -334,18 +335,28 @@ export async function editMessage(
   }
 }
 
-export function confirmDeleteMessage(accountId: string, token: string, msg: ChatMessage): void {
+/** Deletes a message, or all of the files sent together that show as it (`group`) */
+export function confirmDeleteMessage(
+  accountId: string,
+  token: string,
+  msg: ChatMessage,
+  group?: ChatMessage[]
+): void {
   setApp({
     modal: {
       type: 'confirm',
       title: 'Delete Message',
-      body: 'Are you sure you want to delete this message? This cannot be undone.',
+      body: group
+        ? `Are you sure you want to delete this message and its ${group.length} files? This cannot be undone.`
+        : 'Are you sure you want to delete this message? This cannot be undone.',
       confirmLabel: 'Delete',
       danger: true,
       onConfirm: async () => {
         try {
-          const res = await talk(accountId).deleteMessage(token, msg.id)
-          if (res) applyMessages(chatKey(accountId, token), [res])
+          for (const m of group ?? [msg]) {
+            const res = await talk(accountId).deleteMessage(token, m.id)
+            if (res) applyMessages(chatKey(accountId, token), [res])
+          }
         } catch (err) {
           showToast(`Could not delete message: ${errorText(err)}`, 'error')
         }
@@ -422,6 +433,8 @@ export async function postFiles(
   const captions = hasFeature(a, 'media-caption')
   const failed: PendingFile[] = []
   let textSent = !opts.caption
+  // Several files are marked as sent together, for Hubbub to show them as one message
+  const referenceIds = files.length > 1 ? batchReferenceIds(files.length) : [newReferenceId()]
 
   for (const [i, f] of files.entries()) {
     const last = i === files.length - 1
@@ -432,10 +445,16 @@ export async function postFiles(
     if (opts.replyTo) meta.replyTo = opts.replyTo
     if (opts.silent) meta.silent = true
     if (opts.voice) meta.messageType = 'voice-message'
-    const referenceId = newReferenceId()
+    const referenceId = referenceIds[i]
     try {
       if (f.path) {
         await api.shareFile(token, f.path, referenceId, meta)
+      } else if (f.upload) {
+        // Uploaded already, when it was added
+        const { state, path, draft } = f.upload
+        if (state !== 'done' || !path) throw new Error('It isn’t uploaded')
+        if (draft) await api.postAttachment(token, path, f.name, referenceId, meta)
+        else await api.shareFile(token, path, referenceId, meta)
       } else if (f.file) {
         // How far it is shows above the message box
         const data = await f.file.arrayBuffer()

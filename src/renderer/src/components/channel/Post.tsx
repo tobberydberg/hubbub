@@ -97,6 +97,8 @@ export interface PostProps {
   participantType?: number
   canEdit: boolean
   highlight?: boolean
+  /** Files sent together, shown as this one message: all of their messages (see lib/file-batches.ts) */
+  group?: ChatMessage[]
 }
 
 const isMac = window.hubbub.platform === 'darwin'
@@ -202,8 +204,9 @@ export const Post = memo(function Post(props: PostProps) {
   }
 
   const r = toRenderable(msg, selfId)
+  const files = props.group ? props.group.flatMap((m) => toRenderable(m, selfId).files) : r.files
   const rx = reactions(msg)
-  const jumbo = !r.files.length && isEmojiOnly(r.markdown)
+  const jumbo = !files.length && isEmojiOnly(r.markdown)
   // Like Mattermost: a preview of the first link in a text message
   const previewLink = linkPreviews && !isDeleted && !r.files.length && !r.poll ? firstLink(r.markdown) : null
   const showFooter = !inThread && !!thread && thread.replyCount > 0
@@ -287,7 +290,7 @@ export const Post = memo(function Post(props: PostProps) {
             canClose={isModerator}
           />
         )}
-        <Attachments accountId={accountId} token={token} files={r.files} />
+        <Attachments accountId={accountId} token={token} files={files} cards={!!props.group} />
       </>
     )
   }
@@ -705,7 +708,7 @@ export const Post = memo(function Post(props: PostProps) {
                   icon={<Trash2 size={18} />}
                   label="Delete"
                   danger
-                  onClick={act(() => confirmDeleteMessage(accountId, token, msg))}
+                  onClick={act(() => confirmDeleteMessage(accountId, token, msg, props.group))}
                 />
               )}
             </>

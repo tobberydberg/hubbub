@@ -1053,6 +1053,27 @@ a:hover {
   border-color: var(--cc-24);
   box-shadow: var(--elevation-2);
 }
+/* Several files sent together: a grid of cards, as in Mattermost */
+.attachments.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  max-width: 720px;
+}
+.attachments.cards .attachment-file {
+  max-width: none;
+  min-width: 0;
+}
+.attachments.cards .attachment-audio {
+  grid-column: 1 / -1;
+}
+.attachment-file .file-thumb {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  object-fit: cover;
+  background: var(--cc-08);
+}
 .attachment-file .file-icon {
   width: 36px;
   height: 36px;
@@ -1318,9 +1339,47 @@ a:hover {
   border-radius: 50%;
   color: var(--cc-64);
 }
-.composer-file-remove:hover {
+.composer-file-remove:hover,
+.composer-file-retry:hover {
   background: var(--cc-08);
   color: var(--center-channel-color);
+}
+/* Uploading as soon as it's added: how far, under its name */
+.composer-file-text {
+  flex: 1;
+}
+.composer-file-bar {
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: var(--cc-12);
+  overflow: hidden;
+}
+.composer-file-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--button-bg);
+  transition: width 0.2s;
+}
+.composer-file.uploading img {
+  opacity: 0.6;
+}
+.composer-file.failed {
+  border-color: var(--error-text-color);
+}
+.composer-file.failed .composer-file-size {
+  color: var(--error-text-color);
+}
+.composer-file-retry {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--cc-64);
 }
 .composer textarea {
   display: block;

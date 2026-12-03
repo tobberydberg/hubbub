@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type R
 import { ArrowDown } from 'lucide-react'
 import type { ChatMessage } from '@shared/talk-types'
 import { continuesGroup, formatDateSeparator, isSameDay } from '@renderer/lib/messages'
+import { groupFileBatches } from '@renderer/lib/file-batches'
 import type { PendingMessage } from '@renderer/store/app'
 import { discardPending, retryPending } from '@renderer/sync/actions'
 import type { ThreadEntry } from '@renderer/sync/threads'
@@ -61,6 +62,14 @@ export function MessageList(props: Props) {
     const m = messages.find((x) => x.id > unreadFromId && !(x.actorType === 'users' && x.actorId === selfId))
     return m?.id ?? null
   }, [messages, unreadFromId, selfId])
+
+  // Files sent together show as one message
+  const items = useMemo(() => groupFileBatches(messages), [messages])
+  // A message shown as part of another one is highlighted (and scrolled to) as that one
+  const highlightId = useMemo(
+    () => items.find((i) => i.group?.some((m) => m.id === props.highlightId))?.msg.id ?? props.highlightId,
+    [items, props.highlightId]
+  )
 
   // Keep the viewport anchored: stick to the bottom, or preserve position when older messages are prepended
   useLayoutEffect(() => {
@@ -123,10 +132,10 @@ export function MessageList(props: Props) {
 
   // Scroll a highlighted (search result) message into view
   useEffect(() => {
-    if (!props.highlightId) return
-    const el = scrollRef.current?.querySelector(`[data-message-id="${props.highlightId}"]`)
+    if (!highlightId) return
+    const el = scrollRef.current?.querySelector(`[data-message-id="${highlightId}"]`)
     el?.scrollIntoView({ block: 'center' })
-  }, [props.highlightId, messages.length])
+  }, [highlightId, messages.length])
 
   return (
     <div className="post-list-wrap">
@@ -134,10 +143,11 @@ export function MessageList(props: Props) {
         <div className={`post-list-inner${props.anchorTop ? ' top' : ''}`} ref={innerRef}>
           {hasMoreOlder ? <div className="load-older">{loadingOlder ? 'Loading…' : ''}</div> : props.intro}
           {props.header}
-          {messages.map((m, i) => {
-            const prev = messages[i - 1]
-            const newDay = !prev || !isSameDay(prev.timestamp, m.timestamp)
-            const isFirstUnread = m.id === firstUnreadId
+          {items.map(({ msg: m, group }, i) => {
+            const prev = items[i - 1]?.msg
+            const first = group?.[0] ?? m
+            const newDay = !prev || !isSameDay(prev.timestamp, first.timestamp)
+            const isFirstUnread = group ? group.some((g) => g.id === firstUnreadId) : m.id === firstUnreadId
             return (
               <Fragment key={m.id}>
                 {newDay && (
@@ -155,12 +165,13 @@ export function MessageList(props: Props) {
                   token={token}
                   msg={m}
                   selfId={selfId}
-                  continuation={!newDay && !isFirstUnread && continuesGroup(prev, m)}
+                  continuation={!newDay && !isFirstUnread && continuesGroup(prev, first)}
                   inThread={props.inThread}
                   thread={props.threads?.get(m.id)}
                   participantType={props.participantType}
                   canEdit={props.canEdit}
-                  highlight={m.id === props.highlightId}
+                  highlight={m.id === highlightId}
+                  group={group}
                 />
               </Fragment>
             )

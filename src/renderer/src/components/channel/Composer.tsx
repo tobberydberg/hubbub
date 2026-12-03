@@ -23,7 +23,8 @@ import {
   ChevronDown,
   Clock,
   Mic,
-  Blocks
+  Blocks,
+  RotateCcw
 } from 'lucide-react'
 import { RoomType, type MentionSuggestion } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
@@ -32,16 +33,14 @@ import { mentionText, mentionsIn, withMentionIds, type DraftMention } from '@ren
 import { chatKey, hasFeature, setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { postFiles, sendMessage } from '@renderer/sync/actions'
+import { NO_FILES, useAttachments, type PendingFile } from '@renderer/store/attachments'
 import {
-  NO_FILES,
-  attachFiles,
-  releaseAttachments,
-  removeAttachment,
-  restoreAttachments,
-  takeAttachments,
-  useAttachments,
-  type PendingFile
-} from '@renderer/store/attachments'
+  addFiles,
+  removeFile,
+  sendFiles as sendWithFiles,
+  stopWaiting,
+  uploadNow
+} from '@renderer/sync/attachments'
 import { media } from '@shared/ipc'
 import { formatBytes } from '@renderer/lib/messages'
 import { FileTypeIcon } from './Attachments'
@@ -155,6 +154,8 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const draft = useApp((s) => s.drafts[draftKey] ?? '')
   const mentions = useApp((s) => s.draftMentions[draftKey] ?? NO_MENTIONS)
   const files = useAttachments((s) => s.byDraft[draftKey] ?? NO_FILES)
+  // Sent, and waiting for files still on their way up
+  const waiting = useAttachments((s) => !!s.waiting[draftKey])
   const voiceSupported = useApp((s) => hasFeature(s.accounts[accountId], 'voice-message-sharing'))
   const roomName = useApp((s) => s.accounts[accountId]?.rooms[token]?.displayName ?? '')
   const [recording, setRecording] = useState(false)
@@ -397,23 +398,17 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
     if (await scheduleMessage(accountId, token, text, at, extras())) sent()
   }
 
-  /** Sends the waiting files, with the text going with the last one */
+  /** Sends the waiting files (once uploaded), with the text going with the last one */
   const sendFiles = (text: string, silent = false): void => {
-    const pending = takeAttachments(draftKey)
+    if (waiting) return
     const caption = text ? unescapeSlash(withEmoji(text)) : undefined
-    const opts = { ...extras(), caption, silent }
     sent()
-    void postFiles(accountId, token, pending, opts).then(({ failed, textSent }) => {
-      // What couldn't be sent comes back into the box, to try again
-      restoreAttachments(draftKey, failed)
-      releaseAttachments(pending.filter((f) => !failed.includes(f)))
-      if (!textSent && caption && !useApp.getState().drafts[draftKey]) setDraft(caption)
-    })
+    void sendWithFiles(accountId, token, draftKey, { ...extras(), caption, silent })
   }
 
   const submit = (value = draft): void => {
     const text = toSend(value).trim()
-    if (disabled) return
+    if (disabled || waiting) return
     if (files.length && value === draft) {
       sendFiles(text)
       return
@@ -588,10 +583,11 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   }
 
   const upload = (picked: File[]): void => {
-    attachFiles(draftKey, picked)
+    addFiles(accountId, token, draftKey, picked)
     requestAnimationFrame(() => ref.current?.focus())
   }
-  const canSend = (!!draft.trim() || files.length > 0) && !disabled
+  const canSend = (!!draft.trim() || files.length > 0) && !disabled && !waiting
+  const uploading = files.filter((f) => f.upload?.state === 'uploading').length
 
   const sendHint = sendOnCtrlEnter ? `${isMac ? '⌘' : 'Ctrl'}+Enter to send` : 'Shift+Enter for a new line'
 
@@ -737,6 +733,17 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
             autoFocus
           />
         )}
+        {waiting && (
+          <div className="composer-banner">
+            <span className="spinner small" />
+            <span className="banner-text">
+              Sends when {uploading === 1 ? 'the upload is' : `${uploading || 'the'} uploads are`} done…
+            </span>
+            <button className="link-btn" onClick={() => stopWaiting(draftKey)}>
+              Cancel
+            </button>
+          </div>
+        )}
         {files.length > 0 && (
           <div className="composer-files">
             {files.map((f) => (
@@ -744,7 +751,8 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                 key={f.id}
                 accountId={accountId}
                 file={f}
-                onRemove={() => removeAttachment(draftKey, f.id)}
+                onRemove={() => removeFile(accountId, draftKey, f.id)}
+                onRetry={() => void uploadNow(accountId, token, f.id)}
               />
             ))}
           </div>
@@ -1039,21 +1047,32 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   )
 }
 
-/** A file waiting in the message box: a picture's preview or the file's kind, its name and size */
+/** A file waiting in the message box: a picture's preview or the file's kind, its name and size, and
+ *  how far its upload is */
 function AttachmentChip({
   accountId,
   file,
-  onRemove
+  onRemove,
+  onRetry
 }: {
   accountId: string
   file: PendingFile
   onRemove: () => void
+  onRetry: () => void
 }) {
   const src = file.preview ?? (file.fileId ? media.preview(accountId, file.fileId, 128) : undefined)
+  const up = file.upload
+  const fraction = up?.total ? Math.min(1, up.sent / up.total) : 0
   return (
     <div
-      className={`composer-file${src ? ' image' : ''}`}
-      title={file.path ? `${file.name} (from Nextcloud Files)` : file.name}
+      className={`composer-file${src ? ' image' : ''}${up ? ` ${up.state}` : ''}`}
+      title={
+        up?.state === 'failed'
+          ? `${file.name} couldn’t be uploaded: ${up.error ?? ''}`
+          : file.path
+            ? `${file.name} (from Nextcloud Files)`
+            : file.name
+      }
     >
       {src ? (
         <img src={src} alt="" draggable={false} />
@@ -1065,12 +1084,30 @@ function AttachmentChip({
       <span className="composer-file-text">
         <span className="composer-file-name">{file.name}</span>
         <span className="composer-file-size">
-          {[file.size !== undefined ? formatBytes(file.size) : '', file.path ? 'Nextcloud' : '']
-            .filter(Boolean)
-            .join(' · ')}
+          {up?.state === 'failed'
+            ? 'Upload failed'
+            : up?.state === 'uploading'
+              ? `${Math.floor(fraction * 100)}% of ${formatBytes(up.total)}`
+              : [file.size !== undefined ? formatBytes(file.size) : '', file.path ? 'Nextcloud' : '']
+                  .filter(Boolean)
+                  .join(' · ')}
         </span>
+        {up?.state === 'uploading' && (
+          <span className="composer-file-bar">
+            <span style={{ width: `${fraction * 100}%` }} />
+          </span>
+        )}
       </span>
-      <button className="composer-file-remove" title="Remove" onClick={onRemove}>
+      {up?.state === 'failed' && (
+        <button className="composer-file-retry" title="Try again" onClick={onRetry}>
+          <RotateCcw size={12} />
+        </button>
+      )}
+      <button
+        className="composer-file-remove"
+        title={up?.state === 'uploading' ? 'Cancel the upload' : 'Remove'}
+        onClick={onRemove}
+      >
         <X size={12} />
       </button>
     </div>

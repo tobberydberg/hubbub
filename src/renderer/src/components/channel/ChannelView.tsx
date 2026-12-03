@@ -18,7 +18,7 @@ import { isCollapsedReply } from '@renderer/lib/messages'
 import { chatKey, emptyChat, hasFeature, setApp, useApp, type AccountState } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { toggleFavorite } from '@renderer/sync/actions'
-import { attachFiles } from '@renderer/store/attachments'
+import { addFiles } from '@renderer/sync/attachments'
 import { loadOlder } from '@renderer/sync/chat'
 import { useThreads, type ThreadEntry } from '@renderer/sync/threads'
 import { CallButton } from '../calls/CallButton'
@@ -86,7 +86,7 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
     }
     const files = Array.from(e.dataTransfer.files)
     // Into the message box, to send with a text (as in Mattermost)
-    if (files.length && !readOnly) attachFiles(key, files)
+    if (files.length && !readOnly) addFiles(accountId, room.token, key, files)
   }
 
   return (

@@ -35,6 +35,16 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **Files upload as soon as you add them**: picked, dropped or pasted into the message box, each file starts
+  uploading at once, into your Talk folder where Talk keeps them (not shared until you send), with how far it is
+  on its card. Removing a file stops its upload or takes the uploaded file away. Send waits only for uploads
+  still running ("Sends when the upload is done…", with Cancel), then shares the files with your text. A failed
+  upload can be tried again or removed. Uploaded files stay in their conversation's message box when you switch
+  conversations, and after a restart.
+- **Text and several files sent together show as one message**, as in Mattermost: the text, then a card for
+  each file with its preview, name, type and size. Talk keeps each file as a message of its own (the text with
+  the last), so Hubbub marks the ones sent together; other Talk apps show them one by one.
+
 - **The open thread stays on the right**, as in Mattermost: switching to another conversation keeps it open,
   and replying there still goes to its own conversation. It closes when you close it, open another thread or
   panel, or the conversation is gone. Members, Info, Shared items and Scheduled messages follow you to the

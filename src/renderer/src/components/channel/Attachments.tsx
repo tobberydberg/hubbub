@@ -48,12 +48,15 @@ export function FileTypeIcon({ mime }: { mime?: string }) {
 export function Attachments({
   accountId,
   token,
-  files
+  files,
+  cards
 }: {
   accountId: string
   /** The conversation they're shared in (whiteboards open on its call's stage) */
   token?: string
   files: RichObjectParameter[]
+  /** Several files sent together: each a card, pictures too (with a small preview) */
+  cards?: boolean
 }) {
   const [menu, setMenu] = useState<{ anchor: Anchor; file: RichObjectParameter } | null>(null)
   if (!files.length) return null
@@ -89,13 +92,17 @@ export function Attachments({
     </span>
   )
   return (
-    <div className="attachments">
+    <div className={`attachments${cards ? ' cards' : ''}`}>
       {menu && (
         <FileMenu accountId={accountId} file={menu.file} anchor={menu.anchor} onClose={() => setMenu(null)} />
       )}
       {files.map((f) => {
         const isImage = f['preview-available'] === 'yes' && (f.mimetype?.startsWith('image/') ?? false)
-        if (isImage) {
+        const showImage = (): void =>
+          setApp({
+            modal: { type: 'image', src: media.preview(accountId, f.id, 2048), name: f.name, link: f.link }
+          })
+        if (isImage && !cards) {
           return (
             <span key={f.id} className="attachment-image-wrap">
               <img
@@ -105,16 +112,7 @@ export function Attachments({
                 title={f.name}
                 loading="lazy"
                 onContextMenu={onMenu(f)}
-                onClick={() =>
-                  setApp({
-                    modal: {
-                      type: 'image',
-                      src: media.preview(accountId, f.id, 2048),
-                      name: f.name,
-                      link: f.link
-                    }
-                  })
-                }
+                onClick={showImage}
               />
               {actions(f)}
             </span>
@@ -135,13 +133,15 @@ export function Attachments({
         const ext = f.name.includes('.') ? f.name.split('.').pop()?.toUpperCase() : ''
         const board = isWhiteboard({ name: f.name, mime: f.mimetype })
         const open = (): void =>
-          board && token
-            ? openSharedWhiteboard(accountId, token, {
-                fileId: f.id,
-                name: f.name,
-                path: typeof f.path === 'string' ? f.path : undefined
-              })
-            : openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))
+          isImage
+            ? showImage()
+            : board && token
+              ? openSharedWhiteboard(accountId, token, {
+                  fileId: f.id,
+                  name: f.name,
+                  path: typeof f.path === 'string' ? f.path : undefined
+                })
+              : openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))
         return (
           <div
             key={f.id}
@@ -156,11 +156,15 @@ export function Attachments({
                 open()
               }
             }}
-            title={board ? `Open the whiteboard ${f.name}` : `Open ${f.name} in Nextcloud`}
+            title={isImage ? f.name : board ? `Open the whiteboard ${f.name}` : `Open ${f.name} in Nextcloud`}
           >
-            <span className={`file-icon${board ? ' board' : ''}`}>
-              {board ? <Presentation size={20} /> : <FileTypeIcon mime={f.mimetype} />}
-            </span>
+            {isImage ? (
+              <img className="file-thumb" src={media.preview(accountId, f.id, 128)} alt="" loading="lazy" />
+            ) : (
+              <span className={`file-icon${board ? ' board' : ''}`}>
+                {board ? <Presentation size={20} /> : <FileTypeIcon mime={f.mimetype} />}
+              </span>
+            )}
             <span className="file-text">
               <div className="file-name">{f.name}</div>
               <div className="file-meta">{[ext, formatBytes(f.size)].filter(Boolean).join(' · ')}</div>
