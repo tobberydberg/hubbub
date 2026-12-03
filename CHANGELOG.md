@@ -93,11 +93,20 @@ All notable changes to Hubbub are documented here. The format follows
   conversation you open. Going to Mail, Calendar, Files or another server puts the panel away, and it's back as
   you left it when you return to the chat, for each server.
 
+- **Notes on light or dark paper, and as Markdown**: the open note has a button for light or dark paper (by
+  default it follows Hubbub's theme, and your choice is remembered; "Paper as Hubbub's theme" in its menu
+  goes back), and one to show the note's Markdown itself instead of formatted. Both are to write in, also
+  together with others: what you type in the Markdown changes only what you changed, so what others write
+  meanwhile stays, and shows as they write it.
+
 - **Notes changed in two places at once** are merged when the changes are to different lines, in Notes and in
   the meeting hub, with a short notice. Only when the same lines were changed is your version kept as a copy,
   as before.
 
 ### Fixed
+
+- **A note's menu no longer hides the note**: the ••• menu of an open note opens over it, as other menus do.
+  Before, the whole note disappeared while the menu was open (Nextcloud Text's page had to step aside for it).
 
 - **Shared mailboxes in Mail**: folders other people share with you (and public ones) are grouped under
   "Shared" at the bottom of the folder list, each mailbox in it closed until you open it, with what's unread in

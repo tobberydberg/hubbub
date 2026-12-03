@@ -13635,3 +13635,36 @@ button.cv-more:hover {
 .hub-notes-status .collab-people {
   margin-left: auto;
 }
+
+/* An open note on light or dark paper (not Hubbub's theme), and as its Markdown */
+.note-paper {
+  --cc-04: color-mix(in srgb, var(--center-channel-color) 4%, transparent);
+  --cc-08: color-mix(in srgb, var(--center-channel-color) 8%, transparent);
+  --cc-12: color-mix(in srgb, var(--center-channel-color) 12%, transparent);
+  --cc-16: color-mix(in srgb, var(--center-channel-color) 16%, transparent);
+  --cc-24: color-mix(in srgb, var(--center-channel-color) 24%, transparent);
+  --cc-32: color-mix(in srgb, var(--center-channel-color) 32%, transparent);
+  --cc-56: color-mix(in srgb, var(--center-channel-color) 56%, transparent);
+  --cc-64: color-mix(in srgb, var(--center-channel-color) 64%, transparent);
+  --cc-72: color-mix(in srgb, var(--center-channel-color) 72%, transparent);
+  --button-bg-08: color-mix(in srgb, var(--button-bg) 8%, transparent);
+  --button-bg-16: color-mix(in srgb, var(--button-bg) 16%, transparent);
+  background: var(--center-channel-bg);
+  color: var(--center-channel-color);
+}
+.note-markdown {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 28px 48px;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--center-channel-color);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.65;
+}

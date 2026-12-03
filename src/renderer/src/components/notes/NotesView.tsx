@@ -5,20 +5,28 @@ import {
   Copy,
   Eye,
   ExternalLink,
+  FileCode,
+  FileText,
   Folder,
   LoaderCircle,
+  Moon,
   MoreHorizontal,
   NotebookPen,
   PanelLeft,
   Pencil,
   Search,
   Star,
+  Sun,
+  SunMoon,
   Trash2,
   X
 } from 'lucide-react'
 import { titleOf, type Note } from '@renderer/api/notes'
 import { useApp } from '@renderer/store/app'
+import { THEMES, resolveTheme } from '@renderer/lib/themes'
+import { useNoteView, type NotePaper } from '@renderer/store/note-view'
 import { useNotes } from '@renderer/store/notes'
+import { usePrefs } from '@renderer/store/prefs'
 import { copyText } from '@renderer/sync/actions'
 import {
   deleteNote,
@@ -39,12 +47,32 @@ import { addShortcut } from '@renderer/sync/shortcuts'
 import { keepYourVersion, liveKey, useLiveNotes } from '@renderer/sync/text-session'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
 import { CollabEditor, CollabPeople, collabSaving, hasContent, useTextSession } from './CollabEditor'
+import { RawMarkdown } from './RawMarkdown'
 import { TextEditor, useTextEditor } from './TextEditor'
 
 // Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Hubbub's
 // own editor (Markdown formats as you type, and others with the note, here or in Nextcloud Text, write
 // along live), or, without Text on the server, as Markdown to write or read. A note with parts only Text's
-// editor has (a table, an image) opens in Text's editor. What you write is saved by itself.
+// editor has (a table, an image) opens in Text's editor. What you write is saved by itself. The open note
+// shows on light or dark paper (Hubbub's theme by default), formatted or as its Markdown, both to write in.
+
+/** The paper's colors: those of Hubbub's light and dark themes */
+const PAPER: Record<NotePaper, React.CSSProperties> = Object.fromEntries(
+  (['light', 'dark'] as const).map((p) => {
+    const t = THEMES[p === 'light' ? 'denim' : 'onyx']
+    return [
+      p,
+      {
+        '--center-channel-bg': t.centerChannelBg,
+        '--center-channel-color': t.centerChannelColor,
+        '--link-color': t.linkColor,
+        '--button-bg': t.buttonBg,
+        '--mention-highlight-bg': t.mentionHighlightBg,
+        colorScheme: p
+      } as React.CSSProperties
+    ]
+  })
+) as Record<NotePaper, React.CSSProperties>
 
 const when = (unix: number): string => {
   const d = new Date(unix * 1000)
@@ -192,8 +220,12 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
   }, [])
 
   const state = view && inCollab ? collabSaving(view) : null
+  // Light or dark paper, as chosen, else as Hubbub's theme
+  const { paper, markdown, set: setNoteView } = useNoteView()
+  const appDark = resolveTheme(usePrefs((s) => s.theme)).dark
+  const shown: NotePaper = paper ?? (appDark ? 'dark' : 'light')
   return (
-    <div className="note">
+    <div className={`note${paper ? ' note-paper' : ''}`} style={paper ? PAPER[paper] : undefined}>
       <header className="note-head">
         <div className="note-head-text">
           <div className="note-title">{title || note.title}</div>
@@ -264,6 +296,23 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         >
           <Star size={17} className={note.favorite ? 'files-star' : undefined} />
         </button>
+        {inCollab && (
+          <button
+            className={`icon-btn${markdown ? ' active' : ''}`}
+            title={markdown ? 'Show it formatted' : 'Show the Markdown'}
+            aria-pressed={markdown}
+            onClick={() => setNoteView({ markdown: !markdown })}
+          >
+            {markdown ? <FileText size={17} /> : <FileCode size={17} />}
+          </button>
+        )}
+        <button
+          className="icon-btn"
+          title={shown === 'dark' ? 'Light paper' : 'Dark paper'}
+          onClick={() => setNoteView({ paper: shown === 'dark' ? 'light' : 'dark' })}
+        >
+          {shown === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
         {plain && (
           <button
             className={`icon-btn${preview ? ' active' : ''}`}
@@ -290,6 +339,8 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
           <div className="note-live-wait">
             <div className="spinner" />
           </div>
+        ) : markdown ? (
+          <RawMarkdown session={collab.session} readOnly={readonly || view?.readOnly} />
         ) : (
           <CollabEditor
             className="note-collab"
@@ -357,6 +408,16 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
               void copyText(live ?? text, 'Note copied')
             }}
           />
+          {paper && (
+            <MenuItem
+              icon={<SunMoon size={18} />}
+              label="Paper as Hubbub’s theme"
+              onClick={() => {
+                menu.close()
+                setNoteView({ paper: null })
+              }}
+            />
+          )}
           <MenuItem
             icon={<PanelLeft size={18} />}
             label="Add to the left bar"
