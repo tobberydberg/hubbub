@@ -211,6 +211,12 @@ as links, out of office in one step, offering free times, and dragging things fr
 - An answer to an invitation from Outlook no longer shows the date "1 Jan 1601": a placeholder date is treated
   as none, and the event's date from your calendar is shown when it's there.
 
+### Security
+
+- node-forge 1.4.4, used for S/MIME: an RSA key with more than two primes could make a signature give away
+  part of the private key.
+- The tools that build Hubbub get the fixed node-tar (8.1.0) and cross-spawn (7.1.2); neither is in the app.
+
 ## [0.10.1] - 2026-12-01
 
 Losing the connection is clearer, and a mail server that stops answering no longer shows an error dialog.
