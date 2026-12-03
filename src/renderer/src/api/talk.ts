@@ -956,9 +956,11 @@ export function talk(accountId: string) {
       }),
     /** Nextcloud's unified search: what can be searched, and one provider's results */
     searchProviders: () => get<SearchProvider[]>('/ocs/v2.php/search/providers'),
-    search: (provider: string, filters: Record<string, string | number | undefined>) =>
+    /** `requestId` lets abortRequest stop it (a search typed further) */
+    search: (provider: string, filters: Record<string, string | number | undefined>, requestId?: string) =>
       get<SearchResult>(`/ocs/v2.php/search/providers/${encodeURIComponent(provider)}/search`, {
-        query: filters
+        query: filters,
+        requestId
       }),
     referenceProviders: () => get<ReferenceProvider[]>('/ocs/v2.php/references/providers'),
     userStatus: () => get<UserStatus>('/ocs/v2.php/apps/user_status/api/v1/user_status'),

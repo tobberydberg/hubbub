@@ -163,7 +163,8 @@ async function openTarget(accountId: string, target: LinkTarget, webUrl: string)
   }
 }
 
-async function openCalendar(
+/** Shows the calendar on a day, with an event open when the target names one */
+export async function openCalendar(
   accountId: string,
   target: Extract<LinkTarget, { kind: 'calendar' }>,
   webUrl: string

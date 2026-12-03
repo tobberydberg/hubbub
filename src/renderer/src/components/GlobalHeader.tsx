@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { AlarmClock, CalendarOff, Moon, Plus, Search, Settings, Smile, X } from 'lucide-react'
+import { AlarmClock, CalendarOff, Moon, Plus, Settings, Smile, X } from 'lucide-react'
 import { useFocus } from '@renderer/sync/focus'
 import { formatUntil } from '@renderer/lib/status'
 import { hasFeature, setApp, useActiveAccount } from '@renderer/store/app'
@@ -11,20 +10,12 @@ import { Avatar } from './common/Avatar'
 import { NotificationCenter } from './NotificationCenter'
 import { DownloadsButton } from './Downloads'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './common/Menu'
-import { openSearch } from './rhs/Rhs'
+import { GlobalSearch } from './GlobalSearch'
 import logoUrl from '../assets/logo.svg'
 
 export function GlobalHeader() {
   const account = useActiveAccount()
-  const [query, setQuery] = useState('')
   const menu = useMenuState()
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    const focus = (): void => inputRef.current?.focus()
-    window.addEventListener('hubbub:focus-search', focus)
-    return () => window.removeEventListener('hubbub:focus-search', focus)
-  }, [])
 
   return (
     <header className="global-header">
@@ -32,26 +23,7 @@ export function GlobalHeader() {
         <img src={logoUrl} className="gh-brand-logo" alt="" />
         Hubbub
       </div>
-      <div className="gh-search">
-        {account && (
-          <div className="gh-search-box">
-            <Search size={14} />
-            <input
-              ref={inputRef}
-              placeholder={`Search messages on ${account.info.label}`}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') openSearch(account.info.id, query)
-                if (e.key === 'Escape') {
-                  setQuery('')
-                  e.currentTarget.blur()
-                }
-              }}
-            />
-          </div>
-        )}
-      </div>
+      <div className="gh-search">{account && <GlobalSearch key={account.info.id} account={account} />}</div>
       <div className="gh-right">
         <FocusChip />
         <DownloadsButton />

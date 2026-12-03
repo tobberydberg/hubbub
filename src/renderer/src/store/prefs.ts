@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { FeatureId } from '@renderer/lib/features'
 import type { RailShortcut } from '@renderer/lib/rail'
+import type { SearchPart } from '@renderer/lib/search-parts'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
 export type ThemeName =
@@ -202,6 +203,8 @@ export interface PrefsState {
   callHidePeople: boolean
   /** The parts of Hubbub switched off in Settings → Features; one left out is on */
   features: Partial<Record<FeatureId, boolean>>
+  /** The parts the search at the top leaves out (Settings → Features); one left out here is searched */
+  searchParts: Partial<Record<SearchPart, boolean>>
   /** Files: a list or a grid of pictures */
   filesLayout: 'list' | 'grid'
   /** Suggested contacts from who sends you mail, per server (off unless switched on) */
@@ -352,6 +355,7 @@ export const usePrefs = create<PrefsState>()(
       todayRecentFiles: true,
       shareRecordings: false,
       features: {},
+      searchParts: {},
       filesLayout: 'list',
       contactSuggestions: {},
       dismissedSuggestions: {},

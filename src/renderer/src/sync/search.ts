@@ -66,9 +66,10 @@ export function entryUrl(accountId: string, e: UnifiedSearchEntry): string {
 export async function searchIn(
   accountId: string,
   provider: string,
-  filters: Record<string, string | number | undefined>
+  filters: Record<string, string | number | undefined>,
+  requestId?: string
 ): Promise<{ entries: UnifiedSearchEntry[]; cursor: number | string | null }> {
-  const r = await talk(accountId).search(provider, filters)
+  const r = await talk(accountId).search(provider, filters, requestId)
   return { entries: r.entries ?? [], cursor: r.isPaginated ? r.cursor : null }
 }
 

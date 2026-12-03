@@ -8,6 +8,14 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Search across Hubbub**: the search at the top looks through conversations and messages, mail, files,
+  events, contacts, notes and tasks as you type, and shows the results by part as each comes in. Chips narrow
+  one search to a part; a result opens where it belongs: the message in its conversation, the mail in Mail,
+  the file in its folder in Files, the event in Calendar, the contact in Contacts, the note in Notes. Enter
+  still searches messages with filters in the right-hand panel, and ↑/↓ choose a result. Which parts it
+  covers is in Settings → Features (all of them, unless a part is off). Mail from your mail server is searched
+  there; everything else is searched on your Nextcloud.
+
 - **Meeting notes everyone invited can edit**: the notes in a meeting's hub open in Nextcloud Text, where
   everyone writing in them shows as they type, here, on the web or in Nextcloud Notes. "Everyone invited can
   edit" on the notes shares them with each person invited who is on your server, and says who can edit them;

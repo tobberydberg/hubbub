@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FEATURES, isOn, type FeatureId } from '@renderer/lib/features'
+import { SEARCH_PARTS, type SearchPart } from '@renderer/lib/search-parts'
 import { toolTypes } from '@renderer/lib/ai-tasks'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
@@ -70,6 +71,38 @@ export function FeatureSettings() {
       </p>
       {FEATURES.map((f) => (
         <FeatureRow key={f.id} id={f.id} />
+      ))}
+      <SearchSettings />
+    </>
+  )
+}
+
+/** What the search at the top of the window covers: the parts that are on, unless left out here */
+function SearchSettings() {
+  const features = usePrefs((s) => s.features)
+  const chosen = usePrefs((s) => s.searchParts)
+  const set = usePrefs((s) => s.set)
+  const parts = SEARCH_PARTS.filter((p) => !p.feature || isOn(features, p.feature))
+  return (
+    <>
+      <h3 className="settings-subhead">Search</h3>
+      <p className="settings-intro">
+        What the search at the top looks through. Parts that are off aren’t searched.
+      </p>
+      {parts.map((p) => (
+        <div key={p.id} className="setting-row">
+          <div className="sr-label">
+            <div className="sr-title">{p.id === 'messages' ? 'Conversations and messages' : p.name}</div>
+          </div>
+          <Toggle
+            on={chosen[p.id] !== false}
+            onChange={(v) =>
+              set({
+                searchParts: { ...usePrefs.getState().searchParts, [p.id]: v } as Record<SearchPart, boolean>
+              })
+            }
+          />
+        </div>
       ))}
     </>
   )
