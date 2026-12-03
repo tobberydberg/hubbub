@@ -614,8 +614,9 @@ export interface HubbubApi {
 
 /** Builds URLs for the hubbub-media:// protocol, which serves authenticated images. */
 export const media = {
-  userAvatar: (accountId: string, userId: string, size = 64): string =>
-    `hubbub-media://${accountId}/avatar/user/${encodeURIComponent(userId)}/${size}`,
+  /** With uploadedOnly, the avatar Nextcloud makes from the name (its initials) isn't found */
+  userAvatar: (accountId: string, userId: string, size = 64, uploadedOnly = false): string =>
+    `hubbub-media://${accountId}/avatar/user/${encodeURIComponent(userId)}/${size}${uploadedOnly ? '?uploaded=1' : ''}`,
   roomAvatar: (accountId: string, token: string, version = '', dark = false): string =>
     `hubbub-media://${accountId}/avatar/room/${token}?v=${encodeURIComponent(version)}${dark ? '&dark=1' : ''}`,
   preview: (accountId: string, fileId: string, size = 600): string =>

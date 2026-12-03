@@ -123,7 +123,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     const me: Tile = {
       id: 'self',
       self: true,
-      name: self ? `${self.displayname} (you)` : 'You',
+      name: self?.displayname || 'You',
       userId: self?.id,
       muted: call.muted || call.listenOnly,
       videoOn: call.videoOn,
@@ -177,6 +177,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     () =>
       tiles.map((t) => ({
         ...t,
+        name: tileLabel(t),
         handRaisedAt: t.self ? undefined : call.participants[t.id]?.handRaisedAt
       })),
     [tiles, call.participants]
@@ -588,6 +589,11 @@ function ScreenStage({ presentation }: { presentation: Presentation }) {
   )
 }
 
+/** A tile's name as shown, which says which one is you; the avatar takes the initials from the name alone */
+function tileLabel(tile: Tile): string {
+  return tile.self && tile.name !== 'You' ? `${tile.name} (you)` : tile.name
+}
+
 function TileView({
   tile,
   accountId,
@@ -614,7 +620,13 @@ function TileView({
       {hasVideo ? (
         <VideoStream stream={stream!} version={tile.streamVersion} mirror={tile.self} contain={stage} />
       ) : (
-        <Avatar accountId={accountId} name={tile.name} userId={tile.userId} size={stage ? 128 : 96} />
+        <Avatar
+          accountId={accountId}
+          name={tile.name}
+          userId={tile.userId}
+          size={stage ? 128 : 96}
+          uploadedOnly
+        />
       )}
       {tile.handRaised && (
         <span className="cv-hand" title="Hand raised">
@@ -623,7 +635,7 @@ function TileView({
       )}
       <span className="cv-name">
         {tile.muted && <MicOff size={14} />}
-        {tile.name}
+        {tileLabel(tile)}
       </span>
     </div>
   )

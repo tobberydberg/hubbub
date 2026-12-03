@@ -122,7 +122,8 @@ function Widget({ call }: { call: ActiveCall }) {
         {self && (
           <Person
             accountId={call.accountId}
-            name={`${self.displayname} (you)`}
+            name={self.displayname}
+            self
             userId={self.id}
             muted={call.muted || call.listenOnly}
             speaking={call.speaking && !call.muted}
@@ -192,6 +193,7 @@ function Widget({ call }: { call: ActiveCall }) {
 function Person(props: {
   accountId: string
   name: string
+  self?: boolean
   userId?: string
   muted: boolean
   speaking: boolean
@@ -199,7 +201,7 @@ function Person(props: {
   connecting?: boolean
 }) {
   const label = [
-    props.name,
+    props.self ? `${props.name} (you)` : props.name,
     props.hand ? 'hand raised' : '',
     props.muted ? 'muted' : '',
     props.connecting ? 'connecting' : ''
@@ -211,7 +213,7 @@ function Person(props: {
       className={`cw-person${props.speaking ? ' speaking' : ''}${props.connecting ? ' connecting' : ''}`}
       title={label}
     >
-      <Avatar accountId={props.accountId} name={props.name} userId={props.userId} size={28} />
+      <Avatar accountId={props.accountId} name={props.name} userId={props.userId} size={28} uploadedOnly />
       {props.hand && <span className="cw-hand">✋</span>}
       {props.muted && (
         <span className="cw-muted">

@@ -55,12 +55,24 @@ function sniff(body: ArrayBuffer): string | null {
   return null
 }
 
-function resolveTarget(url: URL): { path: string; ttl: number; accept?: RegExp } | null {
+interface Target {
+  path: string
+  ttl: number
+  accept?: RegExp
+  /** Only a picture the user uploaded: Nextcloud's own, drawn from the name, counts as not found */
+  uploadedOnly?: boolean
+}
+
+function resolveTarget(url: URL): Target | null {
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
   const [kind, ...rest] = parts
   if (kind === 'avatar' && rest[0] === 'user' && rest[1]) {
     const size = Math.min(Number(rest[2]) || 64, 512)
-    return { path: `/index.php/avatar/${encodeURIComponent(rest[1])}/${size}`, ttl: 10 * 60_000 }
+    return {
+      path: `/index.php/avatar/${encodeURIComponent(rest[1])}/${size}`,
+      ttl: 10 * 60_000,
+      uploadedOnly: url.searchParams.get('uploaded') === '1'
+    }
   }
   if (kind === 'avatar' && rest[0] === 'room' && rest[1]) {
     const dark = url.searchParams.get('dark') ? '/dark' : ''
@@ -139,6 +151,16 @@ export function handleMediaProtocol(): void {
       const body = await res.arrayBuffer()
       let type = res.headers.get('content-type') || 'application/octet-stream'
       if (target.accept && type.startsWith('application/octet-stream')) type = sniff(body) ?? type
+      // Nextcloud says whether the picture was uploaded (servers too old to say count as uploaded)
+      if (res.ok && target.uploadedOnly && res.headers.get('x-nc-iscustomavatar') === '0') {
+        remember(key, {
+          body: new ArrayBuffer(0),
+          type: 'text/plain',
+          status: 404,
+          expires: Date.now() + target.ttl
+        })
+        return new Response('Not found', { status: 404 })
+      }
       if (res.ok && (target.accept ?? IMAGES).test(type)) {
         remember(key, { body, type, status: res.status, expires: Date.now() + target.ttl })
         return new Response(body.slice(0), { status: res.status, headers: { 'Content-Type': type } })
