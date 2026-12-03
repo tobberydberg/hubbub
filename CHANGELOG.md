@@ -8,6 +8,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Hide the sidebar**: the list next to the left bar (conversations, Mail's folders, calendars, …) can be
+  hidden for more room, with the button in the top bar, ⌘⇧D (Ctrl+Shift+D) or View → Toggle Sidebar. Each
+  part remembers its own, so Mail can be wide while the chat keeps its conversations. While it's hidden, a
+  tab at the left edge brings it back. It slides away, or simply goes when your system asks for less motion.
+
 - **Answer invitations in the mail**: an invitation in a mail has Yes, Maybe and No once the meeting is in your
   calendar ("Add to calendar" puts it there), and your answer goes to the organizer as from the calendar.
   Settings → Mail can move the mail to Trash once you've answered it: after accepting, or after any answer.

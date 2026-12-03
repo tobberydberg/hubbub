@@ -797,6 +797,7 @@ const SHORTCUTS: [string, string][] = [
   ['/', 'Search'],
   ['G then I, S, D, A, T', 'Go to Inbox, Sent, Drafts, Archive, Trash'],
   ['⌘/Ctrl + Enter', 'Send (while writing)'],
+  ['⌘/Ctrl + Shift + D', 'Show or hide the folders (the sidebar)'],
   ['Esc', 'Clear the selection']
 ]
 

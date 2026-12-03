@@ -12,6 +12,7 @@ import { DownloadsButton } from './Downloads'
 import { PendingChangesButton } from './common/PendingChanges'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './common/Menu'
 import { GlobalSearch } from './GlobalSearch'
+import { SidebarToggleButton } from './sidebar/SidebarToggle'
 import logoUrl from '../assets/logo.svg'
 
 export function GlobalHeader() {
@@ -24,6 +25,7 @@ export function GlobalHeader() {
         <img src={logoUrl} className="gh-brand-logo" alt="" />
         Hubbub
       </div>
+      <SidebarToggleButton />
       <div className="gh-search">{account && <GlobalSearch key={account.info.id} account={account} />}</div>
       <div className="gh-right">
         <FocusChip />

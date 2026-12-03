@@ -13415,3 +13415,51 @@ button.cv-more:hover {
   height: 26px;
   padding: 0 14px;
 }
+
+/* ---- lane chat: hiding the left sidebar (per part), sliding under the left bar ---- */
+.app-body > .server-rail {
+  position: relative;
+  z-index: 2;
+}
+.app-body > .sidebar {
+  transition:
+    margin-left 180ms ease,
+    visibility 0s linear 0s;
+}
+.app-body.sidebar-hidden > .sidebar {
+  margin-left: calc(-1 * var(--sidebar-width, 240px));
+  visibility: hidden;
+  transition:
+    margin-left 180ms ease,
+    visibility 0s linear 180ms;
+}
+.sidebar-reveal {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--sb-16);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  cursor: pointer;
+  transition: width 120ms ease;
+}
+.sidebar-reveal:hover,
+.sidebar-reveal:focus-visible {
+  width: 22px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-body > .sidebar,
+  .app-body.sidebar-hidden > .sidebar,
+  .sidebar-reveal {
+    transition: none;
+  }
+}

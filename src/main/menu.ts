@@ -60,6 +60,11 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
           accelerator: 'CmdOrCtrl+Shift+F',
           click: send({ type: 'focus-search' })
         },
+        {
+          label: 'Toggle Sidebar',
+          accelerator: 'CmdOrCtrl+Shift+D',
+          click: send({ type: 'toggle-sidebar' })
+        },
         { type: 'separator' },
         { role: 'reload' },
         { role: 'toggleDevTools' },

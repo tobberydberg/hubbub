@@ -4,6 +4,7 @@ import type { FeatureId } from '@renderer/lib/features'
 import type { InviteTrash } from '@renderer/lib/invitations'
 import type { RailShortcut } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
+import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -174,6 +175,8 @@ export interface PrefsState {
   ringForCalls: boolean
   /** Width of the left sidebar in pixels; null is the default */
   sidebarWidth: number | null
+  /** The left sidebar hidden, per part (chat, mail, calendar, …; see lib/sidebar.ts) */
+  sidebarHidden: Partial<Record<SidebarPart, boolean>>
   /** Previews of the first link in messages, from Nextcloud */
   linkPreviews: boolean
   /** Width of the right-hand panel (threads, members, …) in pixels; null is the default */
@@ -319,6 +322,7 @@ export const usePrefs = create<PrefsState>()(
       callSetup: true,
       callStartView: 'sidebar',
       sidebarWidth: null,
+      sidebarHidden: {},
       linkPreviews: true,
       calendarView: 'week',
       calendarWeekends: false,

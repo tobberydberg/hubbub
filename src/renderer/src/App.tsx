@@ -34,6 +34,7 @@ import { useCalendar } from './store/calendar'
 import { AssistantSidebar } from './components/assistant/AssistantSidebar'
 import { AssistantView } from './components/assistant/AssistantView'
 import { SidebarResizer, useSidebarWidth } from './components/sidebar/SidebarResizer'
+import { SidebarReveal, toggleSidebar, useSidebarHidden } from './components/sidebar/SidebarToggle'
 import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './components/Workspace'
 
 const isMac = window.hubbub.platform === 'darwin'
@@ -66,6 +67,8 @@ function useShortcuts(): void {
           )
         case 'focus-search':
           return window.dispatchEvent(new Event('hubbub:focus-search'))
+        case 'toggle-sidebar':
+          return toggleSidebar()
         case 'navigate':
           return navigateRooms(cmd.direction, cmd.unreadOnly)
         case 'switch-server': {
@@ -275,6 +278,7 @@ export function App() {
   const screenPicker = useCall((s) => !!s.active?.screenPicker)
   const addPeople = useCall((s) => !!s.active?.addPeople)
   const sidebarWidth = useSidebarWidth()
+  const sidebarHidden = useSidebarHidden()
   const [dragWidth, setDragWidth] = useState<number | null>(null)
   // The active server's calendar, when that is what it shows
   const calendar = useApp((s) => {
@@ -308,7 +312,10 @@ export function App() {
       <UpdateBanner />
       <GlobalHeader />
       <OfflineBanner />
-      <div className="app-body" style={{ ['--sidebar-width' as string]: `${dragWidth ?? sidebarWidth}px` }}>
+      <div
+        className={`app-body${sidebarHidden ? ' sidebar-hidden' : ''}`}
+        style={{ ['--sidebar-width' as string]: `${dragWidth ?? sidebarWidth}px` }}
+      >
         {initialized && !hasAccounts ? (
           <Welcome />
         ) : (
@@ -323,7 +330,7 @@ export function App() {
             ) : (
               <Sidebar />
             )}
-            <SidebarResizer onDrag={setDragWidth} />
+            {sidebarHidden ? <SidebarReveal /> : <SidebarResizer onDrag={setDragWidth} />}
             {callExpanded ? (
               <CallView />
             ) : (
