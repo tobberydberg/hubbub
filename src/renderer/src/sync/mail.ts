@@ -53,7 +53,9 @@ import {
   queuedMove,
   replayMail
 } from './mail-offline'
+import { putInOutbox } from './mail-outbox'
 import { offlineLimits } from '@renderer/lib/mail-offline'
+import { isConnectionError } from '@renderer/lib/connection'
 import { NeedsConnection, registerReplay } from './offline'
 
 // Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
@@ -225,7 +227,7 @@ export async function openPlace(accountId: string, place: MailPlace): Promise<vo
     m.list = null
   })
   if (place.kind === 'scheduled') await loadScheduled(accountId)
-  else await loadList(accountId)
+  else if (place.kind === 'folder') await loadList(accountId)
 }
 
 export async function searchMail(accountId: string, query: string): Promise<void> {
@@ -1440,15 +1442,10 @@ export async function sendCompose(at?: number): Promise<void> {
     return
   }
   const backend = backendOf(c.accountId)
-  // Mail isn't sent offline: it stays here to send when the connection is back
-  if (!mailReachable(c.accountId, sourceOf(c.accountId))) {
-    updateCompose(
-      (x) =>
-        void (x.error = 'You’re offline, so it can’t be sent now. Send it again when you’re back online.')
-    )
-    return
-  }
-  if (!(await securityReady(c, mail, at))) return
+  const kind = sourceOf(c.accountId)
+  // Offline it goes to the Outbox. Nextcloud Mail checks the certificates itself when it sends it
+  const reachable = mailReachable(c.accountId, kind)
+  if ((reachable || kind === 'imap') && !(await securityReady(c, mail, at))) return
   const restore = (error: string): void => {
     useMail.setState((s) => {
       s.compose = {
@@ -1484,9 +1481,39 @@ export async function sendCompose(at?: number): Promise<void> {
     })
     if (undone) return
   }
+  /** Into the Outbox, to go when the server can be reached */
+  const outbox = async (): Promise<void> => {
+    await putInOutbox(c.accountId, kind, mail, {
+      ...(at ? { sendAt: at } : {}),
+      answers: c.answers,
+      forwards: c.forwards,
+      replaces: c.replaces
+    })
+    showToast(
+      at
+        ? 'The server can’t be reached: it waits in the Outbox, and is handed over to send at its time once it can.'
+        : 'The server can’t be reached: it waits in the Outbox, and is sent as soon as it can.'
+    )
+    rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
+  }
+  // A mail server account's messages to send later wait on this computer anyway
+  if (!reachable && !(at && kind === 'imap')) {
+    try {
+      await outbox()
+    } catch (err) {
+      restore(`It wasn’t sent: ${errorText(err)}`)
+    }
+    return
+  }
   try {
     // A key protected by its passphrase asks for it here, and the message goes once it's given
-    await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
+    try {
+      await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
+    } catch (err) {
+      if (!(err instanceof NeedsConnection || isConnectionError(err)) || (at && kind === 'imap')) throw err
+      await outbox()
+      return
+    }
     if (c.replaces) await backend.remove([c.replaces]).catch(() => undefined)
     showToast(
       at

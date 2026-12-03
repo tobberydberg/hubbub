@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Copy, Link2, Lock, Paperclip, ShieldAlert, X } from 'lucide-react'
 import { formatBytes } from '@renderer/lib/messages'
-import { showToast } from '@renderer/store/app'
+import { showToast, useApp } from '@renderer/store/app'
 import type { MailLink } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { copyText } from '@renderer/sync/actions'
@@ -39,6 +39,8 @@ export function LargeFiles({
   const [busy, setBusy] = useState<Record<string, { sent: number; total: number }>>({})
   const days = usePrefs((s) => s.mailLinkDays)
   const password = usePrefs((s) => s.mailLinkPassword)
+  // A link is made in the text before it's sent, so it needs Nextcloud now (also for the Outbox)
+  const reachable = useApp((s) => s.networkOnline && s.accounts[accountId]?.status === 'online')
   if (!files.length) return null
 
   const link = async (f: BigFile): Promise<void> => {
@@ -75,6 +77,13 @@ export function LargeFiles({
                 {days ? ` for ${days} days` : ' until you remove it'}
                 {password ? ', with a password' : ''}.
               </div>
+              {!reachable && !p && (
+                <div className="mail-big-file-sub warn">
+                  <ShieldAlert size={12} /> Your Nextcloud can’t be reached, so the link can’t be made now.
+                  {f.attachable ? ' Attach it, or' : ' Leave it out, or'} make the link when you’re back
+                  online.
+                </div>
+              )}
               {encrypted && (
                 <div className="mail-big-file-sub warn">
                   <ShieldAlert size={12} /> The mail is encrypted, the linked file isn’t: anyone with the link
@@ -91,7 +100,11 @@ export function LargeFiles({
               )}
             </div>
             <div className="mail-big-file-actions">
-              <button className="btn btn-primary small" disabled={!!p} onClick={() => void link(f)}>
+              <button
+                className="btn btn-primary small"
+                disabled={!!p || !reachable}
+                onClick={() => void link(f)}
+              >
                 <Link2 size={14} />{' '}
                 {p
                   ? `Uploading ${p.total ? Math.round((p.sent / p.total) * 100) : 0}%`

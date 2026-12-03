@@ -30,6 +30,15 @@ All notable changes to Hubbub are documented here. The format follows
   come from this computer. A message moved offline shows in its new folder at once, where it can be read,
   starred and moved again, and Undo takes an offline move back before it's ever sent.
 
+- **Outbox**: mail sent offline, or while the server can't be reached, waits in an Outbox and is sent once
+  it can, in order with your other offline changes, for Nextcloud Mail and your own mail server alike. The
+  Outbox shows in Mail's folders while something waits: read a message there, take it back to edit, or
+  don't send it. One the server refuses stays there with the reason, and Try again. Signed and encrypted
+  mail from your mail server is signed and encrypted when you send it (your key's passphrase is asked for
+  then); Nextcloud Mail signs and encrypts as it sends it. Sending later works too. A large file can only be
+  sent as a link while your Nextcloud can be reached, and says so; files from your Nextcloud are taken along
+  by Nextcloud Mail when it sends, or need Nextcloud reachable when you send from your mail server.
+
 - **Tasks**: a part of its own in the left bar, with your task lists from Nextcloud Tasks (a calendar with
   events and tasks counts as one). Make, rename, recolor and delete lists; add tasks in one line ("Call Erik
   tomorrow !" is due tomorrow and important, #words are tags); give them notes, a start and a due date (with

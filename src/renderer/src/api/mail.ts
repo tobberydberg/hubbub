@@ -104,6 +104,23 @@ export interface MailBackend {
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
+/** A message to send as the mail server takes it: from the address chosen, without what's Hubbub's own */
+export const toOutgoing = (mail: Sending): OutgoingMail => ({
+  from: { email: mail.identity.email, ...(mail.identity.name ? { name: mail.identity.name } : {}) },
+  ...(mail.identity.replyTo ? { replyTo: mail.identity.replyTo } : {}),
+  to: mail.to,
+  cc: mail.cc,
+  bcc: mail.bcc,
+  subject: mail.subject,
+  ...(mail.html ? { html: mail.html } : {}),
+  text: mail.text,
+  ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
+  ...(mail.references ? { references: mail.references } : {}),
+  attachments: mail.attachments,
+  ...(mail.receipt ? { receipt: true } : {}),
+  ...(mail.security && (mail.security.sign || mail.security.encrypt) ? { security: mail.security } : {})
+})
+
 // Nextcloud Mail
 
 interface NcMessage {
@@ -758,21 +775,7 @@ function imapBackend(accountId: string): MailBackend {
     cached.set(accountId, list)
     return list
   }
-  const strip = (mail: Sending): OutgoingMail => ({
-    from: { email: mail.identity.email, ...(mail.identity.name ? { name: mail.identity.name } : {}) },
-    ...(mail.identity.replyTo ? { replyTo: mail.identity.replyTo } : {}),
-    to: mail.to,
-    cc: mail.cc,
-    bcc: mail.bcc,
-    subject: mail.subject,
-    ...(mail.html ? { html: mail.html } : {}),
-    text: mail.text,
-    ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
-    ...(mail.references ? { references: mail.references } : {}),
-    attachments: mail.attachments,
-    ...(mail.receipt ? { receipt: true } : {}),
-    ...(mail.security && (mail.security.sign || mail.security.encrypt) ? { security: mail.security } : {})
-  })
+  const strip = toOutgoing
   const backend: MailBackend = {
     kind: 'imap',
     sends: { pgp: true, smime: true },

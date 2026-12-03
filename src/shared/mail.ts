@@ -406,6 +406,16 @@ export interface MailApi {
   keepFiles(accountId: string, bodyKey: string, key: string, ids: string[], date?: number): Promise<string[]>
   /** A kept message's attachments kept on this computer, opened again: their key, and which ones */
   restoreFiles(accountId: string, bodyKey: string, ids: string[]): Promise<{ key: string; kept: string[] }>
+  /**
+   * Puts a message in the Outbox of a mail server account: put together, signed and encrypted now, and
+   * kept on this computer until it's sent. Its size.
+   */
+  outboxKeep(accountId: string, id: string, mail: OutgoingMail): Promise<number>
+  /** Sends a message from the Outbox (it leaves it once sent) */
+  outboxSend(accountId: string, id: string): Promise<void>
+  /** A message in the Outbox as it will arrive (your copy, opened with your key when encrypted) */
+  outboxOpen(accountId: string, id: string): Promise<MailBody>
+  outboxDrop(accountId: string, id: string): Promise<void>
   setFlags(
     accountId: string,
     folder: string,

@@ -21,15 +21,20 @@ export interface PendingChange<D = unknown> {
   base?: string | null
   /** Changes in different lanes don't wait for each other (mail from a mail server, and Nextcloud) */
   lane?: string
+  /** Tried and not made, kept to try again by hand (a message in the Outbox): why */
+  error?: string
   data: D
 }
 
-/** How sending a change went: done, already so on the server (gone), or not made, and why */
-export type ReplayOutcome = 'done' | 'gone' | { conflict: string } | { failed: string }
+/**
+ * How sending a change went: done, already so on the server (gone), or not made, and why: dropped, or
+ * (`held`) kept with the reason until tried again by hand
+ */
+export type ReplayOutcome = 'done' | 'gone' | { conflict: string } | { failed: string } | { held: string }
 
 export interface ReplayProblem {
   change: PendingChange
-  kind: 'conflict' | 'failed'
+  kind: 'conflict' | 'failed' | 'held'
   text: string
 }
 
@@ -92,7 +97,8 @@ export const withoutChange = (queue: PendingChange[], id: string): PendingChange
  * Sends the changes in order. A change that can't reach the server stops the replay there: it and those
  * after it stay for the next time. One the server takes, or finds already so (a message that's gone), is
  * done; one it refuses, or that clashes with a change made elsewhere meanwhile, is dropped and reported,
- * and so are later changes to the same target, which built on it.
+ * and so are later changes to the same target, which built on it. One held (a message that couldn't be
+ * sent) stays where it is with its reason, and is passed over until it's tried again by hand.
  */
 export async function replayChanges(
   queue: PendingChange[],
@@ -105,13 +111,19 @@ export async function replayChanges(
 ): Promise<{ remaining: PendingChange[]; problems: ReplayProblem[]; sent: number }> {
   const problems: ReplayProblem[] = []
   const skipped = new Set<string>()
+  /** Held ones, which stay */
+  const held: PendingChange[] = []
   let remaining = queue.slice()
   let sent = 0
   while (remaining.length) {
     const change = remaining[0]
-    if (skipped.has(change.target)) {
+    if (change.error || skipped.has(change.target)) {
+      if (change.error) {
+        held.push(change)
+        skipped.add(change.target)
+      }
       remaining = remaining.slice(1)
-      await opts.onProgress?.(remaining)
+      await opts.onProgress?.([...held, ...remaining])
       continue
     }
     let outcome: ReplayOutcome
@@ -122,15 +134,19 @@ export async function replayChanges(
       outcome = { failed: err instanceof Error ? err.message : String(err) }
     }
     if (outcome === 'done' || outcome === 'gone') sent++
-    else {
+    else if ('held' in outcome) {
+      problems.push({ change, kind: 'held', text: outcome.held })
+      held.push({ ...change, error: outcome.held })
+      skipped.add(change.target)
+    } else {
       const kind = 'conflict' in outcome ? 'conflict' : 'failed'
       problems.push({ change, kind, text: 'conflict' in outcome ? outcome.conflict : outcome.failed })
       skipped.add(change.target)
     }
     remaining = remaining.slice(1)
-    await opts.onProgress?.(remaining)
+    await opts.onProgress?.([...held, ...remaining])
   }
-  return { remaining, problems, sent }
+  return { remaining: [...held, ...remaining], problems, sent }
 }
 
 /** A short id for a change */

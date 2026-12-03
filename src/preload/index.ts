@@ -92,6 +92,10 @@ const api: HubbubApi = {
     keepFiles: (accountId, bodyKey, key, ids, date) =>
       invoke('mail:keepFiles', accountId, bodyKey, key, ids, date),
     restoreFiles: (accountId, bodyKey, ids) => invoke('mail:restoreFiles', accountId, bodyKey, ids),
+    outboxKeep: (accountId, id, mail) => invoke('mail:outboxKeep', accountId, id, mail),
+    outboxSend: (accountId, id) => invoke('mail:outboxSend', accountId, id),
+    outboxOpen: (accountId, id) => invoke('mail:outboxOpen', accountId, id),
+    outboxDrop: (accountId, id) => invoke('mail:outboxDrop', accountId, id),
     setFlags: (accountId, folder, uids, change) => invoke('mail:setFlags', accountId, folder, uids, change),
     move: (accountId, folder, uids, to) => invoke('mail:move', accountId, folder, uids, to),
     copy: (accountId, folder, uids, to) => invoke('mail:copy', accountId, folder, uids, to),

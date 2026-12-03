@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { CloudOff, CloudUpload, LoaderCircle, Search, TriangleAlert } from 'lucide-react'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
-import { dismissProblems, replayPending, useOffline, useShowingCached } from '@renderer/sync/offline'
+import {
+  dismissProblems,
+  replayPending,
+  retryChange,
+  useOffline,
+  useShowingCached
+} from '@renderer/sync/offline'
 import { anchorFrom, Popover, type Anchor } from './Menu'
 
 // Working offline, said quietly: a button top right while changes made offline wait to be sent (or
@@ -86,10 +92,23 @@ export function PendingChangesButton() {
                     </button>
                   )}
                   {queue.map((c) => (
-                    <div key={c.id} className="pending-row">
-                      <CloudUpload size={14} />
-                      <span className="pending-label">{c.label}</span>
-                      <span className="pending-time">{time(c.at)}</span>
+                    <div key={c.id} className={`pending-row${c.error ? ' problem' : ''}`}>
+                      {c.error ? <TriangleAlert size={14} /> : <CloudUpload size={14} />}
+                      <span className="pending-label">
+                        {c.label}
+                        {c.error ? `: not done. ${c.error}` : ''}
+                      </span>
+                      {c.error ? (
+                        <button
+                          className="link-btn"
+                          disabled={sending}
+                          onClick={() => void retryChange(id, c.id)}
+                        >
+                          Try again
+                        </button>
+                      ) : (
+                        <span className="pending-time">{time(c.at)}</span>
+                      )}
                     </div>
                   ))}
                 </div>

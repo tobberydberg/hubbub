@@ -31,8 +31,11 @@ const BUDGETS: Record<string, number> = {
 const DEFAULT_BUDGET = 10 * 1024 * 1024
 /** The kinds whose size Settings sets (how much mail is kept to read offline) */
 const SETTABLE = new Set(['mail-body', 'mail-file', 'mail-list'])
-/** One entry larger than this isn't kept (a mail with a huge text) */
+/** Kept whatever their size, never dropped to make room: mail waiting in the Outbox */
+const UNBOUNDED = new Set(['outbox'])
+/** One entry larger than this isn't kept (a mail with a huge text); a message in the Outbox may be larger */
 const MAX_ENTRY = 5 * 1024 * 1024
+const MAX_OUTBOX_ENTRY = 80 * 1024 * 1024
 
 interface Entry {
   bucket: string
@@ -169,7 +172,7 @@ export function offlinePut(
 ): boolean {
   check(accountId, bucket)
   const text = JSON.stringify({ key, value })
-  if (text.length > MAX_ENTRY) return false
+  if (text.length > (UNBOUNDED.has(bucket) ? MAX_OUTBOX_ENTRY : MAX_ENTRY)) return false
   const dir = dirOf(accountId)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const name = fileName(bucket, key)
@@ -223,6 +226,7 @@ function drop(accountId: string, name: string): void {
 
 /** Keeps a kind within its size: what was used longest ago goes */
 function trim(accountId: string, bucket: string): void {
+  if (UNBOUNDED.has(bucket)) return
   const budget = BUDGETS[bucket] ?? DEFAULT_BUDGET
   const index = indexOf(accountId)
   const list = Object.entries(index.entries).filter(([, e]) => e.bucket === bucket)

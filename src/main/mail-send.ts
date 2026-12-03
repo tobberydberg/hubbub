@@ -228,12 +228,22 @@ export async function smtpMaxSize(accountId: string): Promise<number | null> {
   return size
 }
 
+/** A message put together, signed and encrypted, ready to hand to the server for sending */
+export interface PreparedMail {
+  from: string
+  messageId: string
+  /** What goes to whom: one for everyone, or (encrypted, with Bcc) one per Bcc recipient besides */
+  deliveries: { to: string[]; raw: Buffer }[]
+  /** The copy kept in Sent: with Bcc, encrypted for you too */
+  sentCopy: Buffer
+}
+
 /**
- * Sends by SMTP, then keeps a copy in Sent (unless the server does); the Message-ID. A signed or encrypted
- * message is signed and encrypted here; encrypted, each Bcc recipient gets a copy encrypted for them alone
- * (so the others can't see that there are more), and the copy in Sent is encrypted for you too.
+ * Puts a message together, signed and encrypted when asked; nothing is sent yet. Encrypted, each Bcc
+ * recipient gets a copy encrypted for them alone (so the others can't see that there are more), and the
+ * copy in Sent is encrypted for you too.
  */
-export async function sendMail(accountId: string, mail: OutgoingMail): Promise<string> {
+export async function prepareMail(accountId: string, mail: OutgoingMail): Promise<PreparedMail> {
   if (!mail.to.length && !mail.cc.length && !mail.bcc.length) throw new Error('Add someone to send it to')
   const opts = await options(accountId, mail)
   const sec = mail.security
@@ -243,43 +253,60 @@ export async function sendMail(accountId: string, mail: OutgoingMail): Promise<s
   }
   const visible = [...mail.to, ...mail.cc].map((a) => a.email)
   const hidden = mail.bcc.map((a) => a.email)
+  const from = mail.from.email
+  const deliveries: PreparedMail['deliveries'] = []
   let sentCopy: Buffer
   if (sec && protecting(mail)) {
     if (sec.encrypt && hidden.length) {
       const plain = await compile(opts, false)
       if (visible.length)
-        await deliver(
-          accountId,
-          mail.from.email,
-          visible,
-          await protectMessage(plain, mail.from.email, visible, sec)
-        )
-      for (const b of hidden)
-        await deliver(accountId, mail.from.email, [b], await protectMessage(plain, mail.from.email, [b], sec))
+        deliveries.push({ to: visible, raw: await protectMessage(plain, from, visible, sec) })
+      for (const b of hidden) deliveries.push({ to: [b], raw: await protectMessage(plain, from, [b], sec) })
     } else {
-      const raw = await protectMessage(
-        await compile(opts, false),
-        mail.from.email,
-        [...visible, ...hidden],
-        sec
-      )
-      await deliver(accountId, mail.from.email, [...visible, ...hidden], raw)
+      const raw = await protectMessage(await compile(opts, false), from, [...visible, ...hidden], sec)
+      deliveries.push({ to: [...visible, ...hidden], raw })
     }
-    sentCopy = await protectMessage(await compile(opts, true), mail.from.email, [...visible, ...hidden], sec)
+    sentCopy = await protectMessage(await compile(opts, true), from, [...visible, ...hidden], sec)
   } else {
-    // Made here and handed over as it goes, so the composer can show how far sending is
-    await deliver(accountId, mail.from.email, [...visible, ...hidden], await compile(opts, false))
+    deliveries.push({ to: [...visible, ...hidden], raw: await compile(opts, false) })
     sentCopy = await compile(opts, true)
+  }
+  return { from, messageId: opts.messageId as string, deliveries, sentCopy }
+}
+
+/**
+ * Hands a prepared message to the server for sending, then keeps the copy in Sent (unless the server
+ * does). `delivered` is told after each part goes, so what's done isn't sent twice when the rest fails.
+ */
+export async function deliverPrepared(
+  accountId: string,
+  mail: PreparedMail,
+  delivered?: (left: PreparedMail['deliveries']) => void
+): Promise<void> {
+  const left = mail.deliveries.slice()
+  while (left.length) {
+    await deliver(accountId, mail.from, left[0].to, left[0].raw)
+    left.shift()
+    delivered?.(left.slice())
   }
   if (getImapSettings(accountId)?.saveSent !== false) {
     try {
       const sent = await ensureFolder(accountId, 'sent', 'Sent')
-      await imapAppend(accountId, sent, sentCopy, ['\\Seen'])
+      await imapAppend(accountId, sent, mail.sentCopy, ['\\Seen'])
     } catch (err) {
       console.warn('[mail] Sent copy', err)
     }
   }
-  return opts.messageId as string
+}
+
+/**
+ * Sends by SMTP, then keeps a copy in Sent (unless the server does); the Message-ID. A signed or encrypted
+ * message is signed and encrypted here (see prepareMail).
+ */
+export async function sendMail(accountId: string, mail: OutgoingMail): Promise<string> {
+  const prepared = await prepareMail(accountId, mail)
+  await deliverPrepared(accountId, prepared)
+  return prepared.messageId
 }
 
 /**

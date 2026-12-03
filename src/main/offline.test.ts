@@ -77,15 +77,22 @@ describe('offline store', () => {
     offlineSetLimits({ 'mail-body': 200 * 1024 * 1024 }, ['acc-6'])
   })
 
+  it('never drops mail waiting in the Outbox, which may be larger', () => {
+    const big = 'x'.repeat(12 * 1024 * 1024)
+    expect(offlinePut('acc-7', 'outbox', 'm1', big)).toBe(true)
+    expect(offlinePut('acc-7', 'outbox', 'm2', big)).toBe(true)
+    expect(offlineKeys('acc-7', 'outbox').sort()).toEqual(['m1', 'm2'])
+  })
+
   it('clears kinds of a server, and finds words in kept texts', () => {
     offlinePut('acc-8', 'mail-body', 'k1', { body: { text: 'The Audit findings' } })
     offlinePut('acc-8', 'mail-body', 'k2', { body: { text: 'Lunch on Friday' } })
-    offlinePut('acc-8', 'notes', 'n1', 'kept')
+    offlinePut('acc-8', 'outbox', 'o1', 'waiting')
     expect(
       offlineFind('acc-8', 'mail-body', ['k1', 'k2', 'nope'], ['audit', 'FRIDAY', 'x-none'], 'body.text')
     ).toEqual({ k1: ['audit'], k2: ['friday'] })
     offlineClearKinds('acc-8', ['mail-body', 'mail-file'])
     expect(offlineKeys('acc-8', 'mail-body')).toEqual([])
-    expect(offlineGet('acc-8', 'notes', 'n1')).toBe('kept')
+    expect(offlineGet('acc-8', 'outbox', 'o1')).toBe('waiting')
   })
 })

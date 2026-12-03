@@ -15,7 +15,11 @@ import type { DraftRef, MailBackendKind, ScheduledItem } from '@renderer/api/mai
 // its messages, the messages selected, the conversation open with the messages read, and the message
 // being written.
 
-export type MailPlace = { kind: 'folder'; account: string; folder: string } | { kind: 'scheduled' }
+export type MailPlace =
+  | { kind: 'folder'; account: string; folder: string }
+  | { kind: 'scheduled' }
+  /** Mail sent offline, waiting to go */
+  | { kind: 'outbox' }
 
 export interface MailList {
   /** The place and search it is for */

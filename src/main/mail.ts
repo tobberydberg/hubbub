@@ -40,7 +40,7 @@ import {
   uploadToNextcloud
 } from './mail-keys'
 import { keepAttachments, keptAttachment, parseMessage, safeHtml } from './mail-parse'
-import { keepFiles, restoreFiles } from './mail-offline'
+import { keepFiles, outboxDrop, outboxKeep, outboxOpen, outboxSend, restoreFiles } from './mail-offline'
 import { inspectSecure, senderOf } from './mail-protect'
 import { lookupKey } from './mail-lookup'
 import { headerValue, parseHeaders, secureKindOf, splitMessage } from './mail-secure-mime'
@@ -290,6 +290,13 @@ export function registerMailIpc(handle: Handle): void {
   handle('mail:restoreFiles', (accountId: string, bodyKey: string, ids: string[]) =>
     restoreFiles(accountId, str(bodyKey, 'message'), Array.isArray(ids) ? ids.map(String) : [])
   )
+  handle('mail:outboxKeep', (accountId: string, id: string, mail: OutgoingMail) => {
+    if (!getAccount(accountId)) throw new Error('Unknown account')
+    return outboxKeep(accountId, str(id, 'message'), mail)
+  })
+  handle('mail:outboxSend', (accountId: string, id: string) => outboxSend(accountId, str(id, 'message')))
+  handle('mail:outboxOpen', (accountId: string, id: string) => outboxOpen(accountId, str(id, 'message')))
+  handle('mail:outboxDrop', (accountId: string, id: string) => outboxDrop(accountId, str(id, 'message')))
   handle(
     'mail:setFlags',
     (accountId: string, folder: string, list: number[], change: { add?: string[]; remove?: string[] }) =>

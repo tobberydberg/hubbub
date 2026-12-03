@@ -61,6 +61,7 @@ import { sourceOf } from '@renderer/sync/mail-invitations'
 import { useFeature } from '@renderer/sync/features'
 import { Modal } from '../common/Modal'
 import { KeptSearchNote, OfflineNotice } from '../common/PendingChanges'
+import { OutboxList, OutboxReader } from './Outbox'
 import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common/Menu'
 import { MailComposer } from './MailComposer'
 import { DiscussInChat } from './DiscussInChat'
@@ -249,13 +250,19 @@ export function MailView({ accountId }: { accountId: string }) {
           >
             {state?.place?.kind === 'scheduled' ? (
               <ScheduledList accountId={accountId} />
+            ) : state?.place?.kind === 'outbox' ? (
+              <OutboxList accountId={accountId} />
             ) : (
               <MailList accountId={accountId} />
             )}
           </div>
           <ListResizer />
           <div className="mail-reader-pane">
-            <MailReader accountId={accountId} />
+            {state?.place?.kind === 'outbox' ? (
+              <OutboxReader accountId={accountId} />
+            ) : (
+              <MailReader accountId={accountId} />
+            )}
           </div>
         </>
       )}

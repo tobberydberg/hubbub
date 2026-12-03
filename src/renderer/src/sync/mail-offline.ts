@@ -22,10 +22,12 @@ import {
   withPending,
   type KeptList
 } from '@renderer/lib/mail-offline'
+import { SEND_KIND } from '@renderer/lib/mail-outbox'
 import { mailKey } from '@renderer/lib/mail-threads'
 import { addChange, changeId, type ReplayOutcome } from '@renderer/lib/offline-queue'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
+import { replayOutbox } from './mail-outbox'
 import {
   cacheGet,
   cachePut,
@@ -44,8 +46,8 @@ import {
 // in Settings → Mail) and answers from there when the server can't be reached; read, star, move and
 // delete are then kept to send later, and a message moved shows in its new folder at once. Searching
 // looks through what's kept. Opening a message not kept says it needs a connection, and so do larger
-// attachments. Encrypted messages are never kept, since what's kept isn't encrypted. Sending needs
-// the connection.
+// attachments. Encrypted messages are never kept, since what's kept isn't encrypted. Sending goes
+// through the Outbox (sync/mail-outbox.ts).
 
 const BODIES = 'mail-body'
 const FILES = 'mail-file'
@@ -91,13 +93,14 @@ function unreached(accountId: string, kind: MailBackendKind): void {
 
 const NOT_KEPT = 'This message isn’t kept on this computer. It opens when you’re back online.'
 
+/** Mail is a change of mail (not a message sent from the Outbox) */
+const isMailChange = (c: PendingChange): boolean => c.kind.startsWith('mail.') && c.kind !== SEND_KIND
+
 const needs = (what: string): NeedsConnection =>
   new NeedsConnection(`You’re offline: ${what} needs a connection. Try again when you’re back online.`)
 
 const mailChanges = (accountId: string, kind: MailBackendKind): PendingChange[] =>
-  pendingChanges(accountId).filter(
-    (c) => c.kind.startsWith('mail.') && (c.data as MailChange).backend === kind
-  )
+  pendingChanges(accountId).filter((c) => isMailChange(c) && (c.data as MailChange).backend === kind)
 
 /** Whether a move of these messages to this folder waits to be made (it was made offline) */
 export function queuedMove(
@@ -437,11 +440,15 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     deleteFolder: online('Deleting a folder', inner.deleteFolder),
     markAllRead: online('Marking a folder read', inner.markAllRead),
     emptyFolder: online('Emptying a folder', inner.emptyFolder),
+    // Offline, sending puts the message in the Outbox (see sendCompose)
     send: online('Sending mail', inner.send),
     saveDraft: online('Saving the draft', inner.saveDraft),
     deleteDraft: online('Deleting the draft', inner.deleteDraft),
-    schedule: online('Sending later', inner.schedule),
-    scheduled: online('Listing the messages to send later', inner.scheduled),
+    // A mail server account's messages to send later wait on this computer: they don't need the connection
+    // to be put there or listed (they're sent at their time once the server can be reached)
+    schedule: kind === 'imap' ? inner.schedule : online('Sending later', inner.schedule),
+    scheduled:
+      kind === 'imap' ? inner.scheduled : online('Listing the messages to send later', inner.scheduled),
     scheduledAction: online('That', inner.scheduledAction),
     snooze: online('Snoozing', inner.snooze),
     unsnooze: online('Bringing it back', inner.unsnooze),
@@ -496,6 +503,7 @@ async function withKeptFiles(accountId: string, k: string, body: MailBody): Prom
 
 /** Sends a mail change made offline: a message gone meanwhile is fine (it was moved or deleted elsewhere) */
 export async function replayMail(accountId: string, change: PendingChange): Promise<ReplayOutcome> {
+  if (change.kind === SEND_KIND) return replayOutbox(accountId, change)
   const data = change.data as MailChange
   const inner = mailBackend(accountId, data.backend)
   try {
