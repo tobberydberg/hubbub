@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { FeatureId } from '@renderer/lib/features'
+import type { InviteTrash } from '@renderer/lib/invitations'
 import type { RailShortcut } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
 import type { TaskSort } from '@renderer/lib/tasks'
@@ -242,6 +243,8 @@ export interface PrefsState {
   mailReceiptDefault: boolean
   /** Mail: when a message asks for a read receipt, ask you, or never send one */
   mailReceipts: 'ask' | 'never'
+  /** Mail: an invitation's mail goes to Trash once you answer it from the mail (yes only, or any answer) */
+  mailInviteTrash: InviteTrash
   /** Mail: messages marked read when opened, or only by hand */
   mailMarkRead: 'open' | 'manual'
   /** Mail: messages grouped into conversations in the list */
@@ -373,6 +376,7 @@ export const usePrefs = create<PrefsState>()(
       mailUndoSend: 10,
       mailReceiptDefault: false,
       mailReceipts: 'ask',
+      mailInviteTrash: 'off',
       mailMarkRead: 'open',
       mailConversations: true,
       mailPlainText: false,

@@ -13404,3 +13404,14 @@ button.cv-more:hover {
   flex-shrink: 0;
   color: var(--away-indicator);
 }
+
+/* ---- lane chat: answering an invitation in a mail ---- */
+.mail-rsvp {
+  flex-shrink: 0;
+  background: var(--center-channel-bg);
+}
+.mail-rsvp button {
+  flex: none;
+  height: 26px;
+  padding: 0 14px;
+}

@@ -29,7 +29,8 @@ import {
 import type { MailAttachment, MailBody, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { splitIcs } from '@renderer/lib/ics-import'
-import { invitationGlance } from '@renderer/lib/invitations'
+import type { Answer } from '@renderer/lib/caldav'
+import { invitationGlance, trashesInvitation } from '@renderer/lib/invitations'
 import { startDrag } from '@renderer/lib/drag'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
 import { labelName } from '@renderer/lib/mail-folders'
@@ -41,7 +42,8 @@ import { eventsOf, useCalendar } from '@renderer/store/calendar'
 import { contactsOf } from '@renderer/store/contacts'
 import { useMail, type ReadMessage } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
-import { calendarAccess } from '@renderer/sync/calendar-access'
+import { calendarAccess, mayAnswer } from '@renderer/sync/calendar-access'
+import { answerInvitation } from '@renderer/sync/calendar-edit'
 import { importEvents } from '@renderer/sync/calendar-io'
 import { refreshCalendars, setCalendarDate, showCalendar } from '@renderer/sync/calendar'
 import {
@@ -61,6 +63,7 @@ import {
   setSeen,
   setStarred,
   toggleExpanded,
+  trashAnsweredInvitation,
   unsubscribeByMail,
   writeTo
 } from '@renderer/sync/mail'
@@ -471,7 +474,7 @@ function Banners({
           </button>
         </div>
       )}
-      {body.calendar.length > 0 && <Invitation accountId={accountId} calendar={body.calendar} />}
+      {body.calendar.length > 0 && <Invitation accountId={accountId} m={m} calendar={body.calendar} />}
     </>
   )
 }
@@ -582,22 +585,38 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
   )
 }
 
-function Invitation({ accountId, calendar }: { accountId: string; calendar: MailBody['calendar'] }) {
+const ANSWERS: { answer: Answer; label: string; className: string }[] = [
+  { answer: 'ACCEPTED', label: 'Yes', className: 'ans-yes' },
+  { answer: 'TENTATIVE', label: 'Maybe', className: 'ans-maybe' },
+  { answer: 'DECLINED', label: 'No', className: 'ans-no' }
+]
+
+function Invitation({
+  accountId,
+  m,
+  calendar
+}: {
+  accountId: string
+  m: MailSummary
+  calendar: MailBody['calendar']
+}) {
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const access = calendarAccess(accountId)
   const [busy, setBusy] = useState(false)
   const ics = calendar[0].ics
   const glance = invitationGlance(ics)
   const summary = glance.summary
-  // No date of its own (or a placeholder one): the event's, when it's in the calendar
-  const known = useCalendar((st) => {
-    if (glance.start != null || !glance.uid) return null
+  // The event in the calendar, to answer there and for its date when the mail has none (or a placeholder)
+  const event = useCalendar((st) => {
+    if (!glance.uid) return null
     const a = st.accounts[accountId]
-    const found = [a?.view, a?.upcoming, a?.invitations]
-      .flatMap((set) => eventsOf(set ?? null))
-      .find((e) => e.uid === glance.uid)
-    return found?.start ?? null
+    return (
+      [a?.invitations, a?.upcoming, a?.view]
+        .flatMap((set) => eventsOf(set ?? null))
+        .find((e) => e.uid === glance.uid) ?? null
+    )
   })
+  const known = glance.start == null ? (event?.start ?? null) : null
   const startMs = glance.start ?? known
   const method = calendar[0].method
   const add = async (): Promise<void> => {
@@ -627,6 +646,28 @@ function Invitation({ accountId, calendar }: { accountId: string; calendar: Mail
     }
     setBusy(false)
   }
+  // Answered here when you're among the invitees of someone else's meeting that's still on
+  const canAnswer =
+    mayAnswer(access) &&
+    method === 'REQUEST' &&
+    !!event &&
+    event.status !== 'CANCELLED' &&
+    !event.organizer?.isMe &&
+    event.attendees.some((p) => p.isMe)
+  const answer = async (a: Answer): Promise<void> => {
+    if (!event) return
+    setBusy(true)
+    const done = await answerInvitation(accountId, event, a)
+    setBusy(false)
+    if (!done || !trashesInvitation(usePrefs.getState().mailInviteTrash, a)) return
+    // The answer's toast, said again with the move and its Undo (offline, both are done when back)
+    const [said, offline] = (useApp.getState().toast?.text ?? 'Answered').split('. You’re offline')
+    await trashAnsweredInvitation(
+      accountId,
+      m,
+      `${said.replace(/\.$/, '')}. The invitation went to Trash${offline ? '. You’re offline: both are done when you’re back' : ''}`
+    )
+  }
   return (
     <div className="mail-banner invite">
       <CalendarDays size={15} />
@@ -651,10 +692,29 @@ function Invitation({ accountId, calendar }: { accountId: string; calendar: Mail
           Open the calendar
         </button>
       )}
-      {(access === 'answer' || access === 'full') && method === 'REQUEST' && (
-        <button className="btn btn-tertiary small" disabled={busy} onClick={() => void add()}>
-          Add to calendar
-        </button>
+      {canAnswer ? (
+        <div className="event-rsvp mail-rsvp" role="radiogroup" aria-label="Your answer">
+          {ANSWERS.map((c) => (
+            <button
+              key={c.answer}
+              role="radio"
+              aria-checked={event.myAnswer === c.answer}
+              className={event.myAnswer === c.answer ? `on ${c.className}` : undefined}
+              disabled={busy}
+              onClick={() => void answer(c.answer)}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        mayAnswer(access) &&
+        method === 'REQUEST' &&
+        !event && (
+          <button className="btn btn-tertiary small" disabled={busy} onClick={() => void add()}>
+            Add to calendar
+          </button>
+        )
       )}
     </div>
   )

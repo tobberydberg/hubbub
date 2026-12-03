@@ -1,4 +1,5 @@
 import ICAL from 'ical.js'
+import type { Answer } from './caldav'
 
 // Invitations that arrive by mail (iMIP: an iCalendar part with METHOD:REQUEST or CANCEL), as
 // Hubbub puts them into a calendar: stored as a plain event, updated when the organizer sends a
@@ -271,4 +272,14 @@ export function invitationGlance(ics: string): { uid?: string; summary?: string;
     : Date.UTC(+y, +mo - 1, +d, +(h ?? 0), +(mi ?? 0))
   const fine = Number.isFinite(start) && start >= EARLIEST && +mo >= 1 && +mo <= 12 && +d >= 1 && +d <= 31
   return { uid, summary, start: fine ? start : null }
+}
+
+/** What Settings → Mail says to do with an invitation's mail once it's answered from the mail */
+export type InviteTrash = 'off' | 'accepted' | 'answered'
+
+/** Whether this answer moves the invitation's mail to Trash: a yes, or any answer, as chosen */
+export function trashesInvitation(setting: InviteTrash, answer: Answer): boolean {
+  if (setting === 'accepted') return answer === 'ACCEPTED'
+  if (setting === 'answered') return answer === 'ACCEPTED' || answer === 'TENTATIVE' || answer === 'DECLINED'
+  return false
 }

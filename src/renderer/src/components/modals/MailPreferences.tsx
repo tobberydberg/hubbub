@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { MailIdentity } from '@shared/mail'
+import type { InviteTrash } from '@renderer/lib/invitations'
 import { isEmail } from '@renderer/lib/mail-compose'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
@@ -115,6 +116,20 @@ export function MailPreferences() {
         >
           <option value="ask">Ask me</option>
           <option value="never">Never send one</option>
+        </select>
+      </Row>
+      <Row
+        title="After answering an invitation in a mail"
+        sub="Yes, Maybe or No on the invitation in the mail. The mail goes to Trash (with Undo), not away for good."
+      >
+        <select
+          className="setting-select"
+          value={p.mailInviteTrash}
+          onChange={(e) => p.set({ mailInviteTrash: e.target.value as InviteTrash })}
+        >
+          <option value="off">Keep the mail</option>
+          <option value="accepted">Move it to Trash after accepting</option>
+          <option value="answered">Move it to Trash after any answer</option>
         </select>
       </Row>
       <Row

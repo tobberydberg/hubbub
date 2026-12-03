@@ -8,6 +8,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Answer invitations in the mail**: an invitation in a mail has Yes, Maybe and No once the meeting is in your
+  calendar ("Add to calendar" puts it there), and your answer goes to the organizer as from the calendar.
+  Settings → Mail can move the mail to Trash once you've answered it: after accepting, or after any answer.
+  It's off unless you choose it; the toast says so with Undo, and offline the answer and the move are both
+  done when you're back. For Nextcloud Mail and your own mail server alike.
+
 - **Works offline**: Mail, Calendar, Tasks and Notes stay readable without a connection, also after a
   restart. Hubbub keeps the last 30 days of mail in every folder (but Junk and Trash) on this computer with
   their texts, as clean and safe as when they're read online, for Nextcloud Mail and your own mail server
