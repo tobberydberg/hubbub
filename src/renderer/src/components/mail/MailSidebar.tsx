@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   Tag,
   Trash2,
+  Users,
   X
 } from 'lucide-react'
 import type { MailFolder } from '@shared/mail'
@@ -146,7 +147,9 @@ export function MailSidebar({ accountId }: { accountId: string }) {
                   if (r.parent) hidden.add(key)
                   return null
                 }
-                const collapsed = state?.collapsed.includes(key) ?? false
+                // Each shared mailbox (under "Shared") starts closed, as it's often someone's whole mailbox
+                const closedFirst = !!r.folder.shared && r.depth === 1 && r.parent
+                const collapsed = closedFirst !== (state?.collapsed.includes(key) ?? false)
                 if (collapsed) hidden.add(key)
                 const active =
                   place?.kind === 'folder' && place.account === a.id && place.folder === r.folder.id
@@ -155,11 +158,14 @@ export function MailSidebar({ accountId }: { accountId: string }) {
                     key={r.folder.id}
                     className={`cal-item mail-folder${active ? ' active' : ''}${over === key ? ' drop-target' : ''}${r.folder.selectable ? '' : ' unselectable'}`}
                     style={{ paddingLeft: 6 + r.depth * 14 }}
-                    onClick={() =>
-                      r.folder.selectable &&
-                      void openPlace(accountId, { kind: 'folder', account: a.id, folder: r.folder.id })
+                    onClick={() => {
+                      if (r.folder.selectable)
+                        void openPlace(accountId, { kind: 'folder', account: a.id, folder: r.folder.id })
+                      else if (r.parent) toggleCollapsed(key)
+                    }}
+                    onContextMenu={(e) =>
+                      r.placeholder ? e.preventDefault() : openMenu(e, r.folder, r.name, r.parent)
                     }
-                    onContextMenu={(e) => openMenu(e, r.folder, r.name, r.parent)}
                     onDragOver={(e) => {
                       if (!r.folder.selectable || !e.dataTransfer.types.includes(MAIL_DRAG)) return
                       e.preventDefault()
@@ -184,13 +190,22 @@ export function MailSidebar({ accountId }: { accountId: string }) {
                     ) : (
                       <span className="mail-folder-toggle" />
                     )}
-                    {(r.folder.role && ROLE_ICONS[r.folder.role]) || <Folder size={16} />}
+                    {(r.folder.role && ROLE_ICONS[r.folder.role]) ||
+                      (r.folder.shared && r.depth === 0 ? <Users size={16} /> : <Folder size={16} />)}
                     <span className="cal-item-name">{r.name}</span>
-                    {r.folder.unread > 0 && r.folder.role !== 'sent' && r.folder.role !== 'trash' && (
-                      <span className={`mail-unread${r.folder.role === 'inbox' ? ' strong' : ''}`}>
-                        {r.folder.unread}
-                      </span>
-                    )}
+                    {(() => {
+                      // A closed folder counts what's unread in its subfolders too
+                      const unread =
+                        (r.folder.role === 'sent' || r.folder.role === 'trash' ? 0 : r.folder.unread) +
+                        (collapsed ? r.unreadBelow : 0)
+                      return (
+                        unread > 0 && (
+                          <span className={`mail-unread${r.folder.role === 'inbox' ? ' strong' : ''}`}>
+                            {unread}
+                          </span>
+                        )
+                      )
+                    })()}
                   </button>
                 )
               })}
@@ -318,7 +333,8 @@ function FolderMenu({
     onClose()
     fn()
   }
-  const own = !folder.role
+  // Not Inbox, Sent and the like, and not someone else's folder
+  const own = !folder.role && !folder.shared
   return (
     <Menu anchor={anchor} onClose={onClose}>
       {folder.selectable && (
@@ -337,11 +353,15 @@ function FolderMenu({
           onClick={run(() => emptyFolder(accountId, folder, name))}
         />
       )}
-      <MenuItem
-        icon={<Plus size={18} />}
-        label="New folder inside…"
-        onClick={run(() => newFolder(accountId, folder.account, (n) => childPath(n, folder, folders), name))}
-      />
+      {!folder.shared && (
+        <MenuItem
+          icon={<Plus size={18} />}
+          label="New folder inside…"
+          onClick={run(() =>
+            newFolder(accountId, folder.account, (n) => childPath(n, folder, folders), name)
+          )}
+        />
+      )}
       {own && (
         <MenuItem
           icon={<Pencil size={18} />}

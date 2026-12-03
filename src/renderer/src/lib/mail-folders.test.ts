@@ -26,13 +26,55 @@ describe('folderRows', () => {
     expect(rows.map((r) => [r.name, r.depth])).toEqual([
       ['Inbox', 0],
       ['Sent', 0],
-      ['Archive', 0],
       ['Trash', 0],
+      ['Archive', 0],
       ['Alpha', 0],
       ['Team', 0],
       ['Meetings', 1]
     ])
     expect(rows.find((r) => r.name === 'Team')?.parent).toBe(true)
+  })
+  it('puts shared mailboxes last, under made-up parents, and never as your Inbox or Sent', () => {
+    const s = (path: string, extra: Partial<MailFolder> = {}): MailFolder =>
+      f(path, { delimiter: '/', shared: true, ...extra })
+    const rows = folderRows([
+      s('Shared/sales.team/INBOX', { unread: 50 }),
+      s('Shared/sales.team/Sent', { unread: 3 }),
+      s('Shared/sales.team/INBOX/Leads', { unread: 6 }),
+      s('Shared/ops.team/Archive'),
+      s('Shared/ops.team/INBOX'),
+      f('INBOX/Projects', { delimiter: '/' }),
+      f('Drafts', { delimiter: '/', role: 'drafts' }),
+      f('INBOX', { delimiter: '/', role: 'inbox' }),
+      f('Sent', { delimiter: '/', role: 'sent' })
+    ])
+    expect(rows.map((r) => [r.name, r.depth, r.placeholder])).toEqual([
+      ['Inbox', 0, false],
+      ['Projects', 1, false],
+      ['Drafts', 0, false],
+      ['Sent', 0, false],
+      ['Shared', 0, true],
+      ['ops.team', 1, true],
+      ['Inbox', 2, false],
+      ['Archive', 2, false],
+      ['sales.team', 1, true],
+      ['Inbox', 2, false],
+      ['Leads', 3, false],
+      ['Sent', 2, false]
+    ])
+    const team = rows.find((r) => r.name === 'sales.team')
+    expect(team?.folder.selectable).toBe(false)
+    expect(team?.folder.shared).toBe(true)
+    expect(team?.unreadBelow).toBe(59)
+  })
+
+  it('keeps a listed "Shared" that holds only shared folders last', () => {
+    const rows = folderRows([
+      f('Shared', { delimiter: '/', selectable: false }),
+      f('Shared/ops.team/INBOX', { delimiter: '/', shared: true }),
+      f('Zeta', { delimiter: '/' })
+    ])
+    expect(rows.map((r) => r.name)).toEqual(['Zeta', 'Shared', 'ops.team', 'Inbox'])
   })
 })
 

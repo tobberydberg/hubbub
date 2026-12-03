@@ -23,6 +23,8 @@ export interface MailFolder {
   total?: number
   /** Whether it can hold messages (some folders only hold folders) */
   selectable: boolean
+  /** Someone else's folder shared with you, or a public one: not yours to rename, and never your Inbox or Sent */
+  shared?: boolean
 }
 
 /** An address you send from, with its signature */

@@ -156,6 +156,8 @@ interface NcMailbox {
   specialUse?: string[]
   attributes?: string[]
   unread?: number
+  /** Someone else's mailbox, or a public one (Nextcloud Mail reads it from the server's namespaces) */
+  shared?: boolean
   mailboxes?: NcMailbox[]
 }
 
@@ -300,19 +302,24 @@ function nextcloudBackend(accountId: string): MailBackend {
     }
     const list = flat.map((m): MailFolder => {
       const special = (m.specialUse ?? []).map((s) => s.toLowerCase())
+      const shared = m.shared === true
+      // Someone else's Inbox or Sent isn't yours, whatever the server marks it
       const role =
         roles.get(m.databaseId) ??
-        (special.includes('inbox') || m.name.toUpperCase() === 'INBOX'
-          ? 'inbox'
-          : (['sent', 'drafts', 'trash', 'junk', 'archive'] as MailFolderRole[]).find((r) =>
-              special.includes(r)
-            ))
+        (shared
+          ? undefined
+          : special.includes('inbox') || m.name.toUpperCase() === 'INBOX'
+            ? 'inbox'
+            : (['sent', 'drafts', 'trash', 'junk', 'archive'] as MailFolderRole[]).find((r) =>
+                special.includes(r)
+              ))
       return {
         id: String(m.databaseId),
         account,
         path: m.name,
         delimiter: m.delimiter || '.',
         ...(role ? { role } : {}),
+        ...(shared ? { shared } : {}),
         unread: m.unread ?? 0,
         selectable: !(m.attributes ?? []).some((a) => a.toLowerCase() === '\\noselect')
       }

@@ -126,19 +126,28 @@ const folderCache = new Map<string, { at: number; folders: MailFolder[] }>()
 
 /** The folders, with how many messages are unread in each */
 export async function imapFolders(accountId: string): Promise<MailFolder[]> {
-  const list = await run(accountId, (c) => c.list({ statusQuery: { unseen: true, messages: true } }))
+  const { list, others } = await run(accountId, async (c) => ({
+    list: await c.list({ statusQuery: { unseen: true, messages: true } }),
+    // Where other people's folders and public ones start, as the server names them (such as "Shared/")
+    others: [...(c.namespaces?.other || []), ...(c.namespaces?.shared || [])]
+      .map((n) => n.prefix ?? '')
+      .filter((prefix) => prefix !== '')
+  }))
   const folders = list
     .filter((f) => !f.flags.has('\\NonExistent'))
     .map((f): MailFolder => {
-      const role =
-        (f.specialUse && ROLES[f.specialUse]) ||
-        (f.path.toUpperCase() === 'INBOX' ? 'inbox' : /^snoozed$/i.test(f.name) ? 'snoozed' : undefined)
+      const shared = others.some((prefix) => f.path.startsWith(prefix) || f.path === prefix.slice(0, -1))
+      const role = shared
+        ? undefined
+        : (f.specialUse && ROLES[f.specialUse]) ||
+          (f.path.toUpperCase() === 'INBOX' ? 'inbox' : /^snoozed$/i.test(f.name) ? 'snoozed' : undefined)
       return {
         id: f.path,
         account: accountId,
         path: f.path,
         delimiter: f.delimiter || '/',
         ...(role ? { role } : {}),
+        ...(shared ? { shared } : {}),
         unread: f.status?.unseen ?? 0,
         total: f.status?.messages,
         selectable: !f.flags.has('\\Noselect')

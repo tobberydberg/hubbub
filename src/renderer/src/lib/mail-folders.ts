@@ -1,9 +1,9 @@
 import type { MailFolder, MailFolderRole } from '@shared/mail'
 
 // Mail's folders as the sidebar shows them: the special ones first (Inbox, Drafts, Sent, …) by their
-// usual names, then the others alphabetically, each before its subfolders.
+// usual names, then the others alphabetically, each before its subfolders, and other people's folders last.
 
-const ROLE_ORDER: MailFolderRole[] = ['inbox', 'drafts', 'sent', 'archive', 'snoozed', 'junk', 'trash']
+const ROLE_ORDER: MailFolderRole[] = ['inbox', 'drafts', 'sent', 'junk', 'trash', 'archive', 'snoozed']
 
 export const ROLE_NAMES: Record<MailFolderRole, string> = {
   inbox: 'Inbox',
@@ -31,42 +31,92 @@ export interface FolderRow {
   depth: number
   /** Whether it has subfolders */
   parent: boolean
+  /** Not a folder the server lists, only there to hold the ones it does (such as "Shared" above a shared inbox) */
+  placeholder: boolean
+  /** Unread in its subfolders, to show while they're hidden */
+  unreadBelow: number
 }
+
+/** Whether unread mail in a folder counts: not in Sent, Trash or Drafts */
+const countsUnread = (f: MailFolder): boolean =>
+  f.role !== 'sent' && f.role !== 'trash' && f.role !== 'drafts'
 
 /** The folders as a tree, flattened: special folders first, then the others, each before its subfolders */
 export function folderRows(folders: MailFolder[]): FolderRow[] {
   const byPath = new Map(folders.map((f) => [f.path, f]))
-  const parentOf = (f: MailFolder): MailFolder | undefined => {
-    if (!f.delimiter) return undefined
-    const parts = f.path.split(f.delimiter)
-    for (let n = parts.length - 1; n > 0; n--) {
-      const p = byPath.get(parts.slice(0, n).join(f.delimiter))
-      if (p) return p
-    }
-    return undefined
-  }
+  const placeholders = new Set<string>()
   const children = new Map<string, MailFolder[]>()
   const roots: MailFolder[] = []
-  for (const f of folders) {
-    // Special folders stay at the top level, even under INBOX
-    const p = f.role ? undefined : parentOf(f)
-    if (p) children.set(p.path, [...(children.get(p.path) ?? []), f])
-    else roots.push(f)
+  const add = (f: MailFolder, parent: string | undefined): void => {
+    if (parent === undefined) roots.push(f)
+    else children.set(parent, [...(children.get(parent) ?? []), f])
   }
-  const rank = (f: MailFolder): number => (f.role ? ROLE_ORDER.indexOf(f.role) : ROLE_ORDER.length)
-  const sort = (list: MailFolder[]): MailFolder[] =>
+  for (const f of folders) {
+    const parts = f.delimiter ? f.path.split(f.delimiter) : [f.path]
+    // Special folders stay at the top level, even under INBOX
+    if ((f.role && f.role !== 'inbox') || parts.length === 1) {
+      add(f, undefined)
+      continue
+    }
+    // Folders above it that the server doesn't list (often the top of other people's folders) are made up
+    for (let n = 1; n < parts.length; n++) {
+      const path = parts.slice(0, n).join(f.delimiter)
+      if (byPath.has(path)) continue
+      const holder: MailFolder = {
+        id: `placeholder:${f.account}:${path}`,
+        account: f.account,
+        path,
+        delimiter: f.delimiter,
+        unread: 0,
+        selectable: false,
+        ...(f.shared ? { shared: true } : {})
+      }
+      byPath.set(path, holder)
+      placeholders.add(path)
+      add(holder, n > 1 ? parts.slice(0, n - 1).join(f.delimiter) : undefined)
+    }
+    add(f, parts.slice(0, -1).join(f.delimiter))
+  }
+  // Other people's folders, or only folders holding theirs (a "Shared" the server says isn't shared itself)
+  const othersOnly = (f: MailFolder): boolean => {
+    if (f.shared) return true
+    const kids = children.get(f.path) ?? []
+    return !f.role && kids.length > 0 && kids.every(othersOnly)
+  }
+  const rank = (f: MailFolder, top: boolean): number =>
+    top && othersOnly(f)
+      ? ROLE_ORDER.length + 1
+      : f.role
+        ? ROLE_ORDER.indexOf(f.role)
+        : // Someone's inbox first among their folders
+          folderName(f) === 'Inbox'
+          ? 0
+          : ROLE_ORDER.length
+  const sort = (list: MailFolder[], top: boolean): MailFolder[] =>
     list
       .slice()
       .sort(
         (a, b) =>
-          rank(a) - rank(b) ||
+          rank(a, top) - rank(b, top) ||
           folderName(a).localeCompare(folderName(b), undefined, { sensitivity: 'base', numeric: true })
       )
+  const unreadBelow = (f: MailFolder): number =>
+    (children.get(f.path) ?? []).reduce(
+      (sum, c) => sum + (countsUnread(c) ? c.unread : 0) + unreadBelow(c),
+      0
+    )
   const out: FolderRow[] = []
   const walk = (list: MailFolder[], depth: number): void => {
-    for (const f of sort(list)) {
+    for (const f of sort(list, depth === 0)) {
       const kids = children.get(f.path) ?? []
-      out.push({ folder: f, name: folderName(f), depth, parent: kids.length > 0 })
+      out.push({
+        folder: f,
+        name: folderName(f),
+        depth,
+        parent: kids.length > 0,
+        placeholder: placeholders.has(f.path),
+        unreadBelow: unreadBelow(f)
+      })
       walk(kids, depth + 1)
     }
   }
