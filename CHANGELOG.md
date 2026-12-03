@@ -22,6 +22,11 @@ All notable changes to Hubbub are documented here. The format follows
   written in together live. The list follows the first line, which is the note's title. Without Text on the
   server, Notes keeps its Markdown editor and Preview.
 
+- **Mail rules from Mail**: "Add sender to a mail rule…" in a message's menu and the reader's More menu, and
+  "Add senders to a mail rule…" for several messages chosen (in their menu and the bar above the list), with
+  each sender once and without your own addresses. It opens the same choice as in Contacts: one of your rules,
+  or a new one that can move their mail to a folder.
+
 ### Changed
 
 - **Notes changed in two places at once** are merged when the changes are to different lines, in Notes and in

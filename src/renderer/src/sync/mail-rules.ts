@@ -6,12 +6,15 @@ import {
   newRuleId,
   parseRules,
   rulesFromMailFilters,
+  sendersOf,
   withoutMailFilters,
   type MailRule
 } from '@renderer/lib/sieve-rules'
-import { showToast, useApp } from '@renderer/store/app'
+import type { MailSummary } from '@shared/mail'
+import { setApp, showToast, useApp } from '@renderer/store/app'
 import { updateMailRules, useMailRules } from '@renderer/store/mail-rules'
 import { usePrefs } from '@renderer/store/prefs'
+import { ownAddresses } from './mail'
 
 // Mail rules (Sieve) in Hubbub: the active Sieve script read through Nextcloud Mail (its Sieve script
 // editor, for its filter server) or straight from the mail server (ManageSieve), whichever is chosen or
@@ -231,4 +234,14 @@ export async function addSendersToRule(
     addresses
   )
   return saveMailRules(accountId, [...rules, rule], { message: `Rule “${rule.name}” made` })
+}
+
+/** Who sent these messages (not you), for a mail rule */
+export const ruleSenders = (accountId: string, messages: MailSummary[]): string[] =>
+  sendersOf(messages, ownAddresses(accountId))
+
+/** Adds the senders of messages to a mail rule: asks which rule (or a new one) */
+export function sendersToRule(accountId: string, messages: MailSummary[]): void {
+  const addresses = ruleSenders(accountId, messages)
+  if (addresses.length) setApp({ modal: { type: 'senders-to-rule', accountId, addresses } })
 }

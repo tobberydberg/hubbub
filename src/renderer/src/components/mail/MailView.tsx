@@ -5,6 +5,7 @@ import {
   CheckSquare,
   Clock,
   Crown,
+  Filter,
   FolderInput,
   Inbox,
   Lock,
@@ -66,6 +67,7 @@ import { VipBadge } from '../common/VipStar'
 import { startDrag } from '@renderer/lib/drag'
 import { isVip, useVip } from '@renderer/sync/vip'
 import { KeyLookupDialog } from './KeyLookup'
+import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
 import { MailReader } from './MailReader'
 import { MAIL_DRAG } from './MailSidebar'
@@ -513,6 +515,15 @@ function MailList({ accountId }: { accountId: string }) {
           >
             <Clock size={16} />
           </button>
+          {ruleSenders(accountId, ms()).length > 0 && (
+            <button
+              className="icon-btn"
+              title="Add senders to a mail rule…"
+              onClick={() => sendersToRule(accountId, ms())}
+            >
+              <Filter size={16} />
+            </button>
+          )}
           <button
             className="icon-btn"
             title="Delete (#)"

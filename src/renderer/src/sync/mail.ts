@@ -38,6 +38,7 @@ import {
 } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { showView } from './actions'
+import { myAddresses as calendarAddressesOf } from './calendar'
 import { desktopNotify } from './desktop-notify'
 import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
@@ -888,6 +889,10 @@ function account(accountId: string, id?: string) {
 /** Your addresses (all accounts and aliases), to leave yourself out of replies */
 const myAddresses = (accountId: string): string[] =>
   (mailOf(accountId)?.accounts ?? []).flatMap((a) => [a.email, ...a.identities.map((i) => i.email)])
+
+/** Your addresses, lower-case: your mail accounts' and aliases, and those Nextcloud knows as yours */
+export const ownAddresses = (accountId: string): Set<string> =>
+  new Set([...myAddresses(accountId), ...calendarAddressesOf(accountId)].map((e) => e.toLowerCase()))
 
 async function ensureLoaded(accountId: string): Promise<boolean> {
   const m = mailOf(accountId)

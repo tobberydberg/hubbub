@@ -25,7 +25,8 @@ import {
   CalendarPlus,
   AlarmClockOff,
   Plus,
-  Check
+  Check,
+  Filter
 } from 'lucide-react'
 import type { MailFolder, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
@@ -56,6 +57,7 @@ import {
 import { pickTime } from '@renderer/sync/messaging'
 import { addTask } from '@renderer/sync/tasks'
 import { useFeatureOn } from '@renderer/sync/features'
+import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
 
 // What can be done with messages: the right-click menu (and the reader's "More"), and the pickers it
@@ -401,6 +403,8 @@ export function MessageMenu({
   const unread = messages.some((m) => !m.seen)
   const starred = messages.every((m) => m.flagged)
   const sameAccount = messages.every((m) => m.account === first.account)
+  // Who sent them (not you), for a mail rule
+  const senders = ruleSenders(accountId, messages)
   const run = (fn: () => void) => () => {
     onClose()
     fn()
@@ -521,6 +525,13 @@ export function MessageMenu({
           label="Report as junk"
           hint="!"
           onClick={run(() => void setJunk(accountId, messages, true))}
+        />
+      )}
+      {senders.length > 0 && (
+        <MenuItem
+          icon={<Filter size={18} />}
+          label={senders.length === 1 ? 'Add sender to a mail rule…' : 'Add senders to a mail rule…'}
+          onClick={run(() => sendersToRule(accountId, messages))}
         />
       )}
       {one && (

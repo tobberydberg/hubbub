@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  sendersOf,
   addSenders,
   buildRules,
   describeRule,
@@ -168,5 +169,23 @@ describe('date conditions', () => {
     expect(ruleProblem({ ...rule, conditions: [{ field: 'date', op: 'over', values: ['soon'] }] })).toBe(
       'A date is a day, such as 2026-12-24'
     )
+  })
+})
+
+describe('sendersOf', () => {
+  it('takes each sender once, without your own addresses', () => {
+    const own = new Set(['me@example.test', 'alias@example.test'])
+    expect(
+      sendersOf(
+        [
+          { from: [{ email: 'Anna@Example.com' }] },
+          { from: [{ email: 'me@example.test' }] },
+          { from: [{ email: 'anna@example.com' }, { email: 'bob@example.org' }] },
+          { from: [{ email: 'ALIAS@example.test' }] },
+          { from: [{ email: '' }] }
+        ],
+        own
+      )
+    ).toEqual(['anna@example.com', 'bob@example.org'])
   })
 })

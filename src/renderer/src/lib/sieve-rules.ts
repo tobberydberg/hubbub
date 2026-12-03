@@ -331,6 +331,20 @@ export function rulesFromMailFilters(filters: MailFilter[]): MailRule[] {
 export const withoutMailFilters = (rest: string): string => parseScript(rest).untouched
 
 /**
+ * Who sent these messages, for a rule: each address once (lower-case, in the order first seen), without
+ * your own
+ */
+export function sendersOf(messages: { from: { email: string }[] }[], own: Set<string>): string[] {
+  const out: string[] = []
+  for (const m of messages)
+    for (const f of m.from) {
+      const email = f.email.trim().toLowerCase()
+      if (email.includes('@') && !own.has(email) && !out.includes(email)) out.push(email)
+    }
+  return out
+}
+
+/**
  * Adds addresses to a rule's "From is" condition (made when there is none), leaving out those already in
  * it; returns the rule as changed
  */
