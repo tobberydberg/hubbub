@@ -310,7 +310,7 @@ async function accessToken(id: string): Promise<string> {
   const run = (async () => {
     const a = load().find((x) => x.id === id)
     if (!a) throw new Error('Unknown Microsoft account')
-    if (a.needsSignIn) throw new Error('Sign in to your Microsoft account again (Settings → Microsoft 365)')
+    if (a.needsSignIn) throw new Error('Sign in to your Microsoft account again (Settings → Accounts)')
     try {
       const answer = await tokenRequest(a.tenant, {
         client_id: a.clientId,
@@ -330,7 +330,7 @@ async function accessToken(id: string): Promise<string> {
       if ((err as { code?: string }).code === 'invalid_grant') {
         a.needsSignIn = true
         save()
-        throw new Error('Sign in to your Microsoft account again (Settings → Microsoft 365)')
+        throw new Error('Sign in to your Microsoft account again (Settings → Accounts)')
       }
       throw err
     }

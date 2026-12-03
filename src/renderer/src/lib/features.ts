@@ -52,7 +52,7 @@ export const FEATURES: Feature[] = [
     id: 'mail',
     name: 'Mail',
     description:
-      'Read, write and organize your mail, through Nextcloud Mail or your mail server (Settings → Mail)',
+      'Read, write and organize your mail, through Nextcloud Mail or your mail server (Settings → Accounts)',
     needs: 'Nextcloud Mail or a mail server'
   },
   {

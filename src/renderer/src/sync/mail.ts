@@ -136,8 +136,8 @@ export async function loadMail(accountId: string): Promise<void> {
       if (!accounts.length)
         m.error =
           kind === 'nextcloud'
-            ? 'You have no account in Nextcloud Mail. Add one there, or set up your mail server in Settings → Mail.'
-            : 'No mail server is set up. Set it up in Settings → Mail.'
+            ? 'You have no account in Nextcloud Mail. Add one there, or set up your mail server in Settings → Accounts.'
+            : 'No mail server is set up. Set it up in Settings → Accounts.'
       const place = m.place
       const valid =
         place?.kind === 'scheduled' ||
@@ -1060,7 +1060,7 @@ export async function openMailto(link: string): Promise<void> {
     if (!handler.isDefault) return void window.hubbub.app.openExternal(link)
     showToast('Set up Mail to write email from Hubbub', 'error', {
       label: 'Set up',
-      run: () => setApp({ modal: { type: 'settings', tab: 'mail' } })
+      run: () => setApp({ modal: { type: 'settings', tab: 'accounts', section: 'mail-accounts' } })
     })
     return
   }
@@ -1402,7 +1402,7 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
   }
   if (sec.sign && !status.sign[sec.protocol])
     return fail(
-      `You have no ${KEY_NAME[sec.protocol]} for ${mail.identity.email} to sign with. ${backend.kind === 'nextcloud' ? 'Add one in Nextcloud Mail.' : 'Add one in Settings → Mail → Keys and certificates.'}`
+      `You have no ${KEY_NAME[sec.protocol]} for ${mail.identity.email} to sign with. ${backend.kind === 'nextcloud' ? 'Add one in Nextcloud Mail.' : 'Add one in Settings → Mail → Signing and encryption.'}`
     )
   const missing = status.recipients.filter((r) => !r[sec.protocol]).map((r) => r.email)
   // Keys can be looked up online (when chosen in Settings): what's found is shown to keep first

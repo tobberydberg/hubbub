@@ -8,11 +8,20 @@ import { loadMailRules, rulesVia, saveMailRules, setRulesVia } from '@renderer/s
 import { RuleEditor } from '../mail/RuleEditor'
 import { Toggle } from '../common/Modal'
 
-// Settings → Mail: the mail rules (Sieve) of a server's mail: each as a sentence, on or off, in the
+// Settings → Mail → Rules: the mail rules (Sieve) of a server's mail: each as a sentence, on or off, in the
 // order they run; new ones and changes in the rule editor; Nextcloud Mail's filters taken over as rules;
 // the script's other rules shown, and changeable as text.
 
-export function MailFilters({ accountId, source }: { accountId: string; source: 'nextcloud' | 'imap' }) {
+export function MailFilters({
+  accountId,
+  source,
+  label
+}: {
+  accountId: string
+  source: 'nextcloud' | 'imap'
+  /** The server's name, with more than one */
+  label?: string
+}) {
   const state = useMailRules((s) => s.accounts[accountId])
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<MailRule | null>(null)
@@ -38,11 +47,9 @@ export function MailFilters({ accountId, source }: { accountId: string; source: 
     <div className="mail-filters">
       <div className="setting-row">
         <div className="sr-label">
-          <div className="sr-title">Mail rules</div>
+          <div className="sr-title">Mail rules{label ? ` · ${label}` : ''}</div>
           <div className="sr-sub">
-            Sort mail on the mail server as it arrives (Sieve): move, copy, mark, star or tag it, forward it,
-            reply automatically, or delete it, by who sent it, who it’s to, the subject, a mailing list, any
-            header, its text or size.
+            {source === 'imap' ? 'On your mail server' : 'Through Nextcloud Mail, or on the mail server'}
           </div>
         </div>
         <button className="btn btn-tertiary" onClick={() => setOpen(!open)}>

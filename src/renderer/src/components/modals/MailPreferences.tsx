@@ -7,32 +7,21 @@ import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { forgetMail } from '@renderer/sync/mail'
 import { Toggle } from '../common/Modal'
+import { More, Row } from './settings/ui'
 
-// Settings → Mail, for Mail itself: how messages are read and written (for all servers), the pictures
-// loaded for senders you trust, your templates, and per mail server account the addresses you send from
-// with their signatures. Everything is changed here in place: a dialog would close Settings.
+// Settings → Mail, for Mail itself: how messages are read and written (for all servers), large files, the
+// pictures loaded for senders you trust, your templates; and (in Accounts) per mail server account the
+// addresses you send from with their signatures. Everything is changed here in place: a dialog would close
+// Settings.
 
 /** One empty list, so a selector that finds nothing returns the same value each time */
 const NONE: never[] = []
 
-function Row({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
-  return (
-    <div className="setting-row">
-      <div className="sr-label">
-        <div className="sr-title">{title}</div>
-        {sub && <div className="sr-sub">{sub}</div>}
-      </div>
-      {children}
-    </div>
-  )
-}
-
-export function MailPreferences() {
+/** Reading: marking read, conversations, and the senders whose pictures are loaded */
+export function MailReading() {
   const p = usePrefs()
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   return (
-    <div className="mail-prefs">
-      <h3 className="settings-subhead">Reading and writing</h3>
+    <>
       <Row title="Mark messages read when opened" sub="Off: they stay unread until you mark them (U).">
         <Toggle
           on={p.mailMarkRead === 'open'}
@@ -41,96 +30,6 @@ export function MailPreferences() {
       </Row>
       <Row title="Group messages into conversations" sub="Replies are shown with the messages they answer.">
         <Toggle on={p.mailConversations} onChange={(v) => p.set({ mailConversations: v })} />
-      </Row>
-      <Row title="Notify me of new mail" sub="A desktop notification for new messages in your inbox.">
-        <Toggle on={p.mailNotify} onChange={(v) => p.set({ mailNotify: v })} />
-      </Row>
-      <Row title="Write in plain text" sub="New messages start without formatting.">
-        <Toggle on={p.mailPlainText} onChange={(v) => p.set({ mailPlainText: v })} />
-      </Row>
-      <Row
-        title="Large files as links"
-        sub="Files larger than this are offered as a link instead (uploaded to Mail attachments in your files). A mail server that takes less makes it smaller."
-      >
-        <select
-          className="setting-select"
-          value={p.mailLinkLimitMb}
-          onChange={(e) => p.set({ mailLinkLimitMb: Number(e.target.value) })}
-        >
-          <option value={5}>5 MB</option>
-          <option value={10}>10 MB</option>
-          <option value={15}>15 MB</option>
-          <option value={20}>20 MB</option>
-          <option value={25}>25 MB</option>
-        </select>
-      </Row>
-      <Row
-        title="Links to large files work for"
-        sub="Then the link stops working; the file stays in your files."
-      >
-        <select
-          className="setting-select"
-          value={p.mailLinkDays}
-          onChange={(e) => p.set({ mailLinkDays: Number(e.target.value) })}
-        >
-          <option value={7}>7 days</option>
-          <option value={14}>14 days</option>
-          <option value={30}>30 days</option>
-          <option value={90}>90 days</option>
-          <option value={0}>No end</option>
-        </select>
-      </Row>
-      <Row
-        title="Protect links to large files with a password"
-        sub="Each link gets its own password, which you tell the recipients another way (it isn’t put in the mail)."
-      >
-        <Toggle on={p.mailLinkPassword} onChange={(v) => p.set({ mailLinkPassword: v })} />
-      </Row>
-      <Row
-        title="Time to take back a sent message"
-        sub="Sending waits this long, with Undo, before the message goes."
-      >
-        <select
-          className="setting-select"
-          value={p.mailUndoSend}
-          onChange={(e) => p.set({ mailUndoSend: Number(e.target.value) })}
-        >
-          <option value={0}>None</option>
-          <option value={5}>5 seconds</option>
-          <option value={10}>10 seconds</option>
-          <option value={20}>20 seconds</option>
-          <option value={30}>30 seconds</option>
-        </select>
-      </Row>
-      <Row
-        title="Ask for read receipts"
-        sub="New messages ask the recipients’ mail apps to confirm when they’re opened. Many never do."
-      >
-        <Toggle on={p.mailReceiptDefault} onChange={(v) => p.set({ mailReceiptDefault: v })} />
-      </Row>
-      <Row title="When a message asks for a read receipt" sub="Nothing is ever sent without asking you.">
-        <select
-          className="setting-select"
-          value={p.mailReceipts}
-          onChange={(e) => p.set({ mailReceipts: e.target.value as 'ask' | 'never' })}
-        >
-          <option value="ask">Ask me</option>
-          <option value="never">Never send one</option>
-        </select>
-      </Row>
-      <Row
-        title="After answering an invitation in a mail"
-        sub="Yes, Maybe or No on the invitation in the mail. The mail goes to Trash (with Undo), not away for good."
-      >
-        <select
-          className="setting-select"
-          value={p.mailInviteTrash}
-          onChange={(e) => p.set({ mailInviteTrash: e.target.value as InviteTrash })}
-        >
-          <option value="off">Keep the mail</option>
-          <option value="accepted">Move it to Trash after accepting</option>
-          <option value="answered">Move it to Trash after any answer</option>
-        </select>
       </Row>
       <Row
         title="Pictures from the internet"
@@ -155,6 +54,35 @@ export function MailPreferences() {
       ) : (
         <p className="imap-note">No senders yet: choose “Always from …” under a message.</p>
       )}
+    </>
+  )
+}
+
+/** Writing: plain text, taking back, templates; read receipts under More */
+export function MailWriting() {
+  const p = usePrefs()
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
+  return (
+    <>
+      <Row title="Write in plain text" sub="New messages start without formatting.">
+        <Toggle on={p.mailPlainText} onChange={(v) => p.set({ mailPlainText: v })} />
+      </Row>
+      <Row
+        title="Time to take back a sent message"
+        sub="Sending waits this long, with Undo, before the message goes."
+      >
+        <select
+          className="setting-select"
+          value={p.mailUndoSend}
+          onChange={(e) => p.set({ mailUndoSend: Number(e.target.value) })}
+        >
+          <option value={0}>None</option>
+          <option value={5}>5 seconds</option>
+          <option value={10}>10 seconds</option>
+          <option value={20}>20 seconds</option>
+          <option value={30}>30 seconds</option>
+        </select>
+      </Row>
       <Row
         title="Templates"
         sub="Messages you send often: insert one while writing (Templates), or save the message you write as one."
@@ -208,7 +136,95 @@ export function MailPreferences() {
       ) : (
         <p className="imap-note">No templates yet.</p>
       )}
-    </div>
+      <More label="Read receipts">
+        <Row
+          title="Ask for read receipts"
+          sub="New messages ask the recipients’ mail apps to confirm when they’re opened. Many never do."
+        >
+          <Toggle on={p.mailReceiptDefault} onChange={(v) => p.set({ mailReceiptDefault: v })} />
+        </Row>
+        <Row title="When a message asks for a read receipt" sub="Nothing is ever sent without asking you.">
+          <select
+            className="setting-select"
+            value={p.mailReceipts}
+            onChange={(e) => p.set({ mailReceipts: e.target.value as 'ask' | 'never' })}
+          >
+            <option value="ask">Ask me</option>
+            <option value="never">Never send one</option>
+          </select>
+        </Row>
+      </More>
+    </>
+  )
+}
+
+/** Large files: sent as links to Nextcloud above a size; how long and whether with a password under More */
+export function MailLargeFiles() {
+  const p = usePrefs()
+  return (
+    <>
+      <Row
+        title="Large files as links"
+        sub="Files larger than this are offered as a link instead (uploaded to Mail attachments in your files). A mail server that takes less makes it smaller."
+      >
+        <select
+          className="setting-select"
+          value={p.mailLinkLimitMb}
+          onChange={(e) => p.set({ mailLinkLimitMb: Number(e.target.value) })}
+        >
+          <option value={5}>5 MB</option>
+          <option value={10}>10 MB</option>
+          <option value={15}>15 MB</option>
+          <option value={20}>20 MB</option>
+          <option value={25}>25 MB</option>
+        </select>
+      </Row>
+      <More label="The links">
+        <Row
+          title="Links to large files work for"
+          sub="Then the link stops working; the file stays in your files."
+        >
+          <select
+            className="setting-select"
+            value={p.mailLinkDays}
+            onChange={(e) => p.set({ mailLinkDays: Number(e.target.value) })}
+          >
+            <option value={7}>7 days</option>
+            <option value={14}>14 days</option>
+            <option value={30}>30 days</option>
+            <option value={90}>90 days</option>
+            <option value={0}>No end</option>
+          </select>
+        </Row>
+        <Row
+          title="Protect links to large files with a password"
+          sub="Each link gets its own password, which you tell the recipients another way (it isn’t put in the mail)."
+        >
+          <Toggle on={p.mailLinkPassword} onChange={(v) => p.set({ mailLinkPassword: v })} />
+        </Row>
+      </More>
+    </>
+  )
+}
+
+/** What happens to an invitation's mail once it's answered from the mail */
+export function InvitationTrashRow() {
+  const value = usePrefs((s) => s.mailInviteTrash)
+  return (
+    <Row
+      title="After answering an invitation in a mail"
+      sub="Yes, Maybe or No on the invitation in the mail. The mail goes to Trash (with Undo), not away for good."
+    >
+      <select
+        className="setting-select"
+        value={value}
+        onChange={(e) => usePrefs.getState().set({ mailInviteTrash: e.target.value as InviteTrash })}
+      >
+        <option value="off">Keep the mail</option>
+        <option value="accepted">Move it to Trash after accepting</option>
+        <option value="answered">Move it to Trash after any answer</option>
+      </select>
+    </Row>
   )
 }
 

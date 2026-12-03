@@ -273,7 +273,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
         {!hub && (
           <button
             className="cal-side-link"
-            onClick={() => setApp({ modal: { type: 'settings', tab: 'mail' } })}
+            onClick={() => setApp({ modal: { type: 'settings', tab: 'mail', section: 'rules' } })}
           >
             <Filter size={13} /> Mail settings, filters and out-of-office
           </button>

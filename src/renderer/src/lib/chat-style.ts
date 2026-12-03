@@ -1,4 +1,4 @@
-// How messages look in a conversation (Settings → Display): the usual layout, with everyone on the left
+// How messages look in a conversation (Settings → Appearance): the usual layout, with everyone on the left
 // as in Mattermost, or Teams' with your own messages on the right; and optionally a box around each
 // message, in one of a few colour sets that each have a colour for your boxes and one for others'.
 // The colours themselves are in app.css (".chat-bubbles.bubble-…"), for light and dark themes.

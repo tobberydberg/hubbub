@@ -5,7 +5,7 @@ import { showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { clearOfflineMail } from '@renderer/sync/mail-offline'
 
-// Settings → Mail: how much mail is kept on this computer to read offline (texts, and attachments up to
+// Settings → Mail → Offline: how much mail is kept on this computer to read offline (texts, and attachments up to
 // 2 MB; never encrypted mail, never Junk and Trash), how much room it takes, and clearing it. The Outbox
 // and the changes made offline stay whatever is chosen here.
 
@@ -70,7 +70,6 @@ export function OfflineMailSettings() {
 
   return (
     <div className="offline-mail-settings">
-      <h3 className="settings-subhead">Offline</h3>
       <div className="setting-row">
         <div className="sr-label">
           <div className="sr-title">Keep mail for offline reading</div>

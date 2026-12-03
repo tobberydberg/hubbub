@@ -199,7 +199,9 @@ export function smtpCredentials(
   if (!s?.password) throw new Error('No mail server is set up')
   const settings = smtp ?? s.smtp
   if (!settings)
-    throw new Error('Sending mail isn’t set up: add the server for outgoing mail (SMTP) in Settings → Mail')
+    throw new Error(
+      'Sending mail isn’t set up: add the server for outgoing mail (SMTP) in Settings → Accounts'
+    )
   let password = decrypt(s.password)
   if (settings.ownPassword) {
     if (newPassword !== undefined) password = newPassword

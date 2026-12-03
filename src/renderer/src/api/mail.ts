@@ -426,7 +426,7 @@ function nextcloudBackend(accountId: string): MailBackend {
     const sec = mail.security
     if (sec?.protocol === 'pgp' && (sec.sign || sec.encrypt))
       throw new Error(
-        'OpenPGP mail can’t be sent through Nextcloud Mail. Use S/MIME, or set up your mail server in Settings → Mail.'
+        'OpenPGP mail can’t be sent through Nextcloud Mail. Use S/MIME, or set up your mail server in Settings → Accounts.'
       )
     const smime = sec?.protocol === 'smime'
     if (smime && sec.sign && !mail.identity.ncSmimeCertificateId)

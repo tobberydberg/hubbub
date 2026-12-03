@@ -87,12 +87,14 @@ of who signed it. Hubbub can be your system's mail app, so email links open in i
 dropping files, make folders, rename, move, copy, delete; share with people, groups, conversations or by link,
 and manage who has what (view or edit, expiry, password, stop sharing). **Contacts**: your address books and
 the people on your server, to message, call, email or invite; add and edit contacts, with suggestions from who
-mails you most. **Mail rules**: a Sieve builder in Settings → Mail, with senders added straight from Contacts.
+mails you most. **Mail rules**: a Sieve builder in Settings → Mail → Rules, with senders added straight from Contacts.
 **Notes**: your Nextcloud Notes in Markdown, saved as you type. **Whiteboards** (Nextcloud Whiteboard) open
 inside Hubbub and on a call's stage, so everyone in the call can draw together.
 
 Each part of Hubbub besides the chat (Mail, Today, Threads, Activity, Calendar, Contacts, Files, Notes,
-Whiteboard, the AI assistant, Follow up, the menu bar icon) can be switched off in **Settings → Features**: it then doesn't show anywhere.
+Whiteboard, the AI assistant, Follow up) can be switched off in **Settings → Features**, and the menu bar icon in
+**Settings → Desktop**: it then doesn't show anywhere. Settings is grouped by what you think about (Accounts,
+Appearance, Notifications, Chat and calls, Mail, Calendar, Search, …) and has a search of its own.
 
 ### A real desktop app
 

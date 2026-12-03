@@ -522,7 +522,7 @@ export async function setArchived(accountId: string, token: string, archived: bo
       archived
         ? usePrefs.getState().showArchived
           ? 'Archived'
-          : 'Archived: find it with Cmd+K, or show archived conversations in Settings → Sidebar'
+          : 'Archived: find it with Cmd+K, or show archived conversations in Settings → Appearance'
         : 'Back in the list'
     )
   } catch (err) {

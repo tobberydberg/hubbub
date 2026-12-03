@@ -6,6 +6,7 @@ import type { DraftMention } from '@renderer/lib/draft-mentions'
 import type { DavFile } from '@renderer/lib/files'
 import { withoutThreadReplies } from '@renderer/lib/unread'
 import type { RailShortcut } from '@renderer/lib/rail'
+import type { SettingsTarget } from '@renderer/lib/settings-index'
 import { placeRhs } from '@renderer/lib/rhs'
 import type {
   ChatMessage,
@@ -139,7 +140,8 @@ export type RhsState =
 export type ModalState =
   | { type: 'add-server'; serverUrl?: string }
   | { type: 'certificate'; accountId: string; cert: CertificateInfo }
-  | { type: 'settings'; tab?: 'ai' | 'features' | 'mail' | 'notifications' }
+  /** Settings at a page and section (see lib/settings-index.ts; the old tab names work too) */
+  | { type: 'settings'; tab?: SettingsTarget; section?: string }
   | { type: 'server-settings'; accountId: string }
   | { type: 'switcher' }
   | { type: 'new-conversation'; kind: 'channel' | 'dm' | 'call' }

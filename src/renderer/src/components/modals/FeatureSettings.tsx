@@ -9,7 +9,8 @@ import { hasNotes, hasWhiteboard } from '@renderer/sync/features'
 import { Toggle } from '../common/Modal'
 
 // Settings → Features: each part of Hubbub besides the chat, on or off for all servers. A part that needs
-// a Nextcloud app says which servers don't have it, where it doesn't show even when on.
+// a Nextcloud app says which servers don't have it, where it doesn't show even when on. The menu bar icon
+// is switched the same way, in Settings → Desktop; what the search at the top covers is in Settings → Search.
 
 /** The servers that don't have what a part needs, by name; none for parts every server has */
 function useMissingOn(id: FeatureId): string[] {
@@ -41,7 +42,7 @@ function useMissingOn(id: FeatureId): string[] {
     .map((accountId) => accounts[accountId]!.info.label)
 }
 
-function FeatureRow({ id }: { id: FeatureId }) {
+export function FeatureRow({ id }: { id: FeatureId }) {
   const feature = FEATURES.find((f) => f.id === id)!
   const on = usePrefs((s) => isOn(s.features, id))
   const set = usePrefs((s) => s.set)
@@ -69,26 +70,21 @@ export function FeatureSettings() {
         Choose what Hubbub shows besides the chat and calls. A part that’s off doesn’t show anywhere and does
         nothing in the background. This is for all servers.
       </p>
-      {FEATURES.map((f) => (
+      {FEATURES.filter((f) => f.id !== 'menubar').map((f) => (
         <FeatureRow key={f.id} id={f.id} />
       ))}
-      <SearchSettings />
     </>
   )
 }
 
 /** What the search at the top of the window covers: the parts that are on, unless left out here */
-function SearchSettings() {
+export function SearchSettings() {
   const features = usePrefs((s) => s.features)
   const chosen = usePrefs((s) => s.searchParts)
   const set = usePrefs((s) => s.set)
   const parts = SEARCH_PARTS.filter((p) => !p.feature || isOn(features, p.feature))
   return (
     <>
-      <h3 className="settings-subhead">Search</h3>
-      <p className="settings-intro">
-        What the search at the top looks through. Parts that are off aren’t searched.
-      </p>
       {parts.map((p) => (
         <div key={p.id} className="setting-row">
           <div className="sr-label">

@@ -100,7 +100,7 @@ export async function loadSuggestions(accountId: string): Promise<void> {
         error:
           sourceOf(accountId) === 'imap'
             ? `The mail server couldn’t be read: ${errorText(err)}`
-            : `Nextcloud Mail couldn’t be read: ${errorText(err)}. Choose the mail account in Settings → Mail.`
+            : `Nextcloud Mail couldn’t be read: ${errorText(err)}. Choose the mail account in Settings → Accounts.`
       }
     })
   }
