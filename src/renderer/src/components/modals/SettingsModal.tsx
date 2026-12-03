@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { FeatureSettings } from './FeatureSettings'
 import { MailFilters } from './MailFilters'
 import { MailIdentities, MailPreferences } from './MailPreferences'
+import { OfflineMailSettings } from './OfflineMailSettings'
 import { MailKeys, MailtoSetting } from './MailKeys'
 import { forgetMail } from '@renderer/sync/mail'
 import { hasMail } from '@renderer/sync/features'
@@ -267,6 +268,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
             <>
               <MailSettings />
               {mailOn && <MailPreferences />}
+              {mailOn && <OfflineMailSettings />}
               {mailOn && <MailtoSetting />}
               {mailOn && <MailKeys />}
             </>

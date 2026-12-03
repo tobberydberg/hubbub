@@ -1,7 +1,14 @@
 import { useState } from 'react'
-import { CloudOff, CloudUpload, LoaderCircle, TriangleAlert } from 'lucide-react'
+import { CloudOff, CloudUpload, LoaderCircle, Search, TriangleAlert } from 'lucide-react'
 import { useApp } from '@renderer/store/app'
-import { dismissProblems, replayPending, useOffline, useShowingCached } from '@renderer/sync/offline'
+import { usePrefs } from '@renderer/store/prefs'
+import {
+  dismissProblems,
+  replayPending,
+  retryChange,
+  useOffline,
+  useShowingCached
+} from '@renderer/sync/offline'
 import { anchorFrom, Popover, type Anchor } from './Menu'
 
 // Working offline, said quietly: a button top right while changes made offline wait to be sent (or
@@ -85,10 +92,23 @@ export function PendingChangesButton() {
                     </button>
                   )}
                   {queue.map((c) => (
-                    <div key={c.id} className="pending-row">
-                      <CloudUpload size={14} />
-                      <span className="pending-label">{c.label}</span>
-                      <span className="pending-time">{time(c.at)}</span>
+                    <div key={c.id} className={`pending-row${c.error ? ' problem' : ''}`}>
+                      {c.error ? <TriangleAlert size={14} /> : <CloudUpload size={14} />}
+                      <span className="pending-label">
+                        {c.label}
+                        {c.error ? `: not done. ${c.error}` : ''}
+                      </span>
+                      {c.error ? (
+                        <button
+                          className="link-btn"
+                          disabled={sending}
+                          onClick={() => void retryChange(id, c.id)}
+                        >
+                          Try again
+                        </button>
+                      ) : (
+                        <span className="pending-time">{time(c.at)}</span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -135,6 +155,20 @@ export function OfflineNotice({
         {waiting > 0
           ? ` ${waiting === 1 ? '1 change waits' : `${waiting} changes wait`} to be sent when you’re back.`
           : ' What you change is sent when you’re back.'}
+      </span>
+    </div>
+  )
+}
+
+/** Over search results found offline, among the mail kept on this computer */
+export function KeptSearchNote() {
+  const keep = usePrefs((s) => s.mailOfflineKeep)
+  return (
+    <div className="offline-notice" role="status">
+      <Search size={14} />
+      <span>
+        Found in the mail kept on this computer
+        {typeof keep === 'number' ? ` (the last ${keep} days)` : ''}: the server can’t be searched now.
       </span>
     </div>
   )

@@ -46,7 +46,17 @@ import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
 import { withPassphrases } from './passphrase'
 import { onMailSourceChanged, sourceOf } from './mail-invitations'
-import { keepMailAhead, mailReachable, offlineMail, replayMail } from './mail-offline'
+import {
+  applyOfflineKeep,
+  keepMailAhead,
+  mailReachable,
+  offlineMail,
+  queuedMove,
+  replayMail
+} from './mail-offline'
+import { putInOutbox } from './mail-outbox'
+import { offlineLimits } from '@renderer/lib/mail-offline'
+import { isConnectionError } from '@renderer/lib/connection'
 import { NeedsConnection, registerReplay } from './offline'
 
 // Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
@@ -214,7 +224,7 @@ export async function openPlace(accountId: string, place: MailPlace): Promise<vo
     m.list = null
   })
   if (place.kind === 'scheduled') await loadScheduled(accountId)
-  else await loadList(accountId)
+  else if (place.kind === 'folder') await loadList(accountId)
 }
 
 export async function searchMail(accountId: string, query: string): Promise<void> {
@@ -265,6 +275,7 @@ export async function loadList(accountId: string, more = false, quiet = false): 
         s.list.next = later.length ? s.list.next : r.next
       }
       s.list.total = r.total
+      s.list.kept = r.kept
       s.list.loading = false
       s.list.error = undefined
       // Keep the open conversation's messages up to date
@@ -641,7 +652,26 @@ export async function moveMessages(
   const name = to.role ? to.role[0].toUpperCase() + to.role.slice(1) : to.path.split(to.delimiter).pop()
   const count = plural(moving.length, 'message')
   const text = say ? say(count, name ?? '') : `Moved ${count} to ${name}`
-  if (where.size)
+  const back = new Map<string, MailSummary[]>()
+  for (const m of moving) back.set(m.folder, [...(back.get(m.folder) ?? []), m])
+  if (queuedMove(accountId, sourceOf(accountId), moving, to))
+    // Made offline: Undo takes the move waiting back (or moves them back to where they were shown)
+    offerUndo(text, async () => {
+      if (queuedMove(accountId, sourceOf(accountId), moving, to)) {
+        for (const [folderId, ms] of back) {
+          const f = folderOf(accountId, to.account, folderId)
+          if (f) await backend.move(ms, f)
+        }
+      } else {
+        for (const [folderId, ms] of where) {
+          const f = folderOf(accountId, to.account, folderId)
+          const found = f ? await backend.find(to, ms) : []
+          if (f && found.length) await backend.move(found, f)
+        }
+      }
+      await refreshMail(accountId)
+    })
+  else if (where.size)
     offerUndo(text, async () => {
       for (const [folderId, ids] of where) {
         const back = folderOf(accountId, to.account, folderId)
@@ -1423,15 +1453,10 @@ export async function sendCompose(at?: number): Promise<void> {
     return
   }
   const backend = backendOf(c.accountId)
-  // Mail isn't sent offline: it stays here to send when the connection is back
-  if (!mailReachable(c.accountId, sourceOf(c.accountId))) {
-    updateCompose(
-      (x) =>
-        void (x.error = 'You’re offline, so it can’t be sent now. Send it again when you’re back online.')
-    )
-    return
-  }
-  if (!(await securityReady(c, mail, at))) return
+  const kind = sourceOf(c.accountId)
+  // Offline it goes to the Outbox. Nextcloud Mail checks the certificates itself when it sends it
+  const reachable = mailReachable(c.accountId, kind)
+  if ((reachable || kind === 'imap') && !(await securityReady(c, mail, at))) return
   const restore = (error: string): void => {
     useMail.setState((s) => {
       s.compose = {
@@ -1467,9 +1492,39 @@ export async function sendCompose(at?: number): Promise<void> {
     })
     if (undone) return
   }
+  /** Into the Outbox, to go when the server can be reached */
+  const outbox = async (): Promise<void> => {
+    await putInOutbox(c.accountId, kind, mail, {
+      ...(at ? { sendAt: at } : {}),
+      answers: c.answers,
+      forwards: c.forwards,
+      replaces: c.replaces
+    })
+    showToast(
+      at
+        ? 'The server can’t be reached: it waits in the Outbox, and is handed over to send at its time once it can.'
+        : 'The server can’t be reached: it waits in the Outbox, and is sent as soon as it can.'
+    )
+    rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
+  }
+  // A mail server account's messages to send later wait on this computer anyway
+  if (!reachable && !(at && kind === 'imap')) {
+    try {
+      await outbox()
+    } catch (err) {
+      restore(`It wasn’t sent: ${errorText(err)}`)
+    }
+    return
+  }
   try {
     // A key protected by its passphrase asks for it here, and the message goes once it's given
-    await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
+    try {
+      await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
+    } catch (err) {
+      if (!(err instanceof NeedsConnection || isConnectionError(err)) || (at && kind === 'imap')) throw err
+      await outbox()
+      return
+    }
     if (c.replaces) await backend.remove([c.replaces]).catch(() => undefined)
     showToast(
       at
@@ -1659,6 +1714,23 @@ export function startMailSync(): void {
   }
   setTimeout(() => void tick(), 15_000)
   timer = setInterval(() => void tick(), 120_000)
+  // How much mail is kept to read offline (Settings → Mail): the sizes it may take, and changes to it
+  void window.hubbub.offline.limits(offlineLimits(usePrefs.getState().mailOfflineKeep)).catch(() => undefined)
+  usePrefs.subscribe((p, was) => {
+    if (p.mailOfflineKeep === was.mailOfflineKeep) return
+    void applyOfflineKeep(useApp.getState().accountOrder, (id) => {
+      const m = mailOf(id)
+      if (!m?.accounts || m.backend !== sourceOf(id)) return
+      void keepMailAhead(
+        id,
+        m.backend,
+        m.accounts,
+        m.folders,
+        () => sourceOf(id) === m.backend && !!mailOf(id)?.accounts,
+        true
+      )
+    })
+  })
   window.hubbub.mail.onChanged((accountId) => {
     if (mailOf(accountId)) void refreshMail(accountId)
   })

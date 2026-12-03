@@ -170,4 +170,35 @@ describe('replayChanges', () => {
     expect(r.sent).toBe(1)
     expect(r.remaining).toEqual([])
   })
+
+  it('keeps a held change (a message that couldn’t be sent) with its reason, and passes it over after', async () => {
+    const send = change('outbox:1', 'mail.send', 'create')
+    const later = change('task:1', 'task.put', 'update')
+    const runs: string[] = []
+    const run = async (c: PendingChange): Promise<ReplayOutcome> => {
+      runs.push(c.id)
+      return c === send ? { held: 'The server refused a recipient' } : 'done'
+    }
+    const first = await replayChanges([send, later], run, { isConnectionError: connectionError })
+    expect(first.sent).toBe(1)
+    expect(first.problems).toMatchObject([{ kind: 'held', text: 'The server refused a recipient' }])
+    expect(first.remaining).toEqual([{ ...send, error: 'The server refused a recipient' }])
+    // Not tried again until its reason is taken away (Try again)
+    const again = await replayChanges(first.remaining, run, { isConnectionError: connectionError })
+    expect(again.remaining).toHaveLength(1)
+    expect(runs).toEqual([send.id, later.id])
+  })
+
+  it('keeps held changes in their place when the connection is lost after them', async () => {
+    const a = { ...change('outbox:a', 'mail.send', 'create'), error: 'Refused' }
+    const b = change('outbox:b', 'mail.send', 'create')
+    const r = await replayChanges(
+      [a, b],
+      async () => {
+        throw new Error('net::ERR_INTERNET_DISCONNECTED')
+      },
+      { isConnectionError: connectionError }
+    )
+    expect(r.remaining).toEqual([a, b])
+  })
 })

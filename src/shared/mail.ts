@@ -85,6 +85,8 @@ export interface MailSummary {
   important?: boolean
   /** Encrypted (OpenPGP or S/MIME): no preview */
   encrypted?: boolean
+  /** Moved here offline, not yet on the server: where it still is there (its folder and id) */
+  movedFrom?: { folder: string; id: string }
 }
 
 export interface MailAttachment {
@@ -95,6 +97,8 @@ export interface MailAttachment {
   size: number
   /** A picture shown in the text */
   inline: boolean
+  /** Read offline, and not kept on this computer: it opens when you're back online */
+  notKept?: boolean
 }
 
 /** The headers Hubbub looks at when showing a message */
@@ -399,6 +403,23 @@ export interface MailApi {
   attachment(key: string, id: string, to: 'downloads'): Promise<string>
   /** Opens an attachment with the app the system has for it (from a temporary copy) */
   openAttachment(key: string, id: string): Promise<void>
+  /**
+   * Keeps a message's small attachments (up to 2 MB) on this computer, with its text kept to read offline
+   * (`bodyKey`, by the key they're kept under while open); the ids kept
+   */
+  keepFiles(accountId: string, bodyKey: string, key: string, ids: string[], date?: number): Promise<string[]>
+  /** A kept message's attachments kept on this computer, opened again: their key, and which ones */
+  restoreFiles(accountId: string, bodyKey: string, ids: string[]): Promise<{ key: string; kept: string[] }>
+  /**
+   * Puts a message in the Outbox of a mail server account: put together, signed and encrypted now, and
+   * kept on this computer until it's sent. Its size.
+   */
+  outboxKeep(accountId: string, id: string, mail: OutgoingMail): Promise<number>
+  /** Sends a message from the Outbox (it leaves it once sent) */
+  outboxSend(accountId: string, id: string): Promise<void>
+  /** A message in the Outbox as it will arrive (your copy, opened with your key when encrypted) */
+  outboxOpen(accountId: string, id: string): Promise<MailBody>
+  outboxDrop(accountId: string, id: string): Promise<void>
   setFlags(
     accountId: string,
     folder: string,

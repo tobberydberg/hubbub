@@ -188,11 +188,13 @@ export function replayPending(accountId: string): Promise<void> {
 async function replay(accountId: string): Promise<void> {
   await loadQueue(accountId)
   const queue = pendingChanges(accountId)
-  if (!queue.length || !navigator.onLine) return
+  // Those held (a message that couldn't be sent) wait to be tried again by hand
+  if (!queue.some((c) => !c.error) || !navigator.onLine) return
   useOffline.setState((s) => ({ sending: { ...s.sending, [accountId]: true } }))
   sendingIds.set(accountId, new Set(queue.map((c) => c.id)))
   let sent = 0
   const problems: ChangeProblem[] = []
+  const held: ChangeProblem[] = []
   try {
     const lanes = [...new Set(queue.map((c) => c.lane ?? ''))]
     for (const lane of lanes) {
@@ -212,22 +214,29 @@ async function replay(accountId: string): Promise<void> {
           isConnectionError,
           // What's left in this lane, with the other lanes' changes (also those made meanwhile)
           onProgress: (remaining) => {
-            const keep = new Set(remaining.map((c) => c.id))
+            const keep = new Map(remaining.map((c) => [c.id, c]))
             return setQueue(
               accountId,
-              pendingChanges(accountId).filter((c) => !ids.has(c.id) || keep.has(c.id))
+              pendingChanges(accountId).flatMap((c) =>
+                !ids.has(c.id) ? [c] : keep.has(c.id) ? [keep.get(c.id) as PendingChange] : []
+              )
             )
           }
         }
       )
       sent += result.sent
-      for (const p of result.problems)
-        problems.push({ id: p.change.id, label: p.change.label, text: p.text, at: Date.now() })
+      for (const p of result.problems) {
+        // A held one stays with the changes waiting, with its reason
+        if (p.kind === 'held')
+          held.push({ id: p.change.id, label: p.change.label, text: p.text, at: Date.now() })
+        else problems.push({ id: p.change.id, label: p.change.label, text: p.text, at: Date.now() })
+      }
     }
   } finally {
     sendingIds.delete(accountId)
     useOffline.setState((s) => ({ sending: { ...s.sending, [accountId]: false } }))
   }
+  for (const h of held) showToast(`${h.label}: not done. ${h.text}`, 'error', undefined, 10_000)
   if (problems.length) {
     useOffline.setState((s) => ({
       problems: { ...s.problems, [accountId]: [...(s.problems[accountId] ?? []), ...problems] }
@@ -246,6 +255,14 @@ async function replay(accountId: string): Promise<void> {
       `${sent === 1 ? 'The change' : `The ${sent} changes`} you made offline ${sent === 1 ? 'is' : 'are'} done`
     )
   }
+}
+
+/** Tries a held change again (a message that couldn't be sent): it's sent with the others, in its place */
+export async function retryChange(accountId: string, id: string): Promise<void> {
+  await editQueue(accountId, (queue) =>
+    queue.map((c) => (c.id === id ? (({ error: _e, ...rest }) => rest)(c) : c))
+  )
+  await replayPending(accountId)
 }
 
 /** Forgets the changes that couldn't be made (looked at) */

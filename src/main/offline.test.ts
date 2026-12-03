@@ -6,8 +6,17 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 const dir = mkdtempSync(join(tmpdir(), 'hubbub-offline-'))
 vi.mock('electron', () => ({ app: { getPath: () => dir } }))
 
-const { offlineClear, offlineGet, offlineKeys, offlinePrune, offlinePut, offlineUsage } =
-  await import('./offline')
+const {
+  offlineClear,
+  offlineClearKinds,
+  offlineFind,
+  offlineGet,
+  offlineKeys,
+  offlinePrune,
+  offlinePut,
+  offlineSetLimits,
+  offlineUsage
+} = await import('./offline')
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
@@ -49,5 +58,41 @@ describe('offline store', () => {
     offlineClear('acc-4')
     expect(offlineGet('acc-4', 'mail-body', 'new')).toBeNull()
     expect(offlineKeys('acc-4', 'mail-body')).toEqual([])
+  })
+
+  it('drops what’s older by its date alone when fewer days are chosen', () => {
+    const now = Date.now()
+    offlinePut('acc-5', 'mail-body', 'old', 'a', now - 40 * 86_400_000)
+    offlinePut('acc-5', 'mail-body', 'new', 'b', now)
+    expect(offlinePrune('acc-5', 'mail-body', now - 7 * 86_400_000, true)).toBe(1)
+    expect(offlineKeys('acc-5', 'mail-body')).toEqual(['new'])
+  })
+
+  it('takes the sizes set for mail, and makes what’s kept fit at once', () => {
+    const mb = 'x'.repeat(1024 * 1024)
+    for (let i = 0; i < 5; i++) offlinePut('acc-6', 'mail-body', `b${i}`, mb)
+    offlineSetLimits({ 'mail-body': 2 * 1024 * 1024, calendar: 1 }, ['acc-6'])
+    expect(offlineUsage('acc-6')['mail-body'].bytes).toBeLessThanOrEqual(2 * 1024 * 1024)
+    expect(offlineGet('acc-6', 'mail-body', 'b4')).toBe(mb)
+    offlineSetLimits({ 'mail-body': 200 * 1024 * 1024 }, ['acc-6'])
+  })
+
+  it('never drops mail waiting in the Outbox, which may be larger', () => {
+    const big = 'x'.repeat(12 * 1024 * 1024)
+    expect(offlinePut('acc-7', 'outbox', 'm1', big)).toBe(true)
+    expect(offlinePut('acc-7', 'outbox', 'm2', big)).toBe(true)
+    expect(offlineKeys('acc-7', 'outbox').sort()).toEqual(['m1', 'm2'])
+  })
+
+  it('clears kinds of a server, and finds words in kept texts', () => {
+    offlinePut('acc-8', 'mail-body', 'k1', { body: { text: 'The Audit findings' } })
+    offlinePut('acc-8', 'mail-body', 'k2', { body: { text: 'Lunch on Friday' } })
+    offlinePut('acc-8', 'outbox', 'o1', 'waiting')
+    expect(
+      offlineFind('acc-8', 'mail-body', ['k1', 'k2', 'nope'], ['audit', 'FRIDAY', 'x-none'], 'body.text')
+    ).toEqual({ k1: ['audit'], k2: ['friday'] })
+    offlineClearKinds('acc-8', ['mail-body', 'mail-file'])
+    expect(offlineKeys('acc-8', 'mail-body')).toEqual([])
+    expect(offlineGet('acc-8', 'outbox', 'o1')).toBe('waiting')
   })
 })

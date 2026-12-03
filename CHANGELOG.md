@@ -67,8 +67,27 @@ All notable changes to Hubbub are documented here. The format follows
   something changed elsewhere meanwhile isn't made over it (a note is merged when the changes are to
   different lines, else yours is kept as a copy), and a message already gone is fine; what couldn't be made
   is said, and listed top right with the changes waiting. Each part says when it shows what's kept here.
-  Sending mail, searching mail, opening a message that isn't kept, attachments and folders need the
-  connection, and say so. Encrypted mail isn't kept. What's kept goes with the server when you remove it.
+  Opening a message that isn't kept, larger attachments and folders need the connection, and say so.
+  Encrypted mail isn't kept. What's kept goes with the server when you remove it.
+
+- **Offline mail, as much as you like**: Settings → Mail → Offline chooses how much mail is kept to read
+  offline: the last 7, 30 (as before) or 90 days, all of it, or none. Fewer days drop the older mail at once,
+  more are fetched at once; the room it may take grows with the days. Settings shows how much it takes, and
+  Clear offline data empties it (mail waiting to be sent stays). Attachments up to 2 MB are kept with their
+  messages, so they open and save offline too; larger ones say they open when you're back. Searching mail
+  offline looks through the mail kept here, the sender, recipients, subject and text, and says the results
+  come from this computer. A message moved offline shows in its new folder at once, where it can be read,
+  starred and moved again, and Undo takes an offline move back before it's ever sent.
+
+- **Outbox**: mail sent offline, or while the server can't be reached, waits in an Outbox and is sent once
+  it can, in order with your other offline changes, for Nextcloud Mail and your own mail server alike. The
+  Outbox shows in Mail's folders while something waits: read a message there, take it back to edit, or don't
+  send it. One the server refuses stays there with the reason, and Try again. Signed and encrypted mail from
+  your mail server is signed and encrypted when you send it (your key's passphrase is asked for then);
+  Nextcloud Mail signs and encrypts as it sends it, with your address as it has it then. Sending later works
+  too. A large file can only be sent as a link while your Nextcloud can be reached, and says so; files from
+  your Nextcloud are taken along by Nextcloud Mail when it sends, or need Nextcloud reachable when you send
+  from your mail server.
 
 - **Tasks**: a part of its own in the left bar, with your task lists from Nextcloud Tasks (a calendar with
   events and tasks counts as one). Make, rename, recolor and delete lists; add tasks in one line ("Call Erik

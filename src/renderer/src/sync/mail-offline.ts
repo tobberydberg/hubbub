@@ -1,4 +1,4 @@
-import type { MailAccountInfo, MailBody, MailFolder, MailSummary } from '@shared/mail'
+import type { MailAccountInfo, MailBody, MailFolder, MailQuery, MailSummary } from '@shared/mail'
 import { mailBackend, type MailBackend, type MailBackendKind } from '@renderer/api/mail'
 import { withMicrosoftMail } from '@renderer/api/mail-graph'
 import { msAccountsOf, msShown } from './microsoft'
@@ -6,38 +6,61 @@ import { isConnectionError } from '@renderer/lib/connection'
 import {
   addKept,
   bodyKey,
+  bodyWords,
+  keepDays,
+  offlineLimits,
   keptThread,
   listKey,
+  mailTarget,
   mergeKept,
   messageGone,
-  OFFLINE_MAIL_DAYS,
+  original,
+  pendingMoves,
+  placeFlagChange,
+  projectFolder,
+  searchKept,
   unreadWithPending,
+  withoutMoves,
   withPending,
   type KeptList
 } from '@renderer/lib/mail-offline'
+import { SEND_KIND } from '@renderer/lib/mail-outbox'
 import { mailKey } from '@renderer/lib/mail-threads'
-import type { ReplayOutcome } from '@renderer/lib/offline-queue'
+import { addChange, changeId, type ReplayOutcome } from '@renderer/lib/offline-queue'
 import { useApp } from '@renderer/store/app'
+import { usePrefs } from '@renderer/store/prefs'
+import { replayOutbox } from './mail-outbox'
+import { queueLane } from '@renderer/lib/mail-outbox'
 import {
   cacheGet,
   cachePut,
+  editQueue,
   NeedsConnection,
   nowOrLater,
   pendingChanges,
+  queueChange,
   serverReachable,
   showingCached,
   type PendingChange
 } from './offline'
 
 // Mail without a connection, for Nextcloud Mail and the mail server alike: the backend Mail uses, which
-// keeps the folders, lists and texts it reads on this computer and answers from there when the server
-// can't be reached; read, star, move and delete are then kept to send later. Opening a message not kept,
-// searching and sending say they need a connection. Attachments aren't kept: their names show, opening
-// them needs the connection. Encrypted messages are never kept, since what's kept isn't encrypted.
+// keeps the folders, lists, texts and small attachments it reads on this computer (as many days as chosen
+// in Settings → Mail) and answers from there when the server can't be reached; read, star, move and
+// delete are then kept to send later, and a message moved shows in its new folder at once. Searching
+// looks through what's kept. Opening a message not kept says it needs a connection, and so do larger
+// attachments. Encrypted messages are never kept, since what's kept isn't encrypted. Sending goes
+// through the Outbox (sync/mail-outbox.ts).
 
 const BODIES = 'mail-body'
+const FILES = 'mail-file'
 const LISTS = 'mail-list'
 const STATE = 'mail-state'
+/** Attachments up to this size are kept with their message */
+const KEEP_FILE_MAX = 2 * 1024 * 1024
+
+/** The days of mail kept to read offline, as chosen in Settings (Infinity: all; 0: none) */
+export const offlineDays = (): number => keepDays(usePrefs.getState().mailOfflineKeep)
 
 /** Since when the mail server couldn't be reached, per server (Nextcloud Mail follows Nextcloud) */
 const down = new Map<string, number>()
@@ -73,13 +96,28 @@ function unreached(accountId: string, kind: MailBackendKind): void {
 
 const NOT_KEPT = 'This message isn’t kept on this computer. It opens when you’re back online.'
 
+/** Mail is a change of mail (not a message sent from the Outbox) */
+const isMailChange = (c: PendingChange): boolean => c.kind.startsWith('mail.') && c.kind !== SEND_KIND
+
 const needs = (what: string): NeedsConnection =>
   new NeedsConnection(`You’re offline: ${what} needs a connection. Try again when you’re back online.`)
 
 const mailChanges = (accountId: string, kind: MailBackendKind): PendingChange[] =>
-  pendingChanges(accountId).filter(
-    (c) => c.kind.startsWith('mail.') && (c.data as MailChange).backend === kind
-  )
+  pendingChanges(accountId).filter((c) => isMailChange(c) && (c.data as MailChange).backend === kind)
+
+/** Whether a move of these messages to this folder waits to be made (it was made offline) */
+export function queuedMove(
+  accountId: string,
+  kind: MailBackendKind,
+  ms: MailSummary[],
+  to: Pick<MailFolder, 'account' | 'id'>
+): boolean {
+  const moves = pendingMoves(mailChanges(accountId, kind))
+  return ms.map(original).some((m) => {
+    const dest = (moves.get(mailKey(m))?.data as MailChange | undefined)?.to
+    return !!dest && dest.id === to.id && dest.account === to.account
+  })
+}
 
 export interface MailChange {
   backend: MailBackendKind
@@ -186,20 +224,23 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
         }
       },
       {
-        target: `mail:${ms.map(mailKey).sort().join(',')}`,
+        target: mailTarget(ms),
         kind: kindOf,
         op: kindOf === 'mail.flags' ? 'flag' : 'move',
         label,
         data: { backend: kind, messages: slim(ms), ...data } satisfies MailChange,
-        lane: kind === 'imap' ? 'mail-server' : kind === 'graph' ? 'microsoft' : undefined
+        lane: queueLane(kind)
       }
     )
     if (later) await applyToKept(ms)
   }
 
-  /** The kept lists with the changes waiting applied, so they show so after a restart too */
+  /**
+   * The kept lists with the flags waiting applied, so they show so after a restart too (moves are shown
+   * as the lists are read, so taking one back shows the message where it was again)
+   */
   const applyToKept = async (ms: MailSummary[]): Promise<void> => {
-    const pending = mailChanges(accountId, kind)
+    const pending = mailChanges(accountId, kind).filter((c) => c.kind === 'mail.flags')
     const folders = new Map<string, MailSummary>()
     for (const m of ms) folders.set(`${m.account}/${m.folder}`, m)
     for (const m of folders.values()) {
@@ -212,7 +253,54 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
 
   const keptList = async (folder: MailFolder): Promise<MailSummary[] | null> => {
     const kept = await cacheGet<KeptList>(accountId, LISTS, listKey(kind, folder))
-    return kept ? withPending(kept.messages, mailChanges(accountId, kind)) : null
+    const pending = mailChanges(accountId, kind)
+    // Messages moved here offline show even in a folder not kept
+    if (!kept && !pending.some((c) => c.kind === 'mail.move')) return null
+    return projectFolder(folder, kept?.messages ?? [], pending)
+  }
+
+  /** Looks through the kept messages of a folder (offline): sender, recipients, subject and text */
+  const searchHere = async (
+    folder: MailFolder,
+    query: MailQuery
+  ): Promise<Awaited<ReturnType<MailBackend['list']>>> => {
+    const messages = (await keptList(folder)) ?? []
+    const words = bodyWords(query)
+    const byBody = new Map(messages.map((m) => [bodyKey(kind, original(m)), mailKey(m)]))
+    const found: Record<string, string[]> = {}
+    if (words.length) {
+      const hits = await window.hubbub.offline
+        .find(accountId, BODIES, [...byBody.keys()], words, 'body.text')
+        .catch(() => ({}) as Record<string, string[]>)
+      for (const [k, w] of Object.entries(hits)) {
+        const key = byBody.get(k)
+        if (key) found[key] = w
+      }
+    }
+    showingCached(accountId, 'mail', true)
+    const list = searchKept(messages, query, found)
+    return { messages: list, total: list.length, kept: true }
+  }
+
+  /** Messages a move waits for are moved again, or back, by changing that move rather than adding one */
+  const moveAgain = async (ms: MailSummary[], to: MailFolder | null): Promise<boolean> => {
+    const originals = ms.map(original)
+    const moves = pendingMoves(mailChanges(accountId, kind))
+    const keys = new Set(originals.map(mailKey).filter((k) => moves.has(k)))
+    if (!keys.size && !ms.some((m) => m.movedFrom)) return false
+    await editQueue(accountId, (q) => withoutMoves(q, keys))
+    if (!to) return false
+    const going = originals.filter((m) => m.folder !== to.id || m.account !== to.account)
+    if (going.length)
+      await queueChange(accountId, {
+        target: mailTarget(going),
+        kind: 'mail.move',
+        op: 'move',
+        label: `Moved ${plural(going.length, 'message')} to ${to.path.split(to.delimiter).pop() ?? to.path}`,
+        data: { backend: kind, messages: slim(going), to } satisfies MailChange,
+        lane: queueLane(kind)
+      })
+    return true
   }
 
   return {
@@ -242,18 +330,31 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
       })
     },
     async list(folder, cursor, query) {
-      // Searching asks the server
-      if (query) return online('Searching mail', () => inner.list(folder, cursor, query))()
+      // Searching asks the server; offline, what's kept here is looked through
+      if (query) {
+        if (!worthTrying(accountId, kind)) return cursor ? { messages: [] } : searchHere(folder, query)
+        try {
+          const r = await inner.list(folder, cursor, query)
+          reached(accountId, kind)
+          return r
+        } catch (err) {
+          if (!isConnectionError(err)) throw err
+          unreached(accountId, kind)
+          return cursor ? { messages: [] } : searchHere(folder, query)
+        }
+      }
       return read(
         'Reading this folder',
         () => inner.list(folder, cursor, query),
         async (r) => {
+          const days = offlineDays()
+          if (!days) return
           const k = listKey(kind, folder)
           const kept = await cacheGet<KeptList>(accountId, LISTS, k)
           // A later page adds to what's kept; the first one stands for the newest messages
           const messages = cursor
-            ? addKept(kept?.messages ?? [], r.messages, Date.now())
-            : mergeKept(kept?.messages ?? [], r.messages, r.next === undefined, Date.now())
+            ? addKept(kept?.messages ?? [], r.messages, Date.now(), days)
+            : mergeKept(kept?.messages ?? [], r.messages, r.next === undefined, Date.now(), days)
           await cachePut(accountId, LISTS, k, { messages, at: Date.now() } satisfies KeptList)
         },
         // The kept messages all at once: no later pages
@@ -267,17 +368,18 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     thread: (m) =>
       read(
         'Reading the conversation',
-        () => inner.thread(m),
+        () => inner.thread(original(m)),
         () => undefined,
         async () => keptThread(m, (await keptList({ account: m.account, id: m.folder } as MailFolder)) ?? [])
       ),
-    async body(m, remote) {
+    async body(shown, remote) {
+      const m = original(shown)
       const k = bodyKey(kind, m)
       const fromHere = async (): Promise<MailBody | null> => {
         const kept = await cacheGet<{ body: MailBody; messageId?: string }>(accountId, BODIES, k)
         // A mail server can give a folder's messages new numbers: the message has to be the same one
         if (!kept || (kept.messageId && m.messageId && kept.messageId !== m.messageId)) return null
-        return kept.body
+        return withKeptFiles(accountId, k, kept.body)
       }
       try {
         return await read(
@@ -291,20 +393,51 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
         throw err
       }
     },
-    setFlags: (ms, flags) =>
-      change(ms, 'mail.flags', flagLabel(ms.length, flags), { change: flags }, () =>
+    async setFlags(shown, flags) {
+      const ms = shown.map(original)
+      const moves = pendingMoves(mailChanges(accountId, kind))
+      if (ms.some((m) => moves.has(mailKey(m)))) {
+        // Before the move that waits for them, while they're still where the server has them
+        await editQueue(accountId, (q) =>
+          placeFlagChange(
+            q,
+            {
+              id: changeId(),
+              at: Date.now(),
+              target: mailTarget(ms),
+              kind: 'mail.flags',
+              op: 'flag',
+              label: flagLabel(ms.length, flags),
+              data: { backend: kind, messages: slim(ms), change: flags } satisfies MailChange,
+              lane: queueLane(kind)
+            },
+            (queue, next) => addChange(queue, next),
+            changeId
+          )
+        )
+        await applyToKept(ms)
+        return
+      }
+      await change(ms, 'mail.flags', flagLabel(ms.length, flags), { change: flags }, () =>
         inner.setFlags(ms, flags)
-      ),
-    move: (ms, to) =>
-      change(
+      )
+    },
+    async move(shown, to) {
+      if (await moveAgain(shown, to)) return
+      const ms = shown.map(original)
+      await change(
         ms,
         'mail.move',
         `Moved ${plural(ms.length, 'message')} to ${to.path.split(to.delimiter).pop() ?? to.path}`,
         { to },
         () => inner.move(ms, to)
-      ),
-    remove: (ms) =>
-      change(ms, 'mail.remove', `Deleted ${plural(ms.length, 'message')}`, {}, () => inner.remove(ms)),
+      )
+    },
+    async remove(shown) {
+      await moveAgain(shown, null)
+      const ms = shown.map(original)
+      await change(ms, 'mail.remove', `Deleted ${plural(ms.length, 'message')}`, {}, () => inner.remove(ms))
+    },
     async ensureRole(account, role) {
       try {
         return await online('Making the folder', () => inner.ensureRole(account, role))()
@@ -319,17 +452,21 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     },
     find: online('Undo', inner.find),
     ...(inner.copy ? { copy: online('Copying', inner.copy) } : {}),
-    setLabel: online('Labelling', inner.setLabel),
+    setLabel: online('Labelling', (ms, keyword, on) => inner.setLabel(ms.map(original), keyword, on)),
     createFolder: online('Making a folder', inner.createFolder),
     renameFolder: online('Renaming a folder', inner.renameFolder),
     deleteFolder: online('Deleting a folder', inner.deleteFolder),
     markAllRead: online('Marking a folder read', inner.markAllRead),
     emptyFolder: online('Emptying a folder', inner.emptyFolder),
+    // Offline, sending puts the message in the Outbox (see sendCompose)
     send: online('Sending mail', inner.send),
     saveDraft: online('Saving the draft', inner.saveDraft),
     deleteDraft: online('Deleting the draft', inner.deleteDraft),
-    schedule: online('Sending later', inner.schedule),
-    scheduled: online('Listing the messages to send later', inner.scheduled),
+    // A mail server account's messages to send later wait on this computer: they don't need the connection
+    // to be put there or listed (they're sent at their time once the server can be reached)
+    schedule: kind === 'imap' ? inner.schedule : online('Sending later', inner.schedule),
+    scheduled:
+      kind === 'imap' ? inner.scheduled : online('Listing the messages to send later', inner.scheduled),
     scheduledAction: online('That', inner.scheduledAction),
     snooze: online('Snoozing', inner.snooze),
     unsnooze: online('Bringing it back', inner.unsnooze),
@@ -345,19 +482,46 @@ function flagLabel(n: number, flags: MailChange['change'] & object): string {
   return `Changed ${what}`
 }
 
-/** Keeps a message's text, unless it was encrypted (what's kept here isn't) */
+/**
+ * Keeps a message's text and its attachments up to 2 MB (as many as fit), unless it was encrypted (what's
+ * kept here isn't), or no mail is kept offline
+ */
 async function keepBody(
   accountId: string,
   kind: MailBackendKind,
   m: MailSummary,
   body: MailBody
 ): Promise<void> {
-  if (m.encrypted || body.security?.encryption) return
-  await cachePut(accountId, BODIES, bodyKey(kind, m), { body, messageId: m.messageId }, m.date)
+  if (m.encrypted || body.security?.encryption || !offlineDays()) return
+  const k = bodyKey(kind, m)
+  await cachePut(accountId, BODIES, k, { body, messageId: m.messageId }, m.date)
+  // Pictures in the text are in the text already
+  const small = body.attachments.filter((a) => !a.inline && a.size <= KEEP_FILE_MAX).map((a) => a.id)
+  if (small.length)
+    await window.hubbub.mail.keepFiles(accountId, k, body.key, small, m.date).catch(() => undefined)
+}
+
+/** A kept text with its kept attachments ready to open; those not kept say they need the connection */
+async function withKeptFiles(accountId: string, k: string, body: MailBody): Promise<MailBody> {
+  if (!body.attachments.length) return body
+  const r = await window.hubbub.mail
+    .restoreFiles(
+      accountId,
+      k,
+      body.attachments.filter((a) => !a.inline).map((a) => a.id)
+    )
+    .catch(() => ({ key: body.key, kept: [] as string[] }))
+  const kept = new Set(r.kept)
+  return {
+    ...body,
+    key: r.key,
+    attachments: body.attachments.map((a) => (a.inline || kept.has(a.id) ? a : { ...a, notKept: true }))
+  }
 }
 
 /** Sends a mail change made offline: a message gone meanwhile is fine (it was moved or deleted elsewhere) */
 export async function replayMail(accountId: string, change: PendingChange): Promise<ReplayOutcome> {
+  if (change.kind === SEND_KIND) return replayOutbox(accountId, change)
   const data = change.data as MailChange
   const inner = mailBackend(accountId, data.backend)
   try {
@@ -377,19 +541,21 @@ export async function replayMail(accountId: string, change: PendingChange): Prom
   }
 }
 
-// Kept ahead: the last 30 days of each folder, with their texts
+// Kept ahead: the last 30 days of each folder (or as chosen), with their texts and small attachments
 
 const SKIP_ROLES = new Set(['junk', 'trash'])
 const MAX_FOLDERS = 40
-const MAX_PAGES = 15
+/** Pages read per folder: more when more days are kept */
+const maxPages = (days: number): number => (days === Infinity ? 400 : days > 30 ? 45 : 15)
 const EVERY_MS = 3 * 3_600_000
 
 const runs = new Map<string, number>()
 
 /**
- * Keeps the last 30 days of mail of every folder (but Junk and Trash) on this computer, with their texts,
- * a little at a time in the background, every few hours while Mail is used. Reading never marks
- * anything read. `still` says whether to go on (Mail still shows this kind of mail for the server).
+ * Keeps the last 30 days of mail (or as many as chosen in Settings → Mail) of every folder (but Junk and
+ * Trash) on this computer, with their texts and attachments up to 2 MB, a little at a time in the
+ * background, every few hours while Mail is used, and at once when more days are chosen. Reading never
+ * marks anything read. `still` says whether to go on (Mail still shows this kind of mail for the server).
  */
 export async function keepMailAhead(
   accountId: string,
@@ -400,14 +566,18 @@ export async function keepMailAhead(
   force = false
 ): Promise<void> {
   const key = `${accountId}/${kind}`
+  const days = offlineDays()
+  if (!days) return
   const last = await cacheGet<number>(accountId, STATE, `${kind}/ahead`)
   if (!force && last && Date.now() - last < EVERY_MS) return
-  if (runs.has(key)) return
+  // Asked again (more days chosen): the round going on stops, and this one starts over
+  if (runs.has(key) && !force) return
   const run = Date.now()
   runs.set(key, run)
   const inner = mailBackend(accountId, kind)
-  const since = Date.now() - OFFLINE_MAIL_DAYS * 86_400_000
-  const going = (): boolean => runs.get(key) === run && still() && mailReachable(accountId, kind)
+  const since = days === Infinity ? 0 : Date.now() - days * 86_400_000
+  const going = (): boolean =>
+    runs.get(key) === run && still() && mailReachable(accountId, kind) && offlineDays() > 0
   try {
     const have = new Set(await window.hubbub.offline.keys(accountId, BODIES).catch(() => [] as string[]))
     const order = (f: MailFolder): number => (f.role === 'inbox' ? 0 : f.role === 'sent' ? 1 : 2)
@@ -422,7 +592,7 @@ export async function keepMailAhead(
       const recent: MailSummary[] = []
       let cursor: string | undefined
       let complete = false
-      for (let page = 0; page < MAX_PAGES && going(); page++) {
+      for (let page = 0; page < maxPages(days) && going(); page++) {
         const r = await inner.list(folder, cursor, null)
         recent.push(...r.messages)
         cursor = r.next
@@ -432,7 +602,7 @@ export async function keepMailAhead(
       const k = listKey(kind, folder)
       const kept = await cacheGet<KeptList>(accountId, LISTS, k)
       await cachePut(accountId, LISTS, k, {
-        messages: mergeKept(kept?.messages ?? [], recent, complete, Date.now()),
+        messages: mergeKept(kept?.messages ?? [], recent, complete, Date.now(), days),
         at: Date.now()
       } satisfies KeptList)
       for (const m of recent) {
@@ -450,10 +620,59 @@ export async function keepMailAhead(
       }
     }
     await window.hubbub.offline.prune(accountId, BODIES, since).catch(() => 0)
+    await window.hubbub.offline.prune(accountId, FILES, since).catch(() => 0)
+    await dropLoneFiles(accountId)
     await cachePut(accountId, STATE, `${kind}/ahead`, Date.now())
   } catch (err) {
     if (!isConnectionError(err)) console.warn('[mail] keeping mail ahead', err)
   } finally {
     if (runs.get(key) === run) runs.delete(key)
+  }
+}
+
+/** Attachments kept for a text no longer kept go too */
+async function dropLoneFiles(accountId: string): Promise<void> {
+  const texts = new Set(await window.hubbub.offline.keys(accountId, BODIES).catch(() => [] as string[]))
+  const files = await window.hubbub.offline.keys(accountId, FILES).catch(() => [] as string[])
+  for (const f of files) {
+    const text = f.slice(0, f.lastIndexOf('#'))
+    if (!texts.has(text)) await window.hubbub.offline.remove(accountId, FILES, f).catch(() => undefined)
+  }
+}
+
+/**
+ * Settings → Mail changed how much mail is kept: what's older goes now (by its date alone), all of it
+ * when none is kept; more days are read ahead at once (`ahead`, per server and kind of mail)
+ */
+export async function applyOfflineKeep(
+  accountIds: string[],
+  ahead: (accountId: string) => void
+): Promise<void> {
+  const days = offlineDays()
+  const keep = usePrefs.getState().mailOfflineKeep
+  await window.hubbub.offline.limits(offlineLimits(keep)).catch(() => undefined)
+  for (const id of accountIds) {
+    if (!days) {
+      await window.hubbub.offline.clearKinds(id, [BODIES, FILES, LISTS]).catch(() => undefined)
+      continue
+    }
+    if (days !== Infinity) {
+      const since = Date.now() - days * 86_400_000
+      await window.hubbub.offline.prune(id, BODIES, since, true).catch(() => 0)
+      await window.hubbub.offline.prune(id, FILES, since, true).catch(() => 0)
+    }
+    ahead(id)
+  }
+}
+
+/** The mail kept to read offline, gone for every server ("Clear offline data"); the Outbox stays */
+export async function clearOfflineMail(accountIds: string[]): Promise<void> {
+  // A round going on stops
+  runs.clear()
+  for (const id of accountIds) {
+    await window.hubbub.offline.clearKinds(id, [BODIES, FILES, LISTS]).catch(() => undefined)
+    // Read ahead again at the next round, not at once
+    await cachePut(id, STATE, 'nextcloud/ahead', Date.now())
+    await cachePut(id, STATE, 'imap/ahead', Date.now())
   }
 }

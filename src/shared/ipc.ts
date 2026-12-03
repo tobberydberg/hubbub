@@ -359,9 +359,21 @@ export interface HubbubApi {
     put(accountId: string, bucket: string, key: string, value: unknown, date?: number): Promise<boolean>
     keys(accountId: string, bucket: string): Promise<string[]>
     remove(accountId: string, bucket: string, key: string): Promise<void>
-    /** Drops entries from before `before` (ms) not read since; how many */
-    prune(accountId: string, bucket: string, before: number): Promise<number>
+    /** Drops entries from before `before` (ms) not read since (`strict`: read or not); how many */
+    prune(accountId: string, bucket: string, before: number, strict?: boolean): Promise<number>
     usage(accountId: string): Promise<OfflineUsage>
+    /** How many bytes the mail kinds may take per server ("mail-body", "mail-file", "mail-list") */
+    limits(limits: Record<string, number>): Promise<void>
+    /** Everything of these kinds kept for a server, gone */
+    clearKinds(accountId: string, buckets: string[]): Promise<void>
+    /** Which entries have these words in a text field (as "body.text"): the words each has, by key */
+    find(
+      accountId: string,
+      bucket: string,
+      keys: string[],
+      words: string[],
+      field: string
+    ): Promise<Record<string, string[]>>
   }
   accounts: {
     list(): Promise<AccountInfo[]>

@@ -19,17 +19,23 @@ import type { OfflineUsage } from '@shared/ipc'
 // folder (offline/<account>/), a file per entry, gone with the server. Each kind ("bucket") has a size
 // it may take: past it, what was used longest ago goes first.
 
-/** Bytes each kind may take per server; mail bodies are by far the most */
+/** Bytes each kind may take per server; mail bodies are by far the most (set from Settings → Mail) */
 const BUDGETS: Record<string, number> = {
   'mail-body': 200 * 1024 * 1024,
+  'mail-file': 500 * 1024 * 1024,
   'mail-list': 30 * 1024 * 1024,
   calendar: 30 * 1024 * 1024,
   tasks: 20 * 1024 * 1024,
   notes: 30 * 1024 * 1024
 }
 const DEFAULT_BUDGET = 10 * 1024 * 1024
-/** One entry larger than this isn't kept (a mail with a huge text) */
+/** The kinds whose size Settings sets (how much mail is kept to read offline) */
+const SETTABLE = new Set(['mail-body', 'mail-file', 'mail-list'])
+/** Kept whatever their size, never dropped to make room: mail waiting in the Outbox */
+const UNBOUNDED = new Set(['outbox'])
+/** One entry larger than this isn't kept (a mail with a huge text); a message in the Outbox may be larger */
 const MAX_ENTRY = 5 * 1024 * 1024
+const MAX_OUTBOX_ENTRY = 80 * 1024 * 1024
 
 interface Entry {
   bucket: string
@@ -166,7 +172,7 @@ export function offlinePut(
 ): boolean {
   check(accountId, bucket)
   const text = JSON.stringify({ key, value })
-  if (text.length > MAX_ENTRY) return false
+  if (text.length > (UNBOUNDED.has(bucket) ? MAX_OUTBOX_ENTRY : MAX_ENTRY)) return false
   const dir = dirOf(accountId)
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const name = fileName(bucket, key)
@@ -191,13 +197,16 @@ export function offlineRemove(accountId: string, bucket: string, key: string): v
   saveIndex(accountId)
 }
 
-/** Drops what's older than `before` (by its date, and not read since), of a kind */
-export function offlinePrune(accountId: string, bucket: string, before: number): number {
+/**
+ * Drops what's older than `before` (by its date, and not read since), of a kind; `strict`: by its date
+ * alone (fewer days chosen to keep)
+ */
+export function offlinePrune(accountId: string, bucket: string, before: number, strict = false): number {
   check(accountId, bucket)
   const index = indexOf(accountId)
   let n = 0
   for (const [name, e] of Object.entries(index.entries)) {
-    if (e.bucket === bucket && e.date !== undefined && e.date < before && e.at < before) {
+    if (e.bucket === bucket && e.date !== undefined && e.date < before && (strict || e.at < before)) {
       drop(accountId, name)
       n++
     }
@@ -217,6 +226,7 @@ function drop(accountId: string, name: string): void {
 
 /** Keeps a kind within its size: what was used longest ago goes */
 function trim(accountId: string, bucket: string): void {
+  if (UNBOUNDED.has(bucket)) return
   const budget = BUDGETS[bucket] ?? DEFAULT_BUDGET
   const index = indexOf(accountId)
   const list = Object.entries(index.entries).filter(([, e]) => e.bucket === bucket)
@@ -228,6 +238,66 @@ function trim(accountId: string, bucket: string): void {
     drop(accountId, name)
     total -= e.size
   }
+}
+
+/**
+ * How much the kinds Settings sets may take (bytes), for every server; what's kept is made to fit at once.
+ * Others are left as they are.
+ */
+export function offlineSetLimits(limits: Record<string, number>, accountIds: string[]): void {
+  for (const [bucket, bytes] of Object.entries(limits ?? {})) {
+    if (!SETTABLE.has(bucket) || !Number.isFinite(bytes) || bytes < 0) continue
+    BUDGETS[bucket] = Math.min(bytes, 8 * 1024 * 1024 * 1024)
+  }
+  for (const id of accountIds) {
+    if (!VALID_ID.test(id) || !existsSync(dirOf(id))) continue
+    for (const bucket of SETTABLE) trim(id, bucket)
+    saveIndex(id)
+  }
+}
+
+/** Everything of some kinds kept for a server, gone ("Clear offline data") */
+export function offlineClearKinds(accountId: string, buckets: string[]): void {
+  for (const bucket of buckets) check(accountId, bucket)
+  const index = indexOf(accountId)
+  for (const [name, e] of Object.entries(index.entries)) if (buckets.includes(e.bucket)) drop(accountId, name)
+  saveIndex(accountId)
+}
+
+/**
+ * Which of some entries of a kind have these words in a text field of theirs (`field`, as "body.text"),
+ * without telling case apart: the words each has, by key. For searching mail kept offline.
+ */
+export function offlineFind(
+  accountId: string,
+  bucket: string,
+  keys: string[],
+  words: string[],
+  field: string
+): Record<string, string[]> {
+  check(accountId, bucket)
+  const wanted = words.map((w) => w.toLowerCase()).filter(Boolean)
+  const path = field.split('.').filter(Boolean)
+  const found: Record<string, string[]> = {}
+  if (!wanted.length) return found
+  const dir = dirOf(accountId)
+  for (const key of keys.slice(0, 20_000)) {
+    const file = join(dir, fileName(bucket, String(key)))
+    if (!existsSync(file)) continue
+    try {
+      const entry = JSON.parse(readFileSync(file, 'utf8')) as { key: string; value: unknown }
+      if (entry.key !== key) continue
+      let v: unknown = entry.value
+      for (const p of path) v = v && typeof v === 'object' ? (v as Record<string, unknown>)[p] : undefined
+      if (typeof v !== 'string') continue
+      const text = v.toLowerCase()
+      const has = wanted.filter((w) => text.includes(w))
+      if (has.length) found[key] = has
+    } catch {
+      // Unreadable: not found
+    }
+  }
+  return found
 }
 
 export function offlineUsage(accountId: string): OfflineUsage {

@@ -14053,3 +14053,33 @@ button.cv-more:hover {
   display: flex;
   gap: 8px;
 }
+/* Offline mail: the Outbox, attachments not kept, Settings → Mail → Offline */
+.outbox-folder .mail-unread {
+  font-weight: 600;
+}
+.outbox-folder .mail-unread.outbox-failed {
+  color: var(--error-text-color);
+}
+.outbox-row .mail-row-subject svg,
+.outbox-row .mail-row-preview svg {
+  vertical-align: -1px;
+}
+.outbox-row .mail-row-buttons .btn svg {
+  margin-right: 2px;
+  vertical-align: -2px;
+}
+.mail-attachment.not-kept {
+  opacity: 0.55;
+}
+.mail-banner > span svg {
+  vertical-align: -2px;
+}
+.offline-clear-ask {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.offline-clear-help {
+  margin: -4px 0 8px;
+  font-size: 12px;
+}

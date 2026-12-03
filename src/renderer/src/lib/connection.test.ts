@@ -50,6 +50,15 @@ describe('isConnectionError', () => {
     expect(isConnectionError(new Error('The server refused the connection; check the port'))).toBe(true)
     expect(isConnectionError(new Error('The server didn’t answer'))).toBe(true)
     expect(isConnectionError(new Error('connect ECONNREFUSED 127.0.0.1:3143'))).toBe(true)
+    // The server for sending (SMTP)
+    expect(
+      isConnectionError(new Error('The server for sending refused the connection; check the port'))
+    ).toBe(true)
+    expect(
+      isConnectionError(
+        new Error("Error invoking remote method 'mail:outboxSend': Error: Connection closed unexpectedly")
+      )
+    ).toBe(true)
   })
 
   it('leaves the server’s own answers alone', () => {

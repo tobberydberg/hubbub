@@ -45,6 +45,7 @@ import {
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { sourceOf } from '@renderer/sync/mail-invitations'
 import { CallWidget } from '../calls/CallWidget'
+import { OutboxFolder } from './Outbox'
 import { Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
 
 // Mail's sidebar: a new message, each mail account's folders (special ones first, with how many are
@@ -219,6 +220,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
         {accounts.length > 0 && !hub && (
           <div className="cal-section">
             <div className="cal-section-title">More</div>
+            <OutboxFolder accountId={accountId} place={place} />
             <button
               className={`cal-item${place?.kind === 'scheduled' ? ' active' : ''}`}
               onClick={() => void openPlace(accountId, { kind: 'scheduled' })}

@@ -59,7 +59,13 @@ export interface MailBackend {
     folder: MailFolder,
     cursor: string | undefined,
     query: MailQuery | null
-  ): Promise<{ messages: MailSummary[]; next?: string; total?: number }>
+  ): Promise<{
+    messages: MailSummary[]
+    next?: string
+    total?: number
+    /** Found among the mail kept on this computer (searching offline) */
+    kept?: boolean
+  }>
   thread(m: MailSummary): Promise<MailSummary[]>
   body(m: MailSummary, remote: boolean): Promise<MailBody>
   source(m: MailSummary): MailSource
@@ -103,6 +109,23 @@ export interface MailBackend {
 }
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
+
+/** A message to send as the mail server takes it: from the address chosen, without what's Hubbub's own */
+export const toOutgoing = (mail: Sending): OutgoingMail => ({
+  from: { email: mail.identity.email, ...(mail.identity.name ? { name: mail.identity.name } : {}) },
+  ...(mail.identity.replyTo ? { replyTo: mail.identity.replyTo } : {}),
+  to: mail.to,
+  cc: mail.cc,
+  bcc: mail.bcc,
+  subject: mail.subject,
+  ...(mail.html ? { html: mail.html } : {}),
+  text: mail.text,
+  ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
+  ...(mail.references ? { references: mail.references } : {}),
+  attachments: mail.attachments,
+  ...(mail.receipt ? { receipt: true } : {}),
+  ...(mail.security && (mail.security.sign || mail.security.encrypt) ? { security: mail.security } : {})
+})
 
 // Nextcloud Mail
 
@@ -758,21 +781,7 @@ function imapBackend(accountId: string): MailBackend {
     cached.set(accountId, list)
     return list
   }
-  const strip = (mail: Sending): OutgoingMail => ({
-    from: { email: mail.identity.email, ...(mail.identity.name ? { name: mail.identity.name } : {}) },
-    ...(mail.identity.replyTo ? { replyTo: mail.identity.replyTo } : {}),
-    to: mail.to,
-    cc: mail.cc,
-    bcc: mail.bcc,
-    subject: mail.subject,
-    ...(mail.html ? { html: mail.html } : {}),
-    text: mail.text,
-    ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
-    ...(mail.references ? { references: mail.references } : {}),
-    attachments: mail.attachments,
-    ...(mail.receipt ? { receipt: true } : {}),
-    ...(mail.security && (mail.security.sign || mail.security.encrypt) ? { security: mail.security } : {})
-  })
+  const strip = toOutgoing
   const backend: MailBackend = {
     kind: 'imap',
     sends: { pgp: true, smime: true },

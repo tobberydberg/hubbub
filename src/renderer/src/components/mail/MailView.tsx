@@ -60,7 +60,8 @@ import {
 import { sourceOf } from '@renderer/sync/mail-invitations'
 import { useFeature } from '@renderer/sync/features'
 import { Modal } from '../common/Modal'
-import { OfflineNotice } from '../common/PendingChanges'
+import { KeptSearchNote, OfflineNotice } from '../common/PendingChanges'
+import { OutboxList, OutboxReader } from './Outbox'
 import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common/Menu'
 import { MailComposer } from './MailComposer'
 import { DiscussInChat } from './DiscussInChat'
@@ -249,13 +250,19 @@ export function MailView({ accountId }: { accountId: string }) {
           >
             {state?.place?.kind === 'scheduled' ? (
               <ScheduledList accountId={accountId} />
+            ) : state?.place?.kind === 'outbox' ? (
+              <OutboxList accountId={accountId} />
             ) : (
               <MailList accountId={accountId} />
             )}
           </div>
           <ListResizer />
           <div className="mail-reader-pane">
-            <MailReader accountId={accountId} />
+            {state?.place?.kind === 'outbox' ? (
+              <OutboxReader accountId={accountId} />
+            ) : (
+              <MailReader accountId={accountId} />
+            )}
           </div>
         </>
       )}
@@ -542,6 +549,7 @@ function MailList({ accountId }: { accountId: string }) {
         </div>
       )}
       <OfflineNotice accountId={accountId} part="mail" ownServer={sourceOf(accountId) === 'imap'} />
+      {list?.kept && <KeptSearchNote />}
       <div className="mail-list" onScroll={scroll} role="listbox" aria-multiselectable="true">
         {list?.error && <div className="mail-list-error">{list.error}</div>}
         {!list || (list.loading && !list.messages.length) ? (
