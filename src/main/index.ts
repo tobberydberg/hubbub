@@ -130,6 +130,17 @@ import {
 import { handleMediaProtocol, registerMediaScheme } from './media'
 import { listenForLinks, receiveLink, registerLinkScheme, takeLinks } from './deep-link'
 import { buildMenu } from './menu'
+import {
+  offlineClear,
+  offlineClearOthers,
+  offlineFlush,
+  offlineGet,
+  offlineKeys,
+  offlinePrune,
+  offlinePut,
+  offlineRemove,
+  offlineUsage
+} from './offline'
 import { readJson, writeJson } from './storage'
 import { checkForUpdates, initUpdater, installUpdate } from './updater'
 
@@ -333,6 +344,7 @@ function registerIpc(): void {
     return addAccountEmail(getCredentials(id), account.userId, email, password)
   })
   handle('accounts:remove', (id: string) => {
+    offlineClear(id)
     stopPush(id)
     closeNextcloudWindows(id)
     removeImapSettings(id)
@@ -340,6 +352,22 @@ function registerIpc(): void {
     return removeAccount(id)
   })
 
+  handle('offline:get', (accountId: string, bucket: string, key: string) =>
+    offlineGet(accountId, bucket, String(key))
+  )
+  handle('offline:put', (accountId: string, bucket: string, key: string, value: unknown, date?: number) =>
+    getAccount(accountId)
+      ? offlinePut(accountId, bucket, String(key), value, Number(date) || undefined)
+      : false
+  )
+  handle('offline:keys', (accountId: string, bucket: string) => offlineKeys(accountId, bucket))
+  handle('offline:remove', (accountId: string, bucket: string, key: string) =>
+    offlineRemove(accountId, bucket, String(key))
+  )
+  handle('offline:prune', (accountId: string, bucket: string, before: number) =>
+    offlinePrune(accountId, bucket, Number(before))
+  )
+  handle('offline:usage', (accountId: string) => offlineUsage(accountId))
   handle('ocs:request', (req: OcsRequest) => ocsRequest(getCredentials(req.accountId), req))
   handle('ocs:abort', (requestId: string) => abortRequest(requestId))
   handle('talk:roomAvatar', (accountId: string, token: string, data: Uint8Array, type: string) =>
@@ -638,6 +666,9 @@ app.whenReady().then(() => {
   withCertificateTrust(session.defaultSession)
   handleDisplayMedia(session.defaultSession)
   loadAccounts()
+  // What was kept offline for servers no longer added goes (not when the list couldn't be read)
+  const added = listAccounts().map((a) => a.id)
+  if (added.length) offlineClearOthers(added)
   handleMediaProtocol()
   registerIpc()
   registerLinkScheme()
@@ -657,6 +688,7 @@ app.whenReady().then(() => {
 
 app.on('before-quit', (e) => {
   quitting = true
+  offlineFlush()
   if (hangUpBeforeQuit(() => mainWindow)) e.preventDefault()
 })
 

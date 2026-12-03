@@ -6,7 +6,7 @@ import type {
   OutgoingMail,
   SecurityRequest
 } from '@shared/mail'
-import { mailBackend, type MailBackend, type Sending } from '@renderer/api/mail'
+import type { MailBackend, Sending } from '@renderer/api/mail'
 import {
   escapeHtml,
   forwardHeader,
@@ -45,6 +45,8 @@ import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
 import { withPassphrases } from './passphrase'
 import { onMailSourceChanged, sourceOf } from './mail-invitations'
+import { keepMailAhead, mailReachable, offlineMail, replayMail } from './mail-offline'
+import { NeedsConnection, registerReplay } from './offline'
 
 // Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
 // server (as chosen in Settings → Mail). Changes show at once and are taken back when the server refuses
@@ -52,7 +54,21 @@ import { onMailSourceChanged, sourceOf } from './mail-invitations'
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
-export const backendOf = (accountId: string): MailBackend => mailBackend(accountId, sourceOf(accountId))
+export const backendOf = (accountId: string): MailBackend => offlineMail(accountId, sourceOf(accountId))
+
+// Mail changes made offline are sent from here, and the folders then read again
+registerReplay('mail', async (accountId, change) => {
+  const outcome = await replayMail(accountId, change)
+  if (mailOf(accountId)?.accounts) {
+    clearTimeout(refreshAfterReplay.get(accountId))
+    refreshAfterReplay.set(
+      accountId,
+      setTimeout(() => void refreshMail(accountId), 1500)
+    )
+  }
+  return outcome
+})
+const refreshAfterReplay = new Map<string, ReturnType<typeof setTimeout>>()
 
 /** Whether a server has mail to show: Nextcloud Mail with an account, or a mail server set up (asked once) */
 export const mailAvailable = (accountId: string): Promise<boolean> => hasMail(accountId)
@@ -87,7 +103,7 @@ export const roleFolder = (
 /** Reads the mail accounts and their folders, and shows the inbox (or the place shown before) */
 export async function loadMail(accountId: string): Promise<void> {
   const kind = sourceOf(accountId)
-  const backend = mailBackend(accountId, kind)
+  const backend = offlineMail(accountId, kind)
   updateMail(
     accountId,
     (m) => {
@@ -124,6 +140,18 @@ export async function loadMail(accountId: string): Promise<void> {
     updateBadge(accountId)
     // Everyone you've mailed with, for To, Cc and Bcc: read through once a week, after Mail has settled
     setTimeout(() => void scanCorrespondents(accountId), 30_000)
+    // The last 30 days kept on this computer, to read offline
+    setTimeout(
+      () =>
+        void keepMailAhead(
+          accountId,
+          kind,
+          accounts,
+          folders,
+          () => sourceOf(accountId) === kind && !!mailOf(accountId)?.accounts
+        ),
+      20_000
+    )
     if (mailOf(accountId)?.place) await loadList(accountId)
   } catch (err) {
     updateMail(accountId, (m) => {
@@ -350,7 +378,13 @@ export async function loadBody(accountId: string, m: MailSummary, remote?: boole
     })
   } catch (err) {
     updateMail(accountId, (s) => {
-      if (s.open) s.open.read[key] = { loading: false, remote: load, error: errorText(err) }
+      if (s.open)
+        s.open.read[key] = {
+          loading: false,
+          remote: load,
+          error: errorText(err),
+          ...(err instanceof NeedsConnection ? { offline: true } : {})
+        }
     })
   }
 }
@@ -1378,6 +1412,14 @@ export async function sendCompose(at?: number): Promise<void> {
     return
   }
   const backend = backendOf(c.accountId)
+  // Mail isn't sent offline: it stays here to send when the connection is back
+  if (!mailReachable(c.accountId, sourceOf(c.accountId))) {
+    updateCompose(
+      (x) =>
+        void (x.error = 'You’re offline, so it can’t be sent now. Send it again when you’re back online.')
+    )
+    return
+  }
   if (!(await securityReady(c, mail, at))) return
   const restore = (error: string): void => {
     useMail.setState((s) => {

@@ -52,6 +52,7 @@ import { focusAllows } from './focus'
 import { isRecordingNotice, onRecordingNotice } from './recordings'
 import { startDeepLinks } from './deep-link'
 import { discardGoneDrafts } from './attachments'
+import { cacheGet, cachePut, startOffline } from './offline'
 
 const ACTIVE_INTERVAL = 10_000
 const BACKGROUND_INTERVAL = 30_000
@@ -235,6 +236,8 @@ class AccountSync {
         a.error = undefined
         a.errorStatus = undefined
       })
+      // Kept for starting without a connection: what the server can do decides which parts show
+      void cachePut(this.accountId, 'state', 'session', { user, caps })
       // refreshRooms marks the account online, so conversations only open once rooms are known
       await this.refreshRooms()
       initThreadBaseline(this.accountId)
@@ -356,6 +359,14 @@ export function addAccountState(info: AccountInfo): void {
   const sync = new AccountSync(info.id)
   syncs.set(info.id, sync)
   void sync.start()
+  // Until the server answers (it may not, offline): who you are and what it can do, as last known
+  void cacheGet<Pick<AccountState, 'user' | 'caps'>>(info.id, 'state', 'session').then((kept) => {
+    if (kept?.user && kept.caps)
+      update(info.id, (a) => {
+        a.user ??= kept.user
+        a.caps ??= kept.caps
+      })
+  })
 }
 
 export function removeAccountState(accountId: string): void {
@@ -407,6 +418,7 @@ export async function bootstrap(): Promise<void> {
   window.hubbub.updates.onStatus((st) => setApp({ update: st }))
 
   startThreadUnread()
+  startOffline()
   startFeatureWatch()
   startDownloads()
   startStatuses()

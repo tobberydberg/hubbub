@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { connectionProblem } from './connection'
+import { connectionProblem, isConnectionError } from './connection'
 
 describe('connectionProblem', () => {
   it('says the computer is offline', () => {
@@ -31,5 +31,30 @@ describe('connectionProblem', () => {
       text: 'Nextcloud Talk is not enabled on this server'
     })
     expect(connectionProblem(undefined).text).toBe('The server couldn’t be reached.')
+  })
+})
+
+describe('isConnectionError', () => {
+  it('knows a request that couldn’t reach the server', () => {
+    expect(isConnectionError(new Error('net::ERR_INTERNET_DISCONNECTED'))).toBe(true)
+    expect(
+      isConnectionError(
+        new Error("Error invoking remote method 'dav:object': Error: net::ERR_CONNECTION_REFUSED")
+      )
+    ).toBe(true)
+    expect(isConnectionError({ message: 'Service Unavailable', status: 503 })).toBe(true)
+    expect(isConnectionError(new Error('aborted'))).toBe(true)
+  })
+
+  it('knows a mail server that can’t be reached', () => {
+    expect(isConnectionError(new Error('The server refused the connection; check the port'))).toBe(true)
+    expect(isConnectionError(new Error('The server didn’t answer'))).toBe(true)
+    expect(isConnectionError(new Error('connect ECONNREFUSED 127.0.0.1:3143'))).toBe(true)
+  })
+
+  it('leaves the server’s own answers alone', () => {
+    expect(isConnectionError(new Error('The user name or password was not accepted'))).toBe(false)
+    expect(isConnectionError({ message: 'Not found', status: 404 })).toBe(false)
+    expect(isConnectionError(new Error('HTTP 412'))).toBe(false)
   })
 })

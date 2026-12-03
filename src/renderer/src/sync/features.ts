@@ -6,6 +6,7 @@ import { usePrefs, type PrefsState } from '@renderer/store/prefs'
 import { aiTaskTypes } from './ai'
 import { toolTypes } from '@renderer/lib/ai-tasks'
 import { mailInvitationState, sourceOf } from './mail-invitations'
+import { cacheGet } from './offline'
 
 // Whether a part of Hubbub shows: it's switched on in Settings → Features, and the server has what it
 // needs (Notes needs the Notes app, Whiteboard the Whiteboard app, the Assistant an AI provider).
@@ -51,7 +52,12 @@ export function hasMail(accountId: string, again = false): Promise<boolean> {
     has = (
       source === 'imap'
         ? window.hubbub.imap.get(accountId).then((c) => !!c)
-        : mailInvitationState(accountId).then((s) => s.available)
+        : mailInvitationState(accountId).then(async (s) => {
+            if (s.available || !s.unreachable) return s.available
+            // Offline: Mail shows when it's kept on this computer (asked again next time)
+            mails.delete(key)
+            return !!(await cacheGet<unknown[]>(accountId, 'mail-state', 'nextcloud/accounts'))?.length
+          })
     ).catch(() => {
       mails.delete(key)
       return false

@@ -9,6 +9,7 @@ import { STATUS_CHOICES } from './modals/StatusModal'
 import { Avatar } from './common/Avatar'
 import { NotificationCenter } from './NotificationCenter'
 import { DownloadsButton } from './Downloads'
+import { PendingChangesButton } from './common/PendingChanges'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './common/Menu'
 import { GlobalSearch } from './GlobalSearch'
 import logoUrl from '../assets/logo.svg'
@@ -26,6 +27,7 @@ export function GlobalHeader() {
       <div className="gh-search">{account && <GlobalSearch key={account.info.id} account={account} />}</div>
       <div className="gh-right">
         <FocusChip />
+        <PendingChangesButton />
         <DownloadsButton />
         <NotificationCenter />
         <button

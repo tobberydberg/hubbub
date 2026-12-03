@@ -3,6 +3,7 @@ import {
   Archive,
   ArrowLeft,
   CalendarDays,
+  CloudOff,
   Download,
   ExternalLink,
   FileText,
@@ -314,8 +315,9 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
         </div>
       )}
       {read?.error ? (
-        <div className="mail-banner error">
-          <span>The message couldn’t be read: {read.error}</span>
+        <div className={`mail-banner${read.offline ? '' : ' error'}`}>
+          {read.offline && <CloudOff size={15} />}
+          <span>{read.offline ? read.error : `The message couldn’t be read: ${read.error}`}</span>
           <button className="btn btn-tertiary small" onClick={() => void loadBody(accountId, m)}>
             Try again
           </button>

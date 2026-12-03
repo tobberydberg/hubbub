@@ -34,6 +34,8 @@ export interface ReadMessage {
   error?: string
   /** Pictures from the internet loaded */
   remote: boolean
+  /** Not kept on this computer, and there's no connection to read it */
+  offline?: boolean
 }
 
 export interface OpenConversation {

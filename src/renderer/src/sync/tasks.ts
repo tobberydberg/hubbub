@@ -21,12 +21,25 @@ import { newUid } from '@renderer/lib/ical-edit'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { messageLink } from './actions'
+import { errorText, isConnectionError } from '@renderer/lib/connection'
+import type { ReplayOutcome } from '@renderer/lib/offline-queue'
+import { calendarListXml } from './calendar-offline'
+import {
+  cacheGet,
+  cachePut,
+  nowOrLater,
+  pendingChanges,
+  pendingFor,
+  queueChange,
+  registerReplay,
+  serverReachable,
+  showingCached,
+  type PendingChange
+} from './offline'
 
 // Your tasks from Nextcloud Tasks (to-dos in your task lists): for Tasks, Today and Follow up, and new
 // tasks from messages and mail. They're the same tasks as in Nextcloud and on your phone. Each change is
 // written with the ETag it was read with, so a change made elsewhere meanwhile is never overwritten.
-
-const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 /** What Tasks shows: one of the views, or a list */
 export type TasksPlace = { kind: 'view'; view: TaskView } | { kind: 'list'; href: string }
@@ -94,26 +107,46 @@ export function shownTasks(accountId: string): Task[] {
   return tasksOf(accountId).tasks.filter((t) => !hidden.includes(t.listHref))
 }
 
+/** What's kept on this computer of a server's tasks, to show offline */
+interface KeptTasks {
+  lists: CalendarInfo[]
+  tasks: Task[]
+  done: Task[]
+}
+
 /** Reads the task lists and their tasks again (with the finished ones while Tasks shows) */
 export async function loadTasks(accountId: string): Promise<void> {
   const a = useApp.getState().accounts[accountId]
-  if (!a || a.status !== 'online') return
+  if (!a) return
+  // Offline: the tasks as kept on this computer, with the changes made since
+  if (a.status !== 'online') {
+    if (!tasksOf(accountId).lists.length) await showKeptTasks(accountId)
+    return
+  }
   const full = !!tasksOf(accountId).full
   patch(accountId, { loading: true })
   try {
     // Subscriptions (calendar links) can carry to-dos too, but nobody can tick them off
-    const lists = parseCalendarList(await window.hubbub.calendars(accountId), a.info.userId, 'VTODO').filter(
+    const lists = parseCalendarList(await calendarListXml(accountId, 'tasks'), a.info.userId, 'VTODO').filter(
       (l) => !l.subscription
     )
+    let reached = true
     const all = await Promise.all(
       lists.map((l) =>
         window.hubbub
           .calendarTasks(accountId, l.href, full)
           .then((xml) => parseTasks(xml, l.href, full))
-          .catch(() => [])
+          .catch((err: unknown) => {
+            if (isConnectionError(err)) reached = false
+            return []
+          })
       )
     )
-    const tasks = all.flat()
+    if (!reached) {
+      await showKeptTasks(accountId)
+      return
+    }
+    const tasks = withPendingTasks(all.flat(), pendingTasks(accountId))
     patch(accountId, {
       lists,
       tasks: sortTasks(tasks.filter((t) => !t.done)),
@@ -121,10 +154,53 @@ export async function loadTasks(accountId: string): Promise<void> {
       loading: false,
       error: undefined
     })
+    keepTasks(accountId)
   } catch (err) {
+    if (isConnectionError(err) && (await showKeptTasks(accountId))) return
     patch(accountId, { loading: false, error: errorText(err) })
   }
 }
+
+/** Shows the tasks kept on this computer; false when none are */
+async function showKeptTasks(accountId: string): Promise<boolean> {
+  const kept = await cacheGet<KeptTasks>(accountId, 'tasks', 'all')
+  if (!kept) {
+    patch(accountId, { loading: false })
+    return false
+  }
+  const tasks = withPendingTasks([...kept.tasks, ...kept.done], pendingTasks(accountId))
+  patch(accountId, {
+    lists: kept.lists,
+    tasks: sortTasks(tasks.filter((t) => !t.done)),
+    done: tasks.filter((t) => t.done),
+    loading: false,
+    error: undefined
+  })
+  showingCached(accountId, 'tasks', true)
+  return true
+}
+
+const keepTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+/** Keeps the tasks as shown on this computer (a moment later: changes come in runs) */
+function keepTasks(accountId: string): void {
+  clearTimeout(keepTimers.get(accountId))
+  keepTimers.set(
+    accountId,
+    setTimeout(() => {
+      const a = tasksOf(accountId)
+      if (!a.lists.length) return
+      void cachePut(accountId, 'tasks', 'all', {
+        lists: a.lists,
+        tasks: a.tasks,
+        done: a.done
+      } satisfies KeptTasks)
+    }, 1000)
+  )
+}
+
+const pendingTasks = (accountId: string): PendingChange[] =>
+  pendingChanges(accountId).filter((c) => c.kind.startsWith('task.'))
 
 /** Tasks shows (finished tasks are read too while it does), or no longer */
 export function tasksShown(accountId: string, shown: boolean): void {
@@ -140,6 +216,7 @@ function replaceTask(accountId: string, href: string, next: Task | null): void {
   const done = rest(a.done)
   if (next) (next.done ? done : tasks).push(next)
   patch(accountId, { tasks: sortTasks(tasks), done, ...(a.open === href && !next ? { open: null } : {}) })
+  keepTasks(accountId)
 }
 
 /** Raised when the task changed elsewhere since it was read */
@@ -148,42 +225,183 @@ class Changed extends Error {}
 /**
  * Writes a change to a task with the ETag it was read with. When it changed elsewhere in the meantime:
  * a small change of its own (`again`: ticking off, a due day, its place) is made once more on the task as
- * it is now; anything else is not, and the tasks are read again
+ * it is now; anything else is not, and the tasks are read again. Offline, the change shows at once and
+ * is sent when the connection is back.
  */
-async function writeTask(
+async function writeTask(accountId: string, task: Task, edit: TaskEdit): Promise<Task> {
+  if (task.ics && (!serverReachable(accountId) || pendingFor(accountId, `task:${task.href}`).length))
+    return writeLater(accountId, task, edit)
+  try {
+    return await putTask(accountId, task, [edit], task.ics, task.etag ?? null)
+  } catch (err) {
+    if (!isConnectionError(err) || !task.ics) throw err
+    return writeLater(accountId, task, edit)
+  }
+}
+
+/** Puts a task with its edits; once more on the task as it is now when they're all small ones */
+async function putTask(
   accountId: string,
   task: Task,
-  edit: (ics: string) => string,
-  again = false
+  edits: TaskEdit[],
+  ics: string | undefined,
+  etag: string | null,
+  body?: string
 ): Promise<Task> {
-  let ics = task.ics
-  let etag = task.etag ?? null
+  const again = edits.every((e) => e.kind !== 'change')
   for (let attempt = 0; ; attempt++) {
-    if (!ics || !etag) {
+    if (!ics || (!etag && !body)) {
       const got = await window.hubbub.calendarObject(accountId, { method: 'GET', href: task.href })
+      if (got.status === 404) throw new Gone()
       if (got.status !== 200) throw new Error(`HTTP ${got.status}`)
       ics = got.body
       etag = got.etag
+      body = undefined
     }
-    const body = edit(ics)
-    const res = await window.hubbub.calendarObject(accountId, { method: 'PUT', href: task.href, body, etag })
+    const next = body ?? edits.reduce(applyEdit, ics)
+    const res = await window.hubbub.calendarObject(accountId, {
+      method: 'PUT',
+      href: task.href,
+      body: next,
+      etag
+    })
     if (res.status === 412 && again && attempt === 0) {
       ics = undefined
       continue
     }
     if (res.status === 412) throw new Changed()
+    if (res.status === 404) throw new Gone()
     if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
-    const next = taskFromIcs(body, task.href, task.listHref, res.etag ?? undefined) ?? task
+    const written = taskFromIcs(next, task.href, task.listHref, res.etag ?? undefined) ?? task
     // Without an ETag back, the next change reads it first
-    if (!res.etag) delete next.etag
-    replaceTask(accountId, task.href, next)
-    return next
+    if (!res.etag) delete written.etag
+    replaceTask(accountId, task.href, written)
+    return written
   }
+}
+
+/** A change to a task, by what it is (so it can be made again on the task as it is now) */
+type TaskEdit =
+  | { kind: 'done'; done: boolean }
+  | { kind: 'due'; day: number | null }
+  | { kind: 'order'; order: number }
+  | { kind: 'change'; change: TaskChange }
+
+function applyEdit(ics: string, e: TaskEdit): string {
+  if (e.kind === 'done') return completeTaskIcs(ics, e.done)
+  if (e.kind === 'due') return dueTaskIcs(ics, e.day)
+  if (e.kind === 'order') return editTaskIcs(ics, { sortOrder: e.order })
+  return editTaskIcs(ics, e.change)
+}
+
+interface TaskPut {
+  href: string
+  listHref: string
+  /** The task as changed offline */
+  body: string
+  edits: TaskEdit[]
+}
+
+/** The change shown now, and kept to send when the connection is back */
+async function writeLater(accountId: string, task: Task, edit: TaskEdit): Promise<Task> {
+  const body = applyEdit(task.ics ?? '', edit)
+  // Its version stays the one read from the server, which the change is sent to
+  const next = taskFromIcs(body, task.href, task.listHref, task.etag) ?? task
+  replaceTask(accountId, task.href, next)
+  await queueChange(
+    accountId,
+    {
+      target: `task:${task.href}`,
+      kind: 'task.put',
+      op: 'update',
+      label: `Changed “${next.title}”`,
+      base: task.etag ?? null,
+      data: { href: task.href, listHref: task.listHref, body, edits: [edit] } satisfies TaskPut
+    },
+    (earlier, later) => {
+      const e = earlier as TaskPut
+      const l = later as TaskPut
+      return { ...e, body: l.body, edits: [...e.edits, ...l.edits] }
+    }
+  )
+  return next
+}
+
+/** Raised when the task was deleted elsewhere */
+class Gone extends Error {}
+
+/** Sends a task change made offline */
+async function replayTask(accountId: string, c: PendingChange): Promise<ReplayOutcome> {
+  try {
+    if (c.kind === 'task.put') {
+      const data = c.data as TaskPut
+      const known = [...tasksOf(accountId).tasks, ...tasksOf(accountId).done].find(
+        (t) => t.href === data.href
+      )
+      const task = known ?? taskFromIcs(data.body, data.href, data.listHref)
+      if (!task) return { failed: 'The task couldn’t be read' }
+      if (c.op === 'create') {
+        const res = await window.hubbub.calendarObject(accountId, {
+          method: 'PUT',
+          href: data.href,
+          body: data.body,
+          etag: null
+        })
+        // There already: sent before
+        if (res.status === 412) return 'done'
+        if (res.status < 200 || res.status >= 300) return { failed: `HTTP ${res.status}` }
+        const made = taskFromIcs(data.body, data.href, data.listHref, res.etag ?? undefined)
+        if (made) replaceTask(accountId, data.href, made)
+      } else if (c.base) await putTask(accountId, task, data.edits, data.body, c.base, data.body)
+      // Without the version it was read at: made again on the task as it is now
+      else await putTask(accountId, task, data.edits, undefined, null)
+    } else if (c.kind === 'task.delete') {
+      const href = (c.data as { href: string }).href
+      const res = await window.hubbub.calendarObject(accountId, {
+        method: 'DELETE',
+        href,
+        etag: c.base ?? null
+      })
+      if (res.status === 404) return 'gone'
+      if (res.status === 412)
+        return { conflict: 'It was changed elsewhere while you were offline, so it wasn’t deleted.' }
+      if (res.status < 200 || res.status >= 300) return { failed: `HTTP ${res.status}` }
+    } else return { failed: 'Hubbub can’t send this change' }
+  } catch (err) {
+    if (isConnectionError(err)) throw err
+    if (err instanceof Changed)
+      return { conflict: 'It was changed elsewhere while you were offline, so your change wasn’t made.' }
+    if (err instanceof Gone) return { conflict: 'It was deleted elsewhere meanwhile.' }
+    return { failed: errorText(err) }
+  }
+  clearTimeout(reloadTimer)
+  reloadTimer = setTimeout(() => void loadTasks(accountId), 1500)
+  return 'done'
+}
+
+let reloadTimer: ReturnType<typeof setTimeout> | undefined
+
+registerReplay('task', replayTask)
+
+/** The tasks as the changes waiting make them (they're sent when the connection is back) */
+function withPendingTasks(tasks: Task[], pending: PendingChange[]): Task[] {
+  let list = tasks
+  for (const c of pending) {
+    const data = c.data as TaskPut
+    if (c.kind === 'task.put') {
+      const t = taskFromIcs(data.body, data.href, data.listHref, c.base ?? undefined)
+      if (t) list = [...list.filter((x) => x.href !== data.href), t]
+    } else if (c.kind === 'task.delete') list = list.filter((x) => x.href !== data.href)
+  }
+  return list
 }
 
 /** Says why a change didn't go through, and reads the tasks again when they changed elsewhere */
 function failed(accountId: string, err: unknown): void {
-  if (err instanceof Changed) {
+  if (err instanceof Gone) {
+    showToast('The task was deleted elsewhere meanwhile.', 'error')
+    void loadTasks(accountId)
+  } else if (err instanceof Changed) {
     showToast(
       'The task was changed elsewhere meanwhile. Here it is as it is now: make your change again.',
       'error'
@@ -278,10 +496,28 @@ export async function createTask(
     const uid = newUid()
     const href = `${list.href.replace(/\/?$/, '/')}${uid}.ics`
     const body = newTaskIcs(draft, uid)
-    const res = await window.hubbub.calendarObject(accountId, { method: 'PUT', href, body, etag: null })
-    if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
-    const task = taskFromIcs(body, href, list.href, res.etag ?? undefined)
-    if (task) replaceTask(accountId, href, task)
+    if (serverReachable(accountId)) {
+      try {
+        const res = await window.hubbub.calendarObject(accountId, { method: 'PUT', href, body, etag: null })
+        if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
+        const task = taskFromIcs(body, href, list.href, res.etag ?? undefined)
+        if (task) replaceTask(accountId, href, task)
+        return task
+      } catch (err) {
+        if (!isConnectionError(err)) throw err
+      }
+    }
+    // Offline: shown now, made in Nextcloud when the connection is back
+    const task = taskFromIcs(body, href, list.href)
+    if (!task) return null
+    replaceTask(accountId, href, task)
+    await queueChange(accountId, {
+      target: `task:${href}`,
+      kind: 'task.put',
+      op: 'create',
+      label: `Added “${task.title}”`,
+      data: { href, listHref: list.href, body, edits: [] } satisfies TaskPut
+    })
     return task
   } catch (err) {
     showToast(`The task couldn’t be added: ${errorText(err)}`, 'error')
@@ -301,7 +537,7 @@ export async function addTask(accountId: string, draft: TaskDraft, listHref?: st
 /** Changes a task (its title, notes, dates, priority, tags, …) */
 export async function saveTask(accountId: string, task: Task, change: TaskChange): Promise<boolean> {
   try {
-    await writeTask(accountId, task, (ics) => editTaskIcs(ics, change))
+    await writeTask(accountId, task, { kind: 'change', change })
     return true
   } catch (err) {
     failed(accountId, err)
@@ -320,7 +556,7 @@ export async function setTaskDone(accountId: string, task: Task, done: boolean):
   // Out of the open list at once (back if it fails)
   if (done) patch(accountId, { tasks: a.tasks.filter((t) => t.href !== task.href) })
   try {
-    for (const t of [task, ...also]) await writeTask(accountId, t, (ics) => completeTaskIcs(ics, done), true)
+    for (const t of [task, ...also]) await writeTask(accountId, t, { kind: 'done', done })
   } catch (err) {
     failed(accountId, err)
     void loadTasks(accountId)
@@ -330,7 +566,7 @@ export async function setTaskDone(accountId: string, task: Task, done: boolean):
 /** Another due day for a task (local midnight), or none */
 export async function setTaskDue(accountId: string, task: Task, dueDay: number | null): Promise<void> {
   try {
-    await writeTask(accountId, task, (ics) => dueTaskIcs(ics, dueDay), true)
+    await writeTask(accountId, task, { kind: 'due', day: dueDay })
   } catch (err) {
     failed(accountId, err)
   }
@@ -352,15 +588,31 @@ export function deleteTask(accountId: string, task: Task): void {
       onConfirm: async () => {
         try {
           for (const t of [...subs.reverse(), task]) {
-            const res = await window.hubbub.calendarObject(accountId, {
-              method: 'DELETE',
-              href: t.href,
-              etag: t.etag ?? null
-            })
-            if (res.status === 412) throw new Changed()
-            if (res.status !== 404 && (res.status < 200 || res.status >= 300))
-              throw new Error(`HTTP ${res.status}`)
+            const later = await nowOrLater(
+              accountId,
+              serverReachable(accountId),
+              async () => {
+                const res = await window.hubbub.calendarObject(accountId, {
+                  method: 'DELETE',
+                  href: t.href,
+                  etag: t.etag ?? null
+                })
+                if (res.status === 412) throw new Changed()
+                if (res.status !== 404 && (res.status < 200 || res.status >= 300))
+                  throw new Error(`HTTP ${res.status}`)
+              },
+              {
+                target: `task:${t.href}`,
+                kind: 'task.delete',
+                op: 'delete',
+                label: `Deleted “${t.title}”`,
+                base: t.etag ?? null,
+                data: { href: t.href }
+              }
+            )
             replaceTask(accountId, t.href, null)
+            if (later && t === task)
+              showToast('Deleted. You’re offline: it’s deleted in Nextcloud when you’re back.')
           }
         } catch (err) {
           failed(accountId, err)
@@ -373,11 +625,15 @@ export function deleteTask(accountId: string, task: Task): void {
 /** Moves a task (with its subtasks) to another list */
 export async function moveTask(accountId: string, task: Task, listHref: string): Promise<void> {
   if (listHref === task.listHref) return
+  if (!serverReachable(accountId)) {
+    showToast('You’re offline: tasks move to another list when you’re back online.', 'error')
+    return
+  }
   const a = tasksOf(accountId)
   const list = a.lists.find((l) => l.href === listHref)
   try {
     // A subtask moved alone leaves its parent behind: it stands on its own there
-    if (task.parentUid) await writeTask(accountId, task, (ics) => editTaskIcs(ics, { parentUid: null }), true)
+    if (task.parentUid) await writeTask(accountId, task, { kind: 'change', change: { parentUid: null } })
     const moved =
       tasksOf(accountId)
         .tasks.concat(tasksOf(accountId).done)
@@ -416,7 +672,7 @@ export async function placeTask(accountId: string, task: Task, before?: Task, af
           ? hi - 1
           : 0
   try {
-    await writeTask(accountId, task, (ics) => editTaskIcs(ics, { sortOrder: order }), true)
+    await writeTask(accountId, task, { kind: 'order', order })
   } catch (err) {
     failed(accountId, err)
   }

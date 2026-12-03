@@ -41,6 +41,8 @@ export function notes(accountId: string) {
   return {
     /** All notes, without their text */
     list: () => call<Note[]>('GET', '/notes', { query: { exclude: 'content' } }),
+    /** All notes with their text (to keep them on this computer) */
+    listWithText: () => call<Note[]>('GET', '/notes'),
     get: (id: number) => call<Note>('GET', `/notes/${id}`),
     create: (note: { title: string; content: string; category?: string }) =>
       call<Note>('POST', '/notes', { body: note }),

@@ -32,6 +32,7 @@ import {
 } from '@renderer/sync/notes'
 import { MessageText } from '../channel/MessageText'
 import { useDropTarget } from '../common/drop'
+import { OfflineNotice } from '../common/PendingChanges'
 import { dropInNotes } from '@renderer/sync/drops'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
@@ -82,6 +83,7 @@ export function NotesView({ accountId }: { accountId: string }) {
   return (
     <main className={`center notes-view${drop.over ? ' drop-target' : ''}`} {...drop.props}>
       <div className="contacts-list notes-list">
+        <OfflineNotice accountId={accountId} part="notes" />
         <label className="files-search contacts-search">
           <Search size={14} />
           <input placeholder="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -192,6 +194,10 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
                 </>
               ) : saving === 'waiting' ? (
                 'Not saved yet'
+              ) : saving === 'offline' ? (
+                <>
+                  <CloudOff size={12} /> Offline: kept on this computer, saved when you’re back
+                </>
               ) : saving === 'failed' ? (
                 <>
                   <CloudOff size={12} /> Not saved: kept on this computer

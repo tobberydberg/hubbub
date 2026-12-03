@@ -45,6 +45,8 @@ export interface MailInvitationState {
   available: boolean
   /** Why it isn't available */
   reason?: string
+  /** The server couldn't be reached to tell */
+  unreachable?: boolean
 }
 
 export async function mailInvitationState(accountId: string): Promise<MailInvitationState> {
@@ -56,6 +58,7 @@ export async function mailInvitationState(accountId: string): Promise<MailInvita
     const missing = err instanceof TalkError && (err.status === 404 || err.status === 403)
     return {
       available: false,
+      ...(missing ? {} : { unreachable: true }),
       reason: missing
         ? 'Nextcloud Mail isn’t available on this server.'
         : 'Nextcloud Mail couldn’t be reached.'

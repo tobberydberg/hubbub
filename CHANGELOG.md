@@ -8,6 +8,19 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Works offline**: Mail, Calendar, Tasks and Notes stay readable without a connection, also after a
+  restart. Hubbub keeps the last 30 days of mail in every folder (but Junk and Trash) on this computer with
+  their texts, as clean and safe as when they're read online, for Nextcloud Mail and your own mail server
+  alike; your calendars from a month back to three months ahead; your tasks; and your notes. What you change
+  meanwhile shows at once and is sent, in order, once you're back: read and unread, starred, moved and
+  deleted mail; new, changed, moved and deleted events and your answers to invitations; new, changed,
+  ticked off and deleted tasks; and new, written in, deleted, favorite and moved notes. A change to
+  something changed elsewhere meanwhile isn't made over it (a note is merged when the changes are to
+  different lines, else yours is kept as a copy), and a message already gone is fine; what couldn't be made
+  is said, and listed top right with the changes waiting. Each part says when it shows what's kept here.
+  Sending mail, searching mail, opening a message that isn't kept, attachments and folders need the
+  connection, and say so. Encrypted mail isn't kept. What's kept goes with the server when you remove it.
+
 - **Tasks**: a part of its own in the left bar, with your task lists from Nextcloud Tasks (a calendar with
   events and tasks counts as one). Make, rename, recolor and delete lists; add tasks in one line ("Call Erik
   tomorrow !" is due tomorrow and important, #words are tags); give them notes, a start and a due date (with

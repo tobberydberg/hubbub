@@ -30,6 +30,7 @@ import {
 } from '@renderer/sync/tasks'
 import { openLink } from '@renderer/sync/notifications'
 import { TASK_VIEWS } from './TasksSidebar'
+import { OfflineNotice } from '../common/PendingChanges'
 
 // Tasks: the tasks of a view or list, with subtasks under their task, sorted by due date, priority or by
 // hand (dragged into place), a line to add one ("Call Erik tomorrow !"), and the details of the one chosen
@@ -128,6 +129,7 @@ export function TasksView({ accountId }: { accountId: string }) {
   return (
     <main className="center tasks-view">
       <div className="tasks-main">
+        <OfflineNotice accountId={accountId} part="tasks" />
         <header className="tasks-head">
           {list && <span className="task-list-dot big" style={{ background: list.color }} />}
           <h2>{title}</h2>

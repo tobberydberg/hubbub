@@ -14,7 +14,7 @@ export interface NotesAccount {
   /** The note open, and its text as last read from or saved to Nextcloud */
   open: { id: number; content: string; etag: string; readonly: boolean } | null
   /** Saving: what the editor shows next to the note */
-  saving: 'saved' | 'saving' | 'waiting' | 'failed'
+  saving: 'saved' | 'saving' | 'waiting' | 'failed' | 'offline'
 }
 
 export const useNotes = create<{ accounts: Record<string, NotesAccount> }>()(immer(() => ({ accounts: {} })))

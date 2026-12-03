@@ -1,34 +1,129 @@
 import { nextcloud } from '@renderer/api/nextcloud'
 import { NoteConflict, notes, titleOf, type Note } from '@renderer/api/notes'
+import { TalkError } from '@renderer/api/talk'
 import { mergeText } from '@renderer/lib/text-merge'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { noteDraft, notesOf, setNoteDraft, updateNotes } from '@renderer/store/notes'
 import { showView } from './actions'
+import { errorText, isConnectionError } from '@renderer/lib/connection'
+import type { ReplayOutcome } from '@renderer/lib/offline-queue'
+import {
+  cacheGet,
+  cachePut,
+  cacheRemove,
+  editQueue,
+  NeedsConnection,
+  nowOrLater,
+  pendingChanges,
+  queueChange,
+  registerReplay,
+  serverReachable,
+  showingCached,
+  type PendingChange
+} from './offline'
 
 // Notes in Hubbub, kept in Nextcloud Notes: reading them, writing (saved by itself a moment after you
 // stop typing), new notes, favorites, categories and deleting. A note changed elsewhere while you wrote
 // isn't overwritten: the changes are merged when they're to different lines, else what you wrote is kept
 // as a copy next to it.
 
-const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
-
 const newestFirst = (a: Note, b: Note): number =>
   Number(b.favorite) - Number(a.favorite) || b.modified - a.modified
 
 export async function loadNotes(accountId: string): Promise<void> {
   try {
+    if (!serverReachable(accountId)) throw new NeedsConnection('offline')
     const list = await notes(accountId).list()
+    showingCached(accountId, 'notes', false)
+    void cachePut(accountId, BUCKET, 'list', list)
+    void keepNotesAhead(accountId, list)
     updateNotes(accountId, (n) => {
-      n.notes = list.sort(newestFirst)
+      n.notes = withPendingNotes(list, pendingNotes(accountId)).sort(newestFirst)
       n.error = undefined
     })
   } catch (err) {
+    // Offline: the notes as kept on this computer
+    const kept =
+      err instanceof NeedsConnection || isConnectionError(err)
+        ? await cacheGet<Note[]>(accountId, BUCKET, 'list')
+        : null
+    if (kept) showingCached(accountId, 'notes', true)
     updateNotes(accountId, (n) => {
-      n.notes = n.notes ?? []
-      n.error = errorText(err)
+      if (kept) {
+        n.notes = withPendingNotes(kept, pendingNotes(accountId)).sort(newestFirst)
+        n.error = undefined
+      } else {
+        n.notes = n.notes ?? []
+        n.error =
+          err instanceof NeedsConnection
+            ? 'You’re offline, and no notes are kept on this computer yet.'
+            : errorText(err)
+      }
     })
   }
 }
+
+// Kept on this computer to read and write offline: the list, and each note with its text
+
+const BUCKET = 'notes'
+const noteKey = (id: number): string => `note/${id}`
+/** A note as it was when written in offline */
+const baseKey = (id: number): string => `base/${id}`
+
+/** Keeps every note's text on this computer, read again when a note changed (its ETag) */
+async function keepNotesAhead(accountId: string, list: Note[]): Promise<void> {
+  const etags = (await cacheGet<Record<string, string>>(accountId, BUCKET, 'etags')) ?? {}
+  if (list.every((n) => etags[n.id] === n.etag) && Object.keys(etags).length === list.length) return
+  try {
+    const all = await notes(accountId).listWithText()
+    const next: Record<string, string> = {}
+    for (const note of all) {
+      // Written in offline and not saved yet: kept as it was written on, to merge with
+      if (noteDraft(accountId, note.id)) {
+        if (etags[note.id]) next[note.id] = etags[note.id]
+        continue
+      }
+      next[note.id] = note.etag
+      if (etags[note.id] !== note.etag) await cachePut(accountId, BUCKET, noteKey(note.id), note)
+    }
+    for (const id of Object.keys(etags))
+      if (!(id in next)) void cacheRemove(accountId, BUCKET, noteKey(Number(id)))
+    await cachePut(accountId, BUCKET, 'etags', next)
+  } catch {
+    // Kept as they were: tried again with the next list
+  }
+}
+
+const keptNote = (accountId: string, id: number): Promise<Note | null> =>
+  cacheGet<Note>(accountId, BUCKET, noteKey(id))
+
+const pendingNotes = (accountId: string): PendingChange[] =>
+  pendingChanges(accountId).filter((c) => c.kind.startsWith('note.'))
+
+interface NoteChangeData {
+  id: number
+  /** A note made offline, as listed */
+  note?: Note
+  change?: { category?: string; favorite?: boolean }
+}
+
+/** The notes as the changes waiting make them: new ones listed, deleted ones gone, favorites and categories */
+function withPendingNotes(list: Note[], pending: PendingChange[]): Note[] {
+  let out = list
+  for (const c of pending) {
+    const data = c.data as NoteChangeData
+    if (c.kind === 'note.create' && data.note) out = [...out.filter((n) => n.id !== data.id), data.note]
+    else if (c.kind === 'note.delete') out = out.filter((n) => n.id !== data.id)
+    else if (c.kind === 'note.meta' && data.change) {
+      const change = data.change
+      out = out.map((n) => (n.id === data.id ? { ...n, ...change } : n))
+    }
+  }
+  return out
+}
+
+/** Whether a note was made offline and isn't in Nextcloud yet */
+const madeOffline = (id: number): boolean => id < 0
 
 /** Opens a note (saving the one open first); text typed before and not saved yet comes back */
 export async function openNote(accountId: string, id: number): Promise<void> {
@@ -39,7 +134,7 @@ export async function openNote(accountId: string, id: number): Promise<void> {
 /** Shows a note as Nextcloud has it (without saving first: also while a save is under way) */
 async function readNote(accountId: string, id: number): Promise<void> {
   try {
-    const note = await notes(accountId).get(id)
+    const note = await getNote(accountId, id)
     const draft = noteDraft(accountId, id)
     updateNotes(accountId, (n) => {
       n.open = { id, content: note.content ?? '', etag: note.etag, readonly: note.readonly }
@@ -52,11 +147,32 @@ async function readNote(accountId: string, id: number): Promise<void> {
       updateNotes(accountId, (n) => {
         n.saving = 'waiting'
       })
-      showToast('Text you hadn’t saved before is back, and is being saved now')
+      if (serverReachable(accountId) && !madeOffline(id))
+        showToast('Text you hadn’t saved before is back, and is being saved now')
       void saveNow(accountId)
-    } else if (draft) setNoteDraft(accountId, id, null)
+    } else if (draft && !madeOffline(id)) setNoteDraft(accountId, id, null)
   } catch (err) {
     showToast(`The note couldn’t be opened: ${errorText(err)}`, 'error')
+  }
+}
+
+/** A note from Nextcloud (kept on this computer then), or as kept when offline */
+async function getNote(accountId: string, id: number): Promise<Note> {
+  if (madeOffline(id)) {
+    const note = notesOf(accountId).notes?.find((n) => n.id === id)
+    if (!note) throw new Error('The note is gone')
+    return { ...note, content: noteDraft(accountId, id)?.content ?? '' }
+  }
+  try {
+    if (!serverReachable(accountId)) throw new NeedsConnection('offline')
+    const note = await notes(accountId).get(id)
+    void cachePut(accountId, BUCKET, noteKey(id), note)
+    return note
+  } catch (err) {
+    if (!(err instanceof NeedsConnection) && !isConnectionError(err)) throw err
+    const kept = await keptNote(accountId, id)
+    if (!kept) throw new Error('This note isn’t kept on this computer. It opens when you’re back online.')
+    return kept
   }
 }
 
@@ -97,6 +213,11 @@ export async function saveNow(accountId: string): Promise<void> {
   const typed = editing.get(accountId)
   if (!typed) return
   saving = (async () => {
+    // Offline (or made offline): kept on this computer, saved when the connection is back
+    if (madeOffline(typed.id) || !serverReachable(accountId)) {
+      await saveLater(accountId, typed)
+      return
+    }
     updateNotes(accountId, (n) => {
       n.saving = 'saving'
     })
@@ -131,6 +252,8 @@ export async function saveNow(accountId: string): Promise<void> {
     } catch (err) {
       if (err instanceof NoteConflict) {
         if (!(await mergeTheirs(accountId, typed))) await keepAsCopy(accountId, typed)
+      } else if (isConnectionError(err)) {
+        await saveLater(accountId, typed)
       } else {
         // Kept on this computer: saved again when you type on, open the note again or try again
         updateNotes(accountId, (n) => {
@@ -144,6 +267,37 @@ export async function saveNow(accountId: string): Promise<void> {
   } finally {
     saving = null
   }
+}
+
+/** What's typed, kept to save when the connection is back (a note made offline is made with it then) */
+async function saveLater(
+  accountId: string,
+  typed: { id: number; content: string; base: string }
+): Promise<void> {
+  setNoteDraft(accountId, typed.id, { content: typed.content, etag: typed.base })
+  // The version it was written on, to merge with a change made elsewhere meanwhile
+  if (!madeOffline(typed.id)) {
+    const base = await cacheGet<Note>(accountId, BUCKET, baseKey(typed.id))
+    if (base?.etag !== typed.base) {
+      const kept = await keptNote(accountId, typed.id)
+      if (kept?.etag === typed.base) await cachePut(accountId, BUCKET, baseKey(typed.id), kept)
+    }
+  }
+  updateNotes(accountId, (n) => {
+    n.saving = 'offline'
+    const i = n.notes?.findIndex((x) => x.id === typed.id) ?? -1
+    if (n.notes && i >= 0)
+      n.notes[i] = { ...n.notes[i], title: titleOf(typed.content), modified: Math.floor(Date.now() / 1000) }
+  })
+  if (madeOffline(typed.id)) return
+  await queueChange(accountId, {
+    target: `note:${typed.id}`,
+    kind: 'note.save',
+    op: 'update',
+    label: `Wrote in “${titleOf(typed.content)}”`,
+    base: typed.base,
+    data: { id: typed.id } satisfies NoteChangeData
+  })
 }
 
 /**
@@ -289,14 +443,46 @@ export async function newNote(
   await saveNow(accountId)
   const filter = notesOf(accountId).filter
   const content = opts.content ?? ''
+  const fields = {
+    title: content ? titleOf(content) : 'New note',
+    content,
+    category: opts.category ?? (filter.kind === 'category' ? filter.name : '')
+  }
   try {
-    const note = await notes(accountId).create({
-      title: content ? titleOf(content) : 'New note',
-      content,
-      category: opts.category ?? (filter.kind === 'category' ? filter.name : '')
+    if (serverReachable(accountId)) {
+      try {
+        const note = await notes(accountId).create(fields)
+        await loadNotes(accountId)
+        await openNote(accountId, note.id)
+        return
+      } catch (err) {
+        if (!isConnectionError(err)) throw err
+      }
+    }
+    // Offline: a note here now, made in Nextcloud when the connection is back
+    const id = -Date.now()
+    const note: Note = {
+      id,
+      etag: '',
+      readonly: false,
+      modified: Math.floor(Date.now() / 1000),
+      title: fields.title,
+      category: fields.category,
+      favorite: false
+    }
+    setNoteDraft(accountId, id, { content, etag: '' })
+    await queueChange(accountId, {
+      target: `note:${id}`,
+      kind: 'note.create',
+      op: 'create',
+      label: `Made “${fields.title}”`,
+      data: { id, note } satisfies NoteChangeData
     })
-    await loadNotes(accountId)
-    await openNote(accountId, note.id)
+    updateNotes(accountId, (n) => {
+      n.notes = [note, ...(n.notes ?? [])]
+      n.open = { id, content, etag: '', readonly: false }
+      n.saving = 'offline'
+    })
   } catch (err) {
     showToast(`No note could be made: ${errorText(err)}`, 'error')
   }
@@ -304,11 +490,42 @@ export async function newNote(
 
 export async function setNoteFavorite(accountId: string, note: Note, favorite: boolean): Promise<void> {
   try {
-    await notes(accountId).update(note.id, { favorite })
-    await loadNotes(accountId)
+    await changeNote(accountId, note, { favorite })
   } catch (err) {
     showToast(`The note couldn’t be changed: ${errorText(err)}`, 'error')
   }
+}
+
+/** A note's favorite or category changed: now, or kept to send when the connection is back */
+async function changeNote(
+  accountId: string,
+  note: Note,
+  change: { favorite?: boolean; category?: string }
+): Promise<void> {
+  const later = await nowOrLater(
+    accountId,
+    serverReachable(accountId) && !madeOffline(note.id),
+    () => notes(accountId).update(note.id, change),
+    {
+      target: `note:${note.id}`,
+      kind: madeOffline(note.id) ? 'note.create' : 'note.meta',
+      op: 'update',
+      label: `Changed “${note.title}”`,
+      data: { id: note.id, change } satisfies NoteChangeData
+    },
+    (earlier, next) => {
+      const e = earlier as NoteChangeData
+      const n = next as NoteChangeData
+      const merged = { ...e.change, ...n.change }
+      return { ...e, change: merged, ...(e.note ? { note: { ...e.note, ...merged } } : {}) }
+    }
+  )
+  if (later)
+    updateNotes(accountId, (n) => {
+      const i = n.notes?.findIndex((x) => x.id === note.id) ?? -1
+      if (n.notes && i >= 0) n.notes[i] = { ...n.notes[i], ...change }
+    })
+  else await loadNotes(accountId)
 }
 
 export function setNoteCategory(accountId: string, note: Note): void {
@@ -323,8 +540,7 @@ export function setNoteCategory(accountId: string, note: Note): void {
       onSubmit: async (category) => {
         await saveNow(accountId)
         try {
-          await notes(accountId).update(note.id, { category: category.trim() })
-          await loadNotes(accountId)
+          await changeNote(accountId, note, { category: category.trim() })
         } catch (err) {
           showToast(`The note couldn’t be changed: ${errorText(err)}`, 'error')
           return false
@@ -347,11 +563,23 @@ export function deleteNote(accountId: string, note: Note): void {
           if (editing.get(accountId)?.id === note.id) editing.delete(accountId)
           setNoteDraft(accountId, note.id, null)
           try {
-            await notes(accountId).remove(note.id)
+            const later = await nowOrLater(
+              accountId,
+              serverReachable(accountId) && !madeOffline(note.id),
+              () => notes(accountId).remove(note.id),
+              {
+                target: `note:${note.id}`,
+                kind: 'note.delete',
+                op: 'delete',
+                label: `Deleted “${note.title}”`,
+                data: { id: note.id } satisfies NoteChangeData
+              }
+            )
             updateNotes(accountId, (n) => {
               if (n.open?.id === note.id) n.open = null
+              if (later) n.notes = n.notes?.filter((x) => x.id !== note.id) ?? null
             })
-            await loadNotes(accountId)
+            if (!later) await loadNotes(accountId)
           } catch (err) {
             showToast(`The note couldn’t be deleted: ${errorText(err)}`, 'error')
           }
@@ -374,6 +602,162 @@ export async function saveMessageAsNote(
   showView(accountId, 'notes')
   await newNote(accountId, { content })
   if (useApp.getState().accounts[accountId]) showToast('Saved as a note')
+}
+
+// Changes made offline, sent when the connection is back
+
+async function replayNote(accountId: string, c: PendingChange): Promise<ReplayOutcome> {
+  const data = c.data as NoteChangeData
+  try {
+    if (c.kind === 'note.create') return await replayCreate(accountId, data)
+    if (c.kind === 'note.save') return await replaySave(accountId, data.id, c.base ?? '')
+    if (c.kind === 'note.meta' && data.change) await notes(accountId).update(data.id, data.change)
+    else if (c.kind === 'note.delete') await notes(accountId).remove(data.id)
+    else return { failed: 'Hubbub can’t send this change' }
+  } catch (err) {
+    if (isConnectionError(err)) throw err
+    const gone = err instanceof TalkError && err.status === 404
+    if (gone) return c.kind === 'note.delete' ? 'gone' : { conflict: 'It was deleted elsewhere meanwhile.' }
+    return { failed: errorText(err) }
+  }
+  reloadSoon(accountId)
+  return 'done'
+}
+
+registerReplay('note', replayNote)
+
+const reloads = new Map<string, ReturnType<typeof setTimeout>>()
+
+function reloadSoon(accountId: string): void {
+  clearTimeout(reloads.get(accountId))
+  reloads.set(
+    accountId,
+    setTimeout(() => void loadNotes(accountId), 1500)
+  )
+}
+
+/** What was typed in a note offline: the latest text (in the editor, else as kept), and its version */
+function typedOffline(accountId: string, id: number): { content: string; base: string } | null {
+  const now = editing.get(accountId)
+  if (now?.id === id) return { content: now.content, base: now.base }
+  const draft = noteDraft(accountId, id)
+  return draft ? { content: draft.content, base: draft.etag } : null
+}
+
+/** A note made offline, made in Nextcloud: it takes the id Nextcloud gives it, here and in what waits */
+async function replayCreate(accountId: string, data: NoteChangeData): Promise<ReplayOutcome> {
+  const tempId = data.id
+  const typed = typedOffline(accountId, tempId)
+  const content = typed?.content ?? ''
+  const made = await notes(accountId).create({
+    title: content ? titleOf(content) : (data.note?.title ?? 'New note'),
+    content,
+    category: data.note?.category ?? ''
+  })
+  if (data.note?.favorite)
+    await notes(accountId)
+      .update(made.id, { favorite: true })
+      .catch(() => undefined)
+  const now = editing.get(accountId)
+  // Typed on while it was being made: saved next, over this version
+  const later = now?.id === tempId && now.content !== content
+  if (now?.id === tempId) editing.set(accountId, { ...now, id: made.id, base: made.etag })
+  if (!later) editing.delete(accountId)
+  setNoteDraft(accountId, tempId, null)
+  if (later && now) setNoteDraft(accountId, made.id, { content: now.content, etag: made.etag })
+  updateNotes(accountId, (n) => {
+    if (n.notes) n.notes = n.notes.map((x) => (x.id === tempId ? { ...made, content: undefined } : x))
+    if (n.open?.id === tempId) n.open = { id: made.id, content, etag: made.etag, readonly: false }
+    if (!later && n.saving === 'offline') n.saving = 'saved'
+  })
+  // What waits for the note refers to it by its id now
+  await editQueue(accountId, (queue) =>
+    queue.map((q) =>
+      q.target === `note:${tempId}`
+        ? { ...q, target: `note:${made.id}`, data: { ...(q.data as NoteChangeData), id: made.id } }
+        : q
+    )
+  )
+  if (later) void saveNow(accountId)
+  reloadSoon(accountId)
+  return 'done'
+}
+
+/**
+ * Saves what was written offline over the version it was written on. Changed elsewhere meanwhile: the
+ * changes are merged when they're to different lines, else what was written is kept as a copy.
+ */
+async function replaySave(accountId: string, id: number, base: string): Promise<ReplayOutcome> {
+  const typed = typedOffline(accountId, id)
+  if (!typed) return 'done'
+  const note = notesOf(accountId).notes?.find((x) => x.id === id)
+  const saveText = (content: string, etag: string): Promise<Note> =>
+    notes(accountId).update(id, { content, title: titleOf(content), category: note?.category }, etag)
+  let saved: Note
+  try {
+    saved = await saveText(typed.content, typed.base || base)
+  } catch (err) {
+    if (err instanceof TalkError && err.status === 404) {
+      // Deleted elsewhere: what was written becomes a note of its own
+      const copy = await notes(accountId).create({
+        title: titleOf(typed.content),
+        content: typed.content,
+        category: note?.category
+      })
+      forgetTyped(accountId, id)
+      showToast(
+        `A note you wrote in offline was deleted elsewhere. What you wrote is kept as “${copy.title}”.`,
+        'error'
+      )
+      reloadSoon(accountId)
+      return 'done'
+    }
+    if (!(err instanceof NoteConflict)) throw err
+    const latest = await notes(accountId).get(id)
+    const before = (await cacheGet<Note>(accountId, BUCKET, baseKey(id))) ?? (await keptNote(accountId, id))
+    const merged =
+      before && before.etag === (typed.base || base)
+        ? mergeText(before.content ?? '', typed.content, latest.content ?? '')
+        : null
+    if (merged === null) {
+      const copy = await notes(accountId).create({
+        title: `${titleOf(typed.content)} (your version)`,
+        content: typed.content,
+        category: note?.category
+      })
+      forgetTyped(accountId, id)
+      showToast(
+        `“${latest.title}” was changed elsewhere while you were offline. What you wrote is kept as “${copy.title}”.`,
+        'error'
+      )
+      if (notesOf(accountId).open?.id === id) await readNote(accountId, id)
+      reloadSoon(accountId)
+      return 'done'
+    }
+    saved = await saveText(merged, latest.etag)
+    typed.content = merged
+    showToast(`“${latest.title}” was changed elsewhere while you were offline. Both changes are kept.`)
+  }
+  const now = editing.get(accountId)
+  if (now?.id === id && now.content !== typed.content) now.base = saved.etag
+  else forgetTyped(accountId, id)
+  void cachePut(accountId, BUCKET, noteKey(id), { ...saved, content: typed.content })
+  updateNotes(accountId, (n) => {
+    if (n.open?.id === id) {
+      n.open.etag = saved.etag
+      n.open.content = typed.content
+    }
+    if (n.saving === 'offline') n.saving = editing.has(accountId) ? 'waiting' : 'saved'
+  })
+  if (editing.has(accountId)) void saveNow(accountId)
+  reloadSoon(accountId)
+  return 'done'
+}
+
+function forgetTyped(accountId: string, id: number): void {
+  if (editing.get(accountId)?.id === id) editing.delete(accountId)
+  setNoteDraft(accountId, id, null)
+  void cacheRemove(accountId, BUCKET, baseKey(id))
 }
 
 // Leaving Hubbub saves what's typed (and it's on this computer anyway)

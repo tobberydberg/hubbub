@@ -516,6 +516,10 @@ function NotesCard({
             </>
           ) : saving === 'waiting' ? (
             'Not saved yet'
+          ) : saving === 'offline' ? (
+            <>
+              <CloudOff size={12} /> Offline: kept on this computer, saved when you’re back
+            </>
           ) : saving === 'failed' ? (
             <>
               <CloudOff size={12} />{' '}

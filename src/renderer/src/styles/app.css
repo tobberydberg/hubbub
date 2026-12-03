@@ -13307,3 +13307,100 @@ button.cv-more:hover {
 .task-details-foot .danger {
   color: var(--error-text-color);
 }
+
+/* --- Working offline -------------------------------------------------------- */
+
+/* Changes made offline waiting to be sent, top right */
+.pending-btn {
+  position: relative;
+  color: var(--sidebar-header-text-color);
+}
+.pending-btn .spin {
+  animation: spin 0.8s linear infinite;
+}
+.pending-btn.failed {
+  color: var(--away-indicator);
+}
+.pending-count {
+  position: absolute;
+  top: -3px;
+  right: -5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: var(--away-indicator);
+  color: #1b1d22;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+.pending-panel {
+  width: 380px;
+}
+.pending-panel .notif-clear:disabled {
+  opacity: 0.6;
+  text-decoration: none;
+}
+.pending-server {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--cc-08);
+}
+.pending-server-name {
+  padding: 4px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-64);
+}
+.pending-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 16px;
+  font-size: 13px;
+}
+.pending-row > svg {
+  flex-shrink: 0;
+  color: var(--cc-56);
+}
+.pending-row.problem > svg {
+  color: var(--away-indicator);
+}
+.pending-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pending-time {
+  font-size: 11px;
+  color: var(--cc-56);
+}
+.pending-dismiss {
+  margin: 2px 16px 6px 38px;
+  font-size: 12px;
+}
+.pending-foot {
+  margin: 0;
+  padding: 10px 16px 12px;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+
+/* A part showing what's kept on this computer */
+.offline-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 12px 0;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--away-indicator) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--away-indicator) 35%, transparent);
+  font-size: 12px;
+  line-height: 16px;
+}
+.offline-notice > svg {
+  flex-shrink: 0;
+  color: var(--away-indicator);
+}

@@ -12,6 +12,14 @@ const invoke = ipcRenderer.invoke.bind(ipcRenderer)
 
 const api: HubbubApi = {
   platform: process.platform,
+  offline: {
+    get: (accountId, bucket, key) => invoke('offline:get', accountId, bucket, key),
+    put: (accountId, bucket, key, value, date) => invoke('offline:put', accountId, bucket, key, value, date),
+    keys: (accountId, bucket) => invoke('offline:keys', accountId, bucket),
+    remove: (accountId, bucket, key) => invoke('offline:remove', accountId, bucket, key),
+    prune: (accountId, bucket, before) => invoke('offline:prune', accountId, bucket, before),
+    usage: (accountId) => invoke('offline:usage', accountId)
+  },
   accounts: {
     list: () => invoke('accounts:list'),
     startLogin: (serverUrl) => invoke('accounts:startLogin', serverUrl),

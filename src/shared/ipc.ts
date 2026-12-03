@@ -339,8 +339,25 @@ export type CalendarSourceTest =
   | { ok: true; kind: 'caldav'; calendarsXml: string }
   | { ok: false; error: string }
 
+/** What's kept on this computer for working offline, per kind: how many entries and their bytes */
+export type OfflineUsage = Record<string, { count: number; bytes: number }>
+
 export interface HubbubApi {
   platform: NodeJS.Platform
+  /**
+   * What's kept on this computer to work without a connection, per server and kind ("bucket"): mail,
+   * calendars, tasks and notes as last read, and the changes waiting to be sent
+   */
+  offline: {
+    get<T = unknown>(accountId: string, bucket: string, key: string): Promise<T | null>
+    /** false when it's too large to keep; `date` is what it's from (a mail's date), for pruning */
+    put(accountId: string, bucket: string, key: string, value: unknown, date?: number): Promise<boolean>
+    keys(accountId: string, bucket: string): Promise<string[]>
+    remove(accountId: string, bucket: string, key: string): Promise<void>
+    /** Drops entries from before `before` (ms) not read since; how many */
+    prune(accountId: string, bucket: string, before: number): Promise<number>
+    usage(accountId: string): Promise<OfflineUsage>
+  }
   accounts: {
     list(): Promise<AccountInfo[]>
     startLogin(serverUrl: string): Promise<LoginFlowStart>

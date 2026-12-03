@@ -1,0 +1,53 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+
+const dir = mkdtempSync(join(tmpdir(), 'hubbub-offline-'))
+vi.mock('electron', () => ({ app: { getPath: () => dir } }))
+
+const { offlineClear, offlineGet, offlineKeys, offlinePrune, offlinePut, offlineUsage } =
+  await import('./offline')
+
+afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+describe('offline store', () => {
+  it('keeps entries per server and kind, and reads them back', () => {
+    expect(offlinePut('acc-1', 'notes', 'note/1', { title: 'One' })).toBe(true)
+    expect(offlineGet('acc-1', 'notes', 'note/1')).toEqual({ title: 'One' })
+    expect(offlineGet('acc-2', 'notes', 'note/1')).toBeNull()
+    expect(offlineKeys('acc-1', 'notes')).toEqual(['note/1'])
+  })
+
+  it('refuses names that could leave its folder', () => {
+    expect(() => offlinePut('../x', 'notes', 'k', 1)).toThrow()
+    expect(() => offlineGet('acc-1', '../notes', 'k')).toThrow()
+  })
+
+  it('stays within a kind’s size, dropping what was used longest ago', () => {
+    const big = 'x'.repeat(4 * 1024 * 1024)
+    // Mail lists may take 30 MB: the tenth 4 MB entry pushes the first ones out
+    for (let i = 0; i < 10; i++) offlinePut('acc-3', 'mail-list', `l${i}`, big)
+    const usage = offlineUsage('acc-3')['mail-list']
+    expect(usage.bytes).toBeLessThanOrEqual(30 * 1024 * 1024)
+    expect(offlineGet('acc-3', 'mail-list', 'l0')).toBeNull()
+    expect(offlineGet('acc-3', 'mail-list', 'l9')).toBe(big)
+  })
+
+  it('doesn’t keep an entry that is too large', () => {
+    expect(offlinePut('acc-3', 'mail-body', 'huge', 'x'.repeat(6 * 1024 * 1024))).toBe(false)
+  })
+
+  it('drops what’s older than wanted, and everything of a removed server', () => {
+    const now = Date.now()
+    offlinePut('acc-4', 'mail-body', 'old', 'a', now - 40 * 86_400_000)
+    offlinePut('acc-4', 'mail-body', 'new', 'b', now)
+    // Read since: kept a while longer
+    expect(offlinePrune('acc-4', 'mail-body', now + 1000)).toBe(2)
+    offlinePut('acc-4', 'mail-body', 'old', 'a', now - 40 * 86_400_000)
+    expect(offlinePrune('acc-4', 'mail-body', now - 30 * 86_400_000)).toBe(0)
+    offlineClear('acc-4')
+    expect(offlineGet('acc-4', 'mail-body', 'new')).toBeNull()
+    expect(offlineKeys('acc-4', 'mail-body')).toEqual([])
+  })
+})

@@ -24,6 +24,7 @@ import { usePrefs } from '@renderer/store/prefs'
 import { TASK_EVENT, tasksAsEvents } from '@renderer/lib/tasks'
 import { useFeatureOn } from '@renderer/sync/features'
 import { loadTasks, showTask, useTasks } from '@renderer/sync/tasks'
+import { OfflineNotice } from '../common/PendingChanges'
 import { Linkified } from '../common/Linkified'
 import { EventMenu, SlotMenu, type EventMenuState, type SlotMenuState } from './EventMenu'
 import { calendarAccess, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
@@ -163,6 +164,7 @@ export function CalendarView({ account }: { account: AccountState }) {
           </span>
         </span>
       </div>
+      <OfflineNotice accountId={accountId} part="calendar" />
 
       {data?.error && !data.calendars ? (
         <div className="empty-state">

@@ -1,0 +1,302 @@
+import { create } from 'zustand'
+import { isConnectionError } from '@renderer/lib/connection'
+import {
+  addChange,
+  changeId,
+  replayChanges,
+  type ChangeOp,
+  type Fold,
+  type PendingChange,
+  type ReplayOutcome
+} from '@renderer/lib/offline-queue'
+import { showToast, useApp } from '@renderer/store/app'
+
+// Working without a connection: Mail, Calendar, Tasks and Notes show what was last read (kept on this
+// computer by the main process, per server), and what you change meanwhile waits here, in order, kept
+// across restarts. When the server can be reached again the changes are sent; one that can't be made
+// any more (changed elsewhere meanwhile, or refused) is said in a toast, and listed with the changes
+// waiting, top right.
+
+export type { PendingChange } from '@renderer/lib/offline-queue'
+
+/** A change that couldn't be made, to tell */
+export interface ChangeProblem {
+  id: string
+  label: string
+  text: string
+  at: number
+}
+
+interface OfflineStore {
+  /** Changes waiting to be sent, per server */
+  queues: Record<string, PendingChange[]>
+  /** Changes that couldn't be made, per server, until looked at */
+  problems: Record<string, ChangeProblem[]>
+  /** Sending the changes now, per server */
+  sending: Record<string, boolean>
+  /** Parts showing what's kept on this computer for want of a connection, per server */
+  cached: Record<string, string[]>
+}
+
+export const useOffline = create<OfflineStore>(() => ({ queues: {}, problems: {}, sending: {}, cached: {} }))
+
+/** A part's message to show when it needs the server and can't reach it */
+export class NeedsConnection extends Error {}
+
+const QUEUE_BUCKET = 'state'
+const QUEUE_KEY = 'queue'
+
+// Kept on this computer: reading and writing never fail the part using them
+
+export async function cacheGet<T>(accountId: string, bucket: string, key: string): Promise<T | null> {
+  try {
+    return await window.hubbub.offline.get<T>(accountId, bucket, key)
+  } catch {
+    return null
+  }
+}
+
+export async function cachePut(
+  accountId: string,
+  bucket: string,
+  key: string,
+  value: unknown,
+  date?: number
+): Promise<void> {
+  try {
+    await window.hubbub.offline.put(accountId, bucket, key, value, date)
+  } catch (err) {
+    console.warn('[offline] keep', bucket, err)
+  }
+}
+
+export async function cacheRemove(accountId: string, bucket: string, key: string): Promise<void> {
+  await window.hubbub.offline.remove(accountId, bucket, key).catch(() => undefined)
+}
+
+/** Whether the server answered last time it was asked (as the room list polling knows it) */
+export function serverReachable(accountId: string): boolean {
+  const s = useApp.getState()
+  return s.networkOnline && s.accounts[accountId]?.status === 'online'
+}
+
+/** A part shows what's kept on this computer (or no longer) */
+export function showingCached(accountId: string, part: string, on: boolean): void {
+  const now = useOffline.getState().cached[accountId] ?? []
+  if (on === now.includes(part)) return
+  useOffline.setState((s) => ({
+    cached: { ...s.cached, [accountId]: on ? [...now, part] : now.filter((p) => p !== part) }
+  }))
+}
+
+export const useShowingCached = (accountId: string | undefined, part: string): boolean =>
+  useOffline((s) => (accountId ? (s.cached[accountId] ?? []).includes(part) : false))
+
+// The changes waiting
+
+/** The changes waiting for a server */
+export const pendingChanges = (accountId: string): PendingChange[] =>
+  useOffline.getState().queues[accountId] ?? []
+
+/** Those waiting for one thing */
+export const pendingFor = (accountId: string, target: string): PendingChange[] =>
+  pendingChanges(accountId).filter((c) => c.target === target)
+
+const loaded = new Map<string, Promise<void>>()
+
+/** The changes kept for a server, read once */
+function loadQueue(accountId: string): Promise<void> {
+  let done = loaded.get(accountId)
+  if (!done) {
+    done = cacheGet<PendingChange[]>(accountId, QUEUE_BUCKET, QUEUE_KEY).then((kept) => {
+      if (!Array.isArray(kept) || !kept.length) return
+      // Changes made meanwhile come after those kept
+      useOffline.setState((s) => ({
+        queues: { ...s.queues, [accountId]: [...kept, ...(s.queues[accountId] ?? [])] }
+      }))
+    })
+    loaded.set(accountId, done)
+  }
+  return done
+}
+
+function setQueue(accountId: string, queue: PendingChange[]): Promise<void> {
+  useOffline.setState((s) => ({ queues: { ...s.queues, [accountId]: queue } }))
+  return cachePut(accountId, QUEUE_BUCKET, QUEUE_KEY, queue)
+}
+
+export interface NewChange<D> {
+  target: string
+  kind: string
+  op: ChangeOp
+  label: string
+  data: D
+  base?: string | null
+  /** Changes in different lanes don't wait for each other (mail from a mail server, and Nextcloud) */
+  lane?: string
+}
+
+/** Changes being sent right now, per server: a change made meanwhile isn't folded into them */
+const sendingIds = new Map<string, Set<string>>()
+
+/** Keeps a change to send when the connection is back */
+export async function queueChange<D>(accountId: string, change: NewChange<D>, fold?: Fold): Promise<void> {
+  await loadQueue(accountId)
+  const next: PendingChange = { id: changeId(), at: Date.now(), ...change }
+  const locked = sendingIds.get(accountId) ?? new Set<string>()
+  const queue = pendingChanges(accountId)
+  const busy = queue.filter((c) => locked.has(c.id))
+  await setQueue(accountId, [
+    ...busy,
+    ...addChange(
+      queue.filter((c) => !locked.has(c.id)),
+      next,
+      fold
+    )
+  ])
+}
+
+/** Changes the waiting changes (to take one back, or give one what it now refers to) */
+export async function editQueue(
+  accountId: string,
+  fn: (queue: PendingChange[]) => PendingChange[]
+): Promise<void> {
+  await loadQueue(accountId)
+  await setQueue(accountId, fn(pendingChanges(accountId)))
+}
+
+type Replayer = (accountId: string, change: PendingChange) => Promise<ReplayOutcome>
+
+const replayers = new Map<string, Replayer>()
+
+/** How a part sends its changes ("mail" for "mail.flags", …) */
+export function registerReplay(part: string, fn: Replayer): void {
+  replayers.set(part, fn)
+}
+
+const running = new Map<string, Promise<void>>()
+
+/** Sends the changes waiting for a server, in order (lane by lane) */
+export function replayPending(accountId: string): Promise<void> {
+  const now = running.get(accountId)
+  if (now) return now
+  const run = replay(accountId).finally(() => running.delete(accountId))
+  running.set(accountId, run)
+  return run
+}
+
+async function replay(accountId: string): Promise<void> {
+  await loadQueue(accountId)
+  const queue = pendingChanges(accountId)
+  if (!queue.length || !navigator.onLine) return
+  useOffline.setState((s) => ({ sending: { ...s.sending, [accountId]: true } }))
+  sendingIds.set(accountId, new Set(queue.map((c) => c.id)))
+  let sent = 0
+  const problems: ChangeProblem[] = []
+  try {
+    const lanes = [...new Set(queue.map((c) => c.lane ?? ''))]
+    for (const lane of lanes) {
+      const mine = (c: PendingChange): boolean => (c.lane ?? '') === lane
+      const ids = new Set(
+        pendingChanges(accountId)
+          .filter(mine)
+          .map((c) => c.id)
+      )
+      const result = await replayChanges(
+        pendingChanges(accountId).filter(mine),
+        (change) => {
+          const part = replayers.get(change.kind.split('.')[0])
+          return part ? part(accountId, change) : Promise.resolve({ failed: 'Hubbub can’t send this change' })
+        },
+        {
+          isConnectionError,
+          // What's left in this lane, with the other lanes' changes (also those made meanwhile)
+          onProgress: (remaining) => {
+            const keep = new Set(remaining.map((c) => c.id))
+            return setQueue(
+              accountId,
+              pendingChanges(accountId).filter((c) => !ids.has(c.id) || keep.has(c.id))
+            )
+          }
+        }
+      )
+      sent += result.sent
+      for (const p of result.problems)
+        problems.push({ id: p.change.id, label: p.change.label, text: p.text, at: Date.now() })
+    }
+  } finally {
+    sendingIds.delete(accountId)
+    useOffline.setState((s) => ({ sending: { ...s.sending, [accountId]: false } }))
+  }
+  if (problems.length) {
+    useOffline.setState((s) => ({
+      problems: { ...s.problems, [accountId]: [...(s.problems[accountId] ?? []), ...problems] }
+    }))
+    const one = problems[0]
+    showToast(
+      problems.length === 1
+        ? `${one.label}: not done. ${one.text}`
+        : `${problems.length} changes made offline couldn’t be made. See them top right.`,
+      'error',
+      undefined,
+      10_000
+    )
+  } else if (sent && !pendingChanges(accountId).length) {
+    showToast(
+      `${sent === 1 ? 'The change' : `The ${sent} changes`} you made offline ${sent === 1 ? 'is' : 'are'} done`
+    )
+  }
+}
+
+/** Forgets the changes that couldn't be made (looked at) */
+export function dismissProblems(accountId: string): void {
+  useOffline.setState((s) => ({ problems: { ...s.problems, [accountId]: [] } }))
+}
+
+/**
+ * Makes a change now, or keeps it to send later: right away when the server isn't reachable, else
+ * when trying fails for want of a connection. true when it was kept for later.
+ */
+export async function nowOrLater<D>(
+  accountId: string,
+  reachable: boolean,
+  attempt: () => Promise<unknown>,
+  change: NewChange<D>,
+  fold?: Fold
+): Promise<boolean> {
+  if (reachable && !pendingFor(accountId, change.target).length) {
+    try {
+      await attempt()
+      return false
+    } catch (err) {
+      if (!isConnectionError(err)) throw err
+    }
+  }
+  await queueChange(accountId, change, fold)
+  return true
+}
+
+let timer: ReturnType<typeof setInterval> | null = null
+
+/** Reads the changes kept for every server, and sends them whenever a server can be reached again */
+export function startOffline(): void {
+  if (timer) return
+  const accountIds = (): string[] => Object.keys(useApp.getState().accounts)
+  for (const id of accountIds())
+    void loadQueue(id).then(() => (serverReachable(id) ? replayPending(id) : undefined))
+  let was: Record<string, string | undefined> = {}
+  useApp.subscribe((s) => {
+    const now: Record<string, string | undefined> = {}
+    for (const [id, a] of Object.entries(s.accounts)) {
+      now[id] = a.status
+      if (!loaded.has(id)) void loadQueue(id)
+      // Back online
+      if (a.status === 'online' && was[id] !== 'online' && pendingChanges(id).length) void replayPending(id)
+    }
+    was = now
+  })
+  // Mail from a mail server doesn't follow Nextcloud's connection: tried again now and then
+  timer = setInterval(() => {
+    for (const id of accountIds()) if (pendingChanges(id).length) void replayPending(id)
+  }, 30_000)
+}

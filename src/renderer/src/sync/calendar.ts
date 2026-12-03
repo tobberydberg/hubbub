@@ -16,6 +16,10 @@ import { openRoom } from './actions'
 import { busySourceOf } from '@renderer/lib/busy'
 import { externalEventsIn, knownSource } from './external'
 import { reopenByLink } from './visited'
+import { isConnectionError } from '@renderer/lib/connection'
+import { withPendingEvents } from '@renderer/lib/calendar-offline'
+import { calendarListXml, keepCalendarsAhead, keptEvents, pendingEvents } from './calendar-offline'
+import { showingCached, useOffline } from './offline'
 
 // Keeps each server's calendars and events current: the calendar list (cheap) every 30 seconds, and
 // events again only for calendars whose change tag moved, so edits in Nextcloud Calendar or on a
@@ -156,18 +160,49 @@ export async function fetchEvents(
   end: number,
   unanswered = false
 ): Promise<CalendarEvent[]> {
-  const xml = await window.hubbub.calendarEvents(
-    accountId,
-    calendar.href,
-    utcStamp(start),
-    utcStamp(end),
-    unanswered
-  )
-  return parseEvents(xml, context(accountId, calendar.href)).filter((e) => {
+  let events: CalendarEvent[]
+  try {
+    const xml = await window.hubbub.calendarEvents(
+      accountId,
+      calendar.href,
+      utcStamp(start),
+      utcStamp(end),
+      unanswered
+    )
+    events = parseEvents(xml, context(accountId, calendar.href))
+  } catch (err) {
+    // Offline: the events as kept on this computer
+    const kept = isConnectionError(err) ? await keptEvents(accountId, calendar.href) : null
+    if (!kept) throw err
+    showingCached(accountId, 'calendar', true)
+    events = parseEvents(kept.xml, context(accountId, calendar.href)).filter(
+      (e) => e.end > start && e.start < end && (!unanswered || e.myAnswer === 'NEEDS-ACTION')
+    )
+  }
+  // With the changes made offline that wait to be sent
+  const pending = pendingEvents(accountId)
+  if (pending.length) events = withPendingEvents(events, calendar.href, pending, start, end)
+  return events.filter((e) => {
     if (e.status === 'CANCELLED') return false
     // Busy time Hubbub copied from a calendar from elsewhere: that calendar's own event shows instead
     const busy = busySourceOf(e.uid)
     return !busy || !knownSource(busy)
+  })
+}
+
+/** The events shown, with the changes waiting to be sent (just made offline) */
+export function showPendingEvents(accountId: string): void {
+  const pending = pendingEvents(accountId)
+  updateCalendars(accountId, (a) => {
+    for (const which of ['view', 'upcoming', 'invitations'] as const) {
+      const set = a[which]
+      if (!set) continue
+      for (const c of a.calendars ?? []) {
+        const list = withPendingEvents(set.byCalendar[c.href] ?? [], c.href, pending, set.start, set.end)
+        set.byCalendar[c.href] =
+          which === 'invitations' ? list.filter((e) => e.myAnswer === 'NEEDS-ACTION') : list
+      }
+    }
   })
 }
 
@@ -243,7 +278,7 @@ async function loadCalendarList(accountId: string): Promise<CalendarInfo[] | nul
   const account = useApp.getState().accounts[accountId]
   if (!account) return null
   try {
-    const calendars = parseCalendarList(await window.hubbub.calendars(accountId), account.info.userId)
+    const calendars = parseCalendarList(await calendarListXml(accountId, 'calendar'), account.info.userId)
     updateCalendars(accountId, (a) => {
       a.calendars = calendars
       a.error = undefined
@@ -312,6 +347,9 @@ export async function refreshCalendars(accountId: string, force = false): Promis
       return changed.length ? fill(accountId, which, start, end, changed) : undefined
     })
   )
+  // Kept on this computer, to read offline (after what's on screen)
+  if (!useOffline.getState().cached[accountId]?.includes('calendar'))
+    void keepCalendarsAhead(accountId, calendars)
 }
 
 /** Whether this server's calendar is on screen */
@@ -363,7 +401,9 @@ export function startCalendarSync(): void {
   const tick = (): void => {
     const s = useApp.getState()
     for (const [id, account] of Object.entries(s.accounts)) {
-      if (account.status === 'online') void refreshCalendars(id)
+      // Started offline: the calendars as kept on this computer
+      if (account.status === 'online' || !useCalendar.getState().accounts[id]?.calendars)
+        void refreshCalendars(id)
     }
   }
   timer = setInterval(tick, POLL)
