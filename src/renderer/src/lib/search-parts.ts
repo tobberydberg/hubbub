@@ -3,7 +3,7 @@ import { isOn, type FeatureId } from './features'
 
 // The search at the top of the window looks through Hubbub's parts: conversations and messages (Talk's
 // search), mail (Nextcloud Mail's search, or the mail server's), and files, events, contacts, notes and
-// tasks (Nextcloud's unified search). Settings → Features says which parts it covers; a part switched off
+// tasks (Nextcloud's unified search). Settings → Search says which parts it covers; a part switched off
 // there is left out.
 
 export type SearchPart = 'messages' | 'mail' | 'files' | 'calendar' | 'contacts' | 'notes' | 'tasks'

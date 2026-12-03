@@ -2,7 +2,7 @@ import { BUBBLE_THEMES, chatStyleClass, type ChatLayout } from '@renderer/lib/ch
 import { usePrefs } from '@renderer/store/prefs'
 import { Toggle } from '../common/Modal'
 
-// Settings → Display, for conversations: the layout (Mattermost's, or Teams' with your own messages on
+// Settings → Appearance → Conversations: the layout (Mattermost's, or Teams' with your own messages on
 // the right), boxes around messages, and the boxes' colours, each shown as your box and someone else's.
 
 function Row({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {

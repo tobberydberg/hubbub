@@ -1,6 +1,6 @@
 import { app } from 'electron'
 
-// Hubbub as the system's app for email links (mailto:), as chosen in Settings → Mail. Only the installed app
+// Hubbub as the system's app for email links (mailto:), as chosen in Settings → Desktop. Only the installed app
 // can be it: a development build doing so would take email links from the installed Hubbub (or from the
 // system's mail app) on the developer's computer. The links themselves arrive like Hubbub links do (see
 // deep-link.ts), and the window opens them in Mail's composer.

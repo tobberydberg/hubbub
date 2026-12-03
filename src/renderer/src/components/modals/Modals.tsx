@@ -61,7 +61,7 @@ export function ModalHost() {
     case 'certificate':
       return <CertificateModal modal={modal} />
     case 'settings':
-      return <SettingsModal onClose={close} initialTab={modal.tab} />
+      return <SettingsModal onClose={close} initialTab={modal.tab} initialSection={modal.section} />
     case 'status':
       return <StatusModal accountId={modal.accountId} />
     case 'calendar-io':
@@ -186,7 +186,7 @@ function ChannelSwitcher() {
   const [found, setFound] = useState<SwitcherItem[]>([])
   const multi = order.length > 1
 
-  // What else Cmd+K searches (Settings → Sidebar), on the active server, after a short pause
+  // What else Cmd+K searches (Settings → Search), on the active server, after a short pause
   const scopeKey = scope.join(',')
   useEffect(() => {
     const q = query.trim()

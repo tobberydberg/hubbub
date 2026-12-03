@@ -15,7 +15,7 @@ import {
   useNcServers
 } from './MailKeysMore'
 
-// Settings → Mail → Keys and certificates: your OpenPGP keys and S/MIME certificates (to sign your mail and
+// Settings → Mail → Signing and encryption: your OpenPGP keys and S/MIME certificates (to sign your mail and
 // read mail encrypted for you) and other people's (to encrypt to them and check their signatures). Files
 // are dropped or chosen, any mix at once; what they are is read from their content, and a password is asked
 // only when a file has one. Each of your addresses can sign and encrypt new messages by default.
@@ -207,7 +207,6 @@ export function MailKeys() {
 
   return (
     <div className="mail-keys">
-      <h3 className="settings-subhead">Signing and encryption</h3>
       <p className="settings-intro">
         OpenPGP keys and S/MIME certificates sign your mail (so people know it’s from you) and open mail
         encrypted for you; other people’s let you encrypt to them and check their signatures. They’re kept on
@@ -376,7 +375,7 @@ export function MailKeys() {
   )
 }
 
-/** Settings → Mail: Hubbub as the system's app for email links */
+/** Settings → Desktop: Hubbub as the system's app for email links */
 export function MailtoSetting() {
   const [state, setState] = useState<{ isDefault: boolean; possible: boolean } | null>(null)
   const [error, setError] = useState('')

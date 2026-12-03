@@ -14083,3 +14083,109 @@ button.cv-more:hover {
   margin: -4px 0 8px;
   font-size: 12px;
 }
+
+/* --- Settings: pages and sections ------------------------------------------- */
+
+/* One height for every page, so the window doesn't jump between them */
+.modal.large:has(.settings-layout) {
+  height: 80vh;
+  width: 860px;
+}
+.settings-layout {
+  align-items: flex-start;
+}
+.settings-nav {
+  position: sticky;
+  top: 0;
+  width: 190px;
+}
+.settings-page-title {
+  margin: 2px 0 6px;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  line-height: 26px;
+}
+.settings-section {
+  padding-top: 14px;
+  scroll-margin-top: 8px;
+}
+.settings-section + .settings-section {
+  margin-top: 10px;
+  border-top: 1px solid var(--cc-16);
+}
+.settings-section > .settings-subhead {
+  margin: 4px 0 2px;
+}
+.settings-section > .settings-intro {
+  margin-bottom: 4px;
+}
+.settings-section > .setting-row:last-child,
+.settings-more-body > .setting-row:last-child {
+  border-bottom: none;
+}
+.settings-minorhead {
+  margin: 16px 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cc-72);
+}
+.settings-more {
+  margin: 6px 0 4px;
+}
+.settings-more > summary {
+  cursor: pointer;
+  width: max-content;
+  padding: 4px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--cc-64);
+}
+.settings-more > summary:hover {
+  color: var(--center-channel-color);
+}
+.settings-more-body {
+  margin-left: 2px;
+}
+.settings-see {
+  margin: 8px 0 4px;
+  font-size: 12px;
+}
+.settings-see .btn-link,
+.settings-intro .btn-link,
+.imap-note .btn-link {
+  font-size: inherit;
+}
+.settings-add {
+  margin: 10px 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.settings-server .ms-account-dot {
+  align-self: flex-start;
+  margin-top: 5px;
+}
+.setting-row.settings-flash {
+  animation: settings-flash 1.6s ease-out;
+  border-radius: var(--radius);
+}
+@keyframes settings-flash {
+  0%,
+  30% {
+    background: var(--button-bg-08);
+    box-shadow: 0 0 0 6px var(--button-bg-08);
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setting-row.settings-flash {
+    animation: none;
+    background: var(--button-bg-08);
+  }
+}
+.mail-invitations + .mail-invitations {
+  margin-top: 8px;
+}

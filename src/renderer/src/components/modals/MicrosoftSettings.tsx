@@ -6,7 +6,7 @@ import { useMicrosoft } from '@renderer/store/microsoft'
 import { msErrorText, setAccounts } from '@renderer/sync/microsoft'
 import { Toggle } from '../common/Modal'
 
-// Settings → Microsoft 365: Outlook.com and Microsoft 365 accounts, signed in in the browser. Each shows
+// Settings → Accounts → Microsoft 365: Outlook.com and Microsoft 365 accounts, signed in in the browser. Each shows
 // as its own hub in the left bar, or in one of your servers' Mail, Calendar and Contacts. Signing in needs
 // an app registration in Microsoft Entra (its Application ID), which this page explains.
 
@@ -111,7 +111,6 @@ export function MicrosoftSettings() {
 
   return (
     <div className="ms-settings">
-      <h3 className="settings-subhead">Microsoft 365 and Outlook.com</h3>
       <p className="ms-intro">
         Read and write your Microsoft mail, calendars and contacts in Hubbub. You sign in with Microsoft in
         your browser; Hubbub keeps the sign-in encrypted on this computer and talks to Microsoft directly, not
@@ -173,7 +172,7 @@ export function MicrosoftSettings() {
         </div>
       ))}
 
-      <h3 className="settings-subhead">Add an account</h3>
+      <h4 className="settings-minorhead">Add an account</h4>
       <Row
         title="Application (client) ID"
         sub={

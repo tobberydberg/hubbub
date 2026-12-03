@@ -22,7 +22,6 @@ export function FocusSettings() {
   const reason = useFocus((s) => s.reason)
   return (
     <>
-      <h3 className="settings-subhead">Focus time</h3>
       <p className="settings-intro">
         During focus time only your VIPs (<Crown size={12} /> on their profile, in the person view or their
         contact) and calls notify you. When it ends, one notification sums up what came meanwhile.

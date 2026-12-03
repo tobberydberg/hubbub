@@ -199,7 +199,7 @@ export interface PrefsState {
   aiOptions: Record<string, Record<string, string | number>>
   /** Conversations joined through their link, per server (Talk drops you from them when you leave) */
   visitedRooms: Record<string, VisitedRoom[]>
-  /** What Cmd+K searches besides conversations and people: Nextcloud search providers (files, mails, …) */
+  /** What Find channel (Cmd+K) searches besides conversations and people: Nextcloud search providers */
   switcherSearch: string[]
   /** The files you changed lately, in Today */
   todayRecentFiles: boolean
@@ -219,7 +219,7 @@ export interface PrefsState {
   tasksSort: TaskSort
   /** Calendar: tasks with a due date show on their day (off unless switched on) */
   calendarTasks: boolean
-  /** The parts the search at the top leaves out (Settings → Features); one left out here is searched */
+  /** The parts the search at the top leaves out (Settings → Search); one left out here is searched */
   searchParts: Partial<Record<SearchPart, boolean>>
   /** Files: a list or a grid of pictures */
   filesLayout: 'list' | 'grid'

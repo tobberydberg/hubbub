@@ -199,7 +199,7 @@ function FocusChip() {
     <button
       className="gh-focus"
       title={`Focus time (${reason}): only VIPs and calls notify${held ? `; ${held} held back` : ''}. Settings → Notifications.`}
-      onClick={() => setApp({ modal: { type: 'settings', tab: 'notifications' } })}
+      onClick={() => setApp({ modal: { type: 'settings', tab: 'notifications', section: 'focus' } })}
     >
       <Moon size={14} /> Focus{held ? ` · ${held}` : ''}
     </button>

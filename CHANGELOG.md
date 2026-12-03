@@ -21,7 +21,7 @@ All notable changes to Hubbub are documented here. The format follows
   time and delete events there, and answer invitations with Yes, Maybe or No; Microsoft tells the people
   invited. The repeating of an existing Microsoft event is kept as it is: change it in Outlook.
 
-- **Microsoft 365 and Outlook.com accounts** (Settings → Microsoft 365): sign in with Microsoft in your
+- **Microsoft 365 and Outlook.com accounts** (Settings → Accounts): sign in with Microsoft in your
   browser and choose how the account shows: as its own hub in the left bar, with its own parts, or in one
   of your servers' parts. Its contacts show as "Microsoft contacts" in Contacts (in All contacts too, as
   one entry with someone on your server who has the same address), and can be added, changed and
@@ -36,7 +36,7 @@ All notable changes to Hubbub are documented here. The format follows
   server shows their phone, company and address from the server. The sidebar keeps each part on its own:
   "People on <your server>", each address book, Recently contacted and your groups.
 
-- **Teams style and message boxes**: Settings → Display can show your own messages on the right and everyone
+- **Teams style and message boxes**: Settings → Appearance can show your own messages on the right and everyone
   else's on the left with their picture, as in Teams ("Message layout"), and put each message in a rounded box
   ("Boxes around messages"), in either layout. The boxes come in Neutral, Accent (your theme's colour),
   Purple, Green and High contrast, each with one colour for your messages and one for others', in light and
@@ -53,7 +53,7 @@ All notable changes to Hubbub are documented here. The format follows
 
 - **Answer invitations in the mail**: an invitation in a mail has Yes, Maybe and No once the meeting is in your
   calendar ("Add to calendar" puts it there), and your answer goes to the organizer as from the calendar.
-  Settings → Mail can move the mail to Trash once you've answered it: after accepting, or after any answer.
+  Settings → Mail → Invitations can move the mail to Trash once you've answered it: after accepting, or after any answer.
   It's off unless you choose it; the toast says so with Undo, and offline the answer and the move are both
   done when you're back. For Nextcloud Mail and your own mail server alike.
 
@@ -105,7 +105,7 @@ All notable changes to Hubbub are documented here. The format follows
   one search to a part; a result opens where it belongs: the message in its conversation, the mail in Mail,
   the file in its folder in Files, the event in Calendar, the contact in Contacts, the note in Notes. Enter
   still searches messages with filters in the right-hand panel, and ↑/↓ choose a result. Which parts it
-  covers is in Settings → Features (all of them, unless a part is off). Mail from your mail server is searched
+  covers is in Settings → Search (all of them, unless a part is off). Mail from your mail server is searched
   there; everything else is searched on your Nextcloud.
 
 - **Meeting notes everyone invited can edit**: the notes in a meeting's hub are written in together, live,
@@ -162,6 +162,18 @@ All notable changes to Hubbub are documented here. The format follows
   meanwhile. What's open in the middle stays open behind the call too.
 
 ### Changed
+
+- **Settings, grouped by what you think about**: Accounts (your servers, mail accounts, Microsoft 365,
+  calendars from elsewhere and your addresses), Features, Appearance, Notifications, Chat and calls, Mail,
+  Calendar, Search, AI, Desktop, Advanced and About. Each page has sections with a heading and a line on what
+  they're for, the settings used most first and the rarely changed ones under "More". Your mail server (IMAP
+  and SMTP) is set up once, in Accounts: Mail, invitations from mail, suggested contacts and mail rules all use
+  it, and Mail → Invitations is now a switch that says which account it reads, with the folders to look in
+  (it no longer shows a second copy of the server settings, or changes Mail's account behind your back).
+  Notifications holds every notification switch (messages, new mail, event reminders, ringing for calls) and
+  focus time; Search holds what Find channel (⌘K) and the search at the top cover; Ctrl/⌘+Enter and emoticons
+  moved from Advanced to Chat and calls, the menu bar icon to Desktop. Every setting keeps its value, and links
+  into Settings from elsewhere open the right place.
 
 - **Files upload as soon as you add them**: picked, dropped or pasted into the message box, each file starts
   uploading at once, into your Talk folder where Talk keeps them (not shared until you send), with how far it is

@@ -315,13 +315,13 @@ function MailSetup({ accountId, error }: { accountId: string; error?: string }) 
       <h2>Mail</h2>
       <p>
         Read and write your mail in Hubbub, through Nextcloud Mail on your server or straight from your mail
-        server (IMAP and SMTP). Choose which in Settings → Mail.
+        server (IMAP and SMTP). Choose which in Settings → Accounts.
       </p>
       {error && <p className="error">{error}</p>}
       <div className="mail-setup-actions">
         <button
           className="btn btn-primary"
-          onClick={() => setApp({ modal: { type: 'settings', tab: 'mail' } })}
+          onClick={() => setApp({ modal: { type: 'settings', tab: 'accounts', section: 'mail-accounts' } })}
         >
           <Settings size={16} /> Set up mail
         </button>

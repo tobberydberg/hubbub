@@ -50,7 +50,7 @@ export function MessageList(props: Props) {
     hasMoreOlder,
     loadingOlder
   } = props
-  // Teams style and boxes (Settings → Display)
+  // Teams style and boxes (Settings → Appearance)
   const chatStyle = usePrefs((s) => chatStyleClass(s.chatLayout, s.chatBubbles, s.bubbleTheme))
   const scrollRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)

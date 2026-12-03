@@ -77,7 +77,7 @@ export function recipientKeys(recipients: string[], protocol: Protocol): StoredK
   }
   if (missing.length)
     throw new Error(
-      `Cannot encrypt: no ${label(protocol)} for ${missing.join(', ')}. Import their ${protocol === 'pgp' ? 'public key' : 'certificate'} in Settings → Mail → Keys and certificates, or turn encryption off.`
+      `Cannot encrypt: no ${label(protocol)} for ${missing.join(', ')}. Import their ${protocol === 'pgp' ? 'public key' : 'certificate'} in Settings → Mail → Signing and encryption, or turn encryption off.`
     )
   return found
 }
@@ -100,7 +100,7 @@ export async function protectMessage(
     own = signingKey(me, req.protocol)
     if (!own)
       throw new Error(
-        `You have no valid ${label(req.protocol)} for ${me}, so this message cannot be signed. Add one in Settings → Mail → Keys and certificates.`
+        `You have no valid ${label(req.protocol)} for ${me}, so this message cannot be signed. Add one in Settings → Mail → Signing and encryption.`
       )
     if (own.locked) throw passphraseNeeded(own.id)
   }
