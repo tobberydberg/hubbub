@@ -44,6 +44,8 @@ import { openPerson } from '../common/ProfileCard'
 import { writeTo } from '@renderer/sync/mail'
 import { useCalendarAccess } from '@renderer/sync/calendar-access'
 import { deleteContact, inviteToMeeting, saveContact, writableBooks } from '@renderer/sync/contact-book'
+import { msBooks } from '@renderer/sync/ms-contacts'
+import { useMsShown } from '@renderer/sync/microsoft'
 import {
   addSuggestion,
   dismissSuggestion,
@@ -75,7 +77,7 @@ function shown(
   if (f.kind === 'server') return everyone.server
   // Your contacts in a book or a group, as they show in everyone
   const merged = new Map(everyone.all.map((c) => [contactKey(c), c]))
-  return (state?.saved ?? [])
+  return [...(state?.saved ?? []), ...Object.values(state?.ms ?? {}).flat()]
     .filter((c) => (f.kind === 'book' ? c.book === f.href : f.kind === 'group' && c.groups.includes(f.name)))
     .map((c) => merged.get(contactKey(c)) ?? c)
 }
@@ -89,6 +91,7 @@ const letterOf = (c: Contact): string => {
 export function ContactsView({ accountId }: { accountId: string }) {
   const state = useContacts((s) => s.accounts[accountId])
   const everyone = useEveryone(accountId)
+  const hubContacts = useMsShown(accountId, 'contacts').onlyMs
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState(ROWS)
   const list = useMemo(() => {
@@ -139,7 +142,7 @@ export function ContactsView({ accountId }: { accountId: string }) {
           )}
         </label>
         <div className="contacts-scroll">
-          {!state?.books ? (
+          {!state?.books && !hubContacts ? (
             <div className="empty-state">
               <div className="spinner" />
             </div>
@@ -147,7 +150,7 @@ export function ContactsView({ accountId }: { accountId: string }) {
             <div className="contacts-none">
               {query
                 ? 'No contact matches'
-                : state.filter.kind === 'server' && !state.peopleState?.loading
+                : state?.filter.kind === 'server' && !state?.peopleState?.loading
                   ? 'Search to find people on this server'
                   : 'No contacts here yet'}
             </div>
@@ -158,7 +161,7 @@ export function ContactsView({ accountId }: { accountId: string }) {
                   <div className="contacts-letter">{letterOf(c)}</div>
                 )}
                 <button
-                  className={`contacts-row${contactKey(c) === state.open ? ' active' : ''}`}
+                  className={`contacts-row${contactKey(c) === state?.open ? ' active' : ''}`}
                   onClick={() =>
                     updateContacts(accountId, (s) => {
                       s.open = contactKey(c)
@@ -415,7 +418,9 @@ function Field({
 }
 
 function ContactForm({ accountId, contact }: { accountId: string; contact?: Contact }) {
-  const books = (useContacts((s) => s.accounts[accountId]?.books) ?? []).filter((b) => !b.generated)
+  const ms = useMsShown(accountId, 'contacts')
+  const ownBooks = (useContacts((s) => s.accounts[accountId]?.books) ?? []).filter((b) => !b.generated)
+  const books = [...(ms.onlyMs ? [] : ownBooks), ...msBooks(ms.accounts)]
   const groups = useContacts((s) => s.accounts[accountId]?.contacts) ?? []
   const known = [...new Set(groups.filter((c) => !c.recent && !c.userId).flatMap((c) => c.groups))]
   const newDraft = useContacts((s) => s.accounts[accountId]?.newDraft)

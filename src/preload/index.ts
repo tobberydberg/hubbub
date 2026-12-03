@@ -75,6 +75,23 @@ const api: HubbubApi = {
     sieveScripts: (accountId, server) => invoke('sieve:get', accountId, server),
     saveSieveScript: (accountId, script, server) => invoke('sieve:put', accountId, script, server)
   },
+  microsoft: {
+    list: () => invoke('ms:list'),
+    builtInClientId: () => invoke('ms:builtInClientId'),
+    signIn: (input) => invoke('ms:signIn', input),
+    cancelSignIn: () => invoke('ms:cancelSignIn'),
+    update: (id, patch) => invoke('ms:update', id, patch),
+    remove: (id) => invoke('ms:remove', id),
+    graph: (id, req) => invoke('ms:graph', id, req),
+    sendMail: (id, hostAccountId, mail) => invoke('ms:sendMail', id, hostAccountId, mail),
+    saveDraft: (id, hostAccountId, mail, replaces) =>
+      invoke('ms:saveDraft', id, hostAccountId, mail, replaces),
+    onChanged: (cb) => {
+      const fn = (_e: Electron.IpcRendererEvent, list: Parameters<typeof cb>[0]): void => cb(list)
+      ipcRenderer.on('ms:changed', fn)
+      return () => ipcRenderer.removeListener('ms:changed', fn)
+    }
+  },
   mail: {
     folders: (accountId) => invoke('mail:folders', accountId),
     list: (accountId, folder, opts) => invoke('mail:list', accountId, folder, opts),

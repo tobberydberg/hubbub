@@ -22,6 +22,8 @@ export interface ContactsAccount {
   saved: Contact[]
   /** The server's users read so far (a page at a time), and those found by searching */
   people: Contact[]
+  /** The contacts of Microsoft accounts read with this server, by account */
+  ms: Record<string, Contact[]>
   /** Reading the server's users: all of them read (else searching asks the server), or still reading */
   peopleState?: { complete: boolean; loading: boolean; error?: string }
   error?: string
@@ -51,6 +53,7 @@ const fresh = (): ContactsAccount => ({
   contacts: [],
   saved: [],
   people: [],
+  ms: {},
   filter: { kind: 'all' },
   open: null,
   editing: null
@@ -69,9 +72,17 @@ export function updateContacts(accountId: string, fn: (c: ContactsAccount) => vo
 const byName = (a: Contact, b: Contact): number =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
 
-/** Sets your contacts and/or the server's users read, and everyone from them */
-export function setContactLists(c: ContactsAccount, lists: { saved?: Contact[]; people?: Contact[] }): void {
+/** Sets your contacts, the server's users read and/or a Microsoft account's contacts, and everyone from them */
+export function setContactLists(
+  c: ContactsAccount,
+  lists: { saved?: Contact[]; people?: Contact[]; ms?: { id: string; contacts: Contact[] | null } }
+): void {
   if (lists.saved) c.saved = lists.saved
   if (lists.people) c.people = lists.people
-  c.contacts = [...c.saved, ...c.people].sort(byName)
+  if (lists.ms) {
+    c.ms ??= {}
+    if (lists.ms.contacts) c.ms[lists.ms.id] = lists.ms.contacts
+    else delete c.ms[lists.ms.id]
+  }
+  c.contacts = [...c.saved, ...Object.values(c.ms ?? {}).flat(), ...c.people].sort(byName)
 }

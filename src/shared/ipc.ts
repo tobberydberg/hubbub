@@ -3,6 +3,7 @@
 // requests on behalf of an account, identified by its id.
 
 import type { MailApi, MailKeysApi, SmtpSettings } from './mail'
+import type { MicrosoftApi } from './microsoft'
 
 export interface AccountInfo {
   id: string
@@ -452,6 +453,8 @@ export interface HubbubApi {
   }
   /** Mail: reading, sending and organizing (see shared/mail.ts) */
   mail: MailApi
+  /** Microsoft 365 and Outlook.com accounts, through Microsoft Graph */
+  microsoft: MicrosoftApi
   /** Mail: OpenPGP keys and S/MIME certificates (private parts stay in main) */
   mailKeys: MailKeysApi
   /** Hubbub as the system's app for email links (mailto:) */

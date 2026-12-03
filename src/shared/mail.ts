@@ -285,7 +285,11 @@ export interface MailKeysApi {
 }
 
 /** Where a message is, to read it again */
-export type MailSource = { kind: 'imap'; folder: string; uid: number } | { kind: 'nextcloud'; id: number }
+export type MailSource =
+  | { kind: 'imap'; folder: string; uid: number }
+  | { kind: 'nextcloud'; id: number }
+  /** A Microsoft account's message (Graph): the account and the message's id */
+  | { kind: 'graph'; ms: string; id: string }
 
 /** What the search box asks for */
 export interface MailQuery {

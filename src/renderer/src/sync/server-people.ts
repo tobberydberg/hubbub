@@ -3,6 +3,7 @@ import { nextcloud, type ServerUser } from '@renderer/api/nextcloud'
 import { mergeEveryone, parseContacts, serverPerson, type Contact } from '@renderer/lib/contacts'
 import { useApp } from '@renderer/store/app'
 import { contactsOf, setContactLists, updateContacts, useContacts } from '@renderer/store/contacts'
+import { useMsShown } from './microsoft'
 
 // The people on a server, for Contacts: the users the server lets you see, read a page at a time in the
 // background (a server can have thousands), and searched for on the server while not all of them are read.
@@ -136,10 +137,22 @@ export async function loadPersonCard(accountId: string, userId: string): Promise
 }
 
 const NO_CONTACTS: Contact[] = []
+const NO_MS: Record<string, Contact[]> = {}
 
-/** Everyone and the server's people, with your contacts of server users as one entry each */
+/**
+ * Everyone and the server's people, with your contacts of server users as one entry each, and the
+ * Microsoft contacts shown with the server. In a Microsoft account's hub: only its contacts
+ */
 export function useEveryone(accountId: string): { all: Contact[]; server: Contact[] } {
   const saved = useContacts((s) => s.accounts[accountId]?.saved) ?? NO_CONTACTS
   const people = useContacts((s) => s.accounts[accountId]?.people) ?? NO_CONTACTS
-  return useMemo(() => mergeEveryone(saved, people), [saved, people])
+  const ms = useContacts((s) => s.accounts[accountId]?.ms) ?? NO_MS
+  const shown = useMsShown(accountId, 'contacts')
+  const key = `${shown.onlyMs}|${shown.accounts.join(',')}`
+  return useMemo(() => {
+    const list = shown.accounts.flatMap((id) => ms[id] ?? [])
+    return shown.onlyMs ? mergeEveryone(list, []) : mergeEveryone([...saved, ...list], people)
+    // `key` stands for what's shown
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved, people, ms, key])
 }

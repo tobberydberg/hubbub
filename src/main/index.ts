@@ -1,5 +1,7 @@
 import { startPush, stopPush } from './push'
 import { registerMailIpc } from './mail'
+import { removeMicrosoftOf } from './microsoft'
+import { registerMicrosoftIpc } from './microsoft-ipc'
 import { mailtoState, setMailtoHandler } from './mailto'
 import { startMailLater } from './mail-later'
 import { openNotificationSettings, showNotification } from './notify'
@@ -349,6 +351,7 @@ function registerIpc(): void {
     closeNextcloudWindows(id)
     removeImapSettings(id)
     removeSourcesOf(id)
+    removeMicrosoftOf(id)
     return removeAccount(id)
   })
 
@@ -428,6 +431,7 @@ function registerIpc(): void {
     imapSenders(accountId, opts)
   )
   registerMailIpc(handle)
+  registerMicrosoftIpc(handle, () => mainWindow)
   handle('mailto:get', () => mailtoState())
   handle('mailto:set', (on: boolean) => setMailtoHandler(!!on))
   handle('dav:export', async (accountId: string, href: string, name: string) => {

@@ -14,6 +14,7 @@ import { setSuggestionsOn } from '@renderer/sync/contact-suggestions'
 import {
   Bell,
   Blocks,
+  Building2,
   Mail,
   CalendarDays,
   Info,
@@ -68,6 +69,7 @@ import { clearMailDebug, mailDebugText, useMailDebug } from '@renderer/sync/mail
 import { copyText } from '@renderer/sync/actions'
 import { talk, type MailAccount, type MailMailbox } from '@renderer/api/talk'
 import { Modal, Toggle } from '../common/Modal'
+import { MicrosoftSettings } from './MicrosoftSettings'
 
 type Tab =
   | 'display'
@@ -77,6 +79,7 @@ type Tab =
   | 'calls'
   | 'calendar'
   | 'mail'
+  | 'microsoft'
   | 'ai'
   | 'desktop'
   | 'advanced'
@@ -106,6 +109,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
     { id: 'calls', label: 'Calls', icon: <Phone size={16} /> },
     { id: 'calendar', label: 'Calendar', icon: <CalendarDays size={16} /> },
     { id: 'mail', label: 'Mail', icon: <Mail size={16} /> },
+    { id: 'microsoft', label: 'Microsoft 365', icon: <Building2 size={16} /> },
     { id: 'ai', label: 'AI', icon: <Sparkles size={16} /> },
     { id: 'desktop', label: 'Desktop', icon: <Monitor size={16} /> },
     { id: 'advanced', label: 'Advanced', icon: <SlidersHorizontal size={16} /> },
@@ -322,6 +326,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
             </>
           )}
 
+          {tab === 'microsoft' && <MicrosoftSettings />}
           {tab === 'ai' && <AiSettings onClose={onClose} />}
 
           {tab === 'desktop' && <DesktopTab />}

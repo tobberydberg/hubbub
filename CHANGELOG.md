@@ -8,6 +8,14 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Microsoft 365 and Outlook.com accounts** (Settings → Microsoft 365): sign in with Microsoft in your
+  browser and choose how the account shows: as its own hub in the left bar, with its own parts, or in one
+  of your servers' parts. Its contacts show as "Microsoft contacts" in Contacts (in All contacts too, as
+  one entry with someone on your server who has the same address), and can be added, changed and
+  deleted. Signing in needs the Application (client) ID of an app registered in Microsoft Entra; the
+  settings explain how to register one. The sign-in is kept encrypted on this computer, and Hubbub talks
+  to Microsoft directly, never through your Nextcloud.
+
 - **All contacts is everyone**: Contacts' "All contacts" lists the people on your server and the contacts
   in your address books together. Someone who is both shows once, with your contact's details and Message
   and Call. The people on the server are read a page at a time, so a server with thousands of users stays

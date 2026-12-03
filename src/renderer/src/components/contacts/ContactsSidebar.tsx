@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { BookUser, Building2, ExternalLink, History, MailPlus, Plus, Tag, Users } from 'lucide-react'
+import { BookUser, Building2, Cloud, ExternalLink, History, MailPlus, Plus, Tag, Users } from 'lucide-react'
 import { useApp } from '@renderer/store/app'
 import { useContacts, updateContacts, type ContactsFilter } from '@renderer/store/contacts'
 import { loadAddressBooks, writableBooks } from '@renderer/sync/contact-book'
@@ -7,6 +7,9 @@ import { loadSuggestions } from '@renderer/sync/contact-suggestions'
 import { usePrefs } from '@renderer/store/prefs'
 import { CallWidget } from '../calls/CallWidget'
 import { useEveryone } from '@renderer/sync/server-people'
+import { useMsShown } from '@renderer/sync/microsoft'
+import { loadMsContacts, msBooks } from '@renderer/sync/ms-contacts'
+import { useMicrosoft } from '@renderer/store/microsoft'
 
 // Contacts' sidebar: a new contact, and which contacts to show: everyone (your contacts and the people on
 // the server), one address book, the people on the server, or a group.
@@ -17,19 +20,33 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
   const label = useApp((s) => s.accounts[accountId]?.info.label)
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const state = useContacts((s) => s.accounts[accountId])
-  const loaded = !!state?.books
+  const ms = useMsShown(accountId, 'contacts')
+  // In a Microsoft account's hub, its contacts alone (read whatever the server's address books do)
+  const msLoaded = useContacts((s) => ms.accounts.every((id) => !!s.accounts[accountId]?.ms?.[id]))
+  const loaded = ms.onlyMs ? msLoaded : !!state?.books
 
   useEffect(() => {
-    if (!loaded) void loadAddressBooks(accountId)
-  }, [accountId, loaded])
+    if (!state?.books) void loadAddressBooks(accountId)
+    else void loadMsContacts(accountId)
+  }, [accountId, state?.books])
+  useEffect(() => {
+    if (ms.onlyMs) void loadMsContacts(accountId)
+  }, [accountId, ms.onlyMs])
 
-  const saved = state?.saved ?? []
+  const msErrors = useMicrosoft((s) =>
+    ms.accounts
+      .map((id) => s.errors[`${id}/contacts`])
+      .filter(Boolean)
+      .join(' · ')
+  )
+  const hubName = useMicrosoft((s) => (ms.onlyMs ? s.accounts.find((a) => a.id === s.hub)?.name : undefined))
+  const saved = [...(state?.saved ?? []), ...Object.values(state?.ms ?? {}).flat()]
   const everyone = useEveryone(accountId)
   const people = state?.peopleState
   const filter = state?.filter ?? { kind: 'all' }
   // Groups of your own contacts (Nextcloud files the recently contacted under a group of their own)
-  const groups = [...new Set(saved.filter((c) => !c.recent).flatMap((c) => c.groups))].sort((a, b) =>
-    a.localeCompare(b)
+  const groups = [...new Set((state?.saved ?? []).filter((c) => !c.recent).flatMap((c) => c.groups))].sort(
+    (a, b) => a.localeCompare(b)
   )
   const count = (f: ContactsFilter): number =>
     f.kind === 'suggested'
@@ -64,7 +81,7 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
-        <span className="sidebar-header-title static">{label}</span>
+        <span className="sidebar-header-title static">{hubName ?? label}</span>
       </div>
       <div className="sidebar-scroll cal-side ws-side">
         <button
@@ -84,19 +101,31 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
         <div className="cal-section">
           <div className="cal-section-title">Contacts</div>
           {item({ kind: 'all' }, <BookUser size={16} />, 'All contacts')}
-          {(state?.books ?? [])
+          {(ms.onlyMs ? [] : (state?.books ?? []))
             .filter((b) => !b.generated)
             .map((b) => item({ kind: 'book', href: b.href }, <Users size={16} />, b.name))}
-          {(state?.books ?? []).some((b) => b.generated === 'recent') &&
+          {!ms.onlyMs &&
+            (state?.books ?? []).some((b) => b.generated === 'recent') &&
             item(
               { kind: 'book', href: state!.books!.find((b) => b.generated === 'recent')!.href },
               <History size={16} />,
               'Recently contacted'
             )}
-          {item({ kind: 'server' }, <Building2 size={16} />, `People on ${label ?? 'this server'}`)}
-          {suggestions && item({ kind: 'suggested' }, <MailPlus size={16} />, 'Suggested from mail')}
+          {!ms.onlyMs &&
+            item({ kind: 'server' }, <Building2 size={16} />, `People on ${label ?? 'this server'}`)}
+          {!ms.onlyMs &&
+            suggestions &&
+            item({ kind: 'suggested' }, <MailPlus size={16} />, 'Suggested from mail')}
         </div>
-        {groups.length > 0 && (
+        {ms.accounts.length > 0 && (
+          <div className="cal-section">
+            <div className="cal-section-title">Microsoft</div>
+            {msBooks(ms.accounts).map((b) =>
+              item({ kind: 'book', href: b.href }, <Cloud size={16} />, b.name)
+            )}
+          </div>
+        )}
+        {!ms.onlyMs && groups.length > 0 && (
           <div className="cal-section">
             <div className="cal-section-title">Groups</div>
             {groups.map((g) => item({ kind: 'group', name: g }, <Tag size={16} />, g))}
@@ -111,14 +140,20 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
           <p className="cal-side-note error">The people on the server couldn’t be read: {people.error}</p>
         )}
         {state?.error && <p className="cal-side-note error">{state.error}</p>}
-        <button
-          className="cal-side-link"
-          onClick={() =>
-            void window.hubbub.app.openNextcloud(accountId, `${serverUrl.replace(/\/+$/, '')}/apps/contacts/`)
-          }
-        >
-          <ExternalLink size={13} /> Open Contacts in Nextcloud
-        </button>
+        {msErrors && <p className="cal-side-note error">Microsoft contacts couldn’t be read: {msErrors}</p>}
+        {!ms.onlyMs && (
+          <button
+            className="cal-side-link"
+            onClick={() =>
+              void window.hubbub.app.openNextcloud(
+                accountId,
+                `${serverUrl.replace(/\/+$/, '')}/apps/contacts/`
+              )
+            }
+          >
+            <ExternalLink size={13} /> Open Contacts in Nextcloud
+          </button>
+        )}
       </div>
       <CallWidget />
     </aside>
