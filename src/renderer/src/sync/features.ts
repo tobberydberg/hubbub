@@ -7,6 +7,7 @@ import { aiTaskTypes } from './ai'
 import { toolTypes } from '@renderer/lib/ai-tasks'
 import { mailInvitationState, sourceOf } from './mail-invitations'
 import { cacheGet } from './offline'
+import { msAccountsOf } from './microsoft'
 
 // Whether a part of Hubbub shows: it's switched on in Settings → Features, and the server has what it
 // needs (Notes needs the Notes app, Whiteboard the Whiteboard app, the Assistant an AI provider).
@@ -42,9 +43,11 @@ const mails = new Map<string, Promise<boolean>>()
 
 /**
  * Whether the server has mail Hubbub can show: a mail server set up in Settings → Mail, or Nextcloud
- * Mail with an account (asked again when the choice changes)
+ * Mail with an account (asked again when the choice changes), or a Microsoft account's mail
  */
 export function hasMail(accountId: string, again = false): Promise<boolean> {
+  // A Microsoft account's mail kept with the server
+  if (msAccountsOf(accountId, 'mail').length) return Promise.resolve(true)
   const source = sourceOf(accountId)
   const key = `${accountId}/${source}`
   let has = again ? undefined : mails.get(key)

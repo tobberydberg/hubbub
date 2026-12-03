@@ -101,7 +101,8 @@ describe('graphFolders', () => {
 describe('graphMailQuery', () => {
   it('searches words and fields with KQL', () => {
     const q = graphMailQuery({ text: ['budget'], from: 'ann', hasAttachment: true, unread: true })
-    expect(q.search).toBe('"\\"budget\\" from:ann hasattachments:true"')
+    expect(q.search).toBe('"budget from:ann hasattachments:true"')
+    expect(graphMailQuery({ text: [], subject: 'q4 plan' }).search).toBe('"subject:\\"q4 plan\\""')
     expect(q.filter).toBeUndefined()
     // Unread is checked on each result
     expect(q.keep({ seen: true } as never)).toBe(false)

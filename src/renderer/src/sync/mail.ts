@@ -7,6 +7,7 @@ import type {
   SecurityRequest
 } from '@shared/mail'
 import type { MailBackend, Sending } from '@renderer/api/mail'
+import { isMsMail } from '@renderer/api/mail-graph'
 import {
   escapeHtml,
   forwardHeader,
@@ -141,17 +142,13 @@ export async function loadMail(accountId: string): Promise<void> {
     // Everyone you've mailed with, for To, Cc and Bcc: read through once a week, after Mail has settled
     setTimeout(() => void scanCorrespondents(accountId), 30_000)
     // The last 30 days kept on this computer, to read offline
-    setTimeout(
-      () =>
-        void keepMailAhead(
-          accountId,
-          kind,
-          accounts,
-          folders,
-          () => sourceOf(accountId) === kind && !!mailOf(accountId)?.accounts
-        ),
-      20_000
-    )
+    setTimeout(() => {
+      const still = (): boolean => sourceOf(accountId) === kind && !!mailOf(accountId)?.accounts
+      const own = accounts.filter((a) => !isMsMail(a.id))
+      const microsoft = accounts.filter((a) => isMsMail(a.id))
+      if (own.length) void keepMailAhead(accountId, kind, own, folders, still)
+      if (microsoft.length) void keepMailAhead(accountId, 'graph', microsoft, folders, still)
+    }, 20_000)
     if (mailOf(accountId)?.place) await loadList(accountId)
   } catch (err) {
     updateMail(accountId, (m) => {

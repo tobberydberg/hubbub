@@ -7,7 +7,7 @@ import { useMicrosoft } from '@renderer/store/microsoft'
 import { usePrefs } from '@renderer/store/prefs'
 import { showView } from '@renderer/sync/actions'
 import { showCalendar } from '@renderer/sync/calendar'
-import { showMail } from '@renderer/sync/mail'
+import { loadMail } from '@renderer/sync/mail'
 import { enterHub } from '@renderer/sync/microsoft'
 
 // Microsoft accounts shown as hubs of their own, in the left bar under the servers: each with its Mail,
@@ -19,13 +19,13 @@ const PARTS: { id: MsPart; title: string; Icon: typeof Mail; view: 'mail' | 'cal
   { id: 'contacts', title: 'Contacts', Icon: BookUser, view: 'contacts' }
 ]
 
-/** The parts a hub has so far */
-const READY: MsPart[] = ['calendar', 'contacts']
-
 function open(a: MsAccountInfo, part: MsPart): void {
   enterHub(a.id, () => {
-    if (part === 'mail') showMail(a.serverId)
-    else if (part === 'calendar') showCalendar(a.serverId, true)
+    if (part === 'mail') {
+      // Read again: the hub shows only its account
+      showView(a.serverId, 'mail')
+      void loadMail(a.serverId)
+    } else if (part === 'calendar') showCalendar(a.serverId, true)
     else {
       showView(a.serverId, 'contacts')
       updateContacts(a.serverId, (c) => {
@@ -50,7 +50,7 @@ export function MicrosoftRail() {
     <>
       {hubs.map((a) => {
         const active = hub === a.id
-        const parts = PARTS.filter((p) => a.parts[p.id] && READY.includes(p.id))
+        const parts = PARTS.filter((p) => a.parts[p.id])
         return (
           <div key={a.id} className="server-slot ms-hub">
             <button

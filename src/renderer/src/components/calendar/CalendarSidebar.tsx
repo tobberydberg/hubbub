@@ -271,7 +271,6 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
     const now = hidden.includes(href) ? hidden.filter((h) => h !== href) : [...hidden, href]
     usePrefs.getState().set({ hiddenCalendars: { ...all, [accountId]: now } })
   }
-  if (!calendars && !ms.onlyMs) return error ? <p className="cal-side-note">{error}</p> : null
   const own = (calendars ?? []).filter((c) => !c.sharedBy && !c.subscription)
   const shared = (calendars ?? []).filter((c) => c.sharedBy)
   const subscriptions = (calendars ?? []).filter((c) => c.subscription)
@@ -326,6 +325,13 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
     </div>
   )
   if (ms.onlyMs) return msSection || (msErrors ? <p className="cal-side-note error">{msErrors}</p> : null)
+  if (!calendars)
+    return (
+      <>
+        {error && <p className="cal-side-note">{error}</p>}
+        {msSection}
+      </>
+    )
   const colored = coloring && calendars?.find((c) => c.href === coloring.href)
   return (
     <>

@@ -8,6 +8,14 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Microsoft mail**: a Microsoft account's mail in Mail, in its hub or as another account beside your
+  server's (as Thunderbird lists several). Folders with their unread counts, the list a page at a time,
+  search, conversations, messages shown as cleaned and safe as any other, attachments, read and unread,
+  starred, labels, archive, junk, move, copy and delete with Undo, new folders, and writing with
+  signing, encryption and attachments from your files; sent mail is kept in Sent Items. It works offline
+  like the rest of Mail: the last 30 days are kept, and changes are sent when you're back. Sending later,
+  snoozing and read receipts aren't there yet for Microsoft accounts.
+
 - **Microsoft calendars**: a Microsoft account's calendars show in Calendar (in its hub, or with your
   server's under "Microsoft"), with each occurrence of repeating events. Make, change, move to another
   time and delete events there, and answer invitations with Yes, Maybe or No; Microsoft tells the people

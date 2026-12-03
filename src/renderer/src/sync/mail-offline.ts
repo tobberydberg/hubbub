@@ -1,5 +1,7 @@
 import type { MailAccountInfo, MailBody, MailFolder, MailSummary } from '@shared/mail'
 import { mailBackend, type MailBackend, type MailBackendKind } from '@renderer/api/mail'
+import { withMicrosoftMail } from '@renderer/api/mail-graph'
+import { msAccountsOf, msShown } from './microsoft'
 import { isConnectionError } from '@renderer/lib/connection'
 import {
   addKept,
@@ -93,8 +95,23 @@ const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${on
 
 const wrapped = new Map<string, MailBackend>()
 
-/** Mail's backend for a server and kind, kept on this computer to work offline */
+/**
+ * Mail's backend for a server and kind, kept on this computer to work offline; with the server's
+ * Microsoft accounts' mail besides, when it has any
+ */
 export function offlineMail(accountId: string, kind: MailBackendKind): MailBackend {
+  const own = offlineOf(accountId, kind)
+  if (kind === 'graph' || !msAccountsOf(accountId, 'mail').length) return own
+  const key = `${accountId}/${kind}+graph`
+  let b = wrapped.get(key)
+  if (!b) {
+    b = withMicrosoftMail(own, offlineOf(accountId, 'graph'), () => msShown(accountId, 'mail'))
+    wrapped.set(key, b)
+  }
+  return b
+}
+
+function offlineOf(accountId: string, kind: MailBackendKind): MailBackend {
   const key = `${accountId}/${kind}`
   let b = wrapped.get(key)
   if (!b) {
@@ -174,7 +191,7 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
         op: kindOf === 'mail.flags' ? 'flag' : 'move',
         label,
         data: { backend: kind, messages: slim(ms), ...data } satisfies MailChange,
-        lane: kind === 'imap' ? 'mail-server' : undefined
+        lane: kind === 'imap' ? 'mail-server' : kind === 'graph' ? 'microsoft' : undefined
       }
     )
     if (later) await applyToKept(ms)

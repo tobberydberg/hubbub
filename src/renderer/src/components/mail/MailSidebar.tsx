@@ -26,6 +26,7 @@ import type { MailFolder } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { childPath, folderRows, labelName, renamedPath } from '@renderer/lib/mail-folders'
 import { setApp, useApp } from '@renderer/store/app'
+import { useMicrosoft } from '@renderer/store/microsoft'
 import { useMail } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import {
@@ -66,7 +67,10 @@ const ROLE_ICONS: Record<string, ReactNode> = {
 }
 
 export function MailSidebar({ accountId }: { accountId: string }) {
-  const label = useApp((s) => s.accounts[accountId]?.info.label)
+  const serverLabel = useApp((s) => s.accounts[accountId]?.info.label)
+  // In a Microsoft account's hub: its name, and none of the server's mail settings
+  const hub = useMicrosoft((s) => s.accounts.find((a) => a.id === s.hub && a.serverId === accountId))
+  const label = hub?.name ?? serverLabel
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const state = useMail((s) => s.accounts[accountId])
   const savedSearches = usePrefs((s) => s.mailSavedSearches[accountId] ?? NONE)
@@ -212,7 +216,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
             </div>
           )
         })}
-        {accounts.length > 0 && (
+        {accounts.length > 0 && !hub && (
           <div className="cal-section">
             <div className="cal-section-title">More</div>
             <button
@@ -264,13 +268,15 @@ export function MailSidebar({ accountId }: { accountId: string }) {
           </div>
         )}
         {state?.error && <p className="cal-side-note error">{state.error}</p>}
-        <button
-          className="cal-side-link"
-          onClick={() => setApp({ modal: { type: 'settings', tab: 'mail' } })}
-        >
-          <Filter size={13} /> Mail settings, filters and out-of-office
-        </button>
-        {state?.backend === 'nextcloud' && (
+        {!hub && (
+          <button
+            className="cal-side-link"
+            onClick={() => setApp({ modal: { type: 'settings', tab: 'mail' } })}
+          >
+            <Filter size={13} /> Mail settings, filters and out-of-office
+          </button>
+        )}
+        {state?.backend === 'nextcloud' && !hub && (
           <button
             className="cal-side-link"
             onClick={() =>

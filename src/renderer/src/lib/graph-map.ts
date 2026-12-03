@@ -162,14 +162,16 @@ export function graphMailQuery(q: MailQuery): {
   keep: (m: MailSummary) => boolean
 } {
   const terms: string[] = []
-  for (const t of q.text) if (kql(t)) terms.push(`"${kql(t)}"`)
+  // Words as they are; a phrase quoted (escaped inside the search's own quotes)
+  const word = (v: string): string => (/\s/.test(kql(v)) ? `"${kql(v)}"` : kql(v))
+  for (const t of q.text) if (kql(t)) terms.push(word(t))
   if (q.from) terms.push(`from:${kql(q.from)}`)
   if (q.to) terms.push(`to:${kql(q.to)}`)
   if (q.cc) terms.push(`cc:${kql(q.cc)}`)
-  if (q.subject) terms.push(`subject:"${kql(q.subject)}"`)
-  if (q.body) terms.push(`body:"${kql(q.body)}"`)
+  if (q.subject) terms.push(`subject:${word(q.subject)}`)
+  if (q.body) terms.push(`body:${word(q.body)}`)
   if (q.hasAttachment) terms.push('hasattachments:true')
-  if (q.label) terms.push(`category:"${kql(q.label)}"`)
+  if (q.label) terms.push(`category:${word(q.label)}`)
   if (q.after !== undefined) terms.push(`received>=${day(q.after)}`)
   if (q.before !== undefined) terms.push(`received<${day(q.before)}`)
   const keep = (m: MailSummary): boolean =>
