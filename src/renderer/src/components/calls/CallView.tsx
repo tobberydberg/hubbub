@@ -16,6 +16,7 @@ import {
   PanelBottomOpen,
   PanelLeftOpen,
   PhoneOff,
+  Presentation as BoardIcon,
   SmilePlus,
   Sparkles,
   SquareUser,
@@ -48,6 +49,7 @@ import { chatRoom, hasFeature, useApp } from '@renderer/store/app'
 import { updateCall, useCall, type ActiveCall } from '@renderer/store/call'
 import { Avatar } from '../common/Avatar'
 import { SharedBoardNotice, WhiteboardButton, WhiteboardStage } from '../whiteboard/CallWhiteboard'
+import { showOnStage } from '@renderer/sync/whiteboard'
 import { AddPeople } from './AddPeople'
 import { DeviceMenu } from './DeviceMenu'
 import { useParticipantMenu } from './ParticipantMenu'
@@ -61,8 +63,8 @@ import { ModeratorRequestsBar } from './ModeratorRequests'
 import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
 
 // The expanded call: a grid of video tiles in place of the conversation, Mattermost-style, or in a
-// window of its own (popout). A shared screen takes the stage, with the people in a row below it;
-// the row can be hidden for a larger stage, and the call can fill the screen.
+// window of its own (popout). A shared screen or a whiteboard takes the stage, with the people in a row
+// below it; the row can be hidden for a larger stage, and the call can fill the screen.
 
 const MAX_TILES = 16
 const MAX_STRIP_TILES = 8
@@ -159,8 +161,9 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   // Speaker view: whoever is talking or talked last (not us), else whoever joined first
   const layout = usePrefs((s) => s.callLayout)
   const blur = usePrefs((s) => s.backgroundBlur)
-  // A whiteboard you put on the stage, over a shared screen and the speaker
+  // A whiteboard on everyone's stage, over the speaker; with a screen shared too, whichever you chose
   const board = call.whiteboard
+  const boardShown = board && (!presentation || call.stageShows === 'board') ? board : null
   const speaker = useMemo<Tile | null>(() => {
     if (board || presentation || layout !== 'speaker') return null
     const others = tiles.filter((t) => !t.self)
@@ -219,7 +222,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     if (!t.self && t.videoOn) layers[t.id] = layerForWidth(staged ? STRIP_TILE_WIDTH : tileWidth)
   }
   if (speaker?.videoOn) layers[speaker.id] = 2
-  if (presentation && !presentation.self && !board) layers[presentation.key] = 2
+  if (presentation && !presentation.self && !boardShown) layers[presentation.key] = 2
   const visible = JSON.stringify(layers)
   useEffect(() => {
     setVisibleVideos(JSON.parse(visible) as Record<string, number>)
@@ -397,14 +400,13 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       <SharedBoardNotice call={call} selfId={self?.id} />
       <div className="cv-main">
         <div className="cv-area">
-          {board ? (
+          {boardShown ? (
             <>
               <div className="cv-stage">
                 <WhiteboardStage
                   call={call}
-                  board={board}
-                  popout={popout}
-                  screen={presentation && !presentation.self ? presentation.name : null}
+                  board={boardShown}
+                  screen={presentation ? presentation.name : null}
                 />
               </div>
               {strip && <div className="cv-strip">{people}</div>}
@@ -412,7 +414,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           ) : presentation ? (
             <>
               <div className="cv-stage" onDoubleClick={toggleFullScreen}>
-                <ScreenStage presentation={presentation} />
+                <ScreenStage presentation={presentation} board={board?.name ?? null} />
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
               {strip && <div className="cv-strip">{people}</div>}
@@ -566,7 +568,7 @@ function SpeakingNow({ names }: { names: string[] }) {
   )
 }
 
-function ScreenStage({ presentation }: { presentation: Presentation }) {
+function ScreenStage({ presentation, board }: { presentation: Presentation; board: string | null }) {
   const stream = callStream(presentation.key)
   return (
     <div className="cv-screen">
@@ -584,6 +586,11 @@ function ScreenStage({ presentation }: { presentation: Presentation }) {
         <span className="cv-screen-label">
           <MonitorUp size={14} /> {presentation.name} is sharing their screen
         </span>
+      )}
+      {board && (
+        <button className="cv-board-switch on-screen" onClick={() => showOnStage('board')}>
+          <BoardIcon size={14} /> Show the whiteboard “{board.replace(/\.whiteboard$/i, '')}”
+        </button>
       )}
     </div>
   )

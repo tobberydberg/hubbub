@@ -3,19 +3,23 @@ import { ExternalLink, MonitorUp, Plus, Presentation, X } from 'lucide-react'
 import { chatKey, useApp, type Whiteboard } from '@renderer/store/app'
 import type { ActiveCall } from '@renderer/store/call'
 import { useFeature } from '@renderer/sync/features'
-import { fileLink } from '@renderer/sync/files'
 import {
   isWhiteboard,
   newWhiteboardIn,
   openWhiteboardWindow,
+  showOnStage,
   showWhiteboardInCall,
   whiteboardsIn
 } from '@renderer/sync/whiteboard'
-import { EmbeddedPage } from '../common/EmbeddedPage'
+import { BoardPage } from './WhiteboardView'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 
 // Whiteboards in a call: one of the conversation's whiteboards (or a new one, shared there) on the stage,
-// with the people in a row below. Everyone in the call can open the same board and draw along.
+// with the people in a row below, as a shared screen is. Putting it there puts it on everyone's stage who
+// uses Hubbub, and everyone draws on it together; anyone can take it away again. Those using Talk on the
+// web find it in the chat.
+
+const title = (name: string): string => name.replace(/\.whiteboard$/i, '')
 
 /** The call header's whiteboard button: the conversation's boards, a new one, or none */
 export function WhiteboardButton({ call }: { call: ActiveCall }) {
@@ -56,7 +60,8 @@ export function WhiteboardButton({ call }: { call: ActiveCall }) {
             <>
               <MenuItem
                 icon={<X size={18} />}
-                label="Close the whiteboard"
+                label="Stop showing the whiteboard"
+                hint="for everyone"
                 onClick={pick(() => showWhiteboardInCall(null))}
               />
               <MenuSeparator />
@@ -74,7 +79,7 @@ export function WhiteboardButton({ call }: { call: ActiveCall }) {
                 <MenuItem
                   key={b.fileId}
                   icon={<Presentation size={18} />}
-                  label={b.name.replace(/\.whiteboard$/i, '')}
+                  label={title(b.name)}
                   checked={call.whiteboard?.fileId === b.fileId}
                   onClick={pick(() => showWhiteboardInCall(b))}
                 />
@@ -84,7 +89,7 @@ export function WhiteboardButton({ call }: { call: ActiveCall }) {
           <MenuItem
             icon={<Plus size={18} />}
             label="New whiteboard…"
-            hint="shared here"
+            hint="shared in the chat"
             onClick={pick(() => newWhiteboardIn(call.accountId, call.token))}
           />
         </Menu>
@@ -93,42 +98,51 @@ export function WhiteboardButton({ call }: { call: ActiveCall }) {
   )
 }
 
-/** The whiteboard on the call's stage; in the popped-out call, a button to open it in a window */
+/** The whiteboard on the call's stage, with a bar above it saying whose it is */
 export function WhiteboardStage({
   call,
   board,
-  popout,
   screen
 }: {
   call: ActiveCall
   board: Whiteboard
-  popout: boolean
   /** Who shares a screen meanwhile, to switch to it */
   screen: string | null
 }) {
   return (
     <div className="cv-board">
-      {popout ? (
-        <div className="cv-board-away">
-          <Presentation size={40} strokeWidth={1.5} />
-          <p>{board.name.replace(/\.whiteboard$/i, '')}</p>
-          <button className="ev-btn light" onClick={() => openWhiteboardWindow(call.accountId, board.fileId)}>
-            <ExternalLink size={15} /> Open the whiteboard in a window
+      <div className="cv-board-bar">
+        <Presentation size={15} />
+        <span className="cv-board-title">
+          <b>{title(board.name)}</b>
+          {call.whiteboardBy ? ` · shown by ${call.whiteboardBy}` : ' · everyone in the call draws along'}
+        </span>
+        {screen && (
+          <button className="cv-board-switch" onClick={() => showOnStage('screen')}>
+            <MonitorUp size={14} /> {screen} is sharing a screen · Show it
           </button>
-        </div>
-      ) : (
-        <EmbeddedPage
-          key={board.fileId}
-          accountId={call.accountId}
-          url={fileLink(call.accountId, board.fileId)}
-          className="cv-board-page"
-        />
-      )}
-      {screen && (
-        <button className="cv-board-screen" onClick={() => showWhiteboardInCall(null)}>
-          <MonitorUp size={15} /> {screen} is sharing a screen · Show it
+        )}
+        <button
+          className="icon-btn small"
+          title="Open in a window"
+          onClick={() => openWhiteboardWindow(call.accountId, board.fileId)}
+        >
+          <ExternalLink size={15} />
         </button>
-      )}
+        <button
+          className="icon-btn small"
+          title="Stop showing the whiteboard, for everyone"
+          onClick={() => showWhiteboardInCall(null)}
+        >
+          <X size={16} />
+        </button>
+      </div>
+      <BoardPage
+        key={board.fileId}
+        accountId={call.accountId}
+        fileId={board.fileId}
+        className="cv-board-page"
+      />
     </div>
   )
 }
@@ -158,7 +172,7 @@ export function SharedBoardNotice({ call, selfId }: { call: ActiveCall; selfId?:
     <div className="cv-board-notice">
       <Presentation size={16} />
       <span>
-        {shared.by} shared the whiteboard “{shared.board.name.replace(/\.whiteboard$/i, '')}”
+        {shared.by} shared the whiteboard “{title(shared.board.name)}”
       </span>
       <button className="ev-btn light" onClick={() => showWhiteboardInCall(shared.board)}>
         Show it

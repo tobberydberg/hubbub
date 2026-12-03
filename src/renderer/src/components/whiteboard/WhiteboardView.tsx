@@ -1,9 +1,9 @@
+import { useEffect, useState } from 'react'
 import { ArrowLeft, ExternalLink, PanelLeft, Presentation, RefreshCw, Share2 } from 'lucide-react'
 import { useApp } from '@renderer/store/app'
 import { showView } from '@renderer/sync/actions'
 import { shareInConversation } from '@renderer/sync/file-browser'
-import { fileLink } from '@renderer/sync/files'
-import { openWhiteboardWindow } from '@renderer/sync/whiteboard'
+import { openWhiteboardWindow, whiteboardPage } from '@renderer/sync/whiteboard'
 import { EmbeddedPage } from '../common/EmbeddedPage'
 import { addShortcut } from '@renderer/sync/shortcuts'
 
@@ -57,7 +57,7 @@ export function WhiteboardView({ accountId }: { accountId: string }) {
         >
           <PanelLeft size={18} />
         </button>
-        <button className="icon-btn" title="Reload" onClick={() => void window.hubbub.embed.reload()}>
+        <button className="icon-btn" title="Reload" onClick={() => void window.hubbub.embed.reload('center')}>
           <RefreshCw size={17} />
         </button>
         <button
@@ -68,7 +68,37 @@ export function WhiteboardView({ accountId }: { accountId: string }) {
           <ExternalLink size={18} />
         </button>
       </header>
-      <EmbeddedPage key={board.fileId} accountId={accountId} url={fileLink(accountId, board.fileId)} />
+      <BoardPage key={board.fileId} id="center" accountId={accountId} fileId={board.fileId} />
     </main>
   )
+}
+
+/** A whiteboard's page inside Hubbub (see whiteboardPage), asked for when it's shown */
+export function BoardPage({
+  id,
+  accountId,
+  fileId,
+  className
+}: {
+  id?: string
+  accountId: string
+  fileId: string
+  className?: string
+}) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let current = true
+    setUrl(null)
+    void whiteboardPage(accountId, fileId).then((u) => current && setUrl(u))
+    return () => {
+      current = false
+    }
+  }, [accountId, fileId])
+  if (!url)
+    return (
+      <div className={`embedded-page ${className ?? ''}`}>
+        <div className="spinner" />
+      </div>
+    )
+  return <EmbeddedPage key={url} id={id} accountId={accountId} url={url} className={className} />
 }

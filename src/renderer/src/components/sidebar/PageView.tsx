@@ -19,7 +19,7 @@ export function PageView({ accountId }: { accountId: string }) {
           </div>
           <div className="ch-meta">{page.url.replace(/^https?:\/\//, '')}</div>
         </div>
-        <button className="icon-btn" title="Reload" onClick={() => void window.hubbub.embed.reload()}>
+        <button className="icon-btn" title="Reload" onClick={() => void window.hubbub.embed.reload('center')}>
           <RefreshCw size={17} />
         </button>
         <button
@@ -30,7 +30,7 @@ export function PageView({ accountId }: { accountId: string }) {
           <ExternalLink size={18} />
         </button>
       </header>
-      <EmbeddedPage key={page.url} accountId={accountId} url={page.url} />
+      <EmbeddedPage key={page.url} id="center" accountId={accountId} url={page.url} />
     </main>
   )
 }

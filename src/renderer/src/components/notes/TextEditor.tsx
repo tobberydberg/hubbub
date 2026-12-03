@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { useCall } from '@renderer/store/call'
 import { textEditorUrl } from '@renderer/sync/notes'
 import { EmbeddedPage } from '../common/EmbeddedPage'
 
@@ -21,12 +20,9 @@ export function useTextEditor(
   prepare?: () => Promise<void>
 ): { url: string | null | undefined; failed: () => void } {
   const [url, setUrl] = useState<string | null | undefined>(undefined)
-  // The page of a whiteboard on the call's stage is the one shown inside the window then
-  const boardInCall = useCall((s) => !!s.active?.whiteboard)
   const key = !file ? '' : 'path' in file ? `path:${file.path}` : `note:${file.noteId}`
   useEffect(() => {
     if (!file) return
-    if (boardInCall) return setUrl(null)
     let current = true
     setUrl(undefined)
     void (prepare?.() ?? Promise.resolve())
@@ -38,7 +34,7 @@ export function useTextEditor(
     }
     // The file, by what it is
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountId, key, boardInCall])
+  }, [accountId, key])
   return { url, failed: () => setUrl(null) }
 }
 

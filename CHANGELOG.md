@@ -65,6 +65,18 @@ All notable changes to Hubbub are documented here. The format follows
   Hubbub keeps the list on this computer from the mail it shows, and reads through the last half year of
   your inbox and Sent once a week. Typing stays instant: it's looked up on this computer.
 
+- **A whiteboard on everyone's stage in a call**: putting a whiteboard on the stage (the Whiteboard button in the
+  call, or a whiteboard opened from the chat) now shows it to everyone in the call who uses Hubbub, laid out
+  like a shared screen: the board large and the people in the row below. Everyone draws on it together, live.
+  It also shows for those who join later. Anyone can take it off the stage again (the X above it, or "Stop
+  showing the whiteboard"), for everyone. With a screen shared too, you switch between the two above the stage.
+  A new whiteboard is shared in the conversation's chat with a line saying it's for the call, so people in Talk
+  on the web or the phone apps can open it from there. The whiteboard also stays in the call when you pop it
+  out into its own window.
+- **Several pages of the server open at once**: a whiteboard on the call's stage no longer closes a document,
+  whiteboard or page open in the middle of the window, and a note in Nextcloud Text stays in Text's editor
+  meanwhile. What's open in the middle stays open behind the call too.
+
 ### Changed
 
 - **Files upload as soon as you add them**: picked, dropped or pasted into the message box, each file starts
@@ -89,6 +101,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Whiteboards inside Hubbub save again** on servers where Whiteboard works together live (with its
+  collaboration server). Hubbub's sign-in replaced the board's own, so what was drawn wasn't saved to the file.
+  Boards inside Hubbub now open in Whiteboard's editor alone, without Files around it.
+- **Menus and dialogs over a whiteboard or another page of the server** no longer make the page disappear: it
+  stays in place, as it was, under them.
 - **Shared mailboxes in Mail**: folders other people share with you (and public ones) are grouped under
   "Shared" at the bottom of the folder list, each mailbox in it closed until you open it, with what's unread in
   it next to its name, as Nextcloud Mail and other mail apps show them. Before, they were mixed in with your

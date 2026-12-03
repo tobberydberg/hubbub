@@ -1,6 +1,6 @@
 import { InCall, type Participant, type Room, type SignalingSettings } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
-import { setApp, showToast, useApp, type AccountState } from '@renderer/store/app'
+import { setApp, showToast, useApp, type AccountState, type Whiteboard } from '@renderer/store/app'
 import { updateCall, useCall, type CallParticipant, type ModeratorRequest } from '@renderer/store/call'
 import { usePrefs } from '@renderer/store/prefs'
 import { setTyping, typingKey } from '@renderer/store/typing'
@@ -139,6 +139,11 @@ class CallSession {
   /** What someone told us before they were in our list (still connecting), applied when they are */
   private readonly early = new Map<string, Partial<CallParticipant>>()
   private readonly timers = new Set<ReturnType<typeof setTimeout>>()
+  /**
+   * The whiteboard on the stage as last decided by anyone, who decided it, and when: later than every
+   * decision seen, so clocks that differ between computers don't put an older one first
+   */
+  private stageBoard: { board: Whiteboard | null; at: number; by: string } = { board: null, at: 0, by: '' }
 
   constructor(
     readonly accountId: string,
@@ -580,6 +585,9 @@ class CallSession {
           showCaption(data.speakerSessionId, name, data.message, data.final !== false)
         }
         break
+      case 'hubbub-whiteboard':
+        if (from !== this.selfId) this.boardFrom(from, payload)
+        break
       case 'reaction':
         if (typeof payload.reaction === 'string') {
           const name = useCall.getState().active?.participants[from]?.name ?? ''
@@ -768,6 +776,8 @@ class CallSession {
         this.sendTo(sessionId, videoOn ? 'unmute' : 'mute', { name: 'video' })
         this.sendTo(sessionId, 'nickChanged', { name: this.nick() })
         this.broadcastState()
+        // The whiteboard on the stage, for them to see it too
+        if (this.stageBoard.board) this.sendBoard(sessionId)
       }, delay)
       this.timers.add(t)
     }
@@ -853,6 +863,65 @@ class CallSession {
     if (!this.remotes.has(sessionId)) return
     for (const id of this.remotes) this.signaling?.sendControl(id, { action: 'forceMute', peerId: sessionId })
     this.setParticipant(sessionId, { muted: true })
+  }
+
+  /**
+   * Puts a whiteboard on the call's stage, or takes it away, for everyone in the call who uses Hubbub: Talk
+   * has no such thing, so it goes to their Hubbub over the call connection (and to whoever joins later)
+   */
+  showBoard(board: Whiteboard | null): void {
+    const at = Math.max(Date.now(), this.stageBoard.at + 1)
+    this.stageBoard = { board, at, by: this.nick() }
+    updateCall((c) => {
+      c.whiteboard = board
+      c.whiteboardBy = ''
+      if (board) c.stageShows = 'board'
+    })
+    for (const id of this.remotes) this.sendBoard(id)
+  }
+
+  private sendBoard(sessionId: string): void {
+    const { board, at, by } = this.stageBoard
+    // Its id and name only: where it is in your files isn't where it is in theirs
+    this.sendTo(sessionId, 'hubbub-whiteboard', {
+      board: board && { fileId: board.fileId, name: board.name },
+      at,
+      by
+    })
+  }
+
+  /** Someone put a whiteboard on the stage or took it away (or tells us, who just joined) */
+  private boardFrom(from: string, payload: Record<string, unknown>): void {
+    const at = Number(payload.at) || 0
+    if (at <= this.stageBoard.at) return
+    const b = payload.board as { fileId?: unknown; name?: unknown } | null | undefined
+    const board =
+      b && (typeof b.fileId === 'string' || typeof b.fileId === 'number') && typeof b.name === 'string'
+        ? { fileId: String(b.fileId), name: b.name }
+        : null
+    if (b && !board) return
+    const by =
+      typeof payload.by === 'string' && payload.by
+        ? payload.by
+        : (useCall.getState().active?.participants[from]?.name ?? 'Someone')
+    const was = this.stageBoard.board
+    this.stageBoard = { board, at, by }
+    if (was?.fileId === board?.fileId) return
+    updateCall((c) => {
+      c.whiteboard = board
+      c.whiteboardBy = by
+      if (board) c.stageShows = 'board'
+    })
+    // Said when the call isn't in view
+    const call = useCall.getState().active
+    if (!call || call.expanded || call.poppedOut) return
+    const title = (name: string): string => name.replace(/\.whiteboard$/i, '')
+    if (board)
+      showToast(`${by} put the whiteboard “${title(board.name)}” on the call’s stage`, 'info', {
+        label: 'Show',
+        run: () => setCallExpanded(true)
+      })
+    else if (was) showToast(`${by} took the whiteboard “${title(was.name)}” off the call’s stage`)
   }
 
   react(emoji: string): void {
@@ -1185,6 +1254,8 @@ export async function startCall(
       side: null,
       showAllTiles: false,
       whiteboard: null,
+      whiteboardBy: '',
+      stageShows: 'board',
       moderatorRequests: [],
       moderatorAsk: null,
       captionsOn: false,
@@ -1266,6 +1337,11 @@ export function setHandRaised(state: boolean): void {
 /** Mutes someone in the call; only moderators can, the signaling server refuses others */
 export function muteParticipant(sessionId: string): void {
   current?.forceMute(sessionId)
+}
+
+/** Puts a whiteboard on the stage of the call you're in, or takes it away, for everyone in it */
+export function showBoardInCall(board: Whiteboard | null): void {
+  current?.showBoard(board)
 }
 
 export function sendReaction(emoji: string): void {

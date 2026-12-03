@@ -37,6 +37,8 @@ import { SidebarResizer, useSidebarWidth } from './components/sidebar/SidebarRes
 import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './components/Workspace'
 
 const isMac = window.hubbub.platform === 'darwin'
+/** Views that are a page of the server, kept open (hidden) while the call fills the window */
+const KEPT_OPEN: WorkspaceKind[] = ['whiteboard', 'page']
 
 function useTheme(): void {
   const theme = usePrefs((s) => s.theme)
@@ -324,24 +326,26 @@ export function App() {
               <Sidebar />
             )}
             <SidebarResizer onDrag={setDragWidth} />
-            {callExpanded ? (
-              <CallView />
-            ) : (
-              <>
-                {calendar && hub ? (
-                  <MeetingHub accountId={calendar.info.id} opened={hub} />
-                ) : calendar ? (
-                  <CalendarView account={calendar} />
-                ) : assistant ? (
-                  <AssistantView accountId={assistant} />
-                ) : workspace ? (
-                  <WorkspaceView accountId={workspace.id} view={workspace.view} />
-                ) : (
-                  <Center />
-                )}
-                <Rhs />
-              </>
-            )}
+            {callExpanded && <CallView />}
+            {/* A page of the server in the middle (a whiteboard, a document) stays open behind the call */}
+            <div className="app-center" style={{ display: callExpanded ? 'none' : 'contents' }}>
+              {(!callExpanded || (workspace && KEPT_OPEN.includes(workspace.view))) && (
+                <>
+                  {calendar && hub ? (
+                    <MeetingHub accountId={calendar.info.id} opened={hub} />
+                  ) : calendar ? (
+                    <CalendarView account={calendar} />
+                  ) : assistant ? (
+                    <AssistantView accountId={assistant} />
+                  ) : workspace ? (
+                    <WorkspaceView accountId={workspace.id} view={workspace.view} />
+                  ) : (
+                    <Center />
+                  )}
+                  {!callExpanded && <Rhs />}
+                </>
+              )}
+            </div>
           </>
         )}
       </div>

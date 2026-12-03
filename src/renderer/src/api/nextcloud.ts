@@ -160,10 +160,12 @@ export function nextcloud(accountId: string) {
     },
     /**
      * A file of yours opened in an app's editor alone (Nextcloud Text, for one), as the mobile apps do: a
-     * page address that works once, without signing in
+     * page address that works once, without signing in. With `fileId`, the file is found by its id (`path`
+     * a folder it's in, such as '/'), for one whose place in your files isn't known
      */
-    async directEditing(path: string, editorId = 'text'): Promise<string> {
-      const data = await call<{ url: string }>('POST', `${DIRECT_EDITING}/open`, { body: { path, editorId } })
+    async directEditing(path: string, editorId = 'text', fileId?: string): Promise<string> {
+      const body = { path, editorId, ...(fileId ? { fileId: Number(fileId) } : {}) }
+      const data = await call<{ url: string }>('POST', `${DIRECT_EDITING}/open`, { body })
       return data.url
     },
     /** The kinds of new files the server's apps offer */
