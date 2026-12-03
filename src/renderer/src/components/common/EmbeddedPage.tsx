@@ -30,7 +30,8 @@ export function EmbeddedPage({
   url,
   className,
   clipTo,
-  onError
+  onError,
+  onClose
 }: {
   /** To reload it by (window.hubbub.embed.reload); each page gets one of its own otherwise */
   id?: string
@@ -41,6 +42,8 @@ export function EmbeddedPage({
   clipTo?: string
   /** The page couldn't be loaded */
   onError?: (message: string) => void
+  /** The page closed itself (an editor's own close button) */
+  onClose?: () => void
 }) {
   const room = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -48,6 +51,11 @@ export function EmbeddedPage({
   const [still, setStill] = useState<string | null>(null)
   const [ownId] = useState(() => `page-${++pages}`)
   const pageId = id ?? ownId
+
+  // Kept current, without showing the page again for it
+  const closed = useRef(onClose)
+  closed.current = onClose
+  useEffect(() => window.hubbub.embed.onClosed((which) => which === pageId && closed.current?.()), [pageId])
 
   useEffect(() => {
     const el = room.current

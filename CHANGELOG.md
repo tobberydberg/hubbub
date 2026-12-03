@@ -73,6 +73,12 @@ All notable changes to Hubbub are documented here. The format follows
   A new whiteboard is shared in the conversation's chat with a line saying it's for the call, so people in Talk
   on the web or the phone apps can open it from there. The whiteboard also stays in the call when you pop it
   out into its own window.
+- **Office documents open inside Hubbub**: Word, Excel, PowerPoint and OpenDocument files open in the middle of
+  the window, from Files and from a file in the chat, in whichever office app the server has: Nextcloud Office
+  (Collabora), Euro-Office or ONLYOFFICE. Everyone who has the document open edits along, as on the web. Going
+  back, or the editor's own close button, saves it and lets go of the file, and you're back where you opened it.
+  "Open in browser" opens the document's page in your default browser, also from the document's menu in Files.
+  Without an office app on the server, a document offers "Open in browser" and "Download".
 - **Several pages of the server open at once**: a whiteboard on the call's stage no longer closes a document,
   whiteboard or page open in the middle of the window, and a note in Nextcloud Text stays in Text's editor
   meanwhile. What's open in the middle stays open behind the call too.

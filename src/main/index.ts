@@ -115,6 +115,7 @@ import {
   embedsClosing,
   placeEmbed,
   reloadEmbed,
+  onPageClosed,
   showEmbed,
   snapshotEmbed
 } from './embed'
@@ -649,6 +650,7 @@ function registerIpc(): void {
   handle('embed:place', (id: string, bounds: EmbedBounds) => placeEmbed(id, bounds))
   handle('embed:reload', (id: string) => reloadEmbed(id))
   handle('embed:snapshot', (id: string) => snapshotEmbed(id))
+  onPageClosed((id) => mainWindow?.webContents.send('embed:closed', id))
   handle('embed:close', (id?: string) => (id ? closeEmbed(id) : closeEmbeds()))
   handle('app:focusWindow', () => showWindow(() => mainWindow))
   handle('app:idleSeconds', () => powerMonitor.getSystemIdleTime())

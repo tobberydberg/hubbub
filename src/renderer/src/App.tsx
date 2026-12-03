@@ -38,7 +38,7 @@ import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './component
 
 const isMac = window.hubbub.platform === 'darwin'
 /** Views that are a page of the server, kept open (hidden) while the call fills the window */
-const KEPT_OPEN: WorkspaceKind[] = ['whiteboard', 'page']
+const KEPT_OPEN: WorkspaceKind[] = ['whiteboard', 'office', 'page']
 
 function useTheme(): void {
   const theme = usePrefs((s) => s.theme)
@@ -294,7 +294,9 @@ export function App() {
   const workspaceKey = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
     return a &&
-      ['files', 'whiteboard', 'contacts', 'notes', 'tasks', 'page', 'calls', 'mail'].includes(a.view)
+      ['files', 'whiteboard', 'office', 'contacts', 'notes', 'tasks', 'page', 'calls', 'mail'].includes(
+        a.view
+      )
       ? `${a.view}/${a.info.id}`
       : ''
   })

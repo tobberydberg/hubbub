@@ -8,6 +8,7 @@ import {
   Folder,
   FolderInput,
   FolderOpen,
+  Globe,
   LayoutGrid,
   Link,
   List,
@@ -43,14 +44,8 @@ import {
   shareInConversation,
   uploadFiles
 } from '@renderer/sync/file-browser'
-import {
-  copyPublicLink,
-  downloadToComputer,
-  fileLink,
-  officeLink,
-  openInNextcloud,
-  useOpensInOffice
-} from '@renderer/sync/files'
+import { copyPublicLink, downloadToComputer, fileLink, openInNextcloud } from '@renderer/sync/files'
+import { openDocumentInBrowser, openOfficeDocument, useOfficeApp } from '@renderer/sync/office'
 import { isWhiteboard, openWhiteboardWindow } from '@renderer/sync/whiteboard'
 import { FileTypeIcon } from '../channel/Attachments'
 import { SharePanel } from './SharePanel'
@@ -492,7 +487,7 @@ function FileMenu({
   onClose: () => void
 }) {
   const f = files[0]
-  const office = useOpensInOffice(accountId, f.folder ? undefined : f.mime)
+  const office = useOfficeApp(accountId, f.folder ? null : f)
   const run = (fn: () => void) => () => {
     onClose()
     fn()
@@ -553,15 +548,26 @@ function FileMenu({
       {office && f.fileId && (
         <MenuItem
           icon={<FileText size={18} />}
-          label="Open in Nextcloud Office"
-          onClick={run(() => openInNextcloud(accountId, officeLink(accountId, f.fileId!)))}
+          label={`Open in ${office.name}`}
+          hint="here"
+          onClick={run(() =>
+            openOfficeDocument(accountId, { fileId: f.fileId!, name: f.name, path: f.path, mime: f.mime })
+          )}
         />
       )}
       {!f.folder && !isWhiteboard(f) && f.fileId && (
         <MenuItem
           icon={<ExternalLink size={18} />}
           label="Open in Nextcloud"
+          hint="in a window"
           onClick={run(() => openInNextcloud(accountId, fileLink(accountId, f.fileId!)))}
+        />
+      )}
+      {!f.folder && f.fileId && (
+        <MenuItem
+          icon={<Globe size={18} />}
+          label="Open in browser"
+          onClick={run(() => openDocumentInBrowser(accountId, f.fileId!))}
         />
       )}
       {!inFolder && (

@@ -528,6 +528,8 @@ export interface HubbubApi {
     place(id: string, bounds: EmbedBounds): Promise<void>
     reload(id: string): Promise<void>
     snapshot(id: string): Promise<string | null>
+    /** A page closed itself (an editor's own close button), by its id */
+    onClosed(cb: (id: string) => void): () => void
     close(id?: string): Promise<void>
   }
   /** Creates a task list (to-dos only), in a color (#rrggbb); its path */

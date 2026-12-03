@@ -169,6 +169,11 @@ const api: HubbubApi = {
     place: (id, bounds) => invoke('embed:place', id, bounds),
     reload: (id) => invoke('embed:reload', id),
     snapshot: (id) => invoke('embed:snapshot', id),
+    onClosed: (cb) => {
+      const listener = (_: unknown, id: string): void => cb(id)
+      ipcRenderer.on('embed:closed', listener)
+      return () => ipcRenderer.removeListener('embed:closed', listener)
+    },
     close: (id) => invoke('embed:close', id)
   },
   freeBusy: (accountId, organizer, attendees, start, end) =>

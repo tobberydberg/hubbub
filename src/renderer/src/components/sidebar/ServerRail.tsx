@@ -334,6 +334,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     'assistant',
     'files',
     'whiteboard',
+    'office',
     'contacts',
     'notes',
     'tasks',
@@ -347,7 +348,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     calls: a.view === 'calls',
     calendar: a.view === 'calendar',
     contacts: a.view === 'contacts',
-    files: a.view === 'files' || a.view === 'whiteboard',
+    files: a.view === 'files' || a.view === 'whiteboard' || a.view === 'office',
     notes: a.view === 'notes',
     tasks: a.view === 'tasks',
     assistant: a.view === 'assistant'

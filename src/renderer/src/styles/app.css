@@ -13425,3 +13425,29 @@ button.cv-more:hover {
   flex-shrink: 0;
   color: var(--away-indicator);
 }
+
+/* --- Office documents in the middle of the window (lane stage) ------------------ */
+
+.office-view .office-icon {
+  display: inline-flex;
+  color: var(--link-color, var(--online-indicator));
+}
+.office-none {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: var(--cc-64);
+}
+.office-none p {
+  margin: 0;
+  max-width: 420px;
+}
+.office-none-actions {
+  display: flex;
+  gap: 8px;
+}

@@ -9,6 +9,7 @@ import { copyText } from './actions'
 import { trackedUpload } from '@renderer/store/uploads'
 import { fileLink, openInNextcloud } from './files'
 import { isWhiteboard, openWhiteboard } from './whiteboard'
+import { isOfficeDocument, openOfficeDocument } from './office'
 
 // Files in Hubbub: going to a folder or a list (Recent, Favorites, the shares, Whiteboards, a search),
 // opening files, and organizing them. Everything is done in Nextcloud right away; the list is read again
@@ -119,11 +120,16 @@ export async function reloadFiles(accountId: string): Promise<void> {
 
 const isPicture = (f: FileRow): boolean => !!f.mime && /^image\/(png|jpe?g|gif|webp|heic|bmp)$/.test(f.mime)
 
-/** Opens a file: a folder in Files, a picture in the viewer, a whiteboard as one, anything else in Nextcloud */
+/**
+ * Opens a file: a folder in Files, a picture in the viewer, a whiteboard as one, an office document in the
+ * server's office app, anything else in Nextcloud
+ */
 export function openFile(accountId: string, f: FileRow): void {
   if (f.folder) return openPlace(accountId, { kind: 'folder', path: f.path })
   if (!f.fileId) return showToast('This file can’t be opened from here', 'error')
   if (isWhiteboard(f)) return openWhiteboard(accountId, { fileId: f.fileId, name: f.name, path: f.path })
+  if (isOfficeDocument(f))
+    return openOfficeDocument(accountId, { fileId: f.fileId, name: f.name, path: f.path, mime: f.mime })
   if (isPicture(f) && f.hasPreview)
     return setApp({
       modal: {

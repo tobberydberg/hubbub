@@ -25,9 +25,20 @@ const embeds = new Map<string, Embed>()
 const closing = new Map<number, () => void>()
 let pagesClosing: Promise<void>[] = []
 
+/** Told when an editor closes itself (its own close button), with the page's id */
+let pageClosed: (id: string) => void = () => undefined
+
+export function onPageClosed(fn: (id: string) => void): void {
+  pageClosed = fn
+}
+
 /** What an editor says (see preload/embed.ts) */
 ipcMain.on('embed:message', (e, message: string) => {
-  if (message === 'close') closing.get(e.sender.id)?.()
+  if (message !== 'close') return
+  const done = closing.get(e.sender.id)
+  if (done) return done()
+  // Its own close button (Nextcloud Office's): the app closes the page
+  for (const [id, embed] of embeds) if (embed.view.webContents.id === e.sender.id) pageClosed(id)
 })
 
 /** Text's buttons for the mobile apps (share, close): Hubbub has its own */
