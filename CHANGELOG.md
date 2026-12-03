@@ -8,6 +8,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Follow up**: one list (in the sidebar under Activity, and a card in Today) of what you said you'd come back
+  to: starred and snoozed mail, chat reminders, the tasks in your Nextcloud task list "Follow up" (made the first
+  time something goes into it), invitations not answered and your open action items in meeting notes. Grouped
+  as Overdue, Today, This week, Later and No date; each can be done, moved to later or opened where it is, and
+  a quick box adds a task. "Follow up on this…" in a chat message's and a mail's menu adds one for a day you
+  pick, linking back. The sidebar counts what's due today or overdue. Settings → Features → Follow up.
 - **Discuss in chat** (in the mail reader and a message's menu): a mail thread taken to a new conversation named
   after its subject, or to one there is. The people in the thread who are on the server are added, the others
   invited as guests by mail (the conversation then opens to its link); it starts with who wrote, when, the subject

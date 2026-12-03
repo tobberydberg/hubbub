@@ -8,6 +8,7 @@ export type FeatureId =
   | 'today'
   | 'threads'
   | 'activity'
+  | 'followup'
   | 'calendar'
   | 'contacts'
   | 'files'
@@ -39,6 +40,12 @@ export const FEATURES: Feature[] = [
     id: 'activity',
     name: 'Activity',
     description: 'What happened in Nextcloud: files, shares, calendars, comments'
+  },
+  {
+    id: 'followup',
+    name: 'Follow up',
+    description:
+      'What you said you’d come back to, in one list: starred and snoozed mail, reminders, the “Follow up” task list, invitations and your action items'
   },
   {
     id: 'mail',

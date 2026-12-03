@@ -1,6 +1,7 @@
 import { useMemo, useState, type DragEvent, type MouseEvent } from 'react'
 import {
   Activity,
+  ListChecks,
   PanelLeft,
   ArrowDownAZ,
   CalendarClock,
@@ -70,6 +71,7 @@ import {
   setMuted,
   setSensitive,
   showActivityView,
+  showFollowUpView,
   showThreadsView,
   showTodayView,
   sidebarCategories,
@@ -99,6 +101,7 @@ import { isGroupMessage, roomTitle } from '@renderer/lib/rooms'
 import { calendarAccess, mayChange } from '@renderer/sync/calendar-access'
 import { keepConversation } from '@renderer/sync/moderation'
 import { canKeep } from '../channel/KeepBar'
+import { useFollowUpDue } from '@renderer/sync/followup'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -117,6 +120,8 @@ export function Sidebar() {
   const todayOn = useFeatureOn('today')
   const threadsOn = useFeatureOn('threads')
   const activityOn = useFeatureOn('activity')
+  const followUpOn = useFeatureOn('followup')
+  const followUpDue = useFollowUpDue(account?.info.id)
 
   if (!account)
     return (
@@ -197,6 +202,22 @@ export function Sidebar() {
               <Activity size={18} />
             </span>
             <span className="sidebar-item-name">Activity</span>
+          </div>
+        )}
+        {followUpOn && (
+          <div
+            className={`sidebar-item sidebar-item-static${account.view === 'followup' ? ' active' : ''}`}
+            onClick={() => showFollowUpView(accountId)}
+          >
+            <span className="sidebar-item-icon">
+              <ListChecks size={18} />
+            </span>
+            <span className="sidebar-item-name">Follow up</span>
+            {followUpDue > 0 && (
+              <span className="sidebar-badge" title={`${followUpDue} due today or overdue`}>
+                {followUpDue > 99 ? '99+' : followUpDue}
+              </span>
+            )}
           </div>
         )}
         {categories.map((cat, i) => (

@@ -31,6 +31,7 @@ export type AccountView =
   | 'today'
   | 'assistant'
   | 'activity'
+  | 'followup'
   | 'files'
   | 'contacts'
   | 'notes'

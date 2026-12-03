@@ -98,6 +98,7 @@ const VIEW_FEATURE: Partial<Record<AccountView, FeatureId>> = {
   today: 'today',
   threads: 'threads',
   activity: 'activity',
+  followup: 'followup',
   calendar: 'calendar',
   assistant: 'assistant',
   files: 'files',

@@ -88,6 +88,15 @@ export function showActivityView(accountId: string): void {
   })
 }
 
+/** The Follow up list: what you said you'd come back to */
+export function showFollowUpView(accountId: string): void {
+  updateCall((c) => void (c.expanded = false))
+  setApp((s) => {
+    const a = s.accounts[accountId]
+    if (a) a.view = 'followup'
+  })
+}
+
 /** One of the server's other views: Files, Contacts or Notes */
 export function showView(accountId: string, view: 'files' | 'contacts' | 'notes' | 'calls' | 'mail'): void {
   updateCall((c) => void (c.expanded = false))

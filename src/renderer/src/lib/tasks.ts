@@ -114,3 +114,21 @@ export function completeTaskIcs(ics: string, done: boolean): string {
   todo.updatePropertyWithValue('dtstamp', utcNow())
   return calendar.toString()
 }
+
+/** Gives a stored task another due day (local midnight), or none */
+export function dueTaskIcs(ics: string, dueDay: number | null): string {
+  const calendar = new ICAL.Component(ICAL.parse(ics))
+  const todo = calendar.getFirstSubcomponent('vtodo')
+  if (!todo) throw new Error('This is not a task')
+  todo.removeAllProperties('due')
+  if (dueDay !== null) {
+    const d = new Date(dueDay)
+    todo.addPropertyWithValue(
+      'due',
+      ICAL.Time.fromData({ year: d.getFullYear(), month: d.getMonth() + 1, day: d.getDate(), isDate: true })
+    )
+  }
+  todo.updatePropertyWithValue('last-modified', utcNow())
+  todo.updatePropertyWithValue('dtstamp', utcNow())
+  return calendar.toString()
+}

@@ -48,7 +48,8 @@ items and sharing the notes in the meeting's chat or by mail to everyone invited
 
 ### Your day at a glance
 
-**Today** brings together your next meeting (with Join call and its hub) and the rest of your meetings, the conversations waiting for you, open invitations, notifications
+**Follow up** gathers what you said you'd come back to: starred and snoozed mail, chat reminders, a "Follow
+up" task list, unanswered invitations and your action items from meeting notes, by when it's due. **Today** brings together your next meeting (with Join call and its hub) and the rest of your meetings, the conversations waiting for you, open invitations, notifications
 and recent files. **Activity** shows what happened to your files, shares and calendars, and the notification
 center has all of Nextcloud's notifications, not only Talk's.
 
@@ -88,7 +89,7 @@ mails you most. **Mail rules**: a Sieve builder in Settings → Mail, with sende
 inside Hubbub and on a call's stage, so everyone in the call can draw together.
 
 Each part of Hubbub besides the chat (Mail, Today, Threads, Activity, Calendar, Contacts, Files, Notes,
-Whiteboard, the AI assistant, the menu bar icon) can be switched off in **Settings → Features**: it then doesn't show anywhere.
+Whiteboard, the AI assistant, Follow up, the menu bar icon) can be switched off in **Settings → Features**: it then doesn't show anywhere.
 
 ### A real desktop app
 

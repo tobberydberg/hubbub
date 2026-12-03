@@ -9,6 +9,7 @@ import {
   FolderInput,
   Forward,
   ListTodo,
+  ListChecks,
   Mail,
   MailOpen,
   MessagesSquare,
@@ -32,6 +33,8 @@ import { folderRows, labelKeyword, labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
 import { setApp, showToast } from '@renderer/store/app'
 import { useMail } from '@renderer/store/mail'
+import { followUpOnMail } from '@renderer/sync/followup'
+import { laterChoices } from '@renderer/lib/time'
 import { usePrefs } from '@renderer/store/prefs'
 import { sendMessage } from '@renderer/sync/actions'
 import {
@@ -389,6 +392,7 @@ export function MessageMenu({
 }) {
   const [picker, setPicker] = useState<Picker>(null)
   const tasksOn = useFeatureOn('calendar')
+  const followUpOn = useFeatureOn('followup')
   const backend = useMail((s) => s.accounts[accountId]?.backend)
   const first = messages[0]
   if (!first) return null
@@ -541,6 +545,20 @@ export function MessageMenu({
             label="Share to a conversation…"
             onClick={run(() => shareToTalk(accountId, first))}
           />
+          {followUpOn && (
+            <MenuItem
+              icon={<ListChecks size={18} />}
+              label="Follow up on this…"
+              onClick={run(() =>
+                pickTime(
+                  'Follow up on this',
+                  'Add to Follow up',
+                  laterChoices()[3].at,
+                  (at) => void followUpOnMail(accountId, first, at * 1000)
+                )
+              )}
+            />
+          )}
           <MenuItem
             icon={<MessagesSquare size={18} />}
             label="Discuss in chat…"

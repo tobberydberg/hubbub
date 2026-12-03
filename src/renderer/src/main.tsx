@@ -18,6 +18,7 @@ import { startMailSync } from './sync/mail'
 import { startOutOfOfficeWatch } from './sync/out-of-office'
 import { startOfferHoldWatch } from './sync/offer-holds'
 import { startMenuBar } from './sync/menubar'
+import { startFollowUp } from './sync/followup'
 import { App } from './App'
 
 applyTheme(usePrefs.getState().theme)
@@ -30,6 +31,7 @@ startMailSync()
 startOutOfOfficeWatch()
 startOfferHoldWatch()
 startMenuBar()
+startFollowUp()
 // Leave the call properly when the app quits
 window.hubbub.calls.onHangup(() => void leaveCall().finally(() => window.hubbub.calls.setActive(false)))
 

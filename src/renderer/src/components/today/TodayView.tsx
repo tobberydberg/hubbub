@@ -29,6 +29,7 @@ import {
   FileClock,
   Globe,
   LayoutDashboard,
+  ListChecks,
   Link2,
   CalendarOff,
   ArrowDown,
@@ -49,7 +50,10 @@ import { formatUntil } from '@renderer/lib/status'
 import { chatRooms, setApp, useApp, type AccountState } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
-import { openRoom, showThreadsView } from '@renderer/sync/actions'
+import { openRoom, showFollowUpView, showThreadsView } from '@renderer/sync/actions'
+import { loadFollowUp, useFollowUp, type FollowEntry } from '@renderer/sync/followup'
+import { groupFollowUps } from '@renderer/lib/followup'
+import { FollowUpRow } from '../followup/FollowUpView'
 import { useFeature, useFeatureOn } from '@renderer/sync/features'
 import { createMeetingNote, openMeetingHub } from '@renderer/sync/meeting-hub'
 import { noteFor, occurrenceOf } from '@renderer/lib/meeting-notes'
@@ -170,6 +174,7 @@ export function TodayView({ account }: { account: AccountState }) {
   const status = account.ownStatus
   const away = account.ownAbsence ?? null
   const order = usePrefs((s) => s.todayOrder[accountId]) ?? NO_ORDER
+  const followUpOn = useFeatureOn('followup')
 
   return (
     <CardOrder.Provider value={{ accountId, order }}>
@@ -254,6 +259,8 @@ export function TodayView({ account }: { account: AccountState }) {
                 )}
               </Card>
             )}
+
+            {followUpOn && <FollowUpCard accountId={accountId} />}
 
             <Card id="waiting" icon={<AtSign size={18} />} title="Waiting for you">
               {waiting.length === 0 && threads.length === 0 ? (
@@ -964,4 +971,35 @@ function timeLabel(e: CalendarEvent, now: number): string {
   if (e.allDay || e.end - e.start >= 20 * 3_600_000) return 'All day'
   if (e.start < dayStart(now)) return 'Now'
   return new Date(e.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+}
+
+const NO_FOLLOW: FollowEntry[] = []
+
+/** What's overdue or due today in Follow up */
+function FollowUpCard({ accountId }: { accountId: string }) {
+  const items = useFollowUp((s) => s.accounts[accountId]?.items ?? NO_FOLLOW)
+  useEffect(() => {
+    if (!useFollowUp.getState().accounts[accountId]?.loaded) void loadFollowUp(accountId)
+  }, [accountId])
+  const due = groupFollowUps(items, Date.now()).filter((g) => g.group === 'overdue' || g.group === 'today')
+  const shown = due.flatMap((g) => g.items)
+  return (
+    <Card
+      id="followup"
+      icon={<ListChecks size={18} />}
+      title={shown.length ? `Follow up · ${shown.length}` : 'Follow up'}
+      action={
+        <button className="link-btn" onClick={() => showFollowUpView(accountId)}>
+          Open
+        </button>
+      }
+    >
+      {!shown.length ? (
+        <p className="today-empty">Nothing overdue or due today.</p>
+      ) : (
+        shown.slice(0, 5).map((i) => <FollowUpRow key={i.key} accountId={accountId} item={i} />)
+      )}
+      {shown.length > 5 && <p className="today-note">And {shown.length - 5} more in Follow up.</p>}
+    </Card>
+  )
 }

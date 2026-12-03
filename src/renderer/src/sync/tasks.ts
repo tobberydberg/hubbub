@@ -4,6 +4,7 @@ import { parseCalendarList, type CalendarInfo } from '@renderer/lib/caldav'
 import { toPlainText } from '@renderer/lib/messages'
 import {
   completeTaskIcs,
+  dueTaskIcs,
   newTaskIcs,
   parseTasks,
   sortTasks,
@@ -126,6 +127,44 @@ export async function setTaskDone(accountId: string, task: Task, done: boolean):
     patch(accountId, { tasks: before })
     showToast(`The task couldn’t be changed: ${errorText(err)}`, 'error')
   }
+}
+
+/** Changes a stored task, once more if it changed in between */
+async function changeTask(accountId: string, task: Task, edit: (ics: string) => string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    const got = await window.hubbub.calendarObject(accountId, { method: 'GET', href: task.href })
+    if (got.status !== 200) throw new Error(`HTTP ${got.status}`)
+    const res = await window.hubbub.calendarObject(accountId, {
+      method: 'PUT',
+      href: task.href,
+      body: edit(got.body),
+      etag: got.etag
+    })
+    if (res.status === 412 && attempt === 0) continue
+    if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
+    return
+  }
+}
+
+/** Another due day for a task (local midnight), or none */
+export async function setTaskDue(accountId: string, task: Task, dueDay: number | null): Promise<void> {
+  try {
+    await changeTask(accountId, task, (ics) => dueTaskIcs(ics, dueDay))
+    void loadTasks(accountId)
+  } catch (err) {
+    showToast(`The task couldn’t be changed: ${errorText(err)}`, 'error')
+  }
+}
+
+/** The task list "Follow up": found, or made when `make` (on first use) */
+export async function followUpList(accountId: string, make: boolean): Promise<CalendarInfo | undefined> {
+  if (!useTasks.getState().accounts[accountId]?.lists.length) await loadTasks(accountId)
+  const find = (): CalendarInfo | undefined =>
+    writableLists(useTasks.getState().accounts[accountId]).find((l) => /^follow[ -]?up$/i.test(l.name))
+  if (find() || !make) return find()
+  const href = await window.hubbub.makeTaskList(accountId, 'Follow up')
+  await loadTasks(accountId)
+  return find() ?? writableLists(useTasks.getState().accounts[accountId]).find((l) => l.href === href)
 }
 
 /** A task from a message: its first line as the title, the message and a link back to it */

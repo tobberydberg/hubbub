@@ -8,6 +8,7 @@ import { closeRhs, navigateRooms, selectAccount } from '@renderer/sync/actions'
 import { ChannelView } from './components/channel/ChannelView'
 import { ThreadsView } from './components/channel/ThreadsView'
 import { ActivityView } from './components/activity/ActivityView'
+import { FollowUpView } from './components/followup/FollowUpView'
 import { TodayView } from './components/today/TodayView'
 import { AddPeople } from './components/calls/AddPeople'
 import { CallPopout } from './components/calls/CallPopout'
@@ -140,6 +141,7 @@ function Center() {
   if (account.view === 'threads') return <ThreadsView account={account} />
   if (account.view === 'today') return <TodayView account={account} />
   if (account.view === 'activity') return <ActivityView account={account} />
+  if (account.view === 'followup') return <FollowUpView account={account} />
   // Keyed so that each conversation gets fresh scroll position, composer state and drag state
   if (room) return <ChannelView key={`${account.info.id}/${room.token}`} account={account} room={room} />
   if (!account.roomsLoaded) {

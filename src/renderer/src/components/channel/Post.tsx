@@ -25,6 +25,7 @@ import {
   NotebookPen,
   MessageCircleReply,
   ListTodo,
+  ListChecks,
   Mail
 } from 'lucide-react'
 import { ParticipantType, RoomType, type ChatMessage } from '@shared/talk-types'
@@ -63,11 +64,12 @@ import { ReactionChip } from './ReactionChip'
 import { canTranslate } from '@renderer/sync/ai'
 import { canReplyPrivately, replyPrivately, saveToNoteToSelf } from '@renderer/sync/forward'
 import { taskFromMessage } from '@renderer/sync/tasks'
-import { useFeature } from '@renderer/sync/features'
+import { useFeature, useFeatureOn } from '@renderer/sync/features'
 import { roomTitle } from '@renderer/lib/rooms'
 import { saveMessageAsNote } from '@renderer/sync/notes'
 import { useStatusOf, type PersonStatus } from '@renderer/store/statuses'
 import { STATUS_LABEL } from '@renderer/lib/status'
+import { followUpOnMessage } from '@renderer/sync/followup'
 import { startChatSelect, toggleChatSelect, useChatSelect } from '@renderer/store/chat-select'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 import { Attachments } from './Attachments'
@@ -119,6 +121,7 @@ export const Post = memo(function Post(props: PostProps) {
   const linkPreviews = usePrefs((s) => s.linkPreviews)
   const notesOn = useFeature(accountId, 'notes')
   const mailOn = useFeature(accountId, 'mail')
+  const followUpOn = useFeatureOn('followup')
   // Choosing messages to mail: this one chosen, or not (undefined: not choosing in this conversation)
   const chosen = useChatSelect((st) =>
     st.sel && st.sel.accountId === accountId && st.sel.token === token
@@ -598,6 +601,20 @@ export const Post = memo(function Post(props: PostProps) {
                     />
                   )}
                 </>
+              )}
+              {forwardable && followUpOn && (
+                <MenuItem
+                  icon={<ListChecks size={18} />}
+                  label="Follow up on this…"
+                  onClick={act(() =>
+                    pickTime(
+                      'Follow up on this',
+                      'Add to Follow up',
+                      laterChoices()[3].at,
+                      (at) => void followUpOnMessage(accountId, token, msg, at * 1000)
+                    )
+                  )}
+                />
               )}
               {forwardable && mailOn && (
                 <MenuItem
