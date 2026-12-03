@@ -21,6 +21,9 @@ import {
 import { setApp, useApp, type AccountState } from '@renderer/store/app'
 import { allCalendars, eventsOf, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
+import { TASK_EVENT, tasksAsEvents } from '@renderer/lib/tasks'
+import { useFeatureOn } from '@renderer/sync/features'
+import { loadTasks, showTask, useTasks } from '@renderer/sync/tasks'
 import { Linkified } from '../common/Linkified'
 import { EventMenu, SlotMenu, type EventMenuState, type SlotMenuState } from './EventMenu'
 import { calendarAccess, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
@@ -72,12 +75,25 @@ export function CalendarView({ account }: { account: AccountState }) {
   }, [accountId, view])
 
   const { days } = viewRange(view, date)
+  const taskLists = useTasks((s) => s.accounts[accountId]?.lists)
   const calendars = useMemo(
-    () => Object.fromEntries(allCalendars(data).map((c) => [c.href, c])),
+    () => Object.fromEntries([...(taskLists ?? []), ...allCalendars(data)].map((c) => [c.href, c])),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data?.calendars, data?.external]
+    [data?.calendars, data?.external, taskLists]
   )
-  const events = useMemo(() => eventsOf(data?.view ?? null, hidden ?? []), [data?.view, hidden])
+  // With tasks that have a due date, when that's chosen (Settings → Calendar)
+  const tasksFeature = useFeatureOn('tasks')
+  const tasksOn = usePrefs((s) => s.calendarTasks) && tasksFeature
+  const taskData = useTasks((s) => (tasksOn ? s.accounts[accountId] : undefined))
+  useEffect(() => {
+    if (tasksOn) void loadTasks(accountId)
+  }, [accountId, tasksOn])
+  const events = useMemo(() => {
+    const shown = eventsOf(data?.view ?? null, hidden ?? [])
+    if (!taskData) return shown
+    const tasks = taskData.tasks.filter((t) => !hidden?.includes(t.listHref))
+    return [...shown, ...tasksAsEvents(tasks)]
+  }, [data?.view, hidden, taskData])
   const shownDays = view === 'week' && !weekends ? days.slice(0, 5) : days
 
   const setView = (v: CalendarViewKind): void => usePrefs.getState().set({ calendarView: v })
@@ -87,6 +103,8 @@ export function CalendarView({ account }: { account: AccountState }) {
     onEventMenu: (e, event) => {
       e.preventDefault()
       e.stopPropagation()
+      // A task has its menu in Tasks
+      if (event.id.startsWith(TASK_EVENT)) return
       setSlotMenu(null)
       setEventMenu({ anchor: { x: e.clientX, y: e.clientY }, event })
     },
@@ -205,6 +223,10 @@ interface GridProps extends MenuProps {
   selected: string | null
 }
 
+/** Opens an event, or a task shown in the calendar in Tasks */
+const openItem = (accountId: string, e: CalendarEvent): void =>
+  e.id.startsWith(TASK_EVENT) ? showTask(accountId, e.href) : openEvent(accountId, e)
+
 const colorOf = (calendars: Record<string, CalendarInfo>, e: CalendarEvent): string =>
   calendars[e.calendarHref]?.color ?? 'var(--button-bg)'
 
@@ -309,7 +331,7 @@ function TimeGrid({
                   className={`${eventClass(e, selected, cutId)} chip`}
                   style={{ ['--c' as string]: colorOf(calendars, e) }}
                   title={eventTitle(e)}
-                  onClick={() => openEvent(accountId, e)}
+                  onClick={() => openItem(accountId, e)}
                   onContextMenu={(ev) => onEventMenu(ev, e)}
                 >
                   {e.title}
@@ -354,7 +376,7 @@ function TimeGrid({
                     width: `calc(${100 / p.lanes}% - 5px)`
                   }}
                   title={eventTitle(p.event)}
-                  onClick={() => openEvent(accountId, p.event)}
+                  onClick={() => openItem(accountId, p.event)}
                 >
                   <b>{p.event.title}</b>
                   {p.height >= 40 && <span className="cal-event-time">{formatEventTime(p.event)}</span>}
@@ -471,7 +493,7 @@ function MonthGrid({
                     className={`${eventClass(e, selected, cutId)} chip${e.allDay ? '' : ' timed'}`}
                     style={{ ['--c' as string]: colorOf(calendars, e) }}
                     title={eventTitle(e)}
-                    onClick={() => openEvent(accountId, e)}
+                    onClick={() => openItem(accountId, e)}
                     onContextMenu={(ev) => onEventMenu(ev, e)}
                   >
                     {!e.allDay && <span className="cal-chip-time">{formatTime(Math.max(e.start, d))}</span>}
@@ -529,7 +551,7 @@ function Agenda({ accountId, days, events, calendars, selected, cutId, onEventMe
               <div
                 key={e.id}
                 className={`cal-agenda-row${e.id === selected ? ' selected' : ''}${e.id === cutId ? ' cut' : ''}`}
-                onClick={() => openEvent(accountId, e)}
+                onClick={() => openItem(accountId, e)}
                 onContextMenu={(ev) => onEventMenu(ev, e)}
               >
                 <span className="cal-agenda-time">{formatEventTime(e)}</span>

@@ -507,10 +507,14 @@ export interface HubbubApi {
     reload(): Promise<void>
     close(): Promise<void>
   }
-  /** Creates a task list (to-dos only); its path */
-  makeTaskList(accountId: string, name: string): Promise<string>
-  /** The open tasks of one task list; raw CalDAV */
-  calendarTasks(accountId: string, href: string): Promise<string>
+  /** Creates a task list (to-dos only), in a color (#rrggbb); its path */
+  makeTaskList(accountId: string, name: string, color?: string): Promise<string>
+  /** The open tasks of one task list (with `withDone`, the finished ones too); raw CalDAV */
+  calendarTasks(accountId: string, href: string, withDone?: boolean): Promise<string>
+  /** Renames one of the user's own calendars (a task list) */
+  renameCalendar(accountId: string, href: string, name: string): Promise<void>
+  /** Deletes one of the user's own calendars (a task list) with all that's in it */
+  deleteCalendar(accountId: string, href: string): Promise<void>
   /** Events of one calendar between two UTC times (yyyymmddThhmmssZ), repeats expanded; raw CalDAV */
   calendarEvents(
     accountId: string,

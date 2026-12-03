@@ -10,11 +10,14 @@ import { CallsView } from './calls/CallsView'
 import { Sidebar } from './sidebar/Sidebar'
 import { MailSidebar } from './mail/MailSidebar'
 import { MailView } from './mail/MailView'
+import { TasksSidebar } from './tasks/TasksSidebar'
+import { TasksView } from './tasks/TasksView'
 
 // The views besides the chat, calendar and assistant: Mail, Files (and a whiteboard opened from it),
-// Contacts and Notes, each with its sidebar.
+// Contacts, Notes and Tasks, each with its sidebar.
 
-export type WorkspaceKind = 'files' | 'whiteboard' | 'contacts' | 'notes' | 'page' | 'calls' | 'mail'
+export type WorkspaceKind =
+  'files' | 'whiteboard' | 'contacts' | 'notes' | 'tasks' | 'page' | 'calls' | 'mail'
 
 export function WorkspaceSidebar({ accountId, view }: { accountId: string; view: WorkspaceKind }) {
   switch (view) {
@@ -28,6 +31,8 @@ export function WorkspaceSidebar({ accountId, view }: { accountId: string; view:
       return <ContactsSidebar accountId={accountId} />
     case 'notes':
       return <NotesSidebar accountId={accountId} />
+    case 'tasks':
+      return <TasksSidebar accountId={accountId} />
     case 'mail':
       return <MailSidebar accountId={accountId} />
     default:
@@ -49,6 +54,8 @@ export function WorkspaceView({ accountId, view }: { accountId: string; view: Wo
       return <ContactsView accountId={accountId} />
     case 'notes':
       return <NotesView accountId={accountId} />
+    case 'tasks':
+      return <TasksView accountId={accountId} />
     case 'mail':
       return <MailView accountId={accountId} />
     default:

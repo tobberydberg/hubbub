@@ -1,7 +1,8 @@
 // The left bar's buttons for a server: its parts (Chat, Calendar, …) and your shortcuts, in the usual
 // order or as dragged into.
 
-export type ModeId = 'chat' | 'mail' | 'calls' | 'calendar' | 'contacts' | 'files' | 'notes' | 'assistant'
+export type ModeId =
+  'chat' | 'mail' | 'calls' | 'calendar' | 'contacts' | 'files' | 'notes' | 'tasks' | 'assistant'
 const DEFAULT_ORDER: ModeId[] = [
   'chat',
   'mail',
@@ -10,6 +11,7 @@ const DEFAULT_ORDER: ModeId[] = [
   'contacts',
   'files',
   'notes',
+  'tasks',
   'assistant'
 ]
 

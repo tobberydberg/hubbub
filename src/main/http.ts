@@ -610,9 +610,14 @@ export async function davRecentFiles(creds: Credentials, userId: string, limit: 
 }
 
 /** Creates a task list (a calendar for to-dos only), as Nextcloud Tasks does on first use; its path */
-export async function davMakeTaskList(creds: Credentials, userId: string, name: string): Promise<string> {
+export async function davMakeTaskList(
+  creds: Credentials,
+  userId: string,
+  name: string,
+  color = '#0082c9'
+): Promise<string> {
   const home = calendarHome(creds, userId)
-  const escape = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Not a color')
   for (let i = 0; i < 20; i++) {
     const slug = `hubbub-tasks${i ? `-${i}` : ''}`
     const res = await accountSession(creds.id).fetch(`${home}${slug}/`, {
@@ -621,8 +626,8 @@ export async function davMakeTaskList(creds: Credentials, userId: string, name: 
       body: `<?xml version="1.0"?>
 <c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/">
   <d:set><d:prop>
-    <d:displayname>${escape(name)}</d:displayname>
-    <a:calendar-color>#0082c9</a:calendar-color>
+    <d:displayname>${escapeXml(name)}</d:displayname>
+    <a:calendar-color>${color}</a:calendar-color>
     <c:supported-calendar-component-set><c:comp name="VTODO"/></c:supported-calendar-component-set>
   </d:prop></d:set>
 </c:mkcalendar>`
@@ -634,15 +639,64 @@ export async function davMakeTaskList(creds: Credentials, userId: string, name: 
   throw new Error('Could not find a free name for the list')
 }
 
-/** The open tasks (to-dos without a completion) of one task list; raw CalDAV */
-export async function davTasks(creds: Credentials, userId: string, href: string): Promise<string> {
+const escapeXml = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** Renames one of the user's calendars (a task list), as Nextcloud Calendar and Tasks do */
+export async function davRenameCalendar(
+  creds: Credentials,
+  userId: string,
+  href: string,
+  name: string
+): Promise<void> {
+  if (!name.trim()) throw new Error('A name is needed')
+  const res = await accountSession(creds.id).fetch(calendarUrl(creds, userId, href), {
+    method: 'PROPPATCH',
+    headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
+    body: `<?xml version="1.0"?>
+<d:propertyupdate xmlns:d="DAV:">
+  <d:set><d:prop><d:displayname>${escapeXml(name.trim())}</d:displayname></d:prop></d:set>
+</d:propertyupdate>`
+  })
+  const status =
+    res.status === 207
+      ? Number(/<(?:\w+:)?status>[^<]*?(\d{3})/i.exec(await res.text())?.[1] ?? 0)
+      : res.status
+  if (status < 200 || status >= 300) throw new Error(`HTTP ${status || res.status}`)
+}
+
+/** Deletes one of the user's own calendars (a task list) and all that's in it (to Nextcloud's trash bin
+ *  for calendars, where it can be restored for a while) */
+export async function davDeleteCalendar(creds: Credentials, userId: string, href: string): Promise<void> {
+  const url = calendarUrl(creds, userId, href)
+  // The calendar home itself, or something that isn't a collection in it, is never deleted
+  if (
+    new URL(url).pathname.replace(/\/+$/, '') ===
+    new URL(calendarHome(creds, userId)).pathname.replace(/\/+$/, '')
+  )
+    throw new Error('Not a calendar')
+  if (url.endsWith('.ics')) throw new Error('Not a calendar')
+  const res = await accountSession(creds.id).fetch(url.replace(/\/?$/, '/'), {
+    method: 'DELETE',
+    headers: authHeaders(creds)
+  })
+  if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
+}
+
+/** The open tasks (to-dos without a completion) of one task list, or (`withDone`) all; raw CalDAV */
+export async function davTasks(
+  creds: Credentials,
+  userId: string,
+  href: string,
+  withDone = false
+): Promise<string> {
+  const open = withDone ? '' : '<c:prop-filter name="COMPLETED"><c:is-not-defined/></c:prop-filter>'
   const res = await accountSession(creds.id).fetch(calendarUrl(creds, userId, href), {
     method: 'REPORT',
     headers: { ...authHeaders(creds), Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
     body: `<?xml version="1.0"?>
 <c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
   <d:prop><d:getetag/><c:calendar-data/></d:prop>
-  <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO"><c:prop-filter name="COMPLETED"><c:is-not-defined/></c:prop-filter></c:comp-filter></c:comp-filter></c:filter>
+  <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VTODO">${open}</c:comp-filter></c:comp-filter></c:filter>
 </c:calendar-query>`
   })
   if (!res.ok && res.status !== 207) throw new Error(`HTTP ${res.status}`)

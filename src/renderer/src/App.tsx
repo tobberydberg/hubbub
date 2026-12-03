@@ -291,7 +291,8 @@ export function App() {
   // … or Files (with a whiteboard open in the middle), Contacts or Notes
   const workspaceKey = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
-    return a && ['files', 'whiteboard', 'contacts', 'notes', 'page', 'calls', 'mail'].includes(a.view)
+    return a &&
+      ['files', 'whiteboard', 'contacts', 'notes', 'tasks', 'page', 'calls', 'mail'].includes(a.view)
       ? `${a.view}/${a.info.id}`
       : ''
   })

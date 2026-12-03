@@ -13,6 +13,7 @@ export type FeatureId =
   | 'contacts'
   | 'files'
   | 'notes'
+  | 'tasks'
   | 'whiteboard'
   | 'assistant'
   | 'menubar'
@@ -79,6 +80,12 @@ export const FEATURES: Feature[] = [
     name: 'Notes',
     description: 'Your notes in Markdown, kept in Nextcloud Notes',
     needs: 'Notes'
+  },
+  {
+    id: 'tasks',
+    name: 'Tasks',
+    description:
+      'Your to-dos in task lists, as in Nextcloud Tasks: subtasks, dates, priorities and tags; what’s due shows in Today'
   },
   {
     id: 'whiteboard',

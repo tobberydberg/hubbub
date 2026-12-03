@@ -94,6 +94,8 @@ import {
   davFreeBusy,
   davRooms,
   davMakeTaskList,
+  davRenameCalendar,
+  davDeleteCalendar,
   davRecentFiles,
   davMkcol,
   davCard,
@@ -459,10 +461,25 @@ function registerIpc(): void {
     if (!getAccount(accountId)) throw new Error('Unknown account')
     return davRooms(getCredentials(accountId))
   })
-  handle('dav:makeTaskList', (accountId: string, name: string) => {
+  handle('dav:makeTaskList', (accountId: string, name: string, color?: string) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
-    return davMakeTaskList(getCredentials(accountId), account.userId, name)
+    return davMakeTaskList(
+      getCredentials(accountId),
+      account.userId,
+      String(name),
+      color ? String(color) : undefined
+    )
+  })
+  handle('dav:renameCalendar', (accountId: string, href: string, name: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davRenameCalendar(getCredentials(accountId), account.userId, String(href), String(name))
+  })
+  handle('dav:deleteCalendar', (accountId: string, href: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davDeleteCalendar(getCredentials(accountId), account.userId, String(href))
   })
   handle('files:list', (accountId: string, path: string) => {
     const account = getAccount(accountId)
@@ -501,10 +518,10 @@ function registerIpc(): void {
     if (!account) throw new Error('Unknown account')
     return davRecentFiles(getCredentials(accountId), account.userId, limit)
   })
-  handle('dav:tasks', (accountId: string, href: string) => {
+  handle('dav:tasks', (accountId: string, href: string, withDone?: boolean) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
-    return davTasks(getCredentials(accountId), account.userId, href)
+    return davTasks(getCredentials(accountId), account.userId, href, !!withDone)
   })
   handle('dav:findByUid', (accountId: string, calendarHref: string, uid: string) => {
     const account = getAccount(accountId)

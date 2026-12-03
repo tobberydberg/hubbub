@@ -4,6 +4,7 @@ import {
   Calendar,
   FolderOpen,
   Globe,
+  ListTodo,
   Mail,
   MessagesSquare,
   NotebookPen,
@@ -200,10 +201,11 @@ function CalendarMode({ accountId, on, large, labels, drag }: ModeProps) {
 const VIEWS = {
   contacts: { title: 'Contacts', icon: BookUser },
   files: { title: 'Files', icon: FolderOpen },
-  notes: { title: 'Notes', icon: NotebookPen }
+  notes: { title: 'Notes', icon: NotebookPen },
+  tasks: { title: 'Tasks', icon: ListTodo }
 }
 
-/** The switch to Contacts, Files or Notes, when it's on (and the server has Notes) */
+/** The switch to Contacts, Files, Notes or Tasks, when it's on (and the server has Notes) */
 function ViewMode({ view, accountId, on, large, labels, drag }: ModeProps & { view: keyof typeof VIEWS }) {
   const shown = useFeature(accountId, view)
   if (!shown) return null
@@ -327,7 +329,18 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
   const [over, setOver] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ anchor: Anchor; shortcut: RailShortcut | null } | null>(null)
   const { mentions, unread } = accountTotals(a)
-  const views = ['calendar', 'assistant', 'files', 'whiteboard', 'contacts', 'notes', 'page', 'calls', 'mail']
+  const views = [
+    'calendar',
+    'assistant',
+    'files',
+    'whiteboard',
+    'contacts',
+    'notes',
+    'tasks',
+    'page',
+    'calls',
+    'mail'
+  ]
   const isOn: Record<ModeId, boolean> = {
     chat: !views.includes(a.view),
     mail: a.view === 'mail',
@@ -336,6 +349,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     contacts: a.view === 'contacts',
     files: a.view === 'files' || a.view === 'whiteboard',
     notes: a.view === 'notes',
+    tasks: a.view === 'tasks',
     assistant: a.view === 'assistant'
   }
 

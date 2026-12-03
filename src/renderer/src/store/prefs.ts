@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { FeatureId } from '@renderer/lib/features'
 import type { RailShortcut } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
+import type { TaskSort } from '@renderer/lib/tasks'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
 export type ThemeName =
@@ -203,6 +204,10 @@ export interface PrefsState {
   callHidePeople: boolean
   /** The parts of Hubbub switched off in Settings → Features; one left out is on */
   features: Partial<Record<FeatureId, boolean>>
+  /** Tasks: by due date, priority, or the order chosen by hand */
+  tasksSort: TaskSort
+  /** Calendar: tasks with a due date show on their day (off unless switched on) */
+  calendarTasks: boolean
   /** The parts the search at the top leaves out (Settings → Features); one left out here is searched */
   searchParts: Partial<Record<SearchPart, boolean>>
   /** Files: a list or a grid of pictures */
@@ -356,6 +361,8 @@ export const usePrefs = create<PrefsState>()(
       shareRecordings: false,
       features: {},
       searchParts: {},
+      tasksSort: 'due',
+      calendarTasks: false,
       filesLayout: 'list',
       contactSuggestions: {},
       dismissedSuggestions: {},

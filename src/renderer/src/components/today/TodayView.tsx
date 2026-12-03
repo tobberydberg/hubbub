@@ -12,7 +12,7 @@ import {
 import { media } from '@shared/ipc'
 import { chosenWidgets, useDashboard } from '@renderer/sync/dashboard'
 import { addTask, defaultList, loadTasks, setTaskDone, useTasks, writableLists } from '@renderer/sync/tasks'
-import type { Task } from '@renderer/lib/tasks'
+import { inView, type Task } from '@renderer/lib/tasks'
 import { openLink } from '@renderer/sync/notifications'
 import { Menu, MenuItem, Popover, anchorFrom, type Anchor } from '../common/Menu'
 import { FileTypeIcon } from '../channel/Attachments'
@@ -50,7 +50,7 @@ import { formatUntil } from '@renderer/lib/status'
 import { chatRooms, setApp, useApp, type AccountState } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
-import { openRoom, showFollowUpView, showThreadsView } from '@renderer/sync/actions'
+import { openRoom, showFollowUpView, showThreadsView, showView } from '@renderer/sync/actions'
 import { loadFollowUp, useFollowUp, type FollowEntry } from '@renderer/sync/followup'
 import { groupFollowUps } from '@renderer/lib/followup'
 import { FollowUpRow } from '../followup/FollowUpView'
@@ -464,35 +464,40 @@ function formatAgo(ms: number): string {
   return days === 1 ? 'yesterday' : `${days} days ago`
 }
 
-/** Your open tasks from Nextcloud Tasks, to tick off or add to */
+/** Your tasks due today (and overdue, or starting today), to tick off or add to (when Tasks is on) */
 function TasksCard({ accountId }: { accountId: string }) {
+  const tasksOn = useFeatureOn('tasks')
   const data = useTasks((s) => s.accounts[accountId])
-  // Re-render when the list for new tasks changes
+  // Re-render when the list for new tasks changes, or a calendar is hidden
   usePrefs((s) => s.defaultTaskLists[accountId])
+  const hidden = usePrefs((s) => s.hiddenCalendars[accountId])
   const [title, setTitle] = useState('')
   const [all, setAll] = useState(false)
   const now = Date.now()
   useEffect(() => {
+    if (!tasksOn) return
     void loadTasks(accountId)
     const t = setInterval(() => void loadTasks(accountId), 120_000)
     return () => clearInterval(t)
-  }, [accountId])
+  }, [accountId, tasksOn])
   const lists = writableLists(data)
-  if (!lists.length && !data?.tasks.length) return null
+  if (!tasksOn || (!lists.length && !data?.tasks.length)) return null
   const list = defaultList(accountId)
-  const shown = all ? data.tasks : data.tasks.slice(0, 6)
+  const due = data.tasks.filter((t) => !hidden?.includes(t.listHref) && inView(t, 'today', now))
+  const shown = all ? due : due.slice(0, 6)
   const colorOf = (t: Task): string | undefined => data.lists.find((l) => l.href === t.listHref)?.color
   const add = async (): Promise<void> => {
     const text = title.trim()
     if (!text) return
     setTitle('')
-    if (!(await addTask(accountId, { title: text }))) setTitle(text)
+    // Due today, to show here
+    if (!(await addTask(accountId, { title: text, dueDay: new Date().setHours(0, 0, 0, 0) }))) setTitle(text)
   }
   return (
     <Card
       id="tasks"
       icon={<CheckSquare size={18} />}
-      title={data.tasks.length ? `Tasks · ${data.tasks.length}` : 'Tasks'}
+      title={due.length ? `Tasks due · ${due.length}` : 'Tasks due'}
       action={
         lists.length > 1 ? (
           <select
@@ -514,7 +519,7 @@ function TasksCard({ accountId }: { accountId: string }) {
         ) : undefined
       }
     >
-      {!data.tasks.length && <p className="today-empty">Nothing to do. Nice.</p>}
+      {!due.length && <p className="today-empty">Nothing due today. Nice.</p>}
       {shown.map((t) => {
         const due = dueText(t, now)
         return (
@@ -535,14 +540,17 @@ function TasksCard({ accountId }: { accountId: string }) {
           </div>
         )
       })}
-      {data.tasks.length > 6 && (
+      {due.length > 6 && (
         <button className="link-btn today-more" onClick={() => setAll(!all)}>
-          {all ? 'Show fewer' : `Show all ${data.tasks.length}`}
+          {all ? 'Show fewer' : `Show all ${due.length}`}
         </button>
       )}
+      <button className="link-btn today-more" onClick={() => showView(accountId, 'tasks')}>
+        All tasks
+      </button>
       <input
         className="input today-task-add"
-        placeholder={list ? `Add a task to ${list.name}` : 'Add a task'}
+        placeholder={list ? `Add a task for today to ${list.name}` : 'Add a task for today'}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && void add()}

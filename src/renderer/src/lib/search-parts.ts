@@ -24,7 +24,7 @@ export const SEARCH_PARTS: SearchPartInfo[] = [
   { id: 'calendar', name: 'Calendar', feature: 'calendar', provider: 'calendar' },
   { id: 'contacts', name: 'Contacts', feature: 'contacts', provider: 'contacts' },
   { id: 'notes', name: 'Notes', feature: 'notes', provider: 'notes' },
-  { id: 'tasks', name: 'Tasks', provider: 'tasks' }
+  { id: 'tasks', name: 'Tasks', feature: 'tasks', provider: 'tasks' }
 ]
 
 /** The parts the search covers: chosen in Settings (all unless switched off), with their part on */

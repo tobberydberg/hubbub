@@ -104,6 +104,7 @@ const VIEW_FEATURE: Partial<Record<AccountView, FeatureId>> = {
   files: 'files',
   contacts: 'contacts',
   notes: 'notes',
+  tasks: 'tasks',
   whiteboard: 'whiteboard',
   calls: 'calls',
   mail: 'mail'

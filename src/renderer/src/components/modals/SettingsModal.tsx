@@ -91,6 +91,7 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
   const prefs = usePrefs()
   const serverCount = useApp((s) => s.accountOrder.length)
   const mailOn = isOn(prefs.features, 'mail')
+  const tasksOn = isOn(prefs.features, 'tasks')
   const [version, setVersion] = useState('')
 
   useEffect(() => {
@@ -277,6 +278,14 @@ export function SettingsModal({ onClose, initialTab }: { onClose: () => void; in
                   onChange={(v) => prefs.set({ calendarWeekNumbers: v })}
                 />
               </Row>
+              {tasksOn && (
+                <Row
+                  title="Show tasks with a due date"
+                  sub="On their day, or at their time; they open in Tasks"
+                >
+                  <Toggle on={prefs.calendarTasks} onChange={(v) => prefs.set({ calendarTasks: v })} />
+                </Row>
+              )}
               <Row title="Show weekends in the week view" sub="Monday to Sunday instead of Monday to Friday">
                 <Toggle on={prefs.calendarWeekends} onChange={(v) => prefs.set({ calendarWeekends: v })} />
               </Row>

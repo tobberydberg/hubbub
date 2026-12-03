@@ -36,6 +36,7 @@ export type AccountView =
   | 'files'
   | 'contacts'
   | 'notes'
+  | 'tasks'
   | 'whiteboard'
   | 'page'
   | 'calls'

@@ -8,6 +8,17 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Tasks**: a part of its own in the left bar, with your task lists from Nextcloud Tasks (a calendar with
+  events and tasks counts as one). Make, rename, recolor and delete lists; add tasks in one line ("Call Erik
+  tomorrow !" is due tomorrow and important, #words are tags); give them notes, a start and a due date (with
+  or without a time), a priority, how far along they are, tags and subtasks; tick them off and on, move them
+  to another list, or delete them. See All, Today (due or starting today, and overdue), Upcoming, Important,
+  Completed, or one list, sorted by due date, priority or your own order (drag a task into place, kept as
+  Nextcloud Tasks keeps it). The task chosen shows its details beside the list. A task changed elsewhere in
+  the meantime isn't overwritten: Hubbub shows it as it is now. Today shows the tasks due today, and the
+  Calendar can show tasks with a due date (Settings → Calendar). It's on in Settings → Features; the Follow
+  up list keeps working with the same tasks.
+
 - **Search across Hubbub**: the search at the top looks through conversations and messages, mail, files,
   events, contacts, notes and tasks as you type, and shows the results by part as each comes in. Chips narrow
   one search to a part; a result opens where it belongs: the message in its conversation, the mail in Mail,

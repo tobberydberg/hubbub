@@ -18,6 +18,8 @@ import { sourceOf } from './mail-invitations'
 import { loadNotes, openNote } from './notes'
 import { openMailMessage } from './person'
 import { entryUrl, searchIn, searchProviders } from './search'
+import { loadTasks, openTask, showTasksPlace, tasksOf, tasksShown } from './tasks'
+import type { Task } from '@renderer/lib/tasks'
 
 // The search at the top of the window: each part it covers is asked at once, and shows its results as
 // they come (see components/GlobalSearch.tsx). Everything is asked of the server (or the mail server);
@@ -148,6 +150,8 @@ async function openTarget(accountId: string, target: SearchTarget, url: string):
         return await openNote(accountId, target.id)
       case 'mail':
         return await openMailResult(accountId, target.messageId, url)
+      case 'task':
+        return await openTaskResult(accountId, target.list, target.uri, url)
       default:
         return openInNextcloud(accountId, url)
     }
@@ -201,6 +205,25 @@ async function openContactResult(accountId: string, uid: string, book: string, u
     c.open = contactKey(contact)
     c.editing = null
   })
+}
+
+/** Tasks, in the task's list with the task open */
+async function openTaskResult(accountId: string, list: string, uri: string, url: string): Promise<void> {
+  showView(accountId, 'tasks')
+  const find = (): Task | undefined => {
+    const a = tasksOf(accountId)
+    return [...a.tasks, ...a.done].find(
+      (t) => t.href.endsWith(`/${list}/${uri}`) || decodeURIComponent(t.href).endsWith(`/${list}/${uri}`)
+    )
+  }
+  if (!find()) {
+    tasksShown(accountId, true)
+    await loadTasks(accountId)
+  }
+  const task = find()
+  if (!task) return openInNextcloud(accountId, url)
+  showTasksPlace(accountId, { kind: 'list', href: task.listHref })
+  openTask(accountId, task.href)
 }
 
 /** Mail, with the message open: looked for by its Message-ID in the inbox, then the other folders */
