@@ -66,8 +66,8 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     id: 'notifications',
     label: 'Notifications',
     sections: [
-      { id: 'out-of-office', title: 'Out of office' },
-      { id: 'desktop', title: 'Desktop notifications' },
+      { id: 'out-of-office', title: 'When you’re away' },
+      { id: 'desktop', title: 'What notifies you' },
       { id: 'focus', title: 'Focus time' }
     ]
   },
@@ -130,7 +130,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     id: 'advanced',
     label: 'Advanced',
     sections: [
-      { id: 'live-updates', title: 'Live updates' },
+      { id: 'live-updates', title: 'Connection' },
       { id: 'certificates', title: 'Trusted certificates' }
     ]
   },
