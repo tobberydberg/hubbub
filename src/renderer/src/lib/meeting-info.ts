@@ -1,4 +1,5 @@
 import { formatDate, formatEventTime } from './calendar-time'
+import { ASK_FOR_PASSWORD, PASSWORD_LINE } from './meeting-password'
 
 // A meeting's details as text to pass on (in a mail, a chat elsewhere): what, when, the link to join
 // and how to dial in. Your own dial-in PIN stays out: it is yours alone.
@@ -15,6 +16,8 @@ export interface MeetingInfo {
   service?: string
   /** Guests joining by the link need a password */
   password?: boolean
+  /** The password itself, when the organizer chose to give it in the invitation */
+  guestPassword?: string
   /** Dial-in, when the conversation has it: the server's instructions, the conversation ID, and
    *  whether callers need their own PIN */
   phone?: { instructions?: string; conversationId: string; pin: boolean }
@@ -40,7 +43,11 @@ export function meetingInfoText(info: MeetingInfo): string {
   if (info.link) {
     blocks.push([
       `Join ${info.service ? `the ${info.service} meeting` : 'the meeting'}: ${info.link}`,
-      ...(info.password ? ['Guests need the password from the organizer.'] : [])
+      ...(info.guestPassword
+        ? [`${PASSWORD_LINE} ${info.guestPassword}`]
+        : info.password
+          ? [ASK_FOR_PASSWORD]
+          : [])
     ])
   }
   if (info.phone) {

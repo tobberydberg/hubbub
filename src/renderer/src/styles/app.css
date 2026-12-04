@@ -14439,3 +14439,7 @@ button.tasks-origin.active {
 .event-form-password .help {
   margin: 4px 0 0;
 }
+.pw-in-invite {
+  margin-top: 6px;
+  padding-left: 0;
+}

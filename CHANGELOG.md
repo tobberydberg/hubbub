@@ -8,6 +8,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **The password in the invitation, if you like**: "Include the password in the invitation" (off unless
+  you tick it) puts "Password for guests: …" right under the meeting's link in the invitation people get
+  by mail and in their calendars, and in the meeting details you copy. Left out, the invitation says
+  guests need the password from the organizer, as the copied details did already.
+
 - **Choose the password for a meeting's guests**: a new event with a Talk conversation, and a meeting
   scheduled from a conversation, take a password for guests: typed, shown or hidden, or made up with
   Generate (by your server's password rules when it has them, else a strong one made in Hubbub). With a

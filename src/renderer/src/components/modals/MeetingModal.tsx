@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { talk } from '@renderer/api/talk'
 import { parseCalendars, type Calendar } from '@renderer/lib/calendars'
 import { formatAt } from '@renderer/lib/time'
-import { passwordProblem } from '@renderer/lib/meeting-password'
+import { passwordProblem, withAskForPassword, withInvitePassword } from '@renderer/lib/meeting-password'
 import { setApp, showToast, useApp, type ModalState } from '@renderer/store/app'
 import { setGuestPassword } from '@renderer/sync/meeting-password'
 import { canModerate } from '@renderer/sync/moderation'
@@ -49,6 +49,7 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
   const [description, setDescription] = useState(room?.description ?? '')
   // A password guests need to join by the link, set on the conversation first; empty keeps it as it is
   const [password, setPassword] = useState('')
+  const [passwordInInvite, setPasswordInInvite] = useState(false)
   const guestsPossible =
     canModerate(room) && (room?.type === RoomType.Group || room?.type === RoomType.Public)
   const passwordIssue = password ? passwordProblem(password) : null
@@ -86,7 +87,13 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
         start,
         end: start + minutes * 60,
         title: title.trim() || undefined,
-        description: description.trim() || undefined,
+        // The invitation gives the password, or says to ask for it, when guests need one
+        description:
+          (password
+            ? withInvitePassword(description, password, passwordInInvite)
+            : room?.type === RoomType.Public && room.hasPassword
+              ? withAskForPassword(description)
+              : description.trim()) || undefined,
         attendeeIds: everyone ? null : []
       })
       const name = calendars?.find((c) => c.uri === calendar)?.name ?? calendar
@@ -177,6 +184,16 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
               : 'With a password, guests without an account can join by the conversation’s link too.'}
           </p>
           {passwordIssue && <p className="error-text">{passwordIssue}</p>}
+          {password && (
+            <label className="perm-row pw-in-invite">
+              <input
+                type="checkbox"
+                checked={passwordInInvite}
+                onChange={(e) => setPasswordInInvite(e.target.checked)}
+              />
+              Include the password in the invitation
+            </label>
+          )}
         </>
       )}
       <label className="field-label">Description</label>

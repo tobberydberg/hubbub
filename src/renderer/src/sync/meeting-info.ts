@@ -3,6 +3,7 @@ import { talkTokenIn } from '@renderer/lib/caldav'
 import { eventTime } from '@renderer/lib/events'
 import { meetingEvent } from '@renderer/lib/invited'
 import { conversationLink, meetingInfoText, type MeetingInfo } from '@renderer/lib/meeting-info'
+import { invitePasswordIn, withoutPasswordLines } from '@renderer/lib/meeting-password'
 import { roomTitle } from '@renderer/lib/rooms'
 import { RoomType } from '@shared/talk-types'
 import { useApp } from '@renderer/store/app'
@@ -67,6 +68,8 @@ export function eventMeetingInfo(accountId: string, event: CalendarEvent): Meeti
     !(token && a && talkTokenIn(event.location, a.info.serverUrl) === token)
       ? event.location
       : undefined
+  // The password as the invitation gives it (or not), said once next to the link
+  const guestPassword = token ? invitePasswordIn(event.description) : undefined
   return {
     title: event.title,
     when: { start: event.start, end: event.end, allDay: event.allDay },
@@ -74,8 +77,9 @@ export function eventMeetingInfo(accountId: string, event: CalendarEvent): Meeti
     link,
     service: token ? undefined : event.onlineMeeting?.service,
     password: room?.type === RoomType.Public && !!room.hasPassword,
+    guestPassword: room?.hasPassword === false ? undefined : guestPassword,
     phone: token ? phoneOf(accountId, token) : undefined,
-    description: event.description
+    description: token && event.description ? withoutPasswordLines(event.description) : event.description
   }
 }
 

@@ -133,6 +133,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const [withTalk, setWithTalk] = useState(false)
   // The password guests need to join the Talk conversation by its link; required where the server says
   const [talkPassword, setTalkPassword] = useState('')
+  const [passwordInInvite, setPasswordInInvite] = useState(false)
   const forced = useApp((s) => passwordsForced(s.accounts[accountId]))
   const [loading, setLoading] = useState(!!existing)
   // Outlook's meeting options; allowed unless the stored meeting says otherwise
@@ -233,7 +234,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       existing,
       withTalk: withTalk && !existing?.talkToken,
       talkParticipants: guests.flatMap((g) => (g.userId ? [g.userId] : [])),
-      talkPassword: makingTalk && talkPassword ? talkPassword : undefined
+      talkPassword: makingTalk && talkPassword ? talkPassword : undefined,
+      passwordInInvite
     })
     setSaving(false)
     if (ok) close()
@@ -408,6 +410,23 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
                   : 'Leave it empty and only invited people from this server can join. With a password, guests join by the link too.'}
             </p>
             {passwordIssue && <p className="error-text">{passwordIssue}</p>}
+            {talkPassword && (
+              <label className="perm-row pw-in-invite">
+                <input
+                  type="checkbox"
+                  checked={passwordInInvite}
+                  onChange={(e) => setPasswordInInvite(e.target.checked)}
+                />
+                Include the password in the invitation
+              </label>
+            )}
+            {talkPassword && (
+              <p className="help">
+                {passwordInInvite
+                  ? 'Everyone the invitation reaches can join with it, also if it’s forwarded.'
+                  : 'The invitation says to ask you for it.'}
+              </p>
+            )}
           </div>
         )}
         {existing?.talkToken && (
