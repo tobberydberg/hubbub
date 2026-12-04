@@ -13573,6 +13573,11 @@ button.cv-more:hover {
   --bubble-link: color-mix(in srgb, var(--link-color) 70%, var(--bubble-cc));
   --bubble-muted: color-mix(in srgb, var(--bubble-cc) 80%, transparent);
 }
+.chat-bubbles.bubble-blue {
+  /* Others' in light blue, like a chosen mail, and yours in light grey */
+  --bubble-own-bg: color-mix(in srgb, var(--bubble-cc) 7%, var(--bubble-bg));
+  --bubble-other-bg: color-mix(in srgb, #1c58d9 11%, var(--bubble-bg));
+}
 .chat-bubbles.bubble-neutral {
   --bubble-own-bg: color-mix(in srgb, var(--bubble-cc) 9%, var(--bubble-bg));
   --bubble-other-bg: var(--bubble-bg);
@@ -13596,6 +13601,10 @@ button.cv-more:hover {
 }
 :root[data-dark='true'] .chat-bubbles {
   --bubble-other-bg: color-mix(in srgb, var(--bubble-cc) 8%, var(--bubble-bg));
+}
+:root[data-dark='true'] .chat-bubbles.bubble-blue {
+  --bubble-own-bg: color-mix(in srgb, var(--bubble-cc) 12%, var(--bubble-bg));
+  --bubble-other-bg: color-mix(in srgb, #4a8cf0 22%, var(--bubble-bg));
 }
 :root[data-dark='true'] .chat-bubbles.bubble-neutral {
   --bubble-own-bg: color-mix(in srgb, var(--bubble-cc) 14%, var(--bubble-bg));

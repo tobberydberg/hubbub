@@ -38,7 +38,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 - **Teams style and message boxes**: Settings → Appearance can show your own messages on the right and everyone
   else's on the left with their picture, as in Teams ("Message layout"), and put each message in a rounded box
-  ("Boxes around messages"), in either layout. The boxes come in Neutral, Accent (your theme's colour),
+  ("Boxes around messages"), in either layout. The boxes come in Blue (others' light blue, yours light grey,
+  the default), Neutral, Accent (your theme's colour),
   Purple, Green and High contrast, each with one colour for your messages and one for others', in light and
   dark themes alike and readable to WCAG AA. Everything works as before: messages in a row stay together,
   reactions, threads and their replies, edits and deletions, files (also several sent together), link

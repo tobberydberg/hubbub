@@ -335,7 +335,7 @@ export const usePrefs = create<PrefsState>()(
       linkPreviews: true,
       chatLayout: 'standard',
       chatBubbles: false,
-      bubbleTheme: 'accent',
+      bubbleTheme: 'blue',
       calendarView: 'week',
       calendarWeekends: false,
       calendarWeekNumbers: false,

@@ -4,9 +4,10 @@
 // The colours themselves are in app.css (".chat-bubbles.bubble-…"), for light and dark themes.
 
 export type ChatLayout = 'standard' | 'teams'
-export type BubbleTheme = 'neutral' | 'accent' | 'purple' | 'green' | 'contrast'
+export type BubbleTheme = 'blue' | 'neutral' | 'accent' | 'purple' | 'green' | 'contrast'
 
 export const BUBBLE_THEMES: { id: BubbleTheme; label: string }[] = [
+  { id: 'blue', label: 'Blue' },
   { id: 'neutral', label: 'Neutral' },
   { id: 'accent', label: 'Accent' },
   { id: 'purple', label: 'Purple' },
