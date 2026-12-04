@@ -404,7 +404,10 @@ export function talk(accountId: string) {
     },
     /** A password the server's policy accepts, made by the server (the password_policy app) */
     async generatePassword(): Promise<string> {
-      const data = await get<{ password?: string }>('/ocs/v2.php/apps/password_policy/api/v1/generate')
+      // Quickly, or one is made in Hubbub instead
+      const data = await get<{ password?: string }>('/ocs/v2.php/apps/password_policy/api/v1/generate', {
+        timeoutMs: 4000
+      })
       if (!data?.password) throw new TalkError('No password made', 0)
       return data.password
     },
