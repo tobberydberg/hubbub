@@ -4,6 +4,7 @@
 
 import type { MailApi, MailKeysApi, SmtpSettings } from './mail'
 import type { MicrosoftApi } from './microsoft'
+import type { MeetingPasswordsApi } from './meeting-passwords'
 
 export interface AccountInfo {
   id: string
@@ -476,6 +477,8 @@ export interface HubbubApi {
   microsoft: MicrosoftApi
   /** Mail: OpenPGP keys and S/MIME certificates (private parts stay in main) */
   mailKeys: MailKeysApi
+  /** Passwords guests need to join meetings, as Hubbub set them (encrypted; one given when asked for) */
+  meetingPasswords: MeetingPasswordsApi
   /** Hubbub as the system's app for email links (mailto:) */
   mailtoHandler: {
     /** Whether Hubbub is it now; `possible` false in a development build */

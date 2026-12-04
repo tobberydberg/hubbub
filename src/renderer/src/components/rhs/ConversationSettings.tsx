@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Globe, ImageIcon, Mail, Smile, Trash2, Upload, UserPlus, Users, UsersRound } from 'lucide-react'
 import { RoomType, type AutocompleteResult, type Participant, type Room } from '@shared/talk-types'
 import { talk, type InviteeSource } from '@renderer/api/talk'
 import { hasFeature, showToast, type AccountState } from '@renderer/store/app'
 import { getSync } from '@renderer/sync/engine'
 import { moderate } from '@renderer/sync/moderation'
+import { passwordsForced } from '@renderer/sync/meeting-password'
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 import { Avatar } from '../common/Avatar'
 import { ColorPicker } from '../common/ColorPicker'
@@ -12,6 +13,7 @@ import { EmojiPopover } from '../common/EmojiPopover'
 import { anchorFrom, Popover, type Anchor } from '../common/Menu'
 import { Toggle } from '../common/Modal'
 import { RoomIcon } from '../sidebar/Sidebar'
+import { GuestPassword } from '../calls/MeetingPassword'
 
 // Settings of a conversation in its Info and Members panels: whether calls ring, guests joining with
 // the link, the conversation's picture, and adding people, groups, Teams and guests by email.
@@ -40,36 +42,15 @@ export function CallNotifications({ account, room }: { account: AccountState; ro
   )
 }
 
-/** Moderators: guests can join with the link, with or without a password */
+/** Moderators: guests can join with the link, with or without a password (seen, set, changed, removed) */
 export function GuestAccess({ account, room }: { account: AccountState; room: Room }) {
   const accountId = account.info.id
   const token = room.token
   const open = room.type === RoomType.Public
-  const forced = !!account.caps?.config.conversations?.['force-passwords']
-  const [password, setPassword] = useState('')
+  const forced = passwordsForced(account)
   /** Turning it on, where Nextcloud wants a password first */
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
-
-  const run = async (what: string, change: () => Promise<unknown>, done: string): Promise<void> => {
-    setBusy(true)
-    if (await moderate(accountId, what, change, done)) {
-      setPassword('')
-      setAsking(false)
-    }
-    setBusy(false)
-  }
-  const submit = (e: FormEvent): void => {
-    e.preventDefault()
-    if (!password) return
-    void (asking
-      ? run(
-          'Turning on guest access',
-          () => talk(accountId).setPublic(token, true, password),
-          'Guests can join with the link and the password'
-        )
-      : run('Setting the password', () => talk(accountId).setPassword(token, password), 'Password set'))
-  }
 
   return (
     <div className="info-block moderation">
@@ -89,45 +70,27 @@ export function GuestAccess({ account, room }: { account: AccountState; room: Ro
           onChange={(on) => {
             if (!on && asking) return setAsking(false)
             if (on && forced) return setAsking(true)
-            void run(
+            setBusy(true)
+            void moderate(
+              accountId,
               on ? 'Turning on guest access' : 'Turning off guest access',
               () => talk(accountId).setPublic(token, on),
               on ? 'Guests can join with the link' : 'Only members can join now'
-            )
+            ).finally(() => setBusy(false))
           }}
         />
       </div>
       {(open || asking) && (
-        <form className="mod-sub-row" onSubmit={submit}>
-          <span>{room.hasPassword ? 'Password set' : 'Password'}</span>
-          <input
-            className="input"
-            type="password"
-            autoComplete="new-password"
-            placeholder={room.hasPassword ? 'New password' : forced ? 'Required' : 'Optional'}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+        <div className="mod-sub-row pw-current">
+          <span>Password</span>
+          <GuestPassword
+            accountId={accountId}
+            token={token}
+            editable
+            editing={asking}
+            onDone={() => setAsking(false)}
           />
-          <button className="btn btn-tertiary small" disabled={!password || busy}>
-            {asking ? 'Turn on' : 'Set'}
-          </button>
-          {room.hasPassword && !forced && !asking && (
-            <button
-              type="button"
-              className="btn btn-tertiary small"
-              disabled={busy}
-              onClick={() =>
-                void run(
-                  'Removing the password',
-                  () => talk(accountId).setPassword(token, ''),
-                  'Guests join without a password now'
-                )
-              }
-            >
-              Remove
-            </button>
-          )}
-        </form>
+        </div>
       )}
     </div>
   )

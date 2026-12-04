@@ -2,6 +2,7 @@ import { startPush, stopPush } from './push'
 import { registerMailIpc } from './mail'
 import { removeMicrosoftOf } from './microsoft'
 import { registerMicrosoftIpc } from './microsoft-ipc'
+import { forgetMeetingPasswordsOf, registerMeetingPasswordIpc } from './meeting-passwords'
 import { mailtoState, setMailtoHandler } from './mailto'
 import { startMailLater } from './mail-later'
 import { openNotificationSettings, showNotification } from './notify'
@@ -379,6 +380,7 @@ function registerIpc(): void {
     removeImapSettings(id)
     removeSourcesOf(id)
     removeMicrosoftOf(id)
+    forgetMeetingPasswordsOf(id)
     return removeAccount(id)
   })
 
@@ -479,6 +481,7 @@ function registerIpc(): void {
   )
   registerMailIpc(handle)
   registerMicrosoftIpc(handle, () => mainWindow)
+  registerMeetingPasswordIpc(handle)
   handle('mailto:get', () => mailtoState())
   handle('mailto:set', (on: boolean) => setMailtoHandler(!!on))
   handle('dav:export', async (accountId: string, href: string, name: string) => {

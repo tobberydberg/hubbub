@@ -385,7 +385,8 @@ export function talk(accountId: string) {
     removeAvatar: (token: string) => del(`${SPREED}/v1/room/${token}/avatar`),
     leave: (token: string) => del(`${SPREED}/v4/room/${token}/participants/self`),
     joinListed: (token: string) => post(`${SPREED}/v4/room/${token}/participants/active`, { force: true }),
-    createRoom: (body: {
+    /** Creates a conversation; rejects with the server's reason (e.g. a password its policy refuses) */
+    async createRoom(body: {
       roomType: number
       invite?: string
       source?: string
@@ -394,7 +395,22 @@ export function talk(accountId: string) {
       participants?: { users?: string[] }
       objectType?: string
       objectId?: string
-    }) => post<Room>(`${SPREED}/v4/room`, body),
+      /** For a public conversation: the password guests need (conversation-creation-password) */
+      password?: string
+    }): Promise<Room> {
+      const res = await raw<Room & { message?: string }>(accountId, 'POST', `${SPREED}/v4/room`, { body })
+      if (!res.ok) throw new TalkError(res.data?.message || res.error || 'Failed', res.status)
+      return res.data as Room
+    },
+    /** A password the server's policy accepts, made by the server (the password_policy app) */
+    async generatePassword(): Promise<string> {
+      // Quickly, or one is made in Hubbub instead
+      const data = await get<{ password?: string }>('/ocs/v2.php/apps/password_policy/api/v1/generate', {
+        timeoutMs: 4000
+      })
+      if (!data?.password) throw new TalkError('No password made', 0)
+      return data.password
+    },
     listedRooms: (searchTerm: string) => get<Room[]>(`${SPREED}/v4/listed-room`, { query: { searchTerm } }),
     participants: (token: string) =>
       get<Participant[]>(`${SPREED}/v4/room/${token}/participants`, { query: { includeStatus: true } }),

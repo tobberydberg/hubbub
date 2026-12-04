@@ -20,6 +20,8 @@ import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { findEvent } from '@renderer/sync/calendar'
 import { inviteeFor, organizerFor, saveEvent } from '@renderer/sync/calendar-edit'
+import { generatePassword, passwordsForced } from '@renderer/sync/meeting-password'
+import { passwordProblem } from '@renderer/lib/meeting-password'
 import { usePeopleSearch } from '@renderer/sync/people'
 import { useContactSearch } from '@renderer/sync/contacts'
 import { Avatar } from '../common/Avatar'
@@ -28,6 +30,7 @@ import { RepeatEditor } from './RepeatEditor'
 import { FindATime } from './FindATime'
 import { RoomPicker } from './RoomPicker'
 import { baseName, EventAttachments } from './EventAttachments'
+import { PasswordField } from '../calls/MeetingPassword'
 
 // Creating and editing calendar events. Editing starts from the event as the server has it, so
 // what the dialog doesn't show (a custom repeat rule, other apps' details) is kept.
@@ -128,6 +131,10 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       []
   )
   const [withTalk, setWithTalk] = useState(false)
+  // The password guests need to join the Talk conversation by its link; required where the server says
+  const [talkPassword, setTalkPassword] = useState('')
+  const [passwordInInvite, setPasswordInInvite] = useState(false)
+  const forced = useApp((s) => passwordsForced(s.accounts[accountId]))
   const [loading, setLoading] = useState(!!existing)
   // Outlook's meeting options; allowed unless the stored meeting says otherwise
   const [forwarding, setForwarding] = useState(true)
@@ -195,6 +202,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const timesValid = !Number.isNaN(start) && !Number.isNaN(end) && end > start
   const organizer = organizerFor(accountId)
   const needsEmail = guests.length > 0 && !organizer
+  const makingTalk = talkSupported && withTalk && !existing?.talkToken
+  const passwordIssue = makingTalk && talkPassword ? passwordProblem(talkPassword) : null
+  const needsPassword = makingTalk && forced && !talkPassword
 
   const save = async (): Promise<void> => {
     if (!timesValid || saving || !calendarHref) return
@@ -223,7 +233,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       draft,
       existing,
       withTalk: withTalk && !existing?.talkToken,
-      talkParticipants: guests.flatMap((g) => (g.userId ? [g.userId] : []))
+      talkParticipants: guests.flatMap((g) => (g.userId ? [g.userId] : [])),
+      talkPassword: makingTalk && talkPassword ? talkPassword : undefined,
+      passwordInInvite
     })
     setSaving(false)
     if (ok) close()
@@ -253,7 +265,15 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           </button>
           <button
             className="btn btn-primary"
-            disabled={!timesValid || saving || loading || !calendarHref || needsEmail}
+            disabled={
+              !timesValid ||
+              saving ||
+              loading ||
+              !calendarHref ||
+              needsEmail ||
+              needsPassword ||
+              !!passwordIssue
+            }
             onClick={() => void save()}
           >
             {guests.length && !existing ? 'Send invitations' : 'Save'}
@@ -360,10 +380,54 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
         {talkSupported && !existing?.talkToken && (
           <label className="event-form-toggle talk">
-            <Toggle on={withTalk} onChange={setWithTalk} />
+            <Toggle
+              on={withTalk}
+              onChange={(on) => {
+                setWithTalk(on)
+                // Where the server wants one, one is made up to start with
+                if (on && forced && !talkPassword)
+                  void generatePassword(accountId).then((pw) => setTalkPassword((p) => p || pw))
+              }}
+            />
             <Video size={16} /> Add a Talk conversation
             <span className="help">for chat and the call, with the invited people from this server</span>
           </label>
+        )}
+        {makingTalk && (
+          <div className="event-form-password">
+            <label className="field-label">Password for guests</label>
+            <PasswordField
+              accountId={accountId}
+              value={talkPassword}
+              onChange={setTalkPassword}
+              required={forced}
+            />
+            <p className="help">
+              {forced
+                ? 'Your server asks for one. Guests without an account join by the link with this password.'
+                : talkPassword
+                  ? 'Guests without an account join by the link with this password.'
+                  : 'Leave it empty and only invited people from this server can join. With a password, guests join by the link too.'}
+            </p>
+            {passwordIssue && <p className="error-text">{passwordIssue}</p>}
+            {talkPassword && (
+              <label className="perm-row pw-in-invite">
+                <input
+                  type="checkbox"
+                  checked={passwordInInvite}
+                  onChange={(e) => setPasswordInInvite(e.target.checked)}
+                />
+                Include the password in the invitation
+              </label>
+            )}
+            {talkPassword && (
+              <p className="help">
+                {passwordInInvite
+                  ? 'Everyone the invitation reaches can join with it, also if it’s forwarded.'
+                  : 'The invitation says to ask you for it.'}
+              </p>
+            )}
+          </div>
         )}
         {existing?.talkToken && (
           <p className="help event-form-has-talk">

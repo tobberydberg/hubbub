@@ -165,6 +165,15 @@ const api: HubbubApi = {
     keepSigner: (signerData, email) => invoke('mailKeys:keepSigner', signerData, email),
     keepAutocrypt: (accountId, source) => invoke('mailKeys:keepAutocrypt', accountId, source)
   },
+  meetingPasswords: {
+    available: () => invoke('meetingPw:available'),
+    list: (accountId) => invoke('meetingPw:list', accountId),
+    get: (accountId, token) => invoke('meetingPw:get', accountId, token),
+    keep: (accountId, token, password, invite) =>
+      invoke('meetingPw:keep', accountId, token, password, invite),
+    setInvite: (accountId, token, invite) => invoke('meetingPw:setInvite', accountId, token, invite),
+    forget: (accountId, token, elsewhere) => invoke('meetingPw:forget', accountId, token, !!elsewhere)
+  },
   mailtoHandler: {
     get: () => invoke('mailto:get'),
     set: (on) => invoke('mailto:set', on)

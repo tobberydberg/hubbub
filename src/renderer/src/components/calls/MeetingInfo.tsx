@@ -4,6 +4,10 @@ import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
 import type { MeetingInfo } from '@renderer/lib/meeting-info'
 import { copyMeetingInfo, copyMeetingLink, roomMeetingInfo } from '@renderer/sync/meeting-info'
 import { Popover, anchorFrom, type Anchor } from '../common/Menu'
+import { useApp } from '@renderer/store/app'
+import { canModerate } from '@renderer/sync/moderation'
+import { RoomType } from '@shared/talk-types'
+import { GuestPassword } from './MeetingPassword'
 
 // The meeting's link and details from the call: what, when, the link to copy, how to dial in, and
 // everything at once to paste into a mail or another chat.
@@ -24,15 +28,35 @@ export function MeetingInfoButton({ accountId, token }: { accountId: string; tok
       </button>
       {open && (
         <Popover anchor={open.anchor} onClose={() => setOpen(null)} className="popover meeting-info">
-          <MeetingInfoCard info={open.info} onDone={() => setOpen(null)} />
+          <MeetingInfoCard
+            accountId={accountId}
+            token={token}
+            info={open.info}
+            onDone={() => setOpen(null)}
+          />
         </Popover>
       )}
     </>
   )
 }
 
-function MeetingInfoCard({ info, onDone }: { info: MeetingInfo; onDone: () => void }) {
+function MeetingInfoCard({
+  accountId,
+  token,
+  info,
+  onDone
+}: {
+  accountId: string
+  token: string
+  info: MeetingInfo
+  onDone: () => void
+}) {
   const { when, phone } = info
+  // Moderators of a conversation guests may join see its password, and can change it
+  const moderator = useApp((s) => {
+    const room = s.accounts[accountId]?.rooms[token]
+    return canModerate(room) && (room?.type === RoomType.Public || room?.type === RoomType.Group)
+  })
   return (
     <div className="mi-card">
       <b className="mi-title">{info.title}</b>
@@ -62,7 +86,14 @@ function MeetingInfoCard({ info, onDone }: { info: MeetingInfo; onDone: () => vo
           </button>
         </div>
       )}
-      {info.password && <span className="mi-note">Guests need the password to join by the link.</span>}
+      {moderator ? (
+        <div className="mi-password">
+          <span className="mi-note">Password for guests</span>
+          <GuestPassword accountId={accountId} token={token} editable />
+        </div>
+      ) : (
+        info.password && <span className="mi-note">Guests need the password to join by the link.</span>
+      )}
       {phone && (
         <div className="mi-phone">
           <Phone size={14} />

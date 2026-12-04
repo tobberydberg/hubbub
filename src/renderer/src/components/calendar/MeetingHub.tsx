@@ -14,6 +14,7 @@ import {
   PhoneCall,
   Send,
   Share2,
+  KeyRound,
   ListChecks,
   Users,
   Video
@@ -74,6 +75,9 @@ import { FileTypeIcon } from '../channel/Attachments'
 import { MessageText } from '../channel/MessageText'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { ANSWER_LABEL, dedupe } from './EventPanel'
+import { GuestPassword } from '../calls/MeetingPassword'
+import { canModerate } from '@renderer/sync/moderation'
+import { RoomType } from '@shared/talk-types'
 
 // The meeting hub: one meeting on a page of its own, with its notes, the mail and chat about it, its
 // files and who's coming; after it, how the call went and the notes to share. The event panel opens it.
@@ -280,6 +284,13 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
               />
             )}
             {event.talkToken && <ChatCard accountId={accountId} event={event} inRoom={!!room} />}
+            {event.talkToken &&
+              canModerate(room) &&
+              (room?.type === RoomType.Public || room?.type === RoomType.Group) && (
+                <Card icon={<KeyRound size={16} />} title="Password for guests" className="hub-password">
+                  <GuestPassword accountId={accountId} token={event.talkToken} event={event} editable />
+                </Card>
+              )}
             {ended && mailOn && <MailCard accountId={accountId} title={event.title} />}
             {filesOn && (
               <FilesCard

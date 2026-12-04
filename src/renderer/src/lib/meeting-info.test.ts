@@ -47,6 +47,18 @@ describe('meetingInfoText', () => {
     )
   })
 
+  it('gives the password next to the link when the organizer chose to', () => {
+    const text = meetingInfoText({
+      title: 'Planning',
+      link: conversationLink('https://cloud.example.com', 'abc123'),
+      password: true,
+      guestPassword: 'Xy-7pq-Rt'
+    })
+    expect(text).toBe(
+      'Planning\n\nJoin the meeting: https://cloud.example.com/index.php/call/abc123\nPassword for guests: Xy-7pq-Rt'
+    )
+  })
+
   it('needs no PIN when the conversation lets anyone dial in', () => {
     const text = meetingInfoText({ title: 'Open call', phone: { conversationId: 'abc123', pin: false } })
     expect(text).toBe('Open call\n\nJoin by phone\nConversation ID: abc123')

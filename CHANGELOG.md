@@ -8,6 +8,36 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Change, remove or add a meeting's password later**: from the event's details, the meeting hub, the
+  conversation's Info panel and the call's meeting details, moderators can change the password (typed or
+  generated, shown or hidden), remove it, or add one to a meeting only invited people could join, which
+  then lets guests in by the link with it. A password the server refuses says why, and the form stays
+  open. When the invitation gave the old password (or should now give the new one, or still says a
+  password is needed after it's removed), Hubbub offers to update the invitation: the event's text is
+  brought up to date and everyone invited gets the update. Changing it during a call drops nobody who's
+  already in.
+
+- **See a meeting's password again**: Talk keeps only a scrambled form of the password guests need, so
+  Hubbub now keeps the passwords it sets, encrypted on this computer with your system's keychain (never in
+  plain text). Moderators see it, hidden until they ask, with Copy, in the event's details, the meeting
+  hub, the conversation's Info panel and the call's meeting details. Where the invitation gives the
+  password, that's shown too; a password set elsewhere or before this version says so plainly ("Set
+  elsewhere: Hubbub can't show it. You can set a new one."). A kept password is forgotten when the
+  meeting loses it (guest access or the password removed), or when it was set again elsewhere as far as
+  Hubbub can tell; and copied meeting details give it when you chose to include it in the invitation.
+
+- **The password in the invitation, if you like**: "Include the password in the invitation" (off unless
+  you tick it) puts "Password for guests: …" right under the meeting's link in the invitation people get
+  by mail and in their calendars, and in the meeting details you copy. Left out, the invitation says
+  guests need the password from the organizer, as the copied details did already.
+
+- **Choose the password for a meeting's guests**: a new event with a Talk conversation, and a meeting
+  scheduled from a conversation, take a password for guests: typed, shown or hidden, or made up with
+  Generate (by your server's password rules when it has them, else a strong one made in Hubbub). With a
+  password, guests without an account join by the link; without one the meeting stays for invited people
+  of your server, as before. Where your server asks for passwords one is made up to start with. A
+  password the server refuses says why (too short, too common, …), and nothing is made until it's fixed.
+
 - **Leave a task list shared with you**: from its menu or its Sharing panel. It's gone from your lists
   here, in Nextcloud and on your devices, also when it reached you through a group or team (then for you
   alone); its owner can share it again. Lists shared with you can be recolored for you too.
