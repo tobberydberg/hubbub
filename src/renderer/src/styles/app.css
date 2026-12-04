@@ -14249,3 +14249,79 @@ button.cv-more:hover {
 .mail-invitations + .mail-invitations {
   margin-top: 8px;
 }
+/* Polish lane: tables, callouts and images in Hubbub's own editor for notes (lib/collab/schema) */
+/* The editor's table (in a .tableWrapper); .table-wrapper as written out */
+.collab-doc .tableWrapper,
+.collab-doc .table-wrapper {
+  margin: 0 0 0.8em;
+  overflow-x: auto;
+}
+.collab-doc table {
+  border-collapse: collapse;
+  white-space: normal;
+}
+.collab-doc th,
+.collab-doc td {
+  min-width: 60px;
+  padding: 4px 10px;
+  border: 1px solid var(--cc-16);
+  vertical-align: top;
+  text-align: left;
+}
+.collab-doc th {
+  background: var(--cc-04);
+  font-weight: 600;
+}
+.collab-doc td > :last-child {
+  margin-bottom: 0;
+}
+.collab-doc .selectedCell {
+  background: color-mix(in srgb, var(--button-bg) 12%, transparent);
+}
+.collab-doc .callout {
+  --callout: var(--link-color);
+  margin: 0 0 0.8em;
+  padding: 8px 14px;
+  border-left: 4px solid var(--callout);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--callout) 10%, transparent);
+}
+.collab-doc .callout > :last-child {
+  margin-bottom: 0;
+}
+.collab-doc .callout-warn {
+  --callout: var(--away-indicator);
+}
+.collab-doc .callout-error {
+  --callout: var(--error-text-color);
+}
+.collab-doc .callout-success {
+  --callout: var(--online-indicator);
+}
+.collab-doc .callout-question {
+  --callout: var(--cc-56);
+}
+.collab-doc .note-image {
+  margin: 0 0 0.8em;
+}
+.collab-doc .note-image.inline {
+  margin: 0;
+}
+.collab-doc .note-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+}
+.collab-doc .note-image.inline img {
+  display: inline;
+  vertical-align: middle;
+}
+.collab-doc .note-image-missing {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px dashed var(--cc-24);
+  border-radius: var(--radius);
+  color: var(--cc-64);
+  font-size: 13px;
+}

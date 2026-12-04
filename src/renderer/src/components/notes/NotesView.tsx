@@ -53,7 +53,7 @@ import { TextEditor, useTextEditor } from './TextEditor'
 // Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Hubbub's
 // own editor (Markdown formats as you type, and others with the note, here or in Nextcloud Text, write
 // along live), or, without Text on the server, as Markdown to write or read. A note with parts only Text's
-// editor has (a table, an image) opens in Text's editor. What you write is saved by itself. The open note
+// editor has (details, math, footnotes) opens in Text's editor, on the same paper. What you write is saved by itself. The open note
 // shows on light or dark paper (Hubbub's theme by default), formatted or as its Markdown, both to write in.
 
 /** The paper's colors: those of Hubbub's light and dark themes */
@@ -358,7 +358,13 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
             This note has {view.reason}, so it opens in Nextcloud Text’s editor here.
           </p>
           {textUrl ? (
-            <TextEditor className="note-live" accountId={accountId} url={textUrl} onError={failed} />
+            <TextEditor
+              className="note-live"
+              accountId={accountId}
+              url={textUrl}
+              onError={failed}
+              theme={shown}
+            />
           ) : textUrl === null ? (
             <p className="note-problem">Nextcloud Text’s editor couldn’t be opened.</p>
           ) : (

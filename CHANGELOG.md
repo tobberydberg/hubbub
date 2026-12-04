@@ -161,6 +161,15 @@ All notable changes to Hubbub are documented here. The format follows
   whiteboard or page open in the middle of the window, and a note in Nextcloud Text stays in Text's editor
   meanwhile. What's open in the middle stays open behind the call too.
 
+- **Tables, images and callouts in Hubbub's editor for notes**: a note with a table, an image (also the
+  images Nextcloud Text keeps next to a note, shown through your server) or a callout (`::: info`, warn,
+  error, success) now opens in Hubbub's own editor instead of Nextcloud Text's. Write in a table's cells
+  (Tab goes to the next one), and add a table with the new button above the note. Everyone in the note, in
+  Hubbub or in Text on the web, writes together as before, and the note is saved as Text writes it. Only
+  notes with details, math, footnotes and the like still open in Text's editor, and that editor now shows
+  on the note's light or dark paper too, whatever theme you chose on the server. The meeting hub's notes in
+  Text's editor follow Hubbub's theme.
+
 ### Changed
 
 - **Settings, grouped by what you think about**: Accounts (your servers, mail accounts, Microsoft 365,

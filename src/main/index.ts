@@ -13,6 +13,7 @@ import type {
   CalendarSourceInput,
   DesktopSettings,
   EmbedBounds,
+  EmbedTheme,
   EmbedWindow,
   FileChange,
   ImapSettings,
@@ -116,6 +117,7 @@ import {
   embeddedContents,
   embedsClosing,
   placeEmbed,
+  setEmbedTheme,
   reloadEmbed,
   onPageClosed,
   showEmbed,
@@ -674,12 +676,20 @@ function registerIpc(): void {
   )
   handle(
     'embed:show',
-    (id: string, accountId: string, url: string, bounds: EmbedBounds, where?: EmbedWindow) => {
+    (
+      id: string,
+      accountId: string,
+      url: string,
+      bounds: EmbedBounds,
+      where?: EmbedWindow,
+      theme?: EmbedTheme
+    ) => {
       const win = where === 'call' ? callWindow : mainWindow
-      if (win && !win.isDestroyed()) return showEmbed(win, id, accountId, url, bounds, openOutside)
+      if (win && !win.isDestroyed()) return showEmbed(win, id, accountId, url, bounds, openOutside, theme)
     }
   )
   handle('embed:place', (id: string, bounds: EmbedBounds) => placeEmbed(id, bounds))
+  handle('embed:theme', (id: string, theme: EmbedTheme) => setEmbedTheme(id, theme))
   handle('embed:reload', (id: string) => reloadEmbed(id))
   handle('embed:snapshot', (id: string) => snapshotEmbed(id))
   onPageClosed((id) => mainWindow?.webContents.send('embed:closed', id))

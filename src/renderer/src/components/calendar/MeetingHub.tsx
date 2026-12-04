@@ -29,6 +29,7 @@ import { chatKey, setApp, showToast, useApp } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { useNotes } from '@renderer/store/notes'
 import { usePrefs } from '@renderer/store/prefs'
+import { resolveTheme } from '@renderer/lib/themes'
 import { useStatuses } from '@renderer/store/statuses'
 import { STATUS_LABEL } from '@renderer/lib/status'
 import { sendMessage, showView } from '@renderer/sync/actions'
@@ -376,6 +377,8 @@ function NotesCard({
     accountId,
     view?.status === 'fallback' ? (shared ? { path: shared.path } : noteId != null ? { noteId } : null) : null
   )
+  // In Hubbub's colors, light or dark
+  const textTheme = resolveTheme(usePrefs((s) => s.theme)).dark ? 'dark' : 'light'
 
   // The note opens as Notes' open note: saved by itself as you type, kept when it changes elsewhere
   useEffect(() => {
@@ -507,6 +510,7 @@ function NotesCard({
             url={textUrl}
             clipTo=".hub-scroll"
             onError={textFailed}
+            theme={textTheme}
           />
         ) : (
           <p className="hub-empty">

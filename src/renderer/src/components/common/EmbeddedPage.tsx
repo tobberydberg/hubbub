@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import type { EmbedTheme } from '@shared/ipc'
 
 // Room in the layout for a page of the server (a whiteboard, an office document, a meeting's notes in
 // Nextcloud Text), which the app shows there as a view of its own over the window: the main one, or the
 // popped-out call's when the room is in it. It follows the room as the layout changes or scrolls. While one
 // of the app's dialogs, menus or call alerts is over it, a still image of the page takes its place, under
 // them (the page itself would hide them); it ends above a notice. In a scrolling part it keeps to what's in
-// view. Several can be open at once.
+// view. Several can be open at once. It can be shown in light or dark colors, whatever the server's theme.
 
 const OVERLAYS = '.modal-backdrop, .menu, .popover, .incoming-call, .EmojiPickerReact'
 
@@ -31,7 +32,8 @@ export function EmbeddedPage({
   className,
   clipTo,
   onError,
-  onClose
+  onClose,
+  theme
 }: {
   /** To reload it by (window.hubbub.embed.reload); each page gets one of its own otherwise */
   id?: string
@@ -44,6 +46,8 @@ export function EmbeddedPage({
   onError?: (message: string) => void
   /** The page closed itself (an editor's own close button) */
   onClose?: () => void
+  /** Light or dark, whatever the user chose on the server (none: as chosen there) */
+  theme?: EmbedTheme
 }) {
   const room = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
@@ -56,6 +60,14 @@ export function EmbeddedPage({
   const closed = useRef(onClose)
   closed.current = onClose
   useEffect(() => window.hubbub.embed.onClosed((which) => which === pageId && closed.current?.()), [pageId])
+
+  // Shown in the colors asked for as it opens, and in others when they change
+  const colors = useRef(theme)
+  colors.current = theme
+  const opened = useRef(false)
+  useEffect(() => {
+    if (theme && opened.current) void window.hubbub.embed.theme(pageId, theme)
+  }, [pageId, theme])
 
   useEffect(() => {
     const el = room.current
@@ -114,11 +126,14 @@ export function EmbeddedPage({
           return
         }
         shown = true
-        window.hubbub.embed.show(pageId, accountId, url, bounds, where).catch((err: unknown) => {
-          const message = err instanceof Error ? err.message : String(err)
-          setError(message)
-          onError?.(message)
-        })
+        opened.current = true
+        window.hubbub.embed
+          .show(pageId, accountId, url, bounds, where, colors.current)
+          .catch((err: unknown) => {
+            const message = err instanceof Error ? err.message : String(err)
+            setError(message)
+            onError?.(message)
+          })
       })
     }
     // The observers of the room's own window, which may be the popped-out one
@@ -137,6 +152,7 @@ export function EmbeddedPage({
       changed.disconnect()
       win.removeEventListener('resize', update)
       doc.removeEventListener('scroll', update, true)
+      opened.current = false
       void window.hubbub.embed.close(pageId)
     }
     // Once for a page

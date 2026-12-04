@@ -1,15 +1,25 @@
 import MarkdownIt from 'markdown-it'
+import type Renderer from 'markdown-it/lib/renderer.mjs'
 import type StateCore from 'markdown-it/lib/rules_core/state_core.mjs'
 import type StateInline from 'markdown-it/lib/rules_inline/state_inline.mjs'
 import type Token from 'markdown-it/lib/token.mjs'
+import containerPlugin from 'markdown-it-container'
+import figuresPlugin from 'markdown-it-image-figures'
 import markPlugin from 'markdown-it-mark'
+import tablePlugin from 'markdown-it-multimd-table'
 import type { Node as PMNode } from '@tiptap/pm/model'
-import { defaultMarkdownSerializer, MarkdownSerializer } from 'prosemirror-markdown'
+import {
+  defaultMarkdownSerializer,
+  MarkdownSerializer,
+  type MarkdownSerializerState
+} from 'prosemirror-markdown'
+import { CALLOUTS } from './schema'
 
 // Markdown in and out of a note's document, written the way Nextcloud Text reads and writes it: Markdown
 // becomes HTML (markdown-it, with task lists, underline as __, highlight as ==, the kind of line break and
-// rule written, and syntax characters kept as written), which the editor reads; the document becomes
-// Markdown again with prosemirror-markdown. A note saved by Hubbub reads the same in Text, and back.
+// rule written, syntax characters kept as written, callouts, images alone in their paragraph as figures,
+// and tables with cells over several lines), which the editor reads; the document becomes Markdown again
+// with prosemirror-markdown. A note saved by Hubbub reads the same in Text, and back.
 
 /** Task list items: "- [ ] …" and "- [x] …" in a bullet list */
 function taskLists(md: MarkdownIt): void {
@@ -117,14 +127,37 @@ function keepSyntax(md: MarkdownIt): void {
   })
 }
 
+/** `::: info` … `:::` (and warn, error, success, question) */
+function callouts(md: MarkdownIt): void {
+  for (const type of CALLOUTS)
+    md.use(containerPlugin, type, {
+      render: (
+        tokens: Token[],
+        idx: number,
+        options: Parameters<Renderer['renderToken']>[2],
+        _env: unknown,
+        self: Renderer
+      ): string => {
+        if (tokens[idx].nesting === 1) {
+          tokens[idx].attrSet('data-callout', type)
+          tokens[idx].attrJoin('class', `callout callout-${type}`)
+        }
+        return self.renderToken(tokens, idx, options)
+      }
+    })
+}
+
 const markdownit = new MarkdownIt('commonmark', { html: false, breaks: false })
   .enable('strikethrough')
   .enable('table')
   .use(taskLists)
   .use(underline)
   .use(lineBreaks)
+  .use(callouts)
   .use(keepSyntax)
+  .use(figuresPlugin)
   .use(markPlugin)
+  .use(tablePlugin, { multiline: true, rowspan: false, multibody: false })
 
 markdownit.renderer.rules.hr = (tokens, idx) =>
   `<hr data-markup="${markdownit.utils.escapeHtml(tokens[idx].markup || '---')}">\n`
@@ -137,17 +170,12 @@ markdownit.renderer.rules.bullet_list_open = (tokens, idx, options, _env, self) 
 export const markdownToHtml = (markdown: string): string => markdownit.render(markdown)
 
 /**
- * What in a note Hubbub's editor can't show (and Nextcloud Text can): tables, images, callouts, details,
- * math, footnotes, front matter, reference links, mentions, previews. null when there's nothing.
+ * What in a note Hubbub's editor can't show (and Nextcloud Text can): details, math, footnotes, front
+ * matter, wiki links, reference links, mentions, previews. null when there's nothing.
  */
 export function unsupportedMarkdown(markdown: string): string | null {
-  const tokens = markdownit.parse(markdown, {})
-  const inline = tokens.flatMap((t) => t.children ?? [])
-  if (tokens.some((t) => t.type === 'table_open')) return 'a table'
-  if (inline.some((t) => t.type === 'image')) return 'an image'
   const checks: [RegExp, string][] = [
     [/^---\r?\n[\s\S]*?\r?\n---[ \t]*(\r?\n|$)/, 'front matter'],
-    [/^[ \t]*:::/m, 'a callout'],
     [/<details[\s>]/i, 'details'],
     [/\$\$|(^|[^\\$\w])\$[^\s$][^$\n]*(?<![\s\\])\$(?![\w$])/m, 'math'],
     [/\[\^[^\]]*\]/, 'a footnote'],
@@ -161,6 +189,96 @@ export function unsupportedMarkdown(markdown: string): string | null {
 // Back to Markdown
 
 const listBullet = (node: PMNode): string => `${(node.attrs.bullet as string) || '-'} `
+
+// A table as Text writes it: columns padded to one width, aligned as set, and a cell of several lines (or
+// with a block that has to end its line) written over several, each but the last ending in a backslash
+
+/** What a cell may hold and still be aligned center or right (else it's left, to read back the same) */
+const ALIGNABLE = new Set(['text', 'paragraph', 'image'])
+/** Blocks that can't share their line with a cell's next line */
+const ONE_LINE_BLOCKS = new Set(['blockquote', 'bulletList', 'heading', 'orderedList', 'taskList'])
+
+interface Cell {
+  lines: string[]
+  types: Set<string>
+  align: string
+}
+
+function tableToMarkdown(state: MarkdownSerializerState, table: PMNode): void {
+  const rows: { header: boolean; cells: Cell[]; height: number }[] = []
+  const widths: number[] = []
+  table.forEach((row) => {
+    if (row.type.name === 'tableCaption') return
+    const cells: Cell[] = []
+    let height = 0
+    row.forEach((cell, _offset, i) => {
+      // Header cells hold text, written by themselves; others hold blocks
+      const md = serializer.serialize(
+        cell.inlineContent ? cell.type.schema.topNodeType.create(null, cell) : cell,
+        { tightLists: true }
+      )
+      const types = new Set<string>()
+      cell.descendants((d) => void types.add(d.type.name))
+      const lines = md.split(/\r?\n/).map((line) => line.replace(/\|/g, '\\$&'))
+      if (lines.length === 1 && [...types].some((t) => ONE_LINE_BLOCKS.has(t))) lines.push('')
+      height = Math.max(height, lines.length)
+      widths[i] = Math.max(widths[i] ?? 0, ...lines.map((l) => l.length))
+      cells.push({ lines, types, align: (cell.attrs.align as string | null) ?? '' })
+    })
+    rows.push({ header: row.type.name === 'tableHeadRow', cells, height })
+  })
+  const head = rows.find((r) => r.header)
+  if (!head) return
+  // Each line of the row pads all the cell's lines again, as Text does (which, centered, pads them more)
+  const pad = (cell: Cell, width: number, height: number): void => {
+    while (cell.lines.length < height) cell.lines.push('')
+    const align = [...cell.types].every((t) => ALIGNABLE.has(t)) ? cell.align : ''
+    cell.lines = cell.lines.map((text) => {
+      const space = Math.max(width - text.length, 0)
+      return align === 'center'
+        ? text.padStart(text.length + Math.floor(space / 2)).padEnd(text.length + Math.ceil(space / 2))
+        : align === 'right'
+          ? text.padStart(width)
+          : text.padEnd(width)
+    })
+  }
+  const write = (row: (typeof rows)[number]): void => {
+    for (let line = 0; line < row.height; line++) {
+      row.cells.forEach((cell, i) => pad(cell, widths[i], row.height))
+      state.write(`| ${row.cells.map((cell) => cell.lines[line]).join(' | ')} |`)
+      if (line < row.height - 1) state.write(' \\')
+      state.write('\n')
+    }
+  }
+  write(head)
+  state.write('|')
+  head.cells.forEach((cell, i) => {
+    const w = widths[i] + 2
+    state.write(
+      cell.align === 'center'
+        ? `:${'-'.repeat(w - 2)}:`
+        : cell.align === 'right'
+          ? `${'-'.repeat(w - 1)}:`
+          : '-'.repeat(w)
+    )
+    state.write('|')
+  })
+  state.write('\n')
+  for (const row of rows) if (!row.header) write(row)
+  state.closeBlock(table)
+}
+
+/** An image as Text writes it: its own block, or within a line */
+function image(state: MarkdownSerializerState, node: PMNode): void {
+  if (node.attrs.isWikiLink) return state.write(`![[${node.attrs.src as string}]]`)
+  const alt = (node.attrs.alt as string | null) ?? ''
+  const title = node.attrs.title as string | null
+  state.write(
+    `![${state.esc(alt)}](${(node.attrs.src as string).replace(/[()]/g, '\\$&')}${
+      title ? ` "${title.replace(/"/g, '\\"')}"` : ''
+    })`
+  )
+}
 
 const serializer = new MarkdownSerializer(
   {
@@ -209,7 +327,33 @@ const serializer = new MarkdownSerializer(
           }
           return
         }
-    }
+    },
+    table: tableToMarkdown,
+    // Written by the table
+    tableCaption: () => undefined,
+    tableHeadRow: () => undefined,
+    tableRow: () => undefined,
+    tableCell: () => undefined,
+    // Text only, so no block syntax at its start is escaped
+    tableHeader: (state, node) => {
+      state.renderInline(node, false)
+      state.closeBlock(node)
+    },
+    callout: (state, node) => {
+      state.write(`::: ${(node.attrs.type as string) || 'info'}\n`)
+      state.renderContent(node)
+      state.ensureNewLine()
+      state.write(':::')
+      state.closeBlock(node)
+    },
+    image: (state, node) => {
+      image(state, node)
+      state.closeBlock(node)
+    },
+    imageInline: (state, node, parent, index) =>
+      node.attrs.isWikiLink
+        ? image(state, node)
+        : defaultMarkdownSerializer.nodes.image(state, node, parent, index)
   },
   {
     em: { open: '*', close: '*', mixable: true, expelEnclosingWhitespace: true },

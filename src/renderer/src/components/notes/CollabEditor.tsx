@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
-import { Editor } from '@tiptap/core'
+import { Editor, type NodeViewRenderer } from '@tiptap/core'
 import Collaboration from '@tiptap/extension-collaboration'
 import CollaborationCaret from '@tiptap/extension-collaboration-caret'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -15,11 +15,13 @@ import {
   ListChecks,
   ListOrdered,
   Quote,
-  Strikethrough
+  Strikethrough,
+  Table as TableIcon
 } from 'lucide-react'
+import { media } from '@shared/ipc'
 import { noteExtensions } from '@renderer/lib/collab/schema'
 import { FIELD } from '@renderer/lib/collab/ydoc'
-import { setApp } from '@renderer/store/app'
+import { setApp, useApp } from '@renderer/store/app'
 import {
   TextSession,
   type CollabPerson,
@@ -87,6 +89,77 @@ function caret(user: { name?: string; color?: string }): HTMLElement {
   return line
 }
 
+/**
+ * Where an image in a note is shown from: an attachment of the note (Text keeps them in a folder next to
+ * it, `.attachments.<id>/…`) or an image on the note's server, through the server with the account's
+ * sign-in; an image written into the note as it is. Others (on other sites) aren't loaded: null.
+ */
+export function noteImageUrl(
+  src: string,
+  note: { accountId: string; fileId: number; serverUrl: string }
+): string | null {
+  const server = note.serverUrl.replace(/\/+$/, '')
+  const attachment = /^\.attachments\.\d+\/([^?]+)/.exec(src)
+  if (attachment) {
+    let name = attachment[1]
+    try {
+      name = decodeURIComponent(name)
+    } catch {
+      // Written as it is
+    }
+    return media.serverImage(
+      note.accountId,
+      `${server}/index.php/apps/text/image?fileId=${note.fileId}&imageFileName=${encodeURIComponent(name)}`
+    )
+  }
+  if (/^data:image\//i.test(src)) return src
+  if (server && src.startsWith(`${server}/`)) return media.serverImage(note.accountId, src)
+  return null
+}
+
+/** Images in a note, as an image (fitting the page), or their name where they can't be shown */
+function imageView(note: { accountId: string; fileId: number; serverUrl: string }): NodeViewRenderer {
+  return ({ node: first }) => {
+    const inline = first.type.name === 'imageInline'
+    const dom = document.createElement(inline ? 'span' : 'figure')
+    dom.className = `note-image${inline ? ' inline' : ''}`
+    dom.contentEditable = 'false'
+    let shown = ''
+    const show = (node: typeof first): void => {
+      const src = (node.attrs.src as string | null) ?? ''
+      const alt = (node.attrs.alt as string | null) ?? ''
+      const key = `${src}\n${alt}`
+      if (key === shown) return
+      shown = key
+      const missing = (): void => {
+        const name = document.createElement('span')
+        name.className = 'note-image-missing'
+        name.textContent = alt || src.split('/').pop() || 'Image'
+        name.title = src
+        dom.replaceChildren(name)
+      }
+      const url = noteImageUrl(src, note)
+      if (!url) return missing()
+      const img = document.createElement('img')
+      img.src = url
+      img.alt = alt
+      img.draggable = false
+      if (node.attrs.title) img.title = node.attrs.title as string
+      img.onerror = missing
+      dom.replaceChildren(img)
+    }
+    show(first)
+    return {
+      dom,
+      update: (node) => {
+        if (node.type !== first.type) return false
+        show(node)
+        return true
+      }
+    }
+  }
+}
+
 export function CollabEditor({
   session,
   readOnly,
@@ -106,13 +179,16 @@ export function CollabEditor({
   const [editor, setEditor] = useState<Editor | null>(null)
   const doc = session.doc
   const awareness = session.awareness
+  const serverUrl = useApp((s) => s.accounts[session.accountId]?.info.serverUrl ?? '')
 
   useEffect(() => {
     if (!host.current) return
     const e = new Editor({
       element: host.current,
       extensions: [
-        ...noteExtensions(),
+        ...noteExtensions({
+          imageView: imageView({ accountId: session.accountId, fileId: session.fileId, serverUrl })
+        }),
         Collaboration.configure({ document: doc, field: FIELD }),
         CollaborationCaret.configure({
           provider: { awareness },
@@ -241,6 +317,9 @@ function Toolbar({ editor }: { editor: Editor }) {
       )}
       {button('Quote', <Quote size={size} />, editor.isActive('blockquote'), () =>
         chain().toggleBlockquote().run()
+      )}
+      {button('Table', <TableIcon size={size} />, editor.isActive('table'), () =>
+        chain().insertTable().run()
       )}
     </div>
   )
