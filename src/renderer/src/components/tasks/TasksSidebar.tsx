@@ -7,6 +7,7 @@ import {
   Flag,
   Globe,
   ListTodo,
+  LogOut,
   MoreHorizontal,
   Palette,
   Pencil,
@@ -21,6 +22,7 @@ import { setApp, useApp } from '@renderer/store/app'
 import {
   createList,
   deleteList,
+  leaveList,
   listOrigin,
   recolorList,
   renameList,
@@ -35,8 +37,9 @@ import { anchorFrom, Menu, MenuItem, Popover, type Anchor } from '../common/Menu
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 
 // Tasks' sidebar: a new task, the views (All, Today, Upcoming, Important, Completed) and the task lists,
-// each with its color, to rename, recolor or delete: your own, then those shared with you (with who
-// shared them), marked when shared, public or view only.
+// each with its color, to rename, share, recolor or delete: your own, then those shared with you (with
+// who shared them in their tooltip, to recolor or leave), marked when shared, public or view only. The
+// owner isn't written beside the name: the sidebar is too narrow for both.
 
 export const TASK_VIEWS: { view: TaskView; name: string; icon: typeof ListTodo }[] = [
   { view: 'all', name: 'All', icon: ListTodo },
@@ -91,7 +94,9 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
   const shared = (state?.lists ?? []).filter((l) => l.sharedBy)
   const listItem = (l: CalendarInfo): React.ReactNode => {
     const p: TasksPlace = { kind: 'list', href: l.href }
+    // Your own lists to rename, share, recolor and delete; those shared with you to recolor and leave
     const mine = l.writable && !l.sharedBy
+    const actions = mine || !!l.sharedBy
     const origin = listOrigin(l)
     return (
       <div key={l.href} className="cal-item-row task-list-row">
@@ -100,14 +105,13 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           title={origin ? `${l.name}: ${origin}` : undefined}
           onClick={() => showTasksPlace(accountId, p)}
           onContextMenu={(e) => {
-            if (!mine) return
+            if (!actions) return
             e.preventDefault()
             setMenu({ anchor: { x: e.clientX, y: e.clientY }, list: l })
           }}
         >
           <span className="task-list-dot" style={{ background: l.color }} />
           <span className="cal-item-name">{l.name}</span>
-          {l.sharedBy && <span className="cal-item-note">{l.sharedBy}</span>}
           <span className="task-list-badges">
             {!!l.shares?.length && <Users size={13} aria-label="Shared" />}
             {l.publicUrl && <Globe size={13} aria-label="Public link" />}
@@ -115,7 +119,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           </span>
           <span className="cal-item-count">{tasks.filter((t) => t.listHref === l.href).length || ''}</span>
         </button>
-        {mine && (
+        {actions && (
           <button
             className="cal-item-edit"
             title="List actions"
@@ -180,17 +184,19 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
       </div>
       {menu && (
         <Menu anchor={menu.anchor} onClose={() => setMenu(null)}>
-          <MenuItem
-            icon={<Pencil size={18} />}
-            label="Rename…"
-            onClick={() => {
-              setMenu(null)
-              rename(menu.list)
-            }}
-          />
+          {!menu.list.sharedBy && (
+            <MenuItem
+              icon={<Pencil size={18} />}
+              label="Rename…"
+              onClick={() => {
+                setMenu(null)
+                rename(menu.list)
+              }}
+            />
+          )}
           <MenuItem
             icon={<Users size={18} />}
-            label="Sharing…"
+            label={menu.list.sharedBy ? 'Who shared it…' : 'Sharing…'}
             onClick={() => {
               setMenu(null)
               showTasksPlace(accountId, { kind: 'list', href: menu.list.href })
@@ -205,17 +211,29 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
               setColoring({ anchor: menu.anchor, list: menu.list })
             }}
           />
-          <MenuItem
-            icon={<Trash2 size={18} />}
-            label="Delete…"
-            danger
-            onClick={() => {
-              setMenu(null)
-              void holdsEvents(accountId, menu.list).then((events) =>
-                deleteList(accountId, menu.list, events)
-              )
-            }}
-          />
+          {menu.list.sharedBy ? (
+            <MenuItem
+              icon={<LogOut size={18} />}
+              label="Leave list…"
+              danger
+              onClick={() => {
+                setMenu(null)
+                leaveList(accountId, menu.list)
+              }}
+            />
+          ) : (
+            <MenuItem
+              icon={<Trash2 size={18} />}
+              label="Delete…"
+              danger
+              onClick={() => {
+                setMenu(null)
+                void holdsEvents(accountId, menu.list).then((events) =>
+                  deleteList(accountId, menu.list, events)
+                )
+              }}
+            />
+          )}
         </Menu>
       )}
       {coloring && (

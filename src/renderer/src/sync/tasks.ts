@@ -103,7 +103,8 @@ export const editableLists = (a: AccountTasks | undefined): CalendarInfo[] =>
 
 /** Where a list comes from, in a few words: "Shared by Alice · view only", "Shared with 3 · public link" */
 export function listOrigin(list: CalendarInfo): string {
-  if (list.sharedBy) return `Shared by ${list.sharedBy}${list.writable ? ' · can edit' : ' · view only'}`
+  if (list.sharedBy)
+    return `Shared by ${list.sharedBy}${list.writable ? ' · can edit' : ' · view only'}${list.publicUrl ? ' · public link' : ''}`
   const parts: string[] = []
   const n = list.shares?.length ?? 0
   if (n === 1) parts.push(`Shared with ${list.shares![0].name}`)
@@ -565,6 +566,32 @@ export const publishList = (accountId: string, list: CalendarInfo, publish: bool
 /** The link to subscribe to a published list with */
 export const subscriptionLink = (list: CalendarInfo): string | undefined =>
   list.publicUrl ? `${list.publicUrl.replace(/\/+$/, '')}?export` : undefined
+
+/**
+ * Asks, then leaves a list shared with you: it's no longer in your lists, here, in Nextcloud and on your
+ * devices (shared through a group or team too: then for you alone). Its owner can share it again.
+ */
+export function leaveList(accountId: string, list: CalendarInfo): void {
+  if (!list.sharedBy) return
+  setApp({
+    modal: {
+      type: 'confirm',
+      title: `Leave ${list.name}?`,
+      body: `It’s no longer in your lists, here, in Nextcloud and on your devices. Its tasks stay with ${list.sharedBy}, who can share it with you again.`,
+      confirmLabel: 'Leave list',
+      danger: true,
+      onConfirm: async () => {
+        // Nextcloud ends the share for the person deleting a calendar shared with them
+        const left = await changeSharing(accountId, 'The list couldn’t be left', () =>
+          window.hubbub.deleteCalendar(accountId, list.href)
+        )
+        const a = tasksOf(accountId)
+        if (left && (a.sharing === list.href || (a.place?.kind === 'list' && a.place.href === list.href)))
+          showTasksPlace(accountId, { kind: 'view', view: 'all' })
+      }
+    }
+  })
+}
 
 /** Stops sharing a list with someone */
 export const unshareList = (accountId: string, list: CalendarInfo, share: CalendarShare): Promise<boolean> =>

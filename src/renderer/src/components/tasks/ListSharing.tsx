@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Copy, Globe, Link, Trash2, X } from 'lucide-react'
+import { Copy, Globe, Link, LogOut, Trash2, X } from 'lucide-react'
 import { ShareType } from '@renderer/api/nextcloud'
 import { sharePrincipal, type CalendarInfo, type CalendarShare } from '@renderer/lib/caldav'
 import { shareKind } from '@renderer/lib/sharing'
 import { setApp } from '@renderer/store/app'
 import { copyText } from '@renderer/sync/actions'
 import {
+  leaveList,
   publishList,
   setShareAccess,
   shareList,
@@ -18,7 +19,7 @@ import { ShareIcon, ShareSearch } from '../files/SharePanel'
 
 // Who a task list is shared with, beside its tasks: for your own list, share it with people, groups and
 // teams, choose whether each may edit or only view it, stop sharing, and a public link to subscribe to;
-// for one shared with you, who shared it and what you may do. The same sharing as in Nextcloud Tasks and Calendar (CalDAV sharing).
+// for one shared with you, who shared it, what you may do, and leaving it. The same sharing as in Nextcloud Tasks and Calendar (CalDAV sharing).
 
 /** The kinds of shares calendars have: people, groups and teams */
 const CALENDAR_SHARE_TYPES = [ShareType.User, ShareType.Group, ShareType.Team]
@@ -146,6 +147,9 @@ function SharedWithMe({ accountId, list }: { accountId: string; list: CalendarIn
           : `${list.sharedBy} shared this list with you to view: you can see its tasks, but not change them.`}{' '}
         Only {list.sharedBy} can change who it’s shared with.
       </p>
+      <button className="ev-btn light danger share-stop" onClick={() => leaveList(accountId, list)}>
+        <LogOut size={15} /> Leave list
+      </button>
     </>
   )
 }

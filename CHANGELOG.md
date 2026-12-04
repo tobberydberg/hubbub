@@ -8,6 +8,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Leave a task list shared with you**: from its menu or its Sharing panel. It's gone from your lists
+  here, in Nextcloud and on your devices, also when it reached you through a group or team (then for you
+  alone); its owner can share it again. Lists shared with you can be recolored for you too.
+
 - **A public link for a task list**: the Sharing panel of your own list can make a link anyone can see
   its tasks with, without an account, and subscribe to in a calendar or tasks app (Nextcloud's published
   calendars; Nextcloud Tasks has no public page of its own). Copy it, or delete it to end it.
