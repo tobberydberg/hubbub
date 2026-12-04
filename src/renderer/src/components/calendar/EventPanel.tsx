@@ -32,6 +32,9 @@ import { openInNextcloud } from '@renderer/sync/files'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { AliasHint } from './AliasHint'
 import { mayAnswer, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
+import { canModerate } from '@renderer/sync/moderation'
+import { RoomType } from '@shared/talk-types'
+import { GuestPasswordView } from '../calls/MeetingPassword'
 
 // A calendar event in the side panel: when and where, its call and chat, your answer, and who is
 // coming.
@@ -71,6 +74,13 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   )
   const roomName = useApp((s) =>
     event?.talkToken ? s.accounts[accountId]?.rooms[event.talkToken]?.displayName : undefined
+  )
+  // The conversation's moderators see the password guests need
+  const moderator = useApp((s) =>
+    event?.talkToken ? canModerate(s.accounts[accountId]?.rooms[event.talkToken]) : false
+  )
+  const guestsJoin = useApp((s) =>
+    event?.talkToken ? s.accounts[accountId]?.rooms[event.talkToken]?.type === RoomType.Public : false
   )
   const self = useApp((s) => s.accounts[accountId]?.user)
   const server = useApp((s) => s.accounts[accountId]?.info.serverUrl)
@@ -279,6 +289,13 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
           >
             <ClipboardCopy size={16} /> Copy details
           </button>
+        </div>
+      )}
+
+      {event.talkToken && moderator && guestsJoin && (
+        <div className="event-section">
+          <div className="event-label">Password for guests</div>
+          <GuestPasswordView accountId={accountId} token={event.talkToken} event={event} />
         </div>
       )}
 

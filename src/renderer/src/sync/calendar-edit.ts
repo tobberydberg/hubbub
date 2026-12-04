@@ -169,7 +169,8 @@ export async function saveEvent(accountId: string, req: SaveRequest): Promise<bo
         accountId,
         draft,
         req.talkParticipants ?? [],
-        req.talkPassword
+        req.talkPassword,
+        !!req.passwordInInvite
       )
       draft = linkConversation(draft, made.link)
       if (made.password) {
@@ -422,7 +423,8 @@ async function createEventConversation(
   accountId: string,
   draft: EventDraft,
   userIds: string[],
-  password?: string
+  password?: string,
+  invite = false
 ): Promise<{ link: string; password?: string }> {
   const a = account(accountId)
   const api = talk(accountId)
@@ -435,7 +437,7 @@ async function createEventConversation(
   let set = password
   if (password) {
     // Guests join by the link with the password; a password the server refuses stops it all here
-    const made = await createWithPassword(accountId, body, password).catch((err: unknown) => {
+    const made = await createWithPassword(accountId, body, password, invite).catch((err: unknown) => {
       throw new Error(`The password wasn’t accepted: ${errorText(err)}`)
     })
     token = made.token

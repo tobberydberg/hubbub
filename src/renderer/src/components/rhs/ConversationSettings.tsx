@@ -5,6 +5,7 @@ import { talk, type InviteeSource } from '@renderer/api/talk'
 import { hasFeature, showToast, type AccountState } from '@renderer/store/app'
 import { getSync } from '@renderer/sync/engine'
 import { moderate } from '@renderer/sync/moderation'
+import { removeGuestPassword, setGuestPassword } from '@renderer/sync/meeting-password'
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 import { Avatar } from '../common/Avatar'
 import { ColorPicker } from '../common/ColorPicker'
@@ -12,6 +13,7 @@ import { EmojiPopover } from '../common/EmojiPopover'
 import { anchorFrom, Popover, type Anchor } from '../common/Menu'
 import { Toggle } from '../common/Modal'
 import { RoomIcon } from '../sidebar/Sidebar'
+import { GuestPasswordView } from '../calls/MeetingPassword'
 
 // Settings of a conversation in its Info and Members panels: whether calls ring, guests joining with
 // the link, the conversation's picture, and adding people, groups, Teams and guests by email.
@@ -65,10 +67,10 @@ export function GuestAccess({ account, room }: { account: AccountState; room: Ro
     void (asking
       ? run(
           'Turning on guest access',
-          () => talk(accountId).setPublic(token, true, password),
+          () => setGuestPassword(accountId, token, password),
           'Guests can join with the link and the password'
         )
-      : run('Setting the password', () => talk(accountId).setPassword(token, password), 'Password set'))
+      : run('Setting the password', () => setGuestPassword(accountId, token, password), 'Password set'))
   }
 
   return (
@@ -97,6 +99,12 @@ export function GuestAccess({ account, room }: { account: AccountState; room: Ro
           }}
         />
       </div>
+      {open && room.hasPassword && (
+        <div className="mod-sub-row pw-current">
+          <span>Password</span>
+          <GuestPasswordView accountId={accountId} token={token} />
+        </div>
+      )}
       {(open || asking) && (
         <form className="mod-sub-row" onSubmit={submit}>
           <span>{room.hasPassword ? 'Password set' : 'Password'}</span>
@@ -119,7 +127,7 @@ export function GuestAccess({ account, room }: { account: AccountState; room: Ro
               onClick={() =>
                 void run(
                   'Removing the password',
-                  () => talk(accountId).setPassword(token, ''),
+                  () => removeGuestPassword(accountId, token),
                   'Guests join without a password now'
                 )
               }

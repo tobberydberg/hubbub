@@ -18,6 +18,8 @@ export interface MeetingInfo {
   password?: boolean
   /** The password itself, when the organizer chose to give it in the invitation */
   guestPassword?: string
+  /** The conversation, for a meeting without an event: its kept password is given when chosen so */
+  conversation?: { accountId: string; token: string }
   /** Dial-in, when the conversation has it: the server's instructions, the conversation ID, and
    *  whether callers need their own PIN */
   phone?: { instructions?: string; conversationId: string; pin: boolean }

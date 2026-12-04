@@ -9,6 +9,7 @@ import { RoomType } from '@shared/talk-types'
 import { useApp } from '@renderer/store/app'
 import { eventsOf, useCalendar } from '@renderer/store/calendar'
 import { copyText } from './actions'
+import { keptPassword, useKeptPasswords } from './meeting-password'
 
 // A meeting's link and details to copy: from a Talk conversation (with its calendar event, when
 // there is one) or from a calendar event (its Talk conversation, or a Teams, Zoom, … meeting).
@@ -50,6 +51,7 @@ export function roomMeetingInfo(accountId: string, token: string): MeetingInfo |
     when: time ? { start: time.start * 1000, end: time.end * 1000 } : undefined,
     link: conversationLink(a.info.serverUrl, token),
     password: room.type === RoomType.Public && !!room.hasPassword,
+    conversation: { accountId, token },
     phone: phoneOf(accountId, token),
     description: room.description || undefined
   }
@@ -87,6 +89,20 @@ export function copyMeetingLink(info: MeetingInfo): void {
   if (info.link) void copyText(info.link, 'Meeting link copied')
 }
 
+/** The conversation a meeting's event links to, nearest now, when the calendar has it */
+export function eventOfRoom(accountId: string, token: string): CalendarEvent | undefined {
+  return meetingEvent(knownEvents(accountId), token, Date.now())
+}
+
+/** With the kept password next to the link, for a meeting without an event whose organizer chose so */
+async function withKeptPassword(info: MeetingInfo): Promise<MeetingInfo> {
+  const c = info.conversation
+  if (!c || !info.password || info.guestPassword) return info
+  if (!useKeptPasswords.getState().accounts[c.accountId]?.[c.token]?.invite) return info
+  const guestPassword = await keptPassword(c.accountId, c.token)
+  return guestPassword ? { ...info, guestPassword } : info
+}
+
 export function copyMeetingInfo(info: MeetingInfo): void {
-  void copyText(meetingInfoText(info), 'Meeting details copied')
+  void withKeptPassword(info).then((i) => copyText(meetingInfoText(i), 'Meeting details copied'))
 }

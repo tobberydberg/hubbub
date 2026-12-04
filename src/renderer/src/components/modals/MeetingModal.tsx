@@ -4,7 +4,7 @@ import { parseCalendars, type Calendar } from '@renderer/lib/calendars'
 import { formatAt } from '@renderer/lib/time'
 import { passwordProblem, withAskForPassword, withInvitePassword } from '@renderer/lib/meeting-password'
 import { setApp, showToast, useApp, type ModalState } from '@renderer/store/app'
-import { setGuestPassword } from '@renderer/sync/meeting-password'
+import { keptPassword, setGuestPassword, setKeptInvite, useKept } from '@renderer/sync/meeting-password'
 import { canModerate } from '@renderer/sync/moderation'
 import { RoomType } from '@shared/talk-types'
 import { Modal } from '../common/Modal'
@@ -50,6 +50,24 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
   // A password guests need to join by the link, set on the conversation first; empty keeps it as it is
   const [password, setPassword] = useState('')
   const [passwordInInvite, setPasswordInInvite] = useState(false)
+  // The password Hubbub kept for the conversation, to start with (and not to set again)
+  const [keptPw, setKeptPw] = useState<string | null>(null)
+  const kept = useKept(modal.accountId, modal.token)
+  useEffect(() => {
+    if (!kept || !room?.hasPassword) return
+    let alive = true
+    void keptPassword(modal.accountId, modal.token).then((pw) => {
+      if (!alive || !pw) return
+      setKeptPw(pw)
+      setPassword((p) => p || pw)
+      setPasswordInInvite(kept.invite)
+    })
+    return () => {
+      alive = false
+    }
+    // Once the kept password is known
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [!!kept])
   const guestsPossible =
     canModerate(room) && (room?.type === RoomType.Group || room?.type === RoomType.Public)
   const passwordIssue = password ? passwordProblem(password) : null
@@ -77,10 +95,15 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
     if (!valid || busy) return
     setBusy(true)
     try {
-      if (password) {
-        await setGuestPassword(modal.accountId, modal.token, password).catch((err: unknown) => {
-          throw new Error(`The password wasn’t accepted: ${err instanceof Error ? err.message : String(err)}`)
-        })
+      if (password && password === keptPw) await setKeptInvite(modal.accountId, modal.token, passwordInInvite)
+      else if (password) {
+        await setGuestPassword(modal.accountId, modal.token, password, passwordInInvite).catch(
+          (err: unknown) => {
+            throw new Error(
+              `The password wasn’t accepted: ${err instanceof Error ? err.message : String(err)}`
+            )
+          }
+        )
       }
       await talk(modal.accountId).scheduleMeeting(modal.token, {
         calendarUri: calendar,
