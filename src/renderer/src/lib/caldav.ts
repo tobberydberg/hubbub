@@ -168,7 +168,10 @@ export function parseCalendarList(xml: string, userId: string, component = 'VEVE
     // Nextcloud names shared calendars "Name (Owner)"
     if (shared && ownerName && name.endsWith(` (${ownerName})`)) name = name.slice(0, -ownerName.length - 3)
     const modes = text('allowed-sharing-modes', response)
-    const shares = shared ? [] : parseInvite(text('invite', response))
+    // A published calendar lists its owner among those it's shared with (the link's share): left out
+    const shares = shared
+      ? []
+      : parseInvite(text('invite', response)).filter((s) => s.kind !== 'user' || s.id !== userId)
     const publicUrl = decode(text('href', text('publish-url', response)))
     calendars.push({
       href,

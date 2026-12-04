@@ -553,6 +553,19 @@ export const setShareAccess = (
     window.hubbub.shareCalendar(accountId, list.href, { set: [{ principal: share.principal, readOnly }] })
   )
 
+/**
+ * Publishes a list by a link anyone can read it with (not change it), or stops that; the link is the one
+ * to subscribe to in a calendar or tasks app (its tasks as an .ics)
+ */
+export const publishList = (accountId: string, list: CalendarInfo, publish: boolean): Promise<boolean> =>
+  changeSharing(accountId, publish ? 'No link could be made' : 'The link couldn’t be stopped', () =>
+    window.hubbub.publishCalendar(accountId, list.href, publish)
+  )
+
+/** The link to subscribe to a published list with */
+export const subscriptionLink = (list: CalendarInfo): string | undefined =>
+  list.publicUrl ? `${list.publicUrl.replace(/\/+$/, '')}?export` : undefined
+
 /** Stops sharing a list with someone */
 export const unshareList = (accountId: string, list: CalendarInfo, share: CalendarShare): Promise<boolean> =>
   changeSharing(accountId, `Sharing with ${share.name} couldn’t be stopped`, () =>

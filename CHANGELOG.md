@@ -8,6 +8,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **A public link for a task list**: the Sharing panel of your own list can make a link anyone can see
+  its tasks with, without an account, and subscribe to in a calendar or tasks app (Nextcloud's published
+  calendars; Nextcloud Tasks has no public page of its own). Copy it, or delete it to end it.
+
 - **Share your task lists**: a list's heading (or Sharing… in its menu) shows who it's shared with,
   beside its tasks. Share it with people, groups and teams found as you type, let each edit it or only
   view it, and stop sharing; it changes in Nextcloud at once, as in Nextcloud Tasks and Calendar. For a

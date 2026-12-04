@@ -1,15 +1,24 @@
 import { useState } from 'react'
-import { Trash2, X } from 'lucide-react'
+import { Copy, Globe, Link, Trash2, X } from 'lucide-react'
 import { ShareType } from '@renderer/api/nextcloud'
 import { sharePrincipal, type CalendarInfo, type CalendarShare } from '@renderer/lib/caldav'
 import { shareKind } from '@renderer/lib/sharing'
 import { setApp } from '@renderer/store/app'
-import { setShareAccess, shareList, showListSharing, unshareList } from '@renderer/sync/tasks'
+import { copyText } from '@renderer/sync/actions'
+import {
+  publishList,
+  setShareAccess,
+  shareList,
+  showListSharing,
+  subscriptionLink,
+  tasksOf,
+  unshareList
+} from '@renderer/sync/tasks'
 import { ShareIcon, ShareSearch } from '../files/SharePanel'
 
 // Who a task list is shared with, beside its tasks: for your own list, share it with people, groups and
-// teams, choose whether each may edit or only view it, and stop sharing; for one shared with you, who
-// shared it and what you may do. The same sharing as in Nextcloud Tasks and Calendar (CalDAV sharing).
+// teams, choose whether each may edit or only view it, stop sharing, and a public link to subscribe to;
+// for one shared with you, who shared it and what you may do. The same sharing as in Nextcloud Tasks and Calendar (CalDAV sharing).
 
 /** The kinds of shares calendars have: people, groups and teams */
 const CALENDAR_SHARE_TYPES = [ShareType.User, ShareType.Group, ShareType.Team]
@@ -110,6 +119,7 @@ export function ListSharing({ accountId, list }: { accountId: string; list: Cale
                 </div>
               ))
             )}
+            {list.canPublish && <PublicLink accountId={accountId} list={list} />}
           </>
         )}
       </div>
@@ -136,6 +146,80 @@ function SharedWithMe({ accountId, list }: { accountId: string; list: CalendarIn
           : `${list.sharedBy} shared this list with you to view: you can see its tasks, but not change them.`}{' '}
         Only {list.sharedBy} can change who it’s shared with.
       </p>
+    </>
+  )
+}
+
+/**
+ * A link anyone can see the list's tasks with (not change them), to subscribe to in a calendar or tasks
+ * app: Nextcloud's published calendars. Nextcloud Tasks has no page of its own for it.
+ */
+function PublicLink({ accountId, list }: { accountId: string; list: CalendarInfo }) {
+  const [busy, setBusy] = useState(false)
+  const link = subscriptionLink(list)
+  const make = async (): Promise<void> => {
+    setBusy(true)
+    if (await publishList(accountId, list, true)) {
+      const made = tasksOf(accountId).lists.find((l) => l.href === list.href)
+      const url = made && subscriptionLink(made)
+      if (url) void copyText(url, 'Link made and copied: anyone with it can see the tasks')
+    }
+    setBusy(false)
+  }
+  return (
+    <>
+      <div className="share-section-title with-action">
+        <span>Public link</span>
+        {!link && (
+          <button className="link-btn" disabled={busy} onClick={() => void make()}>
+            <Link size={14} /> Make a link
+          </button>
+        )}
+      </div>
+      {!link ? (
+        <p className="share-note">
+          No link. A link lets anyone who has it see the tasks, without an account, and subscribe to the list
+          in their calendar or tasks app. They can’t change anything.
+        </p>
+      ) : (
+        <div className="share-row">
+          <div className="share-row-main">
+            <span className="share-icon">
+              <Globe size={16} />
+            </span>
+            <span className="share-row-text">
+              <span className="share-row-name">Subscription link</span>
+              <span className="share-row-sub">Anyone with it can see the tasks</span>
+            </span>
+            <button
+              className="icon-btn small"
+              title="Copy the link"
+              onClick={() => void copyText(link, 'Link copied: anyone with it can see the tasks')}
+            >
+              <Copy size={15} />
+            </button>
+            <button
+              className="icon-btn small"
+              title="Delete the link"
+              disabled={busy}
+              onClick={() =>
+                setApp({
+                  modal: {
+                    type: 'confirm',
+                    title: 'Delete the public link?',
+                    body: `Anyone who has the link can’t see ${list.name} any more, and subscriptions to it stop.`,
+                    confirmLabel: 'Delete link',
+                    danger: true,
+                    onConfirm: () => void publishList(accountId, list, false)
+                  }
+                })
+              }
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+        </div>
+      )}
     </>
   )
 }

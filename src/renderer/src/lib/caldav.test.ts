@@ -130,7 +130,7 @@ describe('parseCalendarList', () => {
   <d:displayname>Groceries</d:displayname><d:resourcetype><d:collection/><cal:calendar/></d:resourcetype>
   <d:current-user-privilege-set><d:privilege><d:write/></d:privilege><d:privilege><d:read/></d:privilege></d:current-user-privilege-set>
   <cal:supported-calendar-component-set><cal:comp name="VTODO"/></cal:supported-calendar-component-set>
-  <oc:invite><oc:user><d:href>principal:principals/users/bob</d:href><oc:common-name>Bob Test</oc:common-name><oc:invite-accepted/><oc:access><oc:read-write/></oc:access></oc:user><oc:user><d:href>principal:principals/groups/sales%20team</d:href><oc:common-name>Sales &amp; more</oc:common-name><oc:invite-accepted/><oc:access><oc:read/></oc:access></oc:user><oc:user><d:href>principal:principals/circles/455O7wJF</d:href><oc:common-name>Movers</oc:common-name><oc:invite-accepted/><oc:access><oc:read/></oc:access></oc:user></oc:invite>
+  <oc:invite><oc:user><d:href>principal:principals/users/bob</d:href><oc:common-name>Bob Test</oc:common-name><oc:invite-accepted/><oc:access><oc:read-write/></oc:access></oc:user><oc:user><d:href>principal:principals/groups/sales%20team</d:href><oc:common-name>Sales &amp; more</oc:common-name><oc:invite-accepted/><oc:access><oc:read/></oc:access></oc:user><oc:user><d:href>principal:principals/users/alice</d:href><oc:common-name>Alice Test</oc:common-name><oc:invite-accepted/><oc:access><oc:read-write/></oc:access></oc:user><oc:user><d:href>principal:principals/circles/455O7wJF</d:href><oc:common-name>Movers</oc:common-name><oc:invite-accepted/><oc:access><oc:read/></oc:access></oc:user></oc:invite>
   <cs:allowed-sharing-modes><cs:can-be-shared/><cs:can-be-published/></cs:allowed-sharing-modes>
   <cs:publish-url><d:href>https://cloud.example.com/remote.php/dav/public-calendars/2oRMPLFo</d:href></cs:publish-url>
   <d:owner><d:href>/remote.php/dav/principals/users/alice/</d:href></d:owner>
@@ -143,7 +143,7 @@ describe('parseCalendarList', () => {
   <oc:owner-principal>principals/users/bob</oc:owner-principal><x1:owner-displayname xmlns:x1="http://nextcloud.com/ns">Bob Test</x1:owner-displayname><oc:read-only>1</oc:read-only>
  </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`
 
-  it('reads who an own list is shared with, at what access, and its public link', () => {
+  it('reads who an own list is shared with (not its owner, for the link), at what access, and its public link', () => {
     const groceries = parseCalendarList(own, 'alice', 'VTODO').find((c) => c.name === 'Groceries')!
     expect(groceries).toMatchObject({
       name: 'Groceries',

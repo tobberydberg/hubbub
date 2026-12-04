@@ -14275,6 +14275,19 @@ button.cv-more:hover {
 .tasks-origin svg {
   flex-shrink: 0;
 }
+/* With where the list comes from in the heading, its name and Sort by stay on one line; the note gives way */
+.tasks-head > h2 {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tasks-head .tasks-origin {
+  flex: 0 10 auto;
+}
+.tasks-head .tasks-sort {
+  white-space: nowrap;
+}
 button.tasks-origin {
   padding: 4px 8px;
   border-radius: var(--radius);
