@@ -17,6 +17,8 @@ interface Entry {
   value: string
   invite: boolean
   at: number
+  /** Set again elsewhere: no value, only that */
+  elsewhere?: boolean
 }
 
 /** Per account, per conversation token */
@@ -41,12 +43,17 @@ function token(t: unknown): string {
 const available = (): boolean => safeStorage.isEncryptionAvailable()
 
 function list(accountId: string): KeptPasswordInfo[] {
-  return Object.entries(load()[accountId] ?? {}).map(([t, e]) => ({ token: t, invite: e.invite, at: e.at }))
+  return Object.entries(load()[accountId] ?? {}).map(([t, e]) => ({
+    token: t,
+    invite: e.invite,
+    at: e.at,
+    ...(e.elsewhere ? { elsewhere: true } : {})
+  }))
 }
 
 function get(accountId: string, t: string): string | null {
   const entry = load()[accountId]?.[t]
-  if (!entry || !available()) return null
+  if (!entry?.value || !available()) return null
   try {
     return safeStorage.decryptString(Buffer.from(entry.value, 'base64'))
   } catch {
@@ -75,8 +82,12 @@ function setInvite(accountId: string, t: string, invite: unknown): void {
   save()
 }
 
-function forget(accountId: string, t: string): void {
+function forget(accountId: string, t: string, elsewhere: unknown): void {
   const mine = load()[accountId]
+  if (elsewhere) {
+    load()[accountId] = { ...mine, [t]: { value: '', invite: false, at: Date.now(), elsewhere: true } }
+    return save()
+  }
   if (!mine?.[t]) return
   delete mine[t]
   if (!Object.keys(mine).length) delete load()[accountId]
@@ -100,5 +111,7 @@ export function registerMeetingPasswordIpc(handle: Handle): void {
   handle('meetingPw:setInvite', (a: string, t: string, invite: boolean) =>
     setInvite(account(a), token(t), invite)
   )
-  handle('meetingPw:forget', (a: string, t: string) => forget(account(a), token(t)))
+  handle('meetingPw:forget', (a: string, t: string, elsewhere?: boolean) =>
+    forget(account(a), token(t), elsewhere)
+  )
 }

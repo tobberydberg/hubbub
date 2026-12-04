@@ -484,6 +484,28 @@ export function forwardIcs(ics: string, invitees: Invitee[]): string {
   return calendar.toString()
 }
 
+/**
+ * The organizer's event with its description changed by `edit` (in every occurrence that has its own),
+ * as a change the invitees hear about: Nextcloud sends them the update.
+ */
+export function editDescriptionIcs(ics: string, edit: (description: string) => string): string {
+  const { calendar, master } = parseStored(ics)
+  for (const v of parseStoredEvents(calendar)) {
+    if (v !== master && !v.hasProperty('description')) continue
+    const before = String(v.getFirstPropertyValue('description') ?? '')
+    const after = edit(before)
+    if (after === before) continue
+    setText(v, 'description', after)
+    for (const p of [...v.getAllProperties('organizer'), ...v.getAllProperties('attendee')]) {
+      p.removeParameter('schedule-agent')
+    }
+    v.updatePropertyWithValue('sequence', Number(v.getFirstPropertyValue('sequence') ?? 0) + 1)
+    v.updatePropertyWithValue('dtstamp', utcNow())
+    v.updatePropertyWithValue('last-modified', utcNow())
+  }
+  return calendar.toString()
+}
+
 /** A unique id for a new event, also used for its file name */
 export function newUid(): string {
   return `hubbub-${crypto.randomUUID()}`

@@ -34,7 +34,7 @@ import { AliasHint } from './AliasHint'
 import { mayAnswer, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { canModerate } from '@renderer/sync/moderation'
 import { RoomType } from '@shared/talk-types'
-import { GuestPasswordView } from '../calls/MeetingPassword'
+import { GuestPassword } from '../calls/MeetingPassword'
 
 // A calendar event in the side panel: when and where, its call and chat, your answer, and who is
 // coming.
@@ -79,9 +79,10 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   const moderator = useApp((s) =>
     event?.talkToken ? canModerate(s.accounts[accountId]?.rooms[event.talkToken]) : false
   )
-  const guestsJoin = useApp((s) =>
-    event?.talkToken ? s.accounts[accountId]?.rooms[event.talkToken]?.type === RoomType.Public : false
-  )
+  const guestsPossible = useApp((s) => {
+    const type = event?.talkToken ? s.accounts[accountId]?.rooms[event.talkToken]?.type : undefined
+    return type === RoomType.Public || type === RoomType.Group
+  })
   const self = useApp((s) => s.accounts[accountId]?.user)
   const server = useApp((s) => s.accounts[accountId]?.info.serverUrl)
   const inCall = useCall(
@@ -292,10 +293,10 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
         </div>
       )}
 
-      {event.talkToken && moderator && guestsJoin && (
+      {event.talkToken && moderator && guestsPossible && (
         <div className="event-section">
           <div className="event-label">Password for guests</div>
-          <GuestPasswordView accountId={accountId} token={event.talkToken} event={event} />
+          <GuestPassword accountId={accountId} token={event.talkToken} event={event} editable />
         </div>
       )}
 

@@ -158,10 +158,11 @@ async function keepPassword(
   }
 }
 
-export async function forgetPassword(accountId: string, token: string): Promise<void> {
-  setKept(accountId, token, null)
+/** Forgets a kept password; `elsewhere` remembers it was set again elsewhere (so an invitation's is old) */
+export async function forgetPassword(accountId: string, token: string, elsewhere = false): Promise<void> {
+  setKept(accountId, token, elsewhere ? { token, invite: false, at: Date.now(), elsewhere } : null)
   await vault()
-    ?.forget(accountId, token)
+    ?.forget(accountId, token, elsewhere)
     .catch(() => undefined)
 }
 
@@ -178,7 +179,8 @@ export async function setKeptInvite(accountId: string, token: string, invite: bo
 /** The kept password itself, read when it's to be shown or copied; null when there's none */
 export async function keptPassword(accountId: string, token: string): Promise<string | null> {
   await loadKept(accountId)
-  if (!useKeptPasswords.getState().accounts[accountId]?.[token]) return null
+  const kept = useKeptPasswords.getState().accounts[accountId]?.[token]
+  if (!kept || kept.elsewhere) return null
   const password = await vault()
     ?.get(accountId, token)
     .catch(() => null)
@@ -202,12 +204,13 @@ function forgetStale(accountId: string): void {
     const room = rooms[k.token]
     if (!room) continue
     const last = Array.isArray(room.lastMessage) ? undefined : room.lastMessage
-    if (
-      room.type !== RoomType.Public ||
-      room.hasPassword === false ||
-      (last?.systemMessage === 'password_set' && last.timestamp * 1000 > k.at + CHANGED_AFTER_MS)
+    if (room.type !== RoomType.Public || room.hasPassword === false) void forgetPassword(accountId, k.token)
+    else if (
+      !k.elsewhere &&
+      last?.systemMessage === 'password_set' &&
+      last.timestamp * 1000 > k.at + CHANGED_AFTER_MS
     )
-      void forgetPassword(accountId, k.token)
+      void forgetPassword(accountId, k.token, true)
   }
 }
 

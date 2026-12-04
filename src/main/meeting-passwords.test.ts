@@ -58,6 +58,18 @@ describe('kept meeting passwords', () => {
     expect(() => call('keep', 'acc-1', 'abc123', 'a\nb', false)).toThrow()
   })
 
+  it('remembers a password set again elsewhere, without any password', () => {
+    call('keep', 'acc-1', 'ghi789', 'Reed-Coal-3381', true)
+    call('forget', 'acc-1', 'ghi789', true)
+    expect(call('get', 'acc-1', 'ghi789')).toBeNull()
+    expect(call('list', 'acc-1')).toEqual([
+      { token: 'ghi789', invite: false, at: expect.any(Number), elsewhere: true }
+    ])
+    call('keep', 'acc-1', 'ghi789', 'Reed-Coal-3382', false)
+    expect(call('get', 'acc-1', 'ghi789')).toBe('Reed-Coal-3382')
+    call('forget', 'acc-1', 'ghi789')
+  })
+
   it('forgets an account’s passwords with the account', () => {
     forgetMeetingPasswordsOf('acc-2')
     expect(call('list', 'acc-2')).toEqual([])

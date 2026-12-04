@@ -75,7 +75,7 @@ import { FileTypeIcon } from '../channel/Attachments'
 import { MessageText } from '../channel/MessageText'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { ANSWER_LABEL, dedupe } from './EventPanel'
-import { GuestPasswordView } from '../calls/MeetingPassword'
+import { GuestPassword } from '../calls/MeetingPassword'
 import { canModerate } from '@renderer/sync/moderation'
 import { RoomType } from '@shared/talk-types'
 
@@ -284,11 +284,13 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
               />
             )}
             {event.talkToken && <ChatCard accountId={accountId} event={event} inRoom={!!room} />}
-            {event.talkToken && canModerate(room) && room?.type === RoomType.Public && (
-              <Card icon={<KeyRound size={16} />} title="Password for guests" className="hub-password">
-                <GuestPasswordView accountId={accountId} token={event.talkToken} event={event} />
-              </Card>
-            )}
+            {event.talkToken &&
+              canModerate(room) &&
+              (room?.type === RoomType.Public || room?.type === RoomType.Group) && (
+                <Card icon={<KeyRound size={16} />} title="Password for guests" className="hub-password">
+                  <GuestPassword accountId={accountId} token={event.talkToken} event={event} editable />
+                </Card>
+              )}
             {ended && mailOn && <MailCard accountId={accountId} title={event.title} />}
             {filesOn && (
               <FilesCard

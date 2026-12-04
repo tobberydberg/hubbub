@@ -172,7 +172,7 @@ const api: HubbubApi = {
     keep: (accountId, token, password, invite) =>
       invoke('meetingPw:keep', accountId, token, password, invite),
     setInvite: (accountId, token, invite) => invoke('meetingPw:setInvite', accountId, token, invite),
-    forget: (accountId, token) => invoke('meetingPw:forget', accountId, token)
+    forget: (accountId, token, elsewhere) => invoke('meetingPw:forget', accountId, token, !!elsewhere)
   },
   mailtoHandler: {
     get: () => invoke('mailto:get'),

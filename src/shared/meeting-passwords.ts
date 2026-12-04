@@ -5,8 +5,10 @@ export interface KeptPasswordInfo {
   token: string
   /** The organizer chose to give it in the invitation */
   invite: boolean
-  /** When Hubbub set it (ms) */
+  /** When Hubbub set it (ms), or found it was set again elsewhere */
   at: number
+  /** Set again elsewhere since: none is kept, and an invitation's may be the old one */
+  elsewhere?: boolean
 }
 
 export interface MeetingPasswordsApi {
@@ -19,5 +21,6 @@ export interface MeetingPasswordsApi {
   /** Keeps it, encrypted; false when this computer can't keep it safely */
   keep(accountId: string, token: string, password: string, invite: boolean): Promise<boolean>
   setInvite(accountId: string, token: string, invite: boolean): Promise<void>
-  forget(accountId: string, token: string): Promise<void>
+  /** Forgets it; `elsewhere` remembers that it was set again elsewhere */
+  forget(accountId: string, token: string, elsewhere?: boolean): Promise<void>
 }

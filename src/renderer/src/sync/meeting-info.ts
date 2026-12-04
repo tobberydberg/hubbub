@@ -79,7 +79,11 @@ export function eventMeetingInfo(accountId: string, event: CalendarEvent): Meeti
     link,
     service: token ? undefined : event.onlineMeeting?.service,
     password: room?.type === RoomType.Public && !!room.hasPassword,
-    guestPassword: room?.hasPassword === false ? undefined : guestPassword,
+    // Not one set again elsewhere since
+    guestPassword:
+      room?.hasPassword === false || (token && keptInfo(accountId, token)?.elsewhere)
+        ? undefined
+        : guestPassword,
     phone: token ? phoneOf(accountId, token) : undefined,
     description: token && event.description ? withoutPasswordLines(event.description) : event.description
   }
@@ -93,6 +97,9 @@ export function copyMeetingLink(info: MeetingInfo): void {
 export function eventOfRoom(accountId: string, token: string): CalendarEvent | undefined {
   return meetingEvent(knownEvents(accountId), token, Date.now())
 }
+
+const keptInfo = (accountId: string, token: string) =>
+  useKeptPasswords.getState().accounts[accountId]?.[token]
 
 /** With the kept password next to the link, for a meeting without an event whose organizer chose so */
 async function withKeptPassword(info: MeetingInfo): Promise<MeetingInfo> {

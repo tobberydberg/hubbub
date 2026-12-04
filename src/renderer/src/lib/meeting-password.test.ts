@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  invitationOutOfDate,
   invitePasswordIn,
   localPassword,
   mentionsPassword,
@@ -92,5 +93,26 @@ describe('the password in an invitation', () => {
       expect(talkTokenIn(text, 'https://cloud.example.com')).toBe('abc123')
       expect(onlineMeetingIn(text)).toBeUndefined()
     }
+  })
+})
+
+describe('invitationOutOfDate', () => {
+  const given = (pw: string): string => `Talk conversation: x\nPassword for guests: ${pw}`
+  const ask = 'Talk conversation: x\nGuests need the password from the organizer.'
+
+  it('fits when the invitation gives the password it should, or says to ask for it', () => {
+    expect(invitationOutOfDate(given('new'), 'new', true)).toBeNull()
+    expect(invitationOutOfDate(ask, 'new', false)).toBeNull()
+    expect(invitationOutOfDate('Agenda', 'new', false)).toBeNull()
+    expect(invitationOutOfDate('Agenda', null, false)).toBeNull()
+  })
+
+  it('says what no longer fits', () => {
+    expect(invitationOutOfDate(given('old'), 'new', true)).toMatch(/old password/)
+    expect(invitationOutOfDate(given('old'), 'new', false)).toMatch(/old password/)
+    expect(invitationOutOfDate(ask, 'new', true)).toMatch(/doesn’t give/)
+    expect(invitationOutOfDate(given('new'), 'new', false)).toMatch(/gives the password/)
+    expect(invitationOutOfDate(given('old'), null, false)).toMatch(/needs? a password/)
+    expect(invitationOutOfDate(ask, null, false)).toMatch(/needs? a password/)
   })
 })

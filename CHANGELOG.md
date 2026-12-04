@@ -8,6 +8,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Change, remove or add a meeting's password later**: from the event's details, the meeting hub, the
+  conversation's Info panel and the call's meeting details, moderators can change the password (typed or
+  generated, shown or hidden), remove it, or add one to a meeting only invited people could join, which
+  then lets guests in by the link with it. A password the server refuses says why, and the form stays
+  open. When the invitation gave the old password (or should now give the new one, or still says a
+  password is needed after it's removed), Hubbub offers to update the invitation: the event's text is
+  brought up to date and everyone invited gets the update. Changing it during a call drops nobody who's
+  already in.
+
 - **See a meeting's password again**: Talk keeps only a scrambled form of the password guests need, so
   Hubbub now keeps the passwords it sets, encrypted on this computer with your system's keychain (never in
   plain text). Moderators see it, hidden until they ask, with Copy, in the event's details, the meeting

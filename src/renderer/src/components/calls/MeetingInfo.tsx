@@ -6,7 +6,8 @@ import { copyMeetingInfo, copyMeetingLink, roomMeetingInfo } from '@renderer/syn
 import { Popover, anchorFrom, type Anchor } from '../common/Menu'
 import { useApp } from '@renderer/store/app'
 import { canModerate } from '@renderer/sync/moderation'
-import { GuestPasswordView } from './MeetingPassword'
+import { RoomType } from '@shared/talk-types'
+import { GuestPassword } from './MeetingPassword'
 
 // The meeting's link and details from the call: what, when, the link to copy, how to dial in, and
 // everything at once to paste into a mail or another chat.
@@ -51,7 +52,11 @@ function MeetingInfoCard({
   onDone: () => void
 }) {
   const { when, phone } = info
-  const moderator = useApp((s) => canModerate(s.accounts[accountId]?.rooms[token]))
+  // Moderators of a conversation guests may join see its password, and can change it
+  const moderator = useApp((s) => {
+    const room = s.accounts[accountId]?.rooms[token]
+    return canModerate(room) && (room?.type === RoomType.Public || room?.type === RoomType.Group)
+  })
   return (
     <div className="mi-card">
       <b className="mi-title">{info.title}</b>
@@ -81,15 +86,14 @@ function MeetingInfoCard({
           </button>
         </div>
       )}
-      {info.password &&
-        (moderator ? (
-          <div className="mi-password">
-            <span className="mi-note">Password for guests</span>
-            <GuestPasswordView accountId={accountId} token={token} />
-          </div>
-        ) : (
-          <span className="mi-note">Guests need the password to join by the link.</span>
-        ))}
+      {moderator ? (
+        <div className="mi-password">
+          <span className="mi-note">Password for guests</span>
+          <GuestPassword accountId={accountId} token={token} editable />
+        </div>
+      ) : (
+        info.password && <span className="mi-note">Guests need the password to join by the link.</span>
+      )}
       {phone && (
         <div className="mi-phone">
           <Phone size={14} />

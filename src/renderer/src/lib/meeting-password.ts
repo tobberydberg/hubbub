@@ -95,3 +95,28 @@ function withPasswordLine(text: string, line: string): string {
   }
   return rest ? `${rest}\n\n${line}` : line
 }
+
+/**
+ * What an organizer's invitation says that no longer fits the password (now `password`, null once
+ * removed, given in it or not), or null when it fits: then there's nothing to update.
+ */
+export function invitationOutOfDate(
+  text: string | undefined,
+  password: string | null,
+  include: boolean
+): string | null {
+  const given = invitePasswordIn(text)
+  if (password && include) {
+    if (given === password) return null
+    return given
+      ? 'The invitation still gives the old password.'
+      : 'The invitation doesn’t give the password yet.'
+  }
+  if (password) {
+    if (!given) return null
+    return given === password
+      ? 'The invitation gives the password.'
+      : 'The invitation still gives the old password.'
+  }
+  return mentionsPassword(text) ? 'The invitation still says guests need a password.' : null
+}

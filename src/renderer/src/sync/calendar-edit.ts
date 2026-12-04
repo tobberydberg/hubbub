@@ -3,6 +3,7 @@ import { answerMsEvent, deleteMsEvent, saveMsEvent } from './ms-calendar'
 import { talk } from '@renderer/api/talk'
 import type { Answer, CalendarEvent } from '@renderer/lib/caldav'
 import {
+  editDescriptionIcs,
   excludeOccurrenceIcs,
   inviteMoreIcs,
   newEventIcs,
@@ -480,6 +481,36 @@ export async function linkMeetingNote(
     void refreshCalendars(accountId, true)
     return true
   } catch {
+    return false
+  }
+}
+
+/**
+ * Says the meeting's new password (or that guests ask for it, or nothing once it's removed) in the
+ * invitation of a meeting you organize, and Nextcloud sends the update to everyone invited. Resolves
+ * with false when it couldn't (a toast says why).
+ */
+export async function updateInvitationPassword(
+  accountId: string,
+  event: CalendarEvent,
+  password: string | null,
+  include: boolean
+): Promise<boolean> {
+  if (!allowed(accountId, 'change')) return false
+  try {
+    if (!serverReachable(accountId)) throw new Error('You’re offline')
+    await change(accountId, event.href, (ics) =>
+      editDescriptionIcs(ics, (d) => withInvitePassword(d, password, include))
+    )
+    showToast(
+      event.attendees.some((a) => !a.isMe)
+        ? 'Invitation updated, and the invited people are told'
+        : 'Invitation updated'
+    )
+    void refreshCalendars(accountId, true)
+    return true
+  } catch (err) {
+    showToast(`The invitation couldn’t be updated: ${errorText(err)}`, 'error')
     return false
   }
 }
