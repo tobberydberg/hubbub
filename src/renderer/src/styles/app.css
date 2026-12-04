@@ -13703,9 +13703,9 @@ button.cv-more:hover {
   right: auto;
   left: 0;
 }
+/* The check stays on the right, beside the message, as in the other styles */
 .chat-teams .post.own .post-receipt {
-  right: auto;
-  left: -20px;
+  right: -20px;
 }
 .chat-teams .post.system {
   justify-content: center;
