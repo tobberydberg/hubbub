@@ -6,6 +6,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-04
+
 ### Added
 
 - **Change, remove or add a meeting's password later**: from the event's details, the meeting hub, the
@@ -89,8 +91,7 @@ All notable changes to Hubbub are documented here. The format follows
 - **Teams style and message boxes**: Settings → Appearance can show your own messages on the right and everyone
   else's on the left with their picture, as in Teams ("Message layout"), and put each message in a rounded box
   ("Boxes around messages"), in either layout. The boxes come in Blue (others' light blue, yours light grey,
-  the default), Neutral, Accent (your theme's colour),
-  Purple, Green and High contrast, each with one colour for your messages and one for others', in light and
+  the default), Neutral, Accent (your theme's colour), Purple, Green and High contrast, each with one colour for your messages and one for others', in light and
   dark themes alike and readable to WCAG AA. Everything works as before: messages in a row stay together,
   reactions, threads and their replies, edits and deletions, files (also several sent together), link
   previews, polls and the thread panel; notices in the conversation sit centred without a box, a message
@@ -178,8 +179,8 @@ All notable changes to Hubbub are documented here. The format follows
   and the note stays a plain Markdown file. Offline you keep writing: the note is kept on this computer as you
   write, and when you're back what you wrote is merged with what others wrote meanwhile, word by word (when
   the file was changed outside Text meanwhile, by lines, or kept as a copy if the same lines changed). Text
-  dropped on Notes goes into the note open. A note with something only Nextcloud Text shows (a table, an
-  image, a callout and the like) opens in Text's editor instead, so nothing in it is lost. The list follows
+  dropped on Notes goes into the note open. A note with something only Nextcloud Text shows (details, math,
+  footnotes and the like) opens in Text's editor instead, so nothing in it is lost. The list follows
   the first line, which is the note's title. Without Text on the server, Notes keeps its Markdown editor and
   Preview.
 
@@ -1157,7 +1158,9 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.10.1...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/tobberydberg/hubbub/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/tobberydberg/hubbub/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/tobberydberg/hubbub/compare/v0.10.0...v0.10.1
 [0.10.0]: https://github.com/tobberydberg/hubbub/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/tobberydberg/hubbub/compare/v0.8.0...v0.9.0
