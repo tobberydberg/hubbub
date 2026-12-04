@@ -11,7 +11,7 @@ import {
   showWhiteboardInCall,
   whiteboardsIn
 } from '@renderer/sync/whiteboard'
-import { BoardPage } from './WhiteboardView'
+import { BoardPage, BoardThemeButton } from './WhiteboardView'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 
 // Whiteboards in a call: one of the conversation's whiteboards (or a new one, shared there) on the stage,
@@ -122,6 +122,7 @@ export function WhiteboardStage({
             <MonitorUp size={14} /> {screen} is sharing a screen · Show it
           </button>
         )}
+        <BoardThemeButton small />
         <button
           className="icon-btn small"
           title="Open in a window"

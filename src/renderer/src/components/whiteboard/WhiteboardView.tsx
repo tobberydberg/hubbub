@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ExternalLink, PanelLeft, Presentation, RefreshCw, Share2 } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Moon, PanelLeft, Presentation, RefreshCw, Share2, Sun } from 'lucide-react'
+import type { EmbedTheme } from '@shared/ipc'
+import { resolveTheme } from '@renderer/lib/themes'
 import { useApp } from '@renderer/store/app'
+import { useBoardView } from '@renderer/store/board-view'
+import { usePrefs } from '@renderer/store/prefs'
 import { showView } from '@renderer/sync/actions'
 import { shareInConversation } from '@renderer/sync/file-browser'
 import { openWhiteboardWindow, whiteboardPage } from '@renderer/sync/whiteboard'
@@ -8,7 +12,30 @@ import { EmbeddedPage } from '../common/EmbeddedPage'
 import { addShortcut } from '@renderer/sync/shortcuts'
 
 // A whiteboard in the middle of Hubbub's window: Nextcloud Whiteboard's own editor, so drawing together
-// works as on the web.
+// works as on the web. It's light or dark as chosen here (by default as Hubbub's theme), not as the server's.
+
+/** Whiteboards light or dark: as chosen, else as Hubbub's theme */
+export function useBoardTheme(): EmbedTheme {
+  const chosen = useBoardView((s) => s.theme)
+  const appDark = resolveTheme(usePrefs((s) => s.theme)).dark
+  return chosen ?? (appDark ? 'dark' : 'light')
+}
+
+/** Switches whiteboards between light and dark */
+export function BoardThemeButton({ small }: { small?: boolean }) {
+  const theme = useBoardTheme()
+  const set = useBoardView((s) => s.set)
+  const size = small ? 15 : 17
+  return (
+    <button
+      className={`icon-btn${small ? ' small' : ''}`}
+      title={theme === 'dark' ? 'Light whiteboard' : 'Dark whiteboard'}
+      onClick={() => set(theme === 'dark' ? 'light' : 'dark')}
+    >
+      {theme === 'dark' ? <Sun size={size} /> : <Moon size={size} />}
+    </button>
+  )
+}
 
 export function WhiteboardView({ accountId }: { accountId: string }) {
   const board = useApp((s) => s.accounts[accountId]?.whiteboard)
@@ -57,6 +84,7 @@ export function WhiteboardView({ accountId }: { accountId: string }) {
         >
           <PanelLeft size={18} />
         </button>
+        <BoardThemeButton />
         <button className="icon-btn" title="Reload" onClick={() => void window.hubbub.embed.reload('center')}>
           <RefreshCw size={17} />
         </button>
@@ -86,6 +114,7 @@ export function BoardPage({
   className?: string
 }) {
   const [url, setUrl] = useState<string | null>(null)
+  const theme = useBoardTheme()
   useEffect(() => {
     let current = true
     setUrl(null)
@@ -100,5 +129,7 @@ export function BoardPage({
         <div className="spinner" />
       </div>
     )
-  return <EmbeddedPage key={url} id={id} accountId={accountId} url={url} className={className} />
+  return (
+    <EmbeddedPage key={url} id={id} accountId={accountId} url={url} className={className} theme={theme} />
+  )
 }

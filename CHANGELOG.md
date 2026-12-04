@@ -170,6 +170,11 @@ All notable changes to Hubbub are documented here. The format follows
   on the note's light or dark paper too, whatever theme you chose on the server. The meeting hub's notes in
   Text's editor follow Hubbub's theme.
 
+- **Light or dark whiteboards**: a sun and moon button above a whiteboard, in the middle of the window and on
+  a call's stage, switches it between light and dark while it's open. Whiteboards follow Hubbub's theme until
+  you choose, whatever theme you chose on the server (which stays as it is). Before, a whiteboard always took
+  the server's theme.
+
 ### Changed
 
 - **Settings, grouped by what you think about**: Accounts (your servers, mail accounts, Microsoft 365,
