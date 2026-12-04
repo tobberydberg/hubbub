@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
+import type { EmbedTheme } from '@shared/ipc'
 import { textEditorUrl } from '@renderer/sync/notes'
 import { EmbeddedPage } from '../common/EmbeddedPage'
 
 // A note in Nextcloud Text's own editor, inside Hubbub's window (its page for the mobile apps). Notes and
 // the meeting hub write in Hubbub's own editor (CollabEditor); a note with parts only Text's editor has
-// (a table, an image, a callout) opens here instead, as Hubbub's editor would drop them.
+// (details, math, footnotes and the like) opens here instead, as Hubbub's editor would drop them. It shows
+// on the same light or dark paper as Hubbub's editor.
 
 /** A note of yours, or a file shared with you (its path in your files) */
 export type NoteFile = { noteId: number } | { path: string }
@@ -43,7 +45,8 @@ export function TextEditor({
   url,
   className,
   clipTo,
-  onError
+  onError,
+  theme
 }: {
   accountId: string
   url: string
@@ -51,6 +54,8 @@ export function TextEditor({
   /** The scrolling part it's in */
   clipTo?: string
   onError: () => void
+  /** Light or dark paper */
+  theme?: EmbedTheme
 }) {
   return (
     <EmbeddedPage
@@ -59,6 +64,7 @@ export function TextEditor({
       url={url}
       clipTo={clipTo}
       onError={onError}
+      theme={theme}
     />
   )
 }

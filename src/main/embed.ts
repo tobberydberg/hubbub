@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { ipcMain, WebContentsView, type BrowserWindow } from 'electron'
-import type { EmbedBounds } from '@shared/ipc'
+import type { EmbedBounds, EmbedTheme } from '@shared/ipc'
 import { getAccount } from './accounts'
 import { isLogout, isServerPage } from './server-url'
 import { partition, webSession } from './nextcloud-window'
@@ -11,12 +11,17 @@ import { partition, webSession } from './nextcloud-window'
 // once. They are signed in like Hubbub's Nextcloud windows, and kept to the server: links elsewhere open in
 // the browser. Editors opened alone, as the mobile apps open them (Nextcloud Text, Nextcloud Office), are
 // asked to save and end their session before they close, which lets go of the file.
+//
+// A page can be shown in light or dark colors, as the app asks (a note's paper, a whiteboard), whatever the
+// user chose on the server: the page is told it's in Nextcloud's light or dark theme (see preload/embed.ts),
+// and that the system is light or dark (what Nextcloud's "as the system" theme and Whiteboard follow).
 
 interface Embed {
   view: WebContentsView
   win: BrowserWindow
   accountId: string
   url: string
+  theme?: EmbedTheme
 }
 
 const embeds = new Map<string, Embed>()
@@ -33,6 +38,40 @@ export function onPageClosed(fn: (id: string) => void): void {
 }
 
 /** What an editor says (see preload/embed.ts) */
+/** The colors a page asks for as it loads (preload/embed.ts), before the page's own scripts run */
+ipcMain.on('embed:theme', (e) => {
+  e.returnValue =
+    [...embeds.values()].find((embed) => embed.view.webContents.id === e.sender.id)?.theme ?? null
+})
+
+/** The light or dark the page's system says it is (its prefers-color-scheme) */
+function emulateTheme(wc: Electron.WebContents, theme: EmbedTheme): void {
+  try {
+    if (!wc.debugger.isAttached()) wc.debugger.attach('1.3')
+    void wc.debugger
+      .sendCommand('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-color-scheme', value: theme }]
+      })
+      .catch(() => undefined)
+  } catch {
+    // Being looked at with the developer tools: as the system is
+  }
+}
+
+const BACKGROUND: Record<EmbedTheme, string> = { light: '#ffffff', dark: '#171717' }
+
+/** Shows a page in light or dark colors from now on */
+export function setEmbedTheme(id: string, theme: EmbedTheme): void {
+  const embed = embeds.get(id)
+  if (!embed || embed.theme === theme) return
+  embed.theme = theme
+  const wc = embed.view.webContents
+  embed.view.setBackgroundColor(BACKGROUND[theme])
+  // The page's theme first, so that what follows the system reads it as it changes
+  wc.send('embed:theme', theme)
+  emulateTheme(wc, theme)
+}
+
 ipcMain.on('embed:message', (e, message: string) => {
   if (message !== 'close') return
   const done = closing.get(e.sender.id)
@@ -55,7 +94,8 @@ export async function showEmbed(
   accountId: string,
   url: string,
   bounds: EmbedBounds,
-  openOutside: (url: string) => void
+  openOutside: (url: string) => void,
+  theme?: EmbedTheme
 ): Promise<void> {
   const account = getAccount(accountId)
   if (!account || !isServerPage(account.serverUrl, url) || isLogout(url))
@@ -63,6 +103,7 @@ export async function showEmbed(
   const shown = embeds.get(id)
   if (shown && shown.accountId === accountId && shown.url === url && shown.win === win) {
     placeEmbed(id, bounds)
+    if (theme) setEmbedTheme(id, theme)
     return
   }
   if (shown) closeEmbed(id)
@@ -77,7 +118,7 @@ export async function showEmbed(
       preload: join(__dirname, '../preload/embed.js')
     }
   })
-  view.setBackgroundColor('#ffffff')
+  view.setBackgroundColor(BACKGROUND[theme ?? 'light'])
   const stays = (target: string): boolean => isServerPage(account.serverUrl, target) && !isLogout(target)
   const wc = view.webContents
   wc.setWindowOpenHandler(({ url: target }) => {
@@ -95,7 +136,8 @@ export async function showEmbed(
   wc.on('will-prevent-unload', (e) => e.preventDefault())
   wc.on('dom-ready', () => void wc.insertCSS(TEXT_CSS).catch(() => undefined))
   win.contentView.addChildView(view)
-  embeds.set(id, { view, win, accountId, url })
+  embeds.set(id, { view, win, accountId, url, theme })
+  if (theme) emulateTheme(wc, theme)
   let status = 0
   wc.once('did-navigate', (_e, _url, code) => (status = code))
   placeEmbed(id, bounds)

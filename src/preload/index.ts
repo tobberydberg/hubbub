@@ -195,8 +195,10 @@ const api: HubbubApi = {
   filesChange: (accountId, change) => invoke('files:change', accountId, change),
   filesText: (accountId, req) => invoke('files:text', accountId, req),
   embed: {
-    show: (id, accountId, url, bounds, where) => invoke('embed:show', id, accountId, url, bounds, where),
+    show: (id, accountId, url, bounds, where, theme) =>
+      invoke('embed:show', id, accountId, url, bounds, where, theme),
     place: (id, bounds) => invoke('embed:place', id, bounds),
+    theme: (id, theme) => invoke('embed:theme', id, theme),
     reload: (id) => invoke('embed:reload', id),
     snapshot: (id) => invoke('embed:snapshot', id),
     onClosed: (cb) => {

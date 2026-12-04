@@ -75,6 +75,9 @@ export interface MailSender {
 /** The window a page of the server is shown in: the main one, or the popped-out call's */
 export type EmbedWindow = 'main' | 'call'
 
+/** The colors a page of the server is shown in, whatever the user chose on the server (none: as chosen) */
+export type EmbedTheme = 'light' | 'dark'
+
 export interface EmbedBounds {
   x: number
   y: number
@@ -543,8 +546,17 @@ export interface HubbubApi {
    * popped-out call's. A snapshot is a still image of it (a data URL), for its place while it's hidden
    */
   embed: {
-    show(id: string, accountId: string, url: string, bounds: EmbedBounds, where?: EmbedWindow): Promise<void>
+    show(
+      id: string,
+      accountId: string,
+      url: string,
+      bounds: EmbedBounds,
+      where?: EmbedWindow,
+      theme?: EmbedTheme
+    ): Promise<void>
     place(id: string, bounds: EmbedBounds): Promise<void>
+    /** Shows the page in light or dark colors from now on */
+    theme(id: string, theme: EmbedTheme): Promise<void>
     reload(id: string): Promise<void>
     snapshot(id: string): Promise<string | null>
     /** A page closed itself (an editor's own close button), by its id */

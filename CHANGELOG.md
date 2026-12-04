@@ -182,6 +182,20 @@ All notable changes to Hubbub are documented here. The format follows
   whiteboard or page open in the middle of the window, and a note in Nextcloud Text stays in Text's editor
   meanwhile. What's open in the middle stays open behind the call too.
 
+- **Tables, images and callouts in Hubbub's editor for notes**: a note with a table, an image (also the
+  images Nextcloud Text keeps next to a note, shown through your server) or a callout (`::: info`, warn,
+  error, success) now opens in Hubbub's own editor instead of Nextcloud Text's. Write in a table's cells
+  (Tab goes to the next one), and add a table with the new button above the note. Everyone in the note, in
+  Hubbub or in Text on the web, writes together as before, and the note is saved as Text writes it. Only
+  notes with details, math, footnotes and the like still open in Text's editor, and that editor now shows
+  on the note's light or dark paper too, whatever theme you chose on the server. The meeting hub's notes in
+  Text's editor follow Hubbub's theme.
+
+- **Light or dark whiteboards**: a sun and moon button above a whiteboard, in the middle of the window and on
+  a call's stage, switches it between light and dark while it's open. Whiteboards follow Hubbub's theme until
+  you choose, whatever theme you chose on the server (which stays as it is). Before, a whiteboard always took
+  the server's theme.
+
 ### Changed
 
 - **Settings, grouped by what you think about**: Accounts (your servers, mail accounts, Microsoft 365,
@@ -228,6 +242,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Pictures fit the thread panel**: a picture in a thread is as wide as the panel at most, keeping its
+  shape, instead of being cut off at its right edge. The same goes for a conversation made narrow by the
+  panel; where there's room, pictures show as before.
 - **A note's menu no longer hides the note**: the ••• menu of an open note opens over it, as other menus do.
   Before, the whole note disappeared while the menu was open (Nextcloud Text's page had to step aside for it).
 - **Whiteboards inside Hubbub save again** on servers where Whiteboard works together live (with its
