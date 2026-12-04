@@ -2,8 +2,13 @@ import { useEffect, useState } from 'react'
 import { talk } from '@renderer/api/talk'
 import { parseCalendars, type Calendar } from '@renderer/lib/calendars'
 import { formatAt } from '@renderer/lib/time'
+import { passwordProblem } from '@renderer/lib/meeting-password'
 import { setApp, showToast, useApp, type ModalState } from '@renderer/store/app'
+import { setGuestPassword } from '@renderer/sync/meeting-password'
+import { canModerate } from '@renderer/sync/moderation'
+import { RoomType } from '@shared/talk-types'
 import { Modal } from '../common/Modal'
+import { PasswordField } from '../calls/MeetingPassword'
 
 // Schedule a meeting for a conversation: Talk puts an event with the conversation's link into one of
 // our calendars and invites the participants.
@@ -42,6 +47,11 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
   const [calendar, setCalendar] = useState('')
   const [everyone, setEveryone] = useState(true)
   const [description, setDescription] = useState(room?.description ?? '')
+  // A password guests need to join by the link, set on the conversation first; empty keeps it as it is
+  const [password, setPassword] = useState('')
+  const guestsPossible =
+    canModerate(room) && (room?.type === RoomType.Group || room?.type === RoomType.Public)
+  const passwordIssue = password ? passwordProblem(password) : null
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -60,12 +70,17 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
   }, [modal.accountId])
 
   const start = Math.floor(new Date(`${date}T${time}`).getTime() / 1000)
-  const valid = !!calendar && !Number.isNaN(start) && start > Date.now() / 1000 - 60
+  const valid = !!calendar && !Number.isNaN(start) && start > Date.now() / 1000 - 60 && !passwordIssue
 
   const save = async (): Promise<void> => {
     if (!valid || busy) return
     setBusy(true)
     try {
+      if (password) {
+        await setGuestPassword(modal.accountId, modal.token, password).catch((err: unknown) => {
+          throw new Error(`The password wasn’t accepted: ${err instanceof Error ? err.message : String(err)}`)
+        })
+      }
       await talk(modal.accountId).scheduleMeeting(modal.token, {
         calendarUri: calendar,
         start,
@@ -147,6 +162,23 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
           <input type="radio" checked={!everyone} onChange={() => setEveryone(false)} /> Only me
         </label>
       </div>
+      {guestsPossible && (
+        <>
+          <label className="field-label">Password for guests</label>
+          <PasswordField
+            accountId={modal.accountId}
+            value={password}
+            onChange={setPassword}
+            placeholder={room?.hasPassword ? 'Leave empty to keep the current one' : 'Optional'}
+          />
+          <p className="help">
+            {room?.type === RoomType.Public
+              ? 'Guests without an account join by the conversation’s link with this password.'
+              : 'With a password, guests without an account can join by the conversation’s link too.'}
+          </p>
+          {passwordIssue && <p className="error-text">{passwordIssue}</p>}
+        </>
+      )}
       <label className="field-label">Description</label>
       <textarea
         className="input"

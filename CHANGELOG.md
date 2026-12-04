@@ -8,6 +8,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Choose the password for a meeting's guests**: a new event with a Talk conversation, and a meeting
+  scheduled from a conversation, take a password for guests: typed, shown or hidden, or made up with
+  Generate (by your server's password rules when it has them, else a strong one made in Hubbub). With a
+  password, guests without an account join by the link; without one the meeting stays for invited people
+  of your server, as before. Where your server asks for passwords one is made up to start with. A
+  password the server refuses says why (too short, too common, …), and nothing is made until it's fixed.
+
 - **Leave a task list shared with you**: from its menu or its Sharing panel. It's gone from your lists
   here, in Nextcloud and on your devices, also when it reached you through a group or team (then for you
   alone); its owner can share it again. Lists shared with you can be recolored for you too.

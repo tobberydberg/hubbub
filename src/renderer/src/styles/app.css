@@ -14409,3 +14409,33 @@ button.tasks-origin.active {
   max-width: min(480px, 100%);
   height: auto;
 }
+
+/* --- Meetpw lane: the password guests need to join a meeting (made, shown, changed) ----------------- */
+.pw-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pw-field .input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+.pw-field .input::placeholder {
+  font-family: var(--font, inherit);
+}
+.pw-generate {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.event-form-password {
+  margin-left: 46px;
+}
+.event-form-password .field-label {
+  margin-top: 8px;
+}
+.event-form-password .help {
+  margin: 4px 0 0;
+}

@@ -31,6 +31,7 @@ import {
 import type { ReplayOutcome } from '@renderer/lib/offline-queue'
 import { keptEtag } from './calendar-offline'
 import { nowOrLater, registerReplay, serverReachable, type PendingChange } from './offline'
+import { createWithPassword } from './meeting-password'
 
 // Changing events on the server: answering invitations, creating, editing and deleting. Every
 // change starts from the event as the server has it now and is saved with its ETag, so nothing
@@ -141,6 +142,8 @@ export interface SaveRequest {
   withTalk?: boolean
   /** User ids of invited people on this server, to add to the Talk conversation */
   talkParticipants?: string[]
+  /** Guests join the Talk conversation by its link with this password; none keeps it to its members */
+  talkPassword?: string
 }
 
 /** Creates or changes an event. Resolves with false when it couldn't be saved (a toast says why). */
@@ -159,7 +162,12 @@ export async function saveEvent(accountId: string, req: SaveRequest): Promise<bo
     if (req.withTalk) {
       if (!serverReachable(accountId))
         throw new Error('You’re offline: a Talk conversation can only be made with a connection')
-      const link = await createEventConversation(accountId, draft, req.talkParticipants ?? [])
+      const link = await createEventConversation(
+        accountId,
+        draft,
+        req.talkParticipants ?? [],
+        req.talkPassword
+      )
       draft = linkConversation(draft, link)
     }
     const uid = req.existing ? undefined : newUid()
@@ -404,18 +412,32 @@ export async function inviteeFor(accountId: string, userId: string, name: string
 async function createEventConversation(
   accountId: string,
   draft: EventDraft,
-  userIds: string[]
+  userIds: string[],
+  password?: string
 ): Promise<string> {
   const a = account(accountId)
   const api = talk(accountId)
-  const room = await api.createRoom({
-    roomType: RoomType.Group,
+  const body = {
     roomName: (draft.title || 'Meeting').slice(0, 255),
     objectType: 'event',
     objectId: `${Math.floor(draft.start / 1000)}#${Math.floor(draft.end / 1000)}`
-  })
-  for (const id of userIds) await api.addParticipant(room.token, id).catch(() => undefined)
-  return `${a.info.serverUrl.replace(/\/+$/, '')}/index.php/call/${room.token}`
+  }
+  let token: string
+  if (password) {
+    // Guests join by the link with the password; a password the server refuses stops it all here
+    const made = await createWithPassword(accountId, body, password).catch((err: unknown) => {
+      throw new Error(`The password wasn’t accepted: ${errorText(err)}`)
+    })
+    token = made.token
+    if (made.refused) {
+      showToast(
+        `The password wasn’t accepted (${made.refused}), so only invited people of this server can join. Set one in the meeting’s details.`,
+        'error'
+      )
+    }
+  } else token = (await api.createRoom({ roomType: RoomType.Group, ...body })).token
+  for (const id of userIds) await api.addParticipant(token, id).catch(() => undefined)
+  return `${a.info.serverUrl.replace(/\/+$/, '')}/index.php/call/${token}`
 }
 
 /** The conversation's link as the place, or added to the description when there is a place already */
