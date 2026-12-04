@@ -700,6 +700,67 @@ export async function davDeleteCalendar(creds: Credentials, userId: string, href
   if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
 }
 
+/** Who a calendar can be shared with: a person, a group or a team (circles), by its principal */
+const SHARE_PRINCIPAL = /^principal:principals\/(?:users|groups|circles)\/[^/\r\n<>&"']+$/
+
+export interface CalendarShareChange {
+  /** Shared with them, or what they may do changed */
+  set?: { principal: string; readOnly: boolean }[]
+  /** No longer shared with them */
+  remove?: string[]
+}
+
+/**
+ * Shares one of the user's own calendars (a task list) with people, groups or teams, changes whether
+ * they may edit it, or stops sharing it, as Nextcloud Calendar and Tasks do (CalDAV sharing, oc:share)
+ */
+export async function davShareCalendar(
+  creds: Credentials,
+  userId: string,
+  href: string,
+  change: CalendarShareChange
+): Promise<void> {
+  const url = calendarUrl(creds, userId, href)
+  const check = (p: unknown): string => {
+    if (typeof p !== 'string' || !SHARE_PRINCIPAL.test(p)) throw new Error('Not someone to share with')
+    return p
+  }
+  const set = (change.set ?? []).map(
+    (s) =>
+      `<o:set><d:href>${escapeXml(check(s.principal))}</d:href>${s.readOnly ? '' : '<o:read-write/>'}</o:set>`
+  )
+  const remove = (change.remove ?? []).map(
+    (p) => `<o:remove><d:href>${escapeXml(check(p))}</d:href></o:remove>`
+  )
+  if (!set.length && !remove.length) return
+  const res = await accountSession(creds.id).fetch(url, {
+    method: 'POST',
+    headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
+    body: `<?xml version="1.0"?>
+<o:share xmlns:d="DAV:" xmlns:o="http://owncloud.org/ns">${set.join('')}${remove.join('')}</o:share>`
+  })
+  if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
+}
+
+/**
+ * Publishes one of the user's own calendars (a task list) by a link anyone can read it with, or stops
+ * that (CalDAV publishing, as Nextcloud Calendar's share link)
+ */
+export async function davPublishCalendar(
+  creds: Credentials,
+  userId: string,
+  href: string,
+  publish: boolean
+): Promise<void> {
+  const res = await accountSession(creds.id).fetch(calendarUrl(creds, userId, href), {
+    method: 'POST',
+    headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
+    body: `<?xml version="1.0"?>
+<cs:${publish ? 'publish' : 'unpublish'}-calendar xmlns:cs="http://calendarserver.org/ns/"/>`
+  })
+  if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
+}
+
 /** The open tasks (to-dos without a completion) of one task list, or (`withDone`) all; raw CalDAV */
 export async function davTasks(
   creds: Credentials,

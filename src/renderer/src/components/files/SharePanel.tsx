@@ -120,7 +120,7 @@ export function SharePanel({ accountId, file }: { accountId: string; file: FileR
         {(!file.owner || file.shareable) && (
           <ShareSearch
             accountId={accountId}
-            file={file}
+            itemType={file.folder ? 'folder' : 'file'}
             onPick={(s) =>
               void run('It couldn’t be shared', () =>
                 api.share(file.path, { shareType: s.shareType, shareWith: s.shareWith })
@@ -181,15 +181,26 @@ function askPassword(title: string, onSubmit: (password: string) => Promise<unkn
   })
 }
 
-function ShareSearch({
+/** A search for whom to share with, by what's typed: those the server suggests (only `shareTypes` when
+ *  given, and not those in `exclude`, as "shareType/shareWith") */
+export function ShareSearch({
   accountId,
-  file,
+  itemType,
+  shareTypes,
+  exclude,
+  placeholder = 'Share with people, groups, conversations or email…',
   onPick
 }: {
   accountId: string
-  file: FileRow
+  itemType: 'file' | 'folder' | 'principals'
+  shareTypes?: number[]
+  exclude?: string[]
+  placeholder?: string
   onPick: (s: Sharee) => void
 }) {
+  // As text: arrays made anew on each render would search again
+  const kinds = shareTypes?.join(',')
+  const left = (exclude ?? []).join('\n')
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<Sharee[]>([])
   const [index, setIndex] = useState(0)
@@ -199,10 +210,15 @@ function ShareSearch({
     let current = true
     const timer = setTimeout(() => {
       nextcloud(accountId)
-        .sharees(q, file.folder ? 'folder' : 'file')
+        .sharees(q, itemType)
         .then((r) => {
           if (!current) return
-          setResults(r.slice(0, 10))
+          setResults(
+            r
+              .filter((x) => !kinds || kinds.split(',').includes(String(x.shareType)))
+              .filter((x) => !left.split('\n').includes(`${x.shareType}/${x.shareWith}`))
+              .slice(0, 10)
+          )
           setIndex(0)
         })
         .catch(() => current && setResults([]))
@@ -211,7 +227,7 @@ function ShareSearch({
       current = false
       clearTimeout(timer)
     }
-  }, [accountId, file.folder, query])
+  }, [accountId, itemType, query, kinds, left])
   const pick = (s: Sharee | undefined): void => {
     if (!s) return
     setQuery('')
@@ -223,7 +239,7 @@ function ShareSearch({
       <label className="files-search">
         <Search size={14} />
         <input
-          placeholder="Share with people, groups, conversations or email…"
+          placeholder={placeholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -259,7 +275,7 @@ function ShareSearch({
   )
 }
 
-function ShareIcon({
+export function ShareIcon({
   accountId,
   shareType,
   who

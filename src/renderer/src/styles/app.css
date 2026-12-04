@@ -14275,6 +14275,18 @@ button.cv-more:hover {
 .tasks-origin svg {
   flex-shrink: 0;
 }
+button.tasks-origin {
+  padding: 4px 8px;
+  border-radius: var(--radius);
+}
+button.tasks-origin:hover,
+button.tasks-origin.active {
+  background: var(--button-bg-08);
+  color: var(--center-channel-color);
+}
+.task-sharing {
+  background: var(--center-channel-bg);
+}
 .tasks-view-only {
   display: flex;
   align-items: center;

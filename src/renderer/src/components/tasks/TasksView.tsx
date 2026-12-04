@@ -38,6 +38,7 @@ import {
   placeTask,
   saveTask,
   setTaskDone,
+  showListSharing,
   tasksShown,
   useTasks,
   type AccountTasks,
@@ -45,6 +46,7 @@ import {
 } from '@renderer/sync/tasks'
 import { openLink } from '@renderer/sync/notifications'
 import { TASK_VIEWS } from './TasksSidebar'
+import { ListSharing } from './ListSharing'
 import { OfflineNotice } from '../common/PendingChanges'
 
 // Tasks: the tasks of a view or list, with subtasks under their task, sorted by due date, priority or by
@@ -128,6 +130,7 @@ export function TasksView({ accountId }: { accountId: string }) {
   const openTaskNow = all.find((t) => t.href === state?.open)
   const lists = editableLists(state)
   const origin = list ? listOrigin(list) : ''
+  const sharingList = list && state?.sharing === list.href ? list : undefined
 
   const add = async (): Promise<void> => {
     const text = adding.trim()
@@ -150,19 +153,23 @@ export function TasksView({ accountId }: { accountId: string }) {
           {list && <span className="task-list-dot big" style={{ background: list.color }} />}
           <h2>{title}</h2>
           <span className="tasks-count">{shown.length || ''}</span>
-          {origin && (
-            <span className={`tasks-origin${list?.writable ? '' : ' view-only'}`}>
-              {list?.sharedBy ? (
+          {list && (origin || list.canShare) && (
+            <button
+              className={`tasks-origin${list.writable ? '' : ' view-only'}${sharingList ? ' active' : ''}`}
+              title={list.sharedBy ? 'Who shared it, and what you may do' : 'Who it’s shared with'}
+              onClick={() => showListSharing(accountId, sharingList ? null : list.href)}
+            >
+              {list.sharedBy ? (
                 <UserRound size={13} />
-              ) : !list?.writable ? (
+              ) : !list.writable ? (
                 <Eye size={13} />
-              ) : list.shares?.length ? (
-                <Users size={13} />
-              ) : (
+              ) : list.publicUrl && !list.shares?.length ? (
                 <Globe size={13} />
+              ) : (
+                <Users size={13} />
               )}
-              {origin}
-            </span>
+              {origin || 'Share'}
+            </button>
           )}
           <span className="spacer" />
           <label className="tasks-sort">
@@ -246,15 +253,20 @@ export function TasksView({ accountId }: { accountId: string }) {
           )}
         </div>
       </div>
-      {openTaskNow && state && (
-        <TaskDetails
-          key={openTaskNow.href}
-          accountId={accountId}
-          task={openTaskNow}
-          state={state}
-          all={all}
-          lists={lists}
-        />
+      {sharingList ? (
+        <ListSharing accountId={accountId} list={sharingList} />
+      ) : (
+        openTaskNow &&
+        state && (
+          <TaskDetails
+            key={openTaskNow.href}
+            accountId={accountId}
+            task={openTaskNow}
+            state={state}
+            all={all}
+            lists={lists}
+          />
+        )
       )}
     </main>
   )

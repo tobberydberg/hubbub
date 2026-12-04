@@ -559,6 +559,17 @@ export interface HubbubApi {
   renameCalendar(accountId: string, href: string, name: string): Promise<void>
   /** Deletes one of the user's own calendars (a task list) with all that's in it */
   deleteCalendar(accountId: string, href: string): Promise<void>
+  /**
+   * Shares one of the user's own calendars (a task list) with people, groups or teams by their principal
+   * (principal:principals/users/bob), changes whether they may edit it, or stops sharing it with them
+   */
+  shareCalendar(
+    accountId: string,
+    href: string,
+    change: { set?: { principal: string; readOnly: boolean }[]; remove?: string[] }
+  ): Promise<void>
+  /** Publishes one of the user's own calendars (a task list) by a link anyone can read, or stops that */
+  publishCalendar(accountId: string, href: string, publish: boolean): Promise<void>
   /** Events of one calendar between two UTC times (yyyymmddThhmmssZ), repeats expanded; raw CalDAV */
   calendarEvents(
     accountId: string,

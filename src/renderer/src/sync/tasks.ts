@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ChatMessage } from '@shared/talk-types'
-import { parseCalendarList, type CalendarInfo } from '@renderer/lib/caldav'
+import { parseCalendarList, type CalendarInfo, type CalendarShare } from '@renderer/lib/caldav'
 import { toPlainText } from '@renderer/lib/messages'
 import {
   completeTaskIcs,
@@ -57,6 +57,8 @@ export interface AccountTasks {
   place?: TasksPlace
   /** The task whose details show (its path) */
   open?: string | null
+  /** The list whose sharing shows beside its tasks (its path) */
+  sharing?: string | null
 }
 
 const empty = (): AccountTasks => ({ lists: [], tasks: [], done: [], loading: false })
@@ -72,7 +74,7 @@ export const tasksOf = (accountId: string): AccountTasks => useTasks.getState().
 
 /** Shows a view or list in Tasks */
 export const showTasksPlace = (accountId: string, place: TasksPlace): void =>
-  patch(accountId, { place, open: null })
+  patch(accountId, { place, open: null, sharing: null })
 
 /** Shows a task in Tasks: its list, with its details */
 export function showTask(accountId: string, href: string): void {
@@ -88,7 +90,8 @@ export function showTask(accountId: string, href: string): void {
 }
 
 /** Shows a task's details (null: none) */
-export const openTask = (accountId: string, href: string | null): void => patch(accountId, { open: href })
+export const openTask = (accountId: string, href: string | null): void =>
+  patch(accountId, { open: href, ...(href ? { sharing: null } : {}) })
 
 /** The lists new tasks go to without one chosen: the user's own writable ones */
 export const writableLists = (a: AccountTasks | undefined): CalendarInfo[] =>
@@ -504,6 +507,57 @@ export function deleteList(accountId: string, list: CalendarInfo, holdsEvents: b
     }
   })
 }
+
+// Sharing
+
+/** Shows who a list is shared with, beside its tasks (null: no longer) */
+export const showListSharing = (accountId: string, href: string | null): void =>
+  patch(accountId, { sharing: href, ...(href ? { open: null } : {}) })
+
+/** Makes a change to a list's sharing in Nextcloud, then reads the lists again; whether it was made */
+async function changeSharing(accountId: string, what: string, change: () => Promise<void>): Promise<boolean> {
+  if (!serverReachable(accountId)) {
+    showToast('You’re offline: sharing can be changed when you’re back online.', 'error')
+    return false
+  }
+  try {
+    await change()
+    await loadTasks(accountId)
+    return true
+  } catch (err) {
+    showToast(`${what}: ${errorText(err)}`, 'error')
+    await loadTasks(accountId)
+    return false
+  }
+}
+
+/** Shares a list with a person, group or team (by their principal), to view only as Nextcloud does */
+export const shareList = (
+  accountId: string,
+  list: CalendarInfo,
+  principal: string,
+  name: string
+): Promise<boolean> =>
+  changeSharing(accountId, `${list.name} couldn’t be shared with ${name}`, () =>
+    window.hubbub.shareCalendar(accountId, list.href, { set: [{ principal, readOnly: true }] })
+  )
+
+/** Lets someone a list is shared with edit it, or only view it */
+export const setShareAccess = (
+  accountId: string,
+  list: CalendarInfo,
+  share: CalendarShare,
+  readOnly: boolean
+): Promise<boolean> =>
+  changeSharing(accountId, 'The access couldn’t be changed', () =>
+    window.hubbub.shareCalendar(accountId, list.href, { set: [{ principal: share.principal, readOnly }] })
+  )
+
+/** Stops sharing a list with someone */
+export const unshareList = (accountId: string, list: CalendarInfo, share: CalendarShare): Promise<boolean> =>
+  changeSharing(accountId, `Sharing with ${share.name} couldn’t be stopped`, () =>
+    window.hubbub.shareCalendar(accountId, list.href, { remove: [share.principal] })
+  )
 
 // Tasks
 

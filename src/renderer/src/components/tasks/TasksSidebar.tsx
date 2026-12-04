@@ -24,6 +24,7 @@ import {
   listOrigin,
   recolorList,
   renameList,
+  showListSharing,
   showTasksPlace,
   useTasks,
   type TasksPlace
@@ -185,6 +186,15 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
             onClick={() => {
               setMenu(null)
               rename(menu.list)
+            }}
+          />
+          <MenuItem
+            icon={<Users size={18} />}
+            label="Sharing…"
+            onClick={() => {
+              setMenu(null)
+              showTasksPlace(accountId, { kind: 'list', href: menu.list.href })
+              showListSharing(accountId, menu.list.href)
             }}
           />
           <MenuItem

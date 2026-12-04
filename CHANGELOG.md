@@ -8,6 +8,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Share your task lists**: a list's heading (or Sharing… in its menu) shows who it's shared with,
+  beside its tasks. Share it with people, groups and teams found as you type, let each edit it or only
+  view it, and stop sharing; it changes in Nextcloud at once, as in Nextcloud Tasks and Calendar. For a
+  list shared with you it shows who shared it and what you may do.
+
 - **Where a task list comes from**: Tasks' sidebar shows your own lists first and then "Shared with me",
   with who shared each one. Lists you share are marked, as are those with a public link and those you may
   only view. A list's heading says the same in words ("Shared by Alice · view only", "Shared with 3"). A
