@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { onlineMeetingIn, parseCalendarList, parseEvents, talkTokenIn, utcStamp } from './caldav'
+import {
+  onlineMeetingIn,
+  parseCalendarList,
+  parseEvents,
+  sharePrincipal,
+  talkTokenIn,
+  utcStamp
+} from './caldav'
 
 // Shaped like Nextcloud's responses (from a Nextcloud 31 test server)
 const list = `<?xml version="1.0"?>
@@ -116,6 +123,75 @@ describe('parseCalendarList', () => {
       'alice'
     )
     expect(sub).toMatchObject({ name: 'Holidays', subscription: true, writable: false, ctag: '5' })
+  })
+
+  // Shaped like Nextcloud 35's answers: the owner's list, and the same list as Bob sees it
+  const own = `<d:multistatus xmlns:d="DAV:" xmlns:cal="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/" xmlns:oc="http://owncloud.org/ns"><d:response><d:href>/remote.php/dav/calendars/alice/groceries/</d:href><d:propstat><d:prop>
+  <d:displayname>Groceries</d:displayname><d:resourcetype><d:collection/><cal:calendar/></d:resourcetype>
+  <d:current-user-privilege-set><d:privilege><d:write/></d:privilege><d:privilege><d:read/></d:privilege></d:current-user-privilege-set>
+  <cal:supported-calendar-component-set><cal:comp name="VTODO"/></cal:supported-calendar-component-set>
+  <oc:invite><oc:user><d:href>principal:principals/users/bob</d:href><oc:common-name>Bob Test</oc:common-name><oc:invite-accepted/><oc:access><oc:read-write/></oc:access></oc:user><oc:user><d:href>principal:principals/groups/sales%20team</d:href><oc:common-name>Sales &amp; more</oc:common-name><oc:invite-accepted/><oc:access><oc:read/></oc:access></oc:user><oc:user><d:href>principal:principals/circles/455O7wJF</d:href><oc:common-name>Movers</oc:common-name><oc:invite-accepted/><oc:access><oc:read/></oc:access></oc:user></oc:invite>
+  <cs:allowed-sharing-modes><cs:can-be-shared/><cs:can-be-published/></cs:allowed-sharing-modes>
+  <cs:publish-url><d:href>https://cloud.example.com/remote.php/dav/public-calendars/2oRMPLFo</d:href></cs:publish-url>
+  <d:owner><d:href>/remote.php/dav/principals/users/alice/</d:href></d:owner>
+ </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+ <d:response><d:href>/remote.php/dav/calendars/alice/chores_shared_by_bob/</d:href><d:propstat><d:prop>
+  <d:displayname>Chores (Bob Test)</d:displayname><d:resourcetype><d:collection/><cal:calendar/></d:resourcetype>
+  <d:current-user-privilege-set><d:privilege><d:write-properties/></d:privilege><d:privilege><d:read/></d:privilege></d:current-user-privilege-set>
+  <cal:supported-calendar-component-set><cal:comp name="VTODO"/></cal:supported-calendar-component-set>
+  <oc:invite/><cs:allowed-sharing-modes/>
+  <oc:owner-principal>principals/users/bob</oc:owner-principal><x1:owner-displayname xmlns:x1="http://nextcloud.com/ns">Bob Test</x1:owner-displayname><oc:read-only>1</oc:read-only>
+ </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`
+
+  it('reads who an own list is shared with, at what access, and its public link', () => {
+    const groceries = parseCalendarList(own, 'alice', 'VTODO').find((c) => c.name === 'Groceries')!
+    expect(groceries).toMatchObject({
+      name: 'Groceries',
+      writable: true,
+      sharedBy: undefined,
+      canShare: true,
+      canPublish: true,
+      publicUrl: 'https://cloud.example.com/remote.php/dav/public-calendars/2oRMPLFo'
+    })
+    expect(groceries.shares).toEqual([
+      {
+        principal: 'principal:principals/users/bob',
+        kind: 'user',
+        id: 'bob',
+        name: 'Bob Test',
+        readOnly: false
+      },
+      {
+        principal: 'principal:principals/groups/sales%20team',
+        kind: 'group',
+        id: 'sales team',
+        name: 'Sales & more',
+        readOnly: true
+      },
+      {
+        principal: 'principal:principals/circles/455O7wJF',
+        kind: 'team',
+        id: '455O7wJF',
+        name: 'Movers',
+        readOnly: true
+      }
+    ])
+  })
+
+  it('reads who shared a list with the user, and that it is view only', () => {
+    const chores = parseCalendarList(own, 'alice', 'VTODO').find((c) => c.name === 'Chores')
+    expect(chores).toMatchObject({ sharedBy: 'Bob Test', sharedById: 'bob', writable: false })
+    expect(chores?.shares).toBeUndefined()
+    expect(chores?.canShare).toBeUndefined()
+  })
+})
+
+describe('sharePrincipal', () => {
+  it('names people, groups and teams as CalDAV sharing does', () => {
+    expect(sharePrincipal(0, 'bob')).toBe('principal:principals/users/bob')
+    expect(sharePrincipal(1, 'sales team')).toBe('principal:principals/groups/sales%20team')
+    expect(sharePrincipal(7, 'abc123')).toBe('principal:principals/circles/abc123')
+    expect(sharePrincipal(4, 'x@example.com')).toBeNull()
   })
 })
 

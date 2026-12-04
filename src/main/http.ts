@@ -320,6 +320,9 @@ const CALENDARS_PROPFIND = `<?xml version="1.0"?>
     <nc:owner-displayname/>
     <oc:read-only/>
     <cs:source/>
+    <oc:invite/>
+    <cs:allowed-sharing-modes/>
+    <cs:publish-url/>
   </d:prop>
 </d:propfind>`
 

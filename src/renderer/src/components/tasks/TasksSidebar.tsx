@@ -3,14 +3,17 @@ import {
   CalendarDays,
   CheckCircle2,
   ExternalLink,
+  Eye,
   Flag,
+  Globe,
   ListTodo,
   MoreHorizontal,
   Palette,
   Pencil,
   Plus,
   Sun,
-  Trash2
+  Trash2,
+  Users
 } from 'lucide-react'
 import { parseCalendarList, type CalendarInfo } from '@renderer/lib/caldav'
 import { inView, type TaskView } from '@renderer/lib/tasks'
@@ -18,6 +21,7 @@ import { setApp, useApp } from '@renderer/store/app'
 import {
   createList,
   deleteList,
+  listOrigin,
   recolorList,
   renameList,
   showTasksPlace,
@@ -30,7 +34,8 @@ import { anchorFrom, Menu, MenuItem, Popover, type Anchor } from '../common/Menu
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 
 // Tasks' sidebar: a new task, the views (All, Today, Upcoming, Important, Completed) and the task lists,
-// each with its color, to rename, recolor or delete.
+// each with its color, to rename, recolor or delete: your own, then those shared with you (with who
+// shared them), marked when shared, public or view only.
 
 export const TASK_VIEWS: { view: TaskView; name: string; icon: typeof ListTodo }[] = [
   { view: 'all', name: 'All', icon: ListTodo },
@@ -81,6 +86,47 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
       }
     })
 
+  const own = (state?.lists ?? []).filter((l) => !l.sharedBy)
+  const shared = (state?.lists ?? []).filter((l) => l.sharedBy)
+  const listItem = (l: CalendarInfo): React.ReactNode => {
+    const p: TasksPlace = { kind: 'list', href: l.href }
+    const mine = l.writable && !l.sharedBy
+    const origin = listOrigin(l)
+    return (
+      <div key={l.href} className="cal-item-row task-list-row">
+        <button
+          className={`cal-item${same(place, p) ? ' active' : ''}`}
+          title={origin ? `${l.name}: ${origin}` : undefined}
+          onClick={() => showTasksPlace(accountId, p)}
+          onContextMenu={(e) => {
+            if (!mine) return
+            e.preventDefault()
+            setMenu({ anchor: { x: e.clientX, y: e.clientY }, list: l })
+          }}
+        >
+          <span className="task-list-dot" style={{ background: l.color }} />
+          <span className="cal-item-name">{l.name}</span>
+          {l.sharedBy && <span className="cal-item-note">{l.sharedBy}</span>}
+          <span className="task-list-badges">
+            {!!l.shares?.length && <Users size={13} aria-label="Shared" />}
+            {l.publicUrl && <Globe size={13} aria-label="Public link" />}
+            {!l.writable && <Eye size={13} aria-label="View only" />}
+          </span>
+          <span className="cal-item-count">{tasks.filter((t) => t.listHref === l.href).length || ''}</span>
+        </button>
+        {mine && (
+          <button
+            className="cal-item-edit"
+            title="List actions"
+            onClick={(e) => setMenu({ anchor: anchorFrom(e.currentTarget), list: l })}
+          >
+            <MoreHorizontal size={14} />
+          </button>
+        )}
+      </div>
+    )
+  }
+
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -108,45 +154,19 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           })}
         </div>
         <div className="cal-section">
-          <div className="cal-section-title">Lists</div>
-          {state?.lists.map((l) => {
-            const p: TasksPlace = { kind: 'list', href: l.href }
-            const mine = l.writable && !l.sharedBy
-            return (
-              <div key={l.href} className="cal-item-row task-list-row">
-                <button
-                  className={`cal-item${same(place, p) ? ' active' : ''}`}
-                  onClick={() => showTasksPlace(accountId, p)}
-                  onContextMenu={(e) => {
-                    if (!mine) return
-                    e.preventDefault()
-                    setMenu({ anchor: { x: e.clientX, y: e.clientY }, list: l })
-                  }}
-                >
-                  <span className="task-list-dot" style={{ background: l.color }} />
-                  <span className="cal-item-name">{l.name}</span>
-                  {l.sharedBy && <span className="cal-item-note">{l.sharedBy}</span>}
-                  <span className="cal-item-count">
-                    {tasks.filter((t) => t.listHref === l.href).length || ''}
-                  </span>
-                </button>
-                {mine && (
-                  <button
-                    className="cal-item-edit"
-                    title="List actions"
-                    onClick={(e) => setMenu({ anchor: anchorFrom(e.currentTarget), list: l })}
-                  >
-                    <MoreHorizontal size={14} />
-                  </button>
-                )}
-              </div>
-            )
-          })}
+          <div className="cal-section-title">{shared.length ? 'My lists' : 'Lists'}</div>
+          {own.map(listItem)}
           <button className="cal-item" onClick={newList}>
             <Plus size={16} />
             <span className="cal-item-name">New list</span>
           </button>
         </div>
+        {shared.length > 0 && (
+          <div className="cal-section">
+            <div className="cal-section-title">Shared with me</div>
+            {shared.map(listItem)}
+          </div>
+        )}
         {state?.error && <p className="cal-side-note error">{state.error}</p>}
         <button
           className="cal-side-link"

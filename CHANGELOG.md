@@ -8,6 +8,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Where a task list comes from**: Tasks' sidebar shows your own lists first and then "Shared with me",
+  with who shared each one. Lists you share are marked, as are those with a public link and those you may
+  only view. A list's heading says the same in words ("Shared by Alice · view only", "Shared with 3"). A
+  list shared with you to view can't be changed by mistake: its tasks can't be ticked off, added, moved or
+  edited, and it says why. Lists shared with you to edit now take new tasks, and tasks can be moved into
+  them.
+
 - **Microsoft mail**: a Microsoft account's mail in Mail, in its hub or as another account beside your
   server's (as Thunderbird lists several). Folders with their unread counts, the list a page at a time,
   search, conversations, messages shown as cleaned and safe as any other, attachments, read and unread,
