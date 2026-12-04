@@ -8,6 +8,26 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Leave a task list shared with you**: from its menu or its Sharing panel. It's gone from your lists
+  here, in Nextcloud and on your devices, also when it reached you through a group or team (then for you
+  alone); its owner can share it again. Lists shared with you can be recolored for you too.
+
+- **A public link for a task list**: the Sharing panel of your own list can make a link anyone can see
+  its tasks with, without an account, and subscribe to in a calendar or tasks app (Nextcloud's published
+  calendars; Nextcloud Tasks has no public page of its own). Copy it, or delete it to end it.
+
+- **Share your task lists**: a list's heading (or Sharing… in its menu) shows who it's shared with,
+  beside its tasks. Share it with people, groups and teams found as you type, let each edit it or only
+  view it, and stop sharing; it changes in Nextcloud at once, as in Nextcloud Tasks and Calendar. For a
+  list shared with you it shows who shared it and what you may do.
+
+- **Where a task list comes from**: Tasks' sidebar shows your own lists first and then "Shared with me",
+  with who shared each one. Lists you share are marked, as are those with a public link and those you may
+  only view. A list's heading says the same in words ("Shared by Alice · view only", "Shared with 3"). A
+  list shared with you to view can't be changed by mistake: its tasks can't be ticked off, added, moved or
+  edited, and it says why. Lists shared with you to edit now take new tasks, and tasks can be moved into
+  them.
+
 - **Microsoft mail**: a Microsoft account's mail in Mail, in its hub or as another account beside your
   server's (as Thunderbird lists several). Folders with their unread counts, the list a page at a time,
   search, conversations, messages shown as cleaned and safe as any other, attachments, read and unread,

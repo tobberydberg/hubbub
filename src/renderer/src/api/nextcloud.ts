@@ -139,8 +139,9 @@ export function nextcloud(accountId: string) {
       call<FileShare>('PUT', `${SHARES}/${encodeURIComponent(id)}`, { body: { ...change } }),
     /** Ends a share: whoever it was with can't open the file any more */
     unshare: (id: string) => call<unknown>('DELETE', `${SHARES}/${encodeURIComponent(id)}`),
-    /** People, groups, teams, conversations and email addresses to share with, for what's typed */
-    async sharees(search: string, itemType: 'file' | 'folder'): Promise<Sharee[]> {
+    /** People, groups, teams, conversations and email addresses to share with, for what's typed
+     *  (`principals`: whom a calendar can be shared with) */
+    async sharees(search: string, itemType: 'file' | 'folder' | 'principals'): Promise<Sharee[]> {
       type Entry = {
         label: string
         subline?: string

@@ -1,5 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
-import { ChevronDown, ChevronRight, ExternalLink, Flag, ListTodo, Plus, Tag, Trash2, X } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Eye,
+  Flag,
+  Globe,
+  ListTodo,
+  Plus,
+  Tag,
+  Trash2,
+  UserRound,
+  Users,
+  X
+} from 'lucide-react'
 import {
   inView,
   overdue,
@@ -17,19 +31,22 @@ import { usePrefs } from '@renderer/store/prefs'
 import {
   createTask,
   deleteTask,
+  editableLists,
+  listOrigin,
   moveTask,
   openTask,
   placeTask,
   saveTask,
   setTaskDone,
+  showListSharing,
   tasksShown,
   useTasks,
-  writableLists,
   type AccountTasks,
   type TasksPlace
 } from '@renderer/sync/tasks'
 import { openLink } from '@renderer/sync/notifications'
 import { TASK_VIEWS } from './TasksSidebar'
+import { ListSharing } from './ListSharing'
 import { OfflineNotice } from '../common/PendingChanges'
 
 // Tasks: the tasks of a view or list, with subtasks under their task, sorted by due date, priority or by
@@ -111,7 +128,9 @@ export function TasksView({ accountId }: { accountId: string }) {
   )
   const doneHere = place.kind === 'list' ? (state?.done ?? []).filter((t) => t.listHref === place.href) : []
   const openTaskNow = all.find((t) => t.href === state?.open)
-  const lists = writableLists(state)
+  const lists = editableLists(state)
+  const origin = list ? listOrigin(list) : ''
+  const sharingList = list && state?.sharing === list.href ? list : undefined
 
   const add = async (): Promise<void> => {
     const text = adding.trim()
@@ -134,6 +153,24 @@ export function TasksView({ accountId }: { accountId: string }) {
           {list && <span className="task-list-dot big" style={{ background: list.color }} />}
           <h2>{title}</h2>
           <span className="tasks-count">{shown.length || ''}</span>
+          {list && (origin || list.canShare) && (
+            <button
+              className={`tasks-origin${list.writable ? '' : ' view-only'}${sharingList ? ' active' : ''}`}
+              title={list.sharedBy ? 'Who shared it, and what you may do' : 'Who it’s shared with'}
+              onClick={() => showListSharing(accountId, sharingList ? null : list.href)}
+            >
+              {list.sharedBy ? (
+                <UserRound size={13} />
+              ) : !list.writable ? (
+                <Eye size={13} />
+              ) : list.publicUrl && !list.shares?.length ? (
+                <Globe size={13} />
+              ) : (
+                <Users size={13} />
+              )}
+              {origin || 'Share'}
+            </button>
+          )}
           <span className="spacer" />
           <label className="tasks-sort">
             Sort by
@@ -150,19 +187,27 @@ export function TasksView({ accountId }: { accountId: string }) {
             </select>
           </label>
         </header>
-        {!(place.kind === 'view' && place.view === 'completed') && (
-          <div className="tasks-add">
-            <Plus size={16} />
-            <input
-              ref={addRef}
-              className="input"
-              placeholder={`Add a task${list ? ` to ${list.name}` : ''} – e.g. “Call Erik tomorrow !”`}
-              value={adding}
-              onChange={(e) => setAdding(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void add()}
-              disabled={!!list && !list.writable}
-            />
-          </div>
+        {list && !list.writable ? (
+          <p className="tasks-view-only">
+            <Eye size={14} />
+            {list.sharedBy
+              ? `${list.sharedBy} shared this list with you to view: you can’t add, tick off or change its tasks.`
+              : 'This list is view only: you can’t add, tick off or change its tasks.'}
+          </p>
+        ) : (
+          !(place.kind === 'view' && place.view === 'completed') && (
+            <div className="tasks-add">
+              <Plus size={16} />
+              <input
+                ref={addRef}
+                className="input"
+                placeholder={`Add a task${list ? ` to ${list.name}` : ''} – e.g. “Call Erik tomorrow !”`}
+                value={adding}
+                onChange={(e) => setAdding(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && void add()}
+              />
+            </div>
+          )
         )}
         <div className="tasks-scroll">
           {!state || (state.loading && !state.lists.length) ? (
@@ -208,15 +253,20 @@ export function TasksView({ accountId }: { accountId: string }) {
           )}
         </div>
       </div>
-      {openTaskNow && state && (
-        <TaskDetails
-          key={openTaskNow.href}
-          accountId={accountId}
-          task={openTaskNow}
-          state={state}
-          all={all}
-          lists={lists}
-        />
+      {sharingList ? (
+        <ListSharing accountId={accountId} list={sharingList} />
+      ) : (
+        openTaskNow &&
+        state && (
+          <TaskDetails
+            key={openTaskNow.href}
+            accountId={accountId}
+            task={openTaskNow}
+            state={state}
+            all={all}
+            lists={lists}
+          />
+        )
       )}
     </main>
   )
@@ -260,6 +310,7 @@ function TaskRows({
         const list = state.lists.find((l) => l.href === t.listHref)
         const level = priorityLevel(t.priority)
         const late = overdue(t, now)
+        const viewOnly = !!list && !list.writable
         return (
           <div key={t.href} className="task-group">
             <div
@@ -269,7 +320,7 @@ function TaskRows({
               tabIndex={0}
               onClick={() => openTask(accountId, state.open === t.href ? null : t.href)}
               onKeyDown={(e) => e.key === 'Enter' && openTask(accountId, t.href)}
-              draggable={manual && !t.done}
+              draggable={manual && !t.done && !viewOnly}
               onDragStart={(e) => {
                 e.dataTransfer.setData(DRAG_TYPE, t.href)
                 e.dataTransfer.effectAllowed = 'move'
@@ -286,6 +337,14 @@ function TaskRows({
                 type="checkbox"
                 className="task-check"
                 checked={!!t.done}
+                disabled={viewOnly}
+                title={
+                  viewOnly
+                    ? list?.sharedBy
+                      ? `View only, shared by ${list.sharedBy}`
+                      : 'View only'
+                    : undefined
+                }
                 aria-label={`${t.done ? 'Not done' : 'Done'}: ${t.title}`}
                 style={{ accentColor: list?.color }}
                 onClick={(e) => e.stopPropagation()}
@@ -418,7 +477,7 @@ function TaskDetails({
   task: Task
   state: AccountTasks
   all: Task[]
-  lists: ReturnType<typeof writableLists>
+  lists: ReturnType<typeof editableLists>
 }) {
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.description ?? '')
@@ -473,6 +532,14 @@ function TaskDetails({
         </button>
       </div>
       <div className="task-details-body">
+        {readOnly && (
+          <p className="tasks-view-only small">
+            <Eye size={13} />
+            {list?.sharedBy
+              ? `View only: ${list.sharedBy} shared ${list.name} with you to view, not to change.`
+              : 'View only: this task can’t be changed.'}
+          </p>
+        )}
         {parent && (
           <button className="link-btn task-parent" onClick={() => openTask(accountId, parent.href)}>
             Subtask of {parent.title}

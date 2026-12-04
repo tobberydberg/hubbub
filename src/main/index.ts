@@ -99,6 +99,8 @@ import {
   davMakeTaskList,
   davRenameCalendar,
   davDeleteCalendar,
+  davShareCalendar,
+  davPublishCalendar,
   davRecentFiles,
   davMkcol,
   davCard,
@@ -560,6 +562,24 @@ function registerIpc(): void {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
     return davDeleteCalendar(getCredentials(accountId), account.userId, String(href))
+  })
+  handle(
+    'dav:shareCalendar',
+    (accountId: string, href: string, change: Parameters<typeof davShareCalendar>[3]) => {
+      const account = getAccount(accountId)
+      if (!account) throw new Error('Unknown account')
+      return davShareCalendar(getCredentials(accountId), account.userId, String(href), {
+        set: Array.isArray(change?.set)
+          ? change.set.map((s) => ({ principal: s?.principal, readOnly: s?.readOnly !== false }))
+          : undefined,
+        remove: Array.isArray(change?.remove) ? change.remove : undefined
+      })
+    }
+  )
+  handle('dav:publishCalendar', (accountId: string, href: string, publish: boolean) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davPublishCalendar(getCredentials(accountId), account.userId, String(href), !!publish)
   })
   handle('files:list', (accountId: string, path: string) => {
     const account = getAccount(accountId)

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import type { ChatMessage } from '@shared/talk-types'
-import { parseCalendarList, type CalendarInfo } from '@renderer/lib/caldav'
+import { parseCalendarList, type CalendarInfo, type CalendarShare } from '@renderer/lib/caldav'
 import { toPlainText } from '@renderer/lib/messages'
 import {
   completeTaskIcs,
@@ -57,6 +57,8 @@ export interface AccountTasks {
   place?: TasksPlace
   /** The task whose details show (its path) */
   open?: string | null
+  /** The list whose sharing shows beside its tasks (its path) */
+  sharing?: string | null
 }
 
 const empty = (): AccountTasks => ({ lists: [], tasks: [], done: [], loading: false })
@@ -72,7 +74,7 @@ export const tasksOf = (accountId: string): AccountTasks => useTasks.getState().
 
 /** Shows a view or list in Tasks */
 export const showTasksPlace = (accountId: string, place: TasksPlace): void =>
-  patch(accountId, { place, open: null })
+  patch(accountId, { place, open: null, sharing: null })
 
 /** Shows a task in Tasks: its list, with its details */
 export function showTask(accountId: string, href: string): void {
@@ -88,11 +90,45 @@ export function showTask(accountId: string, href: string): void {
 }
 
 /** Shows a task's details (null: none) */
-export const openTask = (accountId: string, href: string | null): void => patch(accountId, { open: href })
+export const openTask = (accountId: string, href: string | null): void =>
+  patch(accountId, { open: href, ...(href ? { sharing: null } : {}) })
 
-/** The lists tasks can be added to: the user's own writable ones */
+/** The lists new tasks go to without one chosen: the user's own writable ones */
 export const writableLists = (a: AccountTasks | undefined): CalendarInfo[] =>
   (a?.lists ?? []).filter((l) => l.writable && !l.sharedBy && !l.subscription)
+
+/** The lists tasks can be added to and moved into: the user's own, and those shared with them to edit */
+export const editableLists = (a: AccountTasks | undefined): CalendarInfo[] =>
+  (a?.lists ?? []).filter((l) => l.writable && !l.subscription)
+
+/** Where a list comes from, in a few words: "Shared by Alice · view only", "Shared with 3 · public link" */
+export function listOrigin(list: CalendarInfo): string {
+  if (list.sharedBy)
+    return `Shared by ${list.sharedBy}${list.writable ? ' · can edit' : ' · view only'}${list.publicUrl ? ' · public link' : ''}`
+  const parts: string[] = []
+  const n = list.shares?.length ?? 0
+  if (n === 1) parts.push(`Shared with ${list.shares![0].name}`)
+  else if (n > 1) parts.push(`Shared with ${n}`)
+  if (list.publicUrl) parts.push(n ? 'public link' : 'Public link')
+  if (!list.writable) parts.push(parts.length ? 'view only' : 'View only')
+  return parts.join(' · ')
+}
+
+/**
+ * Whether a task's list is one the user may only view (shared with them to view); then a toast says so,
+ * and nothing is changed. Nextcloud would refuse the change anyway.
+ */
+function viewOnly(accountId: string, listHref: string): boolean {
+  const list = tasksOf(accountId).lists.find((l) => l.href === listHref)
+  if (!list || list.writable) return false
+  showToast(
+    list.sharedBy
+      ? `${list.name} is view only: ${list.sharedBy} shared it with you to view, not to change`
+      : `${list.name} is view only`,
+    'error'
+  )
+  return true
+}
 
 /** The list new tasks go into: the one chosen in Today, else one called Tasks, else the first */
 export function defaultList(accountId: string): CalendarInfo | undefined {
@@ -473,6 +509,96 @@ export function deleteList(accountId: string, list: CalendarInfo, holdsEvents: b
   })
 }
 
+// Sharing
+
+/** Shows who a list is shared with, beside its tasks (null: no longer) */
+export const showListSharing = (accountId: string, href: string | null): void =>
+  patch(accountId, { sharing: href, ...(href ? { open: null } : {}) })
+
+/** Makes a change to a list's sharing in Nextcloud, then reads the lists again; whether it was made */
+async function changeSharing(accountId: string, what: string, change: () => Promise<void>): Promise<boolean> {
+  if (!serverReachable(accountId)) {
+    showToast('You’re offline: sharing can be changed when you’re back online.', 'error')
+    return false
+  }
+  try {
+    await change()
+    await loadTasks(accountId)
+    return true
+  } catch (err) {
+    showToast(`${what}: ${errorText(err)}`, 'error')
+    await loadTasks(accountId)
+    return false
+  }
+}
+
+/** Shares a list with a person, group or team (by their principal), to view only as Nextcloud does */
+export const shareList = (
+  accountId: string,
+  list: CalendarInfo,
+  principal: string,
+  name: string
+): Promise<boolean> =>
+  changeSharing(accountId, `${list.name} couldn’t be shared with ${name}`, () =>
+    window.hubbub.shareCalendar(accountId, list.href, { set: [{ principal, readOnly: true }] })
+  )
+
+/** Lets someone a list is shared with edit it, or only view it */
+export const setShareAccess = (
+  accountId: string,
+  list: CalendarInfo,
+  share: CalendarShare,
+  readOnly: boolean
+): Promise<boolean> =>
+  changeSharing(accountId, 'The access couldn’t be changed', () =>
+    window.hubbub.shareCalendar(accountId, list.href, { set: [{ principal: share.principal, readOnly }] })
+  )
+
+/**
+ * Publishes a list by a link anyone can read it with (not change it), or stops that; the link is the one
+ * to subscribe to in a calendar or tasks app (its tasks as an .ics)
+ */
+export const publishList = (accountId: string, list: CalendarInfo, publish: boolean): Promise<boolean> =>
+  changeSharing(accountId, publish ? 'No link could be made' : 'The link couldn’t be stopped', () =>
+    window.hubbub.publishCalendar(accountId, list.href, publish)
+  )
+
+/** The link to subscribe to a published list with */
+export const subscriptionLink = (list: CalendarInfo): string | undefined =>
+  list.publicUrl ? `${list.publicUrl.replace(/\/+$/, '')}?export` : undefined
+
+/**
+ * Asks, then leaves a list shared with you: it's no longer in your lists, here, in Nextcloud and on your
+ * devices (shared through a group or team too: then for you alone). Its owner can share it again.
+ */
+export function leaveList(accountId: string, list: CalendarInfo): void {
+  if (!list.sharedBy) return
+  setApp({
+    modal: {
+      type: 'confirm',
+      title: `Leave ${list.name}?`,
+      body: `It’s no longer in your lists, here, in Nextcloud and on your devices. Its tasks stay with ${list.sharedBy}, who can share it with you again.`,
+      confirmLabel: 'Leave list',
+      danger: true,
+      onConfirm: async () => {
+        // Nextcloud ends the share for the person deleting a calendar shared with them
+        const left = await changeSharing(accountId, 'The list couldn’t be left', () =>
+          window.hubbub.deleteCalendar(accountId, list.href)
+        )
+        const a = tasksOf(accountId)
+        if (left && (a.sharing === list.href || (a.place?.kind === 'list' && a.place.href === list.href)))
+          showTasksPlace(accountId, { kind: 'view', view: 'all' })
+      }
+    }
+  })
+}
+
+/** Stops sharing a list with someone */
+export const unshareList = (accountId: string, list: CalendarInfo, share: CalendarShare): Promise<boolean> =>
+  changeSharing(accountId, `Sharing with ${share.name} couldn’t be stopped`, () =>
+    window.hubbub.shareCalendar(accountId, list.href, { remove: [share.principal] })
+  )
+
 // Tasks
 
 /** A new task in a list (else the usual one, made when there's none); the task, or null */
@@ -482,8 +608,9 @@ export async function createTask(
   listHref?: string
 ): Promise<Task | null> {
   if (!tasksOf(accountId).lists.length) await loadTasks(accountId)
+  if (listHref && viewOnly(accountId, listHref)) return null
   let list = listHref
-    ? writableLists(tasksOf(accountId)).find((l) => l.href === listHref)
+    ? editableLists(tasksOf(accountId)).find((l) => l.href === listHref)
     : defaultList(accountId)
   try {
     // No list yet: one called Tasks, as Nextcloud Tasks makes on first use
@@ -536,6 +663,7 @@ export async function addTask(accountId: string, draft: TaskDraft, listHref?: st
 
 /** Changes a task (its title, notes, dates, priority, tags, …) */
 export async function saveTask(accountId: string, task: Task, change: TaskChange): Promise<boolean> {
+  if (viewOnly(accountId, task.listHref)) return false
   try {
     await writeTask(accountId, task, { kind: 'change', change })
     return true
@@ -548,6 +676,7 @@ export async function saveTask(accountId: string, task: Task, change: TaskChange
 /** Ticks a task off (with its open subtasks, as Nextcloud Tasks does) or opens it again (and the task
  *  it is a subtask of) */
 export async function setTaskDone(accountId: string, task: Task, done: boolean): Promise<void> {
+  if (viewOnly(accountId, task.listHref)) return
   const a = tasksOf(accountId)
   const all = [...a.tasks, ...a.done]
   const also = done
@@ -565,6 +694,7 @@ export async function setTaskDone(accountId: string, task: Task, done: boolean):
 
 /** Another due day for a task (local midnight), or none */
 export async function setTaskDue(accountId: string, task: Task, dueDay: number | null): Promise<void> {
+  if (viewOnly(accountId, task.listHref)) return
   try {
     await writeTask(accountId, task, { kind: 'due', day: dueDay })
   } catch (err) {
@@ -574,6 +704,7 @@ export async function setTaskDue(accountId: string, task: Task, dueDay: number |
 
 /** Asks, then deletes a task with its subtasks */
 export function deleteTask(accountId: string, task: Task): void {
+  if (viewOnly(accountId, task.listHref)) return
   const a = tasksOf(accountId)
   const subs = subtasksOf(task, [...a.tasks, ...a.done])
   setApp({
@@ -625,6 +756,7 @@ export function deleteTask(accountId: string, task: Task): void {
 /** Moves a task (with its subtasks) to another list */
 export async function moveTask(accountId: string, task: Task, listHref: string): Promise<void> {
   if (listHref === task.listHref) return
+  if (viewOnly(accountId, task.listHref) || viewOnly(accountId, listHref)) return
   if (!serverReachable(accountId)) {
     showToast('You’re offline: tasks move to another list when you’re back online.', 'error')
     return
@@ -659,6 +791,7 @@ export async function moveTask(accountId: string, task: Task, listHref: string):
 
 /** Puts a task between two others in the order by hand (as Nextcloud Tasks keeps it) */
 export async function placeTask(accountId: string, task: Task, before?: Task, after?: Task): Promise<void> {
+  if (viewOnly(accountId, task.listHref)) return
   const lo = before ? manualOrder(before) : undefined
   const hi = after ? manualOrder(after) : undefined
   const order =

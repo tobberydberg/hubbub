@@ -14258,3 +14258,72 @@ button.cv-more:hover {
 .mail-invitations + .mail-invitations {
   margin-top: 8px;
 }
+
+/* ---- Tasks lane: where task lists come from, view-only lists, sharing a list ---- */
+.task-list-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+.task-list-badges:empty {
+  display: none;
+}
+.tasks-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.tasks-origin svg {
+  flex-shrink: 0;
+}
+/* With where the list comes from in the heading, its name and Sort by stay on one line; the note gives way */
+.tasks-head > h2 {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tasks-head .tasks-origin {
+  flex: 0 10 auto;
+}
+.tasks-head .tasks-sort {
+  white-space: nowrap;
+}
+button.tasks-origin {
+  padding: 4px 8px;
+  border-radius: var(--radius);
+}
+button.tasks-origin:hover,
+button.tasks-origin.active {
+  background: var(--button-bg-08);
+  color: var(--center-channel-color);
+}
+.task-sharing {
+  background: var(--center-channel-bg);
+}
+.tasks-view-only {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--button-bg-08);
+  color: var(--cc-64);
+  font-size: 13px;
+}
+.tasks-view-only svg {
+  flex-shrink: 0;
+}
+.tasks-view-only.small {
+  margin: 0 0 10px;
+  font-size: 12px;
+}

@@ -17,6 +17,15 @@ export interface CalendarInfo {
   writable: boolean
   /** Shared with the user by someone else; their name */
   sharedBy?: string
+  /** …and their user id */
+  sharedById?: string
+  /** The user's own calendar: who it's shared with (people, groups, teams), as Nextcloud keeps it */
+  shares?: CalendarShare[]
+  /** The user's own calendar: it may be shared (with people, groups, teams), and published by a link */
+  canShare?: boolean
+  canPublish?: boolean
+  /** Published: anyone with this link can read it (and subscribe to it in their calendar or tasks app) */
+  publicUrl?: string
   /** Changes whenever an event in the calendar changes */
   ctag: string
   /** A calendar link Nextcloud fetches (a subscription in Nextcloud Calendar): read-only */
@@ -158,6 +167,12 @@ export function parseCalendarList(xml: string, userId: string, component = 'VEVE
       decodeURIComponent(href.replace(/\/+$/, '').split('/').pop() ?? '')
     // Nextcloud names shared calendars "Name (Owner)"
     if (shared && ownerName && name.endsWith(` (${ownerName})`)) name = name.slice(0, -ownerName.length - 3)
+    const modes = text('allowed-sharing-modes', response)
+    // A published calendar lists its owner among those it's shared with (the link's share): left out
+    const shares = shared
+      ? []
+      : parseInvite(text('invite', response)).filter((s) => s.kind !== 'user' || s.id !== userId)
+    const publicUrl = decode(text('href', text('publish-url', response)))
     calendars.push({
       href,
       name,
@@ -166,11 +181,60 @@ export function parseCalendarList(xml: string, userId: string, component = 'VEVE
       // The privilege itself: write-properties (all the birthday calendar allows) is no write access
       writable: !subscription && /<(?:[\w-]+:)?(?:write|write-content|all)\s*\/?>/.test(privileges),
       sharedBy: shared ? ownerName || owner : undefined,
+      ...(shared ? { sharedById: decodeURIComponent(owner.replace(/\/+$/, '').split('/').pop() ?? '') } : {}),
+      ...(shares.length ? { shares } : {}),
+      ...(!shared && element('can-be-shared', modes).length ? { canShare: true } : {}),
+      ...(!shared && element('can-be-published', modes).length ? { canPublish: true } : {}),
+      ...(publicUrl ? { publicUrl } : {}),
       ctag: text('getctag', response) || text('sync-token', response),
       ...(subscription ? { subscription } : {})
     })
   }
   return calendars.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+}
+
+/** Someone a calendar is shared with: a person, a group or a team (Nextcloud's circles) */
+export interface CalendarShare {
+  /** As the server names them, e.g. principal:principals/users/bob (the share is changed by it) */
+  principal: string
+  kind: 'user' | 'group' | 'team' | 'other'
+  /** Their user, group or team id */
+  id: string
+  name: string
+  readOnly: boolean
+}
+
+/** Who a calendar is shared with, from its oc:invite (only its owner gets to see it) */
+export function parseInvite(xml: string): CalendarShare[] {
+  return element('user', xml).flatMap((user) => {
+    const principal = decode(text('href', user))
+    const m = /^principal:principals\/(users|groups|circles|[\w-]+)\/(.+)$/.exec(principal)
+    if (!m) return []
+    let id = m[2]
+    try {
+      id = decodeURIComponent(m[2])
+    } catch {
+      // as it is
+    }
+    const kind =
+      m[1] === 'users' ? 'user' : m[1] === 'groups' ? 'group' : m[1] === 'circles' ? 'team' : 'other'
+    return [
+      {
+        principal,
+        kind,
+        id,
+        name: decode(text('common-name', user)) || id,
+        // <oc:read/> or <oc:read-write/>
+        readOnly: !/<(?:[\w-]+:)?read-write\s*\/?>/.test(text('access', user))
+      }
+    ]
+  })
+}
+
+/** The principal to share a calendar with a person (0), group (1) or team (7), by their id */
+export function sharePrincipal(shareType: number, id: string): string | null {
+  const kind = shareType === 0 ? 'users' : shareType === 1 ? 'groups' : shareType === 7 ? 'circles' : null
+  return kind ? `principal:principals/${kind}/${encodeURIComponent(id)}` : null
 }
 
 const mailto = (value: unknown): string | undefined =>
