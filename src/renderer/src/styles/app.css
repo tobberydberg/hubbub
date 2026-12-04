@@ -14325,3 +14325,9 @@ button.cv-more:hover {
   color: var(--cc-64);
   font-size: 13px;
 }
+/* Polish lane: an image fits the width of the thread panel, or of a conversation made narrow by the panel,
+   keeping its shape (where there's room it's as before) */
+.attachment-image {
+  max-width: min(480px, 100%);
+  height: auto;
+}

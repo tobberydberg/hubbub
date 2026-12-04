@@ -221,6 +221,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Pictures fit the thread panel**: a picture in a thread is as wide as the panel at most, keeping its
+  shape, instead of being cut off at its right edge. The same goes for a conversation made narrow by the
+  panel; where there's room, pictures show as before.
 - **A note's menu no longer hides the note**: the ••• menu of an open note opens over it, as other menus do.
   Before, the whole note disappeared while the menu was open (Nextcloud Text's page had to step aside for it).
 - **Whiteboards inside Hubbub save again** on servers where Whiteboard works together live (with its
