@@ -24,6 +24,7 @@ import {
 } from '@renderer/lib/mail-compose'
 import { countUnreadChange } from '@renderer/lib/mail-folders'
 import { parseQuery } from '@renderer/lib/mail-query'
+import { saveTracker } from '@renderer/lib/save-tracker'
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
 import { conversations, mailKey, singles, type Conversation } from '@renderer/lib/mail-threads'
@@ -1268,7 +1269,13 @@ export async function editDraft(accountId: string, m: MailSummary): Promise<void
   }
 }
 
+/** Counts what's written, so a save knows whether more was typed while it ran */
+const composeEdits = saveTracker()
+/** The save of the draft going on */
+let savingCompose: Promise<boolean> | null = null
+
 export function changeCompose(fn: (c: Compose) => void): void {
+  composeEdits.edit()
   updateCompose((c) => {
     fn(c)
     // Another message now than the one a send was tried with
@@ -1307,13 +1314,35 @@ function sending(c: Compose): Sending | null {
   }
 }
 
-/** Saves the message being written as a draft */
+/**
+ * Saves the message being written as a draft. One save at a time: asked again while one runs, it waits
+ * for that one and then saves what was written since.
+ */
 export async function saveCompose(): Promise<boolean> {
+  while (savingCompose) {
+    const before = useMail.getState().compose?.id
+    const ok = await savingCompose
+    const now = useMail.getState().compose
+    // That save had everything (or the message is gone, or another): nothing more to do
+    if (!now || now.id !== before || now.saved === 'saved') return ok
+  }
+  const run = saveComposeNow()
+  savingCompose = run
+  try {
+    return await run
+  } finally {
+    if (savingCompose === run) savingCompose = null
+  }
+}
+
+async function saveComposeNow(): Promise<boolean> {
   const c = useMail.getState().compose
   if (!c || c.sending) return false
   const mail = sending(c)
   if (!mail) return false
   const id = c.id
+  // What's read from the editor now is what this save holds: more may be typed while it runs
+  const complete = composeEdits.begin()
   updateCompose((x) => void (x.saved = 'saving'))
   try {
     const backend = backendOf(c.accountId)
@@ -1324,8 +1353,8 @@ export async function saveCompose(): Promise<boolean> {
       if (s.compose?.id !== id) return
       if (ref) s.compose.draft = ref
       s.compose.replaces = undefined
-      // Changed again while saving: saved again later
-      if (s.compose.saved === 'saving') s.compose.saved = 'saved'
+      // Written on while saving: that isn't in the draft yet, so it's saved again in a moment
+      if (s.compose.saved === 'saving') s.compose.saved = complete() ? 'saved' : 'changed'
     })
     return true
   } catch (err) {

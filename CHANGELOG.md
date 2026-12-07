@@ -61,6 +61,10 @@ All notable changes to Hubbub are documented here. The format follows
   outbox is left to it (it's in Scheduled) and no longer queued a second time in Hubbub, and one that was
   being sent when Hubbub quit isn't sent again without asking.
 
+- **A draft keeps what you type while it's being saved**: text typed during the moment a draft was saving
+  counted as saved, so closing the message with "Save" right then could leave the last words out of the
+  draft. What's typed during a save is now saved right after, and two saves never run at once.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
