@@ -1,5 +1,6 @@
 import { Component, useSyncExternalStore, type ErrorInfo, type ReactNode } from 'react'
 import { TriangleAlert } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { errorDetails, reportError } from '@renderer/lib/report-errors'
 
 // A part of the window that fails to draw (a bug, or data nobody expected) shows this in its place instead
@@ -7,8 +8,10 @@ import { errorDetails, reportError } from '@renderer/lib/report-errors'
 // What happened goes to the log (Settings → About).
 
 interface Props {
-  /** What the part is, as the user knows it: "Chat", "Mail", "The sidebar" */
+  /** What the part is, in English: "Chat", "Mail", "The sidebar" (for the log and the automated checks) */
   part: string
+  /** … as the user knows it, in the window's language (else the part) */
+  label?: string
   /** The part is shown afresh when this changes (the user went somewhere else) */
   resetKey?: string
   /** For the whole window: loading again means loading Hubbub again */
@@ -76,7 +79,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   render(): ReactNode {
-    const { part, whole, quiet, size = 'full', children } = this.props
+    const { part, label, whole, quiet, size = 'full', children } = this.props
     if (!this.state.error) {
       return (
         <Attempt key={this.state.attempt}>
@@ -86,35 +89,63 @@ export class ErrorBoundary extends Component<Props, State> {
       )
     }
     if (quiet) return null
-    if (size === 'button') {
-      return (
-        <div className="part-error button" role="alert" data-part={part}>
-          <button title={`${part} couldn’t be shown. Reload this part`} onClick={this.again}>
-            <TriangleAlert size={18} />
-          </button>
-        </div>
-      )
-    }
     return (
-      <div className={`part-error ${whole ? 'whole' : size}`} role="alert" data-part={part}>
-        <TriangleAlert size={size === 'column' ? 28 : 40} strokeWidth={1.5} />
-        <h2>{whole ? 'Hubbub ran into a problem' : 'Something went wrong here'}</h2>
-        <p>
-          {whole
-            ? 'The window couldn’t be shown. Loading Hubbub again usually helps.'
-            : `${part} couldn’t be shown. The rest of Hubbub keeps working.`}
-        </p>
-        <div className="part-error-actions">
-          <button className="btn btn-primary" onClick={this.again}>
-            {whole ? 'Reload Hubbub' : 'Reload this part'}
-          </button>
-          <button className="btn btn-tertiary" onClick={this.copy}>
-            {this.state.copied ? 'Copied' : 'Copy details'}
-          </button>
-        </div>
+      <PartError
+        part={part}
+        label={label ?? part}
+        whole={whole}
+        size={size}
+        copied={this.state.copied}
+        again={this.again}
+        copy={this.copy}
+      />
+    )
+  }
+}
+
+/** What shows in place of a part that failed */
+function PartError({
+  part,
+  label,
+  whole,
+  size,
+  copied,
+  again,
+  copy
+}: {
+  part: string
+  label: string
+  whole?: boolean
+  size: 'full' | 'column' | 'button'
+  copied: boolean
+  again: () => void
+  copy: () => void
+}) {
+  const { t } = useTranslation()
+  if (size === 'button') {
+    return (
+      <div className="part-error button" role="alert" data-part={part}>
+        <button title={t('errorBoundary.buttonTitle', { part: label })} onClick={again}>
+          <TriangleAlert size={18} />
+        </button>
       </div>
     )
   }
+  return (
+    <div className={`part-error ${whole ? 'whole' : size}`} role="alert" data-part={part}>
+      <TriangleAlert size={size === 'column' ? 28 : 40} strokeWidth={1.5} />
+      <h2>{whole ? t('errorBoundary.wholeTitle') : t('errorBoundary.title')}</h2>
+      <p>{whole ? t('errorBoundary.wholeText') : t('errorBoundary.text', { part: label })}</p>
+      <div className="part-error-actions">
+        <button className="btn btn-primary" onClick={again}>
+          {whole ? t('errorBoundary.reloadHubbub') : t('errorBoundary.reloadPart')}
+        </button>
+        <button className="btn btn-tertiary" onClick={copy}>
+          {copied ? t('errorBoundary.copied') : t('errorBoundary.copyDetails')}
+        </button>
+      </div>
+    </div>
+  )
 }
 
 /** Its key changes to draw what's inside from scratch */

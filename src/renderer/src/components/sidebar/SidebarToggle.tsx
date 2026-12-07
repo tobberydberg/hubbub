@@ -1,4 +1,5 @@
 import { ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { sidebarKey, sidebarPart, type SidebarPart } from '@renderer/lib/sidebar'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
@@ -34,13 +35,16 @@ export function toggleSidebar(): void {
 
 /** In the top bar, next to the name */
 export function SidebarToggleButton() {
+  const { t } = useTranslation()
   const part = usePart()
   const hidden = useSidebarHidden()
   if (!part) return null
   return (
     <button
       className="gh-icon-btn sidebar-toggle"
-      title={`${hidden ? 'Show' : 'Hide'} the sidebar (${sidebarKey(isMac)})`}
+      title={
+        hidden ? t('sidebar.show', { key: sidebarKey(isMac) }) : t('sidebar.hide', { key: sidebarKey(isMac) })
+      }
       aria-pressed={!hidden}
       onClick={toggleSidebar}
     >
@@ -51,12 +55,13 @@ export function SidebarToggleButton() {
 
 /** At the left edge while the sidebar is hidden, to bring it back */
 export function SidebarReveal() {
+  const { t } = useTranslation()
   return (
     <div className="sidebar-resizer">
       <button
         className="sidebar-reveal"
-        title={`Show the sidebar (${sidebarKey(isMac)})`}
-        aria-label="Show the sidebar"
+        title={t('sidebar.show', { key: sidebarKey(isMac) })}
+        aria-label={t('sidebar.showLabel')}
         onClick={toggleSidebar}
       >
         <ChevronRight size={14} />

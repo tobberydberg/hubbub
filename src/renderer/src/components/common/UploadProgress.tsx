@@ -1,4 +1,5 @@
 import { CheckCircle2, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { formatBytes } from '@renderer/lib/messages'
 import { cancelUpload, useUploads, type Upload } from '@renderer/store/uploads'
 import { FileTypeIcon } from '../channel/Attachments'
@@ -16,6 +17,7 @@ export function UploadProgressList({
   match: (u: Upload) => boolean
   className?: string
 }) {
+  const { t } = useTranslation()
   const uploads = useUploads((s) => s.items)
   const list = Object.values(uploads).filter((u) => u.accountId === accountId && match(u))
   if (!list.length) return null
@@ -35,16 +37,20 @@ export function UploadProgressList({
               </span>
               <span className="upload-status">
                 {u.state === 'done'
-                  ? 'Uploaded'
+                  ? t('uploads.done')
                   : u.sent
-                    ? `${formatBytes(u.sent)} of ${formatBytes(u.total)} · ${Math.floor(fraction * 100)}%`
-                    : `Starting… ${formatBytes(u.total)}`}
+                    ? t('uploads.progress', {
+                        sent: formatBytes(u.sent),
+                        total: formatBytes(u.total),
+                        percent: Math.floor(fraction * 100)
+                      })
+                    : t('uploads.starting', { total: formatBytes(u.total) })}
               </span>
             </span>
             {u.state === 'progress' && (
               <button
                 className="icon-btn small"
-                title="Cancel the upload"
+                title={t('uploads.cancel')}
                 onClick={() => void cancelUpload(u.id)}
               >
                 <X size={15} />

@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { setApp, useApp, type ModalState } from '@renderer/store/app'
 import { onServer, saveShortcut } from '@renderer/sync/shortcuts'
 import { Modal } from '../common/Modal'
-import { SHORTCUT_ICONS } from './ShortcutIcons'
+import { SHORTCUT_ICONS, type ShortcutIconName } from './ShortcutIcons'
 
 // A shortcut in the left bar, made or changed: its name, its icon and, for a link, where it goes and
 // whether a page of the server opens inside Hubbub or in a window of its own.
@@ -10,6 +11,7 @@ import { SHORTCUT_ICONS } from './ShortcutIcons'
 const close = (): void => setApp({ modal: null })
 
 export function ShortcutModal({ modal }: { modal: Extract<ModalState, { type: 'shortcut' }> }) {
+  const { t } = useTranslation()
   const { accountId, isNew } = modal
   const server = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const [name, setName] = useState(modal.shortcut.name)
@@ -38,15 +40,15 @@ export function ShortcutModal({ modal }: { modal: Extract<ModalState, { type: 's
   }
   return (
     <Modal
-      title={isNew ? 'Add to the left bar' : 'Shortcut'}
+      title={isNew ? t('shortcut.addTitle') : t('shortcut.title')}
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={!ok} onClick={save}>
-            {isNew ? 'Add' : 'Save'}
+            {isNew ? t('actions.add') : t('actions.save')}
           </button>
         </>
       }
@@ -54,7 +56,7 @@ export function ShortcutModal({ modal }: { modal: Extract<ModalState, { type: 's
       <div className="shortcut-form">
         {link && (
           <label className="contact-form-group">
-            <span className="contact-form-label">Address</span>
+            <span className="contact-form-label">{t('shortcut.address')}</span>
             <input
               className="input"
               autoFocus
@@ -64,21 +66,21 @@ export function ShortcutModal({ modal }: { modal: Extract<ModalState, { type: 's
             />
             <span className="shortcut-hint">
               {!url || !validUrl
-                ? 'A page of your Nextcloud (Deck, Tables, Forms, …) or any web address'
+                ? t('shortcut.addressHint')
                 : ours
-                  ? 'A page of your Nextcloud: it opens signed in'
-                  : 'Not on your Nextcloud: it opens in your browser'}
+                  ? t('shortcut.onServer')
+                  : t('shortcut.notOnServer')}
             </span>
           </label>
         )}
         {ours && (
           <label className="share-check">
             <input type="checkbox" checked={inside} onChange={(e) => setInside(e.target.checked)} />
-            Show it inside Hubbub (else in a window of its own)
+            {t('shortcut.inside')}
           </label>
         )}
         <label className="contact-form-group">
-          <span className="contact-form-label">Name</span>
+          <span className="contact-form-label">{t('shortcut.name')}</span>
           <input
             className="input"
             autoFocus={!link}
@@ -89,13 +91,13 @@ export function ShortcutModal({ modal }: { modal: Extract<ModalState, { type: 's
           />
         </label>
         <div className="contact-form-group">
-          <span className="contact-form-label">Icon</span>
+          <span className="contact-form-label">{t('shortcut.icon')}</span>
           <div className="shortcut-icons">
-            {Object.entries(SHORTCUT_ICONS).map(([key, { icon: Icon, label }]) => (
+            {Object.entries(SHORTCUT_ICONS).map(([key, { icon: Icon }]) => (
               <button
                 key={key}
                 className={`shortcut-icon${icon === key ? ' on' : ''}`}
-                title={label}
+                title={t(`shortcut.icons.${key as ShortcutIconName}`)}
                 aria-pressed={icon === key}
                 onClick={() => setIcon(key)}
               >

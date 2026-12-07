@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CalendarOff,
   Clock,
@@ -16,7 +17,7 @@ import { formatLastSeen, formatUntil, STATUS_LABEL } from '@renderer/lib/status'
 import { setApp, useApp } from '@renderer/store/app'
 import { callPeople, openDirectMessage } from '@renderer/sync/actions'
 import { lastSeen, loadPersonCard, type PersonCard } from '@renderer/sync/status'
-import { absenceOf, absenceUntil } from '@renderer/sync/absence'
+import { absenceOf } from '@renderer/sync/absence'
 import { contactByEmail } from '@renderer/sync/contacts'
 import type { Contact } from '@renderer/lib/contacts'
 import type { CurrentAbsence } from '@renderer/api/talk'
@@ -100,6 +101,7 @@ function ProfileCard({
   name: string
   anchor: { x: number; y: number; height?: number }
 }) {
+  const { t } = useTranslation()
   const [data, setData] = useState<PersonCard | null>(null)
   const self = useApp((s) => s.accounts[accountId]?.user?.id === userId)
   const ownStatus = useApp((s) => s.accounts[accountId]?.ownStatus)
@@ -120,10 +122,10 @@ function ProfileCard({
     void loadPersonCard(accountId, userId)
       .then((d) => current && setData(d))
       .catch(() => current && setData({ profile: null, status: null }))
-    const t = setInterval(() => setNow(new Date()), 30_000)
+    const timer = setInterval(() => setNow(new Date()), 30_000)
     return () => {
       current = false
-      clearInterval(t)
+      clearInterval(timer)
     }
   }, [accountId, userId])
 
@@ -178,7 +180,7 @@ function ProfileCard({
                 ? (STATUS_LABEL[st.status] ?? st.status)
                 : seen
                   ? formatLastSeen(seen, now)
-                  : 'Offline'}
+                  : t('presence.offline')}
           </div>
         </div>
       </div>
@@ -198,7 +200,7 @@ function ProfileCard({
           <div className="pc-absence-title">
             <CalendarOff size={15} />
             <span>
-              Out of office {absenceUntil(absence.endDate)}
+              {t('profile.outOfOfficeUntil', { date: shortDate(absence.endDate) })}
               {absence.shortMessage ? ` · ${absence.shortMessage}` : ''}
             </span>
           </div>
@@ -215,7 +217,9 @@ function ProfileCard({
                 )
               }
             >
-              Contact instead: {absence.replacementUserDisplayName ?? absence.replacementUserId}
+              {t('profile.contactInstead', {
+                name: absence.replacementUserDisplayName ?? absence.replacementUserId
+              })}
             </button>
           )}
         </div>
@@ -244,7 +248,7 @@ function ProfileCard({
             <button
               key={ph.value}
               className="pc-detail link"
-              title="From your contacts"
+              title={t('profile.fromContacts')}
               onClick={() => void window.hubbub.app.openExternal(`tel:${ph.value.replace(/\s+/g, '')}`)}
             >
               <Phone size={15} />
@@ -263,7 +267,7 @@ function ProfileCard({
           {localTime && (
             <div className="pc-detail">
               <Clock size={15} />
-              <span>{localTime} local time</span>
+              <span>{t('profile.localTime', { time: localTime })}</span>
             </div>
           )}
         </div>
@@ -278,7 +282,7 @@ function ProfileCard({
               setApp({ modal: { type: 'status', accountId } })
             }}
           >
-            <Smile size={15} /> Set status
+            <Smile size={15} /> {t('profile.setStatus')}
           </button>
         ) : (
           <>
@@ -289,7 +293,7 @@ function ProfileCard({
                 void openDirectMessage(accountId, userId)
               }}
             >
-              <MessageSquare size={15} /> Message
+              <MessageSquare size={15} /> {t('profile.message')}
             </button>
             <button
               className="ev-btn light"
@@ -298,14 +302,14 @@ function ProfileCard({
                 void callPeople(accountId, [{ id: userId, name: displayName }])
               }}
             >
-              <Video size={15} /> Call
+              <Video size={15} /> {t('profile.call')}
             </button>
             <button
               className="ev-btn light"
-              title="Mail, messages, calls, files and meetings with them"
+              title={t('profile.moreTitle')}
               onClick={() => openPerson(accountId, { userId, name: displayName, email })}
             >
-              <UserRound size={15} /> More
+              <UserRound size={15} /> {t('profile.more')}
             </button>
           </>
         )}
@@ -337,6 +341,10 @@ function localTimeIn(timeZone: string, now: Date): string | null {
 
 const digits = (phone: string): string => phone.replace(/[^\d+]/g, '')
 
+/** "Mon 1 Dec", for the last day of an absence (unix seconds) */
+const shortDate = (unix: number): string =>
+  new Date(unix * 1000).toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+
 /** The card of someone who isn't a user of the server: what your contacts say about them */
 function ContactCard({
   accountId,
@@ -349,6 +357,7 @@ function ContactCard({
   name: string
   anchor: { x: number; y: number; height?: number }
 }) {
+  const { t } = useTranslation()
   const [contact, setContact] = useState<Contact | null | undefined>()
 
   useEffect(() => {
@@ -387,9 +396,9 @@ function ContactCard({
               ? ' '
               : c
                 ? c.recent
-                  ? 'Recently contacted'
-                  : 'In your contacts'
-                : 'Not in your contacts'}
+                  ? t('profile.recentlyContacted')
+                  : t('profile.inContacts')
+                : t('profile.notInContacts')}
           </div>
         </div>
       </div>
@@ -399,7 +408,7 @@ function ContactCard({
           <button
             key={e.value}
             className="pc-detail link"
-            title={`Write to ${e.value}`}
+            title={t('profile.writeTo', { email: e.value })}
             onClick={() => void writeEmail(accountId, e.value, displayName)}
           >
             <Mail size={15} />
@@ -446,16 +455,16 @@ function ContactCard({
             void writeEmail(accountId, emails[0].value, displayName)
           }}
         >
-          <Mail size={15} /> Send email
+          <Mail size={15} /> {t('profile.sendEmail')}
         </button>
         <button
           className="ev-btn light"
-          title="Mail and meetings with them"
+          title={t('profile.moreContactTitle')}
           onClick={() =>
             openPerson(accountId, { email: emails[0].value, name: displayName, userId: c?.userId })
           }
         >
-          <UserRound size={15} /> More
+          <UserRound size={15} /> {t('profile.more')}
         </button>
       </div>
     </Popover>

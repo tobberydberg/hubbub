@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CalendarDays,
   Contact,
@@ -36,6 +37,7 @@ const ICONS: Record<SearchPart, LucideIcon> = {
 const PAUSE = 300
 
 export function GlobalSearch({ account }: { account: AccountState }) {
+  const { t } = useTranslation()
   const accountId = account.info.id
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -76,7 +78,7 @@ export function GlobalSearch({ account }: { account: AccountState }) {
     let current = true
     setResults({ term, parts: {} })
     const requests: string[] = []
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       for (const part of parts) {
         const requestId = crypto.randomUUID()
         requests.push(requestId)
@@ -88,7 +90,7 @@ export function GlobalSearch({ account }: { account: AccountState }) {
     }, PAUSE)
     return () => {
       current = false
-      clearTimeout(t)
+      clearTimeout(timer)
       // Searches no longer wanted stop on the server
       for (const id of requests) void window.hubbub.abortRequest(id).catch(() => undefined)
     }
@@ -122,7 +124,7 @@ export function GlobalSearch({ account }: { account: AccountState }) {
       <Search size={14} />
       <input
         ref={inputRef}
-        placeholder={`Search ${account.info.label}`}
+        placeholder={t('search.placeholder', { server: account.info.label })}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value)
@@ -160,7 +162,7 @@ export function GlobalSearch({ account }: { account: AccountState }) {
         <div className="gsearch" role="listbox" onMouseDown={(e) => e.preventDefault()}>
           <div className="gsearch-chips">
             <button className={`gsearch-chip${chip === null ? ' on' : ''}`} onClick={() => setChip(null)}>
-              All
+              {t('search.all')}
             </button>
             {parts.map((p) => (
               <button
@@ -182,7 +184,9 @@ export function GlobalSearch({ account }: { account: AccountState }) {
                     {SEARCH_PARTS.find((x) => x.id === part)?.name}
                     {!result && <span className="spinner small" />}
                   </div>
-                  {result?.error && <div className="gsearch-error">Couldn’t search: {result.error}</div>}
+                  {result?.error && (
+                    <div className="gsearch-error">{t('search.failed', { error: result.error })}</div>
+                  )}
                   {result?.hits.map((hit) => {
                     index++
                     const i = index
@@ -217,12 +221,12 @@ export function GlobalSearch({ account }: { account: AccountState }) {
               )
             })}
             {!searching && !hits.length && !groups.some((g) => g.result?.error) && (
-              <div className="gsearch-none">No results for “{term}”</div>
+              <div className="gsearch-none">{t('search.noResults', { term })}</div>
             )}
           </div>
           {(!chip || chip === 'messages') && parts.includes('messages') && (
             <button className="gsearch-more" onClick={searchMessages}>
-              <Search size={14} /> Search messages for “{term}” with filters
+              <Search size={14} /> {t('search.messagesWithFilters', { term })}
               <kbd>↵</kbd>
             </button>
           )}

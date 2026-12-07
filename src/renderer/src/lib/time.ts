@@ -1,7 +1,10 @@
 // Choices like "In 1 hour" or "Tomorrow at 9:00" for reminders and scheduled messages.
 import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 export interface TimeChoice {
+  /** Which choice: the relative ones ("In 1 hour") start with "in" */
+  id: 'in20m' | 'in1h' | 'in3h' | 'tomorrow' | 'monday'
   label: string
   /** Unix seconds */
   at: number
@@ -23,31 +26,42 @@ export function laterChoices(now = new Date()): TimeChoice[] {
   const daysToMonday = (8 - now.getDay()) % 7 || 7
   const monday = atHour(new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysToMonday), MORNING)
   const base = seconds(now)
+  const morning = `${MORNING}:00`
   return [
-    { label: 'In 20 minutes', at: base + 20 * 60 },
-    { label: 'In 1 hour', at: base + 60 * 60 },
-    { label: 'In 3 hours', at: base + 3 * 60 * 60 },
-    { label: `Tomorrow at ${MORNING}:00`, at: seconds(tomorrow) },
-    { label: `Monday at ${MORNING}:00`, at: seconds(monday) }
+    { id: 'in20m', label: t('time.later.inMinutes', { count: 20 }), at: base + 20 * 60 },
+    { id: 'in1h', label: t('time.later.inHours', { count: 1 }), at: base + 60 * 60 },
+    { id: 'in3h', label: t('time.later.inHours', { count: 3 }), at: base + 3 * 60 * 60 },
+    { id: 'tomorrow', label: t('time.later.tomorrowAt', { time: morning }), at: seconds(tomorrow) },
+    { id: 'monday', label: t('time.later.mondayAt', { time: morning }), at: seconds(monday) }
   ]
 }
 
 /** What a choice adds to its label: the time for "In 20 minutes", the date for "Monday at 9:00" */
 export function choiceHint(c: TimeChoice, now = new Date()): string | undefined {
-  const at = formatAt(c.at, now)
-  return c.label.startsWith('In ') ? at.replace(/^(Today|Tomorrow) /, '') : at.match(/^(.*), /)?.[1]
+  const at = atParts(c.at, now)
+  if (c.id.startsWith('in')) return at.day === null ? formatAt(c.at, now) : at.time
+  return at.day === null ? at.date : undefined
 }
 
-/** "Today 14:35", "Tomorrow 9:00", "Mon 24 Nov, 9:00" */
-export function formatAt(unix: number, now = new Date()): string {
+/** A moment's day (0 today, 1 tomorrow, else null), time and date */
+function atParts(unix: number, now: Date): { day: 0 | 1 | null; time: string; date: string } {
   const d = new Date(unix * 1000)
   const time = d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
   const day = (x: Date): number => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
   const diff = Math.round((day(d) - day(now)) / 86_400_000)
-  if (diff === 0) return `Today ${time}`
-  if (diff === 1) return `Tomorrow ${time}`
   const date = d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
-  return `${date}, ${time}`
+  return { day: diff === 0 || diff === 1 ? diff : null, time, date }
+}
+
+/**
+ * "Today 14:35", "Tomorrow 9:00", "Mon 24 Nov, 9:00"; `inSentence` for the middle of a sentence ("today
+ * 14:35")
+ */
+export function formatAt(unix: number, now = new Date(), inSentence = false): string {
+  const { day, time, date } = atParts(unix, now)
+  if (day === 0) return inSentence ? t('time.todayAtInSentence', { time }) : t('time.todayAt', { time })
+  if (day === 1) return inSentence ? t('time.tomorrowAtInSentence', { time }) : t('time.tomorrowAt', { time })
+  return t('time.dateAt', { date, time })
 }
 
 /** Value for <input type="datetime-local"> */

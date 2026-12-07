@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CloudOff, MessagesSquare, Plus, X } from 'lucide-react'
 import { applyTheme } from '@renderer/lib/themes'
+import { t } from '@renderer/i18n'
 import { setApp, showToast, useActiveAccount, useApp } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
 import { usePrefs } from '@renderer/store/prefs'
@@ -137,48 +139,56 @@ function messageBox(): HTMLTextAreaElement | null {
   return document.querySelector<HTMLTextAreaElement>('.center .composer textarea:not(:disabled)')
 }
 
-/** What each of the other parts in the middle is called when it can't be shown */
-const WORKSPACE_NAMES: Record<WorkspaceKind, string> = {
-  files: 'Files',
-  whiteboard: 'The whiteboard',
-  office: 'The document',
-  contacts: 'Contacts',
-  notes: 'Notes',
-  tasks: 'Tasks',
-  page: 'The page',
-  calls: 'Calls',
-  mail: 'Mail'
+/**
+ * What each of the other parts in the middle is called when it can't be shown: the English name is the
+ * part's id (logs, the automated checks), the key its name in the window's language
+ */
+const WORKSPACE_NAMES: Record<WorkspaceKind, [string, PartKey]> = {
+  files: ['Files', 'files'],
+  whiteboard: ['The whiteboard', 'whiteboard'],
+  office: ['The document', 'office'],
+  contacts: ['Contacts', 'contacts'],
+  notes: ['Notes', 'notes'],
+  tasks: ['Tasks', 'tasks'],
+  page: ['The page', 'page'],
+  calls: ['Calls', 'calls'],
+  mail: ['Mail', 'mail']
 }
 
 /** … and the lists in the chat's own place */
-const CHAT_NAMES: Record<string, string> = {
-  threads: 'Threads',
-  today: 'Today',
-  activity: 'Activity',
-  followup: 'Follow up'
+const CHAT_NAMES: Record<string, [string, PartKey]> = {
+  threads: ['Threads', 'threads'],
+  today: ['Today', 'today'],
+  activity: ['Activity', 'activity'],
+  followup: ['Follow up', 'followup']
 }
+
+type PartKey = keyof (typeof import('./locales/en/common.json'))['parts']
 
 /** A dialog that can't be shown is put away, so the window behind it can be used */
 function dialogFailed(): void {
   setApp({ modal: null })
-  showToast('That dialog couldn’t be shown. Try again.', 'error')
+  showToast(t('app.dialogFailed'), 'error')
 }
 
 /** The chat in the middle, shown afresh when another conversation or list is opened */
 function ChatCenter() {
+  const { t } = useTranslation()
   const where = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
     return a ? `${a.info.id}/${a.view}/${a.activeToken ?? ''}` : ''
   })
   const view = where.split('/')[1] ?? ''
+  const [part, key] = CHAT_NAMES[view] ?? ['This conversation', 'conversation']
   return (
-    <ErrorBoundary part={CHAT_NAMES[view] ?? 'This conversation'} resetKey={where}>
+    <ErrorBoundary part={part} label={t(`parts.${key}`)} resetKey={where}>
       <Center />
     </ErrorBoundary>
   )
 }
 
 function Center() {
+  const { t } = useTranslation()
   const account = useActiveAccount()
   const room = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
@@ -198,28 +208,30 @@ function Center() {
           {account.status === 'offline' || account.status === 'unauthorized' ? (
             <>
               <CloudOff size={56} strokeWidth={1.5} />
-              <h2>Can’t connect to {account.info.label}</h2>
+              <h2>{t('app.cantConnect', { server: account.info.label })}</h2>
               {account.status === 'unauthorized' ? (
                 <>
-                  <p>You have been signed out.</p>
+                  <p>{t('app.signedOut')}</p>
                   <button className="btn btn-primary" onClick={() => signInAgain(account)}>
-                    Sign in again
+                    {t('app.signInAgain')}
                   </button>
                 </>
               ) : isCertificateError(account.error) ? (
                 <>
-                  <p>The server’s security certificate isn’t trusted.</p>
+                  <p>{t('app.certificateNotTrusted')}</p>
                   <button className="btn btn-primary" onClick={() => void reviewCertificate(account)}>
-                    Review certificate
+                    {t('app.reviewCertificate')}
                   </button>
                 </>
               ) : (
                 <>
                   <p title={connectionProblem(account.error, account.errorStatus).detail}>
-                    {connectionProblem(account.error, account.errorStatus).text} Hubbub keeps trying.
+                    {t('app.keepsTrying', {
+                      problem: connectionProblem(account.error, account.errorStatus).text
+                    })}
                   </p>
                   <button className="btn btn-tertiary" onClick={() => void getSync(account.info.id)?.poke()}>
-                    Try now
+                    {t('app.tryNow')}
                   </button>
                 </>
               )}
@@ -235,25 +247,23 @@ function Center() {
     <main className="center">
       <div className="empty-state">
         <MessagesSquare size={56} strokeWidth={1.5} />
-        <h2>Pick a conversation</h2>
-        <p>
-          Choose a channel or direct message from the sidebar, or press {isMac ? '⌘K' : 'Ctrl+K'} to jump to
-          one.
-        </p>
+        <h2>{t('app.pickConversation')}</h2>
+        <p>{t('app.pickConversationHint', { key: isMac ? '⌘K' : 'Ctrl+K' })}</p>
       </div>
     </main>
   )
 }
 
 function Welcome() {
+  const { t } = useTranslation()
   return (
     <div className="welcome">
       <div className="welcome-card">
         <img src={logoUrl} width={72} height={72} alt="" />
-        <h1>Welcome to Hubbub</h1>
-        <p>A desktop client for Nextcloud Talk. Connect one or more Nextcloud servers to get started.</p>
+        <h1>{t('app.welcome.title')}</h1>
+        <p>{t('app.welcome.text')}</p>
         <button className="btn btn-primary" onClick={() => setApp({ modal: { type: 'add-server' } })}>
-          <Plus size={18} /> Add a server
+          <Plus size={18} /> {t('app.welcome.addServer')}
         </button>
       </div>
     </div>
@@ -282,15 +292,20 @@ function Toast() {
 }
 
 function UpdateBanner() {
+  const { t } = useTranslation()
   const update = useApp((s) => s.update)
   const [dismissed, setDismissed] = useState<string | null>(null)
   if (update.state === 'available' && update.downloadUrl && dismissed !== update.version) {
     const url = update.downloadUrl
     return (
       <div className="update-banner">
-        Hubbub {update.version} is available.
-        <button onClick={() => void window.hubbub.app.openExternal(url)}>Download</button>
-        <button className="update-dismiss" title="Not now" onClick={() => setDismissed(update.version)}>
+        {t('app.update.available', { version: update.version })}
+        <button onClick={() => void window.hubbub.app.openExternal(url)}>{t('app.update.download')}</button>
+        <button
+          className="update-dismiss"
+          title={t('app.update.notNow')}
+          onClick={() => setDismissed(update.version)}
+        >
           <X size={14} />
         </button>
       </div>
@@ -299,11 +314,11 @@ function UpdateBanner() {
   if (update.state !== 'downloaded' || dismissed === update.version) return null
   return (
     <div className="update-banner">
-      Hubbub {update.version} is ready to install.
-      <button onClick={() => void window.hubbub.updates.install()}>Restart now</button>
+      {t('app.update.ready', { version: update.version })}
+      <button onClick={() => void window.hubbub.updates.install()}>{t('app.update.restartNow')}</button>
       <button
         className="update-dismiss"
-        title="Later (installs when you quit)"
+        title={t('app.update.later')}
         onClick={() => setDismissed(update.version)}
       >
         <X size={14} />
@@ -313,6 +328,7 @@ function UpdateBanner() {
 }
 
 export function App() {
+  const { t } = useTranslation()
   useTheme()
   useShortcuts()
   const initialized = useApp((s) => s.initialized)
@@ -355,26 +371,26 @@ export function App() {
 
   const modalType = useApp((s) => s.modal?.type ?? '')
   // What's in the middle, by the name people know it by; each part is contained (see ErrorBoundary)
-  const centerPart = calendar
+  const [centerPart, centerKey]: [string, PartKey] = calendar
     ? hub
-      ? 'The meeting'
-      : 'Calendar'
+      ? ['The meeting', 'meeting']
+      : ['Calendar', 'calendar']
     : assistant
-      ? 'The assistant'
+      ? ['The assistant', 'assistant']
       : workspace
         ? WORKSPACE_NAMES[workspace.view]
-        : 'Chat'
+        : ['Chat', 'chat']
   const place = `${centerPart}/${calendar?.info.id ?? assistant ?? workspace?.id ?? ''}`
 
   return (
     <div className={`app${isMac ? ' is-mac' : ''}`}>
-      <ErrorBoundary part="The update notice" quiet>
+      <ErrorBoundary part="The update notice" label={t('parts.updateNotice')} quiet>
         <UpdateBanner />
       </ErrorBoundary>
-      <ErrorBoundary part="The top bar" size="button">
+      <ErrorBoundary part="The top bar" label={t('parts.topBar')} size="button">
         <GlobalHeader />
       </ErrorBoundary>
-      <ErrorBoundary part="The connection notice" quiet>
+      <ErrorBoundary part="The connection notice" label={t('parts.connectionNotice')} quiet>
         <OfflineBanner />
       </ErrorBoundary>
       <div
@@ -385,10 +401,10 @@ export function App() {
           <Welcome />
         ) : (
           <>
-            <ErrorBoundary part="The server list" size="button">
+            <ErrorBoundary part="The server list" label={t('parts.serverList')} size="button">
               <ServerRail />
             </ErrorBoundary>
-            <ErrorBoundary part="The sidebar" size="column" resetKey={place}>
+            <ErrorBoundary part="The sidebar" label={t('parts.sidebar')} size="column" resetKey={place}>
               {calendar ? (
                 <CalendarSidebar />
               ) : assistant ? (
@@ -401,7 +417,7 @@ export function App() {
             </ErrorBoundary>
             {sidebarHidden ? <SidebarReveal /> : <SidebarResizer onDrag={setDragWidth} />}
             {callExpanded && (
-              <ErrorBoundary part="The call’s view">
+              <ErrorBoundary part="The call’s view" label={t('parts.callView')}>
                 <CallView />
               </ErrorBoundary>
             )}
@@ -409,7 +425,7 @@ export function App() {
             <div className="app-center" style={{ display: callExpanded ? 'none' : 'contents' }}>
               {(!callExpanded || (workspace && KEPT_OPEN.includes(workspace.view))) && (
                 <>
-                  <ErrorBoundary part={centerPart} resetKey={place}>
+                  <ErrorBoundary part={centerPart} label={t(`parts.${centerKey}`)} resetKey={place}>
                     {calendar && hub ? (
                       <MeetingHub accountId={calendar.info.id} opened={hub} />
                     ) : calendar ? (
@@ -423,7 +439,7 @@ export function App() {
                     )}
                   </ErrorBoundary>
                   {!callExpanded && (
-                    <ErrorBoundary part="The side panel" size="column">
+                    <ErrorBoundary part="The side panel" label={t('parts.sidePanel')} size="column">
                       <Rhs />
                     </ErrorBoundary>
                   )}
@@ -433,23 +449,29 @@ export function App() {
           </>
         )}
       </div>
-      <ErrorBoundary part="This dialog" quiet resetKey={modalType} onError={dialogFailed}>
+      <ErrorBoundary
+        part="This dialog"
+        label={t('parts.dialog')}
+        quiet
+        resetKey={modalType}
+        onError={dialogFailed}
+      >
         <ModalHost />
       </ErrorBoundary>
       <Toast />
-      <ErrorBoundary part="Incoming calls" quiet>
+      <ErrorBoundary part="Incoming calls" label={t('parts.incomingCalls')} quiet>
         <IncomingCalls />
       </ErrorBoundary>
-      <ErrorBoundary part="Push to talk" quiet>
+      <ErrorBoundary part="Push to talk" label={t('parts.pushToTalk')} quiet>
         <PushToTalk />
       </ErrorBoundary>
-      <ErrorBoundary part="The profile card" quiet>
+      <ErrorBoundary part="The profile card" label={t('parts.profileCard')} quiet>
         <ProfileCardHost />
       </ErrorBoundary>
-      <ErrorBoundary part="The call’s window" quiet>
+      <ErrorBoundary part="The call’s window" label={t('parts.callWindow')} quiet>
         {callPoppedOut && <CallPopout />}
       </ErrorBoundary>
-      <ErrorBoundary part="The call’s pickers" quiet>
+      <ErrorBoundary part="The call’s pickers" label={t('parts.callPickers')} quiet>
         {screenPicker && !callPoppedOut && <ScreenPicker />}
         {addPeople && !callPoppedOut && <AddPeople />}
       </ErrorBoundary>

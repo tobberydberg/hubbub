@@ -1,6 +1,7 @@
 import { AlarmClock, CalendarOff, Moon, Plus, Settings, Smile, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useFocus } from '@renderer/sync/focus'
-import { formatUntil } from '@renderer/lib/status'
+import { formatUntil, STATUS_LABEL } from '@renderer/lib/status'
 import { hasFeature, setApp, useActiveAccount } from '@renderer/store/app'
 import { setUserStatus } from '@renderer/sync/actions'
 import { clearOwnStatusMessage, refreshOwnStatus } from '@renderer/sync/status'
@@ -17,6 +18,7 @@ import logoUrl from '../assets/logo.svg'
 import { dateLocale } from '@renderer/lib/locale'
 
 export function GlobalHeader() {
+  const { t } = useTranslation()
   const account = useActiveAccount()
   const menu = useMenuState()
 
@@ -35,7 +37,7 @@ export function GlobalHeader() {
         <NotificationCenter />
         <button
           className="gh-icon-btn"
-          title="Settings"
+          title={t('settings')}
           onClick={() => setApp({ modal: { type: 'settings' } })}
         >
           <Settings size={18} />
@@ -98,13 +100,13 @@ export function GlobalHeader() {
                   ) : null}
                 </span>
               ) : (
-                <span className="mcs-text placeholder">Set a custom status</span>
+                <span className="mcs-text placeholder">{t('header.setCustomStatus')}</span>
               )}
             </button>
             {(account.ownStatus?.message || account.ownStatus?.icon) && (
               <button
                 className="icon-btn small"
-                title="Clear the status message"
+                title={t('header.clearStatusMessage')}
                 onClick={() => void clearOwnStatusMessage(account.info.id)}
               >
                 <X size={16} />
@@ -116,7 +118,7 @@ export function GlobalHeader() {
             <MenuItem
               key={s.value}
               icon={s.icon}
-              label={s.label}
+              label={STATUS_LABEL[s.value] ?? s.value}
               checked={account.userStatus === s.value}
               onClick={() => {
                 menu.close()
@@ -130,16 +132,18 @@ export function GlobalHeader() {
               label={
                 account.ownAbsence ? (
                   <span className="menu-ooo">
-                    Out of office
+                    {t('header.outOfOffice')}
                     <span className="menu-ooo-when">
-                      {absentToday(account.ownAbsence) ? 'Now, until ' : 'From '}
                       {absentToday(account.ownAbsence)
-                        ? shortDay(account.ownAbsence.lastDay)
-                        : `${shortDay(account.ownAbsence.firstDay)} to ${shortDay(account.ownAbsence.lastDay)}`}
+                        ? t('header.absentNow', { last: shortDay(account.ownAbsence.lastDay) })
+                        : t('header.absentFrom', {
+                            first: shortDay(account.ownAbsence.firstDay),
+                            last: shortDay(account.ownAbsence.lastDay)
+                          })}
                     </span>
                   </span>
                 ) : (
-                  'Set out of office…'
+                  t('header.setOutOfOffice')
                 )
               }
               onClick={() => {
@@ -152,7 +156,7 @@ export function GlobalHeader() {
           {hasFeature(account, 'remind-me-later') && (
             <MenuItem
               icon={<AlarmClock size={18} />}
-              label="Upcoming reminders"
+              label={t('header.upcomingReminders')}
               onClick={() => {
                 menu.close()
                 setApp({ rhs: { type: 'reminders', accountId: account.info.id } })
@@ -161,7 +165,7 @@ export function GlobalHeader() {
           )}
           <MenuItem
             icon={<Settings size={18} />}
-            label="Server settings…"
+            label={t('header.serverSettings')}
             onClick={() => {
               menu.close()
               setApp({ modal: { type: 'server-settings', accountId: account.info.id } })
@@ -169,7 +173,7 @@ export function GlobalHeader() {
           />
           <MenuItem
             icon={<Plus size={18} />}
-            label="Add another server…"
+            label={t('header.addAnotherServer')}
             onClick={() => {
               menu.close()
               setApp({ modal: { type: 'add-server' } })
@@ -193,16 +197,18 @@ function shortDay(day: string): string {
 
 /** While it's focus time: why, and how much is held back */
 function FocusChip() {
+  const { t } = useTranslation()
   const reason = useFocus((s) => s.reason)
   const held = useFocus((s) => Object.values(s.missed.chat).reduce((a, b) => a + b, 0) + s.missed.mail)
   if (!reason) return null
   return (
     <button
       className="gh-focus"
-      title={`Focus time (${reason}): only VIPs and calls notify${held ? `; ${held} held back` : ''}. Settings → Notifications.`}
+      title={held ? t('header.focus.titleHeld', { reason, held }) : t('header.focus.title', { reason })}
       onClick={() => setApp({ modal: { type: 'settings', tab: 'notifications', section: 'focus' } })}
     >
-      <Moon size={14} /> Focus{held ? ` · ${held}` : ''}
+      <Moon size={14} /> {t('header.focus.chip')}
+      {held ? ` · ${held}` : ''}
     </button>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface Props {
   title?: ReactNode
@@ -11,6 +12,7 @@ interface Props {
 }
 
 export function Modal({ title, onClose, children, footer, size }: Props) {
+  const { t } = useTranslation()
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
@@ -28,7 +30,7 @@ export function Modal({ title, onClose, children, footer, size }: Props) {
         {title && (
           <div className="modal-header">
             <h2>{title}</h2>
-            <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <button className="icon-btn" onClick={onClose} aria-label={t('actions.close')}>
               <X size={20} />
             </button>
           </div>

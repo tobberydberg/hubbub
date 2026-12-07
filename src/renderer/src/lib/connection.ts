@@ -1,5 +1,6 @@
 // Why a server can't be reached, in words: the network errors come as Chromium's codes
 // ("net::ERR_INTERNET_DISCONNECTED"), which are kept only as the details.
+import { t } from '@renderer/i18n'
 
 export type ProblemKind = 'offline' | 'not-found' | 'not-answering' | 'unavailable' | 'server-error' | 'other'
 
@@ -20,19 +21,14 @@ const NOT_ANSWERING =
 export function connectionProblem(error: string | undefined, status?: number): ConnectionProblem {
   const detail = error || (status ? `HTTP ${status}` : undefined)
   const e = error ?? ''
-  if (OFFLINE.test(e)) return { kind: 'offline', text: 'You’re offline.', detail }
-  if (NOT_FOUND.test(e))
-    return { kind: 'not-found', text: 'The server wasn’t found. Check your internet connection.', detail }
-  if (NOT_ANSWERING.test(e)) return { kind: 'not-answering', text: 'The server isn’t answering.', detail }
+  if (OFFLINE.test(e)) return { kind: 'offline', text: t('connection.offline'), detail }
+  if (NOT_FOUND.test(e)) return { kind: 'not-found', text: t('connection.notFound'), detail }
+  if (NOT_ANSWERING.test(e)) return { kind: 'not-answering', text: t('connection.notAnswering'), detail }
   if (status === 502 || status === 503 || status === 504)
-    return {
-      kind: 'unavailable',
-      text: 'The server is unavailable for the moment, maybe for maintenance.',
-      detail
-    }
-  if (status && status >= 500) return { kind: 'server-error', text: 'The server ran into a problem.', detail }
+    return { kind: 'unavailable', text: t('connection.unavailable'), detail }
+  if (status && status >= 500) return { kind: 'server-error', text: t('connection.serverError'), detail }
   // Anything else is said as it came (such as "Nextcloud Talk is not enabled on this server")
-  return { kind: 'other', text: error || 'The server couldn’t be reached.' }
+  return { kind: 'other', text: error || t('connection.unreachable') }
 }
 
 // Mail servers are reached by the main process: their errors come in words (see describeImapError) or as
@@ -56,8 +52,4 @@ export function isConnectionError(err: unknown): boolean {
 
 /** An error in words, saying so plainly when it was for want of a connection */
 export const errorText = (err: unknown): string =>
-  isConnectionError(err)
-    ? 'you’re offline, or the server can’t be reached. Try again when you’re back online'
-    : err instanceof Error
-      ? err.message
-      : String(err)
+  isConnectionError(err) ? t('connection.errorText') : err instanceof Error ? err.message : String(err)

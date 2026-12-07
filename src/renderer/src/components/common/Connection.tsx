@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CloudOff, KeyRound, LoaderCircle, ShieldAlert, WifiOff } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import { connectionProblem } from '@renderer/lib/connection'
 import { useApp, type AccountState, type AppState } from '@renderer/store/app'
 import { getSync, reconnectAll } from '@renderer/sync/engine'
@@ -17,6 +18,7 @@ export const computerOffline = (s: AppState): boolean =>
   !s.networkOnline || s.accountOrder.some((id) => s.accounts[id] && isOffline(s.accounts[id]))
 
 export function OfflineBanner() {
+  const { t } = useTranslation()
   const offline = useApp(computerOffline)
   const networkOnline = useApp((s) => s.networkOnline)
   if (!offline) return null
@@ -24,10 +26,10 @@ export function OfflineBanner() {
     <div className="offline-banner" role="status">
       {networkOnline ? <LoaderCircle size={14} className="spin" /> : <WifiOff size={14} />}
       {networkOnline ? (
-        'Reconnecting…'
+        t('connection.reconnecting')
       ) : (
         <span>
-          <strong>You’re offline.</strong> Hubbub reconnects as soon as you’re back online.
+          <Trans t={t} i18nKey="connection.offlineBanner" components={{ b: <strong /> }} />
         </span>
       )}
       {!networkOnline && <TryNow className="offline-banner-action" run={reconnectAll} />}
@@ -37,6 +39,7 @@ export function OfflineBanner() {
 
 /** "Try now", which shows it's trying while the attempt runs */
 function TryNow({ run, className }: { run: () => void | Promise<void>; className?: string }) {
+  const { t } = useTranslation()
   const [trying, setTrying] = useState(false)
   return (
     <button
@@ -48,7 +51,7 @@ function TryNow({ run, className }: { run: () => void | Promise<void>; className
         void Promise.all([run(), new Promise((r) => setTimeout(r, 600))]).finally(() => setTrying(false))
       }}
     >
-      {trying ? 'Trying…' : 'Try now'}
+      {trying ? t('connection.trying') : t('app.tryNow')}
     </button>
   )
 }
@@ -63,13 +66,14 @@ export function ConnectionNotice({
   onSignIn: () => void
   onReviewCertificate: () => void
 }) {
+  const { t } = useTranslation()
   const offline = useApp(computerOffline)
   if (account.status === 'unauthorized') {
     return (
-      <Notice icon={<KeyRound size={16} />} tone="error" title="Signed out">
-        Your session has expired or the app password was revoked.
+      <Notice icon={<KeyRound size={16} />} tone="error" title={t('connection.signedOut')}>
+        {t('connection.sessionExpired')}
         <button className="connection-notice-action" onClick={onSignIn}>
-          Sign in again
+          {t('app.signInAgain')}
         </button>
       </Notice>
     )
@@ -79,10 +83,10 @@ export function ConnectionNotice({
   if (!failing || !account.roomsLoaded) return null
   if (isCertificateError(account.error)) {
     return (
-      <Notice icon={<ShieldAlert size={16} />} tone="error" title="Certificate not trusted">
-        The server’s security certificate isn’t trusted.
+      <Notice icon={<ShieldAlert size={16} />} tone="error" title={t('connection.certificateNotTrusted')}>
+        {t('app.certificateNotTrusted')}
         <button className="connection-notice-action" onClick={onReviewCertificate}>
-          Review certificate
+          {t('app.reviewCertificate')}
         </button>
       </Notice>
     )
@@ -91,8 +95,12 @@ export function ConnectionNotice({
   if (offline) return null
   const problem = connectionProblem(account.error, account.errorStatus)
   return (
-    <Notice icon={<CloudOff size={16} />} title={`Can’t reach ${account.info.label}`} detail={problem.detail}>
-      {problem.text} Hubbub keeps trying.
+    <Notice
+      icon={<CloudOff size={16} />}
+      title={t('connection.cantReach', { server: account.info.label })}
+      detail={problem.detail}
+    >
+      {t('app.keepsTrying', { problem: problem.text })}
       <TryNow className="connection-notice-action" run={() => getSync(account.info.id)?.poke()} />
     </Notice>
   )
