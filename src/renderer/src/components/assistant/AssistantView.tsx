@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Sparkles } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useAssistant } from '@renderer/store/assistant'
 import { openSession } from '@renderer/sync/assistant'
 import { ChatPane } from './ChatPane'
@@ -9,6 +10,7 @@ import { ToolPane } from './ToolPane'
 // The Assistant's main area: a chat, a tool, or the earlier results.
 
 export function AssistantView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('assistant')
   const page = useAssistant((s) => s.accounts[accountId]?.page)
   const loaded = useAssistant((s) => !!s.accounts[accountId]?.types)
   const sessionId = page?.kind === 'chat' ? page.sessionId : null
@@ -26,11 +28,8 @@ export function AssistantView({ accountId }: { accountId: string }) {
           {loaded ? (
             <>
               <Sparkles size={56} strokeWidth={1.5} />
-              <h2>No AI on this server</h2>
-              <p>
-                An administrator can set one up, such as Nextcloud Assistant with a local model, or the OpenAI
-                and LocalAI integration with any OpenAI-compatible service.
-              </p>
+              <h2>{t('view.noAiTitle')}</h2>
+              <p>{t('view.noAiText')}</p>
             </>
           ) : (
             <div className="spinner" />

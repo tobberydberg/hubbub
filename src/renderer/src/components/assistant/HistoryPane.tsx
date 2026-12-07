@@ -1,4 +1,5 @@
 import { RefreshCw, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { AiTask } from '@renderer/api/talk'
 import type { TaskType } from '@renderer/lib/ai-tasks'
 import { useAssistant } from '@renderer/store/assistant'
@@ -7,12 +8,12 @@ import { dateLocale } from '@renderer/lib/locale'
 
 // Earlier tool results, as your Nextcloud server keeps them (it clears old ones after a while).
 
-const STATUS: Record<string, string> = {
-  STATUS_SCHEDULED: 'Waiting',
-  STATUS_RUNNING: 'Working',
-  STATUS_SUCCESSFUL: '',
-  STATUS_FAILED: 'Failed',
-  STATUS_CANCELLED: 'Cancelled'
+// The server's statuses, by the keys of their words (a finished one says nothing)
+const STATUS: Record<string, 'waiting' | 'working' | 'failed' | 'cancelled' | undefined> = {
+  STATUS_SCHEDULED: 'waiting',
+  STATUS_RUNNING: 'working',
+  STATUS_FAILED: 'failed',
+  STATUS_CANCELLED: 'cancelled'
 }
 
 /** The task's own text input (not an option such as the model), short, to recognise a run by */
@@ -30,6 +31,7 @@ function preview(task: AiTask, type: TaskType | undefined): string {
 }
 
 export function HistoryPane({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('assistant')
   const history = useAssistant((s) => s.accounts[accountId]?.history)
   const error = useAssistant((s) => s.accounts[accountId]?.historyError)
   const types = useAssistant((s) => s.accounts[accountId]?.types)
@@ -39,13 +41,11 @@ export function HistoryPane({ accountId }: { accountId: string }) {
       <div className="channel-header">
         <div className="ch-main">
           <div className="ch-title-row">
-            <span className="ch-title">Earlier results</span>
+            <span className="ch-title">{t('history.title')}</span>
           </div>
-          <div className="ch-meta">
-            What you ran with the AI tools from Hubbub, kept by your Nextcloud server
-          </div>
+          <div className="ch-meta">{t('history.sub')}</div>
         </div>
-        <button className="icon-btn" title="Refresh" onClick={() => void loadHistory(accountId)}>
+        <button className="icon-btn" title={t('history.refresh')} onClick={() => void loadHistory(accountId)}>
           <RefreshCw size={16} />
         </button>
       </div>
@@ -58,33 +58,37 @@ export function HistoryPane({ accountId }: { accountId: string }) {
             </div>
           ) : !history.length ? (
             <div className="empty-state">
-              <p>Nothing yet. Results of the tools show up here.</p>
+              <p>{t('history.empty')}</p>
             </div>
           ) : (
             <ul className="ai-history">
-              {history.map((t) => (
-                <li key={t.id}>
-                  <button className="ai-history-item" onClick={() => openHistoryTask(accountId, t)}>
+              {history.map((task) => (
+                <li key={task.id}>
+                  <button className="ai-history-item" onClick={() => openHistoryTask(accountId, task)}>
                     <span className="ai-history-top">
-                      <strong>{types?.[t.type]?.name ?? t.type}</strong>
-                      {STATUS[t.status] && <span className="ai-history-status">{STATUS[t.status]}</span>}
+                      <strong>{types?.[task.type]?.name ?? task.type}</strong>
+                      {STATUS[task.status] && (
+                        <span className="ai-history-status">
+                          {t(`history.status.${STATUS[task.status]!}`)}
+                        </span>
+                      )}
                       <span className="ai-history-when">
-                        {t.lastUpdated
-                          ? new Date(t.lastUpdated * 1000).toLocaleString(dateLocale(), {
+                        {task.lastUpdated
+                          ? new Date(task.lastUpdated * 1000).toLocaleString(dateLocale(), {
                               dateStyle: 'medium',
                               timeStyle: 'short'
                             })
                           : ''}
                       </span>
                     </span>
-                    {preview(t, types?.[t.type]) && (
-                      <span className="ai-history-input">{preview(t, types?.[t.type])}</span>
+                    {preview(task, types?.[task.type]) && (
+                      <span className="ai-history-input">{preview(task, types?.[task.type])}</span>
                     )}
                   </button>
                   <button
                     className="icon-btn small"
-                    title="Remove it from the server"
-                    onClick={() => void deleteHistoryTask(accountId, t.id)}
+                    title={t('history.remove')}
+                    onClick={() => void deleteHistoryTask(accountId, task.id)}
                   >
                     <Trash2 size={14} />
                   </button>

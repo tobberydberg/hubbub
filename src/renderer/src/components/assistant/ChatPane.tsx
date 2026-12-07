@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Brain, Copy, Pencil, RefreshCw, Send, Sparkles, Square, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { ChatMessage } from '@renderer/api/assistant'
 import { cleanAiOutput } from '@renderer/lib/ai-output'
 import { stageText } from '@renderer/lib/ai-tasks'
@@ -25,6 +26,7 @@ import { AgentConfirm } from './AgentConfirm'
 // the answer as it's being written, and the agent's questions before it acts for you.
 
 export function ChatPane({ accountId, sessionId }: { accountId: string; sessionId: number | null }) {
+  const { t } = useTranslation(['assistant', 'common'])
   const session = useAssistant((s) =>
     sessionId === null ? undefined : s.accounts[accountId]?.sessions?.find((x) => x.id === sessionId)
   )
@@ -87,18 +89,14 @@ export function ChatPane({ accountId, sessionId }: { accountId: string; sessionI
         <div className="ai-chat">
           {chat?.hasOlder && sessionId !== null && (
             <button className="link-btn ai-older" onClick={() => void loadOlder(accountId, sessionId)}>
-              Earlier messages
+              {t('chat.earlier')}
             </button>
           )}
           {sessionId === null || (chat?.messages && !messages.length && !generating) ? (
             <div className="ai-intro">
               <Sparkles size={40} strokeWidth={1.5} />
-              <h2>What can I help with?</h2>
-              <p>
-                Answers are written by your Nextcloud server’s AI.
-                {canAct &&
-                  ' It can also do things for you in Nextcloud, such as adding events or sending messages, and always asks you first.'}
-              </p>
+              <h2>{t('chat.introTitle')}</h2>
+              <p>{canAct ? t('chat.introTextAgent') : t('chat.introText')}</p>
             </div>
           ) : chat?.messages === null || chat === undefined ? (
             <div className="empty-state">
@@ -125,7 +123,7 @@ export function ChatPane({ accountId, sessionId }: { accountId: string; sessionI
               <div className="ai-msg-body">
                 {generating.reasoning && !generating.partial && (
                   <div className="ai-thinking">
-                    <Brain size={13} /> Thinking…
+                    <Brain size={13} /> {t('chat.thinking')}
                   </div>
                 )}
                 {generating.partial ? (
@@ -141,10 +139,7 @@ export function ChatPane({ accountId, sessionId }: { accountId: string; sessionI
                   </div>
                 )}
                 {generating.stage?.stage === 'scheduled' && generating.stage.slow && (
-                  <p className="ai-slow">
-                    Your server is slow to start AI tasks. If this keeps happening, ask your administrator to
-                    run background workers for AI tasks.
-                  </p>
+                  <p className="ai-slow">{t('chat.slow')}</p>
                 )}
               </div>
             </div>
@@ -159,18 +154,18 @@ export function ChatPane({ accountId, sessionId }: { accountId: string; sessionI
                 className="btn btn-tertiary small"
                 onClick={() => void retryAnswer(accountId, sessionId)}
               >
-                Try again
+                {t('common:actions.tryAgain')}
               </button>
             </div>
           )}
           {waitingForAnswer && sessionId !== null && chat?.messages && (
             <div className="ai-failed">
-              <span>No answer yet.</span>
+              <span>{t('chat.noAnswer')}</span>
               <button
                 className="btn btn-tertiary small"
                 onClick={() => void retryAnswer(accountId, sessionId)}
               >
-                Ask for one
+                {t('chat.askForOne')}
               </button>
             </div>
           )}
@@ -182,7 +177,7 @@ export function ChatPane({ accountId, sessionId }: { accountId: string; sessionI
             ref={box}
             rows={1}
             value={draft}
-            placeholder={chat?.pending ? 'Or tell it what to do instead…' : 'Ask anything'}
+            placeholder={chat?.pending ? t('chat.placeholderInstead') : t('chat.placeholder')}
             onChange={(e) => {
               setDraft(e.target.value)
               const el = e.currentTarget
@@ -199,13 +194,22 @@ export function ChatPane({ accountId, sessionId }: { accountId: string; sessionI
             }}
           />
           <div className="composer-toolbar">
-            <span className="ai-compose-note">Written by AI. Check anything important.</span>
+            <span className="ai-compose-note">{t('chat.disclaimer')}</span>
             {generating && sessionId !== null ? (
-              <button className="send-btn" title="Stop" onClick={() => void stopAnswer(accountId, sessionId)}>
-                <Square size={13} fill="currentColor" /> Stop
+              <button
+                className="send-btn"
+                title={t('stop')}
+                onClick={() => void stopAnswer(accountId, sessionId)}
+              >
+                <Square size={13} fill="currentColor" /> {t('stop')}
               </button>
             ) : (
-              <button className="send-btn" title="Send" disabled={!draft.trim()} onClick={send}>
+              <button
+                className="send-btn"
+                title={t('common:actions.send')}
+                disabled={!draft.trim()}
+                onClick={send}
+              >
                 <Send size={16} />
               </button>
             )}
@@ -227,11 +231,12 @@ function ChatHeader({
   title: string | null
   remembered?: boolean
 }) {
+  const { t } = useTranslation(['assistant', 'common'])
   const [editing, setEditing] = useState<string | null>(null)
   const save = (): void => {
-    const t = editing?.trim()
+    const name = editing?.trim()
     setEditing(null)
-    if (t && sessionId !== null && t !== title) void renameSession(accountId, sessionId, t)
+    if (name && sessionId !== null && name !== title) void renameSession(accountId, sessionId, name)
   }
   return (
     <div className="channel-header">
@@ -253,9 +258,15 @@ function ChatHeader({
           />
         ) : (
           <div className="ch-title-row">
-            <span className="ch-title">{sessionId === null ? 'New chat' : title || 'New conversation'}</span>
+            <span className="ch-title">
+              {sessionId === null ? t('chat.new') : title || t('chat.untitled')}
+            </span>
             {sessionId !== null && (
-              <button className="icon-btn small" title="Rename" onClick={() => setEditing(title ?? '')}>
+              <button
+                className="icon-btn small"
+                title={t('chat.rename')}
+                onClick={() => setEditing(title ?? '')}
+              >
                 <Pencil size={13} />
               </button>
             )}
@@ -263,25 +274,22 @@ function ChatHeader({
         )}
       </div>
       {sessionId !== null && remembered !== undefined && (
-        <label
-          className="ai-remember"
-          title="Let the AI remember what was said here in your other conversations"
-        >
-          Remember
+        <label className="ai-remember" title={t('chat.rememberHint')}>
+          {t('chat.remember')}
           <Toggle on={remembered} onChange={(v) => void rememberSession(accountId, sessionId, v)} />
         </label>
       )}
       {sessionId !== null && (
         <button
           className="icon-btn"
-          title="Delete the conversation"
+          title={t('chat.delete')}
           onClick={() =>
             setApp({
               modal: {
                 type: 'confirm',
-                title: 'Delete this conversation?',
-                body: `“${title || 'New conversation'}” is deleted on your Nextcloud server, also for the web Assistant.`,
-                confirmLabel: 'Delete',
+                title: t('chat.deleteTitle'),
+                body: t('chat.deleteBody', { title: title || t('chat.untitled') }),
+                confirmLabel: t('common:actions.delete'),
                 danger: true,
                 onConfirm: () => void deleteSession(accountId, sessionId)
               }
@@ -296,6 +304,7 @@ function ChatHeader({
 }
 
 function Message({ message, onRegenerate }: { message: ChatMessage; onRegenerate?: () => void }) {
+  const { t } = useTranslation(['assistant', 'common'])
   if (message.role === 'human') {
     return (
       <div className="ai-msg human">
@@ -316,23 +325,25 @@ function Message({ message, onRegenerate }: { message: ChatMessage; onRegenerate
         {message.reasoning && (
           <details className="ai-reasoning">
             <summary>
-              <Brain size={13} /> How it thought about it
+              <Brain size={13} /> {t('reasoning')}
             </summary>
             <div>{message.reasoning}</div>
           </details>
         )}
         <MessageText markdown={text || '…'} className="ai-msg-text" />
-        {sources.length > 0 && <div className="ai-sources">Used: {sources.join(', ')}</div>}
+        {sources.length > 0 && (
+          <div className="ai-sources">{t('chat.used', { sources: sources.join(', ') })}</div>
+        )}
         <div className="ai-msg-actions">
           <button
             className="icon-btn small"
-            title="Copy"
-            onClick={() => void copyText(text, 'Answer copied')}
+            title={t('common:actions.copy')}
+            onClick={() => void copyText(text, t('chat.copied'))}
           >
             <Copy size={13} />
           </button>
           {onRegenerate && (
-            <button className="icon-btn small" title="Write the answer again" onClick={onRegenerate}>
+            <button className="icon-btn small" title={t('chat.regenerate')} onClick={onRegenerate}>
               <RefreshCw size={13} />
             </button>
           )}

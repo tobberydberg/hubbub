@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { AudioLines, History, Image, MessageSquare, Plus, Settings2, Sparkles, Wrench } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { GROUP_NAMES, groupOf, toolTypes, type ToolGroup } from '@renderer/lib/ai-tasks'
 import { setApp, useApp } from '@renderer/store/app'
 import { useAssistant } from '@renderer/store/assistant'
@@ -17,6 +18,7 @@ const GROUP_ICONS: Record<ToolGroup, React.ReactNode> = {
 }
 
 export function AssistantSidebar({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['assistant', 'common'])
   const label = useApp((s) => s.accounts[accountId]?.info.label)
   const state = useAssistant((s) => s.accounts[accountId])
   const loaded = !!state?.types
@@ -28,7 +30,7 @@ export function AssistantSidebar({ accountId }: { accountId: string }) {
   const page = state?.page
   const tools = state?.types ? toolTypes(state.types) : []
   const groups = (['text', 'images', 'audio', 'other'] as ToolGroup[])
-    .map((g) => ({ group: g, tools: tools.filter((t) => groupOf(t) === g) }))
+    .map((g) => ({ group: g, tools: tools.filter((tool) => groupOf(tool) === g) }))
     .filter((g) => g.tools.length)
   const chat = state?.assistant !== null && state?.assistant !== undefined
   const busy = (sessionId: number): boolean => !!state?.chats[sessionId]?.generating
@@ -41,16 +43,16 @@ export function AssistantSidebar({ accountId }: { accountId: string }) {
       <div className="sidebar-scroll cal-side ai-side">
         {chat && (
           <button className="cal-new" onClick={() => openPage(accountId, { kind: 'chat', sessionId: null })}>
-            <Plus size={16} /> New chat
+            <Plus size={16} /> {t('chat.new')}
           </button>
         )}
         {chat && (
           <div className="cal-section">
-            <div className="cal-section-title">Chats</div>
+            <div className="cal-section-title">{t('sidebar.chats')}</div>
             {state?.sessions === undefined || state.sessions === null ? (
-              <p className="cal-side-note">Loading…</p>
+              <p className="cal-side-note">{t('common:status.loading')}</p>
             ) : state.sessions.length === 0 ? (
-              <p className="cal-side-note">{state.sessionsError ?? 'No conversations yet'}</p>
+              <p className="cal-side-note">{state.sessionsError ?? t('sidebar.noChats')}</p>
             ) : (
               state.sessions.map((s) => {
                 const active = page?.kind === 'chat' && page.sessionId === s.id
@@ -62,8 +64,8 @@ export function AssistantSidebar({ accountId }: { accountId: string }) {
                     title={s.title ?? undefined}
                   >
                     <MessageSquare size={15} />
-                    <span className="cal-item-name">{s.title || 'New conversation'}</span>
-                    {busy(s.id) && <span className="ai-busy-dot" title="Writing an answer" />}
+                    <span className="cal-item-name">{s.title || t('chat.untitled')}</span>
+                    {busy(s.id) && <span className="ai-busy-dot" title={t('sidebar.writing')} />}
                   </button>
                 )
               })
@@ -72,38 +74,38 @@ export function AssistantSidebar({ accountId }: { accountId: string }) {
         )}
         {groups.map(({ group, tools: list }) => (
           <div key={group} className="cal-section">
-            <div className="cal-section-title">{GROUP_NAMES[group]}</div>
-            {list.map((t) => {
-              const active = page?.kind === 'tool' && page.type === t.id
+            <div className="cal-section-title">{t(GROUP_NAMES[group])}</div>
+            {list.map((tool) => {
+              const active = page?.kind === 'tool' && page.type === tool.id
               const running = state?.runs.some(
-                (r) => r.type === t.id && (r.status === 'waiting' || r.status === 'starting')
+                (r) => r.type === tool.id && (r.status === 'waiting' || r.status === 'starting')
               )
               return (
                 <button
-                  key={t.id}
+                  key={tool.id}
                   className={`cal-item ai-item${active ? ' active' : ''}`}
-                  onClick={() => openPage(accountId, { kind: 'tool', type: t.id })}
-                  title={t.description || undefined}
+                  onClick={() => openPage(accountId, { kind: 'tool', type: tool.id })}
+                  title={tool.description || undefined}
                 >
                   {GROUP_ICONS[group]}
-                  <span className="cal-item-name">{t.name}</span>
-                  {running && <span className="ai-busy-dot" title="Working" />}
+                  <span className="cal-item-name">{tool.name}</span>
+                  {running && <span className="ai-busy-dot" title={t('sidebar.working')} />}
                 </button>
               )
             })}
           </div>
         ))}
-        {loaded && !chat && !tools.length && <p className="cal-side-note">This server has no AI set up.</p>}
+        {loaded && !chat && !tools.length && <p className="cal-side-note">{t('sidebar.noAi')}</p>}
         {tools.length > 0 && (
           <button
             className={`cal-side-link${page?.kind === 'history' ? ' active' : ''}`}
             onClick={() => openPage(accountId, { kind: 'history' })}
           >
-            <History size={14} /> Earlier results
+            <History size={14} /> {t('history.title')}
           </button>
         )}
         <button className="cal-side-link" onClick={() => setApp({ modal: { type: 'settings', tab: 'ai' } })}>
-          <Settings2 size={14} /> Model and settings…
+          <Settings2 size={14} /> {t('sidebar.settings')}
         </button>
       </div>
       <CallWidget />

@@ -1,1 +1,121 @@
-{}
+{
+  "stop": "Stoppa",
+  "reasoning": "Hur den resonerade",
+  "groups": {
+    "text": "Text",
+    "images": "Bilder",
+    "audio": "Ljud och tal",
+    "other": "Övrigt"
+  },
+  "stage": {
+    "starting": "Startar…",
+    "working": "Arbetar…",
+    "workingPercent": "Arbetar… {{percent}} %",
+    "waiting": "Väntar på serverns AI…",
+    "queued_ordinal_one": "Väntar på serverns AI ({{count}}:a i kön)…",
+    "queued_ordinal_other": "Väntar på serverns AI ({{count}}:e i kön)…"
+  },
+  "view": {
+    "noAiTitle": "Ingen AI på den här servern",
+    "noAiText": "En administratör kan ställa in en, till exempel Nextcloud Assistant med en lokal modell, eller integrationen för OpenAI och LocalAI med valfri OpenAI-kompatibel tjänst."
+  },
+  "sidebar": {
+    "chats": "Chattar",
+    "noChats": "Inga konversationer än",
+    "writing": "Skriver ett svar",
+    "working": "Arbetar",
+    "noAi": "Den här servern har ingen AI inställd.",
+    "settings": "Modell och inställningar…"
+  },
+  "chat": {
+    "new": "Ny chatt",
+    "untitled": "Ny konversation",
+    "earlier": "Tidigare meddelanden",
+    "introTitle": "Vad kan jag hjälpa till med?",
+    "introText": "Svaren skrivs av AI:n på din Nextcloud-server.",
+    "introTextAgent": "Svaren skrivs av AI:n på din Nextcloud-server. Den kan också göra saker åt dig i Nextcloud, som att lägga till händelser eller skicka meddelanden, och frågar dig alltid först.",
+    "thinking": "Tänker…",
+    "slow": "Din server är långsam med att starta AI-uppgifter. Om det fortsätter, be din administratör att köra bakgrundsprocesser för AI-uppgifter.",
+    "noAnswer": "Inget svar än.",
+    "askForOne": "Be om svar",
+    "placeholder": "Fråga vad som helst",
+    "placeholderInstead": "Eller säg vad den ska göra i stället…",
+    "disclaimer": "Skrivet av AI. Kontrollera allt viktigt.",
+    "rename": "Byt namn",
+    "remember": "Kom ihåg",
+    "rememberHint": "Låt AI:n minnas det som sägs här i dina andra konversationer",
+    "delete": "Ta bort konversationen",
+    "deleteTitle": "Ta bort den här konversationen?",
+    "deleteBody": "”{{title}}” tas bort på din Nextcloud-server, även i Assistant på webben.",
+    "used": "Använde: {{sources}}",
+    "copied": "Svaret kopierat",
+    "regenerate": "Skriv svaret igen"
+  },
+  "confirm": {
+    "heading": "Assistenten vill göra det här åt dig:",
+    "radius": {
+      "self": "Påverkar bara dig",
+      "individuals": "Påverkar vissa andra personer",
+      "group": "Påverkar en grupp eller ett team",
+      "external": "Når personer eller tjänster utanför ditt Nextcloud"
+    },
+    "less": "Färre",
+    "more_one": "{{count}} till",
+    "more_other": "{{count}} till",
+    "destructive": "Tar bort eller skriver över något",
+    "irreversible": "Kan inte ångras",
+    "items_one": "{{count}} objekt påverkas",
+    "items_other": "{{count}} objekt påverkas",
+    "dont": "Låt bli",
+    "doIt": "Gör det"
+  },
+  "files": {
+    "uploadFailed": "Uppladdningen misslyckades (HTTP {{status}})",
+    "notFound": "Den uppladdade filen hittades inte",
+    "couldNotUpload": "Kunde inte ladda upp: {{error}}",
+    "fromNextcloud": "Från Filer i Nextcloud…",
+    "fromComputer": "Från den här datorn…",
+    "uploading": "Laddar upp…",
+    "pickTitle": "Välj från Filer i Nextcloud",
+    "choose": "Välj",
+    "chooseCount": "Välj {{n}}",
+    "folder": "Mapp",
+    "nothingFits": "Inget som passar här."
+  },
+  "history": {
+    "title": "Tidigare resultat",
+    "sub": "Det du har kört med AI-verktygen i Hubbub, sparat på din Nextcloud-server",
+    "refresh": "Uppdatera",
+    "empty": "Inget än. Verktygens resultat visas här.",
+    "remove": "Ta bort från servern",
+    "status": {
+      "waiting": "Väntar",
+      "working": "Arbetar",
+      "failed": "Misslyckades",
+      "cancelled": "Avbruten"
+    }
+  },
+  "output": {
+    "savedTo": "Sparad i {{path}}",
+    "savedToFiles": "Sparad bland dina filer",
+    "couldNotSave": "Kunde inte spara: {{error}}",
+    "copied": "Kopierat",
+    "saveToNextcloud": "Spara i Nextcloud"
+  },
+  "tool": {
+    "gone": "Servern erbjuder inte längre det här verktyget.",
+    "moreOptions": "Fler alternativ",
+    "notify": "Skicka en notis i Nextcloud när det är klart",
+    "run": "Kör",
+    "allResults": "Alla tidigare resultat",
+    "result": "Resultat",
+    "useAsInput": "Använd som indata",
+    "disclaimer": "Gjort av AI på din Nextcloud-server. Kontrollera allt viktigt.",
+    "yourChoice": "{{value}} (ditt val i Inställningar → AI)",
+    "serverDefault": "Serverns standard",
+    "serverDefaultValue": "{{value}} (serverns standard)",
+    "choose": "Välj…",
+    "onePerLine": "En per rad",
+    "clear": "Rensa"
+  }
+}
