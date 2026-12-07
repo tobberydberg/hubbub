@@ -22,6 +22,7 @@ import {
   shortName,
   textToHtml
 } from '@renderer/lib/mail-compose'
+import { countUnreadChange } from '@renderer/lib/mail-folders'
 import { parseQuery } from '@renderer/lib/mail-query'
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
@@ -532,13 +533,9 @@ function drop(accountId: string, ms: MailSummary[]): void {
   })
 }
 
-function countUnread(accountId: string, ms: MailSummary[], by: number): void {
-  updateMail(accountId, (s) => {
-    for (const m of ms) {
-      const f = s.folders[m.account]?.find((x) => x.id === m.folder)
-      if (f) f.unread = Math.max(0, f.unread + by)
-    }
-  })
+/** Counts messages just marked read (-1) or unread (1) in their folders' numbers: each one once */
+function countUnread(accountId: string, ms: MailSummary[], each: 1 | -1): void {
+  updateMail(accountId, (s) => countUnreadChange(s.folders, ms, each))
   updateBadge(accountId)
 }
 
@@ -551,12 +548,12 @@ export async function setSeen(
   const changing = ms.filter((m) => m.seen !== seen)
   if (!changing.length) return
   patch(accountId, changing, (m) => void (m.seen = seen))
-  countUnread(accountId, changing, seen ? -changing.length : changing.length)
+  countUnread(accountId, changing, seen ? -1 : 1)
   try {
     await backendOf(accountId).setFlags(changing, { seen })
   } catch (err) {
     patch(accountId, changing, (m) => void (m.seen = !seen))
-    countUnread(accountId, changing, seen ? changing.length : -changing.length)
+    countUnread(accountId, changing, seen ? 1 : -1)
     if (!quiet) showToast(`Couldn’t mark as ${seen ? 'read' : 'unread'}: ${errorText(err)}`, 'error')
   }
 }

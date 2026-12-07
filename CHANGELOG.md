@@ -36,6 +36,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **The unread number is right after marking several messages**: marking five messages read took 25 off
+  the folder's unread number (and the badge) until the next refresh, and marking them unread added as
+  many. Each message now counts once.
 
 ## [0.12.0] - 2026-12-04
 
