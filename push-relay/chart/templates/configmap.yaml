@@ -1,0 +1,48 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "relay.fullname" . }}
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+    {{- include "relay.selectorLabels" . | nindent 4 }}
+data:
+  PORT: "8080"
+  ADMIN_PORT: {{ .Values.adminPort | quote }}
+  BASE_PATH: {{ .Values.relay.basePath | quote }}
+  LOG_LEVEL: {{ .Values.relay.logLevel | quote }}
+  LOG_CLIENT_IP: {{ .Values.relay.logClientIp | quote }}
+  ALLOWED_SERVERS: {{ join "," .Values.relay.allowedServers | quote }}
+  TRUSTED_PROXIES: {{ join "," .Values.relay.trustedProxies | quote }}
+  LEGACY_TOKENS: {{ .Values.relay.legacyTokens | quote }}
+  MAX_BODY_BYTES: {{ .Values.relay.maxBodyBytes | int | quote }}
+  MAX_NOTIFICATIONS_PER_REQUEST: {{ .Values.relay.maxNotificationsPerRequest | int | quote }}
+  DEVICE_TTL_DAYS: {{ .Values.relay.deviceTtlDays | int | quote }}
+  {{- with .Values.relay.rateLimits }}
+  RATE_NOTIFICATIONS_PER_SOURCE_PER_MINUTE: {{ .notificationsPerSource.perMinute | int | quote }}
+  RATE_NOTIFICATIONS_PER_SOURCE_BURST: {{ .notificationsPerSource.burst | int | quote }}
+  RATE_REGISTRATIONS_PER_SOURCE_PER_MINUTE: {{ .registrationsPerSource.perMinute | int | quote }}
+  RATE_REGISTRATIONS_PER_SOURCE_BURST: {{ .registrationsPerSource.burst | int | quote }}
+  RATE_PUSHES_PER_DEVICE_PER_MINUTE: {{ .pushesPerDevice.perMinute | int | quote }}
+  RATE_PUSHES_PER_DEVICE_BURST: {{ .pushesPerDevice.burst | int | quote }}
+  RATE_REGISTRATIONS_PER_DEVICE_PER_MINUTE: {{ .registrationsPerDevice.perMinute | int | quote }}
+  RATE_REGISTRATIONS_PER_DEVICE_BURST: {{ .registrationsPerDevice.burst | int | quote }}
+  {{- end }}
+  STORE: {{ ternary "memory" "redis" (eq .Values.store.type "memory") | quote }}
+  {{- if ne .Values.store.type "memory" }}
+  REDIS_URL: {{ include "relay.redisUrl" . | quote }}
+  REDIS_KEY_PREFIX: {{ .Values.store.redis.keyPrefix | quote }}
+  {{- end }}
+  APNS_MODE: {{ .Values.apns.mode | quote }}
+  {{- if eq .Values.apns.mode "live" }}
+  APNS_KEY_ID: {{ .Values.apns.keyId | quote }}
+  APNS_TEAM_ID: {{ .Values.apns.teamId | quote }}
+  APNS_TOPIC: {{ .Values.apns.topic | quote }}
+  APNS_ENVIRONMENTS: {{ join "," .Values.apns.environments | quote }}
+  APNS_ALERT_BODY: {{ .Values.apns.alertBody | quote }}
+  APNS_KEY_FILE: /secrets/apns/key.p8
+  {{- end }}
+  FCM_MODE: {{ .Values.fcm.mode | quote }}
+  {{- if eq .Values.fcm.mode "live" }}
+  FCM_PROJECT_ID: {{ .Values.fcm.projectId | quote }}
+  FCM_SERVICE_ACCOUNT_FILE: /secrets/fcm/service-account.json
+  {{- end }}

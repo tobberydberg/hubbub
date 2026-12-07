@@ -58,6 +58,13 @@ All notable changes to Hubbub are documented here. The format follows
   readers hear toasts and new-message notifications, and know the sidebar and the switches in Settings by
   name.
 
+- **A push relay for the phone apps** (`push-relay/`): the service that passes your Nextcloud server's
+  notifications on to Apple and Google, so the Hubbub apps for iPhone and Android can show messages and
+  ring for calls while they are closed. Notifications stay encrypted for your phone all the way: the
+  relay, Apple and Google never see what they say. It comes as a container image and a Helm chart for
+  any Kubernetes cluster, with a guide for running it and one for the phone apps. The connection to
+  Apple and Google is ready but switched to a test mode until Hubbub's developer accounts exist.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

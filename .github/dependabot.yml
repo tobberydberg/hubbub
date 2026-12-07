@@ -44,3 +44,23 @@ updates:
       interval: monthly
     cooldown:
       default-days: 7
+  # The push relay (push-relay/): its dev tooling and the Dockerfile's base images (the chart's Valkey
+  # image digest in push-relay/chart/values.yaml is updated by hand)
+  - package-ecosystem: npm
+    directory: /push-relay
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+    groups:
+      push-relay-tooling:
+        patterns: ['*']
+  - package-ecosystem: docker
+    directory: /push-relay
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

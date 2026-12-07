@@ -1,0 +1,98 @@
+name: Push relay - publish
+
+# Publishes the push relay's container image to GitHub Container Registry and its Helm chart as an OCI
+# artifact next to it. Manual only (Actions -> "Push relay - publish" -> Run workflow), from main.
+#
+#   ghcr.io/<owner>/hubbub-push-relay:<version>        image (linux/amd64, linux/arm64)
+#   oci://ghcr.io/<owner>/charts/hubbub-push-relay      chart, version = push-relay/chart/Chart.yaml
+#
+# The version is push-relay/package.json "version"; the chart's appVersion must match it.
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Build everything but push nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Build and publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      # Build provenance attestations
+      id-token: write
+      attestations: write
+    defaults:
+      run:
+        working-directory: push-relay
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/hubbub-push-relay
+      HELM: alpine/helm:4.3.2@sha256:a3b9d617c0c30a6c488cebb429c4ba83995a26dc2184599af5fd408a361b2e67
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read and check versions
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          app="$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' chart/Chart.yaml)"
+          chart="$(sed -n 's/^version: *//p' chart/Chart.yaml)"
+          if [ "$version" != "$app" ]; then
+            echo "::error::package.json version $version does not match the chart's appVersion $app"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "chart=$chart" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: ${{ !inputs.dry-run }}
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build (and push) the image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: push-relay
+          platforms: linux/amd64,linux/arm64
+          push: ${{ !inputs.dry-run }}
+          build-args: VERSION=${{ steps.version.outputs.version }}
+          tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+          provenance: mode=max
+          sbom: true
+
+      - name: Attest the image
+        if: ${{ !inputs.dry-run }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - name: Package the chart (pinned to the image digest)
+        run: |
+          digest="${{ steps.build.outputs.digest }}"
+          mkdir -p ../out
+          docker run --rm -v "$PWD/chart:/chart:ro" -v "$PWD/../out:/out" "$HELM" package /chart --destination /out
+          echo "Image digest: $digest (set image.digest to pin it)"
+
+      - name: Push the chart
+        if: ${{ !inputs.dry-run }}
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | docker run --rm -i -v "$PWD/../out:/out:ro" -e HELM_REGISTRY_CONFIG=/tmp/registry.json --entrypoint sh "$HELM" -c \
+            'helm registry login ghcr.io --username "${{ github.actor }}" --password-stdin && helm push /out/hubbub-push-relay-${{ steps.version.outputs.chart }}.tgz oci://ghcr.io/${{ github.repository_owner }}/charts'

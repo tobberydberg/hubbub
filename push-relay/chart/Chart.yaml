@@ -1,0 +1,19 @@
+apiVersion: v2
+name: hubbub-push-relay
+description: Push relay for the Hubbub phone apps - takes Nextcloud's encrypted push notifications and hands them to APNs and FCM
+type: application
+version: 0.1.0
+appVersion: '0.1.0'
+kubeVersion: '>=1.27.0-0'
+home: https://github.com/tobberydberg/hubbub/tree/main/push-relay
+sources:
+  - https://github.com/tobberydberg/hubbub
+keywords:
+  - nextcloud
+  - push
+  - apns
+  - fcm
+maintainers:
+  - name: Tobias Rydberg
+annotations:
+  artifacthub.io/license: Apache-2.0

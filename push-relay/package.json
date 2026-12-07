@@ -1,0 +1,32 @@
+{
+  "name": "hubbub-push-relay",
+  "version": "0.1.0",
+  "description": "Push relay (push proxy) for the Hubbub phone apps: takes Nextcloud's encrypted push notifications and hands them to APNs and FCM",
+  "author": "Tobias Rydberg",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "dev": "node src/main.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "format:check": "prettier --check .",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "test:blackbox": "node --test test/blackbox.test.ts",
+    "vectors": "node scripts/make-vectors.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@types/node": "^24.19.4",
+    "eslint": "^9.39.5",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
+    "typescript": "5.9",
+    "typescript-eslint": "^8.73.0"
+  }
+}

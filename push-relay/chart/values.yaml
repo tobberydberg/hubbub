@@ -1,0 +1,252 @@
+# Hubbub push relay. Every setting is described in README.md next to this file.
+# The defaults run on any conformant cluster: the fake push provider (nothing reaches Apple or Google),
+# a small in-cluster Valkey for device registrations, no ingress. See NOTES.txt after installing.
+
+image:
+  repository: ghcr.io/tobberydberg/hubbub-push-relay
+  # Defaults to the chart's appVersion
+  tag: ''
+  # Set to pin the image by digest (sha256:…); takes precedence over the tag
+  digest: ''
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ''
+fullnameOverride: ''
+
+replicaCount: 2
+
+relay:
+  # Serve the API under a path prefix, e.g. /hubbub (the apps' proxy URL then ends with it)
+  basePath: ''
+  logLevel: info
+  # Log the caller's address on each request (debug level)
+  logClientIp: false
+  # Which Nextcloud servers may send notifications: IP addresses, CIDR networks or host names (resolved
+  # every 5 minutes). Empty = an open relay that any Nextcloud server can use.
+  allowedServers: []
+  # Networks of the reverse proxies in front of the relay (the ingress controller's pods), whose
+  # X-Forwarded-For is believed. Needed for allowedServers and per-source rate limits behind an ingress.
+  trustedProxies: []
+  # Accept the push-token format of Nextcloud's own Talk apps: "off", "production" or "sandbox"
+  legacyTokens: 'off'
+  maxBodyBytes: 2097152
+  maxNotificationsPerRequest: 1000
+  # Forget a device this many days after its last registration or delivered push
+  deviceTtlDays: 90
+  rateLimits:
+    notificationsPerSource: { perMinute: 6000, burst: 3000 }
+    registrationsPerSource: { perMinute: 60, burst: 30 }
+    pushesPerDevice: { perMinute: 120, burst: 60 }
+    registrationsPerDevice: { perMinute: 10, burst: 10 }
+  # Require X-Nextcloud-Subscription-Key from servers (see README); a Secret with one key per line
+  subscriptionKeys:
+    existingSecret: ''
+    secretKey: keys
+  # Extra environment variables for the relay container
+  extraEnv: []
+
+apns:
+  # off | fake | live
+  mode: fake
+  # The 10-character Key ID and Team ID from the Apple Developer account
+  keyId: ''
+  teamId: ''
+  # The iPhone app's bundle ID; VoIP pushes go to <topic>.voip
+  topic: io.github.tobberydberg.hubbub
+  # production, sandbox (development builds), or both
+  environments: [production]
+  alertBody: New notification
+  # A Secret holding the AuthKey_XXXXXXXXXX.p8 file (recommended: External Secrets, Sealed Secrets…)
+  existingSecret: ''
+  secretKey: AuthKey.p8
+  # Or the key itself, and the chart makes the Secret (keeps the key in your values: avoid)
+  key: ''
+
+fcm:
+  # off | fake | live
+  mode: 'off'
+  # Defaults to the project_id in the service account key
+  projectId: ''
+  # A Secret holding the service account key JSON
+  existingSecret: ''
+  secretKey: service-account.json
+  # Or the JSON itself (avoid, as above)
+  serviceAccountJson: ''
+
+store:
+  # valkey: the chart runs a small Valkey next to the relay (default)
+  # redis:  an external Redis or Valkey, at store.redis.url
+  # memory: in the relay process; one replica only, registrations lost on restart (trials only)
+  type: valkey
+  redis:
+    # redis://host:6379/0 or rediss://host:6380/0 (TLS)
+    url: ''
+    # A Secret with the password (no password if empty)
+    existingSecret: ''
+    passwordKey: password
+    keyPrefix: 'hubbub-relay:'
+
+valkey:
+  image:
+    repository: docker.io/valkey/valkey
+    tag: 9.2.1-alpine
+    digest: sha256:89a978dab433c98ba6dfcd06cb94a8adb57ccc465306d35e4e03bd3ce5083b66
+    pullPolicy: IfNotPresent
+  # A Secret with the password under auth.passwordKey; if empty the chart makes one and keeps it on upgrades
+  auth:
+    existingSecret: ''
+    passwordKey: password
+  persistence:
+    enabled: true
+    size: 1Gi
+    # Empty = the cluster's default storage class
+    storageClass: ''
+    accessModes: [ReadWriteOnce]
+  resources:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { memory: 128Mi }
+  # Valkey keeps everything in memory: cap it, and evict nothing (registrations must not vanish)
+  maxmemory: 96mb
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+service:
+  type: ClusterIP
+  port: 80
+  annotations: {}
+
+# The admin port (health, readiness, metrics) is never exposed through the ingress
+adminPort: 9090
+
+ingress:
+  enabled: false
+  className: ''
+  annotations: {}
+  # - host: push.example.com
+  #   paths: [{ path: /, pathType: Prefix }]
+  hosts: []
+  # - secretName: push-relay-tls
+  #   hosts: [push.example.com]
+  tls: []
+
+# Gateway API instead of (or next to) an Ingress
+httpRoute:
+  enabled: false
+  annotations: {}
+  # - name: public-gateway
+  #   namespace: gateway-system
+  #   sectionName: https
+  parentRefs: []
+  hostnames: []
+  # The relay's paths; prefixed with relay.basePath
+  pathPrefix: /
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+networkPolicy:
+  enabled: true
+  # Who may reach the relay's API port: the ingress controller's namespace by default
+  ingressFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+  # Who may scrape metrics on the admin port (kubelet probes are allowed by most network plugins anyway)
+  metricsFrom:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: monitoring
+  # DNS: where the cluster DNS runs
+  dns:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: kube-system
+    podSelector:
+      matchLabels:
+        k8s-app: kube-dns
+  # HTTPS to APNs and FCM. A NetworkPolicy can't name hosts, so this is by network: the internet
+  # without private ranges by default. APNs alone: [17.0.0.0/8] (Apple's documented range).
+  pushServices:
+    - cidr: 0.0.0.0/0
+      except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+  # Extra egress rules (e.g. an external Redis)
+  extraEgress: []
+
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  scrapeTimeout: 10s
+  labels: {}
+
+serviceAccount:
+  create: true
+  name: ''
+  annotations: {}
+  automountServiceAccountToken: false
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop: [ALL]
+  seccompProfile:
+    type: RuntimeDefault
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# Longer than the relay's shutdown delay + timeout (5 s + 20 s)
+terminationGracePeriodSeconds: 35
+
+livenessProbe:
+  httpGet: { path: /healthz, port: admin }
+  periodSeconds: 10
+  timeoutSeconds: 2
+  failureThreshold: 3
+readinessProbe:
+  httpGet: { path: /readyz, port: admin }
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 2
+startupProbe:
+  httpGet: { path: /healthz, port: admin }
+  periodSeconds: 2
+  failureThreshold: 15
+
+# Spread replicas over nodes and zones where the cluster has them
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: ScheduleAnyway
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

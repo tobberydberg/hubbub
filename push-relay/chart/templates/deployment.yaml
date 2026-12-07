@@ -1,0 +1,175 @@
+{{- include "relay.validate" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "relay.fullname" . }}
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+    {{- include "relay.selectorLabels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "relay.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        # Roll the pods when the configuration changes
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "relay.labels" . | nindent 8 }}
+        {{- include "relay.selectorLabels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ include "relay.serviceAccountName" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      enableServiceLinks: false
+      containers:
+        - name: relay
+          image: {{ include "relay.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: admin
+              containerPort: {{ .Values.adminPort }}
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: {{ include "relay.fullname" . }}
+          env:
+            {{- if or (eq .Values.store.type "valkey") .Values.store.redis.existingSecret }}
+            - name: REDIS_PASSWORD_FILE
+              value: /secrets/redis/password
+            {{- end }}
+            {{- if .Values.relay.subscriptionKeys.existingSecret }}
+            - name: SUBSCRIPTION_KEYS_FILE
+              value: /secrets/subscription/keys
+            {{- end }}
+            {{- with .Values.relay.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.livenessProbe }}
+          livenessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.readinessProbe }}
+          readinessProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- if eq .Values.apns.mode "live" }}
+            - name: apns
+              mountPath: /secrets/apns
+              readOnly: true
+            {{- end }}
+            {{- if eq .Values.fcm.mode "live" }}
+            - name: fcm
+              mountPath: /secrets/fcm
+              readOnly: true
+            {{- end }}
+            {{- if or (eq .Values.store.type "valkey") .Values.store.redis.existingSecret }}
+            - name: redis
+              mountPath: /secrets/redis
+              readOnly: true
+            {{- end }}
+            {{- if .Values.relay.subscriptionKeys.existingSecret }}
+            - name: subscription
+              mountPath: /secrets/subscription
+              readOnly: true
+            {{- end }}
+      volumes:
+        {{- if eq .Values.apns.mode "live" }}
+        - name: apns
+          secret:
+            secretName: {{ include "relay.apnsSecretName" . }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.apns.secretKey }}
+                path: key.p8
+        {{- end }}
+        {{- if eq .Values.fcm.mode "live" }}
+        - name: fcm
+          secret:
+            secretName: {{ include "relay.fcmSecretName" . }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.fcm.secretKey }}
+                path: service-account.json
+        {{- end }}
+        {{- if eq .Values.store.type "valkey" }}
+        - name: redis
+          secret:
+            secretName: {{ include "relay.valkeySecretName" . }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.valkey.auth.passwordKey }}
+                path: password
+        {{- else if .Values.store.redis.existingSecret }}
+        - name: redis
+          secret:
+            secretName: {{ .Values.store.redis.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.store.redis.passwordKey }}
+                path: password
+        {{- end }}
+        {{- if .Values.relay.subscriptionKeys.existingSecret }}
+        - name: subscription
+          secret:
+            secretName: {{ .Values.relay.subscriptionKeys.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.relay.subscriptionKeys.secretKey }}
+                path: keys
+        {{- end }}
+      {{- with .Values.topologySpreadConstraints }}
+      topologySpreadConstraints:
+        {{- range . }}
+        - {{ toYaml . | nindent 10 | trim }}
+          labelSelector:
+            matchLabels:
+              {{- include "relay.selectorLabels" $ | nindent 14 }}
+        {{- end }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

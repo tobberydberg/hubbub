@@ -4,7 +4,8 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
 export default tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'coverage/**'] },
+  // push-relay/ is its own project with its own lint setup
+  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'coverage/**', 'push-relay/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
