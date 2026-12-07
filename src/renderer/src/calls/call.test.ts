@@ -71,7 +71,8 @@ const h = vi.hoisted(() => {
     cameras: [] as unknown[],
     openMicrophone: null as null | (() => Promise<unknown>),
     openCamera: null as null | (() => Promise<unknown>),
-    connect: null as null | (() => Promise<void>)
+    connect: null as null | (() => Promise<void>),
+    badAnswer: false
   }
 })
 
@@ -160,7 +161,9 @@ vi.mock('./peer', () => ({
       this.offers++
       this.send('offer', {})
     }
-    acceptAnswer = async (): Promise<void> => undefined
+    acceptAnswer = async (): Promise<void> => {
+      if (h.badAnswer) throw new Error('Failed to parse SessionDescription')
+    }
     close = (): void => void (this.closed = true)
   }
 }))
@@ -558,5 +561,19 @@ describe('turning the camera on with a double click', () => {
     await Promise.all([on, off])
     expect(useCall.getState().active?.videoOn).toBe(false)
     expect(track.readyState).toBe('ended')
+  })
+})
+
+describe('a call message that fails to apply', () => {
+  it('is logged instead of becoming an unhandled rejection', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await startCall('acc', 'room1')
+    h.badAnswer = true
+    const offer = h.signalings[0].sent.findLast((m) => m.data.type === 'offer')!
+    h.signalings[0].on.message('me', { type: 'answer', sid: offer.data.sid, payload: { sdp: 'garbage' } })
+    await tick()
+    h.badAnswer = false
+    expect(warn).toHaveBeenCalledWith('Call message “answer” failed', expect.any(Error))
+    warn.mockRestore()
   })
 })

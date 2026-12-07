@@ -166,7 +166,13 @@ export class HpbSignaling {
       ws.onopen = () => resolve()
       ws.onerror = unreachable
       ws.onmessage = (e) => {
-        if (this.ws === ws) this.receive(JSON.parse(String(e.data)) as ServerMessage)
+        if (this.ws !== ws) return
+        // One message that can't be read or handled doesn't take the connection's handler down
+        try {
+          this.receive(JSON.parse(String(e.data)) as ServerMessage)
+        } catch (err) {
+          console.warn('Signaling message not handled', err)
+        }
       }
       ws.onclose = () => {
         // Closed before it opened; does nothing once it had opened

@@ -67,6 +67,14 @@ export class CallUnsupported extends Error {}
 
 class Cancelled extends Error {}
 
+/**
+ * For what runs on its own (an incoming message, a device going away): a failure is logged, as there
+ * is nobody to hand it to, instead of surfacing as an unhandled rejection.
+ */
+function quietly(work: Promise<unknown>, what: string): void {
+  work.catch((err) => console.warn(`${what} failed`, err))
+}
+
 function confirm(opts: { title: string; body: string; confirmLabel: string }): Promise<boolean> {
   return new Promise((resolve) => {
     setApp((s) => {
@@ -249,15 +257,15 @@ class CallSession {
       this.settings,
       () => this.api.signalingSettings(this.token),
       {
-        message: (from, data) => void this.onMessage(from, data),
+        message: (from, data) => quietly(this.onMessage(from, data), `Call message “${data.type}”`),
         join: (sessions) => this.onJoin(sessions),
         leave: (ids) => ids.forEach((id) => this.removeRemote(id)),
         participants: (u) => this.onParticipants(u),
-        reset: () => void this.renegotiate(),
-        connection: (state) => void this.onConnection(state),
-        closed: () => void this.end('You were removed from the call'),
+        reset: () => quietly(this.renegotiate(), 'Renegotiating the call'),
+        connection: (state) => quietly(this.onConnection(state), 'Call connection'),
+        closed: () => quietly(this.end('You were removed from the call'), 'Ending the call'),
         // A moderator started or stopped breakout rooms: continue the call in the other conversation
-        switchTo: (target) => void switchCallTo(this.accountId, target)
+        switchTo: (target) => quietly(switchCallTo(this.accountId, target), 'Moving the call')
       }
     )
     await this.signaling.connect()
@@ -316,9 +324,10 @@ class CallSession {
    */
   private watchDevices(): void {
     const microphone = this.microphone?.getAudioTracks()[0]
-    if (microphone) microphone.onended = () => void this.microphoneLost(microphone)
+    if (microphone)
+      microphone.onended = () => quietly(this.microphoneLost(microphone), 'Replacing the microphone')
     const camera = this.camera
-    if (camera) camera.onended = () => void this.cameraLost(camera)
+    if (camera) camera.onended = () => quietly(this.cameraLost(camera), 'Replacing the camera')
     if (this.devicesWatched || this.ended) return
     this.devicesWatched = true
     navigator.mediaDevices.addEventListener('devicechange', this.onDeviceChange)
@@ -326,8 +335,9 @@ class CallSession {
 
   private readonly onDeviceChange = (): void => {
     const microphone = this.microphone?.getAudioTracks()[0]
-    if (microphone?.readyState === 'ended') void this.microphoneLost(microphone)
-    if (this.camera?.readyState === 'ended') void this.cameraLost(this.camera)
+    if (microphone?.readyState === 'ended')
+      quietly(this.microphoneLost(microphone), 'Replacing the microphone')
+    if (this.camera?.readyState === 'ended') quietly(this.cameraLost(this.camera), 'Replacing the camera')
   }
 
   private async microphoneLost(track: MediaStreamTrack): Promise<void> {
@@ -688,8 +698,8 @@ class CallSession {
       case 'answer': {
         const own = data.roomType === 'screen' ? this.screenPublisher : this.publisher
         if (from === this.selfId && own && data.sid === own.sid) {
-          this.answered(own)
           await own.acceptAnswer(String(payload.sdp))
+          this.answered(own)
         }
         break
       }
@@ -876,7 +886,7 @@ class CallSession {
     incall?: number
   }): void {
     if (update.all && update.incall === 0) {
-      void this.end('The call was ended for everyone')
+      quietly(this.end('The call was ended for everyone'), 'Ending the call')
       return
     }
     const list = update.changed ?? update.users ?? []

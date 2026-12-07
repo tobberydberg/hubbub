@@ -29,6 +29,8 @@ All notable changes to Hubbub are documented here. The format follows
   while nobody saw your screen. You can share it again right away.
 - **Double-clicking the camera button** no longer starts the camera twice, which could leave its light on after
   the call.
+- **Call messages that can't be handled are skipped quietly**: one unreadable message from the signaling server,
+  or one that fails to apply, is logged and the call goes on, instead of raising an error behind the scenes.
 
 ## [0.12.0] - 2026-12-04
 

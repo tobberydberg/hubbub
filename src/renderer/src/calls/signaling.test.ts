@@ -92,7 +92,7 @@ function handlers(): SignalingHandlers & { states: string[]; resets: number } {
   const h = {
     states: [] as string[],
     resets: 0,
-    message: () => undefined,
+    message: (_from: string): void => undefined,
     join: () => undefined,
     leave: () => undefined,
     participants: () => undefined,
@@ -281,5 +281,27 @@ describe('a signaling server that stopped answering', () => {
     await flush()
     expect(on.states).toEqual(['reconnecting', 'reconnecting', 'connected'])
     expect(vi.getTimerCount()).toBe(0)
+  })
+})
+
+describe('a signaling message that can’t be handled', () => {
+  it('is skipped, and the next one still arrives', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { on } = await connected()
+    const got: string[] = []
+    on.message = (from: string) => {
+      if (from === 'bad') throw new Error('handler failed')
+      got.push(from)
+    }
+    const ws = latest()
+    expect(() => ws.onmessage?.({ data: 'not json' })).not.toThrow()
+    expect(() => ws.message({ type: 'message', message: {} })).not.toThrow()
+    expect(() =>
+      ws.message({ type: 'message', message: { sender: { sessionid: 'bad' }, data: { type: 'x' } } })
+    ).not.toThrow()
+    ws.message({ type: 'message', message: { sender: { sessionid: 'bob' }, data: { type: 'x' } } })
+    expect(got).toEqual(['bob'])
+    expect(warn).toHaveBeenCalledTimes(3)
+    warn.mockRestore()
   })
 })
