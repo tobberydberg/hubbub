@@ -236,6 +236,8 @@ All notable changes to Hubbub are documented here. The format follows
   does the same itself.)
 - **A scheduled message is sent once**: pressing **Send now** on a scheduled message while Hubbub was busy
   sending another one could send it a second time, or try it again sooner than it should after a failed try.
+- **"Signed out" is said once**: when a server signs you out (its app password was revoked), Hubbub tells
+  you once, not again every few minutes until you sign in.
 
 ## [0.12.0] - 2026-12-04
 
