@@ -65,6 +65,11 @@ All notable changes to Hubbub are documented here. The format follows
   counted as saved, so closing the message with "Save" right then could leave the last words out of the
   draft. What's typed during a save is now saved right after, and two saves never run at once.
 
+- **Scrolling down a mail server's folder skips nothing**: after deleting or moving messages (here or on
+  another device), loading more of the folder could leave out as many messages as had gone, until the
+  folder was opened again. The list now goes on from the last message shown, so nothing is skipped and
+  new mail arriving meanwhile shows nothing twice.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

@@ -1,6 +1,7 @@
 import type { FetchMessageObject, ImapFlow, MessageEnvelopeObject, SearchObject } from 'imapflow'
 import type { MailAddress, MailFolder, MailFolderRole, MailQuery, MailSummary } from '@shared/mail'
 import { describeImapError, dropped, imapClient, imapCredentials, onImapSettingsChanged } from './imap'
+import { pageOfUids } from './mail-paging'
 import {
   decodePreview,
   isEncrypted,
@@ -258,8 +259,8 @@ const found = new Map<string, { at: number; uids: number[] }>()
 export async function imapList(
   accountId: string,
   folder: string,
-  opts: { offset: number; limit: number; query?: MailQuery }
-): Promise<{ messages: MailSummary[]; total: number }> {
+  opts: { offset: number; before?: number; limit: number; query?: MailQuery }
+): Promise<{ messages: MailSummary[]; total: number; next?: number }> {
   return inFolder(
     accountId,
     folder,
@@ -267,14 +268,15 @@ export async function imapList(
       const box = c.mailbox
       const validity = box && typeof box === 'object' ? String(box.uidValidity) : ''
       const key = JSON.stringify([accountId, folder, validity, opts.query ?? null])
-      let uids = opts.offset > 0 ? found.get(key) : undefined
+      let uids = opts.offset > 0 || opts.before ? found.get(key) : undefined
       if (!uids || Date.now() - uids.at > 5 * 60_000) {
         const result = (await c.search(searchFor(opts.query), { uid: true })) || []
         uids = { at: Date.now(), uids: [...result].sort((a, b) => b - a) }
         found.set(key, uids)
         while (found.size > 20) found.delete(found.keys().next().value as string)
       }
-      const page = uids.uids.slice(opts.offset, opts.offset + opts.limit)
+      // On from the last message read, not from how many were read: see mail-paging.ts
+      const { page, next } = pageOfUids(uids.uids, opts)
       if (!page.length) return { messages: [], total: uids.uids.length }
       const messages: MailSummary[] = []
       const structures = new Map<number, StructurePart | undefined>()
@@ -295,7 +297,7 @@ export async function imapList(
       }
       await addPreviews(c, messages, structures)
       messages.sort((a, b) => Number(b.id) - Number(a.id))
-      return { messages, total: uids.uids.length }
+      return { messages, total: uids.uids.length, ...(next ? { next } : {}) }
     },
     true
   )

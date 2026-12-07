@@ -388,12 +388,15 @@ export interface MailDiscovery {
 export interface MailApi {
   /** The account's mail server's folders, with unread counts */
   folders(accountId: string): Promise<MailFolder[]>
-  /** Messages in a folder, the newest first, from `offset` */
+  /**
+   * Messages in a folder, the newest first: from `offset`, or below the UID `before`. `next` is the UID
+   * to go on below, when there are more.
+   */
   list(
     accountId: string,
     folder: string,
-    opts: { offset: number; limit: number; query?: MailQuery }
-  ): Promise<{ messages: MailSummary[]; total: number }>
+    opts: { offset: number; before?: number; limit: number; query?: MailQuery }
+  ): Promise<{ messages: MailSummary[]; total: number; next?: number }>
   /** The messages of the conversation a message is in, oldest first (its folder, the inbox and Sent) */
   thread(accountId: string, folder: string, uid: number): Promise<MailSummary[]>
   /**
