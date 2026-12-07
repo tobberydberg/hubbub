@@ -7,6 +7,7 @@ import { noteDraft, notesOf, setNoteDraft, updateNotes } from '@renderer/store/n
 import { showView } from './actions'
 import { errorText, isConnectionError } from '@renderer/lib/connection'
 import { shouldRetry } from '@renderer/lib/replay-status'
+import { afterSave, typingBase, type Typed } from '@renderer/lib/note-editing'
 import type { ReplayOutcome } from '@renderer/lib/offline-queue'
 import {
   cacheGet,
@@ -182,7 +183,7 @@ async function getNote(accountId: string, id: number): Promise<Note> {
 }
 
 /** What's typed in the open note and not saved yet: the text, and the version it was typed on */
-const editing = new Map<string, { id: number; content: string; base: string }>()
+const editing = new Map<string, Typed>()
 const timers = new Map<string, ReturnType<typeof setTimeout>>()
 
 /** The text of the open note as typed (also before it's saved) */
@@ -195,7 +196,8 @@ export const typedText = (accountId: string, id: number): string | undefined => 
 export function typeInNote(accountId: string, id: number, content: string): void {
   const open = notesOf(accountId).open
   if (!open || open.id !== id || open.readonly) return
-  const base = editing.get(accountId)?.base ?? open.etag
+  // The version this note's typing started on; not the one of another note whose text still waits
+  const base = typingBase(editing.get(accountId), id, open.etag)
   editing.set(accountId, { id, content, base })
   setNoteDraft(accountId, id, { content, etag: base })
   updateNotes(accountId, (n) => {
@@ -233,13 +235,11 @@ export async function saveNow(accountId: string): Promise<void> {
         { content: typed.content, title: titleOf(typed.content), category: note?.category },
         typed.base
       )
-      const now = editing.get(accountId)
-      // Typed on meanwhile: that is saved next, over this version
-      if (now && now.id === typed.id && now.content !== typed.content) now.base = saved.etag
-      else {
-        editing.delete(accountId)
-        setNoteDraft(accountId, typed.id, null)
-      }
+      // Typed on meanwhile: that is saved next, over this version (another note's typing stays its own)
+      const after = afterSave(editing.get(accountId), typed, saved.etag)
+      if (after.waiting) editing.set(accountId, after.waiting)
+      else editing.delete(accountId)
+      if (after.done) setNoteDraft(accountId, typed.id, null)
       updateNotes(accountId, (n) => {
         if (n.open?.id === typed.id) {
           n.open.etag = saved.etag

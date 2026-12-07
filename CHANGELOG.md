@@ -48,6 +48,11 @@ All notable changes to Hubbub are documented here. The format follows
   load, and when it can't be read (offline) the dialog says so and leaves those parts as they are, while
   the title, time, place, description, reminder and guests can still be changed.
 
+- **No more "your version" copies of a note nobody else touched**: after a note failed to save, typing
+  in the next note you opened could be saved against the first note's version, which the server took
+  for a change made elsewhere, and Hubbub kept what you wrote as a separate copy. Each note is now saved
+  over its own version.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
