@@ -65,6 +65,9 @@ All notable changes to Hubbub are documented here. The format follows
   adding a server does, and needs a tick on "Use this address anyway" before it's checked or saved.
 - On macOS, Hubbub is now built with the hardened runtime, which keeps other programs from attaching to
   it or loading their code into it to borrow its camera, microphone and screen permissions.
+- **Requests stay inside your Nextcloud**: a request path written with escaped dots (`%2e%2e`), or a file
+  upload or new folder with `..` in its path, could reach other addresses on the same server, carrying your
+  app password. Hubbub now refuses such paths before anything is sent.
 
 ### Fixed
 

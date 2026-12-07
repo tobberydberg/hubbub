@@ -45,7 +45,13 @@ export function accountSession(accountId: string): Session {
 }
 
 export function buildUrl(serverUrl: string, path: string, query?: Record<string, QueryValue>): string {
-  if (!path.startsWith('/') || path.includes('://') || path.includes('..')) {
+  // %2e is a dot to the address parser too: "/%2e%2e/" climbs out of a server installed in a folder
+  if (
+    !path.startsWith('/') ||
+    path.includes('://') ||
+    path.includes('..') ||
+    /%2e/i.test(path.split('?')[0])
+  ) {
     throw new Error(`Invalid request path: ${path}`)
   }
   const url = new URL(serverUrl.replace(/\/+$/, '') + path)
@@ -137,6 +143,9 @@ export function abortRequest(requestId: string): void {
   inflight.get(requestId)?.abort()
 }
 
+/** The parts of a path in the user's files that stay there (each is escaped, so only "." and ".." move) */
+const davPathOk = (parts: string[]): boolean => !parts.some((p) => p === '.' || p === '..')
+
 /** Uploads a file to the user's files over WebDAV. */
 export async function davUpload(
   creds: Credentials,
@@ -147,11 +156,10 @@ export async function davUpload(
   opts: { onProgress?: (sent: number, total: number) => void; signal?: AbortSignal } = {}
 ): Promise<{ ok: boolean; status: number; error?: string; cancelled?: boolean }> {
   // If-None-Match: * makes the server refuse to overwrite an existing file (412)
-  const encoded = remotePath
-    .split('/')
-    .filter(Boolean)
-    .map((p) => encodeURIComponent(p))
-    .join('/')
+  const parts = remotePath.split('/').filter(Boolean)
+  // Kept in the user's own files: a ".." would take the request (and the password) elsewhere on the server
+  if (!davPathOk(parts)) return { ok: false, status: 0, error: 'Invalid path' }
+  const encoded = parts.map((p) => encodeURIComponent(p)).join('/')
   const url = `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/files/${encodeURIComponent(userId)}/${encoded}`
   const body = Buffer.from(data)
   if (opts.signal?.aborted) return { ok: false, status: 0, cancelled: true, error: 'Cancelled' }
@@ -211,6 +219,7 @@ export async function davUpload(
 /** Creates a folder over WebDAV; succeeds silently if it already exists. */
 export async function davMkcol(creds: Credentials, userId: string, remotePath: string): Promise<void> {
   const parts = remotePath.split('/').filter(Boolean)
+  if (!davPathOk(parts)) throw new Error('Invalid path')
   let current = ''
   for (const part of parts) {
     current += '/' + encodeURIComponent(part)
