@@ -22,7 +22,10 @@ import {
   shortName,
   textToHtml
 } from '@renderer/lib/mail-compose'
+import { countUnreadChange } from '@renderer/lib/mail-folders'
 import { parseQuery } from '@renderer/lib/mail-query'
+import { saveTracker } from '@renderer/lib/save-tracker'
+import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
 import { conversations, mailKey, singles, type Conversation } from '@renderer/lib/mail-threads'
 import { imagesTrusted } from '@renderer/lib/mail-trust'
@@ -55,9 +58,12 @@ import {
   replayMail
 } from './mail-offline'
 import { putInOutbox } from './mail-outbox'
+import { CHECK_SENT, newMessageId, sendOutcome } from '@renderer/lib/mail-outbox'
+import { onRestart } from '@renderer/lib/mail-unsent'
+import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
 import { offlineLimits } from '@renderer/lib/mail-offline'
 import { isConnectionError } from '@renderer/lib/connection'
-import { NeedsConnection, registerReplay } from './offline'
+import { NeedsConnection, registerReplay, replayPending } from './offline'
 
 // Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
 // server (as chosen in Settings → Mail). Changes show at once and are taken back when the server refuses
@@ -149,6 +155,8 @@ export async function loadMail(accountId: string): Promise<void> {
       }
     })
     updateBadge(accountId)
+    // Messages that were on their way out when Hubbub quit
+    if (accounts.length) void resumeUnsent(accountId)
     // Everyone you've mailed with, for To, Cc and Bcc: read through once a week, after Mail has settled
     setTimeout(() => void scanCorrespondents(accountId), 30_000)
     // The last 30 days kept on this computer, to read offline
@@ -531,13 +539,9 @@ function drop(accountId: string, ms: MailSummary[]): void {
   })
 }
 
-function countUnread(accountId: string, ms: MailSummary[], by: number): void {
-  updateMail(accountId, (s) => {
-    for (const m of ms) {
-      const f = s.folders[m.account]?.find((x) => x.id === m.folder)
-      if (f) f.unread = Math.max(0, f.unread + by)
-    }
-  })
+/** Counts messages just marked read (-1) or unread (1) in their folders' numbers: each one once */
+function countUnread(accountId: string, ms: MailSummary[], each: 1 | -1): void {
+  updateMail(accountId, (s) => countUnreadChange(s.folders, ms, each))
   updateBadge(accountId)
 }
 
@@ -550,12 +554,12 @@ export async function setSeen(
   const changing = ms.filter((m) => m.seen !== seen)
   if (!changing.length) return
   patch(accountId, changing, (m) => void (m.seen = seen))
-  countUnread(accountId, changing, seen ? -changing.length : changing.length)
+  countUnread(accountId, changing, seen ? -1 : 1)
   try {
     await backendOf(accountId).setFlags(changing, { seen })
   } catch (err) {
     patch(accountId, changing, (m) => void (m.seen = !seen))
-    countUnread(accountId, changing, seen ? changing.length : -changing.length)
+    countUnread(accountId, changing, seen ? 1 : -1)
     if (!quiet) showToast(`Couldn’t mark as ${seen ? 'read' : 'unread'}: ${errorText(err)}`, 'error')
   }
 }
@@ -1133,8 +1137,12 @@ async function bodyFor(accountId: string, m: MailSummary) {
   return read ?? (await backendOf(accountId).body(m, false))
 }
 
-/** HTML quoted into a reply or forward: without pictures that weren't loaded */
-const quotable = (html: string): string => html.replace(/<img\b[^>]*data-hubbub-remote[^>]*>/gi, '')
+/**
+ * HTML quoted into a reply or forward, or a draft opened again: without pictures that weren't loaded, and
+ * without the style sheets, class names and positioned boxes that are harmless in the reader's own frame
+ * but would restyle or cover Hubbub from inside the composer
+ */
+const quotable = quoteSafe
 
 export async function reply(
   accountId: string,
@@ -1265,9 +1273,17 @@ export async function editDraft(accountId: string, m: MailSummary): Promise<void
   }
 }
 
+/** Counts what's written, so a save knows whether more was typed while it ran */
+const composeEdits = saveTracker()
+/** The save of the draft going on */
+let savingCompose: Promise<boolean> | null = null
+
 export function changeCompose(fn: (c: Compose) => void): void {
+  composeEdits.edit()
   updateCompose((c) => {
     fn(c)
+    // Another message now than the one a send was tried with
+    c.messageId = undefined
     if (c.saved !== 'saving') c.saved = 'changed'
   })
 }
@@ -1302,13 +1318,35 @@ function sending(c: Compose): Sending | null {
   }
 }
 
-/** Saves the message being written as a draft */
+/**
+ * Saves the message being written as a draft. One save at a time: asked again while one runs, it waits
+ * for that one and then saves what was written since.
+ */
 export async function saveCompose(): Promise<boolean> {
+  while (savingCompose) {
+    const before = useMail.getState().compose?.id
+    const ok = await savingCompose
+    const now = useMail.getState().compose
+    // That save had everything (or the message is gone, or another): nothing more to do
+    if (!now || now.id !== before || now.saved === 'saved') return ok
+  }
+  const run = saveComposeNow()
+  savingCompose = run
+  try {
+    return await run
+  } finally {
+    if (savingCompose === run) savingCompose = null
+  }
+}
+
+async function saveComposeNow(): Promise<boolean> {
   const c = useMail.getState().compose
   if (!c || c.sending) return false
   const mail = sending(c)
   if (!mail) return false
   const id = c.id
+  // What's read from the editor now is what this save holds: more may be typed while it runs
+  const complete = composeEdits.begin()
   updateCompose((x) => void (x.saved = 'saving'))
   try {
     const backend = backendOf(c.accountId)
@@ -1319,8 +1357,8 @@ export async function saveCompose(): Promise<boolean> {
       if (s.compose?.id !== id) return
       if (ref) s.compose.draft = ref
       s.compose.replaces = undefined
-      // Changed again while saving: saved again later
-      if (s.compose.saved === 'saving') s.compose.saved = 'saved'
+      // Written on while saving: that isn't in the draft yet, so it's saved again in a moment
+      if (s.compose.saved === 'saving') s.compose.saved = complete() ? 'saved' : 'changed'
     })
     return true
   } catch (err) {
@@ -1452,25 +1490,33 @@ export async function sendCompose(at?: number): Promise<void> {
     updateCompose((x) => void (x.error = 'Add someone to send it to'))
     return
   }
+  // One Message-ID for every try of this message: a second try sends the same message, not another
+  const messageId = c.messageId ?? newMessageId(mail.from.email)
+  mail.messageId = messageId
   const backend = backendOf(c.accountId)
   const kind = sourceOf(c.accountId)
   // Offline it goes to the Outbox. Nextcloud Mail checks the certificates itself when it sends it
   const reachable = mailReachable(c.accountId, kind)
   if ((reachable || kind === 'imap') && !(await securityReady(c, mail, at))) return
-  const restore = (error: string): void => {
-    useMail.setState((s) => {
-      s.compose = {
+  const restore = (error: string): void =>
+    comeBack(
+      {
         ...c,
+        messageId,
         startHtml: mail.html ?? c.startHtml,
         text: mail.text,
         sending: false,
         error,
         minimized: false
-      }
-    })
-  }
+      },
+      error ? 'It wasn’t sent' : 'Taken back'
+    )
   const delay = at ? 0 : Math.max(0, usePrefs.getState().mailUndoSend) * 1000
   useMail.setState((s) => void (s.compose = null))
+  // From here until the server has it (or it's back in the composer) it's also kept on this computer:
+  // quitting Hubbub in between doesn't lose it (see resumeUnsent)
+  const extra = { answers: c.answers, forwards: c.forwards, replaces: c.replaces }
+  void keepUnsent(c.accountId, c.id, kind, mail, extra, at)
   let undone = false
   if (delay) {
     await new Promise<void>((resolve) => {
@@ -1500,6 +1546,7 @@ export async function sendCompose(at?: number): Promise<void> {
       forwards: c.forwards,
       replaces: c.replaces
     })
+    dropUnsent(c.accountId, c.id)
     showToast(
       at
         ? 'The server can’t be reached: it waits in the Outbox, and is handed over to send at its time once it can.'
@@ -1519,12 +1566,35 @@ export async function sendCompose(at?: number): Promise<void> {
   try {
     // A key protected by its passphrase asks for it here, and the message goes once it's given
     try {
+      // Hubbub quitting from here on leaves it uncertain whether the server has it
+      markUnsent(c.accountId, c.id, 'handed')
       await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
     } catch (err) {
-      if (!(err instanceof NeedsConnection || isConnectionError(err)) || (at && kind === 'imap')) throw err
-      await outbox()
-      return
+      if (at && kind === 'imap') throw err
+      const outcome = err instanceof NeedsConnection ? 'not-sent' : sendOutcome(err, kind, isConnectionError)
+      // Queued to go later only when nothing was handed over: anything else could send it twice
+      if (outcome === 'not-sent') {
+        await outbox()
+        return
+      }
+      if (outcome === 'with-server') {
+        // Nextcloud Mail has it in its own outbox and goes on trying: it's found in Scheduled
+        dropUnsent(c.accountId, c.id)
+        showToast(errorText(err), 'error')
+        rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
+        void refreshMail(c.accountId)
+        return
+      }
+      if (outcome !== 'maybe-sent') throw err
+      // The server may have it: in Sent means it went out; else the user looks before sending it again
+      if (!(await inSent(c.accountId, mail.account, messageId))) {
+        const why = errorText(err).replace(/[.:]\s*$/, '')
+        const said = /may have been sent already/.test(why) ? '' : ': it may have been sent already'
+        restore(`The server didn’t confirm it. ${why}${said}. ${CHECK_SENT}.`)
+        return
+      }
     }
+    dropUnsent(c.accountId, c.id)
     if (c.replaces) await backend.remove([c.replaces]).catch(() => undefined)
     showToast(
       at
@@ -1538,6 +1608,125 @@ export async function sendCompose(at?: number): Promise<void> {
     void refreshMail(c.accountId)
   } catch (err) {
     restore(`It wasn’t sent: ${errorText(err)}`)
+  }
+}
+
+/** Messages that came back while another one was being written: shown once that one is closed */
+const parked: Compose[] = []
+
+/**
+ * A message comes back to the composer (taken back, or not sent). It never takes the place of another
+ * message being written: then it waits, and shows once that one is closed.
+ */
+function comeBack(back: Compose, what: string): void {
+  if (useMail.getState().compose) {
+    parked.push(back)
+    markUnsent(back.accountId, back.id, 'returned')
+    // In a moment: taken back from a notice's own button, that notice goes away first
+    setTimeout(
+      () =>
+        showToast(
+          `${what}${back.error ? `: ${back.error.replace(/^It wasn’t sent: /, '')}` : ''}. It opens again when you close the message you’re writing.`,
+          back.error ? 'error' : 'info'
+        ),
+      0
+    )
+    return
+  }
+  useMail.setState((s) => void (s.compose = back))
+  dropUnsent(back.accountId, back.id)
+}
+
+useMail.subscribe((s, was) => {
+  if (s.compose || !was.compose || !parked.length) return
+  // After the closing has settled (saving a draft, or sending, clears the composer first)
+  setTimeout(() => {
+    if (useMail.getState().compose) return
+    const back = parked.shift()
+    if (!back) return
+    useMail.setState((x) => void (x.compose = back))
+    dropUnsent(back.accountId, back.id)
+  }, 0)
+})
+
+/**
+ * Picks up the messages that were on their way out when Hubbub quit (see lib/mail-unsent.ts): one still
+ * in its Undo time is sent, through the Outbox; one that was being handed to the server is shown again
+ * saying it may have gone out (unless it's in Sent); one that had come back is shown again.
+ */
+async function resumeUnsent(accountId: string): Promise<void> {
+  for (const u of await leftUnsent(accountId).catch(() => [])) {
+    const { sending: mail, unsent } = u
+    const again = (error?: string): void =>
+      comeBack(composeOf(accountId, u.id, mail, unsent, error), 'It wasn’t sent')
+    const how = unsent.kind === sourceOf(accountId) ? onRestart(u.state) : 'write'
+    if (how === 'send') {
+      try {
+        await putInOutbox(accountId, unsent.kind, mail, {
+          ...(unsent.sendAt ? { sendAt: unsent.sendAt } : {}),
+          ...unsent.extra
+        })
+        dropUnsent(accountId, u.id)
+        showToast('A message you sent just before Hubbub quit is in the Outbox, and goes from there.')
+        void replayPending(accountId)
+      } catch (err) {
+        again(
+          `It wasn’t sent: Hubbub quit before it went, and it couldn’t be put in the Outbox (${errorText(err)})`
+        )
+      }
+    } else if (how === 'ask') {
+      if (mail.messageId && (await inSent(accountId, mail.account, mail.messageId)))
+        dropUnsent(accountId, u.id)
+      else
+        again(`Hubbub quit while this message was being sent: it may have been sent already. ${CHECK_SENT}.`)
+    } else again()
+  }
+}
+
+/** A message kept on its way out, as the composer shows it again */
+function composeOf(accountId: string, id: string, mail: Sending, unsent: Unsent, error?: string): Compose {
+  return {
+    id,
+    accountId,
+    account: mail.account,
+    identityId: mail.identity.id,
+    to: mail.to,
+    cc: mail.cc,
+    bcc: mail.bcc,
+    showCc: mail.cc.length > 0,
+    showBcc: mail.bcc.length > 0,
+    subject: mail.subject,
+    startHtml: mail.html ?? textToHtml(mail.text),
+    text: mail.text,
+    plain: !mail.html,
+    attachments: mail.attachments.map((a) => ({
+      ...a,
+      uid: crypto.randomUUID(),
+      size: a.kind === 'file' ? a.data.length : 'size' in a ? a.size : undefined
+    })),
+    ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
+    ...(mail.references?.length ? { references: mail.references } : {}),
+    ...(mail.messageId ? { messageId: mail.messageId } : {}),
+    ...unsent.extra,
+    receipt: !!mail.receipt,
+    security: mail.security ?? securityDefault(accountId, mail.from.email),
+    securityAuto: false,
+    ...(mail.draft ? { draft: mail.draft } : {}),
+    saved: 'changed',
+    sending: false,
+    ...(error ? { error } : {}),
+    minimized: false
+  }
+}
+
+/** Whether a message with this Message-ID is in the account's Sent folder (as far as can be told) */
+async function inSent(accountId: string, account: string, messageId: string): Promise<boolean> {
+  const sent = roleFolder(accountId, account, 'sent')
+  if (!sent) return false
+  try {
+    return (await backendOf(accountId).find(sent, [messageId])).length > 0
+  } catch {
+    return false
   }
 }
 

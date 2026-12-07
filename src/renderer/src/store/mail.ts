@@ -114,6 +114,8 @@ export interface Compose {
   attachments: ComposeAttachment[]
   inReplyTo?: string
   references?: string[]
+  /** Its Message-ID once a send was tried, kept for the next try as long as nothing is changed */
+  messageId?: string
   /** Marked answered or forwarded once sent */
   answers?: MailSummary
   forwards?: MailSummary[]

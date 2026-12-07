@@ -46,6 +46,7 @@ import {
   parseAddresses,
   textToHtml
 } from '@renderer/lib/mail-compose'
+import { quoteSafe } from '@renderer/lib/mail-quote'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast } from '@renderer/store/app'
 import { contactsOf, useContacts } from '@renderer/store/contacts'
@@ -128,7 +129,9 @@ export function MailComposer() {
   // The editor starts with its text once; after that it's the editor's own
   useEffect(() => {
     if (editor.current && !c.plain) {
-      editor.current.innerHTML = c.startHtml
+      // Whatever the text came from (a quoted mail, a draft made elsewhere): nothing in it styles or
+      // covers anything but itself
+      editor.current.innerHTML = quoteSafe(c.startHtml)
       editor.current.focus()
       // The cursor at the start, above the signature and quote
       const range = document.createRange()

@@ -246,9 +246,14 @@ export function registerMailIpc(handle: Handle): void {
   handle('mail:folders', (accountId: string) => imapFolders(accountId))
   handle(
     'mail:list',
-    (accountId: string, folder: string, opts: { offset: number; limit: number; query?: MailQuery }) =>
+    (
+      accountId: string,
+      folder: string,
+      opts: { offset: number; before?: number; limit: number; query?: MailQuery }
+    ) =>
       imapList(accountId, str(folder, 'folder'), {
         offset: Math.max(0, Number(opts?.offset) || 0),
+        ...(Number(opts?.before) > 0 ? { before: Math.floor(Number(opts.before)) } : {}),
         limit: Math.min(200, Math.max(1, Number(opts?.limit) || 50)),
         query: opts?.query
       })

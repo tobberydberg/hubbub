@@ -1,4 +1,4 @@
-import type { MailFolder, MailFolderRole } from '@shared/mail'
+import type { MailFolder, MailFolderRole, MailSummary } from '@shared/mail'
 
 // Mail's folders as the sidebar shows them: the special ones first (Inbox, Drafts, Sent, …) by their
 // usual names, then the others alphabetically, each before its subfolders, and other people's folders last.
@@ -158,4 +158,19 @@ export function labelKeyword(name: string): string {
   // Control characters count as space (\s covers the rest that matter)
   const visible = [...name.trim()].map((c) => (c.charCodeAt(0) < 32 ? ' ' : c)).join('')
   return visible.replace(/[\s(){%*"\\\]]+/g, '_').slice(0, 64)
+}
+
+/**
+ * Counts messages just marked read (-1 each) or unread (+1 each) in their folders' unread numbers, which
+ * never go below none. Changes the folders given.
+ */
+export function countUnreadChange(
+  folders: Record<string, MailFolder[] | undefined>,
+  ms: Pick<MailSummary, 'account' | 'folder'>[],
+  each: 1 | -1
+): void {
+  for (const m of ms) {
+    const f = folders[m.account]?.find((x) => x.id === m.folder)
+    if (f) f.unread = Math.max(0, f.unread + each)
+  }
 }

@@ -4,12 +4,15 @@ import {
   fromBase64,
   outboxLabel,
   outboxOf,
+  newMessageId,
   readSending,
   SEND_KIND,
+  sendOutcome,
   storeSending,
   toBase64,
   type OutboxData
 } from './mail-outbox'
+import { isConnectionError } from './connection'
 import type { PendingChange } from './offline-queue'
 
 const mail = (extra: Partial<OutgoingMail> = {}): OutgoingMail & { account: string; identity: unknown } => ({
@@ -81,5 +84,56 @@ describe('the Outbox', () => {
     expect(
       outboxLabel({ subject: ' ', to: [{ email: 'a@x' }], cc: [{ email: 'b@x' }], bcc: [{ email: 'c@x' }] })
     ).toBe('Send “no subject” to a@x and 2 more')
+  })
+})
+
+describe('sendOutcome', () => {
+  const of = (err: unknown, backend: OutboxData['backend'] = 'nextcloud') =>
+    sendOutcome(err, backend, isConnectionError)
+  const http = (status: number, message = `HTTP ${status}`) => Object.assign(new Error(message), { status })
+
+  it('lets a message wait only when nothing was handed over', () => {
+    expect(of(new Error('net::ERR_INTERNET_DISCONNECTED'))).toBe('not-sent')
+    expect(of(new Error('net::ERR_NAME_NOT_RESOLVED'))).toBe('not-sent')
+    expect(of(new Error('net::ERR_CONNECTION_REFUSED'))).toBe('not-sent')
+    expect(of(new Error('net::ERR_CONNECTION_TIMED_OUT'))).toBe('not-sent')
+    expect(of(http(503))).toBe('not-sent')
+    expect(of(new Error('The server for sending wasn’t found'), 'imap')).toBe('not-sent')
+    expect(of(new Error('The server for sending didn’t answer'), 'imap')).toBe('not-sent')
+  })
+  it('doesn’t know whether it went out when the answer never came', () => {
+    expect(of(new Error('net::ERR_TIMED_OUT'))).toBe('maybe-sent')
+    expect(of(new Error('aborted'))).toBe('maybe-sent')
+    expect(of(new Error('net::ERR_CONNECTION_RESET'))).toBe('maybe-sent')
+    expect(of(new Error('net::ERR_EMPTY_RESPONSE'), 'graph')).toBe('maybe-sent')
+    expect(of(http(502))).toBe('maybe-sent')
+    expect(of(http(504))).toBe('maybe-sent')
+    expect(of(new Error('HTTP 504'), 'graph')).toBe('maybe-sent')
+    expect(
+      of(
+        new Error(
+          "Error invoking remote method 'mail:send': Error: The server for sending stopped answering just as the message was handed over: it may have been sent already"
+        ),
+        'imap'
+      )
+    ).toBe('maybe-sent')
+  })
+  it('knows a message Nextcloud Mail keeps trying itself, whatever went wrong', () => {
+    expect(of(new Error('net::ERR_TIMED_OUT. It waits in Nextcloud Mail’s outbox, which tries again.'))).toBe(
+      'with-server'
+    )
+  })
+  it('takes anything else as a refusal', () => {
+    expect(of(http(400, 'Recipient address rejected'))).toBe('refused')
+    expect(of(new Error('550 No such user'), 'imap')).toBe('refused')
+  })
+})
+
+describe('newMessageId', () => {
+  it('is new each time, in the sender’s domain', () => {
+    const a = newMessageId('anna@example.com')
+    expect(a).toMatch(/^<[0-9a-f-]{36}@example\.com>$/)
+    expect(newMessageId('anna@example.com')).not.toBe(a)
+    expect(newMessageId('odd address')).toMatch(/@hubbub\.local>$/)
   })
 })

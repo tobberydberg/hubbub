@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { MailFolder } from '@shared/mail'
-import { childPath, folderRows, labelKeyword, labelName, renamedPath } from './mail-folders'
+import {
+  childPath,
+  countUnreadChange,
+  folderRows,
+  labelKeyword,
+  labelName,
+  renamedPath
+} from './mail-folders'
 
 const f = (path: string, extra: Partial<MailFolder> = {}): MailFolder => ({
   id: path,
@@ -94,5 +101,31 @@ describe('labels', () => {
     expect(labelName('$label4')).toBe('To do')
     expect(labelKeyword('to do')).toBe('$label4')
     expect(labelKeyword('Big project (2026)')).toBe('Big_project_2026_')
+  })
+})
+
+describe('countUnreadChange', () => {
+  it('counts each message once, in its own folder', () => {
+    const folders = { a: [f('INBOX', { unread: 10 }), f('Team', { unread: 2 })] }
+    const five = Array.from({ length: 5 }, () => ({ account: 'a', folder: 'INBOX' }))
+    countUnreadChange(folders, [...five, { account: 'a', folder: 'Team' }], -1)
+    // Not 5 × 5 fewer
+    expect(folders.a.map((x) => x.unread)).toEqual([5, 1])
+    countUnreadChange(folders, five, 1)
+    expect(folders.a[0].unread).toBe(10)
+  })
+  it('never goes below none, and leaves unknown folders alone', () => {
+    const folders = { a: [f('INBOX', { unread: 1 })] }
+    countUnreadChange(
+      folders,
+      [
+        { account: 'a', folder: 'INBOX' },
+        { account: 'a', folder: 'INBOX' },
+        { account: 'b', folder: 'INBOX' },
+        { account: 'a', folder: 'Gone' }
+      ],
+      -1
+    )
+    expect(folders.a[0].unread).toBe(0)
   })
 })

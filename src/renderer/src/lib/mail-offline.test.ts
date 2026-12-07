@@ -16,7 +16,8 @@ import {
   searchKept,
   unreadWithPending,
   withoutMoves,
-  withPending
+  withPending,
+  sameMessages
 } from './mail-offline'
 import { mailKey } from './mail-threads'
 import { addChange, type PendingChange } from './offline-queue'
@@ -270,5 +271,45 @@ describe('how much is kept', () => {
   it('keeps everything with All', () => {
     const old = [msg('recent', 1), ...Array.from({ length: 60 }, (_, i) => msg(`m${i}`, 400 + i))]
     expect(mergeKept([], old, true, NOW, keepDays('all'))).toHaveLength(61)
+  })
+})
+
+describe('sameMessages', () => {
+  const msg = (id: string, messageId?: string, folder = 'INBOX'): MailSummary =>
+    ({ id, folder, account: 'a', ...(messageId ? { messageId } : {}) }) as MailSummary
+  /** A folder as the server has it now: Message-ID → UIDs */
+  const server =
+    (now: Record<string, Record<string, string[]>>) =>
+    (folder: string, ids: string[]): Promise<string[]> =>
+      Promise.resolve(ids.flatMap((id) => now[folder]?.[id] ?? []))
+
+  it('takes messages still there under their numbers as they are', async () => {
+    const ms = [msg('5', '<a>'), msg('6', '<b>')]
+    expect(await sameMessages(ms, server({ INBOX: { '<a>': ['5'], '<b>': ['6'] } }), true)).toEqual(ms)
+  })
+  it('never lands on another message that has the number now', async () => {
+    // The folder was made again: 5 is someone else's mail now, and ours has 12
+    const now = server({ INBOX: { '<a>': ['12'], '<other>': ['5'] } })
+    expect(await sameMessages([msg('5', '<a>')], now, true)).toEqual([msg('12', '<a>')])
+  })
+  it('leaves out messages that are gone', async () => {
+    const now = server({ INBOX: { '<b>': ['6'] } })
+    expect(await sameMessages([msg('5', '<a>'), msg('6', '<b>')], now, true)).toEqual([msg('6', '<b>')])
+    expect(await sameMessages([msg('5', '<a>')], server({}), true)).toEqual([])
+  })
+  it('keeps to the copy that was meant when a Message-ID is there twice', async () => {
+    const now = server({ INBOX: { '<a>': ['5', '9'] } })
+    expect(await sameMessages([msg('5', '<a>')], now, true)).toEqual([msg('5', '<a>')])
+  })
+  it('doesn’t move or delete a message it can’t tell apart, but still flags it', async () => {
+    const now = server({ INBOX: { '<a>': ['5'] } })
+    const ms = [msg('5', '<a>'), msg('7')]
+    expect(await sameMessages(ms, now, true)).toEqual([msg('5', '<a>')])
+    expect((await sameMessages(ms, now, false)).map((m) => m.id).sort()).toEqual(['5', '7'])
+  })
+  it('looks in each message’s own folder', async () => {
+    const now = server({ INBOX: { '<a>': ['5'] }, Team: { '<b>': ['3'] } })
+    const ms = [msg('5', '<a>'), msg('5', '<b>', 'Team')]
+    expect(await sameMessages(ms, now, true)).toEqual([msg('5', '<a>'), msg('3', '<b>', 'Team')])
   })
 })

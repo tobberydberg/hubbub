@@ -18,13 +18,14 @@ import {
   pendingMoves,
   placeFlagChange,
   projectFolder,
+  sameMessages,
   searchKept,
   unreadWithPending,
   withoutMoves,
   withPending,
   type KeptList
 } from '@renderer/lib/mail-offline'
-import { SEND_KIND } from '@renderer/lib/mail-outbox'
+import { SEND_KIND, sendOutcome } from '@renderer/lib/mail-outbox'
 import { mailKey } from '@renderer/lib/mail-threads'
 import { addChange, changeId, type ReplayOutcome } from '@renderer/lib/offline-queue'
 import { useApp } from '@renderer/store/app'
@@ -458,13 +459,35 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     deleteFolder: online('Deleting a folder', inner.deleteFolder),
     markAllRead: online('Marking a folder read', inner.markAllRead),
     emptyFolder: online('Emptying a folder', inner.emptyFolder),
-    // Offline, sending puts the message in the Outbox (see sendCompose)
-    send: online('Sending mail', inner.send),
+    // Offline, sending puts the message in the Outbox (see sendCompose). Only a failure that handed
+    // nothing over says "needs a connection": one that got no answer may have gone out, and stays as it is
+    async send(mail) {
+      if (!navigator.onLine) throw needs('Sending mail')
+      try {
+        await inner.send(mail)
+        reached(accountId, kind)
+      } catch (err) {
+        if (sendOutcome(err, kind, isConnectionError) !== 'not-sent') throw err
+        unreached(accountId, kind)
+        throw needs('Sending mail')
+      }
+    },
     saveDraft: online('Saving the draft', inner.saveDraft),
     deleteDraft: online('Deleting the draft', inner.deleteDraft),
     // A mail server account's messages to send later wait on this computer: they don't need the connection
     // to be put there or listed (they're sent at their time once the server can be reached)
-    schedule: kind === 'imap' ? inner.schedule : online('Sending later', inner.schedule),
+    async schedule(mail, at) {
+      if (kind === 'imap') return inner.schedule(mail, at)
+      if (!navigator.onLine) throw needs('Sending later')
+      try {
+        await inner.schedule(mail, at)
+        reached(accountId, kind)
+      } catch (err) {
+        if (sendOutcome(err, kind, isConnectionError) !== 'not-sent') throw err
+        unreached(accountId, kind)
+        throw needs('Sending later')
+      }
+    },
     scheduled:
       kind === 'imap' ? inner.scheduled : online('Listing the messages to send later', inner.scheduled),
     scheduledAction: online('That', inner.scheduledAction),
@@ -519,15 +542,42 @@ async function withKeptFiles(accountId: string, k: string, body: MailBody): Prom
   }
 }
 
+/**
+ * Whether a change the server didn't take should be kept and tried again, rather than dropped: it said
+ * "not now" (sign in again, too many requests, locked, timed out) or failed itself, none of which says
+ * anything about the change. Only a definite refusal (another 4xx) drops it.
+ */
+// same rule as lib/replay-status
+function retryLater(err: unknown): boolean {
+  const e = err as { message?: unknown; status?: unknown } | null
+  const text = typeof e?.message === 'string' ? e.message : String(err)
+  const status = typeof e?.status === 'number' ? e.status : Number(/\bHTTP (\d{3})\b/.exec(text)?.[1]) || 0
+  if (status === 401 || status === 408 || status === 423 || status === 429 || status >= 500) return true
+  // A mail server says it in words (see describeImapError): its sign-in failing is its 401
+  return /user name or password was not accepted/i.test(text)
+}
+
 /** Sends a mail change made offline: a message gone meanwhile is fine (it was moved or deleted elsewhere) */
 export async function replayMail(accountId: string, change: PendingChange): Promise<ReplayOutcome> {
   if (change.kind === SEND_KIND) return replayOutbox(accountId, change)
   const data = change.data as MailChange
   const inner = mailBackend(accountId, data.backend)
   try {
-    if (change.kind === 'mail.flags' && data.change) await inner.setFlags(data.messages, data.change)
-    else if (change.kind === 'mail.move' && data.to) await inner.move(data.messages, data.to)
-    else if (change.kind === 'mail.remove') await inner.remove(data.messages)
+    // A mail server knows its messages by numbers it may give out anew: each is looked up again by its
+    // Message-ID, so the change never lands on another message that has the number now
+    const messages =
+      data.backend === 'imap'
+        ? await sameMessages(
+            data.messages,
+            async (folder, ids) =>
+              (await inner.find({ id: folder, account: accountId } as MailFolder, ids)).map((m) => m.id),
+            change.kind !== 'mail.flags'
+          )
+        : data.messages
+    if (!messages.length) return 'gone'
+    if (change.kind === 'mail.flags' && data.change) await inner.setFlags(messages, data.change)
+    else if (change.kind === 'mail.move' && data.to) await inner.move(messages, data.to)
+    else if (change.kind === 'mail.remove') await inner.remove(messages)
     else return { failed: 'Hubbub can’t send this change' }
     reached(accountId, data.backend)
     return 'done'
@@ -537,7 +587,11 @@ export async function replayMail(accountId: string, change: PendingChange): Prom
       throw err
     }
     if (messageGone(err)) return 'gone'
-    return { failed: err instanceof Error ? err.message : String(err) }
+    const text = err instanceof Error ? err.message : String(err)
+    // Kept and tried again with the next round: thrown as "unavailable for now" (503), which is what
+    // the queue stops and waits for
+    if (retryLater(err)) throw Object.assign(new Error(text), { status: 503 })
+    return { failed: text }
   }
 }
 

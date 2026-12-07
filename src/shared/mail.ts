@@ -110,6 +110,8 @@ export interface MailHeaders {
   dispositionNotificationTo?: string
   authenticationResults: string[]
   returnPath?: string
+  /** The Sender header's address, when someone sent it for the one it's from */
+  sender?: string
   /** Delivered-To and X-Original-To: who the server delivered it to */
   deliveredTo: string[]
 }
@@ -337,6 +339,11 @@ export interface OutgoingMail {
   text: string
   inReplyTo?: string
   references?: string[]
+  /**
+   * Its Message-ID, with its <>: chosen once when it's sent, so that trying again sends the same message
+   * (mail servers and apps know a second copy by it) and it can be looked for in Sent
+   */
+  messageId?: string
   attachments: OutgoingAttachment[]
   /** Ask for a read receipt (Disposition-Notification-To) */
   receipt?: boolean
@@ -351,7 +358,11 @@ export interface ScheduledMail {
   sendAt: number
   subject: string
   to: MailAddress[]
+  /** Why it couldn't be sent: it waits for the user (send now, or take back) */
   error?: string
+  /** Why it hasn't been sent yet, while Hubbub keeps trying by itself; `retryAt` (ms) is the next try */
+  waiting?: string
+  retryAt?: number
 }
 
 /** Outgoing mail (SMTP) for a mail server account */
@@ -377,12 +388,15 @@ export interface MailDiscovery {
 export interface MailApi {
   /** The account's mail server's folders, with unread counts */
   folders(accountId: string): Promise<MailFolder[]>
-  /** Messages in a folder, the newest first, from `offset` */
+  /**
+   * Messages in a folder, the newest first: from `offset`, or below the UID `before`. `next` is the UID
+   * to go on below, when there are more.
+   */
   list(
     accountId: string,
     folder: string,
-    opts: { offset: number; limit: number; query?: MailQuery }
-  ): Promise<{ messages: MailSummary[]; total: number }>
+    opts: { offset: number; before?: number; limit: number; query?: MailQuery }
+  ): Promise<{ messages: MailSummary[]; total: number; next?: number }>
   /** The messages of the conversation a message is in, oldest first (its folder, the inbox and Sent) */
   thread(accountId: string, folder: string, uid: number): Promise<MailSummary[]>
   /**

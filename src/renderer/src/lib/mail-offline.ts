@@ -338,3 +338,51 @@ export const messageGone = (err: unknown): boolean => {
     text
   )
 }
+
+/**
+ * A mail server's messages as they are in their folders now, for a change made offline that is sent
+ * later. Such a change knows its messages by their numbers in the folder (UIDs), which a server may
+ * give out anew (the folder was made again, or restored): the same number can then be another message.
+ * So each is looked up by its Message-ID first. One still there under its number is taken as it is; one
+ * that has another number now is taken under that; one that's gone is left out. A message without a
+ * Message-ID can't be told apart: it keeps its number for a harmless change, and is left out of a move
+ * or delete (`strict`), which must never hit another message.
+ *
+ * `find` gives the numbers of the messages with these Message-IDs in a folder now.
+ */
+export async function sameMessages(
+  ms: MailSummary[],
+  find: (folder: string, messageIds: string[]) => Promise<string[]>,
+  strict: boolean
+): Promise<MailSummary[]> {
+  const CHUNK = 50
+  const out: MailSummary[] = []
+  const folders = new Map<string, MailSummary[]>()
+  for (const m of ms) folders.set(m.folder, [...(folders.get(m.folder) ?? []), m])
+  for (const [folder, list] of folders) {
+    const known = list.filter((m) => m.messageId)
+    if (!strict) out.push(...list.filter((m) => !m.messageId))
+    if (!known.length) continue
+    const ids = [...new Set(known.map((m) => m.messageId as string))]
+    const now = new Set<string>()
+    for (let i = 0; i < ids.length; i += CHUNK)
+      for (const id of await find(folder, ids.slice(i, i + CHUNK))) now.add(String(id))
+    const taken = new Set<string>()
+    const moved: MailSummary[] = []
+    for (const m of known) {
+      if (now.has(m.id)) {
+        taken.add(m.id)
+        out.push(m)
+      } else moved.push(m)
+    }
+    // Under another number now: found again by its own Message-ID
+    for (const m of moved) {
+      const found = (await find(folder, [m.messageId as string])).map(String).filter((id) => !taken.has(id))
+      for (const id of found) {
+        taken.add(id)
+        out.push({ ...m, id })
+      }
+    }
+  }
+  return out
+}

@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { session } from 'electron'
+import { session, type Session } from 'electron'
 import { convert } from 'html-to-text'
 import { simpleParser, type AddressObject, type Attachment } from 'mailparser'
 import sanitizeHtml from 'sanitize-html'
 import type { MailAddress, MailAttachment, MailBody, MailHeaders } from '@shared/mail'
+import { blockedUrl } from './mail-hosts'
 
 // Reading a message: the message as it came from the mail server (or Nextcloud Mail) is taken apart
 // here, its HTML made safe (no scripts, forms or frames, and nothing loaded from the internet unless
@@ -59,6 +60,9 @@ function headersOf(lines: readonly { key: string; line: string }[]): MailHeaders
     dispositionNotificationTo: one('disposition-notification-to'),
     authenticationResults: all('authentication-results'),
     returnPath: one('return-path'),
+    sender: one('sender')
+      ?.match(/[^\s<>,"]+@[^\s<>,"]+/)?.[0]
+      .toLowerCase(),
     deliveredTo: [...all('delivered-to'), ...all('x-original-to')]
   }
 }
@@ -190,16 +194,42 @@ export async function safeHtml(html: string, remote: boolean): Promise<{ html: s
 const IMAGE_MAX = 5 * 1024 * 1024
 const IMAGES_MAX = 25 * 1024 * 1024
 
+let imageSes: Session | null = null
+
+/**
+ * Where a message's pictures are fetched: a session of its own, which never asks this computer or a
+ * private network for anything. A sender chooses these addresses, so each one is checked (its name
+ * looked up, with the session's own resolver) before it's asked, and again wherever it redirects to.
+ */
+function imageSession(): { ses: Session; blocked: (url: string) => Promise<string | null> } {
+  const ses = imageSes ?? session.fromPartition('hubbub-mail-images')
+  const resolve = (host: string): Promise<string[]> =>
+    ses.resolveHost(host).then((r) => r.endpoints.map((e) => e.address))
+  const blocked = (url: string): Promise<string | null> => blockedUrl(url, resolve)
+  if (!imageSes) {
+    imageSes = ses
+    // Every request of this session, also the ones a redirect leads to
+    ses.webRequest.onBeforeRequest((details, callback) => {
+      blocked(details.url).then(
+        (why) => callback({ cancel: !!why }),
+        () => callback({ cancel: true })
+      )
+    })
+  }
+  return { ses, blocked }
+}
+
 /** Pictures from the internet as data: URLs (null for one that couldn't be had), a few at a time */
 async function fetchImages(urls: string[]): Promise<(string | null)[]> {
   const out: (string | null)[] = urls.map(() => null)
-  const ses = session.fromPartition('hubbub-mail-images')
+  const { ses, blocked } = imageSession()
   let total = 0
   let next = 0
   const worker = async (): Promise<void> => {
     while (next < urls.length) {
       const i = next++
       try {
+        if (await blocked(urls[i])) continue
         const res = await ses.fetch(urls[i], {
           signal: AbortSignal.timeout(15_000),
           credentials: 'omit',

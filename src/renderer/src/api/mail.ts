@@ -47,6 +47,9 @@ export interface ScheduledItem {
   to: MailAddress[]
   sendAt: number
   error?: string
+  /** Why it hasn't been sent yet, while Hubbub keeps trying by itself */
+  waiting?: string
+  retryAt?: number
 }
 
 export interface MailBackend {
@@ -120,6 +123,7 @@ export const toOutgoing = (mail: Sending): OutgoingMail => ({
   subject: mail.subject,
   ...(mail.html ? { html: mail.html } : {}),
   text: mail.text,
+  ...(mail.messageId ? { messageId: mail.messageId } : {}),
   ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
   ...(mail.references ? { references: mail.references } : {}),
   attachments: mail.attachments,
@@ -808,14 +812,16 @@ function imapBackend(accountId: string): MailBackend {
     folders: () => folders(),
     refresh: async () => undefined,
     async list(folder, cursor, query) {
-      const offset = Number(cursor) || 0
-      const r = await api.list(accountId, folder.id, { offset, limit: 50, ...(query ? { query } : {}) })
-      const next = offset + r.messages.length
-      return {
-        messages: r.messages,
-        total: r.total,
-        ...(next < r.total && r.messages.length ? { next: String(next) } : {})
-      }
+      // On from the last message read ("u<UID>"), not from how many were read: counting skips
+      // messages when some were deleted or moved away meanwhile
+      const before = Number(/^u(\d+)$/.exec(cursor ?? '')?.[1]) || 0
+      const r = await api.list(accountId, folder.id, {
+        offset: 0,
+        ...(before ? { before } : {}),
+        limit: 50,
+        ...(query ? { query } : {})
+      })
+      return { messages: r.messages, total: r.total, ...(r.next ? { next: `u${r.next}` } : {}) }
     },
     thread: (m) => api.thread(accountId, m.folder, Number(m.id)),
     body: (m, remote) =>
@@ -903,7 +909,8 @@ function imapBackend(accountId: string): MailBackend {
         subject: s.subject,
         to: s.to,
         sendAt: s.sendAt,
-        ...(s.error ? { error: s.error } : {})
+        ...(s.error ? { error: s.error } : {}),
+        ...(s.waiting ? { waiting: s.waiting, retryAt: s.retryAt } : {})
       }))
     },
     scheduledAction: (item, action) => api.scheduledAction(item.id, action),

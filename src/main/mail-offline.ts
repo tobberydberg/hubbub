@@ -1,7 +1,8 @@
 import type { MailBody, OutgoingMail } from '@shared/mail'
 import { keepAttachments, keptAttachment, parseMessage } from './mail-parse'
 import { inspectSecure } from './mail-protect'
-import { deliverPrepared, prepareMail, type PreparedMail } from './mail-send'
+import { deliverPrepared, prepareMail, sentAlready, type PreparedMail } from './mail-send'
+import { MAYBE_SENT, SendError, sendFailure } from './mail-send-errors'
 import { offlineGet, offlinePut, offlineRemove } from './offline'
 
 // Mail kept on this computer for working offline, the parts done here: the small attachments of the
@@ -72,6 +73,8 @@ interface StoredPrepared {
   messageId: string
   deliveries: { to: string[]; raw: string }[]
   sentCopy: string
+  /** Being handed to the server: still set at the next try, the last one ended without an answer */
+  handing?: boolean
 }
 
 const VALID_OUTBOX_ID = /^[\w-]{1,64}$/
@@ -81,7 +84,8 @@ function outboxId(id: string): string {
   return id
 }
 
-const stored = (p: PreparedMail): StoredPrepared => ({
+const stored = (p: PreparedMail, handing = false): StoredPrepared => ({
+  ...(handing ? { handing } : {}),
   from: p.from,
   messageId: p.messageId,
   deliveries: p.deliveries.map((d) => ({ to: d.to, raw: d.raw.toString('base64') })),
@@ -113,11 +117,39 @@ export async function outboxKeep(accountId: string, id: string, mail: OutgoingMa
 /** Sends a message from the Outbox; it leaves the Outbox once sent */
 export async function outboxSend(accountId: string, id: string): Promise<void> {
   const p = prepared(accountId, id)
-  await deliverPrepared(accountId, p, (left) =>
-    // Those it went to already don't get it again when the rest is tried later
-    offlinePut(accountId, OUTBOX, outboxId(id), stored({ ...p, deliveries: left }))
-  )
-  offlineRemove(accountId, OUTBOX, outboxId(id))
+  const key = outboxId(id)
+  let left = p.deliveries
+  const keep = (handing: boolean): void =>
+    void offlinePut(accountId, OUTBOX, key, stored({ ...p, deliveries: left }, handing))
+  // The last try ended without an answer (Hubbub quit in the middle, or the server went quiet just as it
+  // had the message): it may have gone out. In Sent means it did; else the user decides, once
+  if ((offlineGet(accountId, OUTBOX, key) as StoredPrepared | null)?.handing) {
+    if (await sentAlready(accountId, p.messageId)) return void offlineRemove(accountId, OUTBOX, key)
+    keep(false)
+    throw new SendError(
+      `The last try to send this ended without an answer from the server: ${MAYBE_SENT}`,
+      'maybe-sent'
+    )
+  }
+  keep(true)
+  try {
+    await deliverPrepared(accountId, p, (rest) => {
+      // Those it went to already don't get it again when the rest is tried later
+      left = rest
+      keep(true)
+    })
+  } catch (err) {
+    if (sendFailure(err) !== 'maybe-sent') {
+      keep(false)
+      throw err
+    }
+    if (!(await sentAlready(accountId, p.messageId))) {
+      // The user decides: the next try, made by hand, sends it
+      keep(false)
+      throw err
+    }
+  }
+  offlineRemove(accountId, OUTBOX, key)
 }
 
 /** A message in the Outbox, read as it will arrive (your copy: an encrypted one is opened with your key) */

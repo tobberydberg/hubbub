@@ -248,6 +248,21 @@ export function refusedChange(stored: string, incoming: string, myEmails: string
   return null
 }
 
+/**
+ * What a mail would change in the meeting as the calendar has it: call it off, or bring it up to date
+ * (or back), or nothing (null), because it's older, already so, or may not change the meeting at all
+ */
+export function pendingChange(
+  stored: string,
+  inv: Pick<MailInvitation, 'method' | 'sequence' | 'ics'>,
+  myEmails: string[]
+): 'cancel' | 'update' | null {
+  if (refusedChange(stored, inv.ics, myEmails)) return null
+  if (inv.method === 'CANCEL')
+    return !cancellationOf(stored).cancelled && inv.sequence >= sequenceOf(stored) ? 'cancel' : null
+  return inv.sequence > sequenceOf(stored) || revives(stored, inv.sequence) ? 'update' : null
+}
+
 /** Before this, a start is a placeholder (Outlook writes 1601-01-01 into some replies), not a date */
 const EARLIEST = Date.UTC(1900, 0, 1)
 

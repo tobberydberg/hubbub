@@ -768,6 +768,15 @@ function ScheduledList({ accountId }: { accountId: string }) {
                 </div>
                 <div className="mail-row-subject">{s.subject || '(no subject)'}</div>
                 {s.error && <div className="mail-row-preview error">{s.error}</div>}
+                {!s.error && s.waiting && (
+                  <div className="mail-row-preview error">
+                    Not sent yet: {s.waiting}. Hubbub tries again
+                    {s.retryAt
+                      ? ` at ${new Date(s.retryAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+                      : ' soon'}
+                    .
+                  </div>
+                )}
                 <div className="mail-row-buttons">
                   <button
                     className="btn btn-tertiary small"

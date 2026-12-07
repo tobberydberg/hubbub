@@ -6,6 +6,34 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- **The mail password stays with your mail server**: it's used to send mail only with a server for sending
+  in your mail server's own domain, or the one you saved while typing the password. Any other server for
+  sending needs the mail password typed again, or its own password.
+
+- **Sending reads nothing it shouldn't**: a message handed over for sending is taken as plain text, names
+  and addresses only, and the part that puts it together can no longer be made to read a file from this
+  computer or fetch a web address into it.
+
+- **Pictures and unsubscribe links can't reach your own network**: a message's pictures (when you load
+  them) and its one-click unsubscribe address are chosen by the sender. Hubbub now refuses addresses on
+  this computer or a private network for both, also when a public address redirects there, and
+  unsubscribing stays on https all the way.
+
+- **A mail can't change or cancel your meetings on a forged sender**: an update or cancellation that
+  arrives by mail is applied to your calendar by itself only when the mail really comes from the
+  meeting's organizer: sent from the organizer's address, with your mail server confirming the sender.
+  Otherwise nothing changes; the mail says so above its text ("This mail changes the meeting in your
+  calendar, but Hubbub couldn't confirm it comes from the organizer") with **Apply to calendar** for when
+  you expect it, and a notice tells you once. Mail servers that don't check senders work the same way,
+  through that button. New invitations are still added for you to answer, as before.
+
+- **A quoted mail can't restyle or cover Hubbub**: answering, forwarding or opening a draft puts the
+  mail's text into Hubbub's own window while you write. Its style sheets, class names and anything that
+  lays a box over the page (fixed or absolute positions, transforms, `!important`) are now taken out
+  first; colours, fonts, sizes and tables stay, so the quoted mail still looks like itself.
+
 ### Fixed
 
 - **Changes made offline survive a server that's having a moment**: a change to an event, a task or a
@@ -100,6 +128,57 @@ All notable changes to Hubbub are documented here. The format follows
   10, 20, 40 seconds and so on, up to every five minutes ("Try now" still tries at once), instead of every 10
   seconds forever. And when the computer wakes from sleep, or the window is shown again, Hubbub catches up right
   away instead of at the next round.
+
+- **The unread number is right after marking several messages**: marking five messages read took 25 off
+  the folder's unread number (and the badge) until the next refresh, and marking them unread added as
+  many. Each message now counts once.
+
+- **A message to send later goes out once**: pressing "Send now" just as its time came (or twice) could
+  send it twice, and taking it back at that moment gave you the message to write on although it went out.
+  One that's being sent now says so instead.
+
+- **A message to send later isn't lost to a moment without network**: when its server couldn't be reached
+  at its time (the computer had just woken up, say), it stopped for good, with nothing said. It's now
+  tried again by itself, soon at first and then every quarter of an hour, and Scheduled says so ("Not
+  sent yet… Hubbub tries again at 09:15"); after an hour a notification says it's late. One the server
+  refuses stops with the reason and a notification, and waits for you (Send now, or Edit). Messages an
+  older version left stopped this way go out too.
+
+- **No more mail sent twice after a shaky connection**: when the connection dropped just as a message had
+  been handed to the server (a timeout, or a "bad gateway" from something in between), Hubbub put it in
+  the Outbox and sent it again, though the first one had often gone out. It now waits in the Outbox only
+  when nothing was handed over. When it can't tell, it looks in Sent; if the message isn't there, it asks
+  you: the message comes back to the composer (or stays in the Outbox or Scheduled) saying it may have
+  been sent already, and nothing is sent again until you say so. Every try of a message carries the same
+  Message-ID, so mail servers and apps know a second copy. A message Nextcloud Mail keeps in its own
+  outbox is left to it (it's in Scheduled) and no longer queued a second time in Hubbub, and one that was
+  being sent when Hubbub quit isn't sent again without asking.
+
+- **A draft keeps what you type while it's being saved**: text typed during the moment a draft was saving
+  counted as saved, so closing the message with "Save" right then could leave the last words out of the
+  draft. What's typed during a save is now saved right after, and two saves never run at once.
+
+- **Scrolling down a mail server's folder skips nothing**: after deleting or moving messages (here or on
+  another device), loading more of the folder could leave out as many messages as had gone, until the
+  folder was opened again. The list now goes on from the last message shown, so nothing is skipped and
+  new mail arriving meanwhile shows nothing twice.
+
+- **Changes made offline land on the right messages**: marking, moving or deleting mail of a mail server
+  account while offline is sent later, by the messages' numbers in their folder. A server can give those
+  numbers out anew; the change could then hit other messages. Each message is now looked up again by its
+  Message-ID first, followed to its new number, and left alone when it's gone. And a change the server
+  can't take right now (it asks to sign in again, is busy, or fails itself) is kept and tried again
+  instead of being dropped.
+
+- **A message isn't lost when Hubbub quits right after Send**: during the seconds a sent message can still
+  be taken back (Undo), and while it was being handed to the server, it lived only in the window; quitting
+  then lost it. It's now kept on this computer until the server has it. Started again, Hubbub sends one
+  that was still in its Undo time (through the Outbox), and shows one that was being handed over again,
+  saying it may have been sent already, unless it finds it in Sent.
+
+- **A message that comes back doesn't replace the one you're writing**: taking a message back (Undo), or a
+  message that couldn't be sent, used to take the place of a new message started meanwhile, which was
+  lost. It now waits and opens once you close the one you're writing, and a notice says so.
 
 ## [0.12.0] - 2026-12-04
 
