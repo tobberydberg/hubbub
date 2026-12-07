@@ -6,6 +6,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- **Open** on a download or a mail attachment now only opens kinds of files that are safe to look at:
+  documents, pictures, sound, video, archives and plain text. Anything else — programs, scripts,
+  installers, shortcuts, disk images, web pages — is shown in its folder (a download) or has to be saved
+  first (an attachment). Before, Hubbub kept a list of kinds *not* to open, which missed many.
+- Files are never saved under a name Windows keeps for devices (`CON`, `NUL`, `COM1`…), and the copies of
+  attachments opened from a mail are removed when Hubbub quits and when it starts.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

@@ -1,12 +1,13 @@
 import { app, shell, type BrowserWindow } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { promises as fs } from 'node:fs'
-import { extname, join } from 'node:path'
+import { join } from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 import type { DownloadItem } from '@shared/ipc'
 import { safeFileName } from './file-name'
+import { opensInApp } from './open-file'
 import { accountSession, authHeaders, type Credentials } from './http'
 import { readJson, writeJson } from './storage'
 import { setTaskProgress } from './task-progress'
@@ -212,20 +213,11 @@ const pathOf = (id: string): string | null => {
   return d?.state === 'done' && d.path ? d.path : null
 }
 
-/** Programs and scripts aren't opened from Hubbub: shown in their folder instead */
-export const runsCode = (path: string): boolean => RUNS.has(extname(path).toLowerCase())
-
-const RUNS = new Set(
-  '.app .exe .msi .bat .cmd .com .scr .ps1 .vbs .js .jar .sh .command .pkg .dmg .deb .rpm .appimage .run .bin .lnk .reg .workflow .terminal .tool'.split(
-    ' '
-  )
-)
-
-/** Opens a downloaded file in its app; a program or script is shown in its folder instead */
+/** Opens a downloaded file in its app; one of a kind Hubbub doesn’t open is shown in its folder instead */
 export async function openDownload(id: string): Promise<void> {
   const path = pathOf(id)
   if (!path) return
-  if (RUNS.has(extname(path).toLowerCase())) return shell.showItemInFolder(path)
+  if (!opensInApp(path)) return shell.showItemInFolder(path)
   const error = await shell.openPath(path)
   if (error) throw new Error(error)
 }

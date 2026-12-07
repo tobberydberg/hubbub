@@ -1,5 +1,5 @@
 import { startPush, stopPush } from './push'
-import { registerMailIpc } from './mail'
+import { clearOpenedAttachments, registerMailIpc } from './mail'
 import { removeMicrosoftOf } from './microsoft'
 import { registerMicrosoftIpc } from './microsoft-ipc'
 import { forgetMeetingPasswordsOf, registerMeetingPasswordIpc } from './meeting-passwords'
@@ -753,6 +753,8 @@ app.whenReady().then(() => {
   withCertificateTrust(session.defaultSession)
   handleDisplayMedia(session.defaultSession)
   loadAccounts()
+  // Not from a second copy on its way out: the copies are the running one's
+  if (app.hasSingleInstanceLock()) clearOpenedAttachments()
   // What was kept offline for servers no longer added goes (not when the list couldn't be read)
   const added = listAccounts().map((a) => a.id)
   if (added.length) offlineClearOthers(added)
@@ -777,6 +779,11 @@ app.on('before-quit', (e) => {
   quitting = true
   offlineFlush()
   if (hangUpBeforeQuit(() => mainWindow)) e.preventDefault()
+})
+
+// Copies of mail attachments opened in other apps don't outlive Hubbub
+app.on('will-quit', () => {
+  if (app.hasSingleInstanceLock()) clearOpenedAttachments()
 })
 
 app.on('window-all-closed', () => {
