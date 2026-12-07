@@ -1,5 +1,6 @@
 import { app, dialog, type BrowserWindow, type WebContents } from 'electron'
 import { log } from './log'
+import { mt } from './i18n'
 
 // When something breaks that nobody caught, Hubbub writes it to its log and carries on where it can:
 // an error in the main process doesn't take the app down, and a window whose page crashed is loaded again
@@ -33,10 +34,9 @@ export function containCrashes(getWindow: () => BrowserWindow | null, isQuitting
     void dialog
       .showMessageBox(win, {
         type: 'error',
-        message: 'Hubbub’s window keeps stopping',
-        detail:
-          'It was loaded again and stopped again. You can try once more, or quit. What happened is in the log (Settings → About → Open log folder).',
-        buttons: ['Try again', 'Quit'],
+        message: mt('crash.message'),
+        detail: mt('crash.detail'),
+        buttons: [mt('crash.tryAgain'), mt('crash.quit')],
         defaultId: 0,
         cancelId: 0
       })

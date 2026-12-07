@@ -10,6 +10,7 @@ import {
   type Session
 } from 'electron'
 import type { ScreenSource } from '@shared/ipc'
+import { mt } from './i18n'
 
 // Main-process side of calls: operating system permissions, staying awake, and hanging up before
 // the app quits (otherwise the others see us in the call until the server times us out).
@@ -50,7 +51,7 @@ export function callWindowOptions(): BrowserWindowConstructorOptions {
     height: 640,
     minWidth: 420,
     minHeight: 320,
-    title: 'Hubbub call',
+    title: mt('dialogs.callWindow'),
     backgroundColor: '#111317',
     autoHideMenuBar: true
   }

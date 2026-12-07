@@ -4,6 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { DesktopSettings, MenuBarAction, MenuBarState } from '@shared/ipc'
 import { readJson, writeJson } from './storage'
+import { mt, setMainLanguage, type MainKey } from './i18n'
 
 // Desktop integration: settings that matter without the window (background mode, login item,
 // spell checking), the tray icon on Windows and Linux, and the menu bar icon (macOS; the same tray
@@ -33,8 +34,11 @@ export function setSettings(
   for (const key of ['runInBackground', 'openAtLogin', 'spellcheck'] as const) {
     if (typeof patch[key] === 'boolean') next[key] = patch[key]
   }
+  if (patch.language === 'en' || patch.language === 'sv') next.language = patch.language
   settings = next
   writeJson(FILE, next)
+  // Menus and the tray in the window's language
+  if (next.language) setMainLanguage(next.language)
   applySettings(getWindow)
   return next
 }
@@ -138,11 +142,11 @@ function act(action: MenuBarAction): void {
   trayWindow()?.webContents.send('menuBar:action', action)
 }
 
-const STATUSES: { status: string; label: string }[] = [
-  { status: 'online', label: 'Online' },
-  { status: 'away', label: 'Away' },
-  { status: 'dnd', label: 'Do not disturb' },
-  { status: 'invisible', label: 'Invisible' }
+const STATUSES: { status: string; label: MainKey }[] = [
+  { status: 'online', label: 'tray.online' },
+  { status: 'away', label: 'tray.away' },
+  { status: 'dnd', label: 'tray.dnd' },
+  { status: 'invisible', label: 'tray.invisible' }
 ]
 
 function trayMenu(): Electron.MenuItemConstructorOptions[] {
@@ -157,18 +161,21 @@ function trayMenu(): Electron.MenuItemConstructorOptions[] {
       ...(n.joinable
         ? [
             {
-              label: 'Join call',
+              label: mt('tray.joinCall'),
               click: () => act({ kind: 'join', accountId: n.accountId, eventId: n.eventId })
             }
           ]
         : []),
-      { label: 'Open hub', click: () => act({ kind: 'hub', accountId: n.accountId, eventId: n.eventId }) },
+      {
+        label: mt('tray.openHub'),
+        click: () => act({ kind: 'hub', accountId: n.accountId, eventId: n.eventId })
+      },
       { type: 'separator' }
     )
-  } else if (m) items.push({ label: 'No more meetings today', enabled: false }, { type: 'separator' })
+  } else if (m) items.push({ label: mt('tray.noMoreMeetings'), enabled: false }, { type: 'separator' })
   if (m?.later.length) {
     items.push(
-      { label: 'Later today', enabled: false },
+      { label: mt('tray.laterToday'), enabled: false },
       ...m.later.map((e) => ({
         label: `${e.time}  ${e.title}`,
         click: () => act({ kind: 'hub', accountId: e.accountId, eventId: e.eventId })
@@ -180,14 +187,14 @@ function trayMenu(): Electron.MenuItemConstructorOptions[] {
     if (m.chat) {
       const c = m.chat
       items.push({
-        label: c.unread ? `Chat · ${c.unread} unread` : 'Chat',
+        label: c.unread ? mt('tray.chatUnread', { count: c.unread }) : mt('tray.chat'),
         click: () => act({ kind: 'chat', accountId: c.accountId })
       })
     }
     if (m.mail) {
       const mail = m.mail
       items.push({
-        label: mail.unread ? `Mail · ${mail.unread} unread` : 'Mail',
+        label: mail.unread ? mt('tray.mailUnread', { count: mail.unread }) : mt('tray.mail'),
         click: () => act({ kind: 'mail', accountId: mail.accountId })
       })
     }
@@ -197,9 +204,9 @@ function trayMenu(): Electron.MenuItemConstructorOptions[] {
     const st = m.status
     items.push(
       {
-        label: `${st.label} · Change`,
+        label: mt('tray.statusChange', { status: st.label }),
         submenu: STATUSES.map((s) => ({
-          label: s.label,
+          label: mt(s.label),
           type: 'radio' as const,
           checked: s.status === st.status,
           click: () => act({ kind: 'status', accountId: st.accountId, status: s.status })
@@ -209,9 +216,9 @@ function trayMenu(): Electron.MenuItemConstructorOptions[] {
     )
   }
   items.push(
-    { label: 'Open Hubbub', click: () => showWindow(trayWindow) },
+    { label: mt('tray.open'), click: () => showWindow(trayWindow) },
     { type: 'separator' },
-    { label: 'Quit Hubbub', click: () => app.quit() }
+    { label: mt('tray.quit'), click: () => app.quit() }
   )
   return items
 }
@@ -246,7 +253,9 @@ export function setTrayUnread(count: number, mention: boolean): void {
   if (next === unread) return
   unread = next
   if (!isMac) tray?.setImage(trayImage())
-  tray?.setToolTip(next ? `Hubbub – ${count > 0 ? `${count} unread` : 'unread messages'}` : 'Hubbub')
+  tray?.setToolTip(
+    next ? (count > 0 ? mt('tray.tooltipUnread', { count }) : mt('tray.tooltipUnreadMessages')) : 'Hubbub'
+  )
 }
 
 /** Whether closing the window should only hide it. */

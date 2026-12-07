@@ -7,6 +7,7 @@ import { buildReport, serverSummary, type DiagnosticsServer } from './diagnostic
 import { ocsRequest } from './http'
 import { getImapSettings } from './imap'
 import { logDir, recentLog } from './log'
+import { mt } from './i18n'
 
 // Settings → About: "Export diagnostics…" saves one text file to send along with a problem report, and
 // "Open log folder" shows where the log is. Nothing is sent anywhere by Hubbub itself.
@@ -108,9 +109,9 @@ export async function exportDiagnostics(
   if (!path) {
     const stamp = when.toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
     const dialogOptions = {
-      title: 'Export diagnostics',
+      title: mt('dialogs.exportDiagnostics'),
       defaultPath: `hubbub-diagnostics-${stamp}.txt`,
-      filters: [{ name: 'Text', extensions: ['txt'] }]
+      filters: [{ name: mt('dialogs.textFiles'), extensions: ['txt'] }]
     }
     const res = window
       ? await dialog.showSaveDialog(window, dialogOptions)

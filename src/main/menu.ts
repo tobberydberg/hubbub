@@ -1,10 +1,16 @@
 import { app, Menu, shell, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import type { MenuCommand } from '@shared/ipc'
+import { mt, onLanguageChange } from './i18n'
 import { checkForUpdates } from './updater'
 
 export const ISSUES_URL = 'https://github.com/tobberydberg/hubbub/issues'
 
+let rebuildOnLanguageChange: (() => void) | null = null
+
 export function buildMenu(getWindow: () => BrowserWindow | null): void {
+  // In the window's language; built again when it changes
+  rebuildOnLanguageChange?.()
+  rebuildOnLanguageChange = onLanguageChange(() => buildMenu(getWindow))
   const send = (cmd: MenuCommand) => (): void => {
     const win = getWindow()
     if (!win) return
@@ -19,94 +25,129 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
           {
             label: app.name,
             submenu: [
-              { role: 'about' },
-              { label: 'Check for Updates…', click: () => checkForUpdates(true) },
+              { role: 'about', label: mt('menu.about', { app: app.name }) },
+              { label: mt('menu.checkForUpdates'), click: () => checkForUpdates(true) },
               { type: 'separator' },
-              { label: 'Settings…', accelerator: 'Cmd+,', click: send({ type: 'open-settings' }) },
+              { label: mt('menu.settings'), accelerator: 'Cmd+,', click: send({ type: 'open-settings' }) },
               { type: 'separator' },
-              { role: 'services' },
+              { role: 'services', label: mt('menu.services') },
               { type: 'separator' },
-              { role: 'hide' },
-              { role: 'hideOthers' },
-              { role: 'unhide' },
+              { role: 'hide', label: mt('menu.hide', { app: app.name }) },
+              { role: 'hideOthers', label: mt('menu.hideOthers') },
+              { role: 'unhide', label: mt('menu.showAll') },
               { type: 'separator' },
-              { role: 'quit' }
+              { role: 'quit', label: mt('menu.quit', { app: app.name }) }
             ]
           } satisfies MenuItemConstructorOptions
         ]
       : []),
     {
-      label: 'File',
+      label: mt('menu.file'),
       submenu: [
-        { label: 'Add Server…', accelerator: 'CmdOrCtrl+Shift+N', click: send({ type: 'add-server' }) },
-        { label: 'New Conversation…', accelerator: 'CmdOrCtrl+N', click: send({ type: 'new-conversation' }) },
+        {
+          label: mt('menu.addServer'),
+          accelerator: 'CmdOrCtrl+Shift+N',
+          click: send({ type: 'add-server' })
+        },
+        {
+          label: mt('menu.newConversation'),
+          accelerator: 'CmdOrCtrl+N',
+          click: send({ type: 'new-conversation' })
+        },
         ...(isMac
           ? []
           : [
               { type: 'separator' as const },
-              { label: 'Settings…', accelerator: 'Ctrl+,', click: send({ type: 'open-settings' }) }
+              { label: mt('menu.settings'), accelerator: 'Ctrl+,', click: send({ type: 'open-settings' }) }
             ]),
         { type: 'separator' },
-        isMac ? { role: 'close' } : { role: 'quit' }
+        isMac ? { role: 'close', label: mt('menu.closeWindow') } : { role: 'quit', label: mt('menu.exit') }
       ]
     },
-    { role: 'editMenu' },
     {
-      label: 'View',
+      label: mt('menu.edit'),
       submenu: [
-        { label: 'Find Channel…', accelerator: 'CmdOrCtrl+K', click: send({ type: 'find-channel' }) },
+        { role: 'undo', label: mt('menu.undo') },
+        { role: 'redo', label: mt('menu.redo') },
+        { type: 'separator' },
+        { role: 'cut', label: mt('menu.cut') },
+        { role: 'copy', label: mt('menu.copy') },
+        { role: 'paste', label: mt('menu.paste') },
+        ...(isMac ? [{ role: 'pasteAndMatchStyle' as const, label: mt('menu.pasteAndMatchStyle') }] : []),
+        { role: 'delete', label: mt('menu.delete') },
+        { role: 'selectAll', label: mt('menu.selectAll') }
+      ]
+    },
+    {
+      label: mt('menu.view'),
+      submenu: [
+        { label: mt('menu.findChannel'), accelerator: 'CmdOrCtrl+K', click: send({ type: 'find-channel' }) },
         {
-          label: 'Search Messages…',
+          label: mt('menu.searchMessages'),
           accelerator: 'CmdOrCtrl+Shift+F',
           click: send({ type: 'focus-search' })
         },
         {
-          label: 'Toggle Sidebar',
+          label: mt('menu.toggleSidebar'),
           accelerator: 'CmdOrCtrl+Shift+D',
           click: send({ type: 'toggle-sidebar' })
         },
         { type: 'separator' },
-        { role: 'reload' },
-        { role: 'toggleDevTools' },
+        { role: 'reload', label: mt('menu.reload') },
+        { role: 'toggleDevTools', label: mt('menu.toggleDevTools') },
         { type: 'separator' },
-        { role: 'resetZoom' },
-        { role: 'zoomIn' },
-        { role: 'zoomOut' },
+        { role: 'resetZoom', label: mt('menu.actualSize') },
+        { role: 'zoomIn', label: mt('menu.zoomIn') },
+        { role: 'zoomOut', label: mt('menu.zoomOut') },
         { type: 'separator' },
-        { role: 'togglefullscreen' }
+        { role: 'togglefullscreen', label: mt('menu.toggleFullScreen') }
       ]
     },
     {
-      label: 'History',
+      label: mt('menu.history'),
       submenu: [
         {
-          label: 'Previous Channel',
+          label: mt('menu.previousChannel'),
           accelerator: 'Alt+Up',
           click: send({ type: 'navigate', direction: 'prev', unreadOnly: false })
         },
         {
-          label: 'Next Channel',
+          label: mt('menu.nextChannel'),
           accelerator: 'Alt+Down',
           click: send({ type: 'navigate', direction: 'next', unreadOnly: false })
         },
         {
-          label: 'Previous Unread Channel',
+          label: mt('menu.previousUnread'),
           accelerator: 'Alt+Shift+Up',
           click: send({ type: 'navigate', direction: 'prev', unreadOnly: true })
         },
         {
-          label: 'Next Unread Channel',
+          label: mt('menu.nextUnread'),
           accelerator: 'Alt+Shift+Down',
           click: send({ type: 'navigate', direction: 'next', unreadOnly: true })
         }
       ]
     },
-    { role: 'windowMenu' },
+    {
+      role: 'window',
+      label: mt('menu.window'),
+      submenu: [
+        { role: 'minimize', label: mt('menu.minimize') },
+        ...(isMac
+          ? [
+              { role: 'zoom' as const, label: mt('menu.zoom') },
+              { type: 'separator' as const },
+              { role: 'front' as const, label: mt('menu.bringAllToFront') }
+            ]
+          : [{ role: 'close' as const, label: mt('menu.closeWindow') }])
+      ]
+    },
     {
       role: 'help',
+      label: mt('menu.help'),
       submenu: [
-        ...(isMac ? [] : [{ label: 'Check for Updates…', click: () => checkForUpdates(true) }]),
-        { label: 'Report an Issue…', click: () => shell.openExternal(ISSUES_URL) }
+        ...(isMac ? [] : [{ label: mt('menu.checkForUpdates'), click: () => checkForUpdates(true) }]),
+        { label: mt('menu.reportIssue'), click: () => shell.openExternal(ISSUES_URL) }
       ]
     }
   ]

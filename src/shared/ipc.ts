@@ -217,6 +217,8 @@ export interface DesktopSettings {
   /** Start Hubbub when you log in to your computer */
   openAtLogin: boolean
   spellcheck: boolean
+  /** The window's language, for menus, the tray and dialogs (Settings → Appearance → Language) */
+  language?: 'en' | 'sv'
 }
 
 /** A server certificate the system does not trust (self-signed or from an internal CA). */

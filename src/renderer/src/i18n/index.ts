@@ -32,7 +32,18 @@ export function applyLanguage(pref: LanguagePref | undefined): Language {
   setLocale(language, localeFor(language))
   if (typeof document !== 'undefined') document.documentElement.lang = language
   if (i18next.language !== language) void i18next.changeLanguage(language)
+  tellMain(language)
   return language
+}
+
+/** Menus, the tray and dialogs come from the main process, which keeps the language with its settings */
+function tellMain(language: Language): void {
+  const app = typeof window === 'undefined' ? undefined : window.hubbub?.app
+  if (!app) return
+  void app
+    .getSettings()
+    .then((s) => (s.language === language ? undefined : app.setSettings({ language })))
+    .catch(() => {})
 }
 
 export { i18next }
