@@ -9,6 +9,7 @@ import {
   type ImapTestResult,
   type MailSender
 } from '@shared/ipc'
+import { sameMailDomain } from './mail-hosts'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
 
 // The mail server (IMAP) Hubbub reads, for those who don't use Nextcloud Mail: its settings, and meeting
@@ -25,6 +26,12 @@ interface Stored extends ImapSettings {
   password?: Secret
   /** Sending's own password, when it has one */
   smtpPassword?: Secret
+  /**
+   * The server for sending ("host:port") the mail password is also used for although it's in another
+   * domain than the mail server: the one saved while the mail password was typed. Not there at all in
+   * settings saved before this was kept, whose server for sending stays as it was.
+   */
+  smtpReuse?: string
   /** Before more folders could be chosen: the one folder */
   folder?: string
 }
@@ -41,7 +48,7 @@ const load = (): Record<string, Stored> => {
 export function getImapSettings(accountId: string): ImapConfig | null {
   const s = load()[accountId]
   if (!s) return null
-  const { password, smtpPassword, ...settings } = s
+  const { password, smtpPassword, smtpReuse: _, ...settings } = s
   return { ...settings, hasPassword: !!password, hasSmtpPassword: !!smtpPassword }
 }
 
@@ -62,8 +69,12 @@ export function setImapSettings(
     before?.smtpPassword && before.smtp && next.smtp && sameSmtpServer(before.smtp, next.smtp)
       ? before.smtpPassword
       : undefined
+  const smtpReuse = reuseFor(before, next, password !== undefined)
+  if (next.smtp && !next.smtp.ownPassword && !sameMailDomain(next, next.smtp.host) && !smtpReuse)
+    throw new Error(REUSE_REFUSED)
   all[accountId] = {
     ...next,
+    smtpReuse,
     password: password !== undefined ? encryptSecret(password) : stored(accountId, next),
     smtpPassword: !next.smtp?.ownPassword
       ? undefined
@@ -89,6 +100,34 @@ const sameSmtpServer = (a: SmtpSettings, b: SmtpSettings): boolean =>
   Number(a.port) === Number(b.port) &&
   a.security === b.security &&
   a.username.trim() === b.username.trim()
+
+const REUSE_REFUSED =
+  'The server for sending isn’t in your mail server’s domain: enter your mail password again to use it there, or give sending its own password'
+
+const smtpKey = (s: SmtpSettings): string => `${s.host.trim().toLowerCase()}:${Number(s.port)}`
+
+/**
+ * The server for sending in another domain that the mail password may go to: the one being saved while
+ * the mail password is typed, or the one this was settled for before ('' for none)
+ */
+function reuseFor(before: Stored | undefined, next: ImapSettings, typed: boolean): string {
+  if (!next.smtp || next.smtp.ownPassword) return ''
+  const key = smtpKey(next.smtp)
+  if (typed) return key
+  if (!before?.password || !sameImapServer(before, next)) return ''
+  if (before.smtpReuse === key) return key
+  // Saved before this was kept: its server for sending stays as it was
+  if (before.smtpReuse === undefined && before.smtp && smtpKey(before.smtp) === key) return key
+  return ''
+}
+
+/** Whether the stored mail password may be used for this server for sending without being typed again */
+function mayReuse(s: Stored, smtp: SmtpSettings): boolean {
+  if (sameMailDomain(s, smtp.host)) return true
+  const key = smtpKey(smtp)
+  if (s.smtpReuse !== undefined) return s.smtpReuse === key
+  return !!s.smtp && smtpKey(s.smtp) === key
+}
 
 /** The stored password, when these settings are where it was given for */
 function stored(accountId: string, settings: ImapSettings): Secret {
@@ -202,12 +241,16 @@ export function smtpCredentials(
     throw new Error(
       'Sending mail isn’t set up: add the server for outgoing mail (SMTP) in Settings → Accounts'
     )
-  let password = decrypt(s.password)
+  let password: string
   if (settings.ownPassword) {
     if (newPassword !== undefined) password = newPassword
     else if (s.smtpPassword && s.smtp && sameSmtpServer(s.smtp, settings)) password = decrypt(s.smtpPassword)
     else throw new Error('Enter the password for sending')
   } else if (newPassword !== undefined) password = newPassword
+  // The mail password goes only to the mail server's own domain, or to the server for sending it was
+  // typed for: never to one the window just names
+  else if (mayReuse(s, settings)) password = decrypt(s.password)
+  else throw new Error(REUSE_REFUSED)
   return { smtp: settings, username: settings.username || s.username, password }
 }
 

@@ -6,6 +6,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- **The mail password stays with your mail server**: it's used to send mail only with a server for sending
+  in your mail server's own domain, or the one you saved while typing the password. Any other server for
+  sending needs the mail password typed again, or its own password.
+
+### Fixed
+
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

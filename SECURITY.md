@@ -17,7 +17,9 @@ You should get a response within a week.
 
   A secret calendar link is kept the same way. Hubbub uses each of these only for the server and user
   name it was given for: change the server, port, security or user name, and you have to type the
-  password again.
+  password again. The mail password is also used to send mail, but only with a server for sending in the
+  mail server's own domain, or the one you saved while typing that password; any other needs the
+  password typed again, or its own.
 
 - All of these are encrypted with Electron's `safeStorage`, which uses the macOS Keychain, Windows DPAPI,
   or the Secret Service (GNOME Keyring / KWallet) on Linux. If no secret store is available on Linux,

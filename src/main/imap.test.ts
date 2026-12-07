@@ -1,0 +1,86 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ImapSettings } from '@shared/ipc'
+import type { SmtpSettings } from '@shared/mail'
+
+const files = new Map<string, unknown>()
+vi.mock('./storage', () => ({
+  readJson: (name: string, fallback: unknown) => structuredClone(files.get(name) ?? fallback),
+  writeJson: (name: string, value: unknown) => void files.set(name, structuredClone(value)),
+  encryptSecret: (value: string) => ({ value, encrypted: false }),
+  decryptSecret: (value: string) => value
+}))
+vi.mock('imapflow', () => ({ ImapFlow: class {} }))
+
+const { setImapSettings, smtpCredentials } = await import('./imap')
+
+const smtp = (host: string, more: Partial<SmtpSettings> = {}): SmtpSettings => ({
+  host,
+  port: 587,
+  security: 'starttls',
+  username: '',
+  ownPassword: false,
+  ...more
+})
+const settings = (smtpHost?: string): ImapSettings => ({
+  host: 'imap.example.com',
+  port: 993,
+  security: 'tls',
+  username: 'anna@example.com',
+  folders: ['INBOX'],
+  ...(smtpHost ? { smtp: smtp(smtpHost) } : {})
+})
+
+describe('the mail password and the server for sending', () => {
+  beforeEach(() => files.clear())
+
+  it('goes to a server for sending in the mail server’s domain', () => {
+    setImapSettings('a', settings('smtp.example.com'), 'secret')
+    expect(smtpCredentials('a').password).toBe('secret')
+    // Also one only being tried, in the same domain
+    expect(smtpCredentials('a', smtp('mail.example.com')).password).toBe('secret')
+  })
+
+  it('never goes to a server the window just names', () => {
+    setImapSettings('a', settings('smtp.example.com'), 'secret')
+    expect(() => smtpCredentials('a', smtp('smtp.attacker.test'))).toThrow(/mail password again/)
+    // Nor by saving it without the password typed
+    expect(() => setImapSettings('a', settings('smtp.attacker.test'))).toThrow(/mail password again/)
+    expect(smtpCredentials('a').smtp.host).toBe('smtp.example.com')
+  })
+
+  it('goes to another domain’s server only when the mail password was typed for it', () => {
+    setImapSettings('a', settings('smtp.provider.test'), 'secret')
+    expect(smtpCredentials('a').password).toBe('secret')
+    // Saved again without typing: still that server, and no other
+    setImapSettings('a', { ...settings('smtp.provider.test'), name: 'Anna' })
+    expect(smtpCredentials('a').password).toBe('secret')
+    expect(() => smtpCredentials('a', smtp('smtp.other.test'))).toThrow(/mail password again/)
+    expect(() => smtpCredentials('a', smtp('smtp.provider.test', { port: 2525 }))).toThrow()
+  })
+
+  it('uses a password typed for the try, and sending’s own password', () => {
+    setImapSettings('a', settings('smtp.example.com'), 'secret')
+    expect(smtpCredentials('a', smtp('smtp.other.test'), 'typed').password).toBe('typed')
+    expect(() => smtpCredentials('a', smtp('smtp.other.test', { ownPassword: true }))).toThrow(
+      /password for sending/
+    )
+    setImapSettings(
+      'a',
+      { ...settings(), smtp: smtp('smtp.other.test', { ownPassword: true }) },
+      undefined,
+      'own'
+    )
+    expect(smtpCredentials('a').password).toBe('own')
+  })
+
+  it('keeps settings saved before this was kept working, and nothing more', () => {
+    files.set('imap.json', {
+      a: { ...settings('smtp.provider.test'), password: { value: 'secret', encrypted: false } }
+    })
+    expect(smtpCredentials('a').password).toBe('secret')
+    expect(() => smtpCredentials('a', smtp('smtp.attacker.test'))).toThrow(/mail password again/)
+    setImapSettings('a', { ...settings('smtp.provider.test'), name: 'Anna' })
+    expect(smtpCredentials('a').password).toBe('secret')
+    expect(() => setImapSettings('a', settings('smtp.attacker.test'))).toThrow(/mail password again/)
+  })
+})
