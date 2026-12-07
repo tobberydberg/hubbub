@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { lookup as dnsLookup, type LookupOptions } from 'node:dns'
+import { request as httpsRequest, type RequestOptions } from 'node:https'
 import nodemailer, { type Transporter } from 'nodemailer'
 import MailComposer from 'nodemailer/lib/mail-composer'
 import SMTPConnection from 'nodemailer/lib/smtp-connection'
@@ -10,6 +12,7 @@ import { accountSession, authHeaders, buildUrl, ocsRequest } from './http'
 import { describeImapError, smtpCredentials, getImapSettings } from './imap'
 import { ensureFolder, imapAppend, imapRemove, imapSetFlags, imapSource } from './mail-imap'
 import { cleanOutgoing } from './mail-clean'
+import { blockedUrl, isPrivateAddress } from './mail-hosts'
 import { autocryptHeader } from './mail-keys'
 import { keptAttachment } from './mail-parse'
 import { graphMessageSource } from './microsoft'
@@ -440,18 +443,84 @@ export async function sendReceipt(accountId: string, source: MailSource, from: M
   await imapSetFlags(accountId, source.folder, [source.uid], { add: ['$MDNSent'] })
 }
 
-/** One-click unsubscribe (RFC 8058): a POST to the list's https address, with nothing of the user's */
-export async function unsubscribe(url: string): Promise<void> {
-  const u = new URL(url)
-  if (u.protocol !== 'https:') throw new Error('Only https addresses can be used for unsubscribing')
-  const res = await fetch(u, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: 'List-Unsubscribe=One-Click',
-    redirect: 'follow',
-    signal: AbortSignal.timeout(20_000)
+/** Looks a name up for a connection, and refuses this computer and private networks: what it connects to */
+const publicLookup = ((
+  hostname: string,
+  options: LookupOptions,
+  callback: (err: NodeJS.ErrnoException | null, address?: unknown, family?: number) => void
+): void => {
+  dnsLookup(hostname, options, (err, address, family) => {
+    if (err) return callback(err)
+    const list = Array.isArray(address) ? address.map((a) => a.address) : [address as string]
+    if (!list.length || list.some(isPrivateAddress))
+      return callback(Object.assign(new Error(LOCAL_REFUSED), { code: 'EPRIVATE' }))
+    callback(null, address, family)
   })
-  if (!res.ok) throw new Error(`The list didn’t accept it (HTTP ${res.status})`)
+}) as unknown as NonNullable<RequestOptions['lookup']>
+
+const LOCAL_REFUSED = 'Addresses on your own network aren’t used for unsubscribing'
+
+const lookupAll = (host: string): Promise<string[]> =>
+  new Promise((resolve, reject) =>
+    dnsLookup(host, { all: true }, (err, list) => (err ? reject(err) : resolve(list.map((a) => a.address))))
+  )
+
+/** One request to a list's address; its status and where it redirects to */
+function unsubscribeRequest(
+  url: URL,
+  method: 'POST' | 'GET'
+): Promise<{ status: number; location?: string }> {
+  return new Promise((resolve, reject) => {
+    const body = method === 'POST' ? 'List-Unsubscribe=One-Click' : ''
+    const req = httpsRequest(
+      url,
+      {
+        method,
+        lookup: publicLookup,
+        timeout: 20_000,
+        headers:
+          method === 'POST'
+            ? {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Content-Length': Buffer.byteLength(body)
+              }
+            : {}
+      },
+      (res) => {
+        res.resume()
+        const location = res.headers.location
+        resolve({ status: res.statusCode ?? 0, ...(location ? { location } : {}) })
+      }
+    )
+    req.on('timeout', () => req.destroy(new Error('The list’s server didn’t answer')))
+    req.on('error', reject)
+    req.end(body)
+  })
+}
+
+/**
+ * One-click unsubscribe (RFC 8058): a POST to the list's https address, with nothing of the user's. The
+ * sender chooses the address, so it's never this computer or a private network, also not by a redirect
+ * (each one is checked, and stays https).
+ */
+export async function unsubscribe(url: string): Promise<void> {
+  let at = url
+  let method: 'POST' | 'GET' = 'POST'
+  for (let hop = 0; hop < 6; hop++) {
+    const why = await blockedUrl(at, lookupAll, true)
+    if (why) throw new Error(`${why} for unsubscribing`)
+    const res = await unsubscribeRequest(new URL(at), method)
+    if ([301, 302, 303, 307, 308].includes(res.status) && res.location) {
+      at = new URL(res.location, at).toString()
+      // As browsers do: the request is repeated as it was only when the server asks for that
+      if (res.status !== 307 && res.status !== 308) method = 'GET'
+      continue
+    }
+    if (res.status < 200 || res.status >= 300)
+      throw new Error(`The list didn’t accept it (HTTP ${res.status})`)
+    return
+  }
+  throw new Error('The list’s address redirects too many times')
 }
 
 /** Uploads a file to Nextcloud Mail (its attachments), for a message it sends; the attachment's id */

@@ -16,6 +16,11 @@ All notable changes to Hubbub are documented here. The format follows
   and addresses only, and the part that puts it together can no longer be made to read a file from this
   computer or fetch a web address into it.
 
+- **Pictures and unsubscribe links can't reach your own network**: a message's pictures (when you load
+  them) and its one-click unsubscribe address are chosen by the sender. Hubbub now refuses addresses on
+  this computer or a private network for both, also when a public address redirects there, and
+  unsubscribing stays on https all the way.
+
 ### Fixed
 
 
