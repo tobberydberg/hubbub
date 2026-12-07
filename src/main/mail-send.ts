@@ -9,6 +9,7 @@ import { getAccount, getCredentials } from './accounts'
 import { accountSession, authHeaders, buildUrl, ocsRequest } from './http'
 import { describeImapError, smtpCredentials, getImapSettings } from './imap'
 import { ensureFolder, imapAppend, imapRemove, imapSetFlags, imapSource } from './mail-imap'
+import { cleanOutgoing } from './mail-clean'
 import { autocryptHeader } from './mail-keys'
 import { keptAttachment } from './mail-parse'
 import { graphMessageSource } from './microsoft'
@@ -83,8 +84,12 @@ async function attachment(accountId: string, a: OutgoingAttachment): Promise<Mai
 
 const mailbox = (a: MailAddress): Mail.Address => ({ name: a.name ?? '', address: a.email })
 
-/** A message put together, as nodemailer takes it */
-async function options(accountId: string, mail: OutgoingMail): Promise<Mail.Options> {
+/**
+ * A message put together, as nodemailer takes it. Nothing in it is read from a file or fetched from an
+ * address by nodemailer itself: what the window sends is made plain texts first, and both are turned off.
+ */
+async function options(accountId: string, from: OutgoingMail): Promise<Mail.Options> {
+  const mail = cleanOutgoing(from)
   const attachments = await Promise.all(mail.attachments.map((a) => attachment(accountId, a)))
   const size = attachments.reduce((n, a) => n + ((a.content as Buffer | undefined)?.length ?? 0), 0)
   if (size > MAX_SIZE) throw new Error('The attachments are too big together (more than 50 MB)')
@@ -105,6 +110,8 @@ async function options(accountId: string, mail: OutgoingMail): Promise<Mail.Opti
     attachDataUrls: true,
     messageId: `<${randomUUID()}@${domain}>`,
     date: new Date(),
+    disableFileAccess: true,
+    disableUrlAccess: true,
     headers: {
       'User-Agent': 'Hubbub',
       ...(mail.receipt ? { 'Disposition-Notification-To': mail.from.email } : {})
@@ -122,20 +129,23 @@ function compile(opts: Mail.Options, keepBcc: boolean): Promise<Buffer> {
 
 function transport(accountId: string, smtp?: SmtpSettings, password?: string): Transporter {
   const s = smtpCredentials(accountId, smtp, password)
-  return nodemailer.createTransport({
-    host: s.smtp.host,
-    port: s.smtp.port,
-    secure: s.smtp.security === 'tls',
-    requireTLS: s.smtp.security === 'starttls',
-    ignoreTLS: s.smtp.security === 'none',
-    auth: { user: s.username, pass: s.password },
-    // Not the computer's name, which can say more about it than the mail server needs to know
-    name: '[127.0.0.1]',
-    tls: { servername: s.smtp.host, rejectUnauthorized: true },
-    connectionTimeout: 20_000,
-    greetingTimeout: 15_000,
-    socketTimeout: 120_000
-  })
+  return nodemailer.createTransport(
+    {
+      host: s.smtp.host,
+      port: s.smtp.port,
+      secure: s.smtp.security === 'tls',
+      requireTLS: s.smtp.security === 'starttls',
+      ignoreTLS: s.smtp.security === 'none',
+      auth: { user: s.username, pass: s.password },
+      // Not the computer's name, which can say more about it than the mail server needs to know
+      name: '[127.0.0.1]',
+      tls: { servername: s.smtp.host, rejectUnauthorized: true },
+      connectionTimeout: 20_000,
+      greetingTimeout: 15_000,
+      socketTimeout: 120_000
+    },
+    { disableFileAccess: true, disableUrlAccess: true }
+  )
 }
 
 const describeSmtp = (err: unknown): string => {
@@ -245,7 +255,8 @@ export interface PreparedMail {
  * recipient gets a copy encrypted for them alone (so the others can't see that there are more), and the
  * copy in Sent is encrypted for you too.
  */
-export async function prepareMail(accountId: string, mail: OutgoingMail): Promise<PreparedMail> {
+export async function prepareMail(accountId: string, written: OutgoingMail): Promise<PreparedMail> {
+  const mail = cleanOutgoing(written)
   if (!mail.to.length && !mail.cc.length && !mail.bcc.length) throw new Error('Add someone to send it to')
   const opts = await options(accountId, mail)
   const sec = mail.security
@@ -315,7 +326,8 @@ export async function sendMail(accountId: string, mail: OutgoingMail): Promise<s
  * The message put together as it's sent (signed or encrypted when asked), for a Microsoft account, which
  * takes it as it is and keeps the copy in Sent Items itself; Bcc kept, for the server to send to
  */
-export async function mimeOf(accountId: string, mail: OutgoingMail, draft = false): Promise<Buffer> {
+export async function mimeOf(accountId: string, written: OutgoingMail, draft = false): Promise<Buffer> {
+  const mail = cleanOutgoing(written)
   const opts = await options(accountId, mail)
   const sec = mail.security
   if (draft) {
@@ -343,6 +355,7 @@ export async function saveDraft(
   mail: OutgoingMail,
   replaces?: { folder: string; uid: number }
 ): Promise<{ folder: string; uid: number } | null> {
+  mail = cleanOutgoing(mail)
   const opts = await options(accountId, mail)
   const folder = await ensureFolder(accountId, 'drafts', 'Drafts')
   let raw = await compile(opts, true)
@@ -473,7 +486,8 @@ export async function ncUpload(
 }
 
 /** A message's text and attachments resolved, so it can wait to be sent without what it came from */
-export async function settle(accountId: string, mail: OutgoingMail): Promise<OutgoingMail> {
+export async function settle(accountId: string, written: OutgoingMail): Promise<OutgoingMail> {
+  const mail = cleanOutgoing(written)
   const attachments: OutgoingAttachment[] = []
   for (const a of mail.attachments) {
     if (a.kind === 'file') attachments.push(a)

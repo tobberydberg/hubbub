@@ -12,6 +12,10 @@ All notable changes to Hubbub are documented here. The format follows
   in your mail server's own domain, or the one you saved while typing the password. Any other server for
   sending needs the mail password typed again, or its own password.
 
+- **Sending reads nothing it shouldn't**: a message handed over for sending is taken as plain text, names
+  and addresses only, and the part that puts it together can no longer be made to read a file from this
+  computer or fetch a web address into it.
+
 ### Fixed
 
 
