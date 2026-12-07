@@ -405,6 +405,12 @@ function setReminder(vevent: ICAL.Component, minutes: number | null, title: stri
 
 function setRepeat(vevent: ICAL.Component, repeat: Repeat, allDay: boolean): void {
   if (repeat === 'keep') return
+  // The rule as the dialog showed it, not changed: the stored one stays, with what the dialog doesn't
+  // show (the week's first day, an end at a time of day)
+  const shown = repeat && vevent.hasProperty('rrule') ? repeatOf(vevent) : null
+  const wasAllDay = (vevent.getFirstPropertyValue('dtstart') as ICAL.Time | null)?.isDate ?? allDay
+  if (repeat && shown && shown !== 'keep' && wasAllDay === allDay)
+    if (toRRule(shown, allDay) === toRRule(repeat, allDay)) return
   vevent.removeAllProperties('rrule')
   // Left-out occurrences only mean something to a series
   if (!repeat) vevent.removeAllProperties('exdate')

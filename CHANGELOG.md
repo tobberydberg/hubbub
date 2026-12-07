@@ -33,6 +33,11 @@ All notable changes to Hubbub are documented here. The format follows
   occurrence of a series that had its own time, title or answer left that changed copy behind in the
   calendar's file. It's now taken away with the occurrence.
 
+- **A series that ends on a date doesn't grow when you edit it**: saving any change to a repeating event
+  rewrote its end as the very end of its last day, which could add one more occurrence to a series made
+  elsewhere to stop earlier that day. The end stays as it's stored unless you change the date, and a rule
+  you didn't touch is left exactly as it was.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

@@ -284,3 +284,27 @@ DTEND:20260112T133000Z`
     expect(lines(out, 'EXDATE')).toEqual(['EXDATE;VALUE=DATE:20260309'])
   })
 })
+
+describe('a series that ends on a day (K4)', () => {
+  it('doesn’t gain an occurrence when something else is edited', () => {
+    // Daily at 18:00 UTC until just before the one of 15 January: five times, the 10th to the 14th
+    const stored = ics([
+      'UID:until\nDTSTAMP:20260101T000000Z\nSUMMARY:Sync\nDTSTART:20260110T180000Z\nDTEND:20260110T183000Z\nRRULE:FREQ=DAILY;UNTIL=20260115T175959Z'
+    ])
+    const before = occurrences(stored, 20)
+    expect(before).toHaveLength(5)
+    const shown = utc('2026-01-12T18:00:00Z')
+    const out = updateEventIcs(stored, draftOf(stored, shown, shown + 1_800_000), null, shown)
+    expect(lines(out, 'RRULE')).toEqual(['RRULE:FREQ=DAILY;UNTIL=20260115T175959Z'])
+    expect(occurrences(out, 20)).toEqual(before)
+  })
+
+  it('keeps a rule as it’s stored, with what the dialog doesn’t show, when the rule wasn’t changed', () => {
+    const stored = ics([
+      'UID:wkst\nDTSTAMP:20260101T000000Z\nSUMMARY:Sync\nDTSTART;TZID=Europe/Stockholm:20260105T100000\nDTEND;TZID=Europe/Stockholm:20260105T103000\nRRULE:FREQ=WEEKLY;INTERVAL=2;WKST=SU;BYDAY=MO,SU;UNTIL=20260601T080000Z'
+    ])
+    const shown = utc('2026-01-05T09:00:00Z')
+    const out = updateEventIcs(stored, draftOf(stored, shown, shown + 1_800_000), null, shown)
+    expect(lines(out, 'RRULE')).toEqual(lines(stored, 'RRULE'))
+  })
+})
