@@ -234,6 +234,8 @@ All notable changes to Hubbub are documented here. The format follows
   of the message that the text points to, as mail apps expect, on every way a mail server or Microsoft
   account sends: at once, later, from the Outbox, signed or encrypted, and in drafts. (Nextcloud Mail
   does the same itself.)
+- **A scheduled message is sent once**: pressing **Send now** on a scheduled message while Hubbub was busy
+  sending another one could send it a second time, or try it again sooner than it should after a failed try.
 
 ## [0.12.0] - 2026-12-04
 

@@ -233,9 +233,12 @@ export async function sendDue(): Promise<void> {
   // Stopped before Hubbub tried again by itself, only because the server couldn't be reached: they go on
   const stuck = loadScheduled().filter((x) => x.error && sendFailure(x.error) === 'not-sent')
   for (const x of stuck) update(x.id, (y) => ({ ...y, error: undefined, waiting: x.error }))
-  for (const s of loadScheduled().filter((x) => x.sendAt <= now && !x.error && (x.retryAt ?? 0) <= now)) {
-    // Sent by hand meanwhile ("Send now"), or taken back
-    if (inFlight.has(s.id) || !loadScheduled().some((x) => x.id === s.id)) continue
+  const due = (x: StoredScheduled): boolean => x.sendAt <= now && !x.error && (x.retryAt ?? 0) <= now
+  for (const { id } of loadScheduled().filter(due)) {
+    // Sent by hand meanwhile ("Send now"), or taken back: as it is now, not as it was when the round began
+    // (a try by hand that failed meanwhile leaves it stopped, or waiting for its next try)
+    const s = loadScheduled().find((x) => x.id === id)
+    if (!s || inFlight.has(id) || !due(s)) continue
     await sendOne(s).catch((err) => console.warn('[mail] scheduled', err))
   }
 }
