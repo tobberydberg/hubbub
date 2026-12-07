@@ -1,4 +1,5 @@
 import type { HttpMethod, OcsResponse, QueryValue } from '@shared/ipc'
+import { retryAfterMs } from '@renderer/lib/replay-status'
 import { TalkError } from './talk'
 
 // Nextcloud Notes (its API 1.x): your notes, each a Markdown file in your Notes folder. Changes carry the
@@ -35,7 +36,13 @@ export function notes(accountId: string) {
       ...opts
     })
     if (res.status === 412) throw new NoteConflict('The note was changed elsewhere')
-    if (!res.ok) throw new TalkError(res.error || `HTTP ${res.status}`, res.status)
+    if (!res.ok) {
+      // How long a busy server asked to wait goes with the error (changes made offline wait that long)
+      const wait = retryAfterMs(res.headers?.['retry-after'])
+      throw Object.assign(new TalkError(res.error || `HTTP ${res.status}`, res.status), {
+        ...(wait !== undefined ? { retryAfterMs: wait } : {})
+      })
+    }
     return res.data as T
   }
   return {

@@ -21,7 +21,8 @@ import { useCalendar } from '@renderer/store/calendar'
 import { myAddresses, refreshCalendars, showPendingEvents } from './calendar'
 import { allowed, calendarAccess, mayChange } from './calendar-access'
 import { occurrenceOf, setNoteLinkIcs } from '@renderer/lib/meeting-notes'
-import { errorText, isConnectionError } from '@renderer/lib/connection'
+import { errorText } from '@renderer/lib/connection'
+import { refusedOrRetry, shouldRetry } from '@renderer/lib/replay-status'
 import {
   movedHref,
   type EventAnswerData,
@@ -372,7 +373,11 @@ async function replayEvent(accountId: string, c: PendingChange): Promise<ReplayO
     const now = await window.hubbub.calendarObject(accountId, { method: 'GET', href: target.href })
     if (now.status === 404)
       return c.kind === 'event.delete' ? 'gone' : { conflict: 'It was deleted elsewhere meanwhile.' }
-    if (now.status !== 200) return { failed: `The event could not be read (HTTP ${now.status})` }
+    if (now.status !== 200) {
+      // Not read for now (busy, maintenance): the change is kept and tried again
+      const refused = refusedOrRetry(now.status, `The event could not be read (HTTP ${now.status})`)
+      return refused ?? { failed: `The event could not be read (HTTP ${now.status})` }
+    }
     if (c.base && now.etag && c.base !== now.etag)
       return { conflict: 'It was changed elsewhere while you were offline, so your change wasn’t made.' }
   }
@@ -385,7 +390,7 @@ async function replayEvent(accountId: string, c: PendingChange): Promise<ReplayO
     } else if (c.kind === 'event.answer') await sendAnswer(accountId, c.data as EventAnswerData)
     else return { failed: 'Hubbub can’t send this change' }
   } catch (err) {
-    if (isConnectionError(err)) throw err
+    if (shouldRetry(err)) throw err
     if (err instanceof Conflict) return { conflict: err.message }
     return { failed: errorText(err) }
   }

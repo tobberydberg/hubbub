@@ -98,7 +98,8 @@ export const withoutChange = (queue: PendingChange[], id: string): PendingChange
  * after it stay for the next time. One the server takes, or finds already so (a message that's gone), is
  * done; one it refuses, or that clashes with a change made elsewhere meanwhile, is dropped and reported,
  * and so are later changes to the same target, which built on it. One held (a message that couldn't be
- * sent) stays where it is with its reason, and is passed over until it's tried again by hand.
+ * sent) stays where it is with its reason, and is passed over until it's tried again by hand; later
+ * changes to the same target wait behind it.
  */
 export async function replayChanges(
   queue: PendingChange[],
@@ -111,16 +112,18 @@ export async function replayChanges(
 ): Promise<{ remaining: PendingChange[]; problems: ReplayProblem[]; sent: number }> {
   const problems: ReplayProblem[] = []
   const skipped = new Set<string>()
+  /** Targets with a held change: later changes to them wait with it */
+  const waiting = new Set<string>()
   /** Held ones, which stay */
   const held: PendingChange[] = []
   let remaining = queue.slice()
   let sent = 0
   while (remaining.length) {
     const change = remaining[0]
-    if (change.error || skipped.has(change.target)) {
-      if (change.error) {
+    if (change.error || waiting.has(change.target) || skipped.has(change.target)) {
+      if (change.error || waiting.has(change.target)) {
         held.push(change)
-        skipped.add(change.target)
+        waiting.add(change.target)
       }
       remaining = remaining.slice(1)
       await opts.onProgress?.([...held, ...remaining])
@@ -137,7 +140,7 @@ export async function replayChanges(
     else if ('held' in outcome) {
       problems.push({ change, kind: 'held', text: outcome.held })
       held.push({ ...change, error: outcome.held })
-      skipped.add(change.target)
+      waiting.add(change.target)
     } else {
       const kind = 'conflict' in outcome ? 'conflict' : 'failed'
       problems.push({ change, kind, text: 'conflict' in outcome ? outcome.conflict : outcome.failed })

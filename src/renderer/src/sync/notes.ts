@@ -6,6 +6,7 @@ import { setApp, showToast, useApp } from '@renderer/store/app'
 import { noteDraft, notesOf, setNoteDraft, updateNotes } from '@renderer/store/notes'
 import { showView } from './actions'
 import { errorText, isConnectionError } from '@renderer/lib/connection'
+import { shouldRetry } from '@renderer/lib/replay-status'
 import type { ReplayOutcome } from '@renderer/lib/offline-queue'
 import {
   cacheGet,
@@ -619,7 +620,7 @@ async function replayNote(accountId: string, c: PendingChange): Promise<ReplayOu
     else if (c.kind === 'note.delete') await notes(accountId).remove(data.id)
     else return { failed: 'Hubbub can’t send this change' }
   } catch (err) {
-    if (isConnectionError(err)) throw err
+    if (shouldRetry(err)) throw err
     const gone = err instanceof TalkError && err.status === 404
     if (gone) return c.kind === 'note.delete' ? 'gone' : { conflict: 'It was deleted elsewhere meanwhile.' }
     return { failed: errorText(err) }

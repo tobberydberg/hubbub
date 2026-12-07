@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { isConnectionError } from '@renderer/lib/connection'
+import { RetryBook, keepingRetries, shouldRetry } from '@renderer/lib/replay-status'
 import {
   addChange,
   changeId,
@@ -15,7 +16,8 @@ import { showToast, useApp } from '@renderer/store/app'
 // computer by the main process, per server), and what you change meanwhile waits here, in order, kept
 // across restarts. When the server can be reached again the changes are sent; one that can't be made
 // any more (changed elsewhere meanwhile, or refused) is said in a toast, and listed with the changes
-// waiting, top right.
+// waiting, top right. A change the server didn't take for now (it's busy, down for maintenance, asks to
+// sign in again) is not refused: it stays, and is tried again after a while (see lib/replay-status).
 
 export type { PendingChange } from '@renderer/lib/offline-queue'
 
@@ -176,27 +178,47 @@ export function registerReplay(part: string, fn: Replayer): void {
 
 const running = new Map<string, Promise<void>>()
 
-/** Sends the changes waiting for a server, in order (lane by lane) */
-export function replayPending(accountId: string): Promise<void> {
+/** The tries that didn't pass: how long each server's changes wait before the next */
+const retries = new RetryBook()
+const laneKey = (accountId: string, lane: string): string => `${accountId}|${lane}`
+
+/**
+ * Whether a lane's changes can be tried: Nextcloud's own only while it answers (as the room list
+ * polling knows it); a mail server's and Microsoft's whenever there's a network, since they don't follow
+ * Nextcloud's connection. `auto`: not before the wait after a try that didn't pass is over.
+ */
+function laneReady(accountId: string, lane: string, auto: boolean): boolean {
+  if (!navigator.onLine) return false
+  if (!lane && !serverReachable(accountId)) return false
+  return !auto || retries.due(laneKey(accountId, lane))
+}
+
+/**
+ * Sends the changes waiting for a server, in order (lane by lane). `auto`: tried by Hubbub itself now and
+ * then, which waits longer after each try the server didn't take; asked for by hand, they're tried at once.
+ */
+export function replayPending(accountId: string, auto = false): Promise<void> {
   const now = running.get(accountId)
   if (now) return now
-  const run = replay(accountId).finally(() => running.delete(accountId))
+  const run = replay(accountId, auto).finally(() => running.delete(accountId))
   running.set(accountId, run)
   return run
 }
 
-async function replay(accountId: string): Promise<void> {
+async function replay(accountId: string, auto: boolean): Promise<void> {
   await loadQueue(accountId)
   const queue = pendingChanges(accountId)
   // Those held (a message that couldn't be sent) wait to be tried again by hand
-  if (!queue.some((c) => !c.error) || !navigator.onLine) return
+  const lanes = [...new Set(queue.filter((c) => !c.error).map((c) => c.lane ?? ''))].filter((lane) =>
+    laneReady(accountId, lane, auto)
+  )
+  if (!lanes.length) return
   useOffline.setState((s) => ({ sending: { ...s.sending, [accountId]: true } }))
   sendingIds.set(accountId, new Set(queue.map((c) => c.id)))
   let sent = 0
   const problems: ChangeProblem[] = []
   const held: ChangeProblem[] = []
   try {
-    const lanes = [...new Set(queue.map((c) => c.lane ?? ''))]
     for (const lane of lanes) {
       const mine = (c: PendingChange): boolean => (c.lane ?? '') === lane
       const ids = new Set(
@@ -206,12 +228,19 @@ async function replay(accountId: string): Promise<void> {
       )
       const result = await replayChanges(
         pendingChanges(accountId).filter(mine),
-        (change) => {
-          const part = replayers.get(change.kind.split('.')[0])
-          return part ? part(accountId, change) : Promise.resolve({ failed: 'Hubbub can’t send this change' })
-        },
+        keepingRetries(
+          (change) => {
+            const part = replayers.get(change.kind.split('.')[0])
+            return part
+              ? part(accountId, change)
+              : Promise.resolve({ failed: 'Hubbub can’t send this change' })
+          },
+          retries,
+          laneKey(accountId, lane)
+        ),
         {
-          isConnectionError,
+          // Not sent for now (no connection, or the server didn't take it): it and those after it stay
+          isConnectionError: shouldRetry,
           // What's left in this lane, with the other lanes' changes (also those made meanwhile)
           onProgress: (remaining) => {
             const keep = new Map(remaining.map((c) => [c.id, c]))
@@ -299,8 +328,7 @@ let timer: ReturnType<typeof setInterval> | null = null
 export function startOffline(): void {
   if (timer) return
   const accountIds = (): string[] => Object.keys(useApp.getState().accounts)
-  for (const id of accountIds())
-    void loadQueue(id).then(() => (serverReachable(id) ? replayPending(id) : undefined))
+  for (const id of accountIds()) void loadQueue(id).then(() => replayPending(id, true))
   let was: Record<string, string | undefined> = {}
   useApp.subscribe((s) => {
     const now: Record<string, string | undefined> = {}
@@ -312,8 +340,9 @@ export function startOffline(): void {
     }
     was = now
   })
-  // Mail from a mail server doesn't follow Nextcloud's connection: tried again now and then
+  // Tried again now and then: mail from a mail server doesn't follow Nextcloud's connection, and a change
+  // the server didn't take for now waits its time (longer after each try)
   timer = setInterval(() => {
-    for (const id of accountIds()) if (pendingChanges(id).length) void replayPending(id)
+    for (const id of accountIds()) if (pendingChanges(id).length) void replayPending(id, true)
   }, 30_000)
 }

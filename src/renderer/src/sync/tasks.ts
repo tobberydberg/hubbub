@@ -22,6 +22,7 @@ import { setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { messageLink } from './actions'
 import { errorText, isConnectionError } from '@renderer/lib/connection'
+import { refusedOrRetry, shouldRetry } from '@renderer/lib/replay-status'
 import type { ReplayOutcome } from '@renderer/lib/offline-queue'
 import { calendarListXml } from './calendar-offline'
 import {
@@ -385,7 +386,9 @@ async function replayTask(accountId: string, c: PendingChange): Promise<ReplayOu
         })
         // There already: sent before
         if (res.status === 412) return 'done'
-        if (res.status < 200 || res.status >= 300) return { failed: `HTTP ${res.status}` }
+        // Not taken for now (busy, maintenance): kept and tried again; refused: dropped
+        const refused = refusedOrRetry(res.status)
+        if (refused) return refused
         const made = taskFromIcs(data.body, data.href, data.listHref, res.etag ?? undefined)
         if (made) replaceTask(accountId, data.href, made)
       } else if (c.base) await putTask(accountId, task, data.edits, data.body, c.base, data.body)
@@ -401,10 +404,11 @@ async function replayTask(accountId: string, c: PendingChange): Promise<ReplayOu
       if (res.status === 404) return 'gone'
       if (res.status === 412)
         return { conflict: 'It was changed elsewhere while you were offline, so it wasn’t deleted.' }
-      if (res.status < 200 || res.status >= 300) return { failed: `HTTP ${res.status}` }
+      const refused = refusedOrRetry(res.status)
+      if (refused) return refused
     } else return { failed: 'Hubbub can’t send this change' }
   } catch (err) {
-    if (isConnectionError(err)) throw err
+    if (shouldRetry(err)) throw err
     if (err instanceof Changed)
       return { conflict: 'It was changed elsewhere while you were offline, so your change wasn’t made.' }
     if (err instanceof Gone) return { conflict: 'It was deleted elsewhere meanwhile.' }

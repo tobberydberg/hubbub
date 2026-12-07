@@ -6,6 +6,17 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Changes made offline survive a server that's having a moment**: a change to an event, a task or a
+  note that waited to be sent was thrown away, with a "not done" message, when the server answered with a
+  passing error as you came back online (busy, down for maintenance, a file locked, asking you to sign in
+  again). Such a change now stays with the changes waiting and is tried again, a little later each time
+  and as long as the server asks to wait; it's only dropped when the server really refuses it. Changes
+  for Nextcloud are sent only while it answers. A change the server itself keeps failing on is kept with
+  the reason and a "Try again", so the changes behind it still get through, and later changes to the same
+  thing wait behind it instead of being lost.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

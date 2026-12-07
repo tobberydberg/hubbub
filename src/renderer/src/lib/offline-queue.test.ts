@@ -201,4 +201,22 @@ describe('replayChanges', () => {
     )
     expect(r.remaining).toEqual([a, b])
   })
+
+  it('keeps later changes to the same thing behind a held change, in order', async () => {
+    const held = { ...change('task:1', 'task.put', 'update'), error: 'The server ran into a problem' }
+    const next = change('task:1', 'task.delete', 'delete')
+    const other = change('task:2', 'task.put', 'update')
+    const runs: string[] = []
+    const r = await replayChanges(
+      [held, next, other],
+      async (c) => {
+        runs.push(c.id)
+        return 'done'
+      },
+      { isConnectionError: connectionError }
+    )
+    expect(runs).toEqual([other.id])
+    expect(r.remaining).toEqual([held, next])
+    expect(r.problems).toEqual([])
+  })
 })

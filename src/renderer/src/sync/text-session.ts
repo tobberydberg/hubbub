@@ -4,6 +4,7 @@ import { Awareness, removeAwarenessStates } from 'y-protocols/awareness'
 import type { OcsResponse } from '@shared/ipc'
 import { notes, titleOf } from '@renderer/api/notes'
 import { isConnectionError } from '@renderer/lib/connection'
+import { RetryLater, statusVerdict } from '@renderer/lib/replay-status'
 import { unsupportedMarkdown } from '@renderer/lib/collab/markdown'
 import {
   applyMarkdown,
@@ -163,6 +164,8 @@ export class TextSession {
   private unsaved = false
   private interval = 1000
   private closed = false
+  /** The server's answer (HTTP status) when the note couldn't be opened */
+  openStatus: number | undefined
   private listeners = new Set<() => void>()
   private stopDoc: () => void = () => undefined
 
@@ -290,6 +293,7 @@ export class TextSession {
     if (!res || this.lostConnection(res)) return this.goOffline()
     if (!res.ok || !res.data) {
       if ((res.status === 404 || res.status === 405) && !res.data) return this.show({ status: 'none' })
+      this.openStatus = res.status
       return this.show({
         status: 'error',
         reason:
@@ -794,6 +798,9 @@ registerReplay('text', async (accountId, change) => {
   if (live) {
     if (live.view.status === 'offline') throw new Error('net::ERR_INTERNET_DISCONNECTED')
     await live.whenSent()
+    // The open note goes on sending by itself, and takes this off the list once it's through
+    if (!live.view.sent && live.view.status === 'live' && !live.view.readOnly)
+      throw new RetryLater('The server didn’t take what you wrote for now.')
     return 'done'
   }
   const session = new TextSession(accountId, fileId, {
@@ -804,9 +811,18 @@ registerReplay('text', async (accountId, change) => {
     await session.start()
     const status = session.view.status
     if (status === 'offline') throw new Error('net::ERR_INTERNET_DISCONNECTED')
-    if (status !== 'live')
-      return { failed: session.view.reason ?? 'The note couldn’t be opened to send what you wrote.' }
+    if (status !== 'live') {
+      const reason = session.view.reason ?? 'The note couldn’t be opened to send what you wrote.'
+      // Not opened for now (the server is busy, or asks to sign in again): kept, and tried again
+      if (status === 'error' && session.openStatus && statusVerdict(session.openStatus) === 'retry')
+        throw new RetryLater(reason, session.openStatus)
+      return { failed: reason }
+    }
+    if (session.view.readOnly)
+      return { failed: 'You may only read this note now, so what you wrote wasn’t sent.' }
     await session.push()
+    // Not taken (the server answered with an error): what was written stays kept, and is sent again
+    if (!session.view.sent) throw new RetryLater('The server didn’t take what you wrote for now.')
     return 'done'
   } finally {
     if (session.view.status !== 'offline') await session.close()
