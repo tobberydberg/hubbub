@@ -1,0 +1,218 @@
+{
+  "_comment": "Recorded on 2026-12-07 from a test Nextcloud 35.0.3 (notifications 8.0.1, Talk 25.0.8) pushing to a local relay. Test users only. devicePrivateKey is a throwaway key made for this recording.",
+  "server": {
+    "version": "35.0.3",
+    "notifications": "8.0.1",
+    "talk": "25.0.8"
+  },
+  "device": {
+    "pushToken": "apns:sandbox:4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4:15b13a6c7e87f4e55e0d8d617b6f9d553fed5492f33c60fce78d8778d8fcb553",
+    "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+    "devicePublicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA8315VFweIgobRYqm0yeO\nNX4U4+lVM4JU3AdniSDTrwZAQshNVrvQUg+Fv6fuFYrn8zOw2EwnL3CGFGbTO+LC\noGbQGqxA3+53l6X/AvRdU/Ka81mV81yDe+5MtxB442Hs+Vp70tCpjTKZ+T1EdxNl\nUvnPRUJ4/zM4ZCNmlmjr/itH5dfUyrXgdefcB2ux4a+AoVwsu2f6VBlW/omqAUHQ\nkr6H37U4+2RzNuXXdV2O/tqsiCd9sI7C3Ap5ArYiMH1tlr2GH0Y74WNdupjxrqzX\njLZOruoBBY4OxxN6Q5/VQOFTPE42DyjzUnU4zdyu6AuUAUNVaixFIWH+iC6lEQ0O\nlwIDAQAB\n-----END PUBLIC KEY-----\n",
+    "devicePrivateKey": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDzfXlUXB4iChtF\niqbTJ441fhTj6VUzglTcB2eJINOvBkBCyE1Wu9BSD4W/p+4ViufzM7DYTCcvcIYU\nZtM74sKgZtAarEDf7neXpf8C9F1T8przWZXzXIN77ky3EHjjYez5WnvS0KmNMpn5\nPUR3E2VS+c9FQnj/MzhkI2aWaOv+K0fl19TKteB159wHa7Hhr4ChXCy7Z/pUGVb+\niaoBQdCSvofftTj7ZHM25dd1XY7+2qyIJ32wjsLcCnkCtiIwfW2WvYYfRjvhY126\nmPGurNeMtk6u6gEFjg7HE3pDn9VA4VM8TjYPKPNSdTjN3K7oC5QBQ1VqLEUhYf6I\nLqURDQ6XAgMBAAECggEAdFm2Ywnbuk9TBdGB8y+ZJFWZvOiwNntmenetUVkW3jFh\n/qeBUVtQ6g2Rz2n6+l9UhCHktQ76wJAH+fLCqICsmQJYGg7Kt1bX3ebL60kC2cz5\nnyRlY5OHHu7ZyLZ91cXi+6pxteTQyHBwJCnTMAVcKyDFGybu85+xqCREbsY3Us3E\nI1XUH1jloLWkfdAMi+DfEefO8Cp3t+OGkxyIiP9rdPfp7Meh4AHUBuzUjNvyT3/u\nJvgCO374qFtfSKyvI1JDhoyi3yNGPGA9Nvy6EYgBYVtvydaanJkIuj9k6miCCuzo\nu74SuYMwvjz8RbfzZulI1jD4bHtMx49NPNKHhiZtcQKBgQD6P2H0v8oZsA+jlD/l\ny1yopalLD+a+qk0UK6VuVNZTRqsfOr0JBhEtvclBsrV8kM32x5B333a/My/vBcYE\nnjSeMujDheKbZwWqdutAJdCJhn9km3/ldmuTz6stMQ2yFPclr47SKNn8+1g1DTIq\nG8Ibq9Vr2mxXC8IlRionzCCoUQKBgQD5FlN7Geiy7IyVVY3dcUZhxaY2UGhlPZBr\nTJoy1zGhRTsLUUTs1/oOu97oZmXhfjicRdv0E+1+KmV5M3u2+udfyacTt7Yv9A2q\ngeyrkbJbhpgVrlcoyb7TPd8cA6cfO1+SdsvaSaOFuj6xpjgr4DLk08cRVuwREJNv\n6z3u/BR2ZwKBgQDYUioPNCs0AWnDcce6kQzMDEhHxrskXnq60O/0bAnJevE50cDP\nKBt5evGahS01PMeOZ/yOYvF3Xnw1FrySCWBa0I89VWMKCwhuztWVYhrehxFgmrr4\nVGGyKHZEXn8ETfNG9Hd1XDLz6SHa2kle9Rfaa7PVw76bkGKHbhvKwz4HwQKBgE3S\nx+piQe4FMjdGL7jMN208z52Qqc1X2tNrb5IK4hq9AqGalqpZIGuSDycVNyeoxA8v\nVHWB9GXC4Ulo6HJXGgs3edgTQfzhh5OKXGOOdedauhGsEtdPkSt23UpnacO8TTP5\nod9luo2Bjyz5/frXZY9RC5VDTyZVw3roSMVuRQZpAoGACRoMNxJcbEfTATD1f+BB\nCdX8Tz2Z/zocGqkY3ZBYa/NxggK9cTvOdeMb/5yNhfQv+n+LDI9l9hzIB0xpUVLV\nSizw32+jmE7wwlGU1j02BSfVgPNhosmnZfh5787z691gCr9HsAg3elYHjurc/oWN\n4HF3okRNoQam4zR8moHkWoE=\n-----END PRIVATE KEY-----\n",
+    "registrationStatus": 201,
+    "registration": {
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyzl8sthLojhBGwmXdNue\nMaD2ejf2K5OGHBwKycCRfKs7lOv4O/O5PaPK8ha2hRGYYQDODUbuC4FcrMXpUWwT\nnd5n4c9DtbGTw65duFzY5jvNADernpZfch0ZJ3Y21rorzLXIDbDQsJAaz7E9wfSl\nAJjciD3kGlxovYi7qpSuypdmnsPmbIcY3cE56vNoip43HQZjug7pFRoNSW4BCYPq\nUd/JtifKfdeucPGyOXOgh8CHvE9/OhPpsbdemvVBIsRNIautbJTo8ZHR/v3/1aVj\nNiQmKoWP4/wxYChV7ImiVU90x/Qxf5Xddsu1xUWiXf9g2k8PdxJEysWGBgHZZW6H\nbwIDAQAB\n-----END PUBLIC KEY-----\n",
+      "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+      "signature": "REatYQ3DYz09lS3sVBsVwSq0VrlglRWsnxDOfw6UdNG9lDdIJu7gF8/4JA4bGSJrUEhUTki/da34NvGisUScJi3NsXlActLMMPK2lqZIgN47pZfg7kWr96INL5tP+g5NIBNme1/WIc8fPv9WkFwq7S6x6tXwmDZfBXbjpV8QVldgK9pXjiilhOJTZlYLpGzk6+ewhdQho5f+u4VokT3DQp66r1o64nErwQoUGkjOgNrDDHlEflsVHBPY/+xE0YXu9JyrvNYN+keWul9HrhDtHh2eQv4mr8ISdzbTTdixd/eIj8RhmWAjyeYJKqQ4SzBwnzG1bjCWMOZqZ1/G/GiLIA=="
+    }
+  },
+  "requests": [
+    {
+      "scenario": "occ notification:test-push --talk",
+      "method": "POST",
+      "path": "/notifications",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "Nextcloud-Server-Crawler/35.0.3"
+      },
+      "body": "notifications%5B0%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%22m9GT7eSQ9jLvl4P%2BWb1zSrl3Lr9ZHBPNru%5C%2FiJLUZapx1%5C%2FGTLwlOCok9%2BkZmeygfQ5rbb2cG%5C%2FsT5Y%2BEdBt6EOUkDuvS8Zfx%5C%2FRyzPB%5C%2F9b59ryPCZgTDIjC5%5C%2FysSKr0VNOZnd2F2mWrobo28WLoRf0j9WP8re1w9UoZ0rd161zRRE6uXLQEsDajQpQuvSnxkgcvrz9K%2BIZYn%5C%2FVNbLdue4mhdNCqPGaG5A4VKh2JWV1UpnCZ7noqVkf4KQx6xU%2BauzrsEtEB0ngM35mE95N%5C%2FGKx%5C%2FwJMBtZpJUFjmqK7spg5HRrA%5C%2FYle7QVT5l5c%5C%2F0KDb9MtJ0HPxuKMlllhqCvPQA0oz0A%3D%3D%22%2C%22signature%22%3A%22fuPhCtxWS2jGk9erQySPyqCB52MZlqrn8RPlNDFbx%2BfcOXn3Nk9dU4ep6lG0lCf35fyMYNghPMjj1lGloQzC6C6qddMGVc1BekS0NYoRU2bReT4Etqv%5C%2FpA4uvRpEZTTNDA6Ie6fP42wxeTcaSJwFHXOmXsp47B00kKi8%2B3sVPyaN0gCLVsxYsUEdI%5C%2FibMrFg5qxw6L5TbsAvsqKOEcxjSjZilaOtAqSQAi1CvTcL7Qhnj1fA%5C%2FsPD3iM8P1L%5C%2FFTegufW%5C%2FQtS0pUfrZEOw47hQgsksN6hUijueV396sVBJtO0%5C%2Fc5TqP7QaWd0VCYYrg02AVUvwGxn5jeK0FHFgUG68Dg%3D%3D%22%2C%22priority%22%3A%22high%22%2C%22type%22%3A%22alert%22%7D",
+      "expect": [
+        {
+          "field": "notifications[0]",
+          "type": "alert",
+          "priority": "high",
+          "decrypted": {
+            "nid": 809,
+            "app": "admin_notification_talk",
+            "subject": "Testing push notifications",
+            "type": "admin_notifications",
+            "id": "6b16d192"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "bob sends a chat message",
+      "method": "POST",
+      "path": "/notifications",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "Nextcloud-Server-Crawler/35.0.3"
+      },
+      "body": "notifications%5B0%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%22nKJjJ79K0l4Gk998Rr879%5C%2FLcprdDp3QEJs7wOYRAiBb8%2BwtgKWLI%5C%2FlMwzKg%5C%2F5VOgMoS4gJUbq3D3pYMtToj6s61xrfSj7iwPGBzFhcnRgpOVliVM0Vg0uimaouI6YxZyhGq3hoIFhhm9sgIg0qzgWuKXkdlZwW3CAOWuROFoLHWIfsLyGHFUECxWnAMUaiimPgWFVZoUMj%5C%2FJXSJCji%5C%2FtG1jSLiDvOJy0bdz3eqLDSRubb18YwxRCQHTG9J%5C%2FKikd4sKNYgnC8Ums8bNRPRGqTW3%2BSIVfVbG2A7NI%2Brh4l4CkxvqsRlUafKnojfHc273LgFEU5CqKd3LXGDOR0cQu5gA%3D%3D%22%2C%22signature%22%3A%22k1HlSPo8UnNRVAenjg2tWu5sguF%5C%2FrQPYy%5C%2FiDc%5C%2FP1f4jU4FakrdwYAlSKKioN0Tq9%5C%2FEO0zpYWJMjwE5MZ8su8TDNCrNiM1qz8NCHst9ci60cp%2BAfHwijG%5C%2FBY0S5YvJ%2BHcmV7LP1pGnIWM%5C%2Fg6nuaNWyL8L8gNk2KixlsDF5kCsJDYUGAFbBqpiFe82YTbMXNdjT4vK0tWRbCPQJxdL5vQypltppUBxwDq2ubTXhNZppvqMcYYCyig7H%5C%2FlVWsnFivucF9%5C%2FCbBlhCaZv1wS9majMESz5yWDfG08HhDHIKdSxj173Y2zXCIkRNZmxKU3KKunK6rmexCGI9UztroxE54%5C%2FJsg%3D%3D%22%2C%22priority%22%3A%22high%22%2C%22type%22%3A%22alert%22%7D",
+      "expect": [
+        {
+          "field": "notifications[0]",
+          "type": "alert",
+          "priority": "high",
+          "decrypted": {
+            "nid": 810,
+            "app": "spreed",
+            "subject": "Bob Test\nrelay: test message for push",
+            "type": "chat",
+            "id": "ujh9u97q",
+            "link": "http://127.0.0.1:8090/call/ujh9u97q#message_1080"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "alice dismisses the chat notification",
+      "method": "POST",
+      "path": "/notifications",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "Nextcloud-Server-Crawler/35.0.3"
+      },
+      "body": "notifications%5B0%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%22n3wJKj5PA2sQaSsNBFX%5C%2FkVPalKRYxid7us%5C%2FMRZHp3XgoZazh8X%2Bp8Q8OhUhFAxTZ3YOV6KoSFZFSrjyagFsfO51B7lXMTEqfTa82entEvrpenPqFL1Dce%2BMdfjXfWjn8khbWpGajh9gNKMnrGNuIUfPK3McBYusNOe7ZDLw16FrDXvkLGMNHlVoEIkl2Y%5C%2FNisa8DBnYcZ5YFf1Fo3yHcMn0FILQZ%5C%2F3pAZdX6HaS5Zvvyy9hFvONibbOJw0uaHL57JP%5C%2FIABeZSqa99Qx6oVylM%2B6bSA0Z6JYNl8bMu2IzPm2CNleLmSI%2BXqtQ28c2mRNiJXvQiYNjqOcAaDBEtsj%2BvA%3D%3D%22%2C%22signature%22%3A%22VzUaNGXLxniR4gTOl5hI5HswxghLBhkG4YczsYObREPNPW%2BWpzW4Kg1ZB1h8Rx4pSWA8RhRhj3txPv4FVyKf5S8JuswL7pON1kQUjIHZF5pYkGPOrAPC7NYqSWYoDiFVMoptSxuARk8x8iY9%2BXSnF%2BWb82x6afzNWHIuLAbsOKfsCBXPyb7xvKDE%5C%2FdQ9gWZAZCksqK8xIfR8u3fPYiKEgaLKK9gc%2BN5L4ABBjJ9Z38klz3dY11j8u%5C%2FrDbpGbcURHSu0fuZM0b3grVX6b2KpMyxDUZKAqCYnc9pfIk87suUOGnnU11%5C%2FlUSzf8uGcKxGQ5wg6zGwujSrJtqX4h7GnL8w%3D%3D%22%2C%22priority%22%3A%22normal%22%2C%22type%22%3A%22background%22%7D",
+      "expect": [
+        {
+          "field": "notifications[0]",
+          "type": "background",
+          "priority": "normal",
+          "decrypted": {
+            "nid": 810,
+            "delete": true
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "alice dismisses the test notification",
+      "method": "POST",
+      "path": "/notifications",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "Nextcloud-Server-Crawler/35.0.3"
+      },
+      "body": "notifications%5B0%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%22lPMI4urbyo6vuZ2%2BnxkQ0m%2BeM2sxpwIqFiK%2BfDv3cxYzOO69GFbn0fADmlUmbRTDyX3yqOvv48Gkn1FlW6i7WA0pfFphQA9Tg46LWMWHb9xG0PP5DJ8IEIggTx4ST%2BZpw8YtVjZ%2BqgthHcERYV3hCHKjdy2GtRDEP2f1hX6ZYt%5C%2FoMtS6MpibOlReEDMC3z15m%2Bi0IngJEHH10Lt2qG8RK2FXws8tquDs4lfVuoERNsWjnEGCuuenw9m8ehvVBkKeAj7kAQ0hkR6Bm9mnJOn3CE3GyejY%5C%2Flh8HKlXPppCn2gddTmr%5C%2FF9Y5CGy73rCZ0Ii1VDbbxL7j6on6V5XbSNE1A%3D%3D%22%2C%22signature%22%3A%22ga4mP6FejqxOOiIrHvxx52M0lFapLTVX%5C%2Fl%5C%2Fp6KXIB4kv8hj2SN39bEOvTXi8NX3%5C%2Fb4ws3%5C%2FbOWcNiWGicSO9krGF7YI9FwJ3sih7Q3O8ulZyDDlFWfc4aNJ%5C%2FoueExAz%5C%2Fvsd0vye987b76A%2BEF8IjJLMAqVpgeZ4qOsbSlHzF1DFIRkiwa5Fq4OUcJodSHYTOUls0V0vVVtDDXzDkZREFCLKDohHS1DWhR4MjwpR%5C%2Fyy0ZbpWPTJMlU5BqGJ9fY20JbXSNWwvrEW1%5C%2FkqvYSpQuZmtRlnjCFEzHQc%2BaBQIqDXq3Ftp6toG3xU7Xx69QTuXzge1%2BJhSYVw02io541Zd69Yg%3D%3D%22%2C%22priority%22%3A%22normal%22%2C%22type%22%3A%22background%22%7D",
+      "expect": [
+        {
+          "field": "notifications[0]",
+          "type": "background",
+          "priority": "normal",
+          "decrypted": {
+            "nid": 809,
+            "delete": true
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "bob starts a call (plus a delete of an older call notification)",
+      "method": "POST",
+      "path": "/notifications",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "Nextcloud-Server-Crawler/35.0.3"
+      },
+      "body": "notifications%5B0%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%226v2p%2BfWr%5C%2FqKnoz%2B62oeuZjprcFoEzMm%5C%2FipMEqBXQCDgn5pmbFoo1IpASQGq%5C%2FVDOL2LArBJ2Z9d6D3hRw%5C%2FY%2BlPATCVKXOliK1TvQVJCVtr8eKdNNt5b7vLks%2Bh806CnKw4%2BPuT4otbMnW5XvI4S3TOoGPkmaKUAj6zvSkbQ1xG%2BAf8CuuWk%2BPuUQsWm7Po1Ym%2BKAvrhKYDybjF3z%5C%2FGYwTreQaW7sG5MX9xskcGvZomG%5C%2FvjJAcEM6QAqSBH2bUAMHrvlf7sQ3c6KW4J%2BsbNPlBLmy4cIe%2Bo%2BDyq2Flh%2BsKNwXuCH0i2j%2BddBuwgiHqYj0Zq4jsoXLR%2BdNCy7Kq08eRQw%3D%3D%22%2C%22signature%22%3A%22X%2BnvG5HCjT2EoGfApX8dzl8NebDlOn2%2BzWNZVisweq1PYbHPHE1WNyAP2lDL2dbILF4hPSZQZLbxdnntqhozgS6UiBl3O%2BIQ%2BKAYU79Ydsdbjt25mQCyG1m3wgq5qVtHh%5C%2FCnpa7xgvA0e8tGeMNPEUMJjNGuS8EDf9m%2BlBoy34sj4zfIq16AAI0UpJU7Ky1kVqXT0HvzsMvPQwUmpNgnxcrqwvjF1CQ1yPh87%5C%2FVRfujOG5Wjre0t3RiApcu4PT47VuDSF4a6G33sxkWjuQRTUvFQt00lxm5bMjl6N9a0vL9R7R%2B4wEOfJzkdNAD%2BgTYB1Z%5C%2FKO6thfB6nfKcxoTMdyA%3D%3D%22%2C%22priority%22%3A%22high%22%2C%22type%22%3A%22voip%22%7D&notifications%5B1%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%22JlFs3hs%2BUNNw3Mj1ilborLW%2BGfIJODHhCUozhwhIU2gq3K0zkoNKL9ubYIs0w1JM1xmTNEL83k4aZGxEe8RTWJryKwtFidBFgfsBF6JM%2BCJBX2%5C%2F7ochcFEmncqS%5C%2Fhg%2BzHRtQ7v1zTUwrh%5C%2F%5C%2FRieRMaR3vsmy3gmAgeVmO7tEDqX9IDavNTibdOb6ICTstL5Kyi5U40N6nqqzEUL5rVXsOcGGbLYbl1Sae2h0NKw37DvyFcfCe92OzwvDiLLWww9fnlo74LBJczLXli36C%2B%5C%2FvR8IV9iNPGO44Hth0VainZNODLRtq%5C%2FkBGjJ2IOh4zvkKeh7mioDwRdBnfvP%5C%2FrR164g4Q%3D%3D%22%2C%22signature%22%3A%22H0pHXKF8m2paNfW3nXbnFoPtbR7pQQ8ev1jE%2BaW8z0kTPB2888ov5%5C%2FHbMkcVD4jI%5C%2FJmcGK5jWPhN5ZmGrld1PCYJ8TPC0b4FVDH7vCsoPKeEz2mXzcShNbiueD1tri4VfJruMd%5C%2FdhuhOBhC0unfXIgn7WhbkjZLKr3tMLv6Gw0ktPcbuFvM0BAhY5dP86I6o4mkdhzAOPIqncGkRPx%2Byw47pzEqQNZ0FtTejyUzWP5kN6x%2B%5C%2F3rj8uyL82nDvK9rdB%2BneTb8sbDsTXG2hSADo9I1xZS1bpUU78mI8VPsKQXQ1aNilh34U7rM5lWA%2BXhz1Y0J6MztJ78Xx1TrkT46Y2A%3D%3D%22%2C%22priority%22%3A%22normal%22%2C%22type%22%3A%22background%22%7D",
+      "expect": [
+        {
+          "field": "notifications[0]",
+          "type": "voip",
+          "priority": "high",
+          "decrypted": {
+            "nid": 811,
+            "app": "spreed",
+            "subject": "Bob Test would like to talk with you",
+            "type": "call",
+            "id": "ujh9u97q",
+            "link": "http://127.0.0.1:8090/call/ujh9u97q"
+          }
+        },
+        {
+          "field": "notifications[1]",
+          "type": "background",
+          "priority": "normal",
+          "decrypted": {
+            "nid": 635,
+            "delete": true
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "bob sends message 1",
+      "method": "POST",
+      "path": "/notifications",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "Nextcloud-Server-Crawler/35.0.3"
+      },
+      "body": "notifications%5B0%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%22qns7qFLCGVmIqrJKpFAbYE0eMXTS509JUj7dcIoh32oPZZ6wvj%5C%2FfpssPbSDWvdtw1nTzNnkG4EOj6L6UswAZ9MshOCHUkKCR9z8LreQOuQWDM6XvE0oVsT6pGzJ4M9r7bwXqyZ5MMOhS1RDQ7cp0D%5C%2FVY1ou%2BRijL4i3%2B1KDNvzU171FNhfPpnXyS4ihoSKXrc8PUv%2BE%5C%2FIV%5C%2FaPCYSGSgheW%2B3XEQwa%5C%2F4xTJQG26KN%5C%2FFq1JIrIyZaZFDQuHIS5YhgpFYxmfQfqnYi%2BzTda4JBbfTySqc9bz6TbDKe33KiaujbLskuUyS2UElxDCO1EEnUbzdcBcBydLcC95joMvsqaKg%3D%3D%22%2C%22signature%22%3A%22lmyhcpQxtiudrqTu20%2BnWvgZaOl875yn%2Blqrk3Yp52ms3RZovQIvDz0vY26PSvvA9JXr2q0gwgwpvDPStl5F5Fesmc65GwHxk4mh66QXz7Lxby5v4Z5KTky6tex8p4CxlMzmmCsC7fzCW9Sqayu7hJnJDjCr5oFMmQE6WBUH6gQzi4hfgzzRN4NdvV3SuBSlCAUDlH0bf508VzMUw7N1x8Z4XsEanqthCJDRqan1rv1Fw1Jy1o%5C%2FF%2B32Di2MSuKlJzpaBaPplI6gdbVYx5A3PuOR6LROlq8JF6LQxYxqJCMkrFU6tRXokYHLOBlNc08E1XGn%2B5hq8xjFV3p%2B8TEfsYA%3D%3D%22%2C%22priority%22%3A%22high%22%2C%22type%22%3A%22alert%22%7D",
+      "expect": [
+        {
+          "field": "notifications[0]",
+          "type": "alert",
+          "priority": "high",
+          "decrypted": {
+            "nid": 812,
+            "app": "spreed",
+            "subject": "Bob Test\nrelay: test message 1",
+            "type": "chat",
+            "id": "ujh9u97q",
+            "link": "http://127.0.0.1:8090/call/ujh9u97q#message_1084"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "bob sends message 2",
+      "method": "POST",
+      "path": "/notifications",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "Nextcloud-Server-Crawler/35.0.3"
+      },
+      "body": "notifications%5B0%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%22NRGjbFe%5C%2FfSv3pk%5C%2FDwxf2EYl08CU%5C%2FNl3kdKTXUsD%5C%2F0H8iUUWfPMRz8DQ55InrwwCd8ea0D%2BFBTA9UGUb1bXoQqNgJfcNkhhq9qsTl3eUTgwwJwxZ856qCSbDvAI8vQhLMo3fgdMCJqc%5C%2FpKbOJVwT8nu%2BBc1bE7mThPoZSVQ0YxwZqoNq6V4S9oSM1e%2BWyqyhUb5D5eKGQUmVao2zY2QzEINZRK6auV5yvuyP0pJhxUwzioYiQGQ3YzgjGUPX0%2BksiyDegcNOiHKS%5C%2F%2BsOQVC57qtF5HTamR%2BH%2Bc58TCh3Gn0hfFuNrnGpMR%2BnbCLTcPEOhC%5C%2Fmrccg%5C%2FGKr46IbOZqA90g%3D%3D%22%2C%22signature%22%3A%22bPgwSFCQSTCCzgxaykpaWIh55QWUT4d3XCDx%2BLWfU5CLVjReevjJSVg%2B86bO6Gno1ftTA%5C%2Fkws3a8jVmznqWKPSTvsze2PzbACJOq1YP6jU0Z4w%2Be897YIFap3%2BPXoRDHv88%5C%2FFe8H931FBXgMO53z9QvYAd7miswwjjn6DN0QsNZRe7a4yUtGcFvvDAKTQ5oW3w%2BP9JwFmQ663%5C%2FoKt10PNyzPsgMlPfW%5C%2FlA2uWv3AeE3sYzlmBPAyGXNqlOv3pHL7HwPBQ5aYRuXM50bjcpO9Yvb9W9cMmNzu2o5WlW%5C%2FouKsGFYM0lhyHPlWR9s8oe%5C%2FxdCg0HccxBwuMvUwz8qu5v6Q%3D%3D%22%2C%22priority%22%3A%22high%22%2C%22type%22%3A%22alert%22%7D",
+      "expect": [
+        {
+          "field": "notifications[0]",
+          "type": "alert",
+          "priority": "high",
+          "decrypted": {
+            "nid": 813,
+            "app": "spreed",
+            "subject": "Bob Test\nrelay: test message 2",
+            "type": "chat",
+            "id": "ujh9u97q",
+            "link": "http://127.0.0.1:8090/call/ujh9u97q#message_1085"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "alice reads the chat (both notifications deleted at once)",
+      "method": "POST",
+      "path": "/notifications",
+      "headers": {
+        "content-type": "application/x-www-form-urlencoded",
+        "user-agent": "Nextcloud-Server-Crawler/35.0.3"
+      },
+      "body": "notifications%5B0%5D=%7B%22deviceIdentifier%22%3A%22Ww58AaetzWMZeShwq75fvJ4PWcCdg5%5C%2FfcPfMlDUaqNWqvYK0KzRjsqoAqUC%5C%2FvzceiDD6Y2mOGUpP%5C%2FRuoNo0ebQ%3D%3D%22%2C%22pushTokenHash%22%3A%220b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841%22%2C%22subject%22%3A%22fpfrcTyioCipEGUgZZUPhBBCsycqt0jZIb91TNkL76%5C%2FO5vGz5KUsx3I0Daaq4HclfCL7l2e988wVHXEbKmLtVXSk2%2BHaJAC62444xT%5C%2FoP2YU1yZW5RutZJ3iWn%5C%2FizwcAEFJvbvbs9REANYNVGVw194MKlk4ZTXbo6ZqS6IB6stpYLNTYUTOggfmKM09ejalrNN2vp10p26n0zyuwZNj2KdJStoeY1VWW8mZy44TMqIcbngXzggh3dL2uwjhISgHBhjkgKcVGqhNpEg2HTlpv9iCbocwLvZZzOn99gCSKFbORI%2BNShBZhvGmIfHzHisZCSU8yfOLLfQ0%2BP6jcoHxLOw%3D%3D%22%2C%22signature%22%3A%22EaMzwSIK37P5cdcJUVFcZxfD3FnPYEtDALB%2BSlIJzb7Jzhyaqs4idrP2xbyEgxJSpfwBrmvcceQo7NHi9eUsy0CWihKAIPGZZmAPp1cbF7JIyuM0gJVMmvV0LTV0eyUU9B1LH1XBNXO7rAXngKFmJASvEUal4J%5C%2Fvvls0qeGyw7ApdNL7%5C%2FmDgLoQtF1huT%5C%2FF%2BvfRfx7AEWcz5uaPMYsnVlPpBg3Vx40ZGTB7IquQVF0k0ltK9lldFKh5WGomhjKejP%2BS%2BuM%5C%2FzXDy0QPVMes9eB2h8dOncRbnFb%5C%2FOj9fzBcCIEbLCVXPKgR8RMJ5%2BxfpHAPtf0RY4MixFdFOK4juRlVg%3D%3D%22%2C%22priority%22%3A%22normal%22%2C%22type%22%3A%22background%22%7D",
+      "expect": [
+        {
+          "field": "notifications[0]",
+          "type": "background",
+          "priority": "normal",
+          "decrypted": {
+            "nids": [812, 813],
+            "delete-multiple": true
+          }
+        }
+      ]
+    }
+  ]
+}
