@@ -53,6 +53,10 @@ All notable changes to Hubbub are documented here. The format follows
   for a change made elsewhere, and Hubbub kept what you wrote as a separate copy. Each note is now saved
   over its own version.
 
+- **What you wrote offline in a note reaches the note's file**: text written offline in a note written
+  together was sent to the others' editors when you came back, but not saved into the note itself until
+  someone wrote in it again. It's saved now, also when the note isn't open any more.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

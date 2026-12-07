@@ -240,7 +240,9 @@ export class TextSession {
         this.keptLineage = { documentId: kept.documentId, baseVersionEtag: kept.baseVersionEtag }
         this.savedMarkdown = kept.markdown
         if (kept.changed) {
+          // Written before and not sent: still to send, and to save in the note's file after
           this.written++
+          this.unsaved = true
           this.show({ sent: false, saved: false })
         }
       }
