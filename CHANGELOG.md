@@ -21,6 +21,9 @@ All notable changes to Hubbub are documented here. The format follows
   message box, note drafts and the index of what's kept for offline use now carry a version, so a later
   Hubbub can update them safely. Anything there that isn't in the shape expected is left out, instead of
   breaking the window later.
+- **Every change is tried in a running Hubbub first**: an automatic test now starts Hubbub on Linux, macOS
+  and Windows against a stand-in Nextcloud, signs in, opens a conversation, sends a message and opens
+  Settings, and fails on any error along the way.
 
 ### Security
 

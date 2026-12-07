@@ -45,6 +45,7 @@ Run these before opening a pull request. CI runs them too:
 npm run lint
 npm run typecheck
 npm test
+npm run build && npm run e2e   # starts Hubbub against the mock server: sign in, open, send, Settings
 ```
 
 `npm run format` formats the code with Prettier.

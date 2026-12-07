@@ -105,6 +105,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "mock-server": "node scripts/mock-server.mjs",
+    "e2e": "node scripts/e2e-smoke.mjs",
     "icons": "electron scripts/render-icon.mjs",
     "dist": "npm run build && electron-builder",
     "dist:mac": "npm run build && electron-builder --mac",

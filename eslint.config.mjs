@@ -12,6 +12,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.node }
   },
   {
+    // Runs inside the app's window (the end-to-end smoke test)
+    files: ['scripts/e2e/*-page.js'],
+    languageOptions: { globals: globals.browser }
+  },
+  {
     // electron-builder hooks are loaded with require()
     files: ['scripts/**/*.cjs'],
     languageOptions: { sourceType: 'commonjs', globals: globals.node },
