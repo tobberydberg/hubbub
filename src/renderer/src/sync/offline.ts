@@ -4,6 +4,8 @@ import { RetryBook, keepingRetries, shouldRetry } from '@renderer/lib/replay-sta
 import {
   addChange,
   changeId,
+  keptQueue,
+  readQueue,
   replayChanges,
   type ChangeOp,
   type Fold,
@@ -45,8 +47,11 @@ export const useOffline = create<OfflineStore>(() => ({ queues: {}, problems: {}
 /** A part's message to show when it needs the server and can't reach it */
 export class NeedsConnection extends Error {}
 
-const QUEUE_BUCKET = 'state'
+// The changes waiting are kept in a kind of their own, which is never trimmed or cleared to make room
+// (they are what the user did, and are nowhere else). Before, they were with the session's state.
+const QUEUE_BUCKET = 'queue'
 const QUEUE_KEY = 'queue'
+const OLD_QUEUE_BUCKET = 'state'
 
 // Kept on this computer: reading and writing never fail the part using them
 
@@ -110,21 +115,52 @@ const loaded = new Map<string, Promise<void>>()
 function loadQueue(accountId: string): Promise<void> {
   let done = loaded.get(accountId)
   if (!done) {
-    done = cacheGet<PendingChange[]>(accountId, QUEUE_BUCKET, QUEUE_KEY).then((kept) => {
-      if (!Array.isArray(kept) || !kept.length) return
+    done = (async () => {
+      const now = await cacheGet<unknown>(accountId, QUEUE_BUCKET, QUEUE_KEY)
+      const kept = readQueue(now ?? (await cacheGet<unknown>(accountId, OLD_QUEUE_BUCKET, QUEUE_KEY)))
+      if (!kept.length) return
       // Changes made meanwhile come after those kept
       useOffline.setState((s) => ({
         queues: { ...s.queues, [accountId]: [...kept, ...(s.queues[accountId] ?? [])] }
       }))
-    })
+    })()
     loaded.set(accountId, done)
   }
   return done
 }
 
-function setQueue(accountId: string, queue: PendingChange[]): Promise<void> {
+/** Servers whose changes couldn't be written to this computer (said once, until it works again) */
+const unkept = new Set<string>()
+/** Servers whose queue is in its own kind now (the one kept with the session's state is gone) */
+const moved = new Set<string>()
+
+async function setQueue(accountId: string, queue: PendingChange[]): Promise<void> {
   useOffline.setState((s) => ({ queues: { ...s.queues, [accountId]: queue } }))
-  return cachePut(accountId, QUEUE_BUCKET, QUEUE_KEY, queue)
+  let kept = false
+  try {
+    kept = await window.hubbub.offline.put(accountId, QUEUE_BUCKET, QUEUE_KEY, keptQueue(queue))
+  } catch (err) {
+    console.warn('[offline] keep the changes waiting', err)
+  }
+  if (!kept) {
+    // Not written (the disk is full, or can't be written to): they're still sent from here, but a restart
+    // would lose them, so it's said rather than kept quiet
+    if (queue.length && !unkept.has(accountId)) {
+      unkept.add(accountId)
+      showToast(
+        'Hubbub couldn’t keep your offline changes on this computer (is the disk full?). They’re sent when you’re back online, as long as Hubbub stays open.',
+        'error',
+        undefined,
+        15_000
+      )
+    }
+    return
+  }
+  unkept.delete(accountId)
+  if (!moved.has(accountId)) {
+    moved.add(accountId)
+    void cacheRemove(accountId, OLD_QUEUE_BUCKET, QUEUE_KEY)
+  }
 }
 
 export interface NewChange<D> {

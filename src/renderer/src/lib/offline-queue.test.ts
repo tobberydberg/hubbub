@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
+  QUEUE_VERSION,
   addChange,
+  keptQueue,
+  readQueue,
   replayChanges,
   withoutChange,
   type PendingChange,
@@ -218,5 +221,33 @@ describe('replayChanges', () => {
     expect(runs).toEqual([other.id])
     expect(r.remaining).toEqual([held, next])
     expect(r.problems).toEqual([])
+  })
+})
+
+describe('the queue as kept on this computer', () => {
+  const a = change('task:1', 'task.put', 'update', { body: 'x' })
+  const b = change('note:2', 'note.delete', 'delete')
+
+  it('is kept with a version, and read back', () => {
+    const kept = JSON.parse(JSON.stringify(keptQueue([a, b])))
+    expect(kept.v).toBe(QUEUE_VERSION)
+    expect(readQueue(kept)).toEqual([a, b])
+  })
+
+  it('reads a queue kept before it had a version (a bare list)', () => {
+    expect(readQueue([a, b])).toEqual([a, b])
+  })
+
+  it('reads what it knows of a queue kept by a later version', () => {
+    const later = { v: QUEUE_VERSION + 5, changes: [{ ...a, priority: 3 }, b], more: true }
+    expect(readQueue(later)).toEqual([{ ...a, priority: 3 }, b])
+  })
+
+  it('leaves out what isn’t a change, and reads nothing from nothing', () => {
+    expect(
+      readQueue({ v: 1, changes: [a, null, 'x', { id: 'c', kind: 'k' }, { ...b, op: 'explode' }] })
+    ).toEqual([a])
+    for (const nothing of [null, undefined, '', 7, {}, { v: 2 }, { changes: 'many' }])
+      expect(readQueue(nothing)).toEqual([])
   })
 })

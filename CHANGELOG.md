@@ -17,6 +17,11 @@ All notable changes to Hubbub are documented here. The format follows
   the reason and a "Try again", so the changes behind it still get through, and later changes to the same
   thing wait behind it instead of being lost.
 
+- **The changes waiting to be sent are kept more safely**: they have a place of their own on this
+  computer that's never trimmed or cleared to make room for mail, however many there are, and Hubbub says
+  so if it can't write them (a full disk) instead of failing quietly. What was waiting before the update
+  is carried over.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

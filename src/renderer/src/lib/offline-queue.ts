@@ -38,6 +38,43 @@ export interface ReplayProblem {
   text: string
 }
 
+/** How the queue is kept on this computer; a number so a later Hubbub can tell what it reads */
+export const QUEUE_VERSION = 1
+
+export interface KeptQueue {
+  v: number
+  changes: PendingChange[]
+}
+
+export const keptQueue = (changes: PendingChange[]): KeptQueue => ({ v: QUEUE_VERSION, changes })
+
+const OPS: ChangeOp[] = ['create', 'update', 'delete', 'flag', 'move']
+
+/**
+ * The changes in a queue as it was kept: by this version, by the one before it (a bare list), or by a
+ * later one (what it has that this one knows is read; a change this one can't make sense of is left out
+ * rather than breaking the rest). Nothing kept, or nothing readable: no changes.
+ */
+export function readQueue(kept: unknown): PendingChange[] {
+  const list = Array.isArray(kept)
+    ? kept
+    : kept && typeof kept === 'object' && Array.isArray((kept as { changes?: unknown }).changes)
+      ? (kept as { changes: unknown[] }).changes
+      : []
+  return list.filter((c): c is PendingChange => {
+    const x = c as Partial<PendingChange> | null
+    return (
+      !!x &&
+      typeof x === 'object' &&
+      typeof x.id === 'string' &&
+      typeof x.target === 'string' &&
+      typeof x.kind === 'string' &&
+      OPS.includes(x.op as ChangeOp) &&
+      'data' in x
+    )
+  })
+}
+
 /** Folds a later change's data into an earlier one's to the same target (both updates, or create then update) */
 export type Fold = (earlier: unknown, later: unknown) => unknown
 
