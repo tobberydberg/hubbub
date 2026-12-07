@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { setApp } from '@renderer/store/app'
 
 // A private key kept protected by its passphrase is opened when it's first used: the main process says so
@@ -10,6 +11,17 @@ export function passphraseAsked(err: unknown): { id: string; label: string } | n
   return m ? { id: m[1], label: m[2].trim() } : null
 }
 
+/** What the passphrase is asked for, from the main process's label ("OpenPGP key for anna@example.com") */
+function passphraseTitle(label: string): string {
+  const m = /^(OpenPGP key|S\/MIME certificate) for (.+)$/.exec(label)
+  if (m)
+    return t(m[1] === 'OpenPGP key' ? 'notices:passphrase.titlePgp' : 'notices:passphrase.titleSmime', {
+      email: m[2]
+    })
+  if (label === 'your key') return t('notices:passphrase.titleKey')
+  return t('notices:passphrase.title', { label })
+}
+
 /** Asks for a key's passphrase; resolves true once the key is open, false when cancelled */
 export function askPassphrase(id: string, label: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -17,9 +29,9 @@ export function askPassphrase(id: string, label: string): Promise<boolean> {
     setApp({
       modal: {
         type: 'ask-name',
-        title: `Passphrase of your ${label}`,
-        placeholder: 'Passphrase',
-        confirmLabel: 'Unlock',
+        title: passphraseTitle(label),
+        placeholder: t('notices:passphrase.placeholder'),
+        confirmLabel: t('notices:passphrase.unlock'),
         secret: true,
         onSubmit: async (passphrase) => {
           try {
@@ -27,7 +39,7 @@ export function askPassphrase(id: string, label: string): Promise<boolean> {
             done = true
             resolve(true)
           } catch {
-            return 'The passphrase isn’t right'
+            return t('notices:passphrase.wrong')
           }
         },
         onCancel: () => {
@@ -46,7 +58,7 @@ export async function withPassphrases<T>(run: () => Promise<T>): Promise<T> {
     } catch (err) {
       const asked = passphraseAsked(err)
       if (!asked || attempt >= 3) throw err
-      if (!(await askPassphrase(asked.id, asked.label))) throw new Error('The passphrase wasn’t given')
+      if (!(await askPassphrase(asked.id, asked.label))) throw new Error(t('notices:passphrase.notGiven'))
     }
   }
 }

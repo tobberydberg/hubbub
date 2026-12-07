@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { talk, type MailAccount } from '@renderer/api/talk'
 import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
@@ -14,6 +15,7 @@ import { GuestPicker, type Guest } from './EventDialog'
 const close = (): void => setApp({ modal: null })
 
 export function ForwardInviteDialog({ accountId, eventId }: { accountId: string; eventId: string }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const [event] = useState(() => findEvent(accountId, eventId))
   const mode = event ? forwardMode(accountId, event) : null
   const [to, setTo] = useState<Guest[]>([])
@@ -39,8 +41,8 @@ export function ForwardInviteDialog({ accountId, eventId }: { accountId: string;
 
   if (!event || !mode) {
     return (
-      <Modal title="Forward invite" onClose={close}>
-        <p>This invitation can’t be forwarded.</p>
+      <Modal title={t('forward.title')} onClose={close}>
+        <p>{t('forward.cant')}</p>
       </Modal>
     )
   }
@@ -64,7 +66,7 @@ export function ForwardInviteDialog({ accountId, eventId }: { accountId: string;
       showToast(done)
       close()
     } catch (err) {
-      setError(`The invitation couldn’t be forwarded: ${err instanceof Error ? err.message : String(err)}`)
+      setError(t('forward.failed', { error: err instanceof Error ? err.message : String(err) }))
       setSending(false)
     }
   }
@@ -73,15 +75,15 @@ export function ForwardInviteDialog({ accountId, eventId }: { accountId: string;
   const organizer = event.organizer?.name || event.organizer?.email
   return (
     <Modal
-      title="Forward invite"
+      title={t('forward.title')}
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={!ready || sending} onClick={() => void send()}>
-            {sending ? 'Forwarding…' : 'Forward'}
+            {sending ? t('forward.forwarding') : t('forward.forward')}
           </button>
         </>
       }
@@ -91,29 +93,28 @@ export function ForwardInviteDialog({ accountId, eventId }: { accountId: string;
           <b>{event.title}</b>
           <span>
             {when}
-            {event.recurrenceId ? ' · the whole series' : ''}
+            {event.recurrenceId ? ` · ${t('forward.wholeSeries')}` : ''}
           </span>
         </div>
 
-        <label className="field-label">To</label>
+        <label className="field-label">{t('forward.to')}</label>
         <GuestPicker accountId={accountId} guests={to} onChange={setTo} onError={setError} />
         {invitedAlready.length > 0 && (
           <p className="help">
-            {invitedAlready.map((g) => g.name || g.email).join(', ')}{' '}
-            {invitedAlready.length === 1 ? 'is' : 'are'} invited already.
+            {t('forward.already', {
+              count: invitedAlready.length,
+              names: invitedAlready.map((g) => g.name || g.email).join(', ')
+            })}
           </p>
         )}
 
         {mode === 'invite' ? (
-          <p className="help">
-            They’re added to your meeting’s invitees, and Nextcloud sends them the invitation. People on this
-            server get it in their calendar.
-          </p>
+          <p className="help">{t('forward.inviteHelp')}</p>
         ) : (
           <>
             {mail && mail.accounts.length > 1 && (
               <>
-                <label className="field-label">From</label>
+                <label className="field-label">{t('forward.from')}</label>
                 <select
                   className="input"
                   value={mail.from ?? ''}
@@ -127,24 +128,26 @@ export function ForwardInviteDialog({ accountId, eventId }: { accountId: string;
                 </select>
               </>
             )}
-            <label className="field-label">Message</label>
+            <label className="field-label">{t('forward.message')}</label>
             <textarea
               className="input"
               rows={3}
-              placeholder="Optional"
+              placeholder={t('forward.optional')}
               value={note}
               onChange={(e) => setNote(e.target.value)}
             />
             {mail?.reason || (mail && !mail.accounts.length) ? (
               <p className="error-text">
-                {mail.reason ?? 'You have no account in Nextcloud Mail.'} Forwarding someone else’s invitation
-                sends it by mail from Nextcloud Mail.
+                {mail.reason ?? t('forward.noMailAccount')} {t('forward.mailNeeded')}
               </p>
             ) : (
               <p className="help">
-                The invitation is mailed to them from Nextcloud Mail
-                {mail?.accounts.length === 1 ? ` (${mail.accounts[0].emailAddress})` : ''}. Their answers go
-                to {organizer ?? 'the organizer'}, who then has them among the invitees.
+                {mail?.accounts.length === 1
+                  ? t('forward.mailedFrom', {
+                      address: mail.accounts[0].emailAddress,
+                      organizer: organizer ?? t('forward.theOrganizer')
+                    })
+                  : t('forward.mailed', { organizer: organizer ?? t('forward.theOrganizer') })}
               </p>
             )}
           </>

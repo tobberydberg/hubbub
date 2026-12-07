@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { usePrefs, type OfferHold } from '@renderer/store/prefs'
 import { useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
@@ -20,7 +21,7 @@ async function target(accountId: string): Promise<string> {
   const chosen = usePrefs.getState().defaultCalendars[accountId]
   const writable = calendars.filter((c) => c.writable && !c.subscription)
   const c = writable.find((x) => x.href === chosen) ?? writable.find((x) => !x.sharedBy) ?? writable[0]
-  if (!c) throw new Error('You have no calendar to hold the times in')
+  if (!c) throw new Error(t('notices:offerHolds.noCalendar'))
   return c.href
 }
 
@@ -32,7 +33,7 @@ export async function holdTimes(
   title: string,
   days: number
 ): Promise<void> {
-  if (!calendarOn(accountId)) throw new Error('The calendar is off')
+  if (!calendarOn(accountId)) throw new Error(t('notices:offerHolds.calendarOff'))
   const href = await target(accountId)
   const group = crypto.randomUUID().slice(0, 8)
   const hrefs: string[] = []

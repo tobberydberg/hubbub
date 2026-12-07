@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Folder, Upload, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { media } from '@shared/ipc'
 import { assistant } from '@renderer/api/assistant'
 import { isListShape, type Shape } from '@renderer/lib/ai-tasks'
@@ -37,6 +38,7 @@ export function FileField({
   value: PickedFile | PickedFile[] | undefined
   onChange: (value: PickedFile | PickedFile[] | undefined) => void
 }) {
+  const { t } = useTranslation(['assistant', 'common'])
   const many = isListShape(shape)
   const files = value === undefined ? [] : Array.isArray(value) ? value : [value]
   const canUpload = useAssistant((s) => typeof s.accounts[accountId]?.assistant === 'string')
@@ -66,15 +68,15 @@ export function FileField({
           data: await file.arrayBuffer(),
           contentType: file.type
         })
-        if (!up.ok) throw new Error(up.error || `Upload failed (HTTP ${up.status})`)
+        if (!up.ok) throw new Error(up.error || t('files.uploadFailed', { status: up.status }))
         const listing = parseFolder(await window.hubbub.folder(accountId, folder), userId)
         const found = listing.find((f) => f.path === up.path)
-        if (!found?.fileId) throw new Error('The uploaded file couldn’t be found')
+        if (!found?.fileId) throw new Error(t('files.notFound'))
         picked.push({ fileId: Number(found.fileId), name: found.name })
       }
       add(picked)
     } catch (err) {
-      showToast(`Couldn’t upload: ${aiErrorText(err)}`, 'error')
+      showToast(t('files.couldNotUpload', { error: aiErrorText(err) }), 'error')
     } finally {
       setUploading(false)
       if (input.current) input.current.value = ''
@@ -89,7 +91,7 @@ export function FileField({
           <span>{f.name}</span>
           <button
             className="icon-btn small"
-            title="Remove"
+            title={t('common:actions.remove')}
             onClick={() => onChange(many ? files.filter((x) => x.fileId !== f.fileId) : undefined)}
           >
             <X size={12} />
@@ -99,7 +101,7 @@ export function FileField({
       {(many || !files.length) && (
         <span className="ai-file-buttons">
           <button className="btn btn-tertiary small" onClick={() => setPicking(true)}>
-            <Folder size={14} /> From Nextcloud Files…
+            <Folder size={14} /> {t('files.fromNextcloud')}
           </button>
           {canUpload && (
             <button
@@ -107,7 +109,7 @@ export function FileField({
               disabled={uploading}
               onClick={() => input.current?.click()}
             >
-              <Upload size={14} /> {uploading ? 'Uploading…' : 'From this computer…'}
+              <Upload size={14} /> {uploading ? t('files.uploading') : t('files.fromComputer')}
             </button>
           )}
           <input
@@ -149,6 +151,7 @@ function PickFromNextcloud({
   onClose: () => void
   onPick: (files: PickedFile[]) => void
 }) {
+  const { t } = useTranslation(['assistant', 'common'])
   const userId = useApp((s) => s.accounts[accountId]?.info.userId ?? '')
   const [path, setPath] = useState('/')
   const [files, setFiles] = useState<DavFile[] | null>(null)
@@ -177,22 +180,22 @@ function PickFromNextcloud({
 
   return (
     <Modal
-      title="Choose from Nextcloud Files"
+      title={t('files.pickTitle')}
       onClose={onClose}
       footer={
         many ? (
           <>
             <button className="btn btn-tertiary" onClick={onClose}>
-              Cancel
+              {t('common:actions.cancel')}
             </button>
             <button className="btn btn-primary" disabled={!chosen.length} onClick={() => done(chosen)}>
-              Choose {chosen.length || ''}
+              {chosen.length ? t('files.chooseCount', { n: chosen.length }) : t('files.choose')}
             </button>
           </>
         ) : undefined
       }
     >
-      <nav className="fp-crumbs ai-pick-crumbs" aria-label="Folder">
+      <nav className="fp-crumbs ai-pick-crumbs" aria-label={t('files.folder')}>
         {crumbs(path).map((c, i, all) => (
           <span key={c.path} className="fp-crumb">
             {i > 0 && <ChevronRight size={14} />}
@@ -208,7 +211,7 @@ function PickFromNextcloud({
         ) : !files ? (
           <div className="spinner" />
         ) : !shown.length ? (
-          <p className="help">Nothing that fits here.</p>
+          <p className="help">{t('files.nothingFits')}</p>
         ) : (
           shown.map((f) => {
             const on = chosen.some((c) => c.path === f.path)

@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { nextcloud } from '@renderer/api/nextcloud'
 import { NoteConflict, notes, titleOf, type Note } from '@renderer/api/notes'
 import { TalkError } from '@renderer/api/talk'
@@ -23,6 +24,7 @@ import {
   showingCached,
   type PendingChange
 } from './offline'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Notes in Hubbub, kept in Nextcloud Notes: reading them, writing (saved by itself a moment after you
 // stop typing), new notes, favorites, categories and deleting. A note changed elsewhere while you wrote
@@ -56,10 +58,7 @@ export async function loadNotes(accountId: string): Promise<void> {
         n.error = undefined
       } else {
         n.notes = n.notes ?? []
-        n.error =
-          err instanceof NeedsConnection
-            ? 'You’re offline, and no notes are kept on this computer yet.'
-            : errorText(err)
+        n.error = err instanceof NeedsConnection ? t('notices:notes.offlineNoneKept') : errorText(err)
       }
     })
   }
@@ -155,12 +154,11 @@ async function readNote(accountId: string, id: number): Promise<void> {
       updateNotes(accountId, (n) => {
         n.saving = 'waiting'
       })
-      if (serverReachable(accountId) && !madeOffline(id))
-        showToast('Text you hadn’t saved before is back, and is being saved now')
+      if (serverReachable(accountId) && !madeOffline(id)) showToast(t('notices:notes.draftBack'))
       void saveNow(accountId)
     } else if (draft && !madeOffline(id)) setNoteDraft(accountId, id, null)
   } catch (err) {
-    showToast(`The note couldn’t be opened: ${errorText(err)}`, 'error')
+    showToast(t('notices:notes.openFailed', { error: errorText(err) }), 'error')
   }
 }
 
@@ -168,7 +166,7 @@ async function readNote(accountId: string, id: number): Promise<void> {
 async function getNote(accountId: string, id: number): Promise<Note> {
   if (madeOffline(id)) {
     const note = notesOf(accountId).notes?.find((n) => n.id === id)
-    if (!note) throw new Error('The note is gone')
+    if (!note) throw new Error(t('notices:notes.gone'))
     return { ...note, content: noteDraft(accountId, id)?.content ?? '' }
   }
   try {
@@ -179,7 +177,7 @@ async function getNote(accountId: string, id: number): Promise<Note> {
   } catch (err) {
     if (!(err instanceof NeedsConnection) && !isConnectionError(err)) throw err
     const kept = await keptNote(accountId, id)
-    if (!kept) throw new Error('This note isn’t kept on this computer. It opens when you’re back online.')
+    if (!kept) throw new Error(t('notices:notes.notKept'))
     return kept
   }
 }
@@ -301,7 +299,7 @@ async function saveLater(
     target: `note:${typed.id}`,
     kind: 'note.save',
     op: 'update',
-    label: `Wrote in “${titleOf(typed.content)}”`,
+    label: t('notices:notes.labelWrote', { title: titleOf(typed.content) }),
     base: typed.base,
     data: { id: typed.id } satisfies NoteChangeData
   })
@@ -332,7 +330,7 @@ async function mergeTheirs(accountId: string, typed: { id: number; base: string 
     }
     n.saving = 'waiting'
   })
-  showToast('This note was changed elsewhere while you wrote. Both changes are kept.')
+  showToast(t('notices:notes.mergedBoth'))
   // Saved after this save is done
   timers.set(
     accountId,
@@ -362,20 +360,14 @@ async function keepAsCopy(accountId: string, typed: { id: number; content: strin
   editing.delete(accountId)
   try {
     const copy = await notes(accountId).create({
-      title: `${titleOf(typed.content)} (your version)`,
+      title: t('notices:notes.yourVersion', { title: titleOf(typed.content) }),
       content: typed.content,
       category: note?.category
     })
     setNoteDraft(accountId, typed.id, null)
-    showToast(
-      `This note was changed elsewhere while you wrote. What you wrote is kept as “${copy.title}”.`,
-      'error'
-    )
+    showToast(t('notices:notes.keptAsCopy', { title: copy.title }), 'error')
   } catch (err) {
-    showToast(
-      `This note was changed elsewhere, and your version couldn’t be kept: ${errorText(err)}`,
-      'error'
-    )
+    showToast(t('notices:notes.copyFailed', { error: errorText(err) }), 'error')
     return
   }
   await loadNotes(accountId)
@@ -451,7 +443,7 @@ export async function newNote(
   const filter = notesOf(accountId).filter
   const content = opts.content ?? ''
   const fields = {
-    title: content ? titleOf(content) : 'New note',
+    title: content ? titleOf(content) : t('notices:notes.newNote'),
     content,
     category: opts.category ?? (filter.kind === 'category' ? filter.name : '')
   }
@@ -482,7 +474,7 @@ export async function newNote(
       target: `note:${id}`,
       kind: 'note.create',
       op: 'create',
-      label: `Made “${fields.title}”`,
+      label: t('notices:notes.labelMade', { title: fields.title }),
       data: { id, note } satisfies NoteChangeData
     })
     updateNotes(accountId, (n) => {
@@ -491,7 +483,7 @@ export async function newNote(
       n.saving = 'offline'
     })
   } catch (err) {
-    showToast(`No note could be made: ${errorText(err)}`, 'error')
+    showToast(t('notices:notes.makeFailed', { error: errorText(err) }), 'error')
   }
 }
 
@@ -499,7 +491,7 @@ export async function setNoteFavorite(accountId: string, note: Note, favorite: b
   try {
     await changeNote(accountId, note, { favorite })
   } catch (err) {
-    showToast(`The note couldn’t be changed: ${errorText(err)}`, 'error')
+    showToast(t('notices:notes.changeFailed', { error: errorText(err) }), 'error')
   }
 }
 
@@ -517,7 +509,7 @@ async function changeNote(
       target: `note:${note.id}`,
       kind: madeOffline(note.id) ? 'note.create' : 'note.meta',
       op: 'update',
-      label: `Changed “${note.title}”`,
+      label: t('notices:notes.labelChanged', { title: note.title }),
       data: { id: note.id, change } satisfies NoteChangeData
     },
     (earlier, next) => {
@@ -539,9 +531,9 @@ export function setNoteCategory(accountId: string, note: Note): void {
   setApp({
     modal: {
       type: 'ask-name',
-      title: 'Category',
-      placeholder: 'Category (empty for none)',
-      confirmLabel: 'Save',
+      title: t('notices:notes.category'),
+      placeholder: t('notices:notes.categoryPlaceholder'),
+      confirmLabel: t('common:actions.save'),
       initial: note.category,
       allowEmpty: true,
       onSubmit: async (category) => {
@@ -549,7 +541,7 @@ export function setNoteCategory(accountId: string, note: Note): void {
         try {
           await changeNote(accountId, note, { category: category.trim() })
         } catch (err) {
-          showToast(`The note couldn’t be changed: ${errorText(err)}`, 'error')
+          showToast(t('notices:notes.changeFailed', { error: errorText(err) }), 'error')
           return false
         }
       }
@@ -561,9 +553,9 @@ export function deleteNote(accountId: string, note: Note): void {
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete “${note.title}”?`,
-      body: 'It goes to the trash in Nextcloud Files, where it can be restored for a while.',
-      confirmLabel: 'Delete',
+      title: t('notices:notes.deleteTitle', { title: note.title }),
+      body: t('notices:notes.deleteBody'),
+      confirmLabel: t('common:actions.delete'),
       danger: true,
       onConfirm: () =>
         void (async () => {
@@ -578,7 +570,7 @@ export function deleteNote(accountId: string, note: Note): void {
                 target: `note:${note.id}`,
                 kind: 'note.delete',
                 op: 'delete',
-                label: `Deleted “${note.title}”`,
+                label: t('notices:notes.labelDeleted', { title: note.title }),
                 data: { id: note.id } satisfies NoteChangeData
               }
             )
@@ -588,7 +580,7 @@ export function deleteNote(accountId: string, note: Note): void {
             })
             if (!later) await loadNotes(accountId)
           } catch (err) {
-            showToast(`The note couldn’t be deleted: ${errorText(err)}`, 'error')
+            showToast(t('notices:notes.deleteFailed', { error: errorText(err) }), 'error')
           }
         })()
     }
@@ -600,15 +592,15 @@ export async function saveMessageAsNote(
   accountId: string,
   message: { text: string; author: string; timestamp: number; room: string }
 ): Promise<void> {
-  const when = new Date(message.timestamp * 1000).toLocaleString(undefined, {
+  const when = new Date(message.timestamp * 1000).toLocaleString(dateLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short'
   })
-  const first = message.text.split('\n').find((l) => l.trim()) ?? 'Message'
+  const first = message.text.split('\n').find((l) => l.trim()) ?? t('notices:followup.message')
   const content = `${titleOf(first)}\n\n${message.text}\n\n— ${message.author}, ${message.room}, ${when}\n`
   showView(accountId, 'notes')
   await newNote(accountId, { content })
-  if (useApp.getState().accounts[accountId]) showToast('Saved as a note')
+  if (useApp.getState().accounts[accountId]) showToast(t('notices:notes.savedAsNote'))
 }
 
 // Changes made offline, sent when the connection is back
@@ -620,11 +612,11 @@ async function replayNote(accountId: string, c: PendingChange): Promise<ReplayOu
     if (c.kind === 'note.save') return await replaySave(accountId, data.id, c.base ?? '')
     if (c.kind === 'note.meta' && data.change) await notes(accountId).update(data.id, data.change)
     else if (c.kind === 'note.delete') await notes(accountId).remove(data.id)
-    else return { failed: 'Hubbub can’t send this change' }
+    else return { failed: t('notices:events.cantSend') }
   } catch (err) {
     if (shouldRetry(err)) throw err
     const gone = err instanceof TalkError && err.status === 404
-    if (gone) return c.kind === 'note.delete' ? 'gone' : { conflict: 'It was deleted elsewhere meanwhile.' }
+    if (gone) return c.kind === 'note.delete' ? 'gone' : { conflict: t('notices:events.deletedElsewhere') }
     return { failed: errorText(err) }
   }
   reloadSoon(accountId)
@@ -661,7 +653,7 @@ async function replayCreate(
   const typed = typedOffline(accountId, tempId)
   const content = typed?.content ?? ''
   const category = data.note?.category ?? ''
-  const title = content ? titleOf(content) : (data.note?.title ?? 'New note')
+  const title = content ? titleOf(content) : (data.note?.title ?? t('notices:notes.newNote'))
   // A try before may have made it with its answer lost on the way: then that note is it, not made twice
   let found = data.sent ? await madeBefore(accountId, data.sent) : null
   // … with the text as it was then: what was typed since goes on it
@@ -744,10 +736,7 @@ async function replaySave(accountId: string, id: number, base: string): Promise<
         category: note?.category
       })
       forgetTyped(accountId, id)
-      showToast(
-        `A note you wrote in offline was deleted elsewhere. What you wrote is kept as “${copy.title}”.`,
-        'error'
-      )
+      showToast(t('notices:notes.deletedKeptAsCopy', { title: copy.title }), 'error')
       reloadSoon(accountId)
       return 'done'
     }
@@ -760,22 +749,19 @@ async function replaySave(accountId: string, id: number, base: string): Promise<
         : null
     if (merged === null) {
       const copy = await notes(accountId).create({
-        title: `${titleOf(typed.content)} (your version)`,
+        title: t('notices:notes.yourVersion', { title: titleOf(typed.content) }),
         content: typed.content,
         category: note?.category
       })
       forgetTyped(accountId, id)
-      showToast(
-        `“${latest.title}” was changed elsewhere while you were offline. What you wrote is kept as “${copy.title}”.`,
-        'error'
-      )
+      showToast(t('notices:notes.offlineKeptAsCopy', { name: latest.title, title: copy.title }), 'error')
       if (notesOf(accountId).open?.id === id) await readNote(accountId, id)
       reloadSoon(accountId)
       return 'done'
     }
     saved = await saveText(merged, latest.etag)
     typed.content = merged
-    showToast(`“${latest.title}” was changed elsewhere while you were offline. Both changes are kept.`)
+    showToast(t('notices:notes.offlineMergedBoth', { name: latest.title }))
   }
   const now = editing.get(accountId)
   // Typed on while this was saved: that's saved next (what was merged is saved, and isn't typed on)

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { create } from 'zustand'
 import { Copy, Eye, EyeOff, Mail, WandSparkles } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { RoomType } from '@shared/talk-types'
 import type { CalendarEvent } from '@renderer/lib/caldav'
 import { errorText } from '@renderer/lib/connection'
@@ -48,6 +49,7 @@ export function PasswordField({
   autoFocus?: boolean
   disabled?: boolean
 }) {
+  const { t } = useTranslation(['calls', 'common'])
   const [shown, setShown] = useState(false)
   const [making, setMaking] = useState(false)
   const generate = async (): Promise<void> => {
@@ -63,8 +65,8 @@ export function PasswordField({
         type={shown ? 'text' : 'password'}
         autoComplete="new-password"
         spellCheck={false}
-        aria-label="Password for guests"
-        placeholder={placeholder ?? (required ? 'Required' : 'Optional')}
+        aria-label={t('password.forGuests')}
+        placeholder={placeholder ?? (required ? t('password.required') : t('password.optional'))}
         autoFocus={autoFocus}
         disabled={disabled}
         value={value}
@@ -73,7 +75,7 @@ export function PasswordField({
       <button
         type="button"
         className="icon-btn pw-eye"
-        title={shown ? 'Hide the password' : 'Show the password'}
+        title={shown ? t('password.hide') : t('password.show')}
         aria-pressed={shown}
         disabled={disabled}
         onClick={() => setShown(!shown)}
@@ -83,11 +85,11 @@ export function PasswordField({
       <button
         type="button"
         className="btn btn-tertiary small pw-generate"
-        title="Make up a strong password"
+        title={t('password.generateTitle')}
         disabled={disabled || making}
         onClick={() => void generate()}
       >
-        <WandSparkles size={14} /> Generate
+        <WandSparkles size={14} /> {t('password.generate')}
       </button>
     </div>
   )
@@ -127,6 +129,7 @@ export function GuestPassword({
   editing?: boolean
   onDone?: () => void
 }) {
+  const { t } = useTranslation(['calls', 'common'])
   const account = useApp((s) => s.accounts[accountId])
   const room = account?.rooms[token]
   const known = useKept(accountId, token)
@@ -194,12 +197,12 @@ export function GuestPassword({
     setError(null)
     try {
       await setGuestPassword(accountId, token, value, include)
-      showToast(has ? 'Password changed' : 'Guests can join with the link and the password')
+      showToast(has ? t('password.changed') : t('password.set'))
       const password = value
       close()
       offerUpdate(password, include)
     } catch (err) {
-      setError(`The password wasn’t accepted: ${errorText(err)}`)
+      setError(t('password.notAccepted', { error: errorText(err) }))
     }
     setBusy(false)
   }
@@ -208,10 +211,10 @@ export function GuestPassword({
     setBusy(true)
     try {
       await removeGuestPassword(accountId, token)
-      showToast('Guests join without a password now')
+      showToast(t('password.removed'))
       offerUpdate(null, false)
     } catch (err) {
-      showToast(`Removing the password didn’t work: ${errorText(err)}`, 'error')
+      showToast(t('password.removeFailed', { error: errorText(err) }), 'error')
     }
     setBusy(false)
   }
@@ -225,24 +228,18 @@ export function GuestPassword({
 
   return (
     <div className="pw-view">
-      {!isPublic && !editing && (
-        <p className="pw-view-note">Only members can join: guests can’t use the link.</p>
-      )}
-      {isPublic && !has && !editing && (
-        <p className="pw-view-note">No password: anyone with the link can join.</p>
-      )}
-      {has && !kept && !fromInvite && (
-        <p className="pw-view-note">Set elsewhere: Hubbub can’t show it. You can set a new one.</p>
-      )}
+      {!isPublic && !editing && <p className="pw-view-note">{t('password.membersOnly')}</p>}
+      {isPublic && !has && !editing && <p className="pw-view-note">{t('password.none')}</p>}
+      {has && !kept && !fromInvite && <p className="pw-view-note">{t('password.setElsewhere')}</p>}
       {has && (kept || fromInvite) && (
         <>
           <div className="pw-view-row">
-            <span className={`pw-value${shown ? ' shown' : ''}`} aria-label="Password for guests">
+            <span className={`pw-value${shown ? ' shown' : ''}`} aria-label={t('password.forGuests')}>
               {shown ?? MASK}
             </span>
             <button
               className="icon-btn pw-eye"
-              title={shown ? 'Hide the password' : 'Show the password'}
+              title={shown ? t('password.hide') : t('password.show')}
               aria-pressed={!!shown}
               onClick={() => void (shown ? setShown(null) : read().then(setShown))}
             >
@@ -252,30 +249,30 @@ export function GuestPassword({
               className="btn btn-tertiary small pw-copy"
               onClick={() =>
                 void read().then((pw) => {
-                  if (pw) void copyText(pw, 'Password copied')
+                  if (pw) void copyText(pw, t('password.copied'))
                 })
               }
             >
-              <Copy size={14} /> Copy
+              <Copy size={14} /> {t('common:actions.copy')}
             </button>
           </div>
           <p className="pw-view-note">
             {inInvite
-              ? 'The invitation gives it to guests.'
+              ? t('password.inInvitation')
               : meeting
-                ? 'The invitation says to ask you for it.'
-                : 'Guests need it to join by the link.'}
+                ? t('password.askOrganizer')
+                : t('password.neededForLink')}
           </p>
         </>
       )}
       {canEdit && !editing && (
         <div className="pw-actions">
           <button className="btn btn-tertiary small" disabled={busy} onClick={startEditing}>
-            {has ? 'Change…' : isPublic ? 'Add a password…' : 'Let guests join with a password…'}
+            {has ? t('password.change') : isPublic ? t('password.add') : t('password.letGuests')}
           </button>
           {has && !forced && (
             <button className="btn btn-tertiary small" disabled={busy} onClick={() => void remove()}>
-              Remove
+              {t('common:actions.remove')}
             </button>
           )}
         </div>
@@ -290,29 +287,25 @@ export function GuestPassword({
               setError(null)
             }}
             required
-            placeholder={has ? 'New password' : 'Password'}
+            placeholder={has ? t('password.new') : t('password.password')}
             autoFocus
             disabled={busy}
           />
           {(organizes || !meeting) && (
             <label className="perm-row pw-in-invite">
               <input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} />
-              {meeting
-                ? 'Include the password in the invitation'
-                : 'Include the password in copied meeting details'}
+              {meeting ? t('password.includeInInvitation') : t('password.includeInDetails')}
             </label>
           )}
-          {!isPublic && (
-            <p className="pw-view-note">Guests without an account can then join by the link with it.</p>
-          )}
-          {has && room.hasCall && <p className="pw-view-note">Everyone already in the call stays in it.</p>}
+          {!isPublic && <p className="pw-view-note">{t('password.guestsCanJoin')}</p>}
+          {has && room.hasCall && <p className="pw-view-note">{t('password.staysInCall')}</p>}
           {error && <p className="error-text">{error}</p>}
           <div className="pw-actions">
             <button type="button" className="btn btn-tertiary small" disabled={busy} onClick={close}>
-              Cancel
+              {t('common:actions.cancel')}
             </button>
             <button className="btn btn-primary small" disabled={!value || busy}>
-              {has ? 'Change' : 'Set'}
+              {has ? t('common:actions.change') : t('password.setButton')}
             </button>
           </div>
         </form>
@@ -324,15 +317,15 @@ export function GuestPassword({
             <p>{offer.text}</p>
             <p className="pw-view-note">
               {meeting?.attendees.some((a) => !a.isMe)
-                ? 'Updating it sends the new invitation to everyone invited.'
-                : 'Update the event’s description to match.'}
+                ? t('password.updateSends')
+                : t('password.updateDescription')}
             </p>
             <div className="pw-actions">
               <button className="btn btn-tertiary small" disabled={busy} onClick={() => setOffer(null)}>
-                Not now
+                {t('notNow')}
               </button>
               <button className="btn btn-primary small" disabled={busy} onClick={() => void update()}>
-                Update the invitation
+                {t('password.updateInvitation')}
               </button>
             </div>
           </div>

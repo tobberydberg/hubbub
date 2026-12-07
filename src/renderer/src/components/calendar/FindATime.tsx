@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarSearch } from 'lucide-react'
 import { utcStamp } from '@renderer/lib/caldav'
@@ -34,6 +35,7 @@ export function FindATime({
   allDay: boolean
   onPick: (start: number) => void
 }) {
+  const { t } = useTranslation('calendar')
   const day = startOfDay(start)
   const everyone = useMemo(
     () => [me, ...people.filter((p) => p.email.toLowerCase() !== me.email.toLowerCase())],
@@ -46,7 +48,7 @@ export function FindATime({
   useEffect(() => {
     let current = true
     setError(null)
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       window.hubbub
         .freeBusy(accountId, me.email, key.split(','), utcStamp(day), utcStamp(addDays(day, LOOK_AHEAD_DAYS)))
         .then((xml) => current && setBusy(parseFreeBusy(xml)))
@@ -54,7 +56,7 @@ export function FindATime({
     }, 300)
     return () => {
       current = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
   }, [accountId, me.email, key, day])
 
@@ -83,22 +85,27 @@ export function FindATime({
         {busy && (
           <span className={clashing.length ? 'find-time-clash' : 'find-time-ok'}>
             {clashing.length
-              ? `${clashing.map((p) => (p === me ? 'you' : p.name || p.email)).join(', ')} ${clashing.length === 1 && clashing[0] !== me ? 'is' : 'are'} busy then`
-              : 'Everyone known is free then'}
+              ? clashing.length === 1 && clashing[0] === me
+                ? t('findTime.youBusy')
+                : t('findTime.busy', {
+                    count: clashing.length,
+                    names: clashing.map((p) => (p === me ? t('findTime.you') : p.name || p.email)).join(', ')
+                  })
+              : t('findTime.allFree')}
           </span>
         )}
         <button className="btn btn-tertiary small" disabled={!busy} onClick={next}>
-          <CalendarSearch size={14} /> Next time everyone is free
+          <CalendarSearch size={14} /> {t('findTime.next')}
         </button>
       </div>
-      {error && <p className="error-text">Free/busy couldn’t be read: {error}</p>}
+      {error && <p className="error-text">{t('findTime.failed', { error })}</p>}
       <div className="find-time-rows">
         {everyone.map((p) => {
           const periods = busy?.[p.email.toLowerCase()]
           return (
             <div key={p.email} className="find-time-row">
               <span className="find-time-name" title={p.email}>
-                {p === me ? 'You' : p.name || p.email}
+                {p === me ? t('findTime.youName') : p.name || p.email}
               </span>
               <span className={`find-time-track${periods === null ? ' unknown' : ''}`}>
                 {periods?.map(([s, e], i) =>
@@ -110,7 +117,7 @@ export function FindATime({
                     />
                   ) : null
                 )}
-                {periods === null && <span className="find-time-note">Not known on this server</span>}
+                {periods === null && <span className="find-time-note">{t('findTime.unknown')}</span>}
                 <span
                   className="find-time-slot"
                   style={{ left: `${pct(start)}%`, width: `${Math.max(0.5, pct(end) - pct(start))}%` }}

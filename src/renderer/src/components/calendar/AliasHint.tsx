@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AtSign } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import type { CalendarEvent } from '@renderer/lib/caldav'
 import { useApp } from '@renderer/store/app'
 import { calendarAddresses, mailOnlyAddresses, myAddresses } from '@renderer/sync/calendar'
@@ -13,6 +14,7 @@ import { AddAddress } from './AddAddress'
 const local = (email: string): string => email.split('@')[0].toLowerCase()
 
 export function AliasHint({ accountId, event }: { accountId: string; event: CalendarEvent }) {
+  const { t } = useTranslation('calendar')
   const name = useApp((s) => s.accounts[accountId]?.user?.displayname ?? '')
   const organizer = event.organizer
   const mailOnly = mailOnlyAddresses(accountId)
@@ -22,9 +24,12 @@ export function AliasHint({ accountId, event }: { accountId: string; event: Cale
   if (organizer?.isMe && isMailOnly(organizer.email) && event.attendees.some((a) => !a.isMe)) {
     return (
       <Hint accountId={accountId} email={organizer.email!}>
-        You organize this from <b>{organizer.email}</b>, your alias in Nextcloud Mail. Nextcloud only emails
-        meeting changes from your account’s addresses, so the invitees don’t get your changes until you add
-        it.
+        <Trans
+          t={t}
+          i18nKey="aliasHint.organizer"
+          values={{ email: organizer.email }}
+          components={{ b: <b /> }}
+        />
       </Hint>
     )
   }
@@ -37,9 +42,12 @@ export function AliasHint({ accountId, event }: { accountId: string; event: Cale
     if (alias && !mine.some((a) => a.email && known.includes(a.email.toLowerCase()))) {
       return (
         <Hint accountId={accountId} email={alias.email!}>
-          You’re invited at <b>{alias.email}</b>, your alias in Nextcloud Mail. Nextcloud only emails answers
-          from your account’s addresses, so {organizer.name || organizer.email} doesn’t get your answer until
-          you add it.
+          <Trans
+            t={t}
+            i18nKey="aliasHint.invited"
+            values={{ email: alias.email, organizer: organizer.name || organizer.email }}
+            components={{ b: <b /> }}
+          />
         </Hint>
       )
     }
@@ -52,19 +60,24 @@ export function AliasHint({ accountId, event }: { accountId: string; event: Cale
   if (!looksLikeMe) return null
   return (
     <Hint accountId={accountId} email={organizer.email}>
-      Is <b>{organizer.email}</b> you? Your Nextcloud doesn’t know it as one of your addresses. Add it, and
-      you can edit the meetings you organize from it, with your changes sent to the invitees.
+      <Trans
+        t={t}
+        i18nKey="aliasHint.isItYou"
+        values={{ email: organizer.email }}
+        components={{ b: <b /> }}
+      />
     </Hint>
   )
 }
 
 function Hint({ accountId, email, children }: { accountId: string; email: string; children: ReactNode }) {
+  const { t } = useTranslation('calendar')
   return (
     <div className="alias-hint">
       <AtSign size={16} />
       <div>
         <p>{children}</p>
-        <AddAddress accountId={accountId} email={email} label="Add to my Nextcloud account" />
+        <AddAddress accountId={accountId} email={email} label={t('aliasHint.add')} />
       </div>
     </div>
   )

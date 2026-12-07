@@ -11,6 +11,7 @@ import {
   type MailRule
 } from '@renderer/lib/sieve-rules'
 import type { MailSummary } from '@shared/mail'
+import { t } from '@renderer/i18n'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { updateMailRules, useMailRules } from '@renderer/store/mail-rules'
 import { usePrefs } from '@renderer/store/prefs'
@@ -72,9 +73,6 @@ async function mailAccount(accountId: string): Promise<MailAccount | null> {
   )
 }
 
-const NO_MAIL_SIEVE =
-  'Nextcloud Mail has no filter server for your mail: set one up in Mail → Account settings → Sieve filter server'
-
 /** Where the rules are read and written now */
 async function place(
   accountId: string
@@ -84,7 +82,7 @@ async function place(
   const account = await mailAccount(accountId)
   if (account) return { via: 'nextcloud', account }
   if (choice === 'auto' && (await window.hubbub.imap.get(accountId))) return { via: 'imap' }
-  throw new Error(NO_MAIL_SIEVE)
+  throw new Error(t('notices:mailRules.noSieve'))
 }
 
 async function readScript(accountId: string): Promise<{
@@ -97,15 +95,14 @@ async function readScript(accountId: string): Promise<{
   const p = await place(accountId)
   if (p.via === 'imap') {
     const config = await window.hubbub.imap.get(accountId)
-    if (!config)
-      throw new Error('Set up the mail server above first, or keep the rules through Nextcloud Mail')
+    if (!config) throw new Error(t('notices:mailRules.setUpServerFirst'))
     const got = await window.hubbub.imap.sieveScripts(accountId, sieveServer(accountId))
     const { hasPassword: _p, ...settings } = config
     const folders = (await window.hubbub.imap.test(accountId, settings).catch(() => null))?.folders ?? []
     return {
       script: got.script,
       extensions: got.extensions,
-      where: `the mail server (${got.where})`,
+      where: t('notices:mailRules.whereServer', { where: got.where }),
       folders,
       via: 'imap'
     }
@@ -117,7 +114,7 @@ async function readScript(accountId: string): Promise<{
   return {
     script: script ?? '',
     extensions: null,
-    where: `Nextcloud Mail’s filter server for ${p.account.emailAddress}`,
+    where: t('notices:mailRules.whereNextcloud', { email: p.account.emailAddress }),
     folders: mailboxes.map((m) => m.name),
     via: 'nextcloud'
   }
@@ -129,7 +126,7 @@ async function writeScript(accountId: string, via: 'nextcloud' | 'imap', script:
     return
   }
   const account = await mailAccount(accountId)
-  if (!account) throw new Error(NO_MAIL_SIEVE)
+  if (!account) throw new Error(t('notices:mailRules.noSieve'))
   await mail(accountId, 'PUT', `/sieve/active/${account.id}`, { script })
 }
 
@@ -168,7 +165,7 @@ export async function mailRules(accountId: string): Promise<MailRule[]> {
   const state = useMailRules.getState().accounts[accountId]
   if (state?.status !== 'ready') await loadMailRules(accountId)
   const now = useMailRules.getState().accounts[accountId]
-  if (now?.status !== 'ready') throw new Error(now?.error ?? 'The mail rules couldn’t be read')
+  if (now?.status !== 'ready') throw new Error(now?.error ?? t('notices:mailRules.notRead'))
   return now.rules
 }
 
@@ -194,7 +191,7 @@ export async function saveMailRules(
     if (opts.message) showToast(opts.message)
     return true
   } catch (err) {
-    showToast(`The mail rules weren’t saved: ${errorText(err)}`, 'error')
+    showToast(t('notices:mailRules.notSaved', { error: errorText(err) }), 'error')
     return false
   } finally {
     updateMailRules(accountId, (r) => {
@@ -217,7 +214,10 @@ export async function addSendersToRule(
       accountId,
       rules.map((r) => (r.id === target.id ? addSenders(r, addresses) : r)),
       {
-        message: `${addresses.length === 1 ? addresses[0] : `${addresses.length} senders`} added to “${rule.name}”`
+        message:
+          addresses.length === 1
+            ? t('notices:mailRules.senderAdded', { email: addresses[0], name: rule.name })
+            : t('notices:mailRules.sendersAdded', { count: addresses.length, name: rule.name })
       }
     )
   }
@@ -233,7 +233,9 @@ export async function addSendersToRule(
     },
     addresses
   )
-  return saveMailRules(accountId, [...rules, rule], { message: `Rule “${rule.name}” made` })
+  return saveMailRules(accountId, [...rules, rule], {
+    message: t('notices:mailRules.ruleMade', { name: rule.name })
+  })
 }
 
 /** Who sent these messages (not you), for a mail rule */

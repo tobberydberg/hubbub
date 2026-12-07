@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowDown } from 'lucide-react'
 import type { ChatMessage } from '@shared/talk-types'
 import { continuesGroup, formatDateSeparator, isSameDay } from '@renderer/lib/messages'
@@ -54,6 +55,7 @@ export function MessageList(props: Props) {
     hasMoreOlder,
     loadingOlder
   } = props
+  const { t } = useTranslation(['chat', 'common'])
   // Teams style and boxes (Settings → Appearance)
   const chatStyle = usePrefs((s) => chatStyleClass(s.chatLayout, s.chatBubbles, s.bubbleTheme))
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -149,7 +151,11 @@ export function MessageList(props: Props) {
     <div className={`post-list-wrap ${chatStyle}`.trim()}>
       <div className="post-list" ref={scrollRef} onScroll={onScroll} tabIndex={0} onKeyDown={postKeys}>
         <div className={`post-list-inner${props.anchorTop ? ' top' : ''}`} ref={innerRef}>
-          {hasMoreOlder ? <div className="load-older">{loadingOlder ? 'Loading…' : ''}</div> : props.intro}
+          {hasMoreOlder ? (
+            <div className="load-older">{loadingOlder ? t('common:status.loading') : ''}</div>
+          ) : (
+            props.intro
+          )}
           {props.header}
           {items.map(({ msg: m, group }, i) => {
             const prev = items[i - 1]?.msg
@@ -165,7 +171,7 @@ export function MessageList(props: Props) {
                 )}
                 {isFirstUnread && (
                   <div className="new-sep">
-                    <span>New Messages</span>
+                    <span>{t('messageList.newMessagesSeparator')}</span>
                   </div>
                 )}
                 <Post
@@ -187,18 +193,29 @@ export function MessageList(props: Props) {
           {pending.map((p) => (
             <div key={p.referenceId} className={`post own pending${p.error ? ' failed' : ''}`}>
               <div className="post-gutter">
-                <Avatar accountId={accountId} userId={selfId} name={props.selfName ?? 'Me'} size={32} />
+                <Avatar
+                  accountId={accountId}
+                  userId={selfId}
+                  name={props.selfName ?? t('messageList.me')}
+                  size={32}
+                />
               </div>
               <div className="post-content">
                 <div className="post-header">
                   <span className="post-name">{props.selfName}</span>
-                  <span className="post-time">{p.error ? 'Failed to send' : 'Sending…'}</span>
+                  <span className="post-time">
+                    {p.error ? t('messageList.failedToSend') : t('common:status.sending')}
+                  </span>
                 </div>
                 <MessageText markdown={p.message} />
                 {p.error && (
                   <div className="pending-actions">
-                    <button onClick={() => void retryPending(accountId, token, p.referenceId)}>Retry</button>
-                    <button onClick={() => discardPending(accountId, token, p.referenceId)}>Discard</button>
+                    <button onClick={() => void retryPending(accountId, token, p.referenceId)}>
+                      {t('common:actions.retry')}
+                    </button>
+                    <button onClick={() => discardPending(accountId, token, p.referenceId)}>
+                      {t('messageList.discard')}
+                    </button>
                     <span>{p.error}</span>
                   </div>
                 )}
@@ -209,7 +226,7 @@ export function MessageList(props: Props) {
       </div>
       {showJump && (
         <button className="jump-new" onClick={jumpToBottom}>
-          <ArrowDown size={14} /> New messages
+          <ArrowDown size={14} /> {t('messageList.newMessages')}
         </button>
       )}
     </div>

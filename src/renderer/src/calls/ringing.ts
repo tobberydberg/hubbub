@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { RoomType, type Room } from '@shared/talk-types'
 import { selectAccount, openRoom } from '@renderer/sync/actions'
 import { desktopNotify } from '@renderer/sync/desktop-notify'
@@ -47,8 +48,13 @@ function ring(account: AccountState, room: Room, caller: string): void {
   const direct = room.type === RoomType.OneToOne
   void desktopNotify(
     {
-      title: direct ? `${room.displayName} is calling` : `Call in ${room.displayName}`,
-      body: [direct ? 'Incoming call' : caller && `${caller} started a call`, multi ? account.info.label : '']
+      title: direct
+        ? t('notices:ringing.isCalling', { name: room.displayName })
+        : t('notices:ringing.callIn', { name: room.displayName }),
+      body: [
+        direct ? t('notices:ringing.incoming') : caller && t('notices:ringing.startedCall', { name: caller }),
+        multi ? account.info.label : ''
+      ]
         .filter(Boolean)
         .join(' · '),
       silent: true,

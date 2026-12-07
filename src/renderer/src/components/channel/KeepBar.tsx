@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Archive, X } from 'lucide-react'
 import type { Room } from '@shared/talk-types'
 import { formatAt } from '@renderer/lib/time'
@@ -16,6 +17,7 @@ export function canKeep(account: AccountState, room: Room): boolean {
 }
 
 export function KeepBar({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation(['chat', 'common'])
   // Hidden for this conversation only (the bar stays mounted when you switch)
   const [hiddenFor, setHiddenFor] = useState<string | null>(null)
   const hidden = hiddenFor === room.token
@@ -27,8 +29,8 @@ export function KeepBar({ account, room }: { account: AccountState; room: Room }
     <div className="keep-bar">
       <Archive size={16} />
       <span className="keep-text">
-        Talk deletes this conversation and its chat {expiry.rule}
-        <span className="keep-when"> (around {formatAt(expiry.at)})</span>
+        {t('keep.text', { rule: expiry.rule })}
+        <span className="keep-when"> {t('keep.around', { at: formatAt(expiry.at) })}</span>
       </span>
       <button
         className="ev-btn"
@@ -39,9 +41,13 @@ export function KeepBar({ account, room }: { account: AccountState; room: Room }
           setBusy(false)
         }}
       >
-        Keep forever
+        {t('keep.keepForever')}
       </button>
-      <button className="icon-btn small" title="Hide" onClick={() => setHiddenFor(room.token)}>
+      <button
+        className="icon-btn small"
+        title={t('common:actions.hide')}
+        onClick={() => setHiddenFor(room.token)}
+      >
         <X size={15} />
       </button>
     </div>

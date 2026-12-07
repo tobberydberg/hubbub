@@ -1,8 +1,10 @@
 import { isMsHref } from '@renderer/lib/graph-map'
 import { useMsShown } from '@renderer/sync/microsoft'
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as tr } from '@renderer/i18n'
 import { Video, X } from 'lucide-react'
-import { addDays } from '@renderer/lib/calendar-time'
+import { addDays, reminderText } from '@renderer/lib/calendar-time'
 import {
   optionsOf,
   parseStored,
@@ -38,16 +40,8 @@ import { PasswordField } from '../calls/MeetingPassword'
 
 const close = (): void => setApp({ modal: null })
 
-const REMINDERS: { value: number | null; label: string }[] = [
-  { value: null, label: 'No reminder' },
-  { value: 0, label: 'At the start' },
-  { value: 5, label: '5 minutes before' },
-  { value: 10, label: '10 minutes before' },
-  { value: 15, label: '15 minutes before' },
-  { value: 30, label: '30 minutes before' },
-  { value: 60, label: '1 hour before' },
-  { value: 1440, label: '1 day before' }
-]
+/** Minutes before the start */
+const REMINDERS: (number | null)[] = [null, 0, 5, 10, 15, 30, 60, 1440]
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 const dateInput = (ms: number): string => {
@@ -73,6 +67,7 @@ function defaultTimes(): { start: number; end: number } {
 }
 
 export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'event-edit' }> }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const { accountId } = modal
   const existing = modal.eventId ? findEvent(accountId, modal.eventId) : undefined
   // A Microsoft event isn't stored as iCalendar: there's nothing to read, and Graph keeps what isn't sent
@@ -157,7 +152,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
     void (async () => {
       const email =
         item.email ?? (await emailsOf(accountId, { userId: item.userId, name: item.name }).catch(() => []))[0]
-      if (!email) return setError(`${item.name} has no mail address to invite`)
+      if (!email) return setError(t('dialog.noMailAddress', { name: item.name }))
       setGuests((g) =>
         g.some((x) => x.email.toLowerCase() === email.toLowerCase()) ? g : [...g, { name: item.name, email }]
       )
@@ -264,12 +259,12 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
   return (
     <Modal
-      title={existing ? 'Edit event' : template?.copy ? 'Copy of event' : 'New event'}
+      title={existing ? t('dialog.edit') : template?.copy ? t('dialog.copy') : t('sidebar.newEvent')}
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
@@ -284,7 +279,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
             }
             onClick={() => void save()}
           >
-            {guests.length && !existing ? 'Send invitations' : 'Save'}
+            {guests.length && !existing ? t('dialog.sendInvitations') : t('common:actions.save')}
           </button>
         </>
       }
@@ -293,7 +288,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
         <input
           className="input event-form-title"
           autoFocus
-          placeholder="Title"
+          placeholder={t('dialog.title')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void save()}
@@ -301,14 +296,14 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
         <div className="event-form-times">
           <label className="field-label" htmlFor="event-start-date">
-            Start
+            {t('dialog.start')}
           </label>
           <div className="event-form-pair">
             <input
               id="event-start-date"
               className="input"
               type="date"
-              aria-label="Start date"
+              aria-label={t('dialog.startDate')}
               value={startDate}
               onChange={(e) => moveStart(e.target.value, startTime)}
             />
@@ -316,21 +311,21 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
               <input
                 className="input"
                 type="time"
-                aria-label="Start time"
+                aria-label={t('dialog.startTime')}
                 value={startTime}
                 onChange={(e) => moveStart(startDate, e.target.value)}
               />
             )}
           </div>
           <label className="field-label" htmlFor="event-end-date">
-            End
+            {t('dialog.end')}
           </label>
           <div className="event-form-pair">
             <input
               id="event-end-date"
               className="input"
               type="date"
-              aria-label="End date"
+              aria-label={t('dialog.endDate')}
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
             />
@@ -338,7 +333,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
               <input
                 className="input"
                 type="time"
-                aria-label="End time"
+                aria-label={t('dialog.endTime')}
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
               />
@@ -355,10 +350,10 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
                   setEndTime(timeInput(start + 3_600_000))
               }}
             />
-            All day
+            {t('eventTime.allDay')}
           </label>
         </div>
-        <label className="field-label">Repeat</label>
+        <label className="field-label">{t('repeat.label')}</label>
         <RepeatEditor
           key={loading ? 'loading' : 'loaded'}
           value={repeat}
@@ -366,18 +361,11 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           disabled={loading || unread}
           onChange={setRepeat}
         />
-        {unread && (
-          <p className="help">
-            The event couldn’t be read from the server just now, so its repeating, attachments and invitation
-            options stay as they are. The rest can be changed.
-          </p>
-        )}
-        {!timesValid && <p className="error-text">The event has to end after it starts.</p>}
-        {existing?.recurrenceId && (
-          <p className="help">Changes apply to the whole series; moving this event moves all of them.</p>
-        )}
+        {unread && <p className="help">{t('dialog.unread')}</p>}
+        {!timesValid && <p className="error-text">{t('dialog.endBeforeStart')}</p>}
+        {existing?.recurrenceId && <p className="help">{t('dialog.wholeSeries')}</p>}
 
-        <label className="field-label">Calendar</label>
+        <label className="field-label">{t('io.calendar')}</label>
         <select
           className="input"
           value={calendarHref}
@@ -403,13 +391,13 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
                   void generatePassword(accountId).then((pw) => setTalkPassword((p) => p || pw))
               }}
             />
-            <Video size={16} /> Add a Talk conversation
-            <span className="help">for chat and the call, with the invited people from this server</span>
+            <Video size={16} /> {t('dialog.addTalk')}
+            <span className="help">{t('dialog.addTalkHelp')}</span>
           </label>
         )}
         {makingTalk && (
           <div className="event-form-password">
-            <label className="field-label">Password for guests</label>
+            <label className="field-label">{t('dialog.guestPassword')}</label>
             <PasswordField
               accountId={accountId}
               value={talkPassword}
@@ -418,10 +406,10 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
             />
             <p className="help">
               {forced
-                ? 'Your server asks for one. Guests without an account join by the link with this password.'
+                ? t('dialog.passwordForced')
                 : talkPassword
-                  ? 'Guests without an account join by the link with this password.'
-                  : 'Leave it empty and only invited people from this server can join. With a password, guests join by the link too.'}
+                  ? t('dialog.passwordSet')
+                  : t('dialog.passwordEmpty')}
             </p>
             {passwordIssue && <p className="error-text">{passwordIssue}</p>}
             {talkPassword && (
@@ -431,28 +419,26 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
                   checked={passwordInInvite}
                   onChange={(e) => setPasswordInInvite(e.target.checked)}
                 />
-                Include the password in the invitation
+                {t('dialog.passwordInInvite')}
               </label>
             )}
             {talkPassword && (
               <p className="help">
-                {passwordInInvite
-                  ? 'Everyone the invitation reaches can join with it, also if it’s forwarded.'
-                  : 'The invitation says to ask you for it.'}
+                {passwordInInvite ? t('dialog.passwordInInviteOn') : t('dialog.passwordInInviteOff')}
               </p>
             )}
           </div>
         )}
         {existing?.talkToken && (
           <p className="help event-form-has-talk">
-            <Video size={14} /> This event has a Talk conversation.
+            <Video size={14} /> {t('dialog.hasTalk')}
           </p>
         )}
 
-        <label className="field-label">Place</label>
+        <label className="field-label">{t('dialog.place')}</label>
         <input
           className="input"
-          placeholder="Address or room"
+          placeholder={t('dialog.placePlaceholder')}
           value={location}
           onChange={(e) => setLocation(e.target.value)}
         />
@@ -470,16 +456,11 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           />
         )}
 
-        <label className="field-label">Invite people</label>
+        <label className="field-label">{t('dialog.invite')}</label>
         <div className={`ev-guest-drop${personDrop.over ? ' drop-target' : ''}`} {...personDrop.props}>
           <GuestPicker accountId={accountId} guests={guests} onChange={setGuests} onError={setError} />
         </div>
-        {needsEmail && (
-          <p className="error-text">
-            Your account has no email address, which invitations are sent from. Add one in your Nextcloud
-            personal settings.
-          </p>
-        )}
+        {needsEmail && <p className="error-text">{t('dialog.noEmail')}</p>}
         {error && <p className="error-text">{error}</p>}
         {guests.length > 0 && organizer && timesValid && (
           <FindATime
@@ -496,33 +477,30 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           <div className="invite-options">
             <label className="perm-row">
               <input type="checkbox" checked={forwarding} onChange={(e) => setForwarding(e.target.checked)} />
-              Invitees can forward the invitation
+              {t('dialog.forwarding')}
             </label>
             <label className="perm-row">
               <input type="checkbox" checked={proposals} onChange={(e) => setProposals(e.target.checked)} />
-              Invitees can propose a new time
+              {t('dialog.proposals')}
             </label>
-            <p className="help">
-              Outlook and Teams respect these; other calendar apps may not. To let someone change the meeting
-              itself, share the calendar with them with edit rights in Nextcloud Calendar.
-            </p>
+            <p className="help">{t('dialog.optionsHelp')}</p>
           </div>
         )}
 
-        <label className="field-label">Reminder</label>
+        <label className="field-label">{t('reminder.label')}</label>
         <select
           className="input"
           value={reminder ?? ''}
           onChange={(e) => setReminder(e.target.value === '' ? null : Number(e.target.value))}
         >
           {REMINDERS.map((r) => (
-            <option key={r.label} value={r.value ?? ''}>
-              {r.label}
+            <option key={r ?? 'none'} value={r ?? ''}>
+              {reminderText(r)}
             </option>
           ))}
         </select>
 
-        <label className="field-label">Description</label>
+        <label className="field-label">{t('dialog.description')}</label>
         <textarea
           className="input"
           rows={3}
@@ -530,10 +508,10 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           onChange={(e) => setDescription(e.target.value)}
         />
 
-        <label className="field-label">Attachments</label>
+        <label className="field-label">{t('dialog.attachments')}</label>
         {attachments === null ? (
           <p className="ev-attachment-note">
-            {loading ? 'Loading…' : 'Kept as they are: they couldn’t be read just now.'}
+            {loading ? t('common:status.loading') : t('dialog.attachmentsUnread')}
           </p>
         ) : (
           <>
@@ -545,7 +523,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
                   checked={shareFiles}
                   onChange={(e) => setShareFiles(e.target.checked)}
                 />
-                Share the files with the invitees (a link anyone in the invitation can open, view only)
+                {t('dialog.shareFiles')}
               </label>
             )}
           </>
@@ -574,7 +552,10 @@ async function shareWithInvitees(accountId: string, list: EventAttachment[]): Pr
       out.push(share.url ? { ...a, url: share.url, sharedTypes: '3' } : a)
     } catch (err) {
       showToast(
-        `${baseName(a)} couldn’t be shared with the invitees: ${err instanceof Error ? err.message : String(err)}`,
+        tr('calendar:dialog.shareFailed', {
+          name: baseName(a),
+          error: err instanceof Error ? err.message : String(err)
+        }),
         'error'
       )
       out.push(a)
@@ -595,6 +576,7 @@ export function GuestPicker({
   onChange: (guests: Guest[]) => void
   onError: (message: string | null) => void
 }) {
+  const { t } = useTranslation('calendar')
   const [query, setQuery] = useState('')
   const { people } = usePeopleSearch(accountId, query)
   const contacts = useContactSearch(accountId, query)
@@ -612,7 +594,7 @@ export function GuestPicker({
     setQuery('')
     const invitee = await inviteeFor(accountId, id, name)
     if (!invitee) {
-      onError(`${name} has no email address in Nextcloud, so they can’t be invited.`)
+      onError(t('dialog.noAddress', { name }))
       return
     }
     onError(null)
@@ -628,7 +610,7 @@ export function GuestPicker({
               <Avatar accountId={accountId} userId={g.userId} name={g.name || g.email} size={20} />
               {g.name || g.email}
               <button
-                title={`Don’t invite ${g.name || g.email}`}
+                title={t('dialog.dontInvite', { name: g.name || g.email })}
                 onClick={() => onChange(guests.filter((x) => x !== g))}
               >
                 <X size={13} />
@@ -639,7 +621,7 @@ export function GuestPicker({
       )}
       <input
         className="input"
-        placeholder="Name or email address"
+        placeholder={t('dialog.guestPlaceholder')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
@@ -699,8 +681,8 @@ export function GuestPicker({
                 setQuery('')
               }}
             >
-              <span>Invite {email}</span>
-              <span className="sub">by email</span>
+              <span>{t('dialog.inviteEmail', { email })}</span>
+              <span className="sub">{t('dialog.byEmail')}</span>
             </button>
           )}
         </div>

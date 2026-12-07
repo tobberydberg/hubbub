@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Check, Download, Globe, Lock, Search, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { RoomType, type Room, type SearchProvider, type UnifiedSearchEntry } from '@shared/talk-types'
 import { entryUrl, searchIn, searchProviders } from '@renderer/sync/search'
@@ -146,11 +147,8 @@ export function ModalHost() {
 // --- Channel switcher (Ctrl/Cmd+K) ---------------------------------------------
 
 type SwitcherFilter = 'all' | 'unread' | 'meetings'
-const FILTERS: { id: SwitcherFilter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'unread', label: 'Unread' },
-  { id: 'meetings', label: 'Meetings' }
-]
+/** In the order Tab goes through them; named in modals:switcher.filters.<id> */
+const FILTERS: SwitcherFilter[] = ['all', 'unread', 'meetings']
 
 type SwitcherItem =
   | { kind: 'room'; accountId: string; label: string; color: string; room: Room }
@@ -174,6 +172,7 @@ function dmRoomFor(rooms: Record<string, Room>, userId: string): Room | undefine
 }
 
 function ChannelSwitcher() {
+  const { t } = useTranslation(['modals', 'common'])
   const accounts = useApp((s) => s.accounts)
   const order = useApp((s) => s.accountOrder)
   const activeId = useApp((s) => s.activeAccountId)
@@ -196,7 +195,7 @@ function ChannelSwitcher() {
       return
     }
     let current = true
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       void Promise.all([
         searchProviders(a.info.id).catch(() => []),
         ...scopeKey.split(',').map((p) =>
@@ -225,7 +224,7 @@ function ChannelSwitcher() {
     }, 350)
     return () => {
       current = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
     // accounts changes often; only who is active matters here
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -349,13 +348,11 @@ function ChannelSwitcher() {
   }
 
   return (
-    <Modal title="Find Channels" onClose={close}>
+    <Modal title={t('switcher.title')} onClose={close}>
       <input
         className="input switcher-input"
         autoFocus
-        placeholder={
-          multi ? 'Jump to a conversation or person on any server…' : 'Jump to a conversation or person…'
-        }
+        placeholder={multi ? t('switcher.placeholderMulti') : t('switcher.placeholder')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
@@ -369,15 +366,15 @@ function ChannelSwitcher() {
             choose(items[index])
           } else if (e.key === 'Tab') {
             e.preventDefault()
-            const i = FILTERS.findIndex((f) => f.id === filter)
-            setFilter(FILTERS[(i + (e.shiftKey ? FILTERS.length - 1 : 1)) % FILTERS.length].id)
+            const i = FILTERS.indexOf(filter)
+            setFilter(FILTERS[(i + (e.shiftKey ? FILTERS.length - 1 : 1)) % FILTERS.length])
           }
         }}
       />
       <div className="switcher-filters">
         {FILTERS.map((f) => (
-          <button key={f.id} className={filter === f.id ? 'active' : ''} onClick={() => setFilter(f.id)}>
-            {f.label}
+          <button key={f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>
+            {t(`switcher.filters.${f}`)}
           </button>
         ))}
       </div>
@@ -444,7 +441,7 @@ function ChannelSwitcher() {
               >
                 <RoomIcon accountId={item.accountId} room={item.room} />
                 <span className="si-name">{item.room.displayName}</span>
-                <span className="si-sub">you left · open again</span>
+                <span className="si-sub">{t('switcher.left')}</span>
                 {server}
               </button>
             )
@@ -469,9 +466,9 @@ function ChannelSwitcher() {
             </button>
           )
         })}
-        {!items.length && <div className="empty-state">No matching conversations or people</div>}
+        {!items.length && <div className="empty-state">{t('switcher.none')}</div>}
       </div>
-      <div className="switcher-hint">↑↓ to navigate · ↵ to select · tab to filter · esc to dismiss</div>
+      <div className="switcher-hint">{t('switcher.hint')}</div>
     </Modal>
   )
 }
@@ -479,6 +476,7 @@ function ChannelSwitcher() {
 // --- New channel / direct message / browse -------------------------------------
 
 function NewChannelModal() {
+  const { t } = useTranslation(['modals', 'common'])
   const account = useActiveAccount()
   const [name, setName] = useState('')
   const [isPublic, setPublic] = useState(false)
@@ -501,28 +499,28 @@ function NewChannelModal() {
 
   return (
     <Modal
-      title="Create a new channel"
+      title={t('newChannel.title')}
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={!name.trim() || busy} onClick={() => void create()}>
-            Create channel
+            {t('newChannel.create')}
           </button>
         </>
       }
     >
       {error && <div className="error-box">{error}</div>}
       <div className="field">
-        <label>Name</label>
+        <label>{t('newChannel.name')}</label>
         <input
           className="input"
           autoFocus
           value={name}
           maxLength={255}
-          placeholder="Enter a name for your new channel"
+          placeholder={t('newChannel.namePlaceholder')}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && name.trim() && void create()}
         />
@@ -531,15 +529,15 @@ function NewChannelModal() {
         <div className={`radio-card${isPublic ? ' selected' : ''}`} onClick={() => setPublic(true)}>
           <Globe size={20} />
           <div>
-            <div className="rc-title">Public channel</div>
-            <div className="rc-sub">Anyone can find and join it, including guests with the link</div>
+            <div className="rc-title">{t('newChannel.public')}</div>
+            <div className="rc-sub">{t('newChannel.publicSub')}</div>
           </div>
         </div>
         <div className={`radio-card${!isPublic ? ' selected' : ''}`} onClick={() => setPublic(false)}>
           <Lock size={20} />
           <div>
-            <div className="rc-title">Private channel</div>
-            <div className="rc-sub">Only invited members can see and join it</div>
+            <div className="rc-title">{t('newChannel.private')}</div>
+            <div className="rc-sub">{t('newChannel.privateSub')}</div>
           </div>
         </div>
       </div>
@@ -549,6 +547,7 @@ function NewChannelModal() {
 
 /** Pick people: one for a direct message, several for a group message, or anyone to call. */
 function PeopleModal({ kind }: { kind: 'dm' | 'call' }) {
+  const { t } = useTranslation(['modals', 'common'])
   const account = useActiveAccount()
   const accountId = account?.info.id
   const [query, setQuery] = useState('')
@@ -584,20 +583,16 @@ function PeopleModal({ kind }: { kind: 'dm' | 'call' }) {
     }
   }
 
-  const action = kind === 'call' ? 'Call' : 'Go'
+  const action = kind === 'call' ? t('people.call') : t('people.go')
   return (
     <Modal
-      title={kind === 'call' ? 'Start a call' : 'Direct Messages'}
+      title={kind === 'call' ? t('people.callTitle') : t('people.dmTitle')}
       onClose={close}
       footer={
         <>
-          <span className="people-hint">
-            {kind === 'call'
-              ? 'Calls one person directly, or several people in a group message.'
-              : 'Pick one person for a direct message, or several for a group message.'}
-          </span>
+          <span className="people-hint">{kind === 'call' ? t('people.callHint') : t('people.dmHint')}</span>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
@@ -615,14 +610,14 @@ function PeopleModal({ kind }: { kind: 'dm' | 'call' }) {
           <span key={p.id} className="people-chip">
             <Avatar accountId={accountId} userId={p.id} name={p.name} size={20} />
             {p.name}
-            <button title={`Remove ${p.name}`} onClick={() => toggle(p)}>
+            <button title={t('people.remove', { name: p.name })} onClick={() => toggle(p)}>
               <X size={12} />
             </button>
           </span>
         ))}
         <input
           autoFocus
-          placeholder={selected.length ? 'Add more people' : 'Search by name, username or e-mail'}
+          placeholder={selected.length ? t('people.addMore') : t('people.search')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -646,10 +641,10 @@ function PeopleModal({ kind }: { kind: 'dm' | 'call' }) {
       </div>
       <div className="people-count">
         {loading && !people.length
-          ? 'Loading people…'
-          : `${people.length} ${people.length === 1 ? 'person' : 'people'}${
-              people.length > shown.length ? ` · showing the first ${shown.length}, type to narrow down` : ''
-            }`}
+          ? t('people.loading')
+          : people.length > shown.length
+            ? t('people.countShowing', { count: people.length, shown: shown.length })
+            : t('people.count', { count: people.length })}
         {loading && people.length > 0 && <span className="spinner small" />}
       </div>
       <div className="switcher-list people-list">
@@ -674,17 +669,18 @@ function PeopleModal({ kind }: { kind: 'dm' | 'call' }) {
             {isSelected(u) ? (
               <Check size={18} className="lr-check" />
             ) : (
-              dmRoomFor(account.rooms, u.id) && <span className="lr-hint">Direct message</span>
+              dmRoomFor(account.rooms, u.id) && <span className="lr-hint">{t('people.directMessage')}</span>
             )}
           </button>
         ))}
-        {!loading && !people.length && <div className="empty-state">No people found</div>}
+        {!loading && !people.length && <div className="empty-state">{t('people.none')}</div>}
       </div>
     </Modal>
   )
 }
 
 function BrowseChannelsModal() {
+  const { t } = useTranslation(['modals', 'common'])
   const account = useActiveAccount()
   const [query, setQuery] = useState('')
   const [rooms, setRooms] = useState<Room[] | null>(null)
@@ -693,13 +689,13 @@ function BrowseChannelsModal() {
 
   useEffect(() => {
     if (!accountId) return
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       talk(accountId)
         .listedRooms(query)
         .then(setRooms)
         .catch((e) => setError(errorText(e)))
     }, 200)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [query, accountId])
 
   if (!account || !accountId) return null
@@ -713,13 +709,13 @@ function BrowseChannelsModal() {
   }
 
   return (
-    <Modal title="Browse Channels" onClose={close} size="large">
+    <Modal title={t('browse.title')} onClose={close} size="large">
       {error && <div className="error-box">{error}</div>}
       <div style={{ position: 'relative' }}>
         <input
           className="input"
           autoFocus
-          placeholder="Search channels"
+          placeholder={t('browse.search')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -735,17 +731,17 @@ function BrowseChannelsModal() {
             <RoomIcon accountId={accountId} room={r} />
             <div className="lr-main">
               <div className="lr-title">{r.displayName}</div>
-              <div className="lr-sub">{r.description || 'No description'}</div>
+              <div className="lr-sub">{r.description || t('browse.noDescription')}</div>
             </div>
             <button className="btn btn-tertiary small" onClick={() => void join(r.token)}>
-              Join
+              {t('browse.join')}
             </button>
           </div>
         ))}
         {rooms?.length === 0 && (
           <div className="empty-state">
             <Search size={32} />
-            No open channels to join
+            {t('browse.none')}
           </div>
         )}
       </div>
@@ -756,6 +752,7 @@ function BrowseChannelsModal() {
 // --- Small dialogs ----------------------------------------------------------------
 
 function CategoryNameModal({ modal }: { modal: Extract<ModalState, { type: 'category-name' }> }) {
+  const { t } = useTranslation(['modals', 'common'])
   const [name, setName] = useState(modal.initial ?? '')
   const rename = !!modal.categoryId
   const submit = (): void => {
@@ -766,16 +763,16 @@ function CategoryNameModal({ modal }: { modal: Extract<ModalState, { type: 'cate
   }
   return (
     <Modal
-      title={rename ? 'Rename Category' : 'Create New Category'}
+      title={rename ? t('categoryName.renameTitle') : t('categoryName.createTitle')}
       onClose={close}
       size="small"
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={!name.trim()} onClick={submit}>
-            {rename ? 'Rename' : 'Create'}
+            {rename ? t('categoryName.rename') : t('common:actions.create')}
           </button>
         </>
       }
@@ -783,7 +780,7 @@ function CategoryNameModal({ modal }: { modal: Extract<ModalState, { type: 'cate
       <input
         className="input"
         autoFocus
-        placeholder="Name your category"
+        placeholder={t('categoryName.placeholder')}
         maxLength={64}
         value={name}
         onChange={(e) => setName(e.target.value)}
@@ -819,6 +816,7 @@ function ChooseModal({ modal }: { modal: Extract<ModalState, { type: 'choose' }>
 }
 
 function PickTimeModal({ modal }: { modal: Extract<ModalState, { type: 'pick-time' }> }) {
+  const { t } = useTranslation(['modals', 'common'])
   const [value, setValue] = useState(toLocalInput(modal.initial))
   const at = fromLocalInput(value)
   const valid = at !== null && at > Date.now() / 1000
@@ -830,7 +828,7 @@ function PickTimeModal({ modal }: { modal: Extract<ModalState, { type: 'pick-tim
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
@@ -853,12 +851,13 @@ function PickTimeModal({ modal }: { modal: Extract<ModalState, { type: 'pick-tim
         onChange={(e) => setValue(e.target.value)}
         autoFocus
       />
-      {at !== null && !valid && <p className="help">Pick a time in the future.</p>}
+      {at !== null && !valid && <p className="help">{t('pickTime.future')}</p>}
     </Modal>
   )
 }
 
 function ConfirmModal({ modal }: { modal: Extract<ModalState, { type: 'confirm' }> }) {
+  const { t } = useTranslation(['modals', 'common'])
   const cancel = (): void => {
     close()
     modal.onCancel?.()
@@ -871,7 +870,7 @@ function ConfirmModal({ modal }: { modal: Extract<ModalState, { type: 'confirm' 
       footer={
         <>
           <button className="btn btn-tertiary" onClick={cancel}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className={`btn ${modal.danger ? 'btn-danger' : 'btn-primary'}`}
@@ -904,6 +903,7 @@ const COLORS = [
 ]
 
 function ServerSettingsModal({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['modals', 'common'])
   const account = useApp((s) => s.accounts[accountId])
   const [label, setLabel] = useState(account?.info.label ?? '')
   const [color, setColor] = useState(account?.info.color ?? COLORS[0])
@@ -917,9 +917,9 @@ function ServerSettingsModal({ accountId }: { accountId: string }) {
     setApp({
       modal: {
         type: 'confirm',
-        title: `Sign out of ${account.info.label}?`,
-        body: 'Hubbub will remove this server and revoke its app password on the server. You can add it again at any time.',
-        confirmLabel: 'Sign out',
+        title: t('serverSettings.signOutTitle', { name: account.info.label }),
+        body: t('serverSettings.signOutBody'),
+        confirmLabel: t('serverSettings.signOut'),
         danger: true,
         onConfirm: () => void removeAccount(accountId)
       }
@@ -927,7 +927,7 @@ function ServerSettingsModal({ accountId }: { accountId: string }) {
 
   return (
     <Modal
-      title="Server Settings"
+      title={t('serverSettings.title')}
       onClose={close}
       size="small"
       footer={
@@ -937,31 +937,39 @@ function ServerSettingsModal({ accountId }: { accountId: string }) {
             style={{ color: 'var(--error-text-color)' }}
             onClick={signOut}
           >
-            Sign out
+            {t('serverSettings.signOut')}
           </button>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={!label.trim()} onClick={save}>
-            Save
+            {t('common:actions.save')}
           </button>
         </>
       }
     >
       <div className="field">
-        <label>Server</label>
+        <label>{t('serverSettings.server')}</label>
         <div>{account.info.serverUrl}</div>
         <div className="help">
-          Signed in as {account.user?.displayname ?? account.info.displayName} (@{account.info.userId})
-          {account.caps?.version ? ` · Talk ${account.caps.version}` : ''}
+          {account.caps?.version
+            ? t('serverSettings.signedInTalk', {
+                name: account.user?.displayname ?? account.info.displayName,
+                id: account.info.userId,
+                version: account.caps.version
+              })
+            : t('serverSettings.signedIn', {
+                name: account.user?.displayname ?? account.info.displayName,
+                id: account.info.userId
+              })}
         </div>
       </div>
       <div className="field">
-        <label>Display name</label>
+        <label>{t('serverSettings.displayName')}</label>
         <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} />
       </div>
       <div className="field">
-        <label>Color</label>
+        <label>{t('serverSettings.color')}</label>
         <ColorPicker colors={COLORS} value={color} onChange={setColor} />
       </div>
     </Modal>
@@ -978,6 +986,7 @@ const ZOOM_STEP = 1.25
  * a double-click; a picture larger than the window scrolls, or drags with the mouse.
  */
 function ImageViewer({ modal }: { modal: Extract<ModalState, { type: 'image' }> }) {
+  const { t } = useTranslation(['modals', 'common'])
   const body = useRef<HTMLDivElement>(null)
   const img = useRef<HTMLImageElement>(null)
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null)
@@ -1070,29 +1079,37 @@ function ImageViewer({ modal }: { modal: Extract<ModalState, { type: 'image' }> 
     >
       <header onClick={(e) => e.stopPropagation()}>
         <span className="name">{modal.name}</span>
-        <button className="icon-btn" title="Zoom out (−)" onClick={() => zoomTo(scale / ZOOM_STEP)}>
+        <button
+          className="icon-btn"
+          title={t('imageViewer.zoomOut')}
+          onClick={() => zoomTo(scale / ZOOM_STEP)}
+        >
           <ZoomOut size={20} />
         </button>
         <button
           className="iv-zoom"
-          title={zoom === null ? 'Actual size (1)' : 'Fit to window (0)'}
+          title={zoom === null ? t('imageViewer.actualSize') : t('imageViewer.fit')}
           onClick={() => toggle()}
         >
           {Math.round(scale * 100)}%
         </button>
-        <button className="icon-btn" title="Zoom in (+)" onClick={() => zoomTo(scale * ZOOM_STEP)}>
+        <button
+          className="icon-btn"
+          title={t('imageViewer.zoomIn')}
+          onClick={() => zoomTo(scale * ZOOM_STEP)}
+        >
           <ZoomIn size={20} />
         </button>
         {modal.link && (
           <button
             className="icon-btn"
-            title="Open in Nextcloud"
+            title={t('imageViewer.openInNextcloud')}
             onClick={() => modal.link && void window.hubbub.app.openExternal(modal.link)}
           >
             <Download size={20} />
           </button>
         )}
-        <button className="icon-btn" title="Close" onClick={close}>
+        <button className="icon-btn" title={t('common:actions.close')} onClick={close}>
           <X size={20} />
         </button>
       </header>
@@ -1147,6 +1164,7 @@ function ImageViewer({ modal }: { modal: Extract<ModalState, { type: 'image' }> 
 }
 
 function CertificateModal({ modal }: { modal: Extract<ModalState, { type: 'certificate' }> }) {
+  const { t } = useTranslation(['modals', 'common'])
   const [error, setError] = useState<string | null>(null)
   const trust = async (): Promise<void> => {
     try {
@@ -1159,15 +1177,15 @@ function CertificateModal({ modal }: { modal: Extract<ModalState, { type: 'certi
   }
   return (
     <Modal
-      title="Untrusted certificate"
+      title={t('certificate.title')}
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-danger" onClick={() => void trust()}>
-            Trust this certificate
+            {t('certificate.trust')}
           </button>
         </>
       }

@@ -1,0 +1,1027 @@
+{
+  "nav": {
+    "accounts": "Konton",
+    "features": "Funktioner",
+    "appearance": "Utseende",
+    "notifications": "Notiser",
+    "chat": "Chatt och samtal",
+    "mail": "E-post",
+    "calendar": "Kalender",
+    "search": "Sök",
+    "ai": "AI",
+    "desktop": "Skrivbord",
+    "advanced": "Avancerat",
+    "about": "Om"
+  },
+  "sections": {
+    "accounts": {
+      "servers": "Servrar",
+      "mail-accounts": "E-postkonton",
+      "microsoft": "Microsoft 365 och Outlook.com",
+      "other-calendars": "Kalendrar från annat håll",
+      "addresses": "Dina e-postadresser"
+    },
+    "features": {
+      "parts": "Delar av Hubbub"
+    },
+    "appearance": {
+      "language": "Språk",
+      "theme": "Tema",
+      "conversations": "Konversationer",
+      "left-bar": "Vänsterfältet",
+      "conversation-list": "Konversationslistan"
+    },
+    "notifications": {
+      "out-of-office": "När du är borta",
+      "desktop": "Vad du får notiser om",
+      "focus": "Fokustid"
+    },
+    "chat": {
+      "writing": "Skriva meddelanden",
+      "calls": "Samtal",
+      "devices": "Ljud och video"
+    },
+    "mail": {
+      "reading": "Läsa",
+      "writing": "Skriva",
+      "large-files": "Stora filer",
+      "invitations": "Inbjudningar",
+      "rules": "Regler",
+      "suggestions": "Föreslagna kontakter",
+      "offline": "Offline",
+      "security": "Signering och kryptering"
+    },
+    "calendar": {
+      "access": "Vad Hubbub får göra",
+      "view": "Visning",
+      "meetings": "Möten"
+    },
+    "search": {
+      "find-channel": "Hitta kanal",
+      "top-search": "Sök högst upp"
+    },
+    "ai": {
+      "server-ai": "Din servers AI"
+    },
+    "desktop": {
+      "startup": "Start",
+      "menubar": "Menyrad",
+      "mail-app": "E-postapp",
+      "spelling": "Stavning"
+    },
+    "advanced": {
+      "live-updates": "Anslutning",
+      "certificates": "Betrodda certifikat"
+    },
+    "about": {
+      "version": "Version och uppdateringar",
+      "diagnostics": "Diagnostik"
+    }
+  },
+  "find": {
+    "placeholder": "Sök inställningar",
+    "clear": "Rensa",
+    "noResults": "Inga inställningar matchar ”{{query}}”.",
+    "results": "Hittade inställningar"
+  },
+  "ui": {
+    "moreOptions": "Fler alternativ"
+  },
+  "accounts": {
+    "change": "Ändra…",
+    "servers": {
+      "add": "Lägg till en server…",
+      "status": {
+        "online": "Ansluten",
+        "connecting": "Ansluter…",
+        "offline": "Går inte att nå",
+        "unauthorized": "Du behöver logga in igen"
+      }
+    },
+    "mail": {
+      "intro": "E-postkontot Hubbub använder för varje server: Nextcloud Mail på din server, eller din e-postserver direkt (IMAP för att läsa och SMTP för att skicka). E-post, inbjudningar från e-post, föreslagna kontakter och e-postregler använder det alla, så du ställer in det en gång, här.",
+      "account": "E-postkonto",
+      "accountOn": "E-postkonto · {{server}}",
+      "accountSub": "Där Hubbub läser och skickar din e-post",
+      "nextcloudUnavailable": "Nextcloud Mail (inte tillgängligt)",
+      "imap": "E-postserver (IMAP)",
+      "seeMail": "Inbjudningar, regler och föreslagna kontakter från den här e-posten finns under <go>E-post</go>.",
+      "nextcloudNote": "E-post använder dina konton, avsändaradresser och signaturer i Nextcloud Mail.",
+      "nextcloudChange": "Ändra dem i Nextcloud Mail"
+    },
+    "imap": {
+      "notFound": "Inga inställningar hittades för den här adressen. Fyll i dem själv.",
+      "found": "Inställningar hittade (via {{via}}). Ange ditt lösenord och spara.",
+      "couldNotConnect": "Det gick inte att ansluta",
+      "sendingFails": "Läsa fungerar, men inte skicka: {{error}}",
+      "sendingCannotConnect": "Läsa fungerar, men inte skicka: det gick inte att ansluta",
+      "connectedBoth": "Ansluten. Hubbub kan läsa och skicka din e-post.",
+      "connectedRead": "Ansluten. Hubbub kan läsa din e-post; lägg till servern för utgående e-post för att kunna skicka.",
+      "saved": "Sparat.",
+      "name": "Ditt namn",
+      "namePlaceholder": "Som andra ser det",
+      "email": "E-postadress",
+      "findTitle": "Slå upp servrarna för den här adressen (frågar bara adressens egen domän)",
+      "finding": "Söker…",
+      "find": "Hitta inställningar",
+      "incoming": "Inkommande e-post (IMAP)",
+      "outgoing": "Utgående e-post (SMTP)",
+      "server": "Server",
+      "security": "Säkerhet",
+      "securityNone": "Ingen (okrypterad)",
+      "port": "Port",
+      "username": "Användarnamn",
+      "usernameSame": "Samma som för inkommande e-post",
+      "password": "Lösenord",
+      "passwordSaved": "Sparat; skriv för att ändra",
+      "passwordAgain": "Skriv det igen för den här servern",
+      "ownPassword": "Ett annat lösenord för att skicka",
+      "sendingPassword": "Lösenord för att skicka",
+      "saveSent": "Spara en kopia av skickad e-post i Skickat (stäng av om servern gör det själv, som Gmail gör)",
+      "unencrypted": "Ditt lösenord och din e-post skickas okrypterade över nätverket. Använd det här bara för en server på din egen dator eller ditt eget nätverk.",
+      "testing": "Ansluter…",
+      "test": "Testa anslutningen",
+      "note": "För inbjudningar och föreslagna kontakter läser Hubbub bara, så meddelanden förblir olästa; i E-post sker det du gör (läser, flyttar, tar bort, skickar) på servern, som i vilken e-postapp som helst. Lösenorden sparas i systemets nyckelring."
+    },
+    "otherCalendars": {
+      "intro": "Din Google-, iCloud- eller Outlook-kalender bredvid dina Nextcloud-kalendrar, läst av Hubbub på den här datorn: de går aldrig via Nextcloud. Om du vill kopieras deras upptagna tid till en Nextcloud-kalender, utan detaljer.",
+      "link": "Kalenderlänk",
+      "where": "{{kind}} · {{where}}",
+      "whereBusy": "{{kind}} · {{where}} · upptagen tid till Nextcloud",
+      "checkFailed": "Kunde inte kontrolleras",
+      "busyFailed": "Upptagen tid misslyckades",
+      "none": "Inga än.",
+      "add": "Lägg till en kalender…"
+    },
+    "addresses": {
+      "intro": "Inbjudningar till de här adresserna är dina, och du kan redigera mötena du organiserar från dem. Hubbub räknar också med dina alias i Nextcloud Mail, men Nextcloud skickar bara svar och mötesändringar från ditt kontos adresser: lägg till ett alias på ditt konto för det.",
+      "alias": "Alias i Nextcloud Mail",
+      "addToAccount": "Lägg till på kontot",
+      "placeholder": "en.annan.adress@example.com"
+    }
+  },
+  "microsoft": {
+    "intro": "Läs och skriv din Microsoft-e-post, dina kalendrar och kontakter i Hubbub. Du loggar in hos Microsoft i webbläsaren; Hubbub sparar inloggningen krypterad på den här datorn och pratar direkt med Microsoft, inte via din Nextcloud.",
+    "signInAgain": "Logga in igen",
+    "remove": "Ta bort kontot från Hubbub",
+    "signedOut": "Utloggad: logga in igen för att se kontot.",
+    "missingScopes": "Logga in igen för att tillåta delarna du slagit på.",
+    "showIt": "Visa det",
+    "mode": {
+      "hub": "Som en egen hubb",
+      "hubSub": "En egen post i vänsterfältet, som en server, med sin E-post, Kalender och Kontakter.",
+      "integrated": "I min servers delar",
+      "integratedSub": "Dess e-post som ett konto till i E-post, dess kalendrar i Kalender och ”Microsoft-kontakter” i Kontakter."
+    },
+    "keptWith": "Sparas hos",
+    "keptWithSub": "Där det som lästs sparas, för att fungera offline",
+    "inPartsOf": "I delarna för",
+    "add": "Lägg till ett konto",
+    "clientId": "Program-ID (klient-ID)",
+    "clientIdBuiltIn": "Lämna tomt för att använda Hubbubs eget.",
+    "clientIdOwn": "Från din appregistrering i Microsoft Entra (se nedan).",
+    "tenant": "Klientorganisation (tenant)",
+    "tenantSub": "”common” för jobb-, skol- och privata konton; eller din organisations ID eller domän.",
+    "waiting": "Väntar på att du loggar in i webbläsaren…",
+    "signIn": "Logga in med Microsoft",
+    "help": {
+      "title": "Så får du ett program-ID (klient-ID)",
+      "step1": "Logga in i administrationscentret för Microsoft Entra (entra.microsoft.com) och öppna Applications → App registrations → New registration.",
+      "step2": "Ge det ett namn (till exempel ”Hubbub”). Under Supported account types väljer du vilka som får använda det: bara din organisation, eller alla organisationer och personliga Microsoft-konton.",
+      "step3": "Under Redirect URI väljer du ”Public client/native (mobile & desktop)” och anger <code>http://localhost</code>. Klicka på Register.",
+      "step4": "Under Authentication sätter du ”Allow public client flows” till Yes. Ingen klienthemlighet behövs: Hubbub loggar in med PKCE.",
+      "step5": "Under API permissions lägger du till delegerade behörigheter för Microsoft Graph: offline_access, User.Read, Mail.ReadWrite, Mail.Send, Calendars.ReadWrite och Contacts.ReadWrite (bara de för delarna du använder). En administratör kan behöva ge medgivande för organisationen.",
+      "step6": "Kopiera Application (client) ID från Overview till fältet ovan.",
+      "tenant": "Klientorganisationen är ”common” för en app som är öppen för alla konton, ”organizations” för bara jobb- och skolkonton, ”consumers” för bara Outlook.com, eller din katalogs ID för en enda organisation."
+    }
+  },
+  "keychain": {
+    "title": "Lösenorden på den här datorn skyddas inte av systemets nyckelring",
+    "weak": "Ingen nyckelring körs på systemet, så lösenorden Hubbub sparar (för dina servrar, din e-post och dina kalendrar) är bara förvrängda, på ett sätt som alla som kan läsa dina filer kan återställa.",
+    "unavailable": "Hubbub kunde inte använda systemets nyckelring, så lösenorden den sparar (för dina servrar, din e-post och dina kalendrar) ligger där alla som kan läsa dina filer kan läsa dem.",
+    "fixLinux": "Installera och lås upp GNOME Keyring eller KWallet, starta om Hubbub och ta sedan bort och lägg till dina servrar igen så att deras lösenord sparas skyddade.",
+    "fixOther": "När nyckelringen fungerar igen startar du om Hubbub och tar sedan bort och lägger till dina servrar igen så att deras lösenord sparas skyddade.",
+    "privateKeys": "Privata nycklar för signerad och krypterad e-post hålls under tiden bara låsta med sin lösenfras."
+  },
+  "featureSettings": {
+    "intro": "Välj vad Hubbub visar förutom chatten och samtalen. En del som är avstängd syns ingenstans och gör inget i bakgrunden. Det gäller alla servrar.",
+    "missing": "Inte på {{servers}}: servern har inte {{needs}}.",
+    "searchMessages": "Konversationer och meddelanden"
+  },
+  "features": {
+    "today": {
+      "name": "Idag",
+      "description": "Din dag i korthet: möten, omnämnanden, uppgifter och senaste filer"
+    },
+    "threads": {
+      "name": "Trådar",
+      "description": "Trådarna du följer, på ett ställe; avstängt räknas svar som olästa i sin konversation"
+    },
+    "activity": {
+      "name": "Aktivitet",
+      "description": "Vad som hänt i Nextcloud: filer, delningar, kalendrar, kommentarer"
+    },
+    "followup": {
+      "name": "Följ upp",
+      "description": "Det du sagt att du ska återkomma till, i en lista: stjärnmärkt och uppskjuten e-post, påminnelser, uppgiftslistan ”Följ upp”, inbjudningar och dina åtgärdspunkter"
+    },
+    "mail": {
+      "name": "E-post",
+      "description": "Läs, skriv och organisera din e-post, via Nextcloud Mail eller din e-postserver (Inställningar → Konton)"
+    },
+    "calls": {
+      "name": "Samtal",
+      "description": "Samtalen du ringt, tagit emot och missat, med när och hur länge"
+    },
+    "calendar": {
+      "name": "Kalender",
+      "description": "Dina kalendrar, möten och inbjudningar; hur mycket Hubbub får ändra finns under Kalender"
+    },
+    "contacts": {
+      "name": "Kontakter",
+      "description": "Dina adressböcker: hitta, ring, skriv till och redigera personer"
+    },
+    "files": {
+      "name": "Filer",
+      "description": "Dina filer i Nextcloud: bläddra, öppna, ladda upp, dela och organisera"
+    },
+    "notes": {
+      "name": "Anteckningar",
+      "description": "Dina anteckningar i Markdown, sparade i Nextcloud Notes"
+    },
+    "tasks": {
+      "name": "Uppgifter",
+      "description": "Dina att göra-saker i uppgiftslistor, som i Nextcloud Tasks: deluppgifter, datum, prioriteter och taggar; det som förfaller syns i Idag"
+    },
+    "whiteboard": {
+      "name": "Whiteboard",
+      "description": "Rita tillsammans: öppna whiteboards i Hubbub och i samtal"
+    },
+    "menubar": {
+      "name": "Menyradssymbol",
+      "description": "Nästa möte med Gå med och dess hubb, resten av dagen, oläst chatt och e-post, och din status: i menyraden i macOS, eller i systemfältet i Windows och Linux"
+    },
+    "assistant": {
+      "name": "Assistent (AI)",
+      "description": "Serverns AI: Assistenten, sammanfattningar och skrivhjälp"
+    }
+  },
+  "featureNeeds": {
+    "mail": "Nextcloud Mail eller en e-postserver",
+    "notes": "Notes",
+    "whiteboard": "Whiteboard",
+    "assistant": "någon AI-leverantör"
+  },
+  "appearance": {
+    "collapsedThreads": {
+      "title": "Hopfällda svarstrådar",
+      "sub": "Visa svar bara i trådpanelen, med antal svar under det ursprungliga meddelandet"
+    },
+    "linkPreviews": {
+      "title": "Visa förhandsvisningar av länkar",
+      "sub": "En förhandsvisning under meddelanden med en länk: sidans titel, beskrivning och bild, så som din Nextcloud-server hämtar den."
+    },
+    "railLarge": {
+      "title": "Större knappar",
+      "sub": "Större knappar för Chatt, Kalender, Kontakter, Filer, Anteckningar och Assistenten"
+    },
+    "railLabels": {
+      "title": "Namn under knapparna",
+      "sub": "Varje knapp med sitt namn, som ”Chatt” och ”Filer”"
+    },
+    "railSimple": {
+      "title": "Enkelt fält för en server",
+      "subOne": "Utelämna serverns ikon och knappen för att lägga till en server; dess märken för olästa och omnämnanden hamnar på Chatt. Lägg till en server från menyn (Arkiv → Lägg till server…).",
+      "subMany": "Bara med en enda server: med fler är serverikonerna sättet att växla mellan dem."
+    },
+    "railOrder": {
+      "title": "Knapparnas ordning",
+      "sub": "Dra knapparna i vänsterfältet i den ordning du vill.",
+      "reset": "Vanlig ordning"
+    },
+    "shortcuts": {
+      "title": "Genvägar",
+      "titleServer": "Genvägar · {{server}}",
+      "sub": "Mappar, filer, whiteboards, anteckningar, konversationer och sidor i vänsterfältet: lägg till dem med ”Lägg till i vänsterfältet” i deras meny, eller en länk här. Högerklicka på en i fältet för att ändra den.",
+      "add": "Lägg till en länk…"
+    },
+    "conversationListIntro": "Egna kategorier sparas på servern när den stöder konversationstaggar (Talk 24+), och annars lokalt på den här datorn. Dra konversationer mellan kategorier för att organisera dem.",
+    "showArchived": {
+      "title": "Visa arkiverade konversationer",
+      "sub": "Lista arkiverade konversationer i kategorin Arkiverade"
+    }
+  },
+  "language": {
+    "title": "Språk",
+    "sub": "Datum och tider följer också språket",
+    "system": "Använd systemets språk ({{language}})"
+  },
+  "themes": {
+    "denim": "Denim",
+    "sapphire": "Safir",
+    "quartz": "Kvarts",
+    "indigo": "Indigo",
+    "onyx": "Onyx",
+    "cleura": "Cleura",
+    "cleura-ai": "Cleura AI",
+    "cleura-ai-night": "Cleura AI natt",
+    "system": "Följ systemet"
+  },
+  "chatLayout": {
+    "layout": {
+      "title": "Meddelandelayout",
+      "sub": "Standard visar alla till vänster. Teams-stil lägger dina egna meddelanden till höger.",
+      "standard": "Standard",
+      "teams": "Teams-stil"
+    },
+    "bubbles": {
+      "title": "Rutor runt meddelanden",
+      "sub": "Varje meddelande i en rundad ruta, dina egna i en egen färg.",
+      "colours": "Rutornas färger",
+      "sampleOther": "Hej!",
+      "sampleOwn": "Hallå"
+    }
+  },
+  "bubbles": {
+    "blue": "Blå",
+    "neutral": "Neutral",
+    "accent": "Accent",
+    "purple": "Lila",
+    "green": "Grön",
+    "contrast": "Hög kontrast"
+  },
+  "notifications": {
+    "desktopIntro": "Nivåer per konversation (alla meddelanden, bara omnämnanden, tyst) ställs in i konversationens infopanel och synkas med Nextcloud.",
+    "desktop": {
+      "title": "Skrivbordsnotiser",
+      "sub": "Visa en notis för direktmeddelanden och omnämnanden"
+    },
+    "sound": {
+      "title": "Notisljud",
+      "sub": "Spela systemets ljud med notiser"
+    },
+    "ringForCalls": {
+      "title": "Ring vid inkommande samtal",
+      "sub": "Ringer och visar en notis när ett samtal börjar. Inte när du har Stör ej."
+    },
+    "mailNotify": {
+      "title": "Meddela mig om ny e-post",
+      "sub": "En skrivbordsnotis för nya meddelanden i din inkorg."
+    },
+    "eventReminders": {
+      "title": "Påminnelser om händelser",
+      "sub": "Nextclouds påminnelser om dina händelser som skrivbordsnotiser (de finns kvar i notiscentret i vilket fall)"
+    },
+    "outOfOffice": {
+      "title": "Frånvaro",
+      "sub": "Din frånvaro, ett automatiskt svar på e-post, Stör ej och din kalender, i ett steg.",
+      "set": "Inställd från {{from}} till {{to}}: ”{{status}}”.",
+      "changeButton": "Ändra…",
+      "setButton": "Ställ in…"
+    },
+    "test": {
+      "title": "Testa",
+      "sub": "Skicka en testnotis för att kontrollera systemets inställningar",
+      "send": "Skicka test",
+      "body": "Notiserna fungerar 🎉",
+      "sent": "Skickad. Om inget syntes, kontrollera att Fokus eller Stör ej är avstängt, och notisstilen för Hubbub i systeminställningarna.",
+      "openSettings": "Öppna notisinställningar"
+    }
+  },
+  "focus": {
+    "intro": "Under fokustid är det bara dina VIP-personer (<crown /> på deras profil, i personvyn eller deras kontakt) och samtal som ger notiser. När den tar slut sammanfattar en notis vad som kommit under tiden.",
+    "now": "Det är fokustid nu: {{reason}}.",
+    "busy": {
+      "title": "Under möten",
+      "sub": "När ett möte i din kalender blockerar tiden (inte heldagsmöten eller lediga)"
+    },
+    "calls": "Under samtal",
+    "dnd": {
+      "title": "Med Stör ej",
+      "sub": "Din status på någon server"
+    },
+    "quiet": {
+      "title": "Tysta timmar",
+      "sub": "Varje dag, från–till (kan gå över midnatt)",
+      "from": "Från",
+      "to": "Till"
+    },
+    "mentions": {
+      "title": "Omnämnanden släpps igenom",
+      "sub": "Av: bara VIP-personer och samtal"
+    },
+    "summary": {
+      "title": "Sammanfatta när den slutar",
+      "sub": "”Medan du fokuserade: 5 meddelanden i 2 konversationer och 1 e-post”"
+    }
+  },
+  "chat": {
+    "sendOnCtrlEnter": {
+      "title": "Skicka meddelanden med Ctrl/⌘+Enter",
+      "sub": "När det är på ger Enter en ny rad och Ctrl/⌘+Enter skickar"
+    },
+    "convertEmoticons": {
+      "title": "Gör smileys till emoji",
+      "sub": ":-) blir 🙂 och :tada: blir 🎉 medan du skriver. Backsteg direkt efter ger tillbaka texten."
+    },
+    "callSetup": {
+      "title": "Visa samtalsalternativ före ett samtal",
+      "sub": "Välj enheter, kontrollera kamera och ljud, och välj hur samtalet visas, innan du startar eller går med."
+    },
+    "callStartView": {
+      "title": "Visa samtal",
+      "sub": "Var ett samtal visas när det börjar",
+      "sidebar": "I sidofältet",
+      "expanded": "I fönstret",
+      "popout": "I ett eget fönster"
+    },
+    "shareRecordings": {
+      "title": "Dela inspelningar i chatten",
+      "sub": "När ett samtal du spelat in är klart (och dess transkription eller sammanfattning), publicera det direkt i konversationen. Annars meddelar Hubbub dig och frågar."
+    },
+    "devicesUnnamed": "Enheternas namn syns efter ditt första samtal.",
+    "systemDefault": "Systemets standard",
+    "microphone": "Mikrofon",
+    "camera": "Kamera",
+    "speaker": "Högtalare",
+    "testSpeaker": "Testa",
+    "backgroundBlur": {
+      "title": "Gör min bakgrund suddig",
+      "sub": "Andra ser dig skarpt och din omgivning suddig. Görs på den här datorn; finns också bland samtalsknapparna."
+    },
+    "noiseSuppression": {
+      "title": "Brusreducering",
+      "sub": "Filtrerar bort jämnt bakgrundsbrus från din mikrofon. Stäng av den för musik. Gäller från nästa samtal."
+    },
+    "pushToTalk": {
+      "title": "Tryck för att tala",
+      "sub": "När mikrofonen är avstängd i ett samtal, håll ned mellanslag för att tala"
+    }
+  },
+  "mail": {
+    "intro": {
+      "accounts": "Dina e-postkonton (Nextcloud Mail eller din egen e-postserver) ställs in under <go>Konton</go>; det du ställer in här gäller för alla.",
+      "mailOff": "E-post är avstängt under <go>Funktioner</go>, så bara det som fungerar utan det visas."
+    },
+    "rulesIntro": "Sortera e-post på e-postservern när den kommer in (Sieve): flytta, kopiera, markera, stjärnmärk eller tagga den, vidarebefordra den, svara automatiskt eller ta bort den, efter avsändare, mottagare, ämne, e-postlista, valfri rubrik, text eller storlek.",
+    "suggestions": {
+      "title": "Föreslagna kontakter från e-post",
+      "sub": "I Kontakter: personer som skickar e-post till dig och inte finns bland dina kontakter, de med flest meddelanden först. Bara avsändaren av varje meddelande läses, på den här datorn."
+    },
+    "titleOnServer": "{{title}} · {{server}}"
+  },
+  "mailPrefs": {
+    "markRead": {
+      "title": "Markera meddelanden som lästa när de öppnas",
+      "sub": "Av: de förblir olästa tills du markerar dem (U)."
+    },
+    "conversations": {
+      "title": "Gruppera meddelanden i konversationer",
+      "sub": "Svar visas tillsammans med meddelandena de svarar på."
+    },
+    "pictures": {
+      "title": "Bilder från internet",
+      "sub": "Bilder i e-post läses bara in när du ber om det, eller alltid för de här avsändarna och domänerna (aldrig för skräppost).",
+      "everyoneAt": "Alla på {{domain}}",
+      "none": "Inga avsändare än: välj ”Alltid från …” under ett meddelande."
+    },
+    "plainText": {
+      "title": "Skriv i oformaterad text",
+      "sub": "Nya meddelanden börjar utan formatering."
+    },
+    "undoSend": {
+      "title": "Tid att ångra ett skickat meddelande",
+      "sub": "Så här länge väntar skickandet, med Ångra, innan meddelandet går iväg.",
+      "none": "Ingen",
+      "seconds_one": "{{count}} sekund",
+      "seconds_other": "{{count}} sekunder"
+    },
+    "templates": {
+      "title": "Mallar",
+      "sub": "Meddelanden du ofta skickar: infoga en medan du skriver (Mallar), eller spara meddelandet du skriver som en mall.",
+      "none": "Inga mallar än.",
+      "rename": "Byt namn"
+    },
+    "receipts": {
+      "more": "Läskvitton",
+      "ask": {
+        "title": "Be om läskvitton",
+        "sub": "Nya meddelanden ber mottagarnas e-postprogram att bekräfta när de öppnas. Många gör det aldrig."
+      },
+      "whenAsked": {
+        "title": "När ett meddelande ber om läskvitto",
+        "sub": "Inget skickas någonsin utan att du tillfrågas.",
+        "askMe": "Fråga mig",
+        "never": "Skicka aldrig"
+      }
+    },
+    "largeFiles": {
+      "title": "Stora filer som länkar",
+      "sub": "Filer större än så här erbjuds som länk i stället (uppladdade till Mail attachments bland dina filer). En e-postserver som tar emot mindre gör gränsen lägre.",
+      "size": "{{size}} MB",
+      "more": "Länkarna",
+      "days": {
+        "title": "Länkar till stora filer fungerar i",
+        "sub": "Sedan slutar länken fungera; filen ligger kvar bland dina filer.",
+        "count_one": "{{count}} dag",
+        "count_other": "{{count}} dagar",
+        "noEnd": "Inget slut"
+      },
+      "password": {
+        "title": "Skydda länkar till stora filer med lösenord",
+        "sub": "Varje länk får ett eget lösenord, som du ger mottagarna på annat sätt (det skrivs inte i meddelandet)."
+      }
+    },
+    "inviteTrash": {
+      "title": "Efter att du svarat på en inbjudan i ett meddelande",
+      "sub": "Ja, Kanske eller Nej på inbjudan i meddelandet. Meddelandet flyttas till papperskorgen (med Ångra), inte bort för gott.",
+      "keep": "Behåll meddelandet",
+      "accepted": "Flytta till papperskorgen efter tacka ja",
+      "answered": "Flytta till papperskorgen efter alla svar"
+    },
+    "identities": {
+      "title": "Avsändaradresser och signaturer",
+      "sub": "Adresserna du kan skicka från med den här e-postservern (servern måste tillåta dem), var och en med sin egen signatur.",
+      "yourAddress": "Din adress (inställd ovan)",
+      "withSignature": "{{who}} · signatur",
+      "name": "Namn",
+      "email": "E-postadress",
+      "replyTo": "Svar går till (valfritt)",
+      "replyToPlaceholder": "Lämna tomt för den här adressen",
+      "signature": "Signatur (text, eller HTML inklistrad från en signaturgenerator)",
+      "add": "Lägg till en adress"
+    }
+  },
+  "invitations": {
+    "title": "Inbjudningar från e-post",
+    "sub": "Mötesinbjudningar i din inkorg och i andra mappar du väljer (från Microsoft Teams, Outlook, Google med flera) läggs till i din standardkalender, så att du kan se och svara på dem. Meddelandena förblir olästa. Kontrolleras med några minuters mellanrum medan Hubbub körs.",
+    "readFrom": "Läses från <from/>, e-postkontot under <go>Konton</go>.",
+    "nextcloudMail": "Nextcloud Mail",
+    "yourServer": "din e-postserver",
+    "yourServerNotSetUp": "din e-postserver (inte inställd än)",
+    "yourServerAddress": "din e-postserver ({{address}})",
+    "userAtHost": "{{user}} på {{host}}",
+    "inbox": "Inkorg",
+    "looksIn": "Letar i {{folders}}",
+    "chooseFolders": "Välj mappar…",
+    "loadingFolders": "Läser in mappar…",
+    "connecting": "Ansluter…",
+    "couldNotConnect": "Kunde inte ansluta",
+    "check": {
+      "now": "Kontrollera nu",
+      "checking": "Kontrollerar…",
+      "newInvitations_one": "{{count}} ny inbjudan",
+      "newInvitations_other": "{{count}} nya inbjudningar",
+      "updated_one": "{{count}} uppdaterad",
+      "updated_other": "{{count}} uppdaterade",
+      "nothingNew": "inget nytt",
+      "lastChecked": "Senast kontrollerat {{time}}: {{found}}",
+      "lastFailed": "Kontrollen {{time}} misslyckades: {{error}}",
+      "showDebug": "Visa felsökning",
+      "hideDebug": "Dölj felsökning"
+    },
+    "debug": {
+      "intro": "Vad kontrollerna gjort den senaste timmen, nyast först.",
+      "copied": "Felsökningsloggen har kopierats",
+      "lookAgain": "Gå igenom all e-post igen",
+      "lookAgainTitle": "Glöm vilka meddelanden som redan hanterats och gå igenom all e-post från de senaste 30 dagarna igen. Inbjudningar som redan finns i kalendern känns igen och läggs inte till två gånger.",
+      "clear": "Rensa",
+      "empty": "Inget ännu. Tryck på Kontrollera nu."
+    }
+  },
+  "mailFilters": {
+    "title": "E-postregler",
+    "onServer": "På din e-postserver",
+    "throughNextcloud": "Via Nextcloud Mail, eller på e-postservern",
+    "show": "Visa regler",
+    "keptThrough": "Sparas via",
+    "via": {
+      "auto": "Nextcloud Mail om den har en filterserver, annars e-postservern",
+      "nextcloud": "Nextcloud Mail (dess redigerare för Sieve-skript)",
+      "imap": "E-postservern direkt (ManageSieve)"
+    },
+    "reading": "Läser reglerna…",
+    "readFrom": "Lästa från {{where}}",
+    "fromScript_one": "{{count}} regel lästes från Sieve-skriptet som det var skrivet (för hand, i Nextcloud Mail eller i en annan app). Den blir en Hubbub-regel när reglerna sparas; det Hubbub inte kan visa ligger kvar som text nedan och körs först.",
+    "fromScript_other": "{{count}} regler lästes från Sieve-skriptet som det var skrivet (för hand, i Nextcloud Mail eller i en annan app). De blir Hubbub-regler när reglerna sparas; det Hubbub inte kan visa ligger kvar som text nedan och körs först.",
+    "saveNow": "Spara nu",
+    "savedAsHubbub": "Sparat som Hubbub-regler",
+    "none": "Inga regler än.",
+    "unsupported": "E-postservern stöder inte {{extensions}}",
+    "earlier": "Tidigare",
+    "later": "Senare",
+    "deleteAsk": "Ta bort?",
+    "ruleSaved": "Regeln har sparats",
+    "ruleDeleted": "Regeln har tagits bort",
+    "ruleAdded": "Regeln har lagts till",
+    "saved": "Sparat",
+    "newRule": "Ny regel",
+    "server": {
+      "label": "Filterserver (ManageSieve):",
+      "placeholder": "Samma som e-postservern"
+    },
+    "own": {
+      "titleRunsFirst": "Resten av Sieve-skriptet (körs före reglerna ovan)",
+      "title": "Resten av Sieve-skriptet",
+      "writeSome": "Skriv något",
+      "nothing": "Inget annat: bara reglerna ovan.",
+      "checked": "E-postservern kontrollerar det innan det sparas."
+    }
+  },
+  "offlineMail": {
+    "keep": {
+      "title": "Spara e-post för läsning offline",
+      "sub": "Meddelandena i alla mappar utom Skräppost och Papperskorg, med bilagor upp till 2 MB, så att du kan läsa och söka i dem utan anslutning. Krypterad e-post sparas aldrig.",
+      "lastDays_one": "Det senaste dygnet",
+      "lastDays_other": "De senaste {{count}} dagarna",
+      "all": "All e-post",
+      "off": "Av"
+    },
+    "kept": {
+      "title": "Sparat på den här datorn",
+      "counting": "Räknar…",
+      "mail": "{{size}} e-post: {{messages}}.",
+      "mailAndFiles": "{{size}} e-post: {{messages}} och {{files}}.",
+      "messages_one": "{{n}} meddelande",
+      "messages_other": "{{n}} meddelanden",
+      "attachments_one": "{{n}} bilaga",
+      "attachments_other": "{{n}} bilagor",
+      "none": "Ingen e-post sparas.",
+      "other": "Kalendrar, uppgifter och anteckningar, och det som väntar på att skickas: {{size}}."
+    },
+    "clear": "Rensa",
+    "clearData": "Rensa offlinedata",
+    "clearHelp": "Meddelandena och bilagorna som sparats på den här datorn försvinner. E-post skickad offline (Utkorgen) och ändringar som väntar på att skickas ligger kvar. E-post sparas igen när du läser den, och i bakgrunden.",
+    "cleared": "E-posten som sparats offline har rensats"
+  },
+  "mailKeys": {
+    "intro": "OpenPGP-nycklar och S/MIME-certifikat signerar din e-post (så att mottagarna vet att den är från dig) och öppnar e-post som krypterats till dig; andras nycklar låter dig kryptera till dem och kontrollera deras signaturer. De sparas på den här datorn, med de privata delarna krypterade med systemets nyckelring, och lämnar den aldrig (om du inte lägger ett S/MIME-certifikat i Nextcloud Mail nedan).",
+    "kind": {
+      "pgp": "OpenPGP-nyckel",
+      "smime": "S/MIME-certifikat"
+    },
+    "never": "aldrig",
+    "status": {
+      "valid": "Giltig",
+      "expired": "Utgången",
+      "notYet": "Inte giltig än"
+    },
+    "chip": {
+      "signs": "Signerar",
+      "decrypts": "Dekrypterar",
+      "encrypts": "Krypterar",
+      "foundOnline": "Hittad på nätet",
+      "fromMessage": "Från ett meddelande",
+      "passphraseGiven": "Lösenfras angiven",
+      "asksPassphrase": "Frågar efter lösenfras"
+    },
+    "validRange": "Giltig {{from}} till {{to}}",
+    "issuedBy": "utfärdad av {{issuer}}",
+    "fingerprint": "Fingeravtryck …{{fingerprint}}",
+    "savedIn": "Sparad i Hämtade filer: {{file}}",
+    "savePublicKey": "Spara publik nyckel",
+    "saveCertificate": "Spara certifikat",
+    "removeAsk": "Ta bort den?",
+    "removeAskPrivate": "Ta bort den (dess privata del raderas från den här datorn)?",
+    "keep": "Behåll",
+    "noKey": "Ingen nyckel eller inget certifikat för den här adressen än. Lägg till nedan.",
+    "newMessages": "Nya meddelanden:",
+    "sign": "Signera",
+    "encryptAll": "Kryptera när det finns nycklar för alla",
+    "hidden_one": "{{count}} av dina nycklar är för en adress som just nu inte är en av dina avsändaradresser.",
+    "hidden_other": "{{count}} av dina nycklar är för en adress som just nu inte är en av dina avsändaradresser.",
+    "reading": "Läser…",
+    "drop": "Välj filer, eller släpp dem här",
+    "fileTypes": "OpenPGP: .asc .gpg .pgp .key .pub · S/MIME: .p12 .pfx .pem .crt .cer .der .p7b",
+    "added_one": "1 nyckel tillagd: {{list}}",
+    "added_other": "{{count}} nycklar tillagda: {{list}}",
+    "passwordPlaceholder": "Filens lösenord eller lösenfras",
+    "unlockAdd": "Lås upp och lägg till",
+    "help": {
+      "summary": "Vilka filer kan jag använda, och vad händer med dem?",
+      "smime": "<b>S/MIME:</b> en PKCS#12-fil (.p12 eller .pfx) innehåller certifikatet och dess privata nyckel i en och samma fil. Du kan också välja ett certifikat (.crt .cer .pem .der) tillsammans med dess separata privata nyckel (.key .pem); de paras ihop åt dig. Certifikatpaket (.p7b .p7c) lägger till andras certifikat.",
+      "pgp": "<b>OpenPGP:</b> ASCII-kodade (.asc) eller binära (.gpg .pgp) nyckelfiler, för en nyckel eller en hel nyckelring. En nyckel som skyddas av en lösenfras frågar efter den en gång och sparas sedan utan den, krypterad med systemets nyckelring, om inte ”{{setting}}” är på.",
+      "private": "En nyckel med en <b>privat del</b> måste höra till en av dina avsändaradresser. Andras publika nycklar och certifikat kan vara för vilken adress som helst.",
+      "rsa": "Signering och kryptering med S/MIME kräver RSA-certifikat; andra certifikat kan fortfarande kontrollera signaturer."
+    },
+    "others": {
+      "title": "Andras nycklar",
+      "sub": "Publika nycklar och certifikat för dem du skriver till. Ett certifikat i ett signerat meddelande, eller en nyckel som ett meddelande erbjuder (Autocrypt), kan sparas med ett klick när du öppnar meddelandet."
+    },
+    "noneYet": "Inga än.",
+    "mailto": {
+      "title": "Hubbub som din e-postapp",
+      "on": "E-postlänkar (mailto:) från andra appar och webbsidor öppnas i Hubbubs E-post. Stäng av för att lämna tillbaka dem till systemets e-postapp.",
+      "off": "Öppna e-postlänkar (mailto:) från andra appar och webbsidor i Hubbubs E-post.",
+      "devBuild": "Bara den installerade Hubbub kan vara din e-postapp (det här är ett utvecklingsbygge).",
+      "refused": "Systemet tillät det inte; välj Hubbub i systemets e-postinställningar."
+    }
+  },
+  "mailKeysMore": {
+    "newMessages": {
+      "title": "Nya meddelanden",
+      "sub": "För adresser utan ett eget val nedan. Kryptering kräver en nyckel för varje mottagare; annars blir meddelandet bara signerat.",
+      "none": "Varken signerade eller krypterade",
+      "sign": "Signerade när du har en nyckel",
+      "signEncrypt": "Signerade, och krypterade när alla har en nyckel"
+    },
+    "keepPassphrase": {
+      "title": "Behåll lösenfraser på nycklar du lägger till",
+      "sub": "Av: nyckelns lösenfras efterfrågas en gång, när den läggs till, och nyckeln sparas upplåst i systemets nyckelring. På: den förblir skyddad, och lösenfrasen efterfrågas första gången nyckeln används och sparas sedan tills Hubbub avslutas."
+    },
+    "passphrasesGiven": {
+      "title": "Angivna lösenfraser",
+      "sub": "Glöm lösenfraserna du angett sedan Hubbub startade: de efterfrågas igen.",
+      "forgotten": "Glömda",
+      "forgetNow": "Glöm lösenfraser nu"
+    },
+    "protection": {
+      "mismatch": "Lösenfraserna stämmer inte överens",
+      "stopAskingMenu": "Sluta fråga efter lösenfrasen…",
+      "askWhenUsed": "Fråga efter en lösenfras vid användning…",
+      "newPassphrase": "Ny lösenfras",
+      "itsPassphrase": "Nyckelns lösenfras",
+      "again": "Upprepa",
+      "protect": "Skydda",
+      "stopAsking": "Sluta fråga"
+    },
+    "lookup": {
+      "title": "Slå upp andras nycklar",
+      "sub": "När du krypterar till någon utan nyckel kan Hubbub fråga efter deras OpenPGP-nyckel: på deras egen domän (WKD) och på nyckelservrar. Bara adressen skickas, men servern du frågar får veta att du skriver till den adressen. Det som hittas visas för dig innan det sparas.",
+      "off": "Av",
+      "wkd": "På deras domän (WKD)",
+      "all": "På deras domän och på nyckelservrar",
+      "builtIn": "inbyggd",
+      "badServer": "En nyckelserver är en https://-adress (VKS, som keys.openpgp.org) eller hkps://värd (HKP)",
+      "serverPlaceholder": "https://keys.example.org eller hkps://keyserver.example",
+      "emailPlaceholder": "Slå upp en nyckel: någon@example.com",
+      "lookUp": "Slå upp"
+    },
+    "smime": {
+      "title": "S/MIME med Nextcloud Mail",
+      "titleOn": "S/MIME med Nextcloud Mail · {{server}}",
+      "subServer": "Nextcloud Mail signerar, krypterar och öppnar S/MIME-meddelanden med certifikat som sparas på servern, så att webbversionen också kan läsa krypterade meddelanden. Deras privata nycklar finns på servern, krypterade av Nextcloud.",
+      "subLocal": "S/MIME-meddelanden öppnas här, med dina certifikat på den här datorn (deras privata nycklar lämnar den aldrig). Nextcloud Mail kan inte skicka meddelanden som skapats här, så signering och kryptering av det du skickar använder fortfarande ett certifikat i Nextcloud Mail.",
+      "local": "Nycklar på den här datorn",
+      "server": "Nycklar på Nextcloud-servern",
+      "certificates": "Certifikat i Nextcloud Mail",
+      "withKey": "med sin privata nyckel",
+      "certOnly": "bara certifikat",
+      "until": "till {{date}}",
+      "signsWith": "{{email}} signerar med",
+      "noCertificate": "Inget certifikat",
+      "add": "Lägg till ett certifikat i Nextcloud Mail…",
+      "passwordPlaceholder": "Filens lösenord (läses här, skickas aldrig)",
+      "added": "Tillagt i Nextcloud Mail: {{list}}"
+    },
+    "copy": {
+      "replaced": "Ersatt i Nextcloud Mail på {{server}}",
+      "copied": "Kopierat till Nextcloud Mail på {{server}}",
+      "hasIt": "Nextcloud Mail på {{server}} har det här certifikatet",
+      "onServer": "På servern",
+      "replaceAsk": "Ersätta det äldre certifikatet i Nextcloud Mail{{where}}? Adresserna som signerar med det signerar sedan med det här, och det äldre tas bort från servern.",
+      "replace": "Ersätt",
+      "replaceOnServer": "Ersätt på servern",
+      "copyTo": "Kopiera till Nextcloud Mail"
+    }
+  },
+  "calendar": {
+    "access": {
+      "title": "Kalender",
+      "titleOn": "Kalender på {{server}}",
+      "full": {
+        "label": "Visa och ändra",
+        "sub": "Skapa, ändra, flytta och ta bort händelser, och svara på inbjudningar"
+      },
+      "answer": {
+        "label": "Visa och svara på inbjudningar",
+        "sub": "Ja, Kanske och Nej till inbjudningar; händelser skapas, ändras eller tas inte bort"
+      },
+      "view": {
+        "label": "Bara visa",
+        "sub": "Hubbub ändrar inget i dina kalendrar (och lägger inte till inbjudningar från e-post eller upptagen tid)"
+      },
+      "off": {
+        "label": "Av",
+        "sub": "Ingen kalender i Hubbub: ingen kalendervy, inga möten i Idag, ingen remsa med nästa möte och inga inbjudningar"
+      }
+    },
+    "defaultCalendar": "Standardkalender för nya händelser",
+    "seeElsewhere": "Kalendrar från Google, iCloud och andra läggs till under <accounts>Konton</accounts>; inbjudningar som kommer med e-post under <mail>E-post</mail>.",
+    "weekNumbers": {
+      "title": "Visa veckonummer",
+      "sub": "I den lilla månaden, och i vecko- och månadsvyerna"
+    },
+    "weekends": {
+      "title": "Visa helger i veckovyn",
+      "sub": "Måndag till söndag i stället för måndag till fredag"
+    },
+    "tasks": {
+      "title": "Visa uppgifter med förfallodatum",
+      "sub": "På sin dag, eller vid sin tid; de öppnas i Uppgifter"
+    },
+    "invitationBadge": {
+      "title": "Räkna obesvarade inbjudningar",
+      "sub": "På kalenderknappen under servern"
+    },
+    "meetingStrip": {
+      "title": "Nästa möte i chattens sidofält",
+      "sub": "Från 10 minuter före ett möte med samtal tills det slutar, med Gå med"
+    },
+    "meetingNotesAuto": {
+      "title": "Skapa mötesanteckningar automatiskt",
+      "sub": "När du öppnar möteshubben för ett möte skapas mötets anteckningar i Anteckningar (kategori Meetings, från mallen ”Meeting notes”) om det inte har några än. Av: möteshubben har en knapp för dem."
+    },
+    "meetingNotesEditable": {
+      "title": "Låt alla inbjudna redigera anteckningarna",
+      "sub": "Nya anteckningar för möten du organiserar delas med varje inbjuden person som finns på din server, för redigering i Hubbub eller Nextcloud. Personer inbjudna via e-post får en länk med bara läsrätt när du delar anteckningarna. Varje mötes hubb kan stänga av det."
+    }
+  },
+  "searchPage": {
+    "findChannelIntro": "Hitta kanal ({{key}}, eller knappen ovanför konversationerna) hoppar till en konversation eller person. Den kan hitta mer, från sökningen i din Nextcloud.",
+    "topSearchIntro": "Vad sökningen högst upp i fönstret letar igenom medan du skriver. Delar som är avstängda under Funktioner genomsöks inte.",
+    "switcher": {
+      "title": "Hitta kanal hittar också",
+      "sub": "Förutom konversationer och personer. Resultaten kommer från sökningen i din Nextcloud, på servern du är på.",
+      "asking": "Frågar servern…"
+    }
+  },
+  "ai": {
+    "connect": "Anslut till en server för att se vad dess AI kan göra.",
+    "checkAgain": "Kontrollera igen",
+    "checkAgainTitle": "Fråga servern igen",
+    "asking": "Frågar servern…",
+    "none": "Den här servern har ingen AI inställd. En administratör kan lägga till en, till exempel Nextcloud Assistant med en lokal modell, eller integrationen OpenAI and LocalAI med valfri OpenAI-kompatibel tjänst.",
+    "noModelChoice": "Din servers AI låter dig inte välja modell: administratören väljer den för varje typ av uppgift.",
+    "canDo": {
+      "title": "Vad den kan göra",
+      "withChat_one": "Chatta med AI (Nextcloud Assistant {{version}}), och {{count}} verktyg: {{tools}}.",
+      "withChat_other": "Chatta med AI (Nextcloud Assistant {{version}}), och {{count}} verktyg: {{tools}}.",
+      "noChat_one": "Ingen chatt (det kräver Nextcloud Assistant på servern). {{count}} verktyg: {{tools}}.",
+      "noChat_other": "Ingen chatt (det kräver Nextcloud Assistant på servern). {{count}} verktyg: {{tools}}."
+    },
+    "help": {
+      "model": "Används för skrivhjälp, översättningar, sammanfattningar av trådar och Fråga AI, där uppgiften erbjuder det. Sammanfattningen av olästa meddelanden görs av Talk, med serverns standardval.",
+      "maxTokens": "Hur långt ett svar får vara, upp till gränsen din administratör har satt. Höj den när svar kommer tillbaka tomma eller avklippta: resonerande modeller lägger en del av den på att tänka."
+    },
+    "serverDefault": "Serverns standard",
+    "serverDefaultIs": "Serverns standard ({{value}})"
+  },
+  "desktop": {
+    "openAtLogin": {
+      "title": "Starta Hubbub när du loggar in",
+      "sub": "Öppnas i bakgrunden så att du får notiser direkt"
+    },
+    "runInBackground": {
+      "title": "Fortsätt köra i bakgrunden",
+      "sub": "När du stänger fönstret ligger Hubbub kvar i systemfältet, så att du fortfarande får notiser. Avsluta från ikonen i systemfältet."
+    },
+    "spellcheck": {
+      "title": "Kontrollera stavning",
+      "subMac": "Använder stavningskontrollen i macOS och dess språk",
+      "subOther": "Använder systemets språk. I Linux hämtas ordlistor från Google första gången de behövs."
+    }
+  },
+  "advanced": {
+    "certificatesIntro": "När en server använder ett självsignerat eller företagsinternt certifikat frågar Hubbub innan det litar på det. De du litat på:",
+    "certificatesNone": "Inga.",
+    "trustedOn": "Betrott {{date}}",
+    "liveUpdates": {
+      "title": "Liveuppdateringar",
+      "sub": "Med Nextclouds push-server (notify_push) kommer nya notiser och ändringar i kalendrar och uppgifter direkt; annars kollar Hubbub med några sekunders mellanrum.",
+      "connected": "ansluten",
+      "unavailable": "inte tillgänglig",
+      "serverConnected": "{{server}}: ansluten",
+      "serverUnavailable": "{{server}}: inte tillgänglig"
+    }
+  },
+  "about": {
+    "version": "Version {{version}}",
+    "source": {
+      "title": "Källkod",
+      "sub": "Hubbub är öppen källkod under Apache License 2.0"
+    },
+    "independent": "Hubbub är ett oberoende projekt och är inte knutet till Nextcloud GmbH eller Mattermost, Inc.",
+    "update": {
+      "whatsNew": "Nyheter i {{version}}",
+      "check": "Sök efter uppdateringar",
+      "checking": "Söker efter uppdateringar…",
+      "checkingShort": "Söker…",
+      "latest": "Du har den senaste versionen.",
+      "available": "Version {{version}} finns.",
+      "download": "Ladda ner",
+      "downloadingVersion": "Laddar ner version {{version}}…",
+      "ready": "Version {{version}} är redo att installeras.",
+      "restart": "Starta om nu",
+      "failed": "Det gick inte att söka efter uppdateringar: {{message}}"
+    },
+    "name": "Hubbub"
+  },
+  "diagnostics": {
+    "saved": "Diagnostiken sparades",
+    "saveFailed": "Diagnostiken kunde inte sparas: {{error}}",
+    "export": {
+      "title": "Exportera diagnostik",
+      "sub": "Sparar en textfil att skicka med när du rapporterar ett problem: Hubbubs version, ditt system, vilka funktioner som är på, dina servrars versioner och den senaste loggen. Den innehåller aldrig lösenord, meddelanden eller e-post, och inget skickas någonstans: du bestämmer vem som får filen.",
+      "button": "Exportera diagnostik…"
+    },
+    "includeAddresses": "Ta med serveradresser och namnen du loggar in med",
+    "log": {
+      "title": "Logg",
+      "sub": "Hubbub för en liten logg över vad som gått fel på den här datorn (högst 5 MB). Lösenord och det du skriver loggas aldrig.",
+      "open": "Öppna loggmappen"
+    }
+  },
+  "index": {
+    "featureWords": "del på av slå aktivera stäng",
+    "servers": "nextcloud lägg till server logga ut färg namn adress konto",
+    "mailAccount": "imap smtp e-postserver epost mejl inkommande utgående lösenord port inställningar konto",
+    "senders": "signatur alias identitet avsändare från svarsadress svar",
+    "microsoft": "outlook exchange office graph entra azure klient-id tenant hotmail konto",
+    "otherCalendars": "google icloud caldav ics ical länk prenumerera upptagen tid outlook kalender",
+    "addresses": "alias inbjudningar organisatör mina adresser e-postadress",
+    "language": "språk svenska engelska english översättning datum tider",
+    "theme": "mörkt mörk ljust ljus läge färg färger system utseende",
+    "chatLayout": "teams stil höger vänster egna meddelanden layout",
+    "chatBubbles": "bubblor pratbubblor färger ruta rutor",
+    "collapsedThreads": "trådar svar hopfällda",
+    "linkPreviews": "länk förhandsvisning förhandsgranskning adress",
+    "railLarge": "vänsterfältet stora knappar storlek",
+    "railLabels": "vänsterfältet etiketter text namn",
+    "railSimple": "vänsterfältet enkel server ikon",
+    "railShortcuts": "vänsterfältet genvägar länkar mappar fäst",
+    "railOrder": "vänsterfältet ordning dra återställ sortera",
+    "showArchived": "arkiv arkiverade sidofält kategorier",
+    "outOfOffice": "frånvaro semester ledighet autosvar borta frånvarande",
+    "desktopNotifications": "notiser aviseringar meddelanden omnämnanden direkt",
+    "notifySound": "ljud tyst signal notisljud",
+    "mailNotify": "e-post epost mejl inkorg ny",
+    "eventReminders": "kalender larm påminnelse påminnelser händelse",
+    "ringForCalls": "samtal ringsignal ringa inkommande",
+    "testNotification": "testa notis prova",
+    "focusTime": "vip stör ej tyst fokus",
+    "focusBusy": "fokus upptagen kalender möte möten",
+    "focusCalls": "fokus samtal",
+    "focusDnd": "fokus stör ej status",
+    "focusQuiet": "fokus natt kväll tyst tysta timmar",
+    "focusMentions": "fokus vip omnämnanden",
+    "focusSummary": "fokus sammanfattning summering",
+    "sendOnCtrlEnter": "enter ny rad skicka cmd retur",
+    "convertEmoticons": "smilisar smileys emoji emojier :-)",
+    "callSetup": "förhandsvisning enheter kontroll samtal",
+    "callStartView": "sidofält fönster eget fönster lossa",
+    "shareRecordings": "inspelning inspelningar transkription sammanfattning dela",
+    "microphone": "mikrofon ljud ingång enhet",
+    "camera": "kamera video webbkamera enhet",
+    "speaker": "högtalare hörlurar ljud utgång enhet",
+    "backgroundBlur": "bakgrund suddig sudda oskärpa kamera",
+    "noiseSuppression": "mikrofon brus brusreducering filter",
+    "pushToTalk": "mellanslag tryck tala ljud av",
+    "mailMarkRead": "oläst läst markera",
+    "mailConversations": "trådar konversationer gruppera",
+    "mailTrustedImages": "bilder externt innehåll betrodda avsändare spårning",
+    "mailPlainText": "html formatering ren text oformaterad",
+    "mailUndoSend": "ångra skicka fördröjning ta tillbaka",
+    "mailTemplates": "mallar standardsvar färdiga svar",
+    "mailReceiptDefault": "mdn läskvitto kvitto",
+    "mailReceipts": "mdn läskvitto kvitto",
+    "mailLinkLimit": "bilagor bifogade storlek dela länk stora filer",
+    "mailLinkDays": "upphör dagar giltig bilagor",
+    "mailLinkPassword": "lösenord bilagor dela skydda",
+    "mailInvitations": "imip möte teams outlook google kalender mappar inbjudan",
+    "mailInviteTrash": "papperskorg ta bort radera inbjudan svara",
+    "mailRules": "filter sieve managesieve sortera flytta semester regler",
+    "contactSuggestions": "kontakter adressbok avsändare förslag",
+    "mailOfflineKeep": "offline utan anslutning dagar cache lagring spara",
+    "mailOfflineData": "rensa offline data lagring utrymme diskutrymme",
+    "mailSecurity": "openpgp pgp gpg s/mime smime nycklar certifikat kryptera signera",
+    "mailSecurityAuto": "signera kryptera standard pgp smime nya meddelanden",
+    "mailKeepPassphrase": "lösenfras lösenord nyckel spara",
+    "passphrasesGiven": "glöm lösenfras lösenfraser",
+    "mailSmimeWhere": "smime certifikat server",
+    "mailKeyLookup": "wkd nyckelserver nyckel openpgp slå upp andras nycklar",
+    "calendarAccess": "bara visa ändra svara av åtkomst behörighet",
+    "defaultCalendars": "ny händelse kalender standard förvald",
+    "weekNumbers": "vecka veckonummer iso",
+    "weekends": "lördag söndag helg helger",
+    "calendarTasks": "uppgifter att göra förfaller förfallodatum",
+    "invitationBadge": "märke räknare inbjudningar obesvarade",
+    "meetingStrip": "gå med möte nästa sidofält",
+    "meetingNotesAuto": "anteckningar mötesanteckningar möte hubb automatiskt",
+    "meetingNotesEditable": "mötesanteckningar dela redigera inbjudna",
+    "switcherSearch": "cmd+k ctrl+k ⌘k snabbväxlare hoppa konversationer filer hitta",
+    "searchParts": "sök meddelanden e-post filer händelser kontakter anteckningar uppgifter",
+    "aiOptions": "assistent modell openai tokens svar längd llm ai",
+    "openAtLogin": "logga in inloggning start starta autostart uppstart",
+    "runInBackground": "systemfält stäng fönster bakgrunden",
+    "menubar": "systemfält menyrad status symbol ikon nästa möte",
+    "mailto": "mailto standard e-postapp e-postprogram länkar",
+    "spellcheck": "stavning stavningskontroll ordlista rättstavning",
+    "liveUpdates": "push notify_push server direktuppdateringar",
+    "certificates": "självsignerade tls ssl certifikat säkerhet betrodda",
+    "version": "version sök efter uppdateringar uppdatera ladda ner starta om",
+    "sourceCode": "github licens öppen källkod källkod",
+    "exportDiagnostics": "problem rapport rapportera bugg fel support krasch logg fil exportera",
+    "log": "öppna logg loggar mapp krasch fel problem"
+  }
+}

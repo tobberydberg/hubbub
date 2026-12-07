@@ -1,4 +1,5 @@
 import { Brain, Copy, Save } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { media } from '@shared/ipc'
 import { assistant } from '@renderer/api/assistant'
 import type { AiTask } from '@renderer/api/talk'
@@ -27,6 +28,7 @@ export function TaskOutput({
   /** The Assistant can save files a task made into your files */
   canSave: boolean
 }) {
+  const { t } = useTranslation(['assistant', 'common'])
   const output = task.output ?? {}
   const shapes: [string, Shape][] = type
     ? Object.entries(type.outputShape)
@@ -39,9 +41,11 @@ export function TaskOutput({
   const save = async (fileId: number): Promise<void> => {
     try {
       const path = await assistant(accountId).saveOutputFile(task.id, fileId)
-      showToast(path ? `Saved to ${path.replace(/^\/[^/]+\/files/, '')}` : 'Saved to your files')
+      showToast(
+        path ? t('output.savedTo', { path: path.replace(/^\/[^/]+\/files/, '') }) : t('output.savedToFiles')
+      )
     } catch (err) {
-      showToast(`Couldn’t save it: ${aiErrorText(err)}`, 'error')
+      showToast(t('output.couldNotSave', { error: aiErrorText(err) }), 'error')
     }
   }
 
@@ -50,7 +54,7 @@ export function TaskOutput({
       {reasoning && (
         <details className="ai-reasoning">
           <summary>
-            <Brain size={13} /> How it thought about it
+            <Brain size={13} /> {t('reasoning')}
           </summary>
           <div>{reasoning}</div>
         </details>
@@ -66,8 +70,11 @@ export function TaskOutput({
               {label}
               <MessageText markdown={text} className="ai-output-text" />
               <div className="ai-output-actions">
-                <button className="btn btn-tertiary small" onClick={() => void copyText(text, 'Copied')}>
-                  <Copy size={14} /> Copy
+                <button
+                  className="btn btn-tertiary small"
+                  onClick={() => void copyText(text, t('output.copied'))}
+                >
+                  <Copy size={14} /> {t('common:actions.copy')}
                 </button>
               </div>
             </div>
@@ -109,7 +116,7 @@ export function TaskOutput({
                     )}
                     {canSave && (
                       <button className="btn btn-tertiary small" onClick={() => void save(fileId)}>
-                        <Save size={14} /> Save to Nextcloud
+                        <Save size={14} /> {t('output.saveToNextcloud')}
                       </button>
                     )}
                   </div>

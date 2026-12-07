@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import * as Y from 'yjs'
 import { Awareness, removeAwarenessStates } from 'y-protocols/awareness'
@@ -115,6 +116,24 @@ const SERVER = 'server'
 const LOCAL = 'local'
 
 const TEXT = '/index.php/apps/text'
+
+/** What the editor can't show (unsupportedMarkdown's words), said whole for "This note has …" */
+const CANT_SHOW = {
+  'front matter': 'frontMatter',
+  details: 'details',
+  math: 'math',
+  'a footnote': 'footnote',
+  'a wiki link': 'wikiLink',
+  'a reference link': 'referenceLink',
+  'a link preview or mention': 'previewOrMention'
+} as const
+
+const cantShow = (missing: string): string => {
+  const key = CANT_SHOW[missing as keyof typeof CANT_SHOW]
+  return key
+    ? t(`notices:textSession.cantShow.${key}`)
+    : t('notices:textSession.cantShowOther', { what: missing })
+}
 
 /** The Markdown of the documents open, by account and file, as written (for titles, copying, follow-ups) */
 export const useLiveNotes = create<Record<string, string>>(() => ({}))
@@ -309,10 +328,10 @@ export class TextSession {
         status: 'error',
         reason:
           res.status === 404
-            ? 'The note isn’t there any more, or isn’t shared with you any more.'
+            ? t('notices:textSession.gone')
             : res.status === 403
-              ? 'You may not open this note.'
-              : (res.error ?? `The note couldn’t be opened (HTTP ${res.status}).`)
+              ? t('notices:textSession.mayNotOpen')
+              : (res.error ?? t('notices:textSession.openFailedHttp', { status: res.status }))
       })
     }
     const data = res.data as {
@@ -355,13 +374,13 @@ export class TextSession {
     }
     const unknown = serverUpdates.flatMap((u) => unknownParts(u))
     if (unknown.length)
-      return this.fallback(`parts Hubbub’s editor doesn’t have yet (${[...new Set(unknown)].join(', ')})`)
+      return this.fallback(t('notices:textSession.unknownParts', { parts: [...new Set(unknown)].join(', ') }))
     // No one has written in it yet: its first document is made from the file, as Text makes it
     let first: Uint8Array | null = null
     if (!serverUpdates.length && !data.documentState) {
       const content = data.content ?? ''
       const missing = unsupportedMarkdown(content)
-      if (missing) return this.fallback(`${missing}, which Hubbub’s editor can’t show yet`)
+      if (missing) return this.fallback(cantShow(missing))
       first = initialState(content)
     }
 
@@ -448,7 +467,7 @@ export class TextSession {
   private apply(update: Uint8Array): boolean {
     const unknown = unknownParts(update)
     if (unknown.length) {
-      void this.fallback(`parts Hubbub’s editor doesn’t have yet (${unknown.join(', ')})`)
+      void this.fallback(t('notices:textSession.unknownParts', { parts: unknown.join(', ') }))
       return false
     }
     Y.applyUpdate(this.remote, update, SERVER)
@@ -463,7 +482,7 @@ export class TextSession {
       .filter((s) => s.id !== this.conn?.sessionId && s.lastContact > now - 60)
       .map((s) => ({
         session: s.id,
-        name: s.displayName || s.guestName || s.userId || 'Guest',
+        name: s.displayName || s.guestName || s.userId || t('notices:textSession.guest'),
         color: s.color,
         userId: s.userId ?? undefined
       }))
@@ -637,7 +656,7 @@ export class TextSession {
     )
       return this.show({
         status: 'error',
-        reason: 'The note isn’t there any more, or isn’t shared with you any more.'
+        reason: t('notices:textSession.gone')
       })
     if (res.status === 403 || res.status === 412 || res.status === 404) {
       this.conn = null
@@ -645,7 +664,7 @@ export class TextSession {
       if (++this.reopened > 5)
         return this.show({
           status: 'error',
-          reason: res.error ?? `The note couldn’t be opened (HTTP ${res.status}).`
+          reason: res.error ?? t('notices:textSession.openFailedHttp', { status: res.status })
         })
       this.show({ status: 'opening' })
       void this.connect()
@@ -693,7 +712,7 @@ export class TextSession {
           target: `text:${this.fileId}`,
           kind: 'text.sync',
           op: 'update',
-          label: this.options.label?.() ?? 'Wrote in a note',
+          label: this.options.label?.() ?? t('notices:textSession.wroteInNote'),
           data: { fileId: this.fileId }
         },
         (_earlier, later) => later
@@ -791,19 +810,13 @@ export function appendToLive(accountId: string, fileId: number, markdown: string
 export async function keepYourVersion(accountId: string, markdown: string, category = ''): Promise<void> {
   try {
     const copy = await notes(accountId).create({
-      title: `${titleOf(markdown)} (your version)`,
+      title: t('notices:notes.yourVersion', { title: titleOf(markdown) }),
       content: markdown,
       category
     })
-    showToast(
-      `The same lines were changed elsewhere meanwhile. What you wrote is kept as “${copy.title}”.`,
-      'error'
-    )
+    showToast(t('notices:textSession.keptAsCopy', { title: copy.title }), 'error')
   } catch {
-    showToast(
-      'The same lines were changed elsewhere meanwhile, and what you wrote couldn’t be kept.',
-      'error'
-    )
+    showToast(t('notices:textSession.copyFailed'), 'error')
   }
 }
 
@@ -817,7 +830,7 @@ registerReplay('text', async (accountId, change) => {
     await live.whenSent()
     // The open note goes on sending by itself, and takes this off the list once it's through
     if (!live.view.sent && live.view.status === 'live' && !live.view.readOnly)
-      throw new RetryLater('The server didn’t take what you wrote for now.')
+      throw new RetryLater(t('notices:textSession.notTaken'))
     return 'done'
   }
   const session = new TextSession(accountId, fileId, {
@@ -829,17 +842,16 @@ registerReplay('text', async (accountId, change) => {
     const status = session.view.status
     if (status === 'offline') throw new Error('net::ERR_INTERNET_DISCONNECTED')
     if (status !== 'live') {
-      const reason = session.view.reason ?? 'The note couldn’t be opened to send what you wrote.'
+      const reason = session.view.reason ?? t('notices:textSession.openToSendFailed')
       // Not opened for now (the server is busy, or asks to sign in again): kept, and tried again
       if (status === 'error' && session.openStatus && statusVerdict(session.openStatus) === 'retry')
         throw new RetryLater(reason, session.openStatus)
       return { failed: reason }
     }
-    if (session.view.readOnly)
-      return { failed: 'You may only read this note now, so what you wrote wasn’t sent.' }
+    if (session.view.readOnly) return { failed: t('notices:textSession.readOnlyNotSent') }
     await session.push()
     // Not taken (the server answered with an error): what was written stays kept, and is sent again
-    if (!session.view.sent) throw new RetryLater('The server didn’t take what you wrote for now.')
+    if (!session.view.sent) throw new RetryLater(t('notices:textSession.notTaken'))
     return 'done'
   } finally {
     if (session.view.status !== 'offline') await session.close()

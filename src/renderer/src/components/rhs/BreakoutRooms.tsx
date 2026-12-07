@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { DoorOpen, LifeBuoy, Megaphone, Play, Square, Trash2, Undo2, Users } from 'lucide-react'
 import type { Participant, Room } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
+import { t } from '@renderer/i18n'
 import { startCall } from '@renderer/calls/call'
 import { setApp, showToast, useApp, type AccountState } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
@@ -40,12 +42,13 @@ async function goTo(accountId: string, parent: Room, target: Room): Promise<void
       await startCall(accountId, target.token)
     }
   } catch (err) {
-    showToast(`You couldn’t go to ${target.displayName}: ${errorText(err)}`, 'error')
+    showToast(t('chat:breakout.goToFailed', { name: target.displayName, error: errorText(err) }), 'error')
   }
 }
 
 /** Above the chat: breakout rooms are open (in the main conversation), or you're in one */
 export function BreakoutBanner({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const children = useBreakoutRooms(accountId, room.token)
   const parent = useApp((s) =>
@@ -58,22 +61,22 @@ export function BreakoutBanner({ account, room }: { account: AccountState; room:
       <div className="breakout-banner">
         <DoorOpen size={18} />
         <span className="breakout-text">
-          Breakout room{parent ? ` of ${parent.displayName}` : ''}
-          {helpAsked && <span className="breakout-help"> · You asked for help</span>}
+          {parent ? t('breakout.roomOf', { name: parent.displayName }) : t('breakout.room')}
+          {helpAsked && <span className="breakout-help"> · {t('breakout.youAskedForHelp')}</span>}
         </span>
         <button
           className="ev-btn light"
           onClick={() =>
-            void moderate(accountId, helpAsked ? 'Withdrawing the request' : 'Asking for help', () =>
+            void moderate(accountId, helpAsked ? t('breakout.withdrawing') : t('breakout.asking'), () =>
               talk(accountId).requestAssistance(room.token, !helpAsked)
             )
           }
         >
-          <LifeBuoy size={15} /> {helpAsked ? 'Never mind' : 'Ask for help'}
+          <LifeBuoy size={15} /> {helpAsked ? t('breakout.neverMind') : t('breakout.askForHelp')}
         </button>
         {parent && (
           <button className="ev-btn light" onClick={() => void goBack(accountId, parent, room)}>
-            <Undo2 size={15} /> Back to {parent.displayName}
+            <Undo2 size={15} /> {t('breakout.backTo', { name: parent.displayName })}
           </button>
         )}
       </div>
@@ -87,14 +90,17 @@ export function BreakoutBanner({ account, room }: { account: AccountState; room:
     <div className="breakout-banner">
       <DoorOpen size={18} />
       <span className="breakout-text">
-        Breakout rooms are open
+        {t('breakout.open')}
         {moderator && help.length > 0 && (
-          <span className="breakout-help"> · {help.map((h) => h.displayName).join(', ')} asked for help</span>
+          <span className="breakout-help">
+            {' · '}
+            {t('breakout.askedForHelp', { names: help.map((h) => h.displayName).join(', ') })}
+          </span>
         )}
       </span>
       {(moderator ? (help.length ? help : children.slice(0, 3)) : children).map((c) => (
         <button key={c.token} className="ev-btn" onClick={() => void goTo(accountId, room, c)}>
-          Go to {c.displayName}
+          {t('breakout.goTo', { name: c.displayName })}
         </button>
       ))}
       {moderator && (
@@ -102,7 +108,7 @@ export function BreakoutBanner({ account, room }: { account: AccountState; room:
           className="ev-btn light"
           onClick={() => setApp({ rhs: { type: 'info', accountId, token: room.token } })}
         >
-          Manage
+          {t('breakout.manage')}
         </button>
       )}
     </div>
@@ -117,6 +123,7 @@ async function goBack(accountId: string, parent: Room, room: Room): Promise<void
 
 /** The moderator's breakout rooms, in the Info panel */
 export function BreakoutSection({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation(['chat', 'common'])
   const accountId = account.info.id
   const token = room.token
   const children = useBreakoutRooms(accountId, token)
@@ -134,25 +141,25 @@ export function BreakoutSection({ account, room }: { account: AccountState; room
         .then((p) => current && setPeople(p))
         .catch(() => undefined)
     load()
-    const t = setInterval(load, 10_000)
+    const timer = setInterval(load, 10_000)
     return () => {
       current = false
-      clearInterval(t)
+      clearInterval(timer)
     }
   }, [accountId, token, configured, started])
 
   return (
     <div className="info-block moderation">
       <div className="label">
-        <DoorOpen size={12} /> Breakout rooms
+        <DoorOpen size={12} /> {t('breakout.title')}
       </div>
       {!configured ? (
         <>
           <p className="mod-sub" style={{ margin: '0 0 8px' }}>
-            Split the call into smaller groups for a while. Everyone comes back when you close them.
+            {t('breakout.intro')}
           </p>
           <button className="btn btn-tertiary small" onClick={() => setDialog('create')}>
-            <Users size={14} /> Set up breakout rooms…
+            <Users size={14} /> {t('breakout.setUpMenu')}
           </button>
         </>
       ) : (
@@ -166,15 +173,17 @@ export function BreakoutSection({ account, room }: { account: AccountState; room
                     <span className="mod-title">{c.displayName}</span>
                     {c.breakoutRoomStatus === 2 && (
                       <span className="breakout-help">
-                        <LifeBuoy size={12} /> Asks for help
+                        <LifeBuoy size={12} /> {t('breakout.asksForHelp')}
                       </span>
                     )}
                     <button className="link-btn" onClick={() => void goTo(accountId, room, c)}>
-                      Join
+                      {t('breakout.join')}
                     </button>
                   </div>
                   <div className="mod-sub">
-                    {inRoom.length ? inRoom.map((p) => p.displayName || p.actorId).join(', ') : 'Nobody yet'}
+                    {inRoom.length
+                      ? inRoom.map((p) => p.displayName || p.actorId).join(', ')
+                      : t('breakout.nobodyYet')}
                   </div>
                 </div>
               )
@@ -187,13 +196,13 @@ export function BreakoutSection({ account, room }: { account: AccountState; room
                 onClick={() =>
                   void moderate(
                     accountId,
-                    'Closing the rooms',
+                    t('breakout.closing'),
                     () => talk(accountId).stopBreakoutRooms(token),
-                    'Everyone is back'
+                    t('breakout.everyoneBack')
                   )
                 }
               >
-                <Square size={14} /> Close the rooms
+                <Square size={14} /> {t('breakout.close')}
               </button>
             ) : (
               <button
@@ -201,18 +210,18 @@ export function BreakoutSection({ account, room }: { account: AccountState; room
                 onClick={() =>
                   void moderate(
                     accountId,
-                    'Opening the rooms',
+                    t('breakout.opening'),
                     () => talk(accountId).startBreakoutRooms(token),
-                    'The breakout rooms are open'
+                    t('breakout.opened')
                   )
                 }
               >
-                <Play size={14} /> Open the rooms
+                <Play size={14} /> {t('breakout.openRooms')}
               </button>
             )}
             {started && (
               <button className="btn btn-tertiary small" onClick={() => setDialog('broadcast')}>
-                <Megaphone size={14} /> Message all rooms…
+                <Megaphone size={14} /> {t('breakout.messageAllMenu')}
               </button>
             )}
             {!started && (
@@ -221,13 +230,13 @@ export function BreakoutSection({ account, room }: { account: AccountState; room
                 onClick={() =>
                   void moderate(
                     accountId,
-                    'Removing the rooms',
+                    t('breakout.removing'),
                     () => talk(accountId).removeBreakoutRooms(token),
-                    'Breakout rooms removed'
+                    t('breakout.removed')
                   )
                 }
               >
-                <Trash2 size={14} /> Remove
+                <Trash2 size={14} /> {t('common:actions.remove')}
               </button>
             )}
           </div>
@@ -252,17 +261,18 @@ function CreateDialog({
   token: string
   onClose: () => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [amount, setAmount] = useState(2)
   const [mode, setMode] = useState<1 | 3>(1)
   const [busy, setBusy] = useState(false)
   return (
     <Modal
-      title="Set up breakout rooms"
+      title={t('breakout.setUp')}
       onClose={onClose}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={onClose}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
@@ -271,20 +281,20 @@ function CreateDialog({
               setBusy(true)
               const ok = await moderate(
                 accountId,
-                'Setting up the rooms',
+                t('breakout.settingUp'),
                 () => talk(accountId).configureBreakoutRooms(token, mode, amount),
-                `${amount} breakout rooms are ready; open them when you like`
+                t('breakout.ready', { count: amount })
               )
               setBusy(false)
               if (ok) onClose()
             }}
           >
-            Create rooms
+            {t('breakout.create')}
           </button>
         </>
       }
     >
-      <label className="field-label">Number of rooms</label>
+      <label className="field-label">{t('breakout.number')}</label>
       <input
         className="input"
         type="number"
@@ -293,15 +303,15 @@ function CreateDialog({
         value={amount}
         onChange={(e) => setAmount(Number(e.target.value))}
       />
-      <label className="field-label">Who goes where</label>
+      <label className="field-label">{t('breakout.whoGoesWhere')}</label>
       <div className="perm-list">
         <label className="perm-row">
           <input type="radio" checked={mode === 1} onChange={() => setMode(1)} />
-          Spread everyone evenly, automatically
+          {t('breakout.automatic')}
         </label>
         <label className="perm-row">
           <input type="radio" checked={mode === 3} onChange={() => setMode(3)} />
-          Let people choose their room
+          {t('breakout.free')}
         </label>
       </div>
     </Modal>
@@ -317,16 +327,17 @@ function BroadcastDialog({
   token: string
   onClose: () => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   return (
     <Modal
-      title="Message all breakout rooms"
+      title={t('breakout.messageAll')}
       onClose={onClose}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={onClose}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
@@ -335,15 +346,15 @@ function BroadcastDialog({
               setBusy(true)
               const ok = await moderate(
                 accountId,
-                'Sending the message',
+                t('breakout.sending'),
                 () => talk(accountId).broadcastToBreakoutRooms(token, message.trim()),
-                'Sent to every room'
+                t('breakout.sentToAll')
               )
               setBusy(false)
               if (ok) onClose()
             }}
           >
-            Send
+            {t('common:actions.send')}
           </button>
         </>
       }
@@ -352,7 +363,7 @@ function BroadcastDialog({
         className="input"
         rows={3}
         autoFocus
-        placeholder="For example: 5 minutes left"
+        placeholder={t('breakout.messagePlaceholder')}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
       />

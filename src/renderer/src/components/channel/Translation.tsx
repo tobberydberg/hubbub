@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Languages, X } from 'lucide-react'
 import { usePrefs } from '@renderer/store/prefs'
 import {
@@ -21,6 +22,7 @@ export function Translation({
   text: string
   onClose: () => void
 }) {
+  const { t } = useTranslation('chat')
   const chosen = usePrefs((s) => s.translateTo)
   const [languages, setLanguages] = useState<Language[] | null>(null)
   const [to, setTo] = useState<string | undefined>()
@@ -49,7 +51,7 @@ export function Translation({
     setResult(null)
     setError(null)
     translateText(accountId, text, to, { signal: abort.signal })
-      .then((t) => !abort.signal.aborted && setResult(t))
+      .then((text) => !abort.signal.aborted && setResult(text))
       .catch((err: unknown) => !abort.signal.aborted && setError(aiErrorText(err)))
     return () => abort.abort()
   }, [accountId, text, to])
@@ -58,7 +60,7 @@ export function Translation({
     <div className="translation">
       <div className="translation-head">
         <Languages size={14} />
-        <span>Translated to</span>
+        <span>{t('translation.translatedTo')}</span>
         <select
           value={to ?? ''}
           disabled={!languages?.length}
@@ -73,7 +75,7 @@ export function Translation({
             </option>
           ))}
         </select>
-        <button className="icon-btn small" title="Hide the translation" onClick={onClose}>
+        <button className="icon-btn small" title={t('translation.hide')} onClick={onClose}>
           <X size={14} />
         </button>
       </div>
@@ -81,7 +83,7 @@ export function Translation({
         {error ? (
           <span className="translation-error">{error}</span>
         ) : (
-          (result ?? <span className="translation-wait">Translating…</span>)
+          (result ?? <span className="translation-wait">{t('translation.translating')}</span>)
         )}
       </div>
     </div>

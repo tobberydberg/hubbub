@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ExternalLink, MonitorUp, Plus, Presentation, X } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import { chatKey, useApp, type Whiteboard } from '@renderer/store/app'
 import type { ActiveCall } from '@renderer/store/call'
 import { useFeature } from '@renderer/sync/features'
@@ -23,6 +24,7 @@ const title = (name: string): string => name.replace(/\.whiteboard$/i, '')
 
 /** The call header's whiteboard button: the conversation's boards, a new one, or none */
 export function WhiteboardButton({ call }: { call: ActiveCall }) {
+  const { t } = useTranslation(['files', 'common'])
   const on = useFeature(call.accountId, 'whiteboard')
   const [menu, setMenu] = useState<Anchor | null>(null)
   const [boards, setBoards] = useState<Whiteboard[] | null>(null)
@@ -46,7 +48,7 @@ export function WhiteboardButton({ call }: { call: ActiveCall }) {
     <>
       <button
         className={call.whiteboard ? 'active' : ''}
-        title="Whiteboard"
+        title={t('whiteboard.whiteboard')}
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect()
           setMenu({ x: r.right, y: r.bottom + 4, alignRight: true })
@@ -60,18 +62,18 @@ export function WhiteboardButton({ call }: { call: ActiveCall }) {
             <>
               <MenuItem
                 icon={<X size={18} />}
-                label="Stop showing the whiteboard"
-                hint="for everyone"
+                label={t('whiteboard.stopShowing')}
+                hint={t('whiteboard.forEveryone')}
                 onClick={pick(() => showWhiteboardInCall(null))}
               />
               <MenuSeparator />
             </>
           )}
-          <MenuTitle>Whiteboards in this conversation</MenuTitle>
+          <MenuTitle>{t('whiteboard.inConversation')}</MenuTitle>
           {boards === null ? (
-            <MenuItem label="Loading…" disabled onClick={() => undefined} />
+            <MenuItem label={t('common:status.loading')} disabled onClick={() => undefined} />
           ) : boards.length === 0 ? (
-            <MenuItem label="None yet" disabled onClick={() => undefined} />
+            <MenuItem label={t('whiteboard.noneYet')} disabled onClick={() => undefined} />
           ) : (
             boards
               .slice(0, 8)
@@ -88,8 +90,8 @@ export function WhiteboardButton({ call }: { call: ActiveCall }) {
           <MenuSeparator />
           <MenuItem
             icon={<Plus size={18} />}
-            label="New whiteboard…"
-            hint="shared in the chat"
+            label={t('whiteboard.new')}
+            hint={t('whiteboard.sharedInChat')}
             onClick={pick(() => newWhiteboardIn(call.accountId, call.token))}
           />
         </Menu>
@@ -109,30 +111,35 @@ export function WhiteboardStage({
   /** Who shares a screen meanwhile, to switch to it */
   screen: string | null
 }) {
+  const { t } = useTranslation('files')
   return (
     <div className="cv-board">
       <div className="cv-board-bar">
         <Presentation size={15} />
         <span className="cv-board-title">
-          <b>{title(board.name)}</b>
-          {call.whiteboardBy ? ` · shown by ${call.whiteboardBy}` : ' · everyone in the call draws along'}
+          <Trans
+            t={t}
+            i18nKey={call.whiteboardBy ? 'whiteboard.shownBy' : 'whiteboard.drawAlong'}
+            values={{ name: title(board.name), by: call.whiteboardBy }}
+            components={{ b: <b /> }}
+          />
         </span>
         {screen && (
           <button className="cv-board-switch" onClick={() => showOnStage('screen')}>
-            <MonitorUp size={14} /> {screen} is sharing a screen · Show it
+            <MonitorUp size={14} /> {t('whiteboard.screenShared', { name: screen })}
           </button>
         )}
         <BoardThemeButton small />
         <button
           className="icon-btn small"
-          title="Open in a window"
+          title={t('menu.openInWindow')}
           onClick={() => openWhiteboardWindow(call.accountId, board.fileId)}
         >
           <ExternalLink size={15} />
         </button>
         <button
           className="icon-btn small"
-          title="Stop showing the whiteboard, for everyone"
+          title={t('whiteboard.stopShowingForEveryone')}
           onClick={() => showWhiteboardInCall(null)}
         >
           <X size={16} />
@@ -150,6 +157,7 @@ export function WhiteboardStage({
 
 /** Someone shared a whiteboard in the conversation during the call: offered for the stage */
 export function SharedBoardNotice({ call, selfId }: { call: ActiveCall; selfId?: string }) {
+  const { t } = useTranslation('files')
   const chat = useApp((s) => s.chats[chatKey(call.accountId, call.token)])
   const [dismissed, setDismissed] = useState<string | null>(null)
   const shared = useMemo(() => {
@@ -172,13 +180,15 @@ export function SharedBoardNotice({ call, selfId }: { call: ActiveCall; selfId?:
   return (
     <div className="cv-board-notice">
       <Presentation size={16} />
-      <span>
-        {shared.by} shared the whiteboard “{title(shared.board.name)}”
-      </span>
+      <span>{t('whiteboard.sharedBy', { name: shared.by, board: title(shared.board.name) })}</span>
       <button className="ev-btn light" onClick={() => showWhiteboardInCall(shared.board)}>
-        Show it
+        {t('whiteboard.showIt')}
       </button>
-      <button className="icon-btn small" title="Not now" onClick={() => setDismissed(shared.board.fileId)}>
+      <button
+        className="icon-btn small"
+        title={t('whiteboard.notNow')}
+        onClick={() => setDismissed(shared.board.fileId)}
+      >
         <X size={15} />
       </button>
     </div>

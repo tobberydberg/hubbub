@@ -3,6 +3,8 @@
 // OpenAI integration) and what it gives back. Hubbub builds its forms and settings from these, so it
 // shows whatever the server has set up instead of a fixed list.
 
+import { t } from '@renderer/i18n'
+
 export interface Shape {
   name: string
   description: string
@@ -94,12 +96,13 @@ export function toolTypes(types: Record<string, TaskType>): TaskType[] {
 
 export type ToolGroup = 'text' | 'images' | 'audio' | 'other'
 
-export const GROUP_NAMES: Record<ToolGroup, string> = {
-  text: 'Text',
-  images: 'Images',
-  audio: 'Audio and speech',
-  other: 'Other'
-}
+/** The names of the groups, as keys in assistant.json (translated when shown) */
+export const GROUP_NAMES = {
+  text: 'groups.text',
+  images: 'groups.images',
+  audio: 'groups.audio',
+  other: 'groups.other'
+} as const satisfies Record<ToolGroup, string>
 
 const shapeTypes = (t: TaskType): string[] =>
   [...Object.values(t.inputShape), ...Object.values(t.outputShape)].map((s) => s.type)
@@ -211,12 +214,13 @@ export type TaskStage =
 
 /** What a task is doing, in words */
 export function stageText(s: TaskStage | null | undefined): string {
-  if (!s) return 'Starting…'
+  if (!s) return t('assistant:stage.starting')
   if (s.stage === 'running') {
     return s.progress && s.progress > 0 && s.progress < 1
-      ? `Working… ${Math.round(s.progress * 100)}%`
-      : 'Working…'
+      ? t('assistant:stage.workingPercent', { percent: Math.round(s.progress * 100) })
+      : t('assistant:stage.working')
   }
-  const place = s.position ? ` (${ordinal(s.position)} in line)` : ''
-  return `Waiting for the server’s AI${place}…`
+  return s.position
+    ? t('assistant:stage.queued', { count: s.position, ordinal: true })
+    : t('assistant:stage.waiting')
 }

@@ -135,3 +135,28 @@ describe('an end read from a stored rule', () => {
     expect(toRRule(days, false)).toMatch(/UNTIL=\d{8}T\d{6}Z$/)
   })
 })
+
+describe('in Swedish', () => {
+  it('describes rules in Swedish words, with Swedish weekdays and ordinals', async () => {
+    const { i18next } = await import('@renderer/i18n')
+    const { setLocale } = await import('./locale')
+    await i18next.changeLanguage('sv')
+    setLocale('sv', 'sv-SE')
+    try {
+      expect(describeRule({ ...defaultRule('WEEKLY', start), interval: 2, byDay: ['MO', 'WE'] }, start)).toBe(
+        'Var 2:a vecka på måndag och onsdag'
+      )
+      expect(describeRule(presetRule('weekdays', start), start)).toBe('Varje vardag')
+      expect(
+        describeRule({ ...defaultRule('MONTHLY', start), byMonthDay: [1, 15], end: 'count', count: 6 }, start)
+      ).toBe('Varje månad den 1:a och 15:e, 6 gånger')
+      expect(describeRule({ ...defaultRule('MONTHLY', start), monthMode: 'weekday', setPos: 2 }, start)).toBe(
+        'Varje månad den andra tisdagen'
+      )
+      expect(describeRule({ ...defaultRule('DAILY', start), interval: 3 }, start)).toBe('Var 3:e dag')
+    } finally {
+      await i18next.changeLanguage('en')
+      setLocale('en', 'en-GB')
+    }
+  })
+})

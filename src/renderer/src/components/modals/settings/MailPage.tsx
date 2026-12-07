@@ -1,4 +1,5 @@
-import { isOn } from '@renderer/lib/features'
+import { Trans, useTranslation } from 'react-i18next'
+import { featureName, isOn } from '@renderer/lib/features'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { setSuggestionsOn } from '@renderer/sync/contact-suggestions'
@@ -15,24 +16,37 @@ import { GoTo, Row, Section } from './ui'
 // what works without it shows (invitations, rules and suggested contacts read the mail account all the same).
 
 export function MailPage() {
+  const { t } = useTranslation(['settings', 'common'])
   const mailOn = usePrefs((s) => isOn(s.features, 'mail'))
   const contactsOn = usePrefs((s) => isOn(s.features, 'contacts'))
   return (
     <>
       <p className="settings-intro">
-        Your mail accounts (Nextcloud Mail, or your own mail server) are set up in{' '}
-        <GoTo page="accounts" section="mail-accounts">
-          Accounts
-        </GoTo>
-        ; what you set here is for all of them.
+        <Trans
+          t={t}
+          i18nKey="mail.intro.accounts"
+          components={{
+            go: (
+              <GoTo page="accounts" section="mail-accounts">
+                {null}
+              </GoTo>
+            )
+          }}
+        />
         {!mailOn && (
           <>
             {' '}
-            Mail itself is off in{' '}
-            <GoTo page="features" title="Mail">
-              Features
-            </GoTo>
-            , so only what works without it shows.
+            <Trans
+              t={t}
+              i18nKey="mail.intro.mailOff"
+              components={{
+                go: (
+                  <GoTo page="features" title={featureName('mail')}>
+                    {null}
+                  </GoTo>
+                )
+              }}
+            />
           </>
         )}
       </p>
@@ -53,11 +67,7 @@ export function MailPage() {
         <MailInvitations />
         {mailOn && <InvitationTrashRow />}
       </Section>
-      <Section
-        page="mail"
-        id="rules"
-        intro="Sort mail on the mail server as it arrives (Sieve): move, copy, mark, star or tag it, forward it, reply automatically, or delete it, by who sent it, who it’s to, the subject, a mailing list, any header, its text or size."
-      >
+      <Section page="mail" id="rules" intro={t('mail.rulesIntro')}>
         <MailRules />
       </Section>
       {contactsOn && (
@@ -98,6 +108,7 @@ function MailRules() {
 }
 
 function Suggestions() {
+  const { t } = useTranslation(['settings', 'common'])
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const suggestions = usePrefs((s) => s.contactSuggestions)
@@ -106,8 +117,15 @@ function Suggestions() {
       {order.map((id) => (
         <Row
           key={id}
-          title={`Suggested contacts from mail${order.length > 1 ? ` · ${accounts[id]?.info.label}` : ''}`}
-          sub="In Contacts: people who send you mail and aren’t in your contacts, the most mails first. Only who sent each mail is read, on this computer."
+          title={
+            order.length > 1
+              ? t('mail.titleOnServer', {
+                  title: t('mail.suggestions.title'),
+                  server: accounts[id]?.info.label
+                })
+              : t('mail.suggestions.title')
+          }
+          sub={t('mail.suggestions.sub')}
         >
           <Toggle on={!!suggestions[id]} onChange={(v) => setSuggestionsOn(id, v)} />
         </Row>

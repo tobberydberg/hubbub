@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
+import { t as tr } from '@renderer/i18n'
 import { Cloud, Link2, Server } from 'lucide-react'
 import { isUnencryptedAddress, type CalendarSourceInput, type CalendarSourceKind } from '@shared/ipc'
 import { parseCalendarList } from '@renderer/lib/caldav'
@@ -12,6 +14,7 @@ import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { removeSource, saveSource } from '@renderer/sync/external'
 import { ColorPicker } from '../common/ColorPicker'
 import { Modal, Toggle } from '../common/Modal'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Adding a calendar from elsewhere to a server's calendar, or changing one: a calendar link, an iCloud
 // account or another CalDAV server, checked before it's saved, and optionally its busy time copied
@@ -32,15 +35,16 @@ export const CALENDAR_COLORS = [
   '#3f4350'
 ]
 
-const KINDS: { kind: CalendarSourceKind; label: string; icon: React.ReactNode }[] = [
-  { kind: 'link', label: 'Calendar link', icon: <Link2 size={15} /> },
-  { kind: 'icloud', label: 'iCloud', icon: <Cloud size={15} /> },
-  { kind: 'caldav', label: 'CalDAV server', icon: <Server size={15} /> }
+const KINDS: { kind: CalendarSourceKind; label: () => string; icon: React.ReactNode }[] = [
+  { kind: 'link', label: () => tr('calendar:source.kinds.link'), icon: <Link2 size={15} /> },
+  { kind: 'icloud', label: () => 'iCloud', icon: <Cloud size={15} /> },
+  { kind: 'caldav', label: () => tr('calendar:source.kinds.caldav'), icon: <Server size={15} /> }
 ]
 
 type Checked = { ok: true; summary: string } | { ok: false; error: string } | null
 
 export function CalendarSourceDialog({ accountId, sourceId }: { accountId: string; sourceId?: string }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const existing = useExternal((s) => s.sources.find((x) => x.id === sourceId))
   const status = useExternal((s) => (sourceId ? s.status[sourceId] : undefined))
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
@@ -57,7 +61,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const [color, setColor] = useState(existing?.color ?? CALENDAR_COLORS[0])
   const [busyOn, setBusyOn] = useState(!!existing?.busy)
   const [busyCalendar, setBusyCalendar] = useState(existing?.busy?.calendarHref ?? '')
-  const [busyTitle, setBusyTitle] = useState(existing?.busy?.title ?? 'Busy')
+  const [busyTitle, setBusyTitle] = useState(() => existing?.busy?.title ?? t('source.busyDefault'))
   const [busyAllDay, setBusyAllDay] = useState(existing?.busy?.allDay ?? false)
   const [checked, setChecked] = useState<Checked>(null)
   const [working, setWorking] = useState<'check' | 'save' | 'remove' | null>(null)
@@ -81,7 +85,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
         ? 'iCloud'
         : kind === 'caldav'
           ? url.replace(/^\w+:\/\//, '').split('/')[0]
-          : 'Private'),
+          : t('source.private')),
     color,
     url: url.trim() || undefined,
     username: kind === 'link' ? undefined : username,
@@ -115,15 +119,17 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
       const n = parsed.series.length
       setChecked({
         ok: true,
-        summary: `Found${parsed.name ? ` “${parsed.name}”` : ''}: ${n} ${n === 1 ? 'event' : 'events'}`
+        summary: parsed.name
+          ? t('source.foundNamed', { name: parsed.name, count: n })
+          : t('source.found', { count: n })
       })
     } else {
       const list = parseCalendarList(res.calendarsXml, '')
       setChecked({
         ok: true,
         summary: list.length
-          ? `Found ${list.length} ${list.length === 1 ? 'calendar' : 'calendars'}: ${list.map((c) => c.name).join(', ')}`
-          : 'Signed in, but there are no calendars with events there'
+          ? t('source.foundCalendars', { count: list.length, names: list.map((c) => c.name).join(', ') })
+          : t('source.noCalendars')
       })
     }
     return true
@@ -151,7 +157,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
     if (!existing) return
     setWorking('remove')
     const { busyLeft } = await removeSource(existing.id)
-    if (busyLeft) showToast('Some of its busy time couldn’t be removed from Nextcloud', 'error')
+    if (busyLeft) showToast(t('source.busyLeft'), 'error')
     close()
   }
 
@@ -167,31 +173,29 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
         !!(password || keepsPassword))
   const notEncrypted = unencrypted && (
     <div className="help warn">
-      This address isn’t encrypted (http, not https): your{' '}
-      {kind === 'link' ? 'calendar and its link' : 'password and calendar'} can be read on the network. Use it
-      only for a server on your own computer or a network you trust.
+      {kind === 'link' ? t('source.unencryptedLink') : t('source.unencryptedServer')}
       <label className="perm-row">
         <input type="checkbox" checked={unencryptedOk} onChange={(e) => setUnencryptedOk(e.target.checked)} />
-        Use this address anyway
+        {t('source.useAnyway')}
       </label>
     </div>
   )
 
   return (
     <Modal
-      title={existing ? existing.name : 'Add a calendar'}
+      title={existing ? existing.name : t('source.addTitle')}
       onClose={close}
       footer={
         confirmRemove ? (
           <>
             <span className="left help">
-              Remove it from Hubbub{existing?.busy ? ', with its busy time in Nextcloud' : ''}?
+              {existing?.busy ? t('source.confirmRemoveBusy') : t('source.confirmRemove')}
             </span>
             <button className="btn btn-tertiary" onClick={() => setConfirmRemove(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </button>
             <button className="btn btn-danger" disabled={!!working} onClick={() => void remove()}>
-              {working === 'remove' ? 'Removing…' : 'Remove'}
+              {working === 'remove' ? t('source.removing') : t('common:actions.remove')}
             </button>
           </>
         ) : (
@@ -202,14 +206,18 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
                 style={{ color: 'var(--error-text-color)' }}
                 onClick={() => setConfirmRemove(true)}
               >
-                Remove
+                {t('common:actions.remove')}
               </button>
             )}
             <button className="btn btn-tertiary" onClick={close}>
-              Cancel
+              {t('common:actions.cancel')}
             </button>
             <button className="btn btn-primary" disabled={!ready || !!working} onClick={() => void save()}>
-              {working === 'save' ? 'Saving…' : existing ? 'Save' : 'Add'}
+              {working === 'save'
+                ? t('common:status.saving')
+                : existing
+                  ? t('common:actions.save')
+                  : t('common:actions.add')}
             </button>
           </>
         )
@@ -228,7 +236,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
                 setChecked(null)
               }}
             >
-              {k.icon} {k.label}
+              {k.icon} {k.label()}
             </button>
           ))}
         </div>
@@ -236,24 +244,21 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
 
       {kind === 'link' && (
         <div className="field">
-          <label>Link to the calendar</label>
+          <label>{t('source.link')}</label>
           <input
             className="input"
             autoFocus={!existing}
             placeholder={
-              existing ? `Kept (${existing.where}): paste a new link to change it` : 'https://… or webcal://…'
+              existing ? t('source.linkKept', { where: existing.where }) : t('source.linkPlaceholder')
             }
             value={url}
             onChange={(e) => changed(setUrl)(e.target.value)}
           />
           {notEncrypted}
           <div className="help src-help">
-            <b>Google:</b> Settings → your calendar → Integrate calendar → Secret address in iCal format.{' '}
-            <b>iCloud:</b> share the calendar as a Public Calendar and copy its link. <b>Outlook.com:</b>{' '}
-            Settings → Calendar → Shared calendars → Publish a calendar → the ICS link.
+            <Trans t={t} i18nKey="source.linkHelp" components={{ b: <b /> }} />
             <br />
-            The link works like a password: Hubbub keeps it encrypted on this computer, and it never goes to
-            Nextcloud. Read-only, and checked every 15 minutes.
+            {t('source.linkSafety')}
           </div>
         </div>
       )}
@@ -262,14 +267,12 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
         <>
           {kind === 'caldav' && (
             <div className="field">
-              <label>Server</label>
+              <label>{t('source.server')}</label>
               <input
                 className="input"
                 autoFocus={!existing}
                 placeholder={
-                  existing
-                    ? `Kept (${existing.where}): enter another to change it`
-                    : 'https://caldav.example.com'
+                  existing ? t('source.serverKept', { where: existing.where }) : 'https://caldav.example.com'
                 }
                 value={url}
                 onChange={(e) => changed(setUrl)(e.target.value)}
@@ -278,7 +281,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
             </div>
           )}
           <div className="field">
-            <label>{kind === 'icloud' ? 'Apple ID' : 'User name'}</label>
+            <label>{kind === 'icloud' ? t('source.appleId') : t('source.userName')}</label>
             <input
               className="input"
               autoFocus={!existing && kind === 'icloud'}
@@ -288,15 +291,15 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
             />
           </div>
           <div className="field">
-            <label>{kind === 'icloud' ? 'App-specific password' : 'Password'}</label>
+            <label>{kind === 'icloud' ? t('source.appPassword') : t('source.password')}</label>
             <input
               className="input"
               type="password"
               placeholder={
                 keepsPassword
-                  ? 'Kept: type a new one to change it'
+                  ? t('source.passwordKept')
                   : existing
-                    ? 'Type it again for this server or user name'
+                    ? t('source.passwordAgain')
                     : kind === 'icloud'
                       ? 'xxxx-xxxx-xxxx-xxxx'
                       : ''
@@ -306,23 +309,24 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
             />
             <div className="help src-help">
               {kind === 'icloud' ? (
-                <>
-                  Your Apple ID password doesn’t work here: make an app-specific password at{' '}
-                  <button
-                    className="link-btn"
-                    onClick={() =>
-                      void window.hubbub.app.openExternal('https://account.apple.com/account/manage')
-                    }
-                  >
-                    account.apple.com
-                  </button>{' '}
-                  (Sign-In and Security → App-Specific Passwords).
-                </>
+                <Trans
+                  t={t}
+                  i18nKey="source.icloudHelp"
+                  components={{
+                    go: (
+                      <button
+                        className="link-btn"
+                        onClick={() =>
+                          void window.hubbub.app.openExternal('https://account.apple.com/account/manage')
+                        }
+                      />
+                    )
+                  }}
+                />
               ) : (
-                'Use an app password where the server offers them.'
+                t('source.serverHelp')
               )}{' '}
-              Kept encrypted on this computer, and never sent to Nextcloud. Read-only, and checked every 5
-              minutes.
+              {t('source.passwordSafety')}
             </div>
           </div>
         </>
@@ -330,28 +334,30 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
 
       <div className="src-check">
         <button className="ev-btn light" disabled={!ready || !!working} onClick={() => void check()}>
-          {working === 'check' ? 'Checking…' : 'Check'}
+          {working === 'check' ? t('source.checking') : t('source.check')}
         </button>
         {checked?.ok && <span className="src-ok">{checked.summary}</span>}
         {checked && !checked.ok && <span className="error-text">{checked.error}</span>}
       </div>
 
       <div className="field">
-        <label>Name</label>
+        <label>{t('source.name')}</label>
         <input
           className="input"
           value={name}
-          placeholder={kind === 'icloud' ? 'iCloud' : kind === 'caldav' ? 'The server’s name' : 'Private'}
+          placeholder={
+            kind === 'icloud' ? 'iCloud' : kind === 'caldav' ? t('source.serverName') : t('source.private')
+          }
           onChange={(e) => {
             setName(e.target.value)
             setNameTouched(true)
           }}
         />
-        {kind !== 'link' && <div className="help">Its calendars keep their own names and colors.</div>}
+        {kind !== 'link' && <div className="help">{t('source.ownNames')}</div>}
       </div>
       {kind === 'link' && (
         <div className="field">
-          <label>Color</label>
+          <label>{t('sidebar.color')}</label>
           <ColorPicker colors={CALENDAR_COLORS} value={color} onChange={setColor} />
         </div>
       )}
@@ -359,24 +365,20 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
       <div className="src-busy">
         <div className="src-busy-head">
           <div>
-            <div className="sr-title">Block the time in Nextcloud</div>
+            <div className="sr-title">{t('source.block')}</div>
             <div className="help">
-              Copies its events as “{busyTitle.trim() || 'Busy'}” into one of your Nextcloud calendars, from
-              today and {BUSY_DAYS} days ahead, so colleagues see you’re busy when they book a meeting. The
-              copies have only the time and that title: no names, places or notes, and nobody is sent
-              anything.
+              {t('source.blockHelp', {
+                title: busyTitle.trim() || t('source.busyDefault'),
+                count: BUSY_DAYS
+              })}
             </div>
-            {busyOn && !changes && (
-              <div className="help warn">
-                Paused while Hubbub may not change your calendar (Settings → Calendar).
-              </div>
-            )}
+            {busyOn && !changes && <div className="help warn">{t('source.paused')}</div>}
           </div>
           <Toggle on={busyOn} onChange={setBusyOn} />
         </div>
         {busyOn && (
           <div className="src-busy-options">
-            <label className="field-label">Into the calendar</label>
+            <label className="field-label">{t('io.into')}</label>
             {targets.length ? (
               <select
                 className="input"
@@ -390,9 +392,9 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
                 ))}
               </select>
             ) : (
-              <p className="error-text">You have no Nextcloud calendar to copy into.</p>
+              <p className="error-text">{t('source.noTarget')}</p>
             )}
-            <label className="field-label">Shown as</label>
+            <label className="field-label">{t('source.shownAs')}</label>
             <input
               className="input"
               value={busyTitle}
@@ -401,9 +403,9 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
             />
             <label className="src-busy-allday">
               <input type="checkbox" checked={busyAllDay} onChange={(e) => setBusyAllDay(e.target.checked)} />
-              All-day events too (they block the whole day)
+              {t('source.allDay')}
             </label>
-            <div className="help">Events marked as free don’t block anything.</div>
+            <div className="help">{t('source.freeHelp')}</div>
           </div>
         )}
       </div>
@@ -411,14 +413,22 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
       {existing && status && (
         <p className={`help src-status${status.error ? ' error' : ''}`}>
           {status.error
-            ? `Last check failed: ${status.error}`
+            ? t('source.lastCheckFailed', { error: status.error })
             : status.checkedAt
-              ? `Checked ${new Date(status.checkedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}: ${status.calendars ?? 0} events`
-              : 'Not checked yet'}
+              ? t('source.checked', {
+                  time: new Date(status.checkedAt).toLocaleTimeString(dateLocale(), {
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  }),
+                  count: status.calendars ?? 0
+                })
+              : t('source.notChecked')}
           {status.busy &&
-            (status.busy.error
-              ? ` · Busy time: ${status.busy.error}`
-              : ` · ${status.busy.count} busy ${status.busy.count === 1 ? 'time' : 'times'} in Nextcloud`)}
+            ` · ${
+              status.busy.error
+                ? t('sidebar.busyFailed', { error: status.busy.error })
+                : t('source.busyCount', { count: status.busy.count })
+            }`}
         </p>
       )}
     </Modal>

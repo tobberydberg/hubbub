@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { talk, TalkError } from '@renderer/api/talk'
 import { ParticipantType, type Room } from '@shared/talk-types'
 import { showToast, useApp } from '@renderer/store/app'
@@ -64,15 +65,18 @@ export async function reopenByLink(accountId: string, token: string, name?: stri
   } catch (err) {
     if (err instanceof TalkError && err.status === 404) {
       forgetVisited(accountId, token)
-      showToast(`${name ?? 'The conversation'} doesn’t exist any more: it was deleted`, 'error')
+      showToast(name ? t('notices:visited.deleted', { name }) : t('notices:visited.deletedUnnamed'), 'error')
     } else if (err instanceof TalkError && (err.status === 403 || err.status === 401)) {
       showToast(
-        `You can’t join ${name ?? 'the conversation'} any more (it may need a password, or you were removed)`,
+        name ? t('notices:visited.cantJoin', { name }) : t('notices:visited.cantJoinUnnamed'),
         'error'
       )
     } else {
+      const error = err instanceof Error ? err.message : String(err)
       showToast(
-        `${name ?? 'The conversation'} couldn’t be opened: ${err instanceof Error ? err.message : String(err)}`,
+        name
+          ? t('notices:visited.notOpened', { name, error })
+          : t('notices:visited.notOpenedUnnamed', { error }),
         'error'
       )
     }
@@ -91,7 +95,7 @@ export async function stayInConversation(accountId: string, room: Room): Promise
     if ((room.listable ?? 0) >= 1) {
       await api.leave(room.token)
       await joinListedRoom(accountId, room.token)
-      showToast(`You’re now a member of ${room.displayName}: it stays in your list`)
+      showToast(t('notices:visited.member', { name: room.displayName }))
       return
     }
     const selfId = useApp.getState().accounts[accountId]?.user?.id
@@ -107,8 +111,11 @@ export async function stayInConversation(accountId: string, room: Room): Promise
       room.token,
       `Could you add me to this conversation, so that it stays in my list after I leave? ${mentions}`.trim()
     )
-    showToast('Asked the moderators to add you')
+    showToast(t('notices:visited.asked'))
   } catch (err) {
-    showToast(`That didn’t work: ${err instanceof Error ? err.message : String(err)}`, 'error')
+    showToast(
+      t('notices:visited.failed', { error: err instanceof Error ? err.message : String(err) }),
+      'error'
+    )
   }
 }

@@ -1,0 +1,444 @@
+{
+  "overlay": {
+    "title": "Kortkommandon",
+    "search": "Sök bland kortkommandon",
+    "noMatch": "Inget kortkommando matchar ”{{query}}”.",
+    "or": "eller",
+    "then": "sedan"
+  },
+  "areas": {
+    "general": "Överallt",
+    "find": "Hitta och söka",
+    "chat": "Chatt",
+    "composer": "Meddelanderutan",
+    "calls": "Samtal",
+    "mail": "E-post",
+    "mail-compose": "Skriva e-post",
+    "calendar": "Kalender",
+    "tasks": "Uppgifter",
+    "notes": "Anteckningar",
+    "note-editor": "Skriva en anteckning",
+    "files": "Filer",
+    "viewer": "Bilder"
+  },
+  "items": {
+    "general": {
+      "find": {
+        "description": "Hitta en konversation eller person på valfri server"
+      },
+      "search": {
+        "description": "Sök i hela Hubbub"
+      },
+      "server": {
+        "description": "Byt till den första till nionde servern"
+      },
+      "previous": {
+        "description": "Föregående konversation"
+      },
+      "next": {
+        "description": "Nästa konversation"
+      },
+      "previous-unread": {
+        "description": "Föregående olästa konversation"
+      },
+      "next-unread": {
+        "description": "Nästa olästa konversation"
+      },
+      "new-message": {
+        "description": "Nytt direktmeddelande"
+      },
+      "add-server": {
+        "description": "Lägg till en server"
+      },
+      "sidebar": {
+        "description": "Visa eller dölj sidofältet"
+      },
+      "settings": {
+        "description": "Inställningar"
+      },
+      "shortcuts": {
+        "description": "Visa de här kortkommandona"
+      },
+      "area-keys": {
+        "description": "Visa tangenterna för den del du är i",
+        "when": "I E-post, Kalender, Uppgifter och Anteckningar"
+      },
+      "select-draft": {
+        "description": "Markera det du skriver i meddelanderutan",
+        "when": "Utanför ett textfält"
+      },
+      "zoom-in": {
+        "description": "Gör allt större"
+      },
+      "zoom-out": {
+        "description": "Gör allt mindre"
+      },
+      "zoom-reset": {
+        "description": "Normal storlek"
+      },
+      "full-screen": {
+        "description": "Helskärm"
+      },
+      "close": {
+        "description": "Stäng en dialogruta eller meny"
+      }
+    },
+    "find": {
+      "choose": {
+        "description": "Välj en konversation, ett resultat eller en inställning"
+      },
+      "open": {
+        "description": "Öppna det som är valt"
+      },
+      "filters": {
+        "description": "Växla mellan Alla, Olästa och Möten",
+        "when": "I Hitta en konversation"
+      },
+      "messages": {
+        "description": "Sök i meddelanden, med filter i sidopanelen",
+        "when": "I sökningen överst, när inget resultat är valt"
+      },
+      "clear": {
+        "description": "Rensa sökningen"
+      }
+    },
+    "chat": {
+      "close-panel": {
+        "description": "Stäng sidopanelen (tråd, deltagare, info, sökning)",
+        "when": "När du inte skriver"
+      },
+      "mark-unread": {
+        "description": "Markera ett meddelande som oläst, från och med det"
+      },
+      "stop-choosing": {
+        "description": "Sluta välja meddelanden att mejla",
+        "when": "Medan du väljer meddelanden för ”Mejla dessa”"
+      },
+      "save-edit": {
+        "description": "Spara ett meddelande du redigerar"
+      },
+      "cancel-edit": {
+        "description": "Sluta redigera ett meddelande"
+      }
+    },
+    "composer": {
+      "send": {
+        "description": "Skicka",
+        "when": "Om ”Skicka meddelanden med Ctrl/⌘+Enter” inte är på"
+      },
+      "newline": {
+        "description": "Ny rad",
+        "when": "Om ”Skicka meddelanden med Ctrl/⌘+Enter” inte är på"
+      },
+      "send-mod": {
+        "description": "Skicka",
+        "when": "Med ”Skicka meddelanden med Ctrl/⌘+Enter” på (Inställningar → Chatt och samtal)"
+      },
+      "edit-last": {
+        "description": "Redigera ditt senaste meddelande",
+        "when": "I en tom meddelanderuta"
+      },
+      "bold": {
+        "description": "Fetstil"
+      },
+      "italic": {
+        "description": "Kursiv"
+      },
+      "suggest-choose": {
+        "description": "Välj ett förslag",
+        "when": "Medan /kommandon, @omnämnanden eller :emoji: föreslås"
+      },
+      "suggest-pick": {
+        "description": "Ta förslaget",
+        "when": "Medan /kommandon, @omnämnanden eller :emoji: föreslås"
+      },
+      "suggest-close": {
+        "description": "Stäng förslagen"
+      },
+      "undo-emoji": {
+        "description": "Gör om en emoji till den smiley du skrev",
+        "when": "Direkt efter att den ändrades"
+      },
+      "cancel-reply": {
+        "description": "Sluta citera meddelandet du svarar på"
+      }
+    },
+    "calls": {
+      "push-to-talk": {
+        "description": "Håll ned för att tala när mikrofonen är avstängd",
+        "when": "Med ”Tryck för att tala” på (Inställningar → Chatt och samtal), när du inte skriver"
+      },
+      "full-screen": {
+        "description": "Helskärm för en delad skärm, och tillbaka"
+      },
+      "leave-full-screen": {
+        "description": "Lämna helskärm"
+      }
+    },
+    "mail": {
+      "next": {
+        "description": "Nästa konversation"
+      },
+      "previous": {
+        "description": "Föregående konversation"
+      },
+      "select-more": {
+        "description": "Välj fler konversationer"
+      },
+      "select": {
+        "description": "Välj den öppna konversationen, eller inte"
+      },
+      "select-all": {
+        "description": "Välj alla som är inlästa"
+      },
+      "clear-selection": {
+        "description": "Välj ingen"
+      },
+      "new": {
+        "description": "Skriv ett nytt meddelande"
+      },
+      "reply": {
+        "description": "Svara"
+      },
+      "reply-all": {
+        "description": "Svara alla"
+      },
+      "reply-list": {
+        "description": "Svara e-postlistan"
+      },
+      "forward": {
+        "description": "Vidarebefordra"
+      },
+      "archive": {
+        "description": "Arkivera"
+      },
+      "delete": {
+        "description": "Ta bort"
+      },
+      "junk": {
+        "description": "Rapportera som skräppost"
+      },
+      "star": {
+        "description": "Stjärnmärk, eller ta bort stjärnan"
+      },
+      "read": {
+        "description": "Markera som läst eller oläst"
+      },
+      "undo": {
+        "description": "Ångra den senaste flytten, arkiveringen eller borttagningen"
+      },
+      "search": {
+        "description": "Sök i e-post"
+      },
+      "go-inbox": {
+        "description": "Gå till Inkorg"
+      },
+      "go-sent": {
+        "description": "Gå till Skickat"
+      },
+      "go-drafts": {
+        "description": "Gå till Utkast"
+      },
+      "go-archive": {
+        "description": "Gå till Arkiv"
+      },
+      "go-trash": {
+        "description": "Gå till Papperskorg"
+      },
+      "help": {
+        "description": "Tangenterna i E-post"
+      }
+    },
+    "mail-compose": {
+      "send": {
+        "description": "Skicka"
+      },
+      "close": {
+        "description": "Stäng meddelandet (frågar om det ska sparas som utkast)"
+      },
+      "add-address": {
+        "description": "Lägg till adressen som skrivits eller föreslagits",
+        "when": "I Till, Kopia eller Dold kopia"
+      },
+      "choose-address": {
+        "description": "Välj en föreslagen adress",
+        "when": "I Till, Kopia eller Dold kopia"
+      },
+      "remove-address": {
+        "description": "Ta bort den sista adressen",
+        "when": "I ett tomt Till, Kopia eller Dold kopia"
+      }
+    },
+    "calendar": {
+      "today": {
+        "description": "Gå till idag"
+      },
+      "next": {
+        "description": "Nästa dag, vecka eller månad"
+      },
+      "previous": {
+        "description": "Föregående dag, vecka eller månad"
+      },
+      "day": {
+        "description": "Dagvy"
+      },
+      "week": {
+        "description": "Veckovy"
+      },
+      "month": {
+        "description": "Månadsvy"
+      },
+      "agenda": {
+        "description": "Agenda"
+      },
+      "new": {
+        "description": "Ny händelse",
+        "when": "När Hubbub får ändra dina kalendrar (Inställningar → Kalender)"
+      }
+    },
+    "tasks": {
+      "new": {
+        "description": "Ny uppgift"
+      },
+      "next": {
+        "description": "Nästa uppgift"
+      },
+      "previous": {
+        "description": "Föregående uppgift"
+      },
+      "done": {
+        "description": "Bocka av uppgiften, eller bocka i den igen"
+      },
+      "delete": {
+        "description": "Ta bort uppgiften (frågar först)"
+      },
+      "close": {
+        "description": "Stäng uppgiftens detaljer"
+      },
+      "next-list": {
+        "description": "Nästa vy eller lista i sidofältet"
+      },
+      "previous-list": {
+        "description": "Föregående vy eller lista i sidofältet"
+      },
+      "go-all": {
+        "description": "Gå till Alla"
+      },
+      "go-today": {
+        "description": "Gå till Idag"
+      },
+      "go-upcoming": {
+        "description": "Gå till Kommande"
+      },
+      "go-important": {
+        "description": "Gå till Viktiga"
+      },
+      "go-completed": {
+        "description": "Gå till Klara"
+      }
+    },
+    "notes": {
+      "new": {
+        "description": "Ny anteckning"
+      },
+      "search": {
+        "description": "Sök i anteckningar"
+      },
+      "next": {
+        "description": "Öppna nästa anteckning"
+      },
+      "previous": {
+        "description": "Öppna föregående anteckning"
+      },
+      "delete": {
+        "description": "Ta bort den öppna anteckningen (frågar först)"
+      }
+    },
+    "note-editor": {
+      "bold": {
+        "description": "Fetstil"
+      },
+      "italic": {
+        "description": "Kursiv"
+      },
+      "underline": {
+        "description": "Understruken"
+      },
+      "strike": {
+        "description": "Genomstruken"
+      },
+      "code": {
+        "description": "Kod"
+      },
+      "highlight": {
+        "description": "Markering"
+      },
+      "heading": {
+        "description": "Rubrik 1 till 6"
+      },
+      "bullets": {
+        "description": "Punktlista"
+      },
+      "numbers": {
+        "description": "Numrerad lista"
+      },
+      "todo": {
+        "description": "Att göra-lista"
+      },
+      "quote": {
+        "description": "Citat"
+      },
+      "code-block": {
+        "description": "Kodblock"
+      },
+      "line-break": {
+        "description": "Radbrytning"
+      },
+      "indent": {
+        "description": "Dra in eller ut en listpunkt; nästa eller föregående cell i en tabell"
+      },
+      "undo": {
+        "description": "Ångra"
+      },
+      "redo": {
+        "description": "Gör om"
+      }
+    },
+    "files": {
+      "open": {
+        "description": "Öppna den valda filen",
+        "when": "När en fil är vald"
+      },
+      "delete": {
+        "description": "Ta bort de valda filerna (till papperskorgen i Nextcloud)"
+      },
+      "clear-search": {
+        "description": "Rensa sökningen",
+        "when": "I sökningen"
+      }
+    },
+    "viewer": {
+      "zoom-in": {
+        "description": "Zooma in"
+      },
+      "zoom-out": {
+        "description": "Zooma ut"
+      },
+      "zoom-wheel": {
+        "description": "Zooma in eller ut"
+      },
+      "fit": {
+        "description": "Anpassa till fönstret"
+      },
+      "actual": {
+        "description": "Verklig storlek"
+      },
+      "toggle": {
+        "description": "Växla mellan anpassad och verklig storlek"
+      },
+      "close": {
+        "description": "Stäng bilden"
+      }
+    }
+  }
+}

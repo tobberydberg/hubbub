@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Copy, Link2, Lock, Paperclip, ShieldAlert, X } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import { formatBytes } from '@renderer/lib/messages'
 import { showToast, useApp } from '@renderer/store/app'
 import type { MailLink } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { copyText } from '@renderer/sync/actions'
 import { LINK_FOLDER, uploadAsLink } from '@renderer/sync/mail-links'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Files too large to attach well: each offered as a link (uploaded to Nextcloud, with progress), or attached
 // anyway when the mail can still take it. Links already in the text are listed with their end and password.
@@ -36,6 +38,7 @@ export function LargeFiles({
   onLinked: (f: BigFile, link: MailLink) => void
   onDrop: (f: BigFile) => void
 }) {
+  const { t } = useTranslation('mail')
   const [busy, setBusy] = useState<Record<string, { sent: number; total: number }>>({})
   const days = usePrefs((s) => s.mailLinkDays)
   const password = usePrefs((s) => s.mailLinkPassword)
@@ -69,31 +72,38 @@ export function LargeFiles({
             <Paperclip size={14} />
             <div className="mail-big-file-text">
               <div>
-                <b>{f.file.name}</b> ({formatBytes(f.file.size)}) is larger than {formatBytes(limit)}
-                {f.attachable ? ', more than many mail servers take.' : ', too large to attach.'}
+                <Trans
+                  t={t}
+                  i18nKey={f.attachable ? 'largeFiles.largerThanServers' : 'largeFiles.tooLarge'}
+                  values={{ name: f.file.name, size: formatBytes(f.file.size), limit: formatBytes(limit) }}
+                  components={{ b: <b /> }}
+                />
               </div>
               <div className="mail-big-file-sub">
-                As a link: uploaded to {LINK_FOLDER} in your files, and the text gets a link that works
-                {days ? ` for ${days} days` : ' until you remove it'}
-                {password ? ', with a password' : ''}.
+                {days
+                  ? t(password ? 'largeFiles.asLinkDaysPassword' : 'largeFiles.asLinkDays', {
+                      folder: LINK_FOLDER,
+                      count: days
+                    })
+                  : t(password ? 'largeFiles.asLinkForeverPassword' : 'largeFiles.asLinkForever', {
+                      folder: LINK_FOLDER
+                    })}
               </div>
               {!reachable && !p && (
                 <div className="mail-big-file-sub warn">
-                  <ShieldAlert size={12} /> Your Nextcloud can’t be reached, so the link can’t be made now.
-                  {f.attachable ? ' Attach it, or' : ' Leave it out, or'} make the link when you’re back
-                  online.
+                  <ShieldAlert size={12} />{' '}
+                  {t(f.attachable ? 'largeFiles.unreachableAttach' : 'largeFiles.unreachableLeaveOut')}
                 </div>
               )}
               {encrypted && (
                 <div className="mail-big-file-sub warn">
-                  <ShieldAlert size={12} /> The mail is encrypted, the linked file isn’t: anyone with the link
-                  can fetch it.
+                  <ShieldAlert size={12} /> {t('largeFiles.encryptedWarning')}
                 </div>
               )}
               {p && (
                 <div
                   className="mail-big-progress"
-                  title={`${formatBytes(p.sent)} of ${formatBytes(p.total)}`}
+                  title={t('largeFiles.progress', { sent: formatBytes(p.sent), total: formatBytes(p.total) })}
                 >
                   <span style={{ width: `${p.total ? Math.round((p.sent / p.total) * 100) : 0}%` }} />
                 </div>
@@ -107,24 +117,24 @@ export function LargeFiles({
               >
                 <Link2 size={14} />{' '}
                 {p
-                  ? `Uploading ${p.total ? Math.round((p.sent / p.total) * 100) : 0}%`
-                  : 'Send as a link instead'}
+                  ? t('largeFiles.uploading', { percent: p.total ? Math.round((p.sent / p.total) * 100) : 0 })
+                  : t('largeFiles.sendAsLink')}
               </button>
               {f.attachable && !p && (
                 <button className="btn btn-tertiary small" onClick={() => onAttach(f)}>
-                  Attach anyway
+                  {t('largeFiles.attachAnyway')}
                 </button>
               )}
               {p ? (
                 <button
                   className="icon-btn small"
-                  title="Stop"
+                  title={t('largeFiles.stop')}
                   onClick={() => void window.hubbub.cancelUpload(f.id)}
                 >
                   <X size={14} />
                 </button>
               ) : (
-                <button className="icon-btn small" title="Leave it out" onClick={() => onDrop(f)}>
+                <button className="icon-btn small" title={t('largeFiles.leaveOut')} onClick={() => onDrop(f)}>
                   <X size={14} />
                 </button>
               )}
@@ -138,6 +148,7 @@ export function LargeFiles({
 
 /** The links in the text, with their end and password */
 export function LinkChips({ links, encrypted }: { links: MailLink[]; encrypted: boolean }) {
+  const { t } = useTranslation('mail')
   if (!links.length) return null
   return (
     <div className="mail-link-chips">
@@ -148,13 +159,13 @@ export function LinkChips({ links, encrypted }: { links: MailLink[]; encrypted: 
           <span className="mail-chip-size">
             {formatBytes(l.size)}
             {l.expires
-              ? ` · until ${new Date(l.expires).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+              ? ` · ${t('largeFiles.until', { date: new Date(l.expires).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }) })}`
               : ''}
           </span>
           {l.password && (
             <button
-              title="Copy the link’s password, to tell the recipients another way"
-              onClick={() => void copyText(l.password!, 'Password copied')}
+              title={t('largeFiles.copyPassword')}
+              onClick={() => void copyText(l.password!, t('largeFiles.passwordCopied'))}
             >
               <Lock size={12} /> <Copy size={12} />
             </button>
@@ -163,7 +174,7 @@ export function LinkChips({ links, encrypted }: { links: MailLink[]; encrypted: 
       ))}
       {encrypted && (
         <span className="mail-link-warn">
-          <ShieldAlert size={12} /> Linked files aren’t encrypted with the mail.
+          <ShieldAlert size={12} /> {t('largeFiles.linksNotEncrypted')}
         </span>
       )}
     </div>

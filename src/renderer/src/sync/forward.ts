@@ -1,5 +1,6 @@
 import { RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
+import { t } from '@renderer/i18n'
 import { newReferenceId, toPlainText } from '@renderer/lib/messages'
 import { chatKey, hasFeature, setApp, showToast, useApp } from '@renderer/store/app'
 import { openDirectMessage, sendMessage } from './actions'
@@ -45,11 +46,11 @@ export async function forwardMessage(accountId: string, msg: ChatMessage, toToke
     } else if (text) {
       await sendMessage(accountId, toToken, text)
     } else {
-      throw new Error('There is nothing in it to forward')
+      throw new Error(t('notices:forward.nothing'))
     }
     return true
   } catch (err) {
-    showToast(`The message couldn’t be forwarded: ${errorText(err)}`, 'error')
+    showToast(t('notices:forward.failed', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -66,9 +67,9 @@ export async function noteToSelfToken(accountId: string): Promise<string> {
 export async function saveToNoteToSelf(accountId: string, msg: ChatMessage): Promise<void> {
   try {
     const token = await noteToSelfToken(accountId)
-    if (await forwardMessage(accountId, msg, token)) showToast('Saved to Note to self')
+    if (await forwardMessage(accountId, msg, token)) showToast(t('notices:forward.savedToNoteToSelf'))
   } catch (err) {
-    showToast(`Couldn’t save it: ${errorText(err)}`, 'error')
+    showToast(t('notices:forward.notSaved', { error: errorText(err) }), 'error')
   }
 }
 
@@ -101,6 +102,6 @@ export async function replyPrivately(accountId: string, msg: ChatMessage): Promi
       s.drafts[key] = `${quote}\n\n${s.drafts[key] ?? ''}`
     })
   } catch (err) {
-    showToast(`The conversation couldn’t be opened: ${errorText(err)}`, 'error')
+    showToast(t('notices:forward.conversationNotOpened', { error: errorText(err) }), 'error')
   }
 }

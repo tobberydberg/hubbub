@@ -1,6 +1,8 @@
 // Voice messages are sent as WAV, as Talk on the web records them: every Talk client and browser plays
 // it, and Nextcloud knows it as audio (a WebM recording counts as video there).
 
+import { t } from '@renderer/i18n'
+
 /** Mono samples (-1…1) as a 16-bit PCM WAV file */
 export function encodeWav(samples: Float32Array, sampleRate: number): ArrayBuffer {
   const buffer = new ArrayBuffer(44 + samples.length * 2)
@@ -37,5 +39,5 @@ export function recordingName(room: string, at = new Date()): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 60)
-  return `Talk recording from ${when}${safe ? ` (${safe})` : ''}.wav`
+  return `${safe ? t('notices:libWav.recordingIn', { when, room: safe }) : t('notices:libWav.recording', { when })}.wav`
 }

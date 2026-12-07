@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FEATURES, isOn } from '@renderer/lib/features'
 import { showToast } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
@@ -7,6 +8,7 @@ import { Row } from './ui'
 // Settings → About → Diagnostics: a file to send along when reporting a problem, and the log's folder.
 
 export function DiagnosticsSettings() {
+  const { t } = useTranslation(['settings', 'common'])
   const [includeAddresses, setIncludeAddresses] = useState(false)
   const [busy, setBusy] = useState(false)
   const save = async (): Promise<void> => {
@@ -17,10 +19,10 @@ export function DiagnosticsSettings() {
         includeAddresses,
         features: Object.fromEntries(FEATURES.map((f) => [f.id, isOn(features, f.id)]))
       })
-      if (path) showToast('Diagnostics saved')
+      if (path) showToast(t('diagnostics.saved'))
     } catch (err) {
       showToast(
-        `The diagnostics couldn’t be saved: ${err instanceof Error ? err.message : String(err)}`,
+        t('diagnostics.saveFailed', { error: err instanceof Error ? err.message : String(err) }),
         'error'
       )
     } finally {
@@ -29,12 +31,9 @@ export function DiagnosticsSettings() {
   }
   return (
     <>
-      <Row
-        title="Export diagnostics"
-        sub="Saves a text file to send along when you report a problem: Hubbub’s version, your system, which features are on, your servers’ versions, and the recent log. It never holds passwords, messages or mail, and nothing is sent anywhere: you decide who gets the file."
-      >
+      <Row title={t('diagnostics.export.title')} sub={t('diagnostics.export.sub')}>
         <button className="btn btn-tertiary small" disabled={busy} onClick={() => void save()}>
-          {busy ? 'Saving…' : 'Export diagnostics…'}
+          {busy ? t('common:status.saving') : t('diagnostics.export.button')}
         </button>
       </Row>
       <label className="perm-row" style={{ marginBottom: 12 }}>
@@ -43,17 +42,14 @@ export function DiagnosticsSettings() {
           checked={includeAddresses}
           onChange={(e) => setIncludeAddresses(e.target.checked)}
         />
-        Include server addresses and the names you sign in with
+        {t('diagnostics.includeAddresses')}
       </label>
-      <Row
-        title="Log"
-        sub="Hubbub keeps a small log of what went wrong on this computer (at most 5 MB). Passwords and what you write are never logged."
-      >
+      <Row title={t('diagnostics.log.title')} sub={t('diagnostics.log.sub')}>
         <button
           className="btn btn-tertiary small"
           onClick={() => void window.hubbub.diagnostics.openLogFolder()}
         >
-          Open log folder
+          {t('diagnostics.log.open')}
         </button>
       </Row>
     </>

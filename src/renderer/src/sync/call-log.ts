@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import { RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk, TalkError } from '@renderer/api/talk'
@@ -190,9 +191,7 @@ async function read(accountId: string): Promise<void> {
     calls: Object.values(mine)
       .flatMap((l) => l.calls)
       .sort((x, y) => y.startedAt - x.startedAt),
-    error: failed.length
-      ? `${failed.length} ${failed.length === 1 ? 'conversation' : 'conversations'} couldn’t be read`
-      : undefined
+    error: failed.length ? t('notices:callLog.unread', { count: failed.length }) : undefined
   })
 }
 

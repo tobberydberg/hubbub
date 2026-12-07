@@ -31,6 +31,7 @@ import { parseMailto } from '@renderer/lib/mailto'
 import { readStoredList, withStrings } from '@renderer/lib/stored-state'
 import { conversations, mailKey, singles, type Conversation } from '@renderer/lib/mail-threads'
 import { imagesTrusted } from '@renderer/lib/mail-trust'
+import { t } from '@renderer/i18n'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import {
   mailOf,
@@ -60,12 +61,13 @@ import {
   replayMail
 } from './mail-offline'
 import { putInOutbox } from './mail-outbox'
-import { CHECK_SENT, newMessageId, sendOutcome } from '@renderer/lib/mail-outbox'
+import { newMessageId, sendOutcome, checkSent } from '@renderer/lib/mail-outbox'
 import { onRestart } from '@renderer/lib/mail-unsent'
 import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
 import { offlineLimits } from '@renderer/lib/mail-offline'
 import { isConnectionError } from '@renderer/lib/connection'
 import { NeedsConnection, registerReplay, replayPending } from './offline'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
 // server (as chosen in Settings → Mail). Changes show at once and are taken back when the server refuses
@@ -142,10 +144,7 @@ export async function loadMail(accountId: string): Promise<void> {
       m.accounts = accounts
       m.folders = folders
       if (!accounts.length)
-        m.error =
-          kind === 'nextcloud'
-            ? 'You have no account in Nextcloud Mail. Add one there, or set up your mail server in Settings → Accounts.'
-            : 'No mail server is set up. Set it up in Settings → Accounts.'
+        m.error = kind === 'nextcloud' ? t('notices:mail.noNextcloudAccount') : t('notices:mail.noMailServer')
       const place = m.place
       const valid =
         place?.kind === 'scheduled' ||
@@ -562,7 +561,13 @@ export async function setSeen(
   } catch (err) {
     patch(accountId, changing, (m) => void (m.seen = !seen))
     countUnread(accountId, changing, seen ? 1 : -1)
-    if (!quiet) showToast(`Couldn’t mark as ${seen ? 'read' : 'unread'}: ${errorText(err)}`, 'error')
+    if (!quiet)
+      showToast(
+        t(seen ? 'notices:mail.couldNotMarkRead' : 'notices:mail.couldNotMarkUnread', {
+          error: errorText(err)
+        }),
+        'error'
+      )
   }
 }
 
@@ -574,7 +579,10 @@ export async function setStarred(accountId: string, ms: MailSummary[], flagged: 
     await backendOf(accountId).setFlags(changing, { flagged })
   } catch (err) {
     patch(accountId, changing, (m) => void (m.flagged = !flagged))
-    showToast(`Couldn’t ${flagged ? 'star' : 'unstar'}: ${errorText(err)}`, 'error')
+    showToast(
+      t(flagged ? 'notices:mail.couldNotStar' : 'notices:mail.couldNotUnstar', { error: errorText(err) }),
+      'error'
+    )
   }
 }
 
@@ -601,7 +609,10 @@ export async function setLabel(
     patch(accountId, changing, (m) => {
       m.labels = on ? m.labels.filter((l) => l !== keyword) : [...m.labels, keyword]
     })
-    showToast(`The label couldn’t be ${on ? 'added' : 'removed'}: ${errorText(err)}`, 'error')
+    showToast(
+      t(on ? 'notices:mail.labelNotAdded' : 'notices:mail.labelNotRemoved', { error: errorText(err) }),
+      'error'
+    )
   }
 }
 
@@ -617,17 +628,15 @@ export function undoLast(): void {
 function offerUndo(text: string, undo: () => Promise<void>): void {
   const run = (): void => {
     if (lastUndo === run) lastUndo = null
-    showToast('Undoing…')
+    showToast(t('notices:mail.undoing'))
     undo().then(
-      () => showToast('Undone'),
-      (err) => showToast(`Couldn’t undo: ${errorText(err)}`, 'error')
+      () => showToast(t('notices:mail.undone')),
+      (err) => showToast(t('notices:mail.couldNotUndo', { error: errorText(err) }), 'error')
     )
   }
   lastUndo = run
-  showToast(text, 'info', { label: 'Undo', run })
+  showToast(text, 'info', { label: t('common:actions.undo'), run })
 }
-
-const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
 
 /** Moves messages to a folder (with Undo, which finds them there by Message-ID and moves them back) */
 export async function moveMessages(
@@ -635,12 +644,12 @@ export async function moveMessages(
   ms: MailSummary[],
   to: MailFolder,
   /** What the toast says, for the number of messages and the folder's name */
-  say?: (count: string, folder: string) => string
+  say?: (count: number, folder: string) => string
 ): Promise<boolean> {
   const moving = ms.filter((m) => m.folder !== to.id || m.account !== to.account)
   if (!moving.length) return false
   if (new Set(moving.map((m) => m.account)).size > 1 || moving[0].account !== to.account) {
-    showToast('Messages can only be moved within their account', 'error')
+    showToast(t('notices:mail.moveWithinAccount'), 'error')
     return false
   }
   drop(accountId, moving)
@@ -648,16 +657,16 @@ export async function moveMessages(
   try {
     await backend.move(moving, to)
   } catch (err) {
-    showToast(`Couldn’t move: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.couldNotMove', { error: errorText(err) }), 'error')
     void refreshMail(accountId)
     return false
   }
   void refreshFolders(accountId)
   const where = new Map<string, string[]>()
   for (const m of moving) if (m.messageId) where.set(m.folder, [...(where.get(m.folder) ?? []), m.messageId])
-  const name = to.role ? to.role[0].toUpperCase() + to.role.slice(1) : to.path.split(to.delimiter).pop()
-  const count = plural(moving.length, 'message')
-  const text = say ? say(count, name ?? '') : `Moved ${count} to ${name}`
+  const name = to.role ? t(`notices:mail.role.${to.role}`) : to.path.split(to.delimiter).pop()
+  const count = moving.length
+  const text = say ? say(count, name ?? '') : t('notices:mail.moved', { count, folder: name })
   const back = new Map<string, MailSummary[]>()
   for (const m of moving) back.set(m.folder, [...(back.get(m.folder) ?? []), m])
   if (queuedMove(accountId, sourceOf(accountId), moving, to))
@@ -696,10 +705,10 @@ export async function copyMessages(accountId: string, ms: MailSummary[], to: Mai
   if (!backend.copy) return
   try {
     await backend.copy(ms, to)
-    showToast(`Copied ${plural(ms.length, 'message')}`)
+    showToast(t('notices:mail.copied', { count: ms.length }))
     void refreshFolders(accountId)
   } catch (err) {
-    showToast(`Couldn’t copy: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.couldNotCopy', { error: errorText(err) }), 'error')
   }
 }
 
@@ -723,7 +732,7 @@ const byAccount = (ms: MailSummary[]): Map<string, MailSummary[]> => {
 export async function archive(accountId: string, ms: MailSummary[]): Promise<void> {
   for (const [account, list] of byAccount(ms)) {
     const to = await roleFor(accountId, account, 'archive')
-    if (to) await moveMessages(accountId, list, to, (n) => `Archived ${n}`)
+    if (to) await moveMessages(accountId, list, to, (count) => t('notices:mail.archived', { count }))
   }
 }
 
@@ -734,7 +743,7 @@ export async function deleteMessages(accountId: string, ms: MailSummary[]): Prom
     const rest = list.filter((m) => !inTrash.includes(m))
     if (rest.length) {
       const trash = await roleFor(accountId, account, 'trash')
-      if (trash) await moveMessages(accountId, rest, trash, (n) => `Deleted ${n}`)
+      if (trash) await moveMessages(accountId, rest, trash, (count) => t('notices:mail.deleted', { count }))
     }
     if (inTrash.length) deleteForGood(accountId, inTrash)
   }
@@ -758,9 +767,9 @@ export function deleteForGood(accountId: string, ms: MailSummary[]): void {
   setApp({
     modal: {
       type: 'confirm',
-      title: ms.length === 1 ? 'Delete the message for good?' : `Delete ${ms.length} messages for good?`,
-      body: 'They can’t be brought back.',
-      confirmLabel: 'Delete',
+      title: t('notices:mail.deleteForGood.title', { count: ms.length }),
+      body: t('notices:mail.deleteForGood.body'),
+      confirmLabel: t('common:actions.delete'),
       danger: true,
       onConfirm: () => {
         drop(accountId, ms)
@@ -768,11 +777,11 @@ export function deleteForGood(accountId: string, ms: MailSummary[]): void {
           .remove(ms)
           .then(
             () => {
-              showToast(`Deleted ${plural(ms.length, 'message')}`)
+              showToast(t('notices:mail.deleted', { count: ms.length }))
               void refreshFolders(accountId)
             },
             (err) => {
-              showToast(`Couldn’t delete: ${errorText(err)}`, 'error')
+              showToast(t('notices:mail.couldNotDelete', { error: errorText(err) }), 'error')
               void refreshMail(accountId)
             }
           )
@@ -788,8 +797,8 @@ export async function setJunk(accountId: string, ms: MailSummary[], junk: boolea
   for (const [account, list] of byAccount(ms)) {
     const to = await roleFor(accountId, account, junk ? 'junk' : 'inbox')
     if (to)
-      await moveMessages(accountId, list, to, (n) =>
-        junk ? `Reported ${n} as junk` : `Moved ${n} back to the inbox`
+      await moveMessages(accountId, list, to, (count) =>
+        t(junk ? 'notices:mail.reportedJunk' : 'notices:mail.movedToInbox', { count })
       )
   }
 }
@@ -799,17 +808,17 @@ export async function snoozeMessages(accountId: string, ms: MailSummary[], until
   drop(accountId, ms)
   try {
     await backendOf(accountId).snooze(ms, until)
-    const when = new Date(until).toLocaleString(undefined, {
+    const when = new Date(until).toLocaleString(dateLocale(), {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
       hour: '2-digit',
       minute: '2-digit'
     })
-    showToast(`Snoozed until ${when}`)
+    showToast(t('notices:mail.snoozedUntil', { when }))
     void refreshFolders(accountId)
   } catch (err) {
-    showToast(`Couldn’t snooze: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.couldNotSnooze', { error: errorText(err) }), 'error')
     void refreshMail(accountId)
   }
 }
@@ -818,10 +827,10 @@ export async function unsnoozeMessages(accountId: string, ms: MailSummary[]): Pr
   drop(accountId, ms)
   try {
     await backendOf(accountId).unsnooze(ms)
-    showToast('Back in the folder it came from')
+    showToast(t('notices:mail.unsnoozed'))
     void refreshFolders(accountId)
   } catch (err) {
-    showToast(`Couldn’t bring it back: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.couldNotUnsnooze', { error: errorText(err) }), 'error')
     void refreshMail(accountId)
   }
 }
@@ -836,7 +845,7 @@ export async function markFolderRead(accountId: string, folder: MailFolder): Pro
     })
     await refreshFolders(accountId)
   } catch (err) {
-    showToast(`Couldn’t mark as read: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.couldNotMarkRead', { error: errorText(err) }), 'error')
   }
 }
 
@@ -844,16 +853,16 @@ export function emptyFolder(accountId: string, folder: MailFolder, name: string)
   setApp({
     modal: {
       type: 'confirm',
-      title: `Empty ${name}?`,
-      body: `Everything in ${name} is deleted for good.`,
-      confirmLabel: 'Empty',
+      title: t('notices:mail.emptyFolder.title', { name }),
+      body: t('notices:mail.emptyFolder.body', { name }),
+      confirmLabel: t('notices:mail.emptyFolder.confirm'),
       danger: true,
       onConfirm: () => {
         backendOf(accountId)
           .emptyFolder(folder)
           .then(
             () => refreshMail(accountId),
-            (err) => showToast(`Couldn’t empty ${name}: ${errorText(err)}`, 'error')
+            (err) => showToast(t('notices:mail.emptyFolder.failed', { name, error: errorText(err) }), 'error')
           )
       }
     }
@@ -869,16 +878,18 @@ export function newFolder(
   setApp({
     modal: {
       type: 'ask-name',
-      title: inside ? `New folder in ${inside}` : 'New folder',
-      placeholder: 'Folder name',
-      confirmLabel: 'Make',
+      title: inside
+        ? t('notices:mail.newFolder.titleIn', { name: inside })
+        : t('notices:mail.newFolder.title'),
+      placeholder: t('notices:mail.folderName'),
+      confirmLabel: t('notices:mail.newFolder.confirm'),
       onSubmit: async (name) => {
         if (!name.trim()) return false
         try {
           await backendOf(accountId).createFolder(account, path(name))
           await refreshFolders(accountId)
         } catch (err) {
-          showToast(`The folder couldn’t be made: ${errorText(err)}`, 'error')
+          showToast(t('notices:mail.newFolder.failed', { error: errorText(err) }), 'error')
           return false
         }
       }
@@ -895,9 +906,9 @@ export function renameFolder(
   setApp({
     modal: {
       type: 'ask-name',
-      title: `Rename ${current}`,
-      placeholder: 'Folder name',
-      confirmLabel: 'Rename',
+      title: t('notices:mail.renameFolder.title', { name: current }),
+      placeholder: t('notices:mail.folderName'),
+      confirmLabel: t('notices:mail.renameFolder.confirm'),
       initial: current,
       onSubmit: async (name) => {
         if (!name.trim() || name.trim() === current) return
@@ -909,7 +920,7 @@ export function renameFolder(
             await openPlace(accountId, { kind: 'folder', account: folder.account, folder: path(name) })
           }
         } catch (err) {
-          showToast(`The folder couldn’t be renamed: ${errorText(err)}`, 'error')
+          showToast(t('notices:mail.renameFolder.failed', { error: errorText(err) }), 'error')
           return false
         }
       }
@@ -921,9 +932,9 @@ export function deleteFolder(accountId: string, folder: MailFolder, name: string
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete the folder ${name}?`,
-      body: 'The folder is deleted on the mail server with the messages in it. They can’t be brought back.',
-      confirmLabel: 'Delete folder',
+      title: t('notices:mail.deleteFolder.title', { name }),
+      body: t('notices:mail.deleteFolder.body'),
+      confirmLabel: t('notices:mail.deleteFolder.confirm'),
       danger: true,
       onConfirm: () => {
         backendOf(accountId)
@@ -938,7 +949,7 @@ export function deleteFolder(accountId: string, folder: MailFolder, name: string
               }
               await refreshFolders(accountId)
             },
-            (err) => showToast(`The folder couldn’t be deleted: ${errorText(err)}`, 'error')
+            (err) => showToast(t('notices:mail.deleteFolder.failed', { error: errorText(err) }), 'error')
           )
       }
     }
@@ -993,7 +1004,7 @@ export async function newMessage(
 ): Promise<void> {
   if (!featureOn('mail')) return
   if (!(await ensureLoaded(accountId))) {
-    showToast(mailOf(accountId)?.error ?? 'Mail isn’t set up', 'error')
+    showToast(mailOf(accountId)?.error ?? t('notices:mail.notSetUp'), 'error')
     return
   }
   const current = useMail.getState().compose
@@ -1064,8 +1075,8 @@ export async function openMailto(link: string): Promise<void> {
   if (!servers.length) {
     const handler = await window.hubbub.mailtoHandler.get().catch(() => ({ isDefault: false }))
     if (!handler.isDefault) return void window.hubbub.app.openExternal(link)
-    showToast('Set up Mail to write email from Hubbub', 'error', {
-      label: 'Set up',
+    showToast(t('notices:mail.setUpToWrite'), 'error', {
+      label: t('notices:mail.setUp'),
       run: () => setApp({ modal: { type: 'settings', tab: 'accounts', section: 'mail-accounts' } })
     })
     return
@@ -1076,8 +1087,8 @@ export async function openMailto(link: string): Promise<void> {
   setApp({
     modal: {
       type: 'choose',
-      title: 'Write the email from',
-      body: m.to.length ? `To ${m.to.map(shortName).join(', ')}` : undefined,
+      title: t('notices:mail.writeFrom'),
+      body: m.to.length ? t('notices:mail.writeTo', { names: m.to.map(shortName).join(', ') }) : undefined,
       choices: servers.map((id) => ({
         label: s.accounts[id]?.info.label ?? id,
         sub: mailOf(id)?.accounts?.[0]?.email ?? s.accounts[id]?.info.serverUrl
@@ -1185,7 +1196,7 @@ export async function reply(
       quoteText: quoteText(body.text, header)
     })
   } catch (err) {
-    showToast(`Couldn’t answer: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.couldNotAnswer', { error: errorText(err) }), 'error')
   }
 }
 
@@ -1229,7 +1240,7 @@ export async function forward(accountId: string, ms: MailSummary[], asAttachment
       quoteText: `\n\n${head.join('\n')}\n\n${body.text}`
     })
   } catch (err) {
-    showToast(`Couldn’t forward: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.couldNotForward', { error: errorText(err) }), 'error')
   }
 }
 
@@ -1271,7 +1282,7 @@ export async function editDraft(accountId: string, m: MailSummary): Promise<void
       saved: 'saved'
     })
   } catch (err) {
-    showToast(`The draft couldn’t be opened: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.draftNotOpened', { error: errorText(err) }), 'error')
   }
 }
 
@@ -1367,7 +1378,7 @@ async function saveComposeNow(): Promise<boolean> {
     useMail.setState((s) => {
       if (s.compose?.id !== id) return
       s.compose.saved = 'failed'
-      s.compose.error = `The draft couldn’t be saved: ${errorText(err)}`
+      s.compose.error = t('notices:mail.draftNotSaved', { error: errorText(err) })
     })
     return false
   }
@@ -1385,7 +1396,7 @@ export async function closeCompose(how: 'save' | 'discard'): Promise<void> {
     const saved = useMail.getState().compose
     if (saved?.draft && backend.storeDraft) await backend.storeDraft(saved.draft).catch(() => undefined)
     useMail.setState((s) => void (s.compose = null))
-    showToast('Saved in Drafts')
+    showToast(t('notices:mail.savedInDrafts'))
     void refreshFolders(c.accountId)
     const folder = currentFolder(c.accountId)
     if (folder?.role === 'drafts') void loadList(c.accountId, false, true)
@@ -1394,8 +1405,6 @@ export async function closeCompose(how: 'save' | 'discard'): Promise<void> {
   useMail.setState((s) => void (s.compose = null))
   if (c.draft) await backend.deleteDraft(c.draft)
 }
-
-const KEY_NAME = { pgp: 'OpenPGP key', smime: 'S/MIME certificate' }
 
 /**
  * Whether the message can be signed and encrypted as asked: your key for the sender, and keys for every
@@ -1429,8 +1438,7 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
     updateCompose((x) => void (x.error = error))
     return false
   }
-  if (!backend.sends[sec.protocol])
-    return fail('OpenPGP mail can’t be sent through Nextcloud Mail; choose S/MIME.')
+  if (!backend.sends[sec.protocol]) return fail(t('notices:mail.pgpThroughNextcloud'))
   let status
   try {
     status = await backend.securityStatus(
@@ -1442,7 +1450,9 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
   }
   if (sec.sign && !status.sign[sec.protocol])
     return fail(
-      `You have no ${KEY_NAME[sec.protocol]} for ${mail.identity.email} to sign with. ${backend.kind === 'nextcloud' ? 'Add one in Nextcloud Mail.' : 'Add one in Settings → Mail → Signing and encryption.'}`
+      t(`notices:mail.noSignKey.${sec.protocol}.${backend.kind === 'nextcloud' ? 'nextcloud' : 'settings'}`, {
+        email: mail.identity.email
+      })
     )
   const missing = status.recipients.filter((r) => !r[sec.protocol]).map((r) => r.email)
   // Keys can be looked up online (when chosen in Settings): what's found is shown to keep first
@@ -1467,9 +1477,15 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
     setApp({
       modal: {
         type: 'confirm',
-        title: 'Send it without encryption?',
-        body: `There is no ${KEY_NAME[sec.protocol]} for ${missing.join(', ')}, so the message can’t be encrypted for ${missing.length === 1 ? 'them' : 'everyone'}. ${sec.sign ? 'It will still be signed.' : ''}`,
-        confirmLabel: 'Send unencrypted',
+        title: t('notices:mail.unencrypted.title'),
+        body: [
+          t(`notices:mail.unencrypted.body.${sec.protocol}`, {
+            count: missing.length,
+            names: missing.join(', ')
+          }),
+          sec.sign ? t('notices:mail.unencrypted.stillSigned') : ''
+        ].join(' '),
+        confirmLabel: t('notices:mail.unencrypted.confirm'),
         danger: true,
         onConfirm: () => {
           updateCompose((x) => void (x.security = { ...x.security, encrypt: false }))
@@ -1492,7 +1508,7 @@ export async function sendCompose(at?: number): Promise<void> {
   const mail = sending(c)
   if (!mail) return
   if (!mail.to.length && !mail.cc.length && !mail.bcc.length) {
-    updateCompose((x) => void (x.error = 'Add someone to send it to'))
+    updateCompose((x) => void (x.error = t('notices:mail.noRecipients')))
     return
   }
   // One Message-ID for every try of this message: a second try sends the same message, not another
@@ -1521,7 +1537,7 @@ export async function sendCompose(at?: number): Promise<void> {
         error,
         minimized: false
       },
-      error ? 'It wasn’t sent' : 'Taken back'
+      t(error ? 'notices:mail.notSentTitle' : 'notices:mail.takenBack')
     )
   const delay = at ? 0 : Math.max(0, usePrefs.getState().mailUndoSend) * 1000
   // From here until the server has it (or it's back in the composer) it's also kept on this computer:
@@ -1539,10 +1555,10 @@ export async function sendCompose(at?: number): Promise<void> {
     await new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, delay)
       showToast(
-        'Sending…',
+        t('common:status.sending'),
         'info',
         {
-          label: 'Undo',
+          label: t('common:actions.undo'),
           run: () => {
             undone = true
             clearTimeout(timer)
@@ -1564,11 +1580,7 @@ export async function sendCompose(at?: number): Promise<void> {
       replaces: c.replaces
     })
     dropUnsent(c.accountId, c.id)
-    showToast(
-      at
-        ? 'The server can’t be reached: it waits in the Outbox, and is handed over to send at its time once it can.'
-        : 'The server can’t be reached: it waits in the Outbox, and is sent as soon as it can.'
-    )
+    showToast(at ? t('notices:mail.toOutboxScheduled') : t('notices:mail.toOutbox'))
     rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
   }
   // A mail server account's messages to send later wait on this computer anyway
@@ -1576,7 +1588,7 @@ export async function sendCompose(at?: number): Promise<void> {
     try {
       await outbox()
     } catch (err) {
-      restore(`It wasn’t sent: ${errorText(err)}`)
+      restore(t('notices:mail.notSent', { error: errorText(err) }))
     }
     return
   }
@@ -1606,8 +1618,14 @@ export async function sendCompose(at?: number): Promise<void> {
       // The server may have it: in Sent means it went out; else the user looks before sending it again
       if (!(await inSent(c.accountId, mail.account, messageId))) {
         const why = errorText(err).replace(/[.:]\s*$/, '')
-        const said = /may have been sent already/.test(why) ? '' : ': it may have been sent already'
-        restore(`The server didn’t confirm it. ${why}${said}. ${CHECK_SENT}.`)
+        // The main process's own words for a mail server's errors (in English) say it already
+        const said = /may have been sent already/.test(why)
+        restore(
+          t(said ? 'notices:mail.notConfirmed' : 'notices:mail.notConfirmedMaybeSent', {
+            why,
+            check: checkSent()
+          })
+        )
         return
       }
     }
@@ -1615,8 +1633,16 @@ export async function sendCompose(at?: number): Promise<void> {
     if (c.replaces) await backend.remove([c.replaces]).catch(() => undefined)
     showToast(
       at
-        ? `It will be sent ${new Date(at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-        : 'Sent'
+        ? t('notices:mail.willBeSent', {
+            when: new Date(at).toLocaleString(dateLocale(), {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit'
+            })
+          })
+        : t('notices:mail.sent')
     )
     if (c.answers) void backend.setFlags([c.answers], { answered: true }).catch(() => undefined)
     if (c.forwards?.length) void backend.setFlags(c.forwards, { forwarded: true }).catch(() => undefined)
@@ -1624,7 +1650,7 @@ export async function sendCompose(at?: number): Promise<void> {
     noteSent(c.accountId, [...mail.to, ...mail.cc, ...mail.bcc])
     void refreshMail(c.accountId)
   } catch (err) {
-    restore(`It wasn’t sent: ${errorText(err)}`)
+    restore(t('notices:mail.notSent', { error: errorText(err) }))
   }
 }
 
@@ -1640,10 +1666,13 @@ function comeBack(back: Compose, what: string): void {
     parked.push(back)
     markUnsent(back.accountId, back.id, 'returned')
     // In a moment: taken back from a notice's own button, that notice goes away first
+    // "It wasn’t sent: …" says it once, not twice
+    const prefix = t('notices:mail.notSent', { error: '' })
+    const error = back.error?.startsWith(prefix) ? back.error.slice(prefix.length) : back.error
     setTimeout(
       () =>
         showToast(
-          `${what}${back.error ? `: ${back.error.replace(/^It wasn’t sent: /, '')}` : ''}. It opens again when you close the message you’re writing.`,
+          error ? t('notices:mail.parkedError', { what, error }) : t('notices:mail.parked', { what }),
           back.error ? 'error' : 'info'
         ),
       0
@@ -1675,7 +1704,7 @@ async function resumeUnsent(accountId: string): Promise<void> {
   for (const u of await leftUnsent(accountId).catch(() => [])) {
     const { sending: mail, unsent } = u
     const again = (error?: string): void =>
-      comeBack(composeOf(accountId, u.id, mail, unsent, error), 'It wasn’t sent')
+      comeBack(composeOf(accountId, u.id, mail, unsent, error), t('notices:mail.notSentTitle'))
     const how = unsent.kind === sourceOf(accountId) ? onRestart(u.state) : 'write'
     if (how === 'send') {
       try {
@@ -1684,18 +1713,15 @@ async function resumeUnsent(accountId: string): Promise<void> {
           ...unsent.extra
         })
         dropUnsent(accountId, u.id)
-        showToast('A message you sent just before Hubbub quit is in the Outbox, and goes from there.')
+        showToast(t('notices:mail.resumedToOutbox'))
         void replayPending(accountId)
       } catch (err) {
-        again(
-          `It wasn’t sent: Hubbub quit before it went, and it couldn’t be put in the Outbox (${errorText(err)})`
-        )
+        again(t('notices:mail.notSentQuit', { error: errorText(err) }))
       }
     } else if (how === 'ask') {
       if (mail.messageId && (await inSent(accountId, mail.account, mail.messageId)))
         dropUnsent(accountId, u.id)
-      else
-        again(`Hubbub quit while this message was being sent: it may have been sent already. ${CHECK_SENT}.`)
+      else again(t('notices:mail.quitWhileSending', { check: checkSent() }))
     } else again()
   }
 }
@@ -1796,7 +1822,7 @@ export async function scheduledAction(
         ...takenBackExtras(mail),
         ...(identityId ? { identityId } : {})
       })
-    } else showToast('Sent')
+    } else showToast(t('notices:mail.sent'))
   } catch (err) {
     showToast(errorText(err), 'error')
   }
@@ -1813,9 +1839,9 @@ export async function sendReceipt(accountId: string, m: MailSummary): Promise<vo
   try {
     await backendOf(accountId).sendReceipt(m, { email: identity.email, name: identity.name })
     patch(accountId, [m], (x) => void (x.mdnSent = true))
-    showToast('Read receipt sent')
+    showToast(t('notices:mail.receiptSent'))
   } catch (err) {
-    showToast(`The read receipt wasn’t sent: ${errorText(err)}`, 'error')
+    showToast(t('notices:mail.receiptNotSent', { error: errorText(err) }), 'error')
   }
 }
 
@@ -1891,13 +1917,20 @@ async function checkNewMail(accountId: string): Promise<void> {
       }
       if (news.length > 3) {
         void desktopNotify(
-          { title: 'New mail', body: `${news.length} new messages`, tag: `mail-${accountId}` },
+          {
+            title: t('notices:mail.newMail'),
+            body: t('notices:mail.newMessages', { count: news.length }),
+            tag: `mail-${accountId}`
+          },
           open()
         )
       } else {
         for (const x of news)
           void desktopNotify(
-            { title: shortName(x.from[0]) || 'New mail', body: x.subject || '(no subject)' },
+            {
+              title: shortName(x.from[0]) || t('notices:mail.newMail'),
+              body: x.subject || t('notices:mail.noSubject')
+            },
             open(x)
           )
       }

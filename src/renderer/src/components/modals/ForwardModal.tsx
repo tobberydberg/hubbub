@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { roomTitle } from '@renderer/lib/rooms'
 import { chatKey, setApp, showToast, useApp } from '@renderer/store/app'
 import { forwardMessage } from '@renderer/sync/forward'
@@ -19,16 +20,17 @@ export function ForwardModal({
   token: string
   messageId: number
 }) {
+  const { t } = useTranslation('modals')
   const msg = useApp((s) => s.chats[chatKey(accountId, token)]?.byId[messageId])
   return (
     <PickConversationModal
       accountId={accountId}
-      title="Forward message"
-      placeholder="Forward to…"
+      title={t('forward.title')}
+      placeholder={t('forward.placeholder')}
       current={token}
       onPick={async (to, name) => {
         if (!msg || !(await forwardMessage(accountId, msg, to))) return false
-        showToast(`Forwarded to ${name}`)
+        showToast(t('forward.done', { name }))
         return true
       }}
     />
@@ -50,6 +52,7 @@ export function PickConversationModal({
   current?: string
   onPick: (token: string, name: string) => Promise<boolean | void>
 }) {
+  const { t } = useTranslation('modals')
   const rooms = useApp((s) => s.accounts[accountId]?.rooms)
   const self = useApp((s) => s.accounts[accountId]?.user?.displayname)
   const [query, setQuery] = useState('')
@@ -68,7 +71,7 @@ export function PickConversationModal({
   const choose = async (to: string | undefined): Promise<void> => {
     if (!to || busy) return
     setBusy(true)
-    const name = rooms?.[to] ? roomTitle(rooms[to], self) : 'the conversation'
+    const name = rooms?.[to] ? roomTitle(rooms[to], self) : t('forward.theConversation')
     const ok = await onPick(to, name).catch(() => false)
     setBusy(false)
     if (ok !== false) close()
@@ -108,10 +111,10 @@ export function PickConversationModal({
           >
             <RoomIcon accountId={accountId} room={r} />
             <span className="si-name">{roomTitle(r, self)}</span>
-            {r.token === current && <span className="si-sub">this conversation</span>}
+            {r.token === current && <span className="si-sub">{t('forward.current')}</span>}
           </button>
         ))}
-        {!list.length && <div className="empty-state">No conversation matches.</div>}
+        {!list.length && <div className="empty-state">{t('forward.none')}</div>}
       </div>
     </Modal>
   )

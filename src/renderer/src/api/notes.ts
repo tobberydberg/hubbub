@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { HttpMethod, OcsResponse, QueryValue } from '@shared/ipc'
 import { retryAfterMs } from '@renderer/lib/replay-status'
 import { TalkError } from './talk'
@@ -35,7 +36,7 @@ export function notes(accountId: string) {
       path: `${API}${path}`,
       ...opts
     })
-    if (res.status === 412) throw new NoteConflict('The note was changed elsewhere')
+    if (res.status === 412) throw new NoteConflict(t('notices:notesApi.changedElsewhere'))
     if (!res.ok) {
       // How long a busy server asked to wait goes with the error (changes made offline wait that long)
       const wait = retryAfterMs(res.headers?.['retry-after'])
@@ -79,5 +80,5 @@ export function titleOf(content: string): string {
     .replace(/[/\\:]/g, ' ')
     .trim()
     .slice(0, 100)
-  return title || 'New note'
+  return title || t('notices:notes.newNote')
 }

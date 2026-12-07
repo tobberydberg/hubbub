@@ -8,6 +8,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { leaveCall } from './calls/call'
 import { applyTheme } from './lib/themes'
+import { applyLanguage } from './i18n'
 import { usePrefs } from './store/prefs'
 import { bootstrap, wakeAll } from './sync/engine'
 import { startPresence } from './sync/presence'
@@ -30,6 +31,11 @@ import { installKeyboardAccess } from './components/common/a11y'
 // First, so that what goes wrong while starting is in the log too
 reportUncaughtErrors()
 applyTheme(usePrefs.getState().theme)
+// The language first, so that everything starts in it; a change in Settings applies at once
+applyLanguage(usePrefs.getState().language)
+usePrefs.subscribe((s, before) => {
+  if (s.language !== before.language) applyLanguage(s.language)
+})
 void bootstrap()
 startPresence()
 startCalendarSync()

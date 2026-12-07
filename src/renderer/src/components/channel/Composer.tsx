@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   Bold,
   Code,
@@ -27,6 +28,7 @@ import {
   RotateCcw
 } from 'lucide-react'
 import { RoomType, type MentionSuggestion } from '@shared/talk-types'
+import { t } from '@renderer/i18n'
 import { talk } from '@renderer/api/talk'
 import { previewText, toEditableText } from '@renderer/lib/messages'
 import { mentionText, mentionsIn, withMentionIds, type DraftMention } from '@renderer/lib/draft-mentions'
@@ -49,7 +51,7 @@ import { SmartPicker } from './SmartPicker'
 import { OfferTimes } from '../common/OfferTimes'
 import { calendarOn } from '@renderer/sync/calendar-access'
 import { aiErrorText, runTask, translateText, type TaskUpdate } from '@renderer/sync/ai'
-import { ordinal, type TaskStage } from '@renderer/lib/ai-tasks'
+import type { TaskStage } from '@renderer/lib/ai-tasks'
 import { WritingHelp, type WritingJob } from './WritingHelp'
 import { Avatar } from '../common/Avatar'
 import { EmojiPopover } from '../common/EmojiPopover'
@@ -109,16 +111,17 @@ function applyFormat(
   }
   switch (kind) {
     case 'bold':
-      return wrap('**', '**', 'bold')
+      return wrap('**', '**', t('chat:composer.sample.bold'))
     case 'italic':
-      return wrap('*', '*', 'italic')
+      return wrap('*', '*', t('chat:composer.sample.italic'))
     case 'strike':
-      return wrap('~~', '~~', 'strikethrough')
+      return wrap('~~', '~~', t('chat:composer.sample.strikethrough'))
     case 'code':
-      return sel.includes('\n') ? wrap('```\n', '\n```') : wrap('`', '`', 'code')
+      return sel.includes('\n') ? wrap('```\n', '\n```') : wrap('`', '`', t('chat:composer.sample.code'))
     case 'link': {
-      const next = value.slice(0, a) + `[${sel || 'text'}](url)` + value.slice(b)
-      const urlStart = a + (sel || 'text').length + 3
+      const text = sel || t('chat:composer.sample.linkText')
+      const next = value.slice(0, a) + `[${text}](url)` + value.slice(b)
+      const urlStart = a + text.length + 3
       return { value: next, caret: [urlStart, urlStart + 3] }
     }
     case 'quote':
@@ -149,6 +152,7 @@ interface ComposerProps {
 }
 
 export function Composer({ accountId, token, placeholder, thread, disabled }: ComposerProps) {
+  const { t } = useTranslation(['chat', 'common'])
   const key = chatKey(accountId, token)
   const draftKey = thread ? `${key}#${thread.rootId}` : key
   const draft = useApp((s) => s.drafts[draftKey] ?? '')
@@ -234,7 +238,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
     const before = draft
     const abort = new AbortController()
     setAiDone(null)
-    const busy = job.kind === 'rewrite' ? job.busy : `Translating to ${job.to.name}`
+    const busy = job.kind === 'rewrite' ? job.busy : t('composer.ai.translating', { language: job.to.name })
     setAiBusy({ label: busy, abort })
     // While it waits its turn on the server, say so
     const onUpdate = ({ stage }: TaskUpdate): void =>
@@ -252,19 +256,19 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
       if (abort.signal.aborted) return
       const text = after.trim()
       // Never leave the box empty, and don't overwrite what was typed in the meantime
-      if (!text) throw new Error('The AI gave no answer')
+      if (!text) throw new Error(t('composer.ai.noAnswer'))
       if ((useApp.getState().drafts[draftKey] ?? '') !== before) {
-        showToast('You changed the message while the AI was working, so it was left as it is', 'error')
+        showToast(t('composer.ai.changedMeanwhile'), 'error')
         return
       }
       setDraft(text)
       setAiDone({
-        label: job.kind === 'rewrite' ? job.done : `Translated to ${job.to.name}`,
+        label: job.kind === 'rewrite' ? job.done : t('composer.ai.translated', { language: job.to.name }),
         before,
         after: text
       })
     } catch (err) {
-      if (!abort.signal.aborted) showToast(`Writing help didn’t work: ${aiErrorText(err)}`, 'error')
+      if (!abort.signal.aborted) showToast(t('composer.ai.failed', { error: aiErrorText(err) }), 'error')
     } finally {
       setAiBusy(null)
       // Back to typing (the menu took the focus)
@@ -292,13 +296,13 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const query = suggest?.query
   useEffect(() => {
     if (query === undefined) return
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       talk(accountId)
         .mentions(token, query)
         .then((items) => setSuggest((s) => (s && s.query === query ? { ...s, items, index: 0 } : s)))
         .catch(() => undefined)
     }, 150)
-    return () => clearTimeout(t)
+    return () => clearTimeout(timer)
   }, [query, accountId, token])
 
   const updateSuggest = (value: string, caret: number): void => {
@@ -589,14 +593,16 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
   const canSend = (!!draft.trim() || files.length > 0) && !disabled && !waiting
   const uploading = files.filter((f) => f.upload?.state === 'uploading').length
 
-  const sendHint = sendOnCtrlEnter ? `${isMac ? '⌘' : 'Ctrl'}+Enter to send` : 'Shift+Enter for a new line'
+  const sendHint = sendOnCtrlEnter
+    ? t('composer.hintCtrlEnter', { mod: isMac ? '⌘' : 'Ctrl' })
+    : t('composer.hintShiftEnter')
 
   return (
     <div className="composer-wrap">
       <div className="composer">
         {commands && commands.length > 0 && (
           <div className="suggestion-list">
-            <div className="suggestion-header">Commands</div>
+            <div className="suggestion-header">{t('composer.commands')}</div>
             {commands.map((c, i) => (
               <button
                 key={c.name}
@@ -623,7 +629,9 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
         )}
         {emojiSuggest && (
           <div className="suggestion-list">
-            <div className="suggestion-header">Emoji matching “:{emojiSuggest.query}”</div>
+            <div className="suggestion-header">
+              {t('composer.emojiMatching', { query: emojiSuggest.query })}
+            </div>
             {emojiSuggest.items.map((s, i) => (
               <button
                 key={s.emoji}
@@ -642,7 +650,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
         )}
         {suggest && suggest.items.length > 0 && (
           <div className="suggestion-list">
-            <div className="suggestion-header">Mentions</div>
+            <div className="suggestion-header">{t('composer.mentions')}</div>
             {suggest.items.map((s, i) => (
               <button
                 key={`${s.source}:${s.id}`}
@@ -661,7 +669,9 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                 />
                 <span>{s.label}</span>
                 <span className="sub">
-                  {s.source === 'calls' ? (s.details ?? 'Notify everyone') : `@${s.mentionId ?? s.id}`}
+                  {s.source === 'calls'
+                    ? (s.details ?? t('composer.notifyEveryone'))
+                    : `@${s.mentionId ?? s.id}`}
                 </span>
               </button>
             ))}
@@ -672,7 +682,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
             className="composer-scheduled"
             onClick={() => setApp({ rhs: { type: 'scheduled', accountId, token } })}
           >
-            <Clock size={13} /> You have scheduled messages here
+            <Clock size={13} /> {t('composer.scheduledHere')}
           </button>
         )}
         {aiBusy && (
@@ -684,12 +694,16 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                 <span className="banner-sub">
                   {' '}
                   {aiBusy.stage.position
-                    ? `${ordinal(aiBusy.stage.position)} in line on the server`
-                    : 'waiting for the server'}
+                    ? t('composer.ai.inLine', { count: aiBusy.stage.position, ordinal: true })
+                    : t('composer.ai.waiting')}
                 </span>
               )}
             </span>
-            <button className="icon-btn small" onClick={() => aiBusy.abort.abort()} title="Cancel">
+            <button
+              className="icon-btn small"
+              onClick={() => aiBusy.abort.abort()}
+              title={t('common:actions.cancel')}
+            >
               <X size={14} />
             </button>
           </div>
@@ -697,7 +711,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
         {aiDone && aiDone.after === draft && (
           <div className="composer-banner">
             <Wand2 size={14} />
-            <span className="banner-text">{aiDone.label} by AI. Check it before sending.</span>
+            <span className="banner-text">{t('composer.ai.done', { done: aiDone.label })}</span>
             <button
               className="link-btn"
               onClick={() => {
@@ -705,7 +719,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                 setAiDone(null)
               }}
             >
-              Undo
+              {t('common:actions.undo')}
             </button>
           </div>
         )}
@@ -713,12 +727,17 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           <div className="composer-banner">
             <Quote size={14} />
             <span className="banner-text">
-              Replying to <b>{replyTo.actorDisplayName}</b>: {previewText(replyTo)}
+              <Trans
+                t={t}
+                i18nKey="composer.replyingTo"
+                values={{ name: replyTo.actorDisplayName, preview: previewText(replyTo) }}
+                components={{ b: <b /> }}
+              />
             </span>
             <button
               className="icon-btn small"
               onClick={() => setApp((s) => void (s.replyTo[key] = null))}
-              title="Cancel reply"
+              title={t('composer.cancelReply')}
             >
               <X size={14} />
             </button>
@@ -727,7 +746,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
         {threadTitle !== null && (
           <input
             className="composer-title-input"
-            placeholder="Thread title"
+            placeholder={t('composer.threadTitle')}
             value={threadTitle}
             onChange={(e) => setThreadTitle(e.target.value)}
             autoFocus
@@ -737,10 +756,14 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           <div className="composer-banner">
             <span className="spinner small" />
             <span className="banner-text">
-              Sends when {uploading === 1 ? 'the upload is' : `${uploading || 'the'} uploads are`} done…
+              {uploading === 1
+                ? t('composer.waitingOne')
+                : uploading
+                  ? t('composer.waitingMany', { n: uploading })
+                  : t('composer.waitingAll')}
             </span>
             <button className="link-btn" onClick={() => stopWaiting(draftKey)}>
-              Cancel
+              {t('common:actions.cancel')}
             </button>
           </div>
         )}
@@ -780,7 +803,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           rows={1}
           value={draft}
           disabled={disabled}
-          placeholder={disabled ? 'This conversation is read-only' : placeholder}
+          placeholder={disabled ? t('composer.readOnly') : placeholder}
           onChange={(e) => onInput(e.target)}
           onKeyDown={onKeyDown}
           onBlur={() =>
@@ -798,34 +821,54 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           }}
         />
         <div className="composer-toolbar">
-          <button className="icon-btn small" title="Bold" onClick={() => format('bold')}>
+          <button className="icon-btn small" title={t('composer.format.bold')} onClick={() => format('bold')}>
             <Bold size={16} />
           </button>
-          <button className="icon-btn small" title="Italic" onClick={() => format('italic')}>
+          <button
+            className="icon-btn small"
+            title={t('composer.format.italic')}
+            onClick={() => format('italic')}
+          >
             <Italic size={16} />
           </button>
-          <button className="icon-btn small fmt-extra" title="Strikethrough" onClick={() => format('strike')}>
+          <button
+            className="icon-btn small fmt-extra"
+            title={t('composer.format.strikethrough')}
+            onClick={() => format('strike')}
+          >
             <Strikethrough size={16} />
           </button>
-          <button className="icon-btn small" title="Link" onClick={() => format('link')}>
+          <button className="icon-btn small" title={t('composer.format.link')} onClick={() => format('link')}>
             <Link2 size={16} />
           </button>
-          <button className="icon-btn small" title="Code" onClick={() => format('code')}>
+          <button className="icon-btn small" title={t('composer.format.code')} onClick={() => format('code')}>
             <Code size={16} />
           </button>
-          <button className="icon-btn small fmt-extra" title="Quote" onClick={() => format('quote')}>
+          <button
+            className="icon-btn small fmt-extra"
+            title={t('composer.format.quote')}
+            onClick={() => format('quote')}
+          >
             <Quote size={16} />
           </button>
-          <button className="icon-btn small fmt-extra" title="Bulleted list" onClick={() => format('ul')}>
+          <button
+            className="icon-btn small fmt-extra"
+            title={t('composer.format.bulletedList')}
+            onClick={() => format('ul')}
+          >
             <List size={16} />
           </button>
-          <button className="icon-btn small fmt-extra" title="Numbered list" onClick={() => format('ol')}>
+          <button
+            className="icon-btn small fmt-extra"
+            title={t('composer.format.numberedList')}
+            onClick={() => format('ol')}
+          >
             <ListOrdered size={16} />
           </button>
           <span className="sep" />
           <button
             className={`icon-btn small${attachMenu ? ' active' : ''}`}
-            title="Attach files"
+            title={t('composer.attach')}
             onClick={(e) => setAttachMenu(anchorFrom(e.currentTarget))}
             disabled={disabled}
           >
@@ -835,7 +878,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
             <Menu anchor={attachMenu} onClose={() => setAttachMenu(null)}>
               <MenuItem
                 icon={<Upload size={18} />}
-                label="Upload from this computer…"
+                label={t('composer.uploadFromComputer')}
                 onClick={() => {
                   setAttachMenu(null)
                   fileRef.current?.click()
@@ -843,7 +886,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
               />
               <MenuItem
                 icon={<FolderOpen size={18} />}
-                label="Add from Nextcloud Files…"
+                label={t('composer.addFromFiles')}
                 onClick={() => {
                   setAttachMenu(null)
                   setApp({
@@ -860,7 +903,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
               {whiteboardOn && (
                 <MenuItem
                   icon={<Presentation size={18} />}
-                  label="New whiteboard"
+                  label={t('composer.newWhiteboard')}
                   onClick={() => {
                     setAttachMenu(null)
                     newWhiteboardIn(accountId, token)
@@ -871,14 +914,14 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           )}
           <button
             className="icon-btn small"
-            title="Emoji"
+            title={t('composer.emoji')}
             onClick={(e) => setEmoji(anchorFrom(e.currentTarget))}
           >
             <Smile size={16} />
           </button>
           <button
             className={`icon-btn small${picker ? ' active' : ''}`}
-            title="Insert a link from Nextcloud (Smart Picker)"
+            title={t('composer.smartPicker')}
             disabled={disabled}
             onClick={(e) => setPicker(anchorFrom(e.currentTarget))}
           >
@@ -887,7 +930,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           {calendarOn(accountId) && (
             <button
               className="icon-btn small"
-              title="Offer times (free times from your calendar)"
+              title={t('composer.offerTimes')}
               disabled={disabled}
               onClick={() => setOffer(true)}
             >
@@ -921,7 +964,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           {voiceSupported && (
             <button
               className={`icon-btn small${recording ? ' active' : ''}`}
-              title="Record a voice message"
+              title={t('composer.recordVoice')}
               disabled={disabled || recording}
               onClick={() => setRecording(true)}
             >
@@ -938,7 +981,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           {!thread && threadsSupported && (
             <button
               className={`icon-btn small${threadTitle !== null ? ' active' : ''}`}
-              title="Start a new thread"
+              title={t('composer.newThread')}
               onClick={() => setThreadTitle(threadTitle === null ? '' : null)}
             >
               <MessagesSquare size={16} />
@@ -947,7 +990,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           {pollsSupported && roomType !== RoomType.OneToOne && roomType !== RoomType.NoteToSelf && (
             <button
               className="icon-btn small"
-              title="Create a poll"
+              title={t('composer.createPoll')}
               disabled={disabled}
               onClick={() =>
                 setApp({
@@ -965,14 +1008,19 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           )}
           <span className="spacer" />
           <span className="send-group">
-            <button className="send-btn" disabled={!canSend} onClick={() => submit()} title="Send">
+            <button
+              className="send-btn"
+              disabled={!canSend}
+              onClick={() => submit()}
+              title={t('common:actions.send')}
+            >
               <SendHorizontal size={16} />
             </button>
             {(scheduling || silentSupported) && (
               <button
                 className="send-more"
                 disabled={!canSend}
-                title="Send later or without notification"
+                title={t('composer.sendMore')}
                 onClick={(e) => setSendMenu(anchorFrom(e.currentTarget, 'right'))}
               >
                 <ChevronDown size={14} />
@@ -981,10 +1029,10 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           </span>
           {sendMenu && (
             <Menu anchor={sendMenu} onClose={() => setSendMenu(null)}>
-              {scheduling && files.length > 0 && <MenuTitle>Files can’t be sent later</MenuTitle>}
+              {scheduling && files.length > 0 && <MenuTitle>{t('composer.filesNotLater')}</MenuTitle>}
               {scheduling && !files.length && (
                 <>
-                  <MenuTitle>Send later</MenuTitle>
+                  <MenuTitle>{t('composer.sendLater')}</MenuTitle>
                   {laterChoices().map((c) => (
                     <MenuItem
                       key={c.label}
@@ -999,10 +1047,15 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                   ))}
                   <MenuItem
                     icon={<CalendarClock size={18} />}
-                    label="Custom time…"
+                    label={t('composer.customTime')}
                     onClick={() => {
                       setSendMenu(null)
-                      pickTime('Send later', 'Schedule', laterChoices()[3].at, (at) => void sendLater(at))
+                      pickTime(
+                        t('composer.sendLater'),
+                        t('composer.schedule'),
+                        laterChoices()[3].at,
+                        (at) => void sendLater(at)
+                      )
                     }}
                   />
                 </>
@@ -1012,7 +1065,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
                   {scheduling && <MenuSeparator />}
                   <MenuItem
                     icon={<BellOff size={18} />}
-                    label="Send without notification"
+                    label={t('composer.sendSilently')}
                     onClick={() => {
                       setSendMenu(null)
                       const text = draft.trim()
@@ -1060,6 +1113,7 @@ function AttachmentChip({
   onRemove: () => void
   onRetry: () => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const src = file.preview ?? (file.fileId ? media.preview(accountId, file.fileId, 128) : undefined)
   const up = file.upload
   const fraction = up?.total ? Math.min(1, up.sent / up.total) : 0
@@ -1068,9 +1122,9 @@ function AttachmentChip({
       className={`composer-file${src ? ' image' : ''}${up ? ` ${up.state}` : ''}`}
       title={
         up?.state === 'failed'
-          ? `${file.name} couldn’t be uploaded: ${up.error ?? ''}`
+          ? t('composer.file.uploadFailedTitle', { name: file.name, error: up.error ?? '' })
           : file.path
-            ? `${file.name} (from Nextcloud Files)`
+            ? t('composer.file.fromFiles', { name: file.name })
             : file.name
       }
     >
@@ -1085,9 +1139,12 @@ function AttachmentChip({
         <span className="composer-file-name">{file.name}</span>
         <span className="composer-file-size">
           {up?.state === 'failed'
-            ? 'Upload failed'
+            ? t('composer.file.uploadFailed')
             : up?.state === 'uploading'
-              ? `${Math.floor(fraction * 100)}% of ${formatBytes(up.total)}`
+              ? t('composer.file.progress', {
+                  percent: Math.floor(fraction * 100),
+                  total: formatBytes(up.total)
+                })
               : [file.size !== undefined ? formatBytes(file.size) : '', file.path ? 'Nextcloud' : '']
                   .filter(Boolean)
                   .join(' · ')}
@@ -1099,13 +1156,13 @@ function AttachmentChip({
         )}
       </span>
       {up?.state === 'failed' && (
-        <button className="composer-file-retry" title="Try again" onClick={onRetry}>
+        <button className="composer-file-retry" title={t('common:actions.tryAgain')} onClick={onRetry}>
           <RotateCcw size={12} />
         </button>
       )}
       <button
         className="composer-file-remove"
-        title={up?.state === 'uploading' ? 'Cancel the upload' : 'Remove'}
+        title={up?.state === 'uploading' ? t('composer.file.cancelUpload') : t('common:actions.remove')}
         onClick={onRemove}
       >
         <X size={12} />
@@ -1123,6 +1180,7 @@ export function MessageEditor({
   onSave: (text: string) => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [value, setValue] = useState(initial)
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => autosize(ref.current), [value])
@@ -1153,8 +1211,14 @@ export function MessageEditor({
         />
       </div>
       <div className="edit-hint">
-        Escape to <button onClick={onCancel}>cancel</button> • Enter to{' '}
-        <button onClick={() => value.trim() && onSave(value)}>save</button>
+        <Trans
+          t={t}
+          i18nKey="composer.editHint"
+          components={{
+            cancel: <button onClick={onCancel} />,
+            save: <button onClick={() => value.trim() && onSave(value)} />
+          }}
+        />
       </div>
     </div>
   )

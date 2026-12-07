@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ChevronDown,
   ChevronRight,
@@ -48,16 +49,18 @@ import { openLink } from '@renderer/sync/notifications'
 import { TASK_VIEWS } from './TasksSidebar'
 import { ListSharing } from './ListSharing'
 import { OfflineNotice } from '../common/PendingChanges'
+import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 import { useTasksKeys } from '../keys/view-keys'
 
 // Tasks: the tasks of a view or list, with subtasks under their task, sorted by due date, priority or by
 // hand (dragged into place), a line to add one ("Call Erik tomorrow !"), and the details of the one chosen
 // beside them. The same tasks as in Nextcloud Tasks and on your phone.
 
-const SORTS: { id: TaskSort; label: string }[] = [
-  { id: 'due', label: 'Due date' },
-  { id: 'priority', label: 'Priority' },
-  { id: 'manual', label: 'My order' }
+const SORTS: { id: TaskSort; labelKey: `view.sorts.${TaskSort}` }[] = [
+  { id: 'due', labelKey: 'view.sorts.due' },
+  { id: 'priority', labelKey: 'view.sorts.priority' },
+  { id: 'manual', labelKey: 'view.sorts.manual' }
 ]
 
 const DRAG_TYPE = 'application/x-hubbub-task'
@@ -71,12 +74,12 @@ export function whenText(at: number, allDay: boolean | undefined, now: number): 
   const days = Math.round((day - today) / 86_400_000)
   const date =
     days === 0
-      ? 'Today'
+      ? t('tasks:when.today')
       : days === 1
-        ? 'Tomorrow'
+        ? t('tasks:when.tomorrow')
         : days === -1
-          ? 'Yesterday'
-          : new Date(at).toLocaleDateString(undefined, {
+          ? t('tasks:when.yesterday')
+          : new Date(at).toLocaleDateString(dateLocale(), {
               weekday: 'short',
               day: 'numeric',
               month: 'short',
@@ -84,10 +87,11 @@ export function whenText(at: number, allDay: boolean | undefined, now: number): 
             })
   return allDay
     ? date
-    : `${date} ${new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    : `${date} ${new Date(at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
 }
 
 export function TasksView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('tasks')
   const state = useTasks((s) => s.accounts[accountId])
   const sort = usePrefs((s) => s.tasksSort)
   const [adding, setAdding] = useState('')
@@ -113,8 +117,11 @@ export function TasksView({ accountId }: { accountId: string }) {
   const list = place.kind === 'list' ? state?.lists.find((l) => l.href === place.href) : undefined
   const title =
     place.kind === 'list'
-      ? (list?.name ?? 'List')
-      : (TASK_VIEWS.find((v) => v.view === place.view)?.name ?? '')
+      ? (list?.name ?? t('view.listFallback'))
+      : (() => {
+          const v = TASK_VIEWS.find((v) => v.view === place.view)
+          return v ? t(v.nameKey) : ''
+        })()
   const all = useMemo(() => [...(state?.tasks ?? []), ...(state?.done ?? [])], [state?.tasks, state?.done])
   const shown = useMemo(() => {
     const open = state?.tasks ?? []
@@ -158,7 +165,7 @@ export function TasksView({ accountId }: { accountId: string }) {
           {list && (origin || list.canShare) && (
             <button
               className={`tasks-origin${list.writable ? '' : ' view-only'}${sharingList ? ' active' : ''}`}
-              title={list.sharedBy ? 'Who shared it, and what you may do' : 'Who it’s shared with'}
+              title={list.sharedBy ? t('view.whoSharedIt') : t('view.whoItsSharedWith')}
               onClick={() => showListSharing(accountId, sharingList ? null : list.href)}
             >
               {list.sharedBy ? (
@@ -170,12 +177,12 @@ export function TasksView({ accountId }: { accountId: string }) {
               ) : (
                 <Users size={13} />
               )}
-              {origin || 'Share'}
+              {origin || t('view.share')}
             </button>
           )}
           <span className="spacer" />
           <label className="tasks-sort">
-            Sort by
+            {t('view.sortBy')}
             <select
               className="input"
               value={sort}
@@ -183,7 +190,7 @@ export function TasksView({ accountId }: { accountId: string }) {
             >
               {SORTS.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.label}
+                  {t(s.labelKey)}
                 </option>
               ))}
             </select>
@@ -192,9 +199,7 @@ export function TasksView({ accountId }: { accountId: string }) {
         {list && !list.writable ? (
           <p className="tasks-view-only">
             <Eye size={14} />
-            {list.sharedBy
-              ? `${list.sharedBy} shared this list with you to view: you can’t add, tick off or change its tasks.`
-              : 'This list is view only: you can’t add, tick off or change its tasks.'}
+            {list.sharedBy ? t('view.viewOnlySharedBy', { name: list.sharedBy }) : t('view.viewOnly')}
           </p>
         ) : (
           !(place.kind === 'view' && place.view === 'completed') && (
@@ -203,7 +208,9 @@ export function TasksView({ accountId }: { accountId: string }) {
               <input
                 ref={addRef}
                 className="input"
-                placeholder={`Add a task${list ? ` to ${list.name}` : ''} – e.g. “Call Erik tomorrow !”`}
+                placeholder={
+                  list ? t('view.addPlaceholderToList', { list: list.name }) : t('view.addPlaceholder')
+                }
                 value={adding}
                 onChange={(e) => setAdding(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && void add()}
@@ -221,8 +228,8 @@ export function TasksView({ accountId }: { accountId: string }) {
               <ListTodo size={40} strokeWidth={1.5} />
               <p>
                 {place.kind === 'view' && place.view === 'completed'
-                  ? 'Nothing finished yet'
-                  : 'Nothing to do here'}
+                  ? t('view.nothingFinished')
+                  : t('view.nothingToDo')}
               </p>
             </div>
           ) : (
@@ -237,8 +244,8 @@ export function TasksView({ accountId }: { accountId: string }) {
               {doneHere.length > 0 && (
                 <>
                   <button className="tasks-done-toggle" onClick={() => setShowDone(!showDone)}>
-                    {showDone ? <ChevronDown size={14} /> : <ChevronRight size={14} />} Completed ·{' '}
-                    {doneHere.length}
+                    {showDone ? <ChevronDown size={14} /> : <ChevronRight size={14} />}{' '}
+                    {t('view.completedToggle', { n: doneHere.length })}
                   </button>
                   {showDone && (
                     <TaskRows
@@ -289,6 +296,8 @@ function TaskRows({
   manual: boolean
   depth?: number
 }) {
+  // t is the task below
+  const { t: tr } = useTranslation('tasks')
   const [over, setOver] = useState<string | null>(null)
   const now = Date.now()
   const find = (href: string): Task | undefined => nodes.find((n) => n.task.href === href)?.task
@@ -343,11 +352,13 @@ function TaskRows({
                 title={
                   viewOnly
                     ? list?.sharedBy
-                      ? `View only, shared by ${list.sharedBy}`
-                      : 'View only'
+                      ? tr('row.viewOnlySharedBy', { name: list.sharedBy })
+                      : tr('row.viewOnly')
                     : undefined
                 }
-                aria-label={`${t.done ? 'Not done' : 'Done'}: ${t.title}`}
+                aria-label={
+                  t.done ? tr('row.markNotDone', { title: t.title }) : tr('row.markDone', { title: t.title })
+                }
                 style={{ accentColor: list?.color }}
                 onClick={(e) => e.stopPropagation()}
                 onChange={() => void setTaskDone(accountId, t, !t.done)}
@@ -361,12 +372,15 @@ function TaskRows({
                     </span>
                   )}
                   {t.start !== undefined && t.due === undefined && (
-                    <span>Starts {whenText(t.start, t.startAllDay, now)}</span>
+                    <span>{tr('row.starts', { when: whenText(t.start, t.startAllDay, now) })}</span>
                   )}
                   {!!t.percent && !t.done && <span>{t.percent}%</span>}
                   {children.length > 0 && (
                     <span>
-                      {children.filter((c) => c.task.done).length}/{children.length} subtasks
+                      {tr('row.subtasks', {
+                        done: children.filter((c) => c.task.done).length,
+                        total: children.length
+                      })}
                     </span>
                   )}
                   {t.categories?.map((c) => (
@@ -382,7 +396,11 @@ function TaskRows({
                 </span>
               </span>
               {level && level !== 'low' && (
-                <Flag size={14} className={`task-flag ${level}`} aria-label={`${level} priority`} />
+                <Flag
+                  size={14}
+                  className={`task-flag ${level}`}
+                  aria-label={tr(`row.priorityFlag.${level}`)}
+                />
               )}
             </div>
             {children.length > 0 && (
@@ -423,15 +441,19 @@ function fromFields(date: string, time: string): { at: number; allDay: boolean }
 /** A date with an optional time: changed when either is */
 function WhenField({
   label,
+  clearLabel,
   at,
   allDay,
   onChange
 }: {
   label: string
+  /** The button that takes it away: "No start" */
+  clearLabel: string
   at?: number
   allDay?: boolean
   onChange: (v: { at: number; allDay: boolean } | null) => void
 }) {
+  const { t } = useTranslation('tasks')
   const date = at !== undefined ? dateValue(at) : ''
   const time = at !== undefined && !allDay ? timeValue(at) : ''
   return (
@@ -442,23 +464,19 @@ function WhenField({
           type="date"
           className="input"
           value={date}
-          aria-label={`${label}: day`}
+          aria-label={t('details.day', { label })}
           onChange={(e) => onChange(e.target.value ? fromFields(e.target.value, time) : null)}
         />
         <input
           type="time"
           className="input"
           value={time}
-          aria-label={`${label}: time`}
+          aria-label={t('details.time', { label })}
           disabled={!date}
           onChange={(e) => onChange(fromFields(date, e.target.value))}
         />
         {date && (
-          <button
-            className="icon-btn small"
-            title={`No ${label.toLowerCase()}`}
-            onClick={() => onChange(null)}
-          >
+          <button className="icon-btn small" title={clearLabel} onClick={() => onChange(null)}>
             <X size={14} />
           </button>
         )}
@@ -481,6 +499,7 @@ function TaskDetails({
   all: Task[]
   lists: ReturnType<typeof editableLists>
 }) {
+  const { t } = useTranslation(['tasks', 'common'])
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.description ?? '')
   const [tags, setTags] = useState((task.categories ?? []).join(', '))
@@ -509,14 +528,14 @@ function TaskDetails({
   }
 
   return (
-    <aside className="task-details" aria-label="Task details">
+    <aside className="task-details" aria-label={t('details.label')}>
       <div className="task-details-head">
         <input
           type="checkbox"
           className="task-check"
           checked={!!task.done}
           disabled={readOnly}
-          aria-label={task.done ? 'Not done' : 'Done'}
+          aria-label={task.done ? t('details.notDone') : t('details.done')}
           style={{ accentColor: list?.color }}
           onChange={() => void setTaskDone(accountId, task, !task.done)}
         />
@@ -524,12 +543,16 @@ function TaskDetails({
           className="task-details-title"
           value={title}
           disabled={readOnly}
-          aria-label="Title"
+          aria-label={t('details.title')}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => title.trim() && title !== task.title && void saveTask(accountId, task, { title })}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
         />
-        <button className="icon-btn" title="Close" onClick={() => openTask(accountId, null)}>
+        <button
+          className="icon-btn"
+          title={t('common:actions.close')}
+          onClick={() => openTask(accountId, null)}
+        >
           <X size={18} />
         </button>
       </div>
@@ -538,17 +561,17 @@ function TaskDetails({
           <p className="tasks-view-only small">
             <Eye size={13} />
             {list?.sharedBy
-              ? `View only: ${list.sharedBy} shared ${list.name} with you to view, not to change.`
-              : 'View only: this task can’t be changed.'}
+              ? t('details.viewOnlySharedBy', { name: list.sharedBy, list: list.name })
+              : t('details.viewOnly')}
           </p>
         )}
         {parent && (
           <button className="link-btn task-parent" onClick={() => openTask(accountId, parent.href)}>
-            Subtask of {parent.title}
+            {t('details.subtaskOf', { title: parent.title })}
           </button>
         )}
         <label className="task-field">
-          <span className="task-field-label">List</span>
+          <span className="task-field-label">{t('details.list')}</span>
           <select
             className="input"
             value={task.listHref}
@@ -566,19 +589,21 @@ function TaskDetails({
         </label>
         <fieldset className="task-fields" disabled={readOnly}>
           <WhenField
-            label="Start"
+            label={t('details.start')}
+            clearLabel={t('details.noStart')}
             at={task.start}
             allDay={task.startAllDay}
             onChange={(v) => void saveTask(accountId, task, { start: v })}
           />
           <WhenField
-            label="Due"
+            label={t('details.due')}
+            clearLabel={t('details.noDue')}
             at={task.due}
             allDay={task.dueAllDay}
             onChange={(v) => void saveTask(accountId, task, { due: v })}
           />
           <label className="task-field">
-            <span className="task-field-label">Priority</span>
+            <span className="task-field-label">{t('details.priority')}</span>
             <select
               className="input"
               value={level ?? ''}
@@ -588,14 +613,14 @@ function TaskDetails({
                 })
               }
             >
-              <option value="">None</option>
-              <option value="high">High</option>
-              <option value="medium">Medium</option>
-              <option value="low">Low</option>
+              <option value="">{t('details.priorities.none')}</option>
+              <option value="high">{t('details.priorities.high')}</option>
+              <option value="medium">{t('details.priorities.medium')}</option>
+              <option value="low">{t('details.priorities.low')}</option>
             </select>
           </label>
           <label className="task-field">
-            <span className="task-field-label">Done</span>
+            <span className="task-field-label">{t('details.percentDone')}</span>
             <span className="task-percent">
               <input
                 type="range"
@@ -611,12 +636,12 @@ function TaskDetails({
           </label>
           <label className="task-field">
             <span className="task-field-label">
-              <Tag size={13} /> Tags
+              <Tag size={13} /> {t('details.tags')}
             </span>
             <input
               className="input"
               value={tags}
-              placeholder="Separated by commas"
+              placeholder={t('details.tagsPlaceholder')}
               onChange={(e) => setTags(e.target.value)}
               onBlur={() => {
                 const next = tags
@@ -630,12 +655,12 @@ function TaskDetails({
             />
           </label>
           <label className="task-field column">
-            <span className="task-field-label">Notes</span>
+            <span className="task-field-label">{t('details.notes')}</span>
             <textarea
               className="input task-notes"
               rows={5}
               value={notes}
-              placeholder="Add notes"
+              placeholder={t('details.notesPlaceholder')}
               onChange={(e) => setNotes(e.target.value)}
               onBlur={() =>
                 notes !== (task.description ?? '') &&
@@ -646,11 +671,11 @@ function TaskDetails({
         </fieldset>
         {task.url && (
           <button className="link-btn task-link" onClick={() => openLink(accountId, task.url!)}>
-            <ExternalLink size={13} /> What it’s about
+            <ExternalLink size={13} /> {t('details.whatItsAbout')}
           </button>
         )}
         <div className="task-subtasks">
-          <div className="task-field-label">Subtasks</div>
+          <div className="task-field-label">{t('details.subtasks')}</div>
           {subtasks.map((s) => (
             <div key={s.href} className={`task-subtask${s.done ? ' done' : ''}`}>
               <input
@@ -658,7 +683,9 @@ function TaskDetails({
                 className="task-check"
                 checked={!!s.done}
                 disabled={readOnly}
-                aria-label={`${s.done ? 'Not done' : 'Done'}: ${s.title}`}
+                aria-label={
+                  s.done ? t('row.markNotDone', { title: s.title }) : t('row.markDone', { title: s.title })
+                }
                 style={{ accentColor: list?.color }}
                 onChange={() => void setTaskDone(accountId, s, !s.done)}
               />
@@ -670,7 +697,7 @@ function TaskDetails({
           {!readOnly && (
             <input
               className="input"
-              placeholder="Add a subtask"
+              placeholder={t('details.addSubtask')}
               value={sub}
               onChange={(e) => setSub(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && void addSubtask()}
@@ -681,8 +708,8 @@ function TaskDetails({
       {!readOnly && (
         <div className="task-details-foot">
           <button className="btn btn-tertiary danger small" onClick={() => deleteTask(accountId, task)}>
-            <Trash2 size={14} /> Delete
-            {subtasksOf(task, all).length ? ' with subtasks' : ''}
+            <Trash2 size={14} />{' '}
+            {subtasksOf(task, all).length ? t('details.deleteWithSubtasks') : t('details.delete')}
           </button>
         </div>
       )}

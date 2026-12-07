@@ -1,4 +1,5 @@
 import { useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   BookUser,
   Calendar,
@@ -130,20 +131,22 @@ const iconSize = (large: boolean, base: number): number => (large ? base + 6 : b
 
 /** How many invitations wait for an answer, on the calendar switch */
 function InvitationBadge({ accountId }: { accountId: string }) {
+  const { t } = useTranslation()
   useCalendar((s) => s.accounts[accountId]?.invitations)
   const shown = usePrefs((s) => s.invitationBadge)
   const n = openInvitations(accountId).length
   return n && shown ? (
-    <span className="server-mode-badge" title={`${n} unanswered ${n === 1 ? 'invitation' : 'invitations'}`}>
+    <span className="server-mode-badge" title={t('rail.invitations', { count: n })}>
       {n}
     </span>
   ) : null
 }
 
 function ChatMode({ accountId, on, large, labels, drag, extra }: ModeProps) {
+  const { t } = useTranslation()
   return (
     <ModeButton
-      title="Chat"
+      title={t('apps.chat')}
       icon={<MessagesSquare size={iconSize(large, 17)} />}
       on={on}
       labels={labels}
@@ -157,12 +160,13 @@ function ChatMode({ accountId, on, large, labels, drag, extra }: ModeProps) {
 
 /** The list of calls, with how many were missed since it was last looked at */
 function CallsMode({ accountId, on, large, labels, drag }: ModeProps) {
+  const { t } = useTranslation()
   const shown = useFeatureOn('calls')
   const missed = useMissedCalls(accountId)
   if (!shown) return null
   return (
     <ModeButton
-      title="Calls"
+      title={t('apps.calls')}
       icon={<Phone size={iconSize(large, 17)} strokeWidth={1.75} />}
       on={on}
       labels={labels}
@@ -170,10 +174,7 @@ function CallsMode({ accountId, on, large, labels, drag }: ModeProps) {
       onClick={() => showView(accountId, 'calls')}
     >
       {missed > 0 && !on && (
-        <span
-          className="server-mode-badge missed"
-          title={`${missed} missed ${missed === 1 ? 'call' : 'calls'}`}
-        >
+        <span className="server-mode-badge missed" title={t('rail.missedCalls', { count: missed })}>
           {missed}
         </span>
       )}
@@ -183,11 +184,12 @@ function CallsMode({ accountId, on, large, labels, drag }: ModeProps) {
 
 /** The switch to the calendar, unless it is turned off for the server */
 function CalendarMode({ accountId, on, large, labels, drag }: ModeProps) {
+  const { t } = useTranslation()
   const access = useCalendarAccess(accountId)
   if (access === 'off') return null
   return (
     <ModeButton
-      title="Calendar"
+      title={t('apps.calendar')}
       icon={<Calendar size={iconSize(large, 19)} strokeWidth={1.75} />}
       on={on}
       labels={labels}
@@ -201,20 +203,21 @@ function CalendarMode({ accountId, on, large, labels, drag }: ModeProps) {
 }
 
 const VIEWS = {
-  contacts: { title: 'Contacts', icon: BookUser },
-  files: { title: 'Files', icon: FolderOpen },
-  notes: { title: 'Notes', icon: NotebookPen },
-  tasks: { title: 'Tasks', icon: ListTodo }
+  contacts: { icon: BookUser },
+  files: { icon: FolderOpen },
+  notes: { icon: NotebookPen },
+  tasks: { icon: ListTodo }
 }
 
 /** The switch to Contacts, Files, Notes or Tasks, when it's on (and the server has Notes) */
 function ViewMode({ view, accountId, on, large, labels, drag }: ModeProps & { view: keyof typeof VIEWS }) {
+  const { t } = useTranslation()
   const shown = useFeature(accountId, view)
   if (!shown) return null
   const Icon = VIEWS[view].icon
   return (
     <ModeButton
-      title={VIEWS[view].title}
+      title={t(`apps.${view}`)}
       icon={<Icon size={iconSize(large, 18)} strokeWidth={1.75} />}
       on={on}
       labels={labels}
@@ -226,12 +229,13 @@ function ViewMode({ view, accountId, on, large, labels, drag }: ModeProps & { vi
 
 /** The switch to Mail, with how many messages are unread in the inbox */
 function MailMode({ accountId, on, large, labels, drag }: ModeProps) {
+  const { t } = useTranslation()
   const shown = useFeature(accountId, 'mail')
   const unread = useMail((s) => s.unread[accountId] ?? 0)
   if (!shown && !on) return null
   return (
     <ModeButton
-      title="Mail"
+      title={t('apps.mail')}
       icon={<Mail size={iconSize(large, 18)} strokeWidth={1.75} />}
       on={on}
       labels={labels}
@@ -239,7 +243,7 @@ function MailMode({ accountId, on, large, labels, drag }: ModeProps) {
       onClick={() => showMail(accountId)}
     >
       {unread > 0 && (
-        <span className="server-mode-badge mail" title={`${unread} unread in the inbox`}>
+        <span className="server-mode-badge mail" title={t('rail.unreadMail', { count: unread })}>
           {unread > 99 ? '99+' : unread}
         </span>
       )}
@@ -249,13 +253,14 @@ function MailMode({ accountId, on, large, labels, drag }: ModeProps) {
 
 /** The switch to the AI assistant, when the server has AI and it isn't switched off */
 function AssistantMode({ accountId, on, large, labels, drag }: ModeProps) {
+  const { t } = useTranslation()
   const types = useAiTaskTypes(accountId)
   const switchedOn = useFeatureOn('assistant')
   if (!switchedOn) return null
   if (!on && (!types || !toolTypes(types).length)) return null
   return (
     <ModeButton
-      title={labels ? 'Assistant' : 'Assistant (AI)'}
+      title={labels ? t('rail.assistant') : t('rail.assistantAi')}
       icon={<Sparkles size={iconSize(large, 18)} strokeWidth={1.75} />}
       on={on}
       labels={labels}
@@ -267,6 +272,7 @@ function AssistantMode({ accountId, on, large, labels, drag }: ModeProps) {
 
 /** A server's unread and mention badges, and whether it's connected */
 function ServerBadges({ a, mentions, unread }: { a: AccountState; mentions: number; unread: boolean }) {
+  const { t } = useTranslation()
   return (
     <>
       {unread && !mentions && <span className="server-unread-dot" />}
@@ -276,9 +282,9 @@ function ServerBadges({ a, mentions, unread }: { a: AccountState; mentions: numb
           className={`server-status ${a.status === 'connecting' ? 'connecting' : a.status === 'unauthorized' ? 'unauthorized' : ''}`}
           title={
             a.status === 'unauthorized'
-              ? 'Signed out – sign in again'
+              ? t('rail.signedOut')
               : !a.error
-                ? 'Connecting…'
+                ? t('rail.connecting')
                 : connectionProblem(a.error, a.errorStatus).text
           }
         />
@@ -320,6 +326,7 @@ function ShortcutButton({
 }
 
 function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
+  const { t } = useTranslation()
   const id = a.info.id
   const prefs = usePrefs()
   const shortcuts = prefs.railShortcuts[id] ?? []
@@ -411,7 +418,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     <div
       className={`server-modes${prefs.railLarge ? ' large' : ''}${prefs.railLabels ? ' labels' : ''}${dragging ? ' dragging' : ''}`}
       role="tablist"
-      aria-label={`${a.info.label}: ${order.length} buttons`}
+      aria-label={t('rail.buttons', { server: a.info.label, count: order.length })}
       onContextMenu={(e) => openMenu(e, null)}
     >
       {order.map((m) => {
@@ -454,7 +461,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
             <>
               <MenuItem
                 icon={<ShortcutIcon name={menu.shortcut.icon} size={18} />}
-                label={`Open ${menu.shortcut.name}`}
+                label={t('rail.openShortcut', { name: menu.shortcut.name })}
                 onClick={() => {
                   setMenu(null)
                   openShortcut(id, menu.shortcut!)
@@ -462,7 +469,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
               />
               <MenuItem
                 icon={<Pencil size={18} />}
-                label="Name and icon…"
+                label={t('rail.nameAndIcon')}
                 onClick={() => {
                   setMenu(null)
                   editShortcut(id, menu.shortcut!.id)
@@ -470,7 +477,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
               />
               <MenuItem
                 icon={<X size={18} />}
-                label="Remove from the bar"
+                label={t('rail.removeShortcut')}
                 onClick={() => {
                   setMenu(null)
                   removeShortcut(id, menu.shortcut!.id)
@@ -481,8 +488,8 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
           )}
           <MenuItem
             icon={<Globe size={18} />}
-            label="Add a link…"
-            hint="a page in the bar"
+            label={t('rail.addLink')}
+            hint={t('rail.addLinkHint')}
             onClick={() => {
               setMenu(null)
               addShortcut(
@@ -495,7 +502,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
           {prefs.railOrder.length > 0 && (
             <MenuItem
               icon={<RotateCcw size={18} />}
-              label="Usual order"
+              label={t('rail.usualOrder')}
               onClick={() => {
                 setMenu(null)
                 prefs.set({ railOrder: [] })
@@ -509,6 +516,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
 }
 
 export function ServerRail() {
+  const { t } = useTranslation()
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   // The badges count unread threads too, which change with what's loaded and read
@@ -531,7 +539,10 @@ export function ServerRail() {
   }
 
   return (
-    <nav className={`server-rail${wide ? ' wide' : ''}${simple ? ' simple' : ''}`} aria-label="Servers">
+    <nav
+      className={`server-rail${wide ? ' wide' : ''}${simple ? ' simple' : ''}`}
+      aria-label={t('rail.servers')}
+    >
       {order.map((id, i) => {
         const a = accounts[id]
         if (!a) return null
@@ -570,7 +581,7 @@ export function ServerRail() {
       {!simple && (
         <button
           className="server-add"
-          title="Add a server"
+          title={t('app.welcome.addServer')}
           onClick={() => setApp({ modal: { type: 'add-server' } })}
         >
           <Plus size={20} />

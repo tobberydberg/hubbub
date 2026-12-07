@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CalendarDays,
   ChevronLeft,
@@ -44,15 +45,16 @@ import { forwardMode } from '@renderer/sync/event-forward'
 import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sync/meeting-info'
 import type { PersonRef } from '@renderer/sync/actions'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The calendar's right-click menus: on an event, what can be done with it (answer, open, move to
 // another calendar, cut, copy, duplicate, forward the invitation, reach the invited people, delete);
 // on a free time, a new event or pasting the copied one there.
 
-const ANSWERS: { answer: Answer; label: string; icon: React.ReactNode }[] = [
-  { answer: 'ACCEPTED', label: 'Yes', icon: <CircleCheck size={18} /> },
-  { answer: 'TENTATIVE', label: 'Maybe', icon: <CircleHelp size={18} /> },
-  { answer: 'DECLINED', label: 'No', icon: <CircleX size={18} /> }
+const ANSWERS: { answer: Answer; label: 'yes' | 'maybe' | 'no'; icon: React.ReactNode }[] = [
+  { answer: 'ACCEPTED', label: 'yes', icon: <CircleCheck size={18} /> },
+  { answer: 'TENTATIVE', label: 'maybe', icon: <CircleHelp size={18} /> },
+  { answer: 'DECLINED', label: 'no', icon: <CircleX size={18} /> }
 ]
 
 export interface EventMenuState {
@@ -69,6 +71,7 @@ export function EventMenu({
   state: EventMenuState
   onClose: () => void
 }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const { event, anchor } = state
   const [sub, setSub] = useState<'calendar' | 'delete' | null>(null)
   const rights = eventRights(accountId, event)
@@ -90,24 +93,35 @@ export function EventMenu({
     onClose()
     fn()
   }
-  const back = <MenuItem icon={<ChevronLeft size={18} />} label="Back" onClick={() => setSub(null)} />
+  const back = (
+    <MenuItem
+      icon={<ChevronLeft size={18} />}
+      label={t('common:actions.back')}
+      onClick={() => setSub(null)}
+    />
+  )
 
   const confirmDelete = (onlyThis: boolean): void => {
     setApp({
       modal: {
         type: 'confirm',
         title: onlyThis
-          ? 'Delete this occurrence?'
+          ? t('menu.deleteOccurrence')
           : event.recurrenceId
-            ? 'Delete the whole series?'
-            : 'Delete the event?',
+            ? t('menu.deleteSeries')
+            : t('menu.deleteEvent'),
         body: [
-          `“${event.title}”${onlyThis ? ` on ${formatDate(event.start, { weekday: 'long' })}` : ''}.`,
-          event.attendees.length ? 'The invited people are told.' : ''
+          onlyThis
+            ? t('menu.deleteBodyOn', {
+                title: event.title,
+                date: formatDate(event.start, { weekday: 'long' })
+              })
+            : t('menu.deleteBody', { title: event.title }),
+          event.attendees.length ? t('menu.inviteesTold') : ''
         ]
           .filter(Boolean)
           .join(' '),
-        confirmLabel: 'Delete',
+        confirmLabel: t('common:actions.delete'),
         danger: true,
         onConfirm: () => {
           void deleteEvent(accountId, event, onlyThis).then((ok) => {
@@ -124,7 +138,7 @@ export function EventMenu({
       <Menu anchor={anchor} onClose={onClose}>
         {back}
         <MenuSeparator />
-        <MenuTitle>{event.recurrenceId ? 'Move every occurrence to' : 'Move to'}</MenuTitle>
+        <MenuTitle>{event.recurrenceId ? t('menu.moveEvery') : t('menu.moveTo')}</MenuTitle>
         {rights.moveTo.map((c) => (
           <MenuItem
             key={c.href}
@@ -147,13 +161,13 @@ export function EventMenu({
         <MenuSeparator />
         <MenuItem
           icon={<Trash2 size={18} />}
-          label={`Only ${formatDate(event.start, { weekday: 'short' })}`}
+          label={t('menu.onlyOn', { date: formatDate(event.start, { weekday: 'short' }) })}
           danger
           onClick={act(() => confirmDelete(true))}
         />
         <MenuItem
           icon={<Trash2 size={18} />}
-          label="The whole series"
+          label={t('menu.wholeSeries')}
           danger
           onClick={act(() => confirmDelete(false))}
         />
@@ -164,22 +178,22 @@ export function EventMenu({
   const live = event.start - 10 * 60_000 <= Date.now() && Date.now() < event.end
   return (
     <Menu anchor={anchor} onClose={onClose} className="event-menu">
-      <MenuTitle>{event.title || 'Event'}</MenuTitle>
+      <MenuTitle>{event.title || t('menu.event')}</MenuTitle>
       <MenuItem
         icon={<Info size={18} />}
-        label="Show details"
+        label={t('menu.details')}
         onClick={act(() => openEvent(accountId, event))}
       />
       {event.talkToken && (
         <>
           <MenuItem
             icon={<Video size={18} />}
-            label={live ? 'Join call' : 'Join call (not started)'}
+            label={live ? t('menu.joinCall') : t('menu.joinCallNotStarted')}
             onClick={act(() => joinEventCall(accountId, event))}
           />
           <MenuItem
             icon={<MessageSquare size={18} />}
-            label="Open the meeting’s chat"
+            label={t('menu.openChat')}
             onClick={act(() => openEventChat(accountId, event))}
           />
         </>
@@ -187,7 +201,7 @@ export function EventMenu({
       {event.onlineMeeting && !event.talkToken && (
         <MenuItem
           icon={<Video size={18} />}
-          label={`Join ${event.onlineMeeting.service} meeting`}
+          label={t('menu.joinService', { service: event.onlineMeeting.service })}
           onClick={act(() => void window.hubbub.app.openExternal(event.onlineMeeting!.url))}
         />
       )}
@@ -195,12 +209,12 @@ export function EventMenu({
       {rights.answer && (
         <>
           <MenuSeparator />
-          <MenuTitle>{event.recurrenceId ? 'Your answer (every occurrence)' : 'Your answer'}</MenuTitle>
+          <MenuTitle>{event.recurrenceId ? t('menu.answerSeries') : t('menu.answer')}</MenuTitle>
           {ANSWERS.map((a) => (
             <MenuItem
               key={a.answer}
               icon={a.icon}
-              label={a.label}
+              label={t(`rsvp.${a.label}`)}
               checked={event.myAnswer === a.answer}
               onClick={act(() => void answerInvitation(accountId, event, a.answer))}
             />
@@ -212,14 +226,14 @@ export function EventMenu({
       {rights.edit && (
         <MenuItem
           icon={<Pencil size={18} />}
-          label="Edit…"
+          label={t('menu.edit')}
           onClick={act(() => setApp({ modal: { type: 'event-edit', accountId, eventId: event.id } }))}
         />
       )}
       {rights.moveTo.length > 0 && (
         <MenuItem
           icon={<CalendarDays size={18} />}
-          label={`Calendar: ${rights.calendar?.name ?? ''}`}
+          label={t('menu.calendar', { name: rights.calendar?.name ?? '' })}
           hint="›"
           onClick={() => setSub('calendar')}
         />
@@ -227,16 +241,20 @@ export function EventMenu({
       {rights.edit && !event.recurrenceId && (
         <MenuItem
           icon={<Scissors size={18} />}
-          label="Cut"
+          label={t('menu.cut')}
           onClick={act(() => copyEvent(accountId, event, true))}
         />
       )}
       {rights.copy && (
         <>
-          <MenuItem icon={<Copy size={18} />} label="Copy" onClick={act(() => copyEvent(accountId, event))} />
+          <MenuItem
+            icon={<Copy size={18} />}
+            label={t('common:actions.copy')}
+            onClick={act(() => copyEvent(accountId, event))}
+          />
           <MenuItem
             icon={<CopyPlus size={18} />}
-            label="Duplicate…"
+            label={t('menu.duplicate')}
             onClick={act(() => duplicateEvent(accountId, event))}
           />
         </>
@@ -246,7 +264,7 @@ export function EventMenu({
       {forwardMode(accountId, event) && (
         <MenuItem
           icon={<Forward size={18} />}
-          label="Forward invite…"
+          label={t('menu.forward')}
           onClick={act(() => setApp({ modal: { type: 'event-forward', accountId, eventId: event.id } }))}
         />
       )}
@@ -255,9 +273,7 @@ export function EventMenu({
           {emails.length > 0 && (
             <MenuItem
               icon={<Mail size={18} />}
-              label={
-                emails.length === 1 ? 'Email the other person' : `Email everyone invited (${emails.length})`
-              }
+              label={emails.length === 1 ? t('menu.emailOne') : t('menu.emailAll', { count: emails.length })}
               onClick={act(() => emailParticipants(accountId, event))}
             />
           )}
@@ -265,7 +281,9 @@ export function EventMenu({
             <MenuItem
               icon={<MessagesSquare size={18} />}
               label={
-                users.length === 1 ? `Message ${users[0].name}` : `Message everyone invited (${users.length})`
+                users.length === 1
+                  ? t('menu.messageOne', { name: users[0].name })
+                  : t('menu.messageAll', { count: users.length })
               }
               onClick={act(() => void messageParticipants(accountId, users))}
             />
@@ -275,19 +293,19 @@ export function EventMenu({
       {(event.talkToken || event.onlineMeeting) && (
         <MenuItem
           icon={<Link size={18} />}
-          label="Copy meeting link"
+          label={t('menu.copyLink')}
           onClick={act(() => copyMeetingLink(eventMeetingInfo(accountId, event)))}
         />
       )}
       <MenuItem
         icon={<ClipboardCopy size={18} />}
-        label={event.talkToken || event.onlineMeeting ? 'Copy meeting details' : 'Copy details'}
+        label={event.talkToken || event.onlineMeeting ? t('menu.copyMeetingDetails') : t('menu.copyDetails')}
         onClick={act(() => copyMeetingInfo(eventMeetingInfo(accountId, event)))}
       />
       {!rights.calendar?.source && (
         <MenuItem
           icon={<ExternalLink size={18} />}
-          label="Open in Nextcloud Calendar"
+          label={t('menu.openNextcloud')}
           onClick={act(() => openInNextcloud(accountId, event))}
         />
       )}
@@ -297,7 +315,7 @@ export function EventMenu({
           <MenuSeparator />
           <MenuItem
             icon={<Trash2 size={18} />}
-            label="Delete…"
+            label={t('menu.delete')}
             danger
             hint={event.recurrenceId ? '›' : undefined}
             onClick={() => (event.recurrenceId ? setSub('delete') : act(() => confirmDelete(false))())}
@@ -325,6 +343,7 @@ export function SlotMenu({
   state: SlotMenuState
   onClose: () => void
 }) {
+  const { t } = useTranslation('calendar')
   const clip = useCalendar((s) => s.clipboard)
   const changes = mayChange(useCalendarAccess(accountId))
   const { start, allDay } = state
@@ -334,14 +353,14 @@ export function SlotMenu({
   }
   const when = allDay
     ? formatDate(start, { weekday: 'short' })
-    : `${formatDate(start, { weekday: 'short' })}, ${new Date(start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    : `${formatDate(start, { weekday: 'short' })}, ${new Date(start).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
   if (!changes) return null
   return (
     <Menu anchor={state.anchor} onClose={onClose}>
       <MenuTitle>{when}</MenuTitle>
       <MenuItem
         icon={<Plus size={18} />}
-        label={allDay ? 'New all-day event' : 'New event'}
+        label={allDay ? t('view.newAllDay') : t('sidebar.newEvent')}
         onClick={act(() =>
           setApp({
             modal: {
@@ -357,7 +376,11 @@ export function SlotMenu({
       {clip && clip.accountId === accountId && (
         <MenuItem
           icon={<ClipboardPaste size={18} />}
-          label={`${clip.cut ? 'Move' : 'Paste'} “${clip.event.title}” here`}
+          label={
+            clip.cut
+              ? t('menu.moveHere', { title: clip.event.title })
+              : t('menu.pasteHere', { title: clip.event.title })
+          }
           onClick={act(() => void pasteEvent(accountId, start, allDay))}
         />
       )}

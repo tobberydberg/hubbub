@@ -7,6 +7,7 @@ import {
   parseMsHref,
   type GraphContact
 } from '@renderer/lib/graph-map'
+import { t } from '@renderer/i18n'
 import { showToast, setApp } from '@renderer/store/app'
 import { contactKey, setContactLists, updateContacts } from '@renderer/store/contacts'
 import { graph, graphAll, msAccount, msAccountsOf, msErrorText, setMsError } from './microsoft'
@@ -58,7 +59,11 @@ export function msBooks(accountIds: string[]): { href: string; name: string }[] 
   const many = accountIds.length > 1
   return accountIds.map((id) => {
     const a = msAccount(id)
-    return { href: msBook(id), name: many && a ? `Microsoft contacts · ${a.email}` : 'Microsoft contacts' }
+    return {
+      href: msBook(id),
+      name:
+        many && a ? t('notices:microsoft.contactsOf', { email: a.email }) : t('notices:microsoft.contacts')
+    }
   })
 }
 
@@ -89,7 +94,7 @@ export async function saveMsContact(
     })
     return contactKey(mapped)
   } catch (err) {
-    showToast(`The contact couldn’t be saved: ${msErrorText(err)}`, 'error')
+    showToast(t('notices:microsoft.contactNotSaved', { error: msErrorText(err) }), 'error')
     return null
   }
 }
@@ -100,9 +105,9 @@ export function deleteMsContact(serverId: string, contact: Contact): void {
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete ${contact.name}?`,
-      body: 'The contact is deleted from your Microsoft account, on all your devices.',
-      confirmLabel: 'Delete',
+      title: t('notices:microsoft.deleteContact.title', { name: contact.name }),
+      body: t('notices:microsoft.deleteContact.body'),
+      confirmLabel: t('common:actions.delete'),
       danger: true,
       onConfirm: () =>
         void graph(ref.ms, { method: 'DELETE', path: `/me/contacts/${encodeURIComponent(ref.id!)}` })
@@ -118,7 +123,9 @@ export function deleteMsContact(serverId: string, contact: Contact): void {
               c.editing = null
             })
           )
-          .catch((err: unknown) => showToast(`The contact couldn’t be deleted: ${msErrorText(err)}`, 'error'))
+          .catch((err: unknown) =>
+            showToast(t('notices:microsoft.contactNotDeleted', { error: msErrorText(err) }), 'error')
+          )
     }
   })
 }

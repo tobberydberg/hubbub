@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { formatDate, formatEventTime } from './calendar-time'
 import { ASK_FOR_PASSWORD, PASSWORD_LINE } from './meeting-password'
 
@@ -40,11 +41,14 @@ export function meetingInfoText(info: MeetingInfo): string {
       `${formatDate(start, { weekday: 'long' })}${allDay ? '' : `, ${formatEventTime({ start, end, allDay })}`}`
     )
   }
-  if (info.location && info.location !== info.link) head.push(`Where: ${info.location}`)
+  if (info.location && info.location !== info.link)
+    head.push(t('calendar:meetingInfo.where', { location: info.location }))
   blocks.push(head)
   if (info.link) {
     blocks.push([
-      `Join ${info.service ? `the ${info.service} meeting` : 'the meeting'}: ${info.link}`,
+      info.service
+        ? t('calendar:meetingInfo.joinService', { service: info.service, link: info.link })
+        : t('calendar:meetingInfo.join', { link: info.link }),
       ...(info.guestPassword
         ? [`${PASSWORD_LINE} ${info.guestPassword}`]
         : info.password
@@ -54,10 +58,10 @@ export function meetingInfoText(info: MeetingInfo): string {
   }
   if (info.phone) {
     blocks.push([
-      'Join by phone',
+      t('calendar:meetingInfo.byPhone'),
       ...(info.phone.instructions?.trim() ? [info.phone.instructions.trim()] : []),
-      `Conversation ID: ${info.phone.conversationId}`,
-      ...(info.phone.pin ? ['Then enter your own PIN, from the conversation’s details in Talk.'] : [])
+      t('calendar:meetingInfo.conversationId', { id: info.phone.conversationId }),
+      ...(info.phone.pin ? [t('calendar:meetingInfo.pin')] : [])
     ])
   }
   if (info.description?.trim()) blocks.push([info.description.trim()])

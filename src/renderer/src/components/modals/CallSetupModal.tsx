@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Mic, MicOff, Sparkles, Video, VideoOff, Volume2 } from 'lucide-react'
 import type { BackgroundBlur } from '@renderer/calls/blur'
 import { startCall } from '@renderer/calls/call'
@@ -21,16 +22,14 @@ import { Modal } from '../common/Modal'
 const PUBLISH_AUDIO = 32
 const PUBLISH_VIDEO = 64
 
-const VIEWS = [
-  { value: 'sidebar', label: 'In the sidebar' },
-  { value: 'expanded', label: 'In the window' },
-  { value: 'popout', label: 'In its own window' }
-] as const
+/** How the call shows; named in modals:callSetup.views.<value> */
+const VIEWS = ['sidebar', 'expanded', 'popout'] as const
 
 const close = (): void => setApp({ modal: null })
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: 'call-setup' }> }) {
+  const { t } = useTranslation(['modals', 'common'])
   const room = useApp((s) => s.accounts[modal.accountId]?.rooms[modal.token])
   const prefs = usePrefs()
   const canAudio = !(room?.permissions && !(room.permissions & PUBLISH_AUDIO))
@@ -62,13 +61,13 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
     let cancelled = false
     void (async () => {
       if (!(await window.hubbub.calls.mediaAccess('microphone'))) {
-        setMicError('Hubbub may not use the microphone. Allow it in your system settings.')
+        setMicError(t('callSetup.micDenied'))
         return
       }
       try {
         stream = await openMicrophoneStream(prefs.microphoneId)
       } catch (err) {
-        if (!cancelled) setMicError(`The microphone could not be started: ${errorText(err)}`)
+        if (!cancelled) setMicError(t('callSetup.micFailed', { error: errorText(err) }))
         return
       }
       if (cancelled) return stream.getTracks().forEach((t) => t.stop())
@@ -80,6 +79,7 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
       cancelled = true
       if (stream && !started.current) stream.getTracks().forEach((t) => t.stop())
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t only changes with the language
   }, [canAudio, prefs.microphoneId])
 
   // The camera while it is on, reopened when another one is picked
@@ -90,13 +90,13 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
     let cancelled = false
     void (async () => {
       if (!(await window.hubbub.calls.mediaAccess('camera'))) {
-        setCamError('Hubbub may not use the camera. Allow it in your system settings.')
+        setCamError(t('callSetup.camDenied'))
         return
       }
       try {
         track = await openCameraTrack(prefs.cameraId)
       } catch (err) {
-        if (!cancelled) setCamError(`The camera could not be started: ${errorText(err)}`)
+        if (!cancelled) setCamError(t('callSetup.camFailed', { error: errorText(err) }))
         return
       }
       if (cancelled) return track.stop()
@@ -108,6 +108,7 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
       cancelled = true
       if (track && !started.current) track.stop()
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- t only changes with the language
   }, [camOn, mayVideo, prefs.cameraId])
 
   // The blurred camera, when blur is on
@@ -175,7 +176,7 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
       disabled={disabled}
       onChange={(e) => onChange(e.target.value || null)}
     >
-      <option value="">System default</option>
+      <option value="">{t('callSetup.systemDefault')}</option>
       {list.map((d, i) => (
         <option key={d.deviceId} value={d.deviceId}>
           {deviceLabel(d, i)}
@@ -187,7 +188,9 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
   const joining = !!room?.hasCall
   return (
     <Modal
-      title={`${joining ? 'Join the call in' : 'Start a call in'} ${room?.displayName ?? 'this conversation'}`}
+      title={t(joining ? 'callSetup.joinIn' : 'callSetup.startIn', {
+        name: room?.displayName ?? t('callSetup.thisConversation')
+      })}
       onClose={close}
       size="large"
       footer={
@@ -198,22 +201,19 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
               checked={prefs.callSetup}
               onChange={(e) => prefs.set({ callSetup: e.target.checked })}
             />
-            Show these options before every call
+            {t('callSetup.again')}
           </label>
           {silentSupported && !joining && (
-            <label
-              className="cs-again"
-              title="Nobody is called; people see the call in the conversation and can join"
-            >
+            <label className="cs-again" title={t('callSetup.silentHelp')}>
               <input type="checkbox" checked={silent} onChange={(e) => setSilent(e.target.checked)} />
-              Don’t ring anyone
+              {t('callSetup.silent')}
             </label>
           )}
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" autoFocus onClick={start}>
-            {joining ? 'Join call' : 'Start call'}
+            {joining ? t('callSetup.join') : t('callSetup.start')}
           </button>
         </>
       }
@@ -227,10 +227,10 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
               <VideoOff size={32} />
               <span>
                 {!mayVideo
-                  ? 'You can’t use your camera in this conversation'
+                  ? t('callSetup.camNotAllowed')
                   : !canVideo
-                    ? 'No camera found'
-                    : (camError ?? (camOn ? 'Starting the camera…' : 'Your camera is off'))}
+                    ? t('callSetup.noCamera')
+                    : (camError ?? (camOn ? t('callSetup.camStarting') : t('callSetup.camOff')))}
               </span>
             </div>
           )}
@@ -238,7 +238,7 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
             <button
               className={`cv-btn${micOn && canAudio ? '' : ' off'}`}
               disabled={!canAudio}
-              title={micOn ? 'Start muted' : 'Start with the microphone on'}
+              title={micOn ? t('callSetup.startMuted') : t('callSetup.startMicOn')}
               onClick={() => setMicOn(!micOn)}
             >
               {micOn && canAudio ? <Mic size={20} /> : <MicOff size={20} />}
@@ -246,7 +246,7 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
             <button
               className={`cv-btn${camOn && canVideo ? '' : ' off'}`}
               disabled={!canVideo}
-              title={camOn ? 'Start with the camera off' : 'Start with the camera on'}
+              title={camOn ? t('callSetup.startCamOff') : t('callSetup.startCamOn')}
               onClick={() => setCamOn(!camOn)}
             >
               {camOn && canVideo ? <Video size={20} /> : <VideoOff size={20} />}
@@ -254,7 +254,7 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
             <button
               className={`cv-btn${prefs.backgroundBlur ? ' active' : ''}`}
               disabled={!canVideo}
-              title={prefs.backgroundBlur ? 'Stop blurring your background' : 'Blur your background'}
+              title={prefs.backgroundBlur ? t('callSetup.blurOff') : t('callSetup.blurOn')}
               onClick={() => prefs.set({ backgroundBlur: !prefs.backgroundBlur })}
             >
               <Sparkles size={20} />
@@ -263,42 +263,40 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
         </div>
 
         <div className="cs-settings">
-          <label className="field-label">Camera</label>
+          <label className="field-label">{t('callSetup.camera')}</label>
           {select(prefs.cameraId, devices.cameras, (id) => prefs.set({ cameraId: id }), !canVideo)}
 
-          <label className="field-label">Microphone</label>
+          <label className="field-label">{t('callSetup.microphone')}</label>
           {select(
             prefs.microphoneId,
             devices.microphones,
             (id) => prefs.set({ microphoneId: id }),
             !canAudio
           )}
-          <div className="cs-meter" title="How loud you are">
+          <div className="cs-meter" title={t('callSetup.level')}>
             <div style={{ width: `${Math.round(level * 100)}%` }} />
           </div>
-          {(micError || !canAudio) && (
-            <p className="help">{micError ?? 'You can only listen in this conversation.'}</p>
-          )}
+          {(micError || !canAudio) && <p className="help">{micError ?? t('callSetup.listenOnly')}</p>}
 
-          <label className="field-label">Speaker</label>
+          <label className="field-label">{t('callSetup.speaker')}</label>
           <div className="cs-row">
             {select(prefs.speakerId, devices.speakers, (id) => prefs.set({ speakerId: id }))}
             <button className="btn btn-tertiary small" onClick={() => void playTestSound(prefs.speakerId)}>
-              <Volume2 size={14} /> Test
+              <Volume2 size={14} /> {t('callSetup.test')}
             </button>
           </div>
 
-          <label className="field-label">Show the call</label>
+          <label className="field-label">{t('callSetup.show')}</label>
           <div className="cs-views" role="radiogroup">
             {VIEWS.map((v) => (
               <button
-                key={v.value}
+                key={v}
                 role="radio"
-                aria-checked={view === v.value}
-                className={view === v.value ? 'selected' : ''}
-                onClick={() => setView(v.value)}
+                aria-checked={view === v}
+                className={view === v ? 'selected' : ''}
+                onClick={() => setView(v)}
               >
-                {v.label}
+                {t(`callSetup.views.${v}`)}
               </button>
             ))}
           </div>

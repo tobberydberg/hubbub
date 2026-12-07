@@ -3,7 +3,11 @@
 // by a test), and the keys of Calendar, Tasks and Notes are read from it (components/keys/view-keys.ts).
 // The other keys are handled where they live (main/menu.ts, App, Composer, MailView, FilesView, …): a key
 // added or changed there belongs here too.
-// The names and descriptions are text the user reads, kept here so they can be translated in one place.
+// The names and descriptions here are the English, which docs/keyboard-shortcuts.md is made from; the window
+// shows them in its language from locales/<language>/shortcuts.json (areaName(), shortcutDescription(),
+// shortcutWhen()), whose English a test keeps the same as this list.
+
+import { t } from '@renderer/i18n'
 
 export type Platform = 'mac' | 'other'
 
@@ -540,7 +544,11 @@ export function searchShortcuts(query: string, platform: Platform, list = SHORTC
   const area = (id: ShortcutArea): string => SHORTCUT_AREAS.find((a) => a.id === id)?.name ?? ''
   return list.filter((s) => {
     const keys = keysOn(s, platform)
+    // In the window's language, and in English
     const text = [
+      shortcutDescription(s),
+      shortcutWhen(s) ?? '',
+      areaName(s.area),
       s.description,
       s.when ?? '',
       area(s.area),
@@ -552,3 +560,18 @@ export function searchShortcuts(query: string, platform: Platform, list = SHORTC
     return words.every((w) => text.includes(w))
   })
 }
+
+/** The translate function, for keys made from ids (the types know only the keys written out) */
+const tr = t as unknown as (key: string, options: { defaultValue: string }) => string
+
+/** An area's name in the window's language */
+export const areaName = (id: ShortcutArea): string =>
+  tr(`shortcuts:areas.${id}`, { defaultValue: SHORTCUT_AREAS.find((a) => a.id === id)?.name ?? id })
+
+/** What a shortcut does, in the window's language */
+export const shortcutDescription = (s: Shortcut): string =>
+  tr(`shortcuts:items.${s.id}.description`, { defaultValue: s.description })
+
+/** When it works, in the window's language */
+export const shortcutWhen = (s: Shortcut): string | undefined =>
+  s.when && tr(`shortcuts:items.${s.id}.when`, { defaultValue: s.when })

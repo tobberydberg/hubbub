@@ -6,9 +6,9 @@ import {
   type MailBackendKind,
   type Sending
 } from '@renderer/api/mail'
+import { t } from '@renderer/i18n'
 import { isConnectionError } from '@renderer/lib/connection'
 import {
-  CHECK_SENT,
   outboxLabel,
   queueLane,
   readSending,
@@ -16,7 +16,8 @@ import {
   sendOutcome,
   storeSending,
   type OutboxData,
-  type StoredSending
+  type StoredSending,
+  checkSent
 } from '@renderer/lib/mail-outbox'
 import { withoutChange, type PendingChange, type ReplayOutcome } from '@renderer/lib/offline-queue'
 import type { ComposeAttachment } from '@renderer/store/mail'
@@ -81,15 +82,13 @@ export async function putInOutbox(
       size = await withPassphrases(() => window.hubbub.mail.outboxKeep(accountId, id, toOutgoing(mail)))
     } catch (err) {
       if (isConnectionError(err) && mail.attachments.some((a) => a.kind === 'nextcloud'))
-        throw new Error(
-          'Files from your Nextcloud can’t be attached while it can’t be reached. Attach them from this computer instead, or send it when you’re back online.'
-        )
+        throw new Error(t('notices:outbox.nextcloudFiles'))
       throw err
     }
   } else {
     const stored = storeSending({ ...mail, attachments: await settled(mail.attachments) })
     if (!(await window.hubbub.offline.put(accountId, OUTBOX, id, stored)))
-      throw new Error('It’s too large to wait in the Outbox. Send it when you’re back online.')
+      throw new Error(t('notices:outbox.tooLarge'))
   }
   const data: OutboxData = {
     backend: kind,
@@ -138,7 +137,7 @@ export async function replayOutbox(accountId: string, change: PendingChange): Pr
       if (d.draft) await inner.deleteDraft(d.draft as DraftRef).catch(() => undefined)
     } else {
       const stored = await cacheGet<StoredSending>(accountId, OUTBOX, d.id)
-      if (!stored) return { failed: 'The message isn’t kept on this computer any more.' }
+      if (!stored) return { failed: t('notices:outbox.notKeptAnyMore') }
       const kept = readSending<Sending>(stored)
       // The address as Nextcloud Mail has it now (its alias and certificate may have changed meanwhile)
       const now = (await inner.accounts().catch(() => []))
@@ -165,8 +164,15 @@ export async function replayOutbox(accountId: string, change: PendingChange): Pr
     // could send it twice); it stays with the reason, for the user to look in Sent and decide. (A mail
     // server's Sent is looked at in the main process before it says so.)
     if (outcome === 'maybe-sent') {
-      const said = /may have been sent already/.test(text) ? '' : ': it may have been sent already'
-      return { held: `${text.replace(/[.:]\s*$/, '')}${said}. ${CHECK_SENT}.` }
+      // The main process's own words for a mail server's errors (in English) say it already
+      const said = /may have been sent already/.test(text)
+      const why = text.replace(/[.:]\s*$/, '')
+      return {
+        held: t(said ? 'notices:outbox.held' : 'notices:outbox.heldMaybeSent', {
+          why,
+          check: checkSent()
+        })
+      }
     }
     return { held: text }
   }
@@ -207,7 +213,7 @@ export async function openOutbox(accountId: string, d: OutboxData): Promise<Outb
     }
   }
   const stored = await cacheGet<StoredSending>(accountId, OUTBOX, d.id)
-  if (!stored) throw new Error('The message isn’t kept on this computer any more')
+  if (!stored) throw new Error(t('notices:outbox.notKept'))
   const mail = readSending<Sending>(stored)
   return {
     html: mail.html ?? '',

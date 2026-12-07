@@ -11,6 +11,7 @@ import {
   releaseBaseUrl,
   selfUpdateBlocked
 } from './mac-update'
+import { mt } from './i18n'
 
 // Updates from GitHub Releases. Each release has update manifests (latest*.yml) listing its files
 // with checksums; electron-updater reads them from the GitHub release.
@@ -53,42 +54,42 @@ async function showAnswer(status: UpdateStatus): Promise<void> {
   let options: MessageBoxOptions
   switch (status.state) {
     case 'not-available':
-      options = { message: 'You’re up to date', detail: `Hubbub ${current} is the newest version.` }
+      options = { message: mt('updates.upToDate'), detail: mt('updates.newest', { version: current }) }
       break
     case 'available':
       options = status.downloadUrl
         ? {
-            message: `Hubbub ${status.version} is available`,
-            detail: `You have ${current}. ${status.note ?? ''}`.trim(),
-            buttons: ['Download', 'Later'],
+            message: mt('updates.available', { version: status.version }),
+            detail: `${mt('updates.youHave', { version: current })} ${status.note ?? ''}`.trim(),
+            buttons: [mt('updates.download'), mt('updates.later')],
             defaultId: 0,
             cancelId: 1
           }
         : {
-            message: `Hubbub ${status.version} is available`,
-            detail: 'It is downloading now, and Hubbub will offer to restart once it is ready.'
+            message: mt('updates.available', { version: status.version }),
+            detail: mt('updates.downloadingNow')
           }
       break
     case 'downloading':
       options = {
-        message: 'An update is downloading',
-        detail: 'Hubbub will offer to restart once it is ready.'
+        message: mt('updates.downloading'),
+        detail: mt('updates.offerRestart')
       }
       break
     case 'downloaded':
       options = {
-        message: `Hubbub ${status.version} is ready`,
-        detail: status.note ?? 'Restart Hubbub to start using it.',
-        buttons: ['Restart Now', 'Later'],
+        message: mt('updates.ready', { version: status.version }),
+        detail: status.note ?? mt('updates.restartToUse'),
+        buttons: [mt('updates.restartNow'), mt('updates.later')],
         defaultId: 0,
         cancelId: 1
       }
       break
     case 'error':
-      options = { type: 'warning', message: 'Hubbub couldn’t check for updates', detail: status.message }
+      options = { type: 'warning', message: mt('updates.couldNotCheck'), detail: status.message }
       break
     case 'unsupported':
-      options = { message: 'Updates aren’t available', detail: status.reason }
+      options = { message: mt('updates.unavailable'), detail: status.reason }
       break
     default:
       return

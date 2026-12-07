@@ -1,5 +1,7 @@
 import type { MailAddress, MailIdentity, OutgoingMail, SecurityRequest } from '@shared/mail'
 import { baseSubject } from './mail-threads'
+import { dateLocale, LANGUAGES } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 // Writing mail: addresses as typed, who a reply goes to and from which of your addresses, subjects,
 // quoting, and the reminder for an attachment the text mentions but that isn't there.
@@ -140,11 +142,25 @@ export const textToHtml = (text: string): string =>
     .map((line) => `<div>${line}</div>`)
     .join('')
 
-/** "On 3 March 2026 at 10:00, Anna wrote:" */
+/** "On 3 March 2026 at 10:00, Anna wrote:", in the language Hubbub speaks (as mail programs do) */
 export function quoteHeader(from: MailAddress | undefined, date: number): string {
-  const when = new Date(date).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })
-  return `On ${when}, ${shortName(from) || 'someone'} wrote:`
+  const when = new Date(date).toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short' })
+  return t('mail:quote.header', { when, name: shortName(from) || t('mail:quote.someone') })
 }
+
+const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** A quote header (quoteHeader) in any of Hubbub's languages, as a pattern for one line (RegExp source) */
+export function quoteHeaderSource(): string {
+  const any = '\u0001'
+  return LANGUAGES.map(({ id }) =>
+    escapeRegExp(t('mail:quote.header', { lng: id, when: any, name: any })).replaceAll(any, '.*')
+  ).join('|')
+}
+
+/** The words of a forwarded message's first line, in each of Hubbub's languages */
+const forwardedWords = (): string[] =>
+  LANGUAGES.map(({ id }) => t('mail:quote.forwarded', { lng: id }).replace(/-/g, '').trim())
 
 /** A message quoted in plain text */
 export const quoteText = (text: string, header: string): string =>
@@ -163,12 +179,14 @@ export function forwardHeader(msg: {
   subject: string
 }): string[] {
   return [
-    '---------- Forwarded message ----------',
-    `From: ${msg.from.map(formatAddress).join(', ')}`,
-    `Date: ${new Date(msg.date).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}`,
-    `Subject: ${msg.subject}`,
-    `To: ${msg.to.map(formatAddress).join(', ')}`,
-    ...(msg.cc.length ? [`Cc: ${msg.cc.map(formatAddress).join(', ')}`] : [])
+    t('mail:quote.forwarded'),
+    t('mail:quote.from', { value: msg.from.map(formatAddress).join(', ') }),
+    t('mail:quote.date', {
+      value: new Date(msg.date).toLocaleString(dateLocale(), { dateStyle: 'full', timeStyle: 'short' })
+    }),
+    t('mail:quote.subject', { value: msg.subject }),
+    t('mail:quote.to', { value: msg.to.map(formatAddress).join(', ') }),
+    ...(msg.cc.length ? [t('mail:quote.cc', { value: msg.cc.map(formatAddress).join(', ') })] : [])
   ]
 }
 
@@ -211,8 +229,10 @@ const ATTACHMENT_WORDS = [
  */
 export function mentionsAttachment(text: string): boolean {
   const mine: string[] = []
+  const forwarded = new RegExp(`^-{5,}\\s*(${forwardedWords().map(escapeRegExp).join('|')})`, 'i')
+  const header = new RegExp(`^(${quoteHeaderSource()})\\s*$`, 'i')
   for (const line of text.split(/\r?\n/)) {
-    if (/^-- ?$/.test(line) || /^-{5,}\s*Forwarded message/i.test(line) || /\bwrote:\s*$/i.test(line)) break
+    if (/^-- ?$/.test(line) || forwarded.test(line) || /\bwrote:\s*$/i.test(line) || header.test(line)) break
     if (/^\s*>/.test(line)) continue
     mine.push(line)
   }

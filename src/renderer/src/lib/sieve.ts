@@ -3,6 +3,8 @@
 // made from them; the rest of the script (rules written by hand, a vacation reply) is kept as it is.
 // A port of Mail's FilterBuilder and FilterParser (lib/Service/MailFilter).
 
+import { t } from '@renderer/i18n'
+
 const SEPARATOR = "### Nextcloud Mail: Filters ### DON'T EDIT ###"
 const DATA_MARKER = '# FILTER: '
 const NEWLINE = '\r\n'
@@ -133,27 +135,32 @@ function clean(f: MailFilter & { id?: unknown; accountId?: unknown }): MailFilte
 
 /** A filter in a sentence: "From contains anna@x → Move to Archive, Mark as read" */
 export function describeFilter(f: MailFilter): string {
-  const field = { subject: 'Subject', from: 'From', to: 'To' }
-  const op = { is: 'is', contains: 'contains', matches: 'matches' }
-  const tests = f.tests.map(
-    (t) => `${field[t.field]} ${op[t.operator]} ${t.values.map((v) => `“${v}”`).join(' or ')}`
+  const tests = f.tests.map((test) =>
+    t(`notices:libSieve.test.${test.field}.${test.operator}`, {
+      values: test.values
+        .map((v) => t('notices:libSieve.quoted', { value: v }))
+        .join(t('notices:libSieve.or'))
+    })
   )
   const actions = f.actions.map((a) =>
     a.type === 'fileinto'
-      ? `move to ${a.mailbox}`
+      ? t('notices:libSieve.moveTo', { mailbox: a.mailbox })
       : a.type === 'addflag'
         ? a.flag.toLowerCase() === '\\seen'
-          ? 'mark as read'
+          ? t('notices:libSieve.markRead')
           : a.flag.toLowerCase() === '\\flagged'
-            ? 'star'
-            : `tag “${a.flag}”`
+            ? t('notices:libSieve.star')
+            : t('notices:libSieve.tag', { flag: a.flag })
         : a.type === 'redirect'
-          ? `forward a copy to ${a.recipient}`
+          ? t('notices:libSieve.forward', { recipient: a.recipient })
           : a.type === 'stop'
-            ? 'stop'
-            : 'keep in inbox'
+            ? t('notices:libSieve.stop')
+            : t('notices:libSieve.keep')
   )
-  return `${tests.join(f.operator === 'allof' ? ' and ' : ' or ')} → ${actions.join(', ') || 'nothing'}`
+  return t('notices:libSieve.filter', {
+    tests: tests.join(f.operator === 'allof' ? t('notices:libSieve.and') : t('notices:libSieve.or')),
+    actions: actions.join(', ') || t('notices:libSieve.nothing')
+  })
 }
 
 /** Whether the rest of the script holds rules of its own (not only comments and requires) */

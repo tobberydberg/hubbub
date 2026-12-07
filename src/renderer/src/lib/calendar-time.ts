@@ -1,7 +1,11 @@
 import type { CalendarEvent } from './caldav'
+import { weekStart } from './locale'
+import { t } from '@renderer/i18n'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Dates for the calendar views: local days (DST-safe, by calendar arithmetic rather than adding
-// 24 hours), Monday-first weeks, and laying out the events of a day in side-by-side lanes.
+// 24 hours), weeks from the first day of the language's week (Monday, or Sunday in en-US; see
+// lib/locale.ts), and laying out the events of a day in side-by-side lanes.
 
 export type CalendarViewKind = 'day' | 'week' | 'month' | 'agenda'
 
@@ -17,10 +21,10 @@ export function addDays(ms: number, days: number): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days, d.getHours(), d.getMinutes()).getTime()
 }
 
-/** Monday of the week */
-export function startOfWeek(ms: number): number {
+/** The first day of the week: Monday, or Sunday where weeks start then */
+export function startOfWeek(ms: number, first = weekStart()): number {
   const day = startOfDay(ms)
-  return addDays(day, -((new Date(day).getDay() + 6) % 7))
+  return addDays(day, -((new Date(day).getDay() - first + 7) % 7))
 }
 
 export function startOfMonth(ms: number): number {
@@ -45,6 +49,12 @@ export function isoWeek(ms: number): number {
   return 1 + Math.round((d.getTime() - firstThursday.getTime()) / (7 * DAY_MS))
 }
 
+/** The ISO week number of a row of days starting at `first` (the week its Monday is in) */
+export const weekNumberOf = (first: number): number => isoWeek(addDays(first, (8 - weekStart()) % 7))
+
+/** Saturday and Sunday, which the week view leaves out unless weekends are shown */
+export const isWeekend = (ms: number): boolean => [0, 6].includes(new Date(ms).getDay())
+
 export const AGENDA_DAYS = 14
 
 /** The days a view shows around `date`, and the time range its events are fetched for. */
@@ -61,7 +71,7 @@ export function viewRange(
     first = startOfWeek(date)
     count = 7
   } else if (view === 'month') {
-    // Whole weeks from the Monday on or before the 1st: 6 rows, like most calendars
+    // Whole weeks from the first day of the week on or before the 1st: 6 rows, like most calendars
     first = startOfWeek(startOfMonth(date))
     count = 42
   } else {
@@ -138,7 +148,7 @@ export function layoutDay(events: CalendarEvent[], day: number): PlacedEvent[] {
 }
 
 const time = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 
 export const formatTime = time
 
@@ -146,7 +156,7 @@ export const formatTime = time
 export function formatEventTime(event: Pick<CalendarEvent, 'start' | 'end' | 'allDay'>): string {
   if (event.allDay) {
     const days = Math.round((startOfDay(event.end) - startOfDay(event.start)) / DAY_MS)
-    if (days <= 1) return 'All day'
+    if (days <= 1) return t('calendar:eventTime.allDay')
     const last = addDays(event.end, -1)
     return `${formatDate(event.start)} – ${formatDate(last)}`
   }
@@ -157,7 +167,7 @@ export function formatEventTime(event: Pick<CalendarEvent, 'start' | 'end' | 'al
 }
 
 export function formatDate(ms: number, opts: Intl.DateTimeFormatOptions = {}): string {
-  return new Date(ms).toLocaleDateString(undefined, {
+  return new Date(ms).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -168,10 +178,10 @@ export function formatDate(ms: number, opts: Intl.DateTimeFormatOptions = {}): s
 /** The heading of a view: "23 – 29 November 2026", "November 2026", … */
 export function viewTitle(view: CalendarViewKind, date: number, days: number[]): string {
   const month = (ms: number, opts: Intl.DateTimeFormatOptions = {}): string =>
-    new Date(ms).toLocaleDateString(undefined, { month: 'long', year: 'numeric', ...opts })
+    new Date(ms).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric', ...opts })
   if (view === 'month') return month(date)
   if (view === 'day')
-    return new Date(date).toLocaleDateString(undefined, {
+    return new Date(date).toLocaleDateString(dateLocale(), {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -181,5 +191,14 @@ export function viewTitle(view: CalendarViewKind, date: number, days: number[]):
   const last = new Date(days[days.length - 1])
   if (first.getMonth() === last.getMonth()) return `${first.getDate()} – ${last.getDate()} ${month(days[0])}`
   const short = { day: 'numeric', month: 'short' } as const
-  return `${first.toLocaleDateString(undefined, short)} – ${last.toLocaleDateString(undefined, { ...short, year: 'numeric' })}`
+  return `${first.toLocaleDateString(dateLocale(), short)} – ${last.toLocaleDateString(dateLocale(), { ...short, year: 'numeric' })}`
+}
+
+/** A reminder in words: "No reminder", "At the start", "10 minutes before", "1 day before" */
+export function reminderText(minutes: number | null): string {
+  if (minutes === null) return t('calendar:reminder.none')
+  if (minutes === 0) return t('calendar:reminder.atStart')
+  if (minutes % 1440 === 0) return t('calendar:reminder.days', { count: minutes / 1440 })
+  if (minutes % 60 === 0) return t('calendar:reminder.hours', { count: minutes / 60 })
+  return t('calendar:reminder.minutes', { count: minutes })
 }

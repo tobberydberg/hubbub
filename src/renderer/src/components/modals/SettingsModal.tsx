@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Bell,
   Blocks,
@@ -91,6 +92,7 @@ export function SettingsModal({
   initialTab?: SettingsTarget
   initialSection?: string
 }) {
+  const { t, i18n } = useTranslation(['settings', 'common'])
   const start = resolveSettingsTarget(initialTab, initialSection)
   const [page, setPage] = useState<SettingsPage>(start.page)
   const [target, setTarget] = useState<Target | null>(
@@ -99,7 +101,9 @@ export function SettingsModal({
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const panel = useRef<HTMLDivElement>(null)
-  const results = useMemo(() => searchSettings(query, isMac), [query])
+  // Searched in the window's language and in English; again when the language changes
+  const language = i18n.language
+  const results = useMemo(() => (language ? searchSettings(query, isMac) : []), [query, language])
 
   const go = useCallback((next: SettingsPage, section?: string, title?: string) => {
     setQuery('')
@@ -152,12 +156,12 @@ export function SettingsModal({
       setActive((a) => Math.max(a - 1, 0))
     } else if (e.key === 'Enter' && results[active]) {
       const r = results[active]
-      go(r.page, r.section, r.title)
+      go(r.page, r.section, t(r.title))
     }
   }
 
   return (
-    <Modal title="Settings" onClose={onClose} size="large">
+    <Modal title={t('common:settings')} onClose={onClose} size="large">
       <SettingsNavContext.Provider value={go}>
         <div className="settings-layout">
           <nav className="settings-nav">
@@ -165,8 +169,8 @@ export function SettingsModal({
               <Search size={14} />
               <input
                 className="input"
-                placeholder="Search settings"
-                aria-label="Search settings"
+                placeholder={t('find.placeholder')}
+                aria-label={t('find.placeholder')}
                 value={query}
                 autoFocus
                 spellCheck={false}
@@ -177,7 +181,11 @@ export function SettingsModal({
                 onKeyDown={onSearchKey}
               />
               {query && (
-                <button className="settings-search-clear" aria-label="Clear" onClick={() => setQuery('')}>
+                <button
+                  className="settings-search-clear"
+                  aria-label={t('find.clear')}
+                  onClick={() => setQuery('')}
+                >
                   <X size={13} />
                 </button>
               )}
@@ -185,7 +193,7 @@ export function SettingsModal({
             {SETTINGS_PAGES.map((p) => (
               <button key={p.id} className={!query && page === p.id ? 'active' : ''} onClick={() => go(p.id)}>
                 {ICONS[p.id]}
-                {p.label}
+                {t(p.label)}
               </button>
             ))}
           </nav>
@@ -194,7 +202,7 @@ export function SettingsModal({
               <SearchResults query={query} results={results} active={active} onChoose={go} />
             ) : (
               <>
-                <h2 className="settings-page-title">{pageInfo(page).label}</h2>
+                <h2 className="settings-page-title">{t(pageInfo(page).label)}</h2>
                 <Page page={page} onClose={onClose} />
               </>
             )}
@@ -253,24 +261,28 @@ function SearchResults({
   active: number
   onChoose: (page: SettingsPage, section?: string, title?: string) => void
 }) {
-  if (!results.length) return <p className="settings-no-results">No settings match “{query.trim()}”.</p>
+  const { t } = useTranslation('settings')
+  if (!results.length)
+    return <p className="settings-no-results">{t('find.noResults', { query: query.trim() })}</p>
   return (
-    <div className="settings-results" role="listbox" aria-label="Settings found">
+    <div className="settings-results" role="listbox" aria-label={t('find.results')}>
       {results.map((r, i) => {
         const info = pageInfo(r.page)
-        const section = info.sections.find((s) => s.id === r.section)?.title
+        const sectionKey = info.sections.find((s) => s.id === r.section)?.title
+        const title = t(r.title)
+        const section = sectionKey && t(sectionKey)
         return (
           <button
             key={`${r.page}-${r.section}-${r.title}`}
             role="option"
             aria-selected={i === active}
             className={`settings-result${i === active ? ' active' : ''}`}
-            onClick={() => onChoose(r.page, r.section, r.title)}
+            onClick={() => onChoose(r.page, r.section, title)}
           >
-            <span className="settings-result-title">{r.title}</span>
+            <span className="settings-result-title">{title}</span>
             <span className="settings-result-where">
-              {info.label}
-              {section && section !== r.title ? ` → ${section}` : ''}
+              {t(info.label)}
+              {section && section !== title ? ` → ${section}` : ''}
             </span>
           </button>
         )

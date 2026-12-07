@@ -1,0 +1,123 @@
+{
+  "stop": "Stop",
+  "reasoning": "How it thought about it",
+  "groups": {
+    "text": "Text",
+    "images": "Images",
+    "audio": "Audio and speech",
+    "other": "Other"
+  },
+  "stage": {
+    "starting": "Starting…",
+    "working": "Working…",
+    "workingPercent": "Working… {{percent}}%",
+    "waiting": "Waiting for the server’s AI…",
+    "queued_ordinal_one": "Waiting for the server’s AI ({{count}}st in line)…",
+    "queued_ordinal_two": "Waiting for the server’s AI ({{count}}nd in line)…",
+    "queued_ordinal_few": "Waiting for the server’s AI ({{count}}rd in line)…",
+    "queued_ordinal_other": "Waiting for the server’s AI ({{count}}th in line)…"
+  },
+  "view": {
+    "noAiTitle": "No AI on this server",
+    "noAiText": "An administrator can set one up, such as Nextcloud Assistant with a local model, or the OpenAI and LocalAI integration with any OpenAI-compatible service."
+  },
+  "sidebar": {
+    "chats": "Chats",
+    "noChats": "No conversations yet",
+    "writing": "Writing an answer",
+    "working": "Working",
+    "noAi": "This server has no AI set up.",
+    "settings": "Model and settings…"
+  },
+  "chat": {
+    "new": "New chat",
+    "untitled": "New conversation",
+    "earlier": "Earlier messages",
+    "introTitle": "What can I help with?",
+    "introText": "Answers are written by your Nextcloud server’s AI.",
+    "introTextAgent": "Answers are written by your Nextcloud server’s AI. It can also do things for you in Nextcloud, such as adding events or sending messages, and always asks you first.",
+    "thinking": "Thinking…",
+    "slow": "Your server is slow to start AI tasks. If this keeps happening, ask your administrator to run background workers for AI tasks.",
+    "noAnswer": "No answer yet.",
+    "askForOne": "Ask for one",
+    "placeholder": "Ask anything",
+    "placeholderInstead": "Or tell it what to do instead…",
+    "disclaimer": "Written by AI. Check anything important.",
+    "rename": "Rename",
+    "remember": "Remember",
+    "rememberHint": "Let the AI remember what was said here in your other conversations",
+    "delete": "Delete the conversation",
+    "deleteTitle": "Delete this conversation?",
+    "deleteBody": "“{{title}}” is deleted on your Nextcloud server, also for the web Assistant.",
+    "used": "Used: {{sources}}",
+    "copied": "Answer copied",
+    "regenerate": "Write the answer again"
+  },
+  "confirm": {
+    "heading": "The assistant wants to do this for you:",
+    "radius": {
+      "self": "Only affects you",
+      "individuals": "Affects specific other people",
+      "group": "Affects a group or team",
+      "external": "Reaches people or services outside your Nextcloud"
+    },
+    "less": "Less",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more",
+    "destructive": "Deletes or overwrites something",
+    "irreversible": "Can’t be undone",
+    "items_one": "{{count}} item affected",
+    "items_other": "{{count}} items affected",
+    "dont": "Don’t",
+    "doIt": "Do it"
+  },
+  "files": {
+    "uploadFailed": "Upload failed (HTTP {{status}})",
+    "notFound": "The uploaded file couldn’t be found",
+    "couldNotUpload": "Couldn’t upload: {{error}}",
+    "fromNextcloud": "From Nextcloud Files…",
+    "fromComputer": "From this computer…",
+    "uploading": "Uploading…",
+    "pickTitle": "Choose from Nextcloud Files",
+    "choose": "Choose",
+    "chooseCount": "Choose {{n}}",
+    "folder": "Folder",
+    "nothingFits": "Nothing that fits here."
+  },
+  "history": {
+    "title": "Earlier results",
+    "sub": "What you ran with the AI tools from Hubbub, kept by your Nextcloud server",
+    "refresh": "Refresh",
+    "empty": "Nothing yet. Results of the tools show up here.",
+    "remove": "Remove it from the server",
+    "status": {
+      "waiting": "Waiting",
+      "working": "Working",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    }
+  },
+  "output": {
+    "savedTo": "Saved to {{path}}",
+    "savedToFiles": "Saved to your files",
+    "couldNotSave": "Couldn’t save it: {{error}}",
+    "copied": "Copied",
+    "saveToNextcloud": "Save to Nextcloud"
+  },
+  "tool": {
+    "gone": "This tool isn’t offered by the server any more.",
+    "moreOptions": "More options",
+    "notify": "Notify me in Nextcloud when it’s done",
+    "run": "Run",
+    "allResults": "All earlier results",
+    "result": "Result",
+    "useAsInput": "Use it as the input",
+    "disclaimer": "Made by AI on your Nextcloud server. Check anything important.",
+    "yourChoice": "{{value}} (your choice in Settings → AI)",
+    "serverDefault": "The server’s default",
+    "serverDefaultValue": "{{value}} (the server’s default)",
+    "choose": "Choose…",
+    "onePerLine": "One per line",
+    "clear": "Clear"
+  }
+}

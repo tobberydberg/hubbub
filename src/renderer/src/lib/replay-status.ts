@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { isConnectionError } from './connection'
 import type { PendingChange, ReplayOutcome } from './offline-queue'
 
@@ -178,7 +179,7 @@ export function keepingRetries(
       if (isServerFault(err) && book.tried(change.id) >= TRIES_BEFORE_HELD) {
         book.forget(change.id)
         const detail = err instanceof Error ? err.message : String(err)
-        return { held: `The server keeps running into a problem with it (${detail}).` }
+        return { held: t('chat:replay.held', { detail }) }
       }
       book.failed(lane, err, now())
       throw err

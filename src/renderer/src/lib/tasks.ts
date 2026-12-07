@@ -2,6 +2,7 @@ import ICAL from 'ical.js'
 import { cleanEtag } from '@shared/etag'
 import { decode, element, text } from './calendars'
 import type { CalendarEvent } from './caldav'
+import { t } from '@renderer/i18n'
 
 // To-dos (VTODO), as Nextcloud Tasks keeps them: in calendars that hold tasks ("task lists", also a
 // calendar for events and tasks both), synced with phones and other apps over CalDAV like events.
@@ -83,7 +84,7 @@ export function taskFromIcs(data: string, href: string, listHref: string, etag?:
     href,
     listHref,
     uid: String(todo.getFirstPropertyValue('uid') ?? href),
-    title: String(todo.getFirstPropertyValue('summary') ?? '').trim() || 'Untitled task',
+    title: String(todo.getFirstPropertyValue('summary') ?? '').trim() || t('tasks:untitled'),
     description: (todo.getFirstPropertyValue('description') as string | null) || undefined,
     due: due ? due.toJSDate().getTime() : undefined,
     dueAllDay: due ? due.isDate : undefined,
@@ -299,7 +300,7 @@ export function editTaskIcs(ics: string, change: TaskChange): string {
     if (value !== null && value !== undefined && value !== '')
       todo.addPropertyWithValue(name, value as string)
   }
-  if (change.title !== undefined) replace('summary', change.title.trim() || 'Untitled task')
+  if (change.title !== undefined) replace('summary', change.title.trim() || t('tasks:untitled'))
   if (change.description !== undefined) replace('description', change.description)
   if (change.url !== undefined) replace('url', change.url)
   if (change.due !== undefined) replace('due', change.due && icalTime(change.due.at, change.due.allDay))
@@ -371,11 +372,14 @@ export function dueTaskIcs(ics: string, dueDay: number | null): string {
   return editTaskIcs(ics, { due: dueDay === null ? null : { at: dueDay, allDay: true } })
 }
 
+// The words for days, in English and in Swedish, whichever language Hubbub speaks: Sunday first, as getDay()
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+const WEEKDAYS_SV = ['söndag', 'måndag', 'tisdag', 'onsdag', 'torsdag', 'fredag', 'lördag']
 
 /**
  * A task typed in one line: "Call Erik tomorrow !" — today, tomorrow, a weekday (the next one), "next
  * week" (its Monday) or "in 3 days" make it due that day, "!" makes it important, and #words are tags.
+ * The Swedish words work too: idag, imorgon (i morgon, imorn), måndag, nästa vecka, om 3 dagar.
  */
 export function parseQuickAdd(input: string, now: number): TaskDraft {
   let text = ` ${input.trim()} `
@@ -390,18 +394,22 @@ export function parseQuickAdd(input: string, now: number): TaskDraft {
     draft.dueDay = at
     text = text.slice(0, m.index) + ' ' + text.slice(m.index + m[0].length)
   }
-  take(/\s(?:due\s+)?today\s/i, () => today)
-  take(/\s(?:due\s+)?tomorrow\s/i, () => day(1))
-  take(/\snext week\s/i, () => {
+  take(/\s(?:(?:due\s+)?today|idag|i dag)\s/i, () => today)
+  take(/\s(?:(?:due\s+)?tomorrow|imorgon|i morgon|imorn)\s/i, () => day(1))
+  take(/\s(?:next week|nästa vecka)\s/i, () => {
     const d = new Date(today).getDay()
     return day((8 - d) % 7 || 7)
   })
-  take(/\sin (\d{1,3}) days?\s/i, (m) => day(Number(m[1])))
-  take(new RegExp(`\\s(?:on\\s+|due\\s+)?(${WEEKDAYS.join('|')})\\s`, 'i'), (m) => {
-    const want = WEEKDAYS.indexOf(m[1].toLowerCase())
-    const d = new Date(today).getDay()
-    return day((want - d + 7) % 7 || 7)
-  })
+  take(/\s(?:in|om) (\d{1,3}) (?:days?|dagar|dag)\s/i, (m) => day(Number(m[1])))
+  take(
+    new RegExp(`\\s(?:on\\s+|due\\s+|på\\s+)?(${[...WEEKDAYS, ...WEEKDAYS_SV].join('|')})\\s`, 'i'),
+    (m) => {
+      const name = m[1].toLowerCase()
+      const want = WEEKDAYS.includes(name) ? WEEKDAYS.indexOf(name) : WEEKDAYS_SV.indexOf(name)
+      const d = new Date(today).getDay()
+      return day((want - d + 7) % 7 || 7)
+    }
+  )
   if (/\s!{1,3}\s/.test(text)) {
     draft.priority = PRIORITY.high
     text = text.replace(/\s!{1,3}\s/, ' ')

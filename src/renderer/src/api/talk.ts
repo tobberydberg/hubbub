@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { HttpMethod, OcsRequest, OcsResponse, QueryValue } from '@shared/ipc'
 import type {
   AutocompleteResult,
@@ -335,7 +336,7 @@ export function talk(accountId: string) {
       const data = await get<{
         capabilities: { spreed?: TalkCapabilities; notes?: TalkCapabilities['notes'] }
       }>('/ocs/v2.php/cloud/capabilities')
-      if (!data.capabilities.spreed) throw new TalkError('Nextcloud Talk is not enabled on this server', 404)
+      if (!data.capabilities.spreed) throw new TalkError(t('notices:talkApi.noTalk'), 404)
       return { ...data.capabilities.spreed, notes: data.capabilities.notes }
     },
     currentUser: () => get<CurrentUser>('/ocs/v2.php/cloud/user'),
@@ -376,14 +377,16 @@ export function talk(accountId: string) {
           body: on && password ? { password } : undefined
         }
       )
-      if (!res.ok) throw new TalkError(res.data?.message || res.error || 'Failed', res.status)
+      if (!res.ok)
+        throw new TalkError(res.data?.message || res.error || t('notices:talkApi.failed'), res.status)
     },
     /** Sets the password guests need, or removes it (''); rejects with the server's reason */
     async setPassword(token: string, password: string): Promise<void> {
       const res = await raw<{ message?: string }>(accountId, 'PUT', `${SPREED}/v4/room/${token}/password`, {
         body: { password }
       })
-      if (!res.ok) throw new TalkError(res.data?.message || res.error || 'Failed', res.status)
+      if (!res.ok)
+        throw new TalkError(res.data?.message || res.error || t('notices:talkApi.failed'), res.status)
     },
     /** A conversation's picture: an emoji on a color (hex without #), or none */
     setEmojiAvatar: (token: string, emoji: string, color: string) =>
@@ -405,7 +408,8 @@ export function talk(accountId: string) {
       password?: string
     }): Promise<Room> {
       const res = await raw<Room & { message?: string }>(accountId, 'POST', `${SPREED}/v4/room`, { body })
-      if (!res.ok) throw new TalkError(res.data?.message || res.error || 'Failed', res.status)
+      if (!res.ok)
+        throw new TalkError(res.data?.message || res.error || t('notices:talkApi.failed'), res.status)
       return res.data as Room
     },
     /** A password the server's policy accepts, made by the server (the password_policy app) */
@@ -447,10 +451,10 @@ export function talk(accountId: string) {
     /** A notification's action (e.g. "Accept"): its link on this server with its method */
     async notificationAction(action: NotificationAction, serverUrl: string): Promise<void> {
       const base = serverUrl.replace(/\/+$/, '')
-      if (!action.link.startsWith(`${base}/`)) throw new Error('The action points to another server')
+      if (!action.link.startsWith(`${base}/`)) throw new Error(t('notices:talkApi.actionElsewhere'))
       const method = action.type.toUpperCase()
       if (method !== 'GET' && method !== 'POST' && method !== 'PUT' && method !== 'DELETE') {
-        throw new Error(`Unsupported action ${action.type}`)
+        throw new Error(t('notices:talkApi.unsupportedAction', { type: action.type }))
       }
       await call(accountId, method, action.link.slice(base.length))
     },

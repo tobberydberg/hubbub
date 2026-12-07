@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { CloudOff, CloudUpload, LoaderCircle, Search, TriangleAlert } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import {
@@ -10,15 +11,17 @@ import {
   useShowingCached
 } from '@renderer/sync/offline'
 import { anchorFrom, Popover, type Anchor } from './Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Working offline, said quietly: a button top right while changes made offline wait to be sent (or
 // couldn't be made), with the list of them; and a line in Mail, Calendar, Tasks and Notes while they
 // show what's kept on this computer.
 
 const time = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 
 export function PendingChangesButton() {
+  const { t } = useTranslation()
   const queues = useOffline((s) => s.queues)
   const problems = useOffline((s) => s.problems)
   const sending = useOffline((s) => Object.values(s.sending).some(Boolean))
@@ -29,10 +32,10 @@ export function PendingChangesButton() {
   const failed = Object.values(problems).reduce((n, p) => n + p.length, 0)
   if (!waiting && !failed) return null
   const title = sending
-    ? 'Sending the changes made offline…'
+    ? t('pending.sendingTitle')
     : waiting
-      ? `${waiting === 1 ? '1 change' : `${waiting} changes`} made offline, sent when you’re back online`
-      : `${failed === 1 ? 'A change' : `${failed} changes`} made offline couldn’t be made`
+      ? t('pending.waitingTitle', { count: waiting })
+      : t('pending.failedTitle', { count: failed })
   return (
     <>
       <button
@@ -57,7 +60,7 @@ export function PendingChangesButton() {
           className="popover notif-panel pending-panel"
         >
           <div className="notif-head">
-            <h3>Changes made offline</h3>
+            <h3>{t('pending.title')}</h3>
             {waiting > 0 && (
               <button
                 className="notif-clear"
@@ -66,7 +69,7 @@ export function PendingChangesButton() {
                   for (const id of order) void replayPending(id)
                 }}
               >
-                {sending ? 'Sending…' : 'Send now'}
+                {sending ? t('status.sending') : t('pending.sendNow')}
               </button>
             )}
           </div>
@@ -82,21 +85,20 @@ export function PendingChangesButton() {
                     <div key={p.id} className="pending-row problem">
                       <TriangleAlert size={14} />
                       <span className="pending-label">
-                        {p.label}: not done. {p.text}
+                        {t('pending.notDone', { label: p.label, error: p.text })}
                       </span>
                     </div>
                   ))}
                   {bad.length > 0 && (
                     <button className="link-btn pending-dismiss" onClick={() => dismissProblems(id)}>
-                      OK, take these off the list
+                      {t('pending.dismiss')}
                     </button>
                   )}
                   {queue.map((c) => (
                     <div key={c.id} className={`pending-row${c.error ? ' problem' : ''}`}>
                       {c.error ? <TriangleAlert size={14} /> : <CloudUpload size={14} />}
                       <span className="pending-label">
-                        {c.label}
-                        {c.error ? `: not done. ${c.error}` : ''}
+                        {c.error ? t('pending.notDone', { label: c.label, error: c.error }) : c.label}
                       </span>
                       {c.error ? (
                         <button
@@ -104,7 +106,7 @@ export function PendingChangesButton() {
                           disabled={sending}
                           onClick={() => void retryChange(id, c.id)}
                         >
-                          Try again
+                          {t('actions.tryAgain')}
                         </button>
                       ) : (
                         <span className="pending-time">{time(c.at)}</span>
@@ -115,12 +117,7 @@ export function PendingChangesButton() {
               )
             })}
           </div>
-          {waiting > 0 && (
-            <p className="pending-foot">
-              They’re sent in this order as soon as the server can be reached. A change to something changed
-              elsewhere meanwhile isn’t made, and shows here.
-            </p>
-          )}
+          {waiting > 0 && <p className="pending-foot">{t('pending.foot')}</p>}
         </Popover>
       )}
     </>
@@ -141,6 +138,7 @@ export function OfflineNotice({
   /** It has a server of its own (mail from a mail server), not Nextcloud */
   ownServer?: boolean
 }) {
+  const { t } = useTranslation()
   const unreachable = useApp(
     (s) => !s.networkOnline || (!ownServer && s.accounts[accountId]?.status === 'offline')
   )
@@ -150,25 +148,20 @@ export function OfflineNotice({
   return (
     <div className="offline-notice" role="status">
       <CloudOff size={14} />
-      <span>
-        Offline: this is what’s kept on this computer.
-        {waiting > 0
-          ? ` ${waiting === 1 ? '1 change waits' : `${waiting} changes wait`} to be sent when you’re back.`
-          : ' What you change is sent when you’re back.'}
-      </span>
+      <span>{waiting > 0 ? t('pending.offlineWaiting', { count: waiting }) : t('pending.offline')}</span>
     </div>
   )
 }
 
 /** Over search results found offline, among the mail kept on this computer */
 export function KeptSearchNote() {
+  const { t } = useTranslation()
   const keep = usePrefs((s) => s.mailOfflineKeep)
   return (
     <div className="offline-notice" role="status">
       <Search size={14} />
       <span>
-        Found in the mail kept on this computer
-        {typeof keep === 'number' ? ` (the last ${keep} days)` : ''}: the server can’t be searched now.
+        {typeof keep === 'number' ? t('pending.keptSearchDays', { count: keep }) : t('pending.keptSearch')}
       </span>
     </div>
   )

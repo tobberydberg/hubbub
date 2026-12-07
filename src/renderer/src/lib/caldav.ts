@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import ICAL from 'ical.js'
 import { decode, element, text } from './calendars'
 import { NOTE_PROPERTY, noteLinksIn, type MeetingNoteLink } from './meeting-notes'
@@ -108,7 +109,8 @@ export function attachmentsOf(vevent: ICAL.Component): EventAttachment[] {
       const v = p.getParameter(n)
       return v === undefined || v === null ? undefined : String(Array.isArray(v) ? v[0] : v)
     }
-    const name = param('filename') ?? decodeURIComponent(url.split('/').pop() || 'Attachment')
+    const name =
+      param('filename') ?? decodeURIComponent(url.split('/').pop() || t('notices:libCaldav.attachment'))
     out.push({
       url,
       name,
@@ -348,7 +350,7 @@ export function eventFrom(
     calendarHref: ctx.calendarHref,
     uid: event.uid,
     recurrenceId,
-    title: event.summary || 'Untitled event',
+    title: event.summary || t('notices:libCaldav.untitledEvent'),
     start,
     end: Math.max(end, start),
     allDay,

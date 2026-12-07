@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import ICAL from 'ical.js'
 import type { MailSummary } from '@shared/mail'
 import type { UnifiedSearchEntry } from '@shared/talk-types'
@@ -20,6 +21,7 @@ import { openMailMessage } from './person'
 import { entryUrl, searchIn, searchProviders } from './search'
 import { loadTasks, openTask, showTasksPlace, tasksOf, tasksShown } from './tasks'
 import type { Task } from '@renderer/lib/tasks'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The search at the top of the window: each part it covers is asked at once, and shows its results as
 // they come (see components/GlobalSearch.tsx). Everything is asked of the server (or the mail server);
@@ -70,7 +72,7 @@ async function searchMessages(accountId: string, term: string, requestId: string
     .map((r) => ({
       key: `room:${r.token}`,
       title: roomTitle(r, a?.user?.displayname),
-      sub: 'Conversation',
+      sub: t('notices:search.conversation'),
       open: () => openRoom(accountId, r.token)
     }))
   const { entries } = await searchIn(accountId, 'talk-message', { term, limit: PER_PART }, requestId)
@@ -94,8 +96,8 @@ async function searchImapMail(accountId: string, term: string): Promise<SearchHi
     .slice(0, PER_PART)
     .map((m) => ({
       key: `mail:${m.account}/${m.folder}/${m.id}`,
-      title: m.subject || '(no subject)',
-      sub: [m.from[0]?.name || m.from[0]?.email, new Date(m.date).toLocaleDateString()]
+      title: m.subject || t('notices:followup.noSubject'),
+      sub: [m.from[0]?.name || m.from[0]?.email, new Date(m.date).toLocaleDateString(dateLocale())]
         .filter(Boolean)
         .join(' – '),
       open: () => void openMailMessage(accountId, m, m.from[0]?.email ?? '')
@@ -156,7 +158,7 @@ async function openTarget(accountId: string, target: SearchTarget, url: string):
         return openInNextcloud(accountId, url)
     }
   } catch (err) {
-    showToast(`That couldn’t be opened: ${errorText(err)}`, 'error')
+    showToast(t('notices:search.openFailed', { error: errorText(err) }), 'error')
   }
 }
 
@@ -241,8 +243,8 @@ async function openMailResult(accountId: string, messageId: string, url: string)
       if (found) return openMailMessage(accountId, found, found.from[0]?.email ?? '')
     }
   }
-  showToast('The message wasn’t found in Mail', 'info', {
-    label: 'Open in Nextcloud',
+  showToast(t('notices:search.mailNotFound'), 'info', {
+    label: t('notices:deepLink.openInNextcloud'),
     run: () => openInNextcloud(accountId, url)
   })
 }

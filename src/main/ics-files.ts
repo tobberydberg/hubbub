@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog } from 'electron'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
+import { mt } from './i18n'
 
 // Saving and opening iCalendar files for the calendar's export and import, through the system's
 // file dialogs: the window never gets to read or write files of its own choosing.
@@ -23,7 +24,7 @@ export async function saveIcs(
     return join(dir, name)
   }
   const options = {
-    title: 'Export calendar',
+    title: mt('dialogs.exportCalendar'),
     defaultPath: name,
     filters: [{ name: 'iCalendar', extensions: ['ics'] }]
   }
@@ -38,7 +39,7 @@ export async function openIcs(window: BrowserWindow | null): Promise<{ name: str
   const dir = testDir()
   if (dir) return { name: 'import.ics', text: await readFile(join(dir, 'import.ics'), 'utf8') }
   const options = {
-    title: 'Import calendar file',
+    title: mt('dialogs.importCalendar'),
     properties: ['openFile' as const],
     filters: [{ name: 'iCalendar', extensions: ['ics', 'ical', 'ifb', 'icalendar'] }]
   }

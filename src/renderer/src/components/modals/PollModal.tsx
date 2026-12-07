@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Plus, X } from 'lucide-react'
 import { talk } from '@renderer/api/talk'
 import { setApp, type ModalState } from '@renderer/store/app'
@@ -8,6 +9,7 @@ const close = (): void => setApp({ modal: null })
 const MAX_OPTIONS = 20
 
 export function PollModal({ modal }: { modal: Extract<ModalState, { type: 'poll' }> }) {
+  const { t } = useTranslation(['modals', 'common'])
   const [question, setQuestion] = useState(modal.question ?? '')
   const [options, setOptions] = useState(['', ''])
   const [multiple, setMultiple] = useState(false)
@@ -38,36 +40,36 @@ export function PollModal({ modal }: { modal: Extract<ModalState, { type: 'poll'
 
   return (
     <Modal
-      title="Create a poll"
+      title={t('poll.title')}
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={!valid || busy} onClick={() => void create()}>
-            Create poll
+            {t('poll.create')}
           </button>
         </>
       }
     >
       {error && <div className="error-box">{error}</div>}
-      <label className="field-label">Question</label>
+      <label className="field-label">{t('poll.question')}</label>
       <input
         className="input"
         autoFocus
         value={question}
-        placeholder="What should we…?"
+        placeholder={t('poll.questionPlaceholder')}
         onChange={(e) => setQuestion(e.target.value)}
       />
-      <label className="field-label">Answers</label>
+      <label className="field-label">{t('poll.answers')}</label>
       <div className="poll-options-edit">
         {options.map((o, i) => (
           <div key={i} className="poll-option-edit">
             <input
               className="input"
               value={o}
-              placeholder={`Answer ${i + 1}`}
+              placeholder={t('poll.answer', { n: i + 1 })}
               onChange={(e) => setOptions((list) => list.map((x, j) => (j === i ? e.target.value : x)))}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && i === options.length - 1 && options.length < MAX_OPTIONS) {
@@ -78,7 +80,7 @@ export function PollModal({ modal }: { modal: Extract<ModalState, { type: 'poll'
             {options.length > 2 && (
               <button
                 className="icon-btn small"
-                title="Remove this answer"
+                title={t('poll.removeAnswer')}
                 onClick={() => setOptions((list) => list.filter((_, j) => j !== i))}
               >
                 <X size={14} />
@@ -88,16 +90,16 @@ export function PollModal({ modal }: { modal: Extract<ModalState, { type: 'poll'
         ))}
         {options.length < MAX_OPTIONS && (
           <button className="btn-link" onClick={() => setOptions((list) => [...list, ''])}>
-            <Plus size={14} /> Add an answer
+            <Plus size={14} /> {t('poll.addAnswer')}
           </button>
         )}
       </div>
       <div className="poll-settings">
         <label>
-          <Toggle on={multiple} onChange={setMultiple} /> Allow several answers
+          <Toggle on={multiple} onChange={setMultiple} /> {t('poll.multiple')}
         </label>
         <label>
-          <Toggle on={hidden} onChange={setHidden} /> Hide results until the poll is closed
+          <Toggle on={hidden} onChange={setHidden} /> {t('poll.hidden')}
         </label>
       </div>
     </Modal>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   BookUser,
   Briefcase,
@@ -59,12 +60,17 @@ import {
   searchServerPeople,
   useEveryone
 } from '@renderer/sync/server-people'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Contacts: everyone (the people in your address books and on the server, as one list), with search; the
 // one chosen on the right, with what you can do with them, or the form for writing a contact.
 
 const EMAIL_TYPES = ['work', 'home', 'other']
 const PHONE_TYPES = ['cell', 'work', 'home', 'other']
+/** vCard TYPE values with a name in the window's language; others are shown as they are */
+const TYPE_NAMES = ['work', 'home', 'other', 'cell', 'fax', 'pager'] as const
+type TypeName = (typeof TYPE_NAMES)[number]
+const isTypeName = (type: string): type is TypeName => (TYPE_NAMES as readonly string[]).includes(type)
 /** Rows shown at first, and added each time the list is scrolled to its end */
 const ROWS = 300
 
@@ -89,6 +95,7 @@ const letterOf = (c: Contact): string => {
 }
 
 export function ContactsView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['contacts', 'common'])
   const state = useContacts((s) => s.accounts[accountId])
   const everyone = useEveryone(accountId)
   const hubContacts = useMsShown(accountId, 'contacts').onlyMs
@@ -112,8 +119,8 @@ export function ContactsView({ accountId }: { accountId: string }) {
   // Not all of the server's people read yet: the server is searched too
   useEffect(() => {
     if (!searchesServer || query.trim().length < 2) return
-    const t = setTimeout(() => void searchServerPeople(accountId, query).catch(() => undefined), 300)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => void searchServerPeople(accountId, query).catch(() => undefined), 300)
+    return () => clearTimeout(timer)
   }, [accountId, query, searchesServer])
   // Someone opened: a server user's card, or whether a contact of yours is on the server
   const openKey = open ? contactKey(open) : null
@@ -134,9 +141,9 @@ export function ContactsView({ accountId }: { accountId: string }) {
       <div className="contacts-list">
         <label className="files-search contacts-search">
           <Search size={14} />
-          <input placeholder="Search contacts" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input placeholder={t('list.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
           {query && (
-            <button title="Clear" onClick={() => setQuery('')}>
+            <button title={t('list.clear')} onClick={() => setQuery('')}>
               <X size={14} />
             </button>
           )}
@@ -149,10 +156,10 @@ export function ContactsView({ accountId }: { accountId: string }) {
           ) : !list.length ? (
             <div className="contacts-none">
               {query
-                ? 'No contact matches'
+                ? t('list.noMatch')
                 : state?.filter.kind === 'server' && !state?.peopleState?.loading
-                  ? 'Search to find people on this server'
-                  : 'No contacts here yet'}
+                  ? t('list.searchServer')
+                  : t('list.noneYet')}
             </div>
           ) : (
             list.slice(0, rows).map((c, i) => (
@@ -182,7 +189,7 @@ export function ContactsView({ accountId }: { accountId: string }) {
           )}
           {list.length > rows && <MoreRows onShow={() => setRows((n) => n + ROWS)} />}
           {searchesServer && query.trim().length >= 2 && (
-            <div className="contacts-more-note">Also searching the server…</div>
+            <div className="contacts-more-note">{t('list.alsoSearchingServer')}</div>
           )}
         </div>
       </div>
@@ -196,8 +203,8 @@ export function ContactsView({ accountId }: { accountId: string }) {
         ) : (
           <div className="empty-state">
             <BookUser size={56} strokeWidth={1.5} />
-            <h2>Contacts</h2>
-            <p>Choose someone on the left, or add a new contact.</p>
+            <h2>{t('common:apps.contacts')}</h2>
+            <p>{t('list.emptyText')}</p>
           </div>
         )}
       </div>
@@ -207,6 +214,7 @@ export function ContactsView({ accountId }: { accountId: string }) {
 
 /** The end of the rows shown: more are shown as it scrolls into view */
 function MoreRows({ onShow }: { onShow: () => void }) {
+  const { t } = useTranslation(['contacts', 'common'])
   const [el, setEl] = useState<HTMLDivElement | null>(null)
   useEffect(() => {
     if (!el) return
@@ -218,7 +226,7 @@ function MoreRows({ onShow }: { onShow: () => void }) {
   }, [el, onShow])
   return (
     <div ref={setEl} className="contacts-more-note">
-      Loading more…
+      {t('list.loadingMore')}
     </div>
   )
 }
@@ -236,6 +244,7 @@ function ContactAvatar({ accountId, contact, size }: { accountId: string; contac
 }
 
 function ContactCard({ accountId, contact }: { accountId: string; contact: Contact }) {
+  const { t } = useTranslation(['contacts', 'common'])
   const calendar = useCalendarAccess(accountId)
   const writable = writableBooks(accountId).includes(contact.book)
   const email = contact.emails[0]?.value
@@ -269,12 +278,16 @@ function ContactCard({ accountId, contact }: { accountId: string; contact: Conta
           <div className="contact-head-actions">
             <button
               className="icon-btn"
-              title="Edit"
+              title={t('common:actions.edit')}
               onClick={() => updateContacts(accountId, (s) => void (s.editing = 'open'))}
             >
               <Pencil size={17} />
             </button>
-            <button className="icon-btn" title="Delete" onClick={() => deleteContact(accountId, contact)}>
+            <button
+              className="icon-btn"
+              title={t('common:actions.delete')}
+              onClick={() => deleteContact(accountId, contact)}
+            >
               <Trash2 size={17} />
             </button>
           </div>
@@ -284,45 +297,45 @@ function ContactCard({ accountId, contact }: { accountId: string; contact: Conta
         {contact.userId && (
           <>
             <button className="ev-btn" onClick={() => void openDirectMessage(accountId, contact.userId!)}>
-              <MessageSquare size={15} /> Message
+              <MessageSquare size={15} /> {t('card.message')}
             </button>
             <button
               className="ev-btn light"
               onClick={() => void callPeople(accountId, [{ id: contact.userId!, name: contact.name }])}
             >
-              <Video size={15} /> Call
+              <Video size={15} /> {t('card.call')}
             </button>
           </>
         )}
         {email && (
           <button className="ev-btn light" onClick={mailTo(email)}>
-            <Mail size={15} /> Email
+            <Mail size={15} /> {t('card.email')}
           </button>
         )}
         {email && calendar !== 'off' && calendar !== 'view' && (
           <button className="ev-btn light" onClick={() => inviteToMeeting(accountId, contact)}>
-            <CalendarPlus size={15} /> Meeting
+            <CalendarPlus size={15} /> {t('card.meeting')}
           </button>
         )}
         {email && (
           <button
             className="ev-btn light"
-            title="Sort their mail with a mail rule"
+            title={t('card.mailRuleTitle')}
             onClick={() =>
               setApp({
                 modal: { type: 'senders-to-rule', accountId, addresses: contact.emails.map((e) => e.value) }
               })
             }
           >
-            <Filter size={15} /> Mail rule…
+            <Filter size={15} /> {t('card.mailRule')}
           </button>
         )}
         <button
           className="ev-btn light"
-          title="Mail, messages, calls, files and meetings with them"
+          title={t('card.everythingTitle')}
           onClick={() => openPerson(accountId, { userId: contact.userId, email, name: contact.name })}
         >
-          <UserRound size={15} /> Everything with them
+          <UserRound size={15} /> {t('card.everything')}
         </button>
       </div>
       <div className="contact-fields">
@@ -381,7 +394,7 @@ function formatBirthday(b: string): string {
   const noYear = b.startsWith('--')
   const d = new Date(noYear ? `2000-${b.slice(2)}` : b)
   if (Number.isNaN(d.getTime())) return b
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(dateLocale(), {
     day: 'numeric',
     month: 'long',
     year: noYear ? undefined : 'numeric'
@@ -399,12 +412,15 @@ function Field({
   onClick?: () => void
   children: React.ReactNode
 }) {
+  const { t } = useTranslation(['contacts', 'common'])
   const body = (
     <>
       <span className="contact-field-icon">{icon}</span>
       <span className="contact-field-value">
         {children}
-        {type && <span className="contact-field-type"> · {type}</span>}
+        {type && (
+          <span className="contact-field-type"> · {isTypeName(type) ? t(`types.${type}`) : type}</span>
+        )}
       </span>
     </>
   )
@@ -418,6 +434,7 @@ function Field({
 }
 
 function ContactForm({ accountId, contact }: { accountId: string; contact?: Contact }) {
+  const { t } = useTranslation(['contacts', 'common'])
   const ms = useMsShown(accountId, 'contacts')
   const ownBooks = (useContacts((s) => s.accounts[accountId]?.books) ?? []).filter((b) => !b.generated)
   const books = [...(ms.onlyMs ? [] : ownBooks), ...msBooks(ms.accounts)]
@@ -449,12 +466,13 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
     const from = !contact ? newDraft?.emails[0]?.value : undefined
     if (saved && from) {
       forgetSuggestion(accountId, from)
-      showToast(`${draftName(draft)} is in your contacts now`)
+      showToast(t('form.added', { name: draftName(draft) }))
     }
   }
 
   const listEditor = (
     label: string,
+    addLabel: string,
     key: 'emails' | 'phones',
     types: string[],
     placeholder: string,
@@ -483,15 +501,15 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
             }
           >
             <option value="">—</option>
-            {[...new Set([...types, ...(v.type ? [v.type] : [])])].map((t) => (
-              <option key={t} value={t}>
-                {t}
+            {[...new Set([...types, ...(v.type ? [v.type] : [])])].map((type) => (
+              <option key={type} value={type}>
+                {isTypeName(type) ? t(`types.${type}`) : type}
               </option>
             ))}
           </select>
           <button
             className="icon-btn small"
-            title="Remove"
+            title={t('common:actions.remove')}
             onClick={() => set({ [key]: draft[key].filter((_, j) => j !== i) })}
           >
             <X size={15} />
@@ -502,7 +520,7 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
         className="link-btn contact-form-add"
         onClick={() => set({ [key]: [...draft[key], { value: '', type: types[0] }] })}
       >
-        <Plus size={14} /> Add {label.toLowerCase().replace(/s$/, '')}
+        <Plus size={14} /> {addLabel}
       </button>
     </div>
   )
@@ -511,10 +529,10 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
   const setAddress = (patch: Partial<typeof a>): void => set({ address: { ...a, ...patch } })
   return (
     <div className="contact-card contact-form">
-      <h2>{contact ? `Edit ${contact.name}` : 'New contact'}</h2>
+      <h2>{contact ? t('form.editTitle', { name: contact.name }) : t('form.newContact')}</h2>
       <div className="contact-form-grid">
         <label>
-          <span className="contact-form-label">First name</span>
+          <span className="contact-form-label">{t('form.firstName')}</span>
           <input
             className="input"
             autoFocus
@@ -523,7 +541,7 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
           />
         </label>
         <label>
-          <span className="contact-form-label">Last name</span>
+          <span className="contact-form-label">{t('form.lastName')}</span>
           <input
             className="input"
             value={draft.lastName}
@@ -531,7 +549,7 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
           />
         </label>
         <label>
-          <span className="contact-form-label">Company</span>
+          <span className="contact-form-label">{t('form.company')}</span>
           <input
             className="input"
             value={draft.organization}
@@ -539,30 +557,44 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
           />
         </label>
         <label>
-          <span className="contact-form-label">Title</span>
+          <span className="contact-form-label">{t('form.title')}</span>
           <input className="input" value={draft.title} onChange={(e) => set({ title: e.target.value })} />
         </label>
       </div>
-      {listEditor('Emails', 'emails', EMAIL_TYPES, 'name@example.com', 'email')}
-      {listEditor('Phones', 'phones', PHONE_TYPES, '+46 70 123 45 67', 'tel')}
+      {listEditor(
+        t('form.emails'),
+        t('form.addEmail'),
+        'emails',
+        EMAIL_TYPES,
+        t('form.emailPlaceholder'),
+        'email'
+      )}
+      {listEditor(
+        t('form.phones'),
+        t('form.addPhone'),
+        'phones',
+        PHONE_TYPES,
+        t('form.phonePlaceholder'),
+        'tel'
+      )}
       <div className="contact-form-group">
-        <div className="contact-form-label">Address</div>
+        <div className="contact-form-label">{t('form.address')}</div>
         <input
           className="input"
-          placeholder="Street"
+          placeholder={t('form.street')}
           value={a.street}
           onChange={(e) => setAddress({ street: e.target.value })}
         />
         <div className="contact-form-line">
           <input
             className="input contact-form-code"
-            placeholder="Postal code"
+            placeholder={t('form.postalCode')}
             value={a.code}
             onChange={(e) => setAddress({ code: e.target.value })}
           />
           <input
             className="input"
-            placeholder="City"
+            placeholder={t('form.city')}
             value={a.city}
             onChange={(e) => setAddress({ city: e.target.value })}
           />
@@ -570,13 +602,13 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
         <div className="contact-form-line">
           <input
             className="input"
-            placeholder="Region"
+            placeholder={t('form.region')}
             value={a.region}
             onChange={(e) => setAddress({ region: e.target.value })}
           />
           <input
             className="input"
-            placeholder="Country"
+            placeholder={t('form.country')}
             value={a.country}
             onChange={(e) => setAddress({ country: e.target.value })}
           />
@@ -584,11 +616,11 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
       </div>
       <div className="contact-form-grid">
         <label>
-          <span className="contact-form-label">Website</span>
+          <span className="contact-form-label">{t('form.website')}</span>
           <input className="input" value={draft.website} onChange={(e) => set({ website: e.target.value })} />
         </label>
         <label>
-          <span className="contact-form-label">Birthday</span>
+          <span className="contact-form-label">{t('form.birthday')}</span>
           <input
             className="input"
             type="date"
@@ -598,10 +630,10 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
         </label>
       </div>
       <label className="contact-form-group">
-        <span className="contact-form-label">Groups</span>
+        <span className="contact-form-label">{t('form.groups')}</span>
         <input
           className="input"
-          placeholder="Separated by commas"
+          placeholder={t('form.groupsPlaceholder')}
           list={`contact-groups-${accountId}`}
           value={groupText}
           onChange={(e) => setGroupText(e.target.value)}
@@ -613,7 +645,7 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
         </datalist>
       </label>
       <label className="contact-form-group">
-        <span className="contact-form-label">Note</span>
+        <span className="contact-form-label">{t('form.note')}</span>
         <textarea
           className="input"
           rows={3}
@@ -623,7 +655,7 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
       </label>
       {!contact && books.length > 1 && (
         <label className="contact-form-group">
-          <span className="contact-form-label">Address book</span>
+          <span className="contact-form-label">{t('form.addressBook')}</span>
           <select className="input" value={book} onChange={(e) => setBook(e.target.value)}>
             {books.map((b) => (
               <option key={b.href} value={b.href}>
@@ -635,14 +667,14 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
       )}
       <div className="contact-form-buttons">
         <button className="btn btn-tertiary" onClick={cancel}>
-          Cancel
+          {t('common:actions.cancel')}
         </button>
         <button
           className="btn btn-primary"
           disabled={saving || !draftName(draft)}
           onClick={() => void save()}
         >
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('common:status.saving') : t('common:actions.save')}
         </button>
       </div>
     </div>
@@ -651,6 +683,7 @@ function ContactForm({ accountId, contact }: { accountId: string; contact?: Cont
 
 /** Suggested contacts from mail: who writes to you most, to add as contacts or hide */
 function Suggestions({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['contacts', 'common'])
   const state = useContacts((s) => s.accounts[accountId])
   const [query, setQuery] = useState('')
   const sug = state?.suggestions
@@ -666,13 +699,17 @@ function Suggestions({ accountId }: { accountId: string }) {
       <div className="contacts-list">
         <label className="files-search contacts-search">
           <Search size={14} />
-          <input placeholder="Search suggestions" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input
+            placeholder={t('suggestions.search')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </label>
         <div className="suggest-head">
-          <span>Who writes to you most, from the last 6 months of your inbox</span>
+          <span>{t('suggestions.head')}</span>
           <button
             className="icon-btn small"
-            title="Read the mail again"
+            title={t('suggestions.readAgain')}
             onClick={() => void loadSuggestions(accountId)}
           >
             <RefreshCw size={14} />
@@ -680,16 +717,16 @@ function Suggestions({ accountId }: { accountId: string }) {
         </div>
         {picked.length > 0 && (
           <div className="suggest-picked">
-            <span>{picked.length} chosen</span>
+            <span>{t('suggestions.chosen', { count: picked.length })}</span>
             <button
               className="ev-btn light"
               onClick={() => setApp({ modal: { type: 'senders-to-rule', accountId, addresses: picked } })}
             >
-              <Filter size={14} /> Add to a mail rule…
+              <Filter size={14} /> {t('suggestions.addToRule')}
             </button>
             <button
               className="icon-btn small"
-              title="Clear"
+              title={t('list.clear')}
               onClick={() =>
                 updateContacts(accountId, (c) => {
                   c.picked = []
@@ -702,13 +739,11 @@ function Suggestions({ accountId }: { accountId: string }) {
         )}
         <div className="contacts-scroll">
           {!sug || sug.list === null ? (
-            <div className="contacts-none">Reading who sent you mail…</div>
+            <div className="contacts-none">{t('suggestions.reading')}</div>
           ) : sug.error ? (
             <div className="contacts-none error">{sug.error}</div>
           ) : !list.length ? (
-            <div className="contacts-none">
-              {q ? 'No suggestion matches' : 'No suggestions: you know everyone who writes to you.'}
-            </div>
+            <div className="contacts-none">{q ? t('suggestions.noMatch') : t('suggestions.none')}</div>
           ) : (
             list.map((s) => (
               <button
@@ -724,7 +759,7 @@ function Suggestions({ accountId }: { accountId: string }) {
                 <input
                   type="checkbox"
                   className="suggest-pick"
-                  title="Choose, to add several to a mail rule"
+                  title={t('suggestions.pick')}
                   checked={picked.includes(s.address)}
                   onClick={(e) => e.stopPropagation()}
                   onChange={(e) =>
@@ -741,7 +776,7 @@ function Suggestions({ accountId }: { accountId: string }) {
                   <span className="contacts-row-name">{s.name || s.address}</span>
                   <span className="contacts-row-sub">{s.name ? s.address : ''}</span>
                 </span>
-                <span className="suggest-count" title={`${s.count} ${s.count === 1 ? 'mail' : 'mails'}`}>
+                <span className="suggest-count" title={t('suggestions.mails', { count: s.count })}>
                   <span
                     className="suggest-bar"
                     style={{ width: `${Math.max(8, (s.count / most) * 100)}%` }}
@@ -768,19 +803,20 @@ function Suggestions({ accountId }: { accountId: string }) {
               </div>
             </div>
             <p className="suggest-why">
-              Sent you {chosen.count} {chosen.count === 1 ? 'mail' : 'mails'} in the last 6 months, the latest
-              on {new Date(chosen.last).toLocaleDateString(undefined, { dateStyle: 'medium' })}. Not in your
-              contacts yet.
+              {t('suggestions.why', {
+                count: chosen.count,
+                date: new Date(chosen.last).toLocaleDateString(dateLocale(), { dateStyle: 'medium' })
+              })}
             </p>
             <div className="pc-actions contact-actions">
               <button className="ev-btn" onClick={() => addSuggestion(accountId, chosen)}>
-                <UserPlus size={15} /> Add as contact
+                <UserPlus size={15} /> {t('suggestions.addAsContact')}
               </button>
               <button
                 className="ev-btn light"
                 onClick={() => void window.hubbub.app.openExternal(`mailto:${chosen.address}`)}
               >
-                <Mail size={15} /> Email
+                <Mail size={15} /> {t('card.email')}
               </button>
               <button
                 className="ev-btn light"
@@ -788,21 +824,18 @@ function Suggestions({ accountId }: { accountId: string }) {
                   setApp({ modal: { type: 'senders-to-rule', accountId, addresses: [chosen.address] } })
                 }
               >
-                <Filter size={15} /> Mail rule…
+                <Filter size={15} /> {t('card.mailRule')}
               </button>
               <button className="ev-btn light" onClick={() => dismissSuggestion(accountId, chosen.address)}>
-                <EyeOff size={15} /> Don’t suggest
+                <EyeOff size={15} /> {t('suggestions.dontSuggest')}
               </button>
             </div>
           </div>
         ) : (
           <div className="empty-state">
             <MailPlus size={56} strokeWidth={1.5} />
-            <h2>Suggested contacts</h2>
-            <p>
-              People who send you mail and aren’t in your contacts, the most mails first. Add them with one
-              click.
-            </p>
+            <h2>{t('suggestions.emptyTitle')}</h2>
+            <p>{t('suggestions.emptyText')}</p>
           </div>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { ChatMessage } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
 import { formatAt } from '@renderer/lib/time'
@@ -16,18 +17,22 @@ export async function remindMe(
 ): Promise<void> {
   try {
     await talk(accountId).setReminder(token, messageId, at)
-    showToast(`Hubbub will remind you ${formatAt(at).replace(/^(Today|Tomorrow)/, (d) => d.toLowerCase())}`)
+    showToast(
+      t('notices:messaging.reminderSet', {
+        when: formatAt(at, undefined, true)
+      })
+    )
   } catch (err) {
-    showToast(`Could not set the reminder: ${errorText(err)}`, 'error')
+    showToast(t('notices:messaging.couldNotSetReminder', { error: errorText(err) }), 'error')
   }
 }
 
 export async function removeReminder(accountId: string, token: string, messageId: number): Promise<void> {
   try {
     await talk(accountId).deleteReminder(token, messageId)
-    showToast('Reminder removed')
+    showToast(t('notices:messaging.reminderRemoved'))
   } catch (err) {
-    showToast(`Could not remove the reminder: ${errorText(err)}`, 'error')
+    showToast(t('notices:messaging.couldNotRemoveReminder', { error: errorText(err) }), 'error')
   }
 }
 
@@ -51,7 +56,7 @@ export async function pinMessage(
     await talk(accountId).pin(token, msg.id, until)
     void getSync(accountId)?.refreshRooms()
   } catch (err) {
-    showToast(`Could not pin the message: ${errorText(err)}`, 'error')
+    showToast(t('notices:messaging.couldNotPin', { error: errorText(err) }), 'error')
   }
 }
 
@@ -60,7 +65,7 @@ export async function unpinMessage(accountId: string, token: string, messageId: 
     await talk(accountId).unpin(token, messageId)
     void getSync(accountId)?.refreshRooms()
   } catch (err) {
-    showToast(`Could not unpin the message: ${errorText(err)}`, 'error')
+    showToast(t('notices:messaging.couldNotUnpin', { error: errorText(err) }), 'error')
   }
 }
 
@@ -70,7 +75,7 @@ export async function hidePinned(accountId: string, token: string, messageId: nu
     await talk(accountId).hidePin(token, messageId)
     void getSync(accountId)?.refreshRooms()
   } catch (err) {
-    showToast(`Could not hide the pinned message: ${errorText(err)}`, 'error')
+    showToast(t('notices:messaging.couldNotHidePin', { error: errorText(err) }), 'error')
   }
 }
 
@@ -83,11 +88,11 @@ export async function scheduleMessage(
 ): Promise<boolean> {
   try {
     await talk(accountId).schedule(token, { message, sendAt, ...extras })
-    showToast(`Message scheduled for ${formatAt(sendAt)}`)
+    showToast(t('notices:messaging.scheduled', { when: formatAt(sendAt) }))
     void getSync(accountId)?.refreshRooms()
     return true
   } catch (err) {
-    showToast(`Could not schedule the message: ${errorText(err)}`, 'error')
+    showToast(t('notices:messaging.couldNotSchedule', { error: errorText(err) }), 'error')
     return false
   }
 }

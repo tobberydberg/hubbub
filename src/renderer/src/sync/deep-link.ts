@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { talk } from '@renderer/api/talk'
 import {
   dateOf,
@@ -57,7 +58,7 @@ function whenReady<S>(
 /** Asks before doing something a link asks for; not over a dialog that is open, which may hold work */
 function confirm(title: string, body: string, confirmLabel: string, onConfirm: () => void): void {
   if (useApp.getState().modal) {
-    showToast('Close the open dialog, then open the link again', 'error')
+    showToast(t('notices:deepLink.closeDialog'), 'error')
     return
   }
   setApp({ modal: { type: 'confirm', title, body, confirmLabel, onConfirm } })
@@ -74,8 +75,8 @@ export async function openDeepLink(link: string): Promise<void> {
   if (!match) {
     const server = linkServer(link)
     if (!server) return
-    showToast(`The link is for ${new URL(server).host}, which isn’t in Hubbub`, 'error', {
-      label: 'Add server',
+    showToast(t('notices:deepLink.unknownServer', { host: new URL(server).host }), 'error', {
+      label: t('notices:deepLink.addServer'),
       run: () => setApp({ modal: { type: 'add-server', serverUrl: server } })
     })
     return
@@ -84,20 +85,23 @@ export async function openDeepLink(link: string): Promise<void> {
   const account = s.accounts[accountId]
   const target = linkTarget(webUrl, account.info.serverUrl)
   if (!target) {
-    showToast('Hubbub can’t open that kind of link', 'error')
+    showToast(t('notices:deepLink.unsupported'), 'error')
     return
   }
   // A link that starts Hubbub comes before the conversations have loaded
   const loaded = await whenReady(useApp, (st) => !!st.accounts[accountId]?.roomsLoaded, 30_000)
   if (!useApp.getState().accounts[accountId]) return
   if (!loaded) {
-    showToast(`Hubbub couldn’t reach ${account.info.label || new URL(webUrl).host} to open the link`, 'error')
+    showToast(
+      t('notices:deepLink.unreachable', { name: account.info.label || new URL(webUrl).host }),
+      'error'
+    )
     return
   }
   try {
     await openTarget(accountId, target, webUrl)
   } catch (err) {
-    showToast(`The link couldn’t be opened: ${errorText(err)}`, 'error')
+    showToast(t('notices:deepLink.openFailed', { error: errorText(err) }), 'error')
   }
 }
 
@@ -116,9 +120,9 @@ async function openTarget(accountId: string, target: LinkTarget, webUrl: string)
       }
       selectAccount(accountId)
       confirm(
-        'Join the conversation?',
-        'You aren’t in the conversation this link is for. Join it, if it is open to you?',
-        'Join',
+        t('notices:deepLink.joinTitle'),
+        t('notices:deepLink.joinBody'),
+        t('notices:deepLink.join'),
         () =>
           void reopenByLink(accountId, token).then((ok) => {
             if (ok && messageId) void jumpToMessage(accountId, token, messageId)
@@ -139,17 +143,22 @@ async function openTarget(accountId: string, target: LinkTarget, webUrl: string)
         (u) => u.source === 'users' && u.id === userId
       )
       if (!found) {
-        showToast(`There is no one called “${userId}” on ${a.info.label || 'the server'}`, 'error')
+        showToast(
+          a.info.label
+            ? t('notices:deepLink.noSuchUserOn', { user: userId, server: a.info.label })
+            : t('notices:deepLink.noSuchUser', { user: userId }),
+          'error'
+        )
         return
       }
       const name = found.label || userId
       confirm(
-        `Message ${name}?`,
-        `You have no conversation with ${name} yet. Start one?`,
-        'Start conversation',
+        t('notices:deepLink.messageTitle', { name }),
+        t('notices:deepLink.messageBody', { name }),
+        t('notices:deepLink.startConversation'),
         () =>
           void openDirectMessage(accountId, userId).catch((err) =>
-            showToast(`The conversation couldn’t be started: ${errorText(err)}`, 'error')
+            showToast(t('notices:deepLink.startFailed', { error: errorText(err) }), 'error')
           )
       )
       return
@@ -170,12 +179,12 @@ export async function openCalendar(
   webUrl: string
 ): Promise<void> {
   const inNextcloud = {
-    label: 'Open in Nextcloud',
+    label: t('notices:deepLink.openInNextcloud'),
     run: () => void window.hubbub.app.openNextcloud(accountId, webUrl)
   }
   if (!calendarOn(accountId)) {
     selectAccount(accountId)
-    showToast('The calendar is off for this server in Hubbub', 'info', inNextcloud)
+    showToast(t('notices:deepLink.calendarOff'), 'info', inNextcloud)
     return
   }
   if (target.date) useCalendar.setState({ date: dateOf(target.date) })
@@ -198,5 +207,5 @@ export async function openCalendar(
   const id = matches()
   const event = id ? findEvent(accountId, id) : undefined
   if (event) openEvent(accountId, event)
-  else showToast('The event isn’t on that day in your calendar (it may have moved)', 'info', inNextcloud)
+  else showToast(t('notices:deepLink.eventNotThere'), 'info', inNextcloud)
 }

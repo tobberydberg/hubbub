@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, Filter, Pencil, Plus, Trash2 } from 'lucide-react'
 import { describeRule, missingExtensions, newRuleId, type MailRule } from '@renderer/lib/sieve-rules'
 import { hasOwnRules } from '@renderer/lib/sieve'
@@ -22,6 +23,7 @@ export function MailFilters({
   /** The server's name, with more than one */
   label?: string
 }) {
+  const { t } = useTranslation(['settings', 'common'])
   const state = useMailRules((s) => s.accounts[accountId])
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<MailRule | null>(null)
@@ -47,19 +49,23 @@ export function MailFilters({
     <div className="mail-filters">
       <div className="setting-row">
         <div className="sr-label">
-          <div className="sr-title">Mail rules{label ? ` · ${label}` : ''}</div>
+          <div className="sr-title">
+            {label
+              ? t('mail.titleOnServer', { title: t('mailFilters.title'), server: label })
+              : t('mailFilters.title')}
+          </div>
           <div className="sr-sub">
-            {source === 'imap' ? 'On your mail server' : 'Through Nextcloud Mail, or on the mail server'}
+            {source === 'imap' ? t('mailFilters.onServer') : t('mailFilters.throughNextcloud')}
           </div>
         </div>
         <button className="btn btn-tertiary" onClick={() => setOpen(!open)}>
-          {open ? 'Hide' : 'Show rules'}
+          {open ? t('common:actions.hide') : t('mailFilters.show')}
         </button>
       </div>
       {open && (
         <div className="mf-body">
           <label className="mf-line">
-            <span>Kept through</span>
+            <span>{t('mailFilters.keptThrough')}</span>
             <select
               className="setting-select"
               value={via}
@@ -68,12 +74,12 @@ export function MailFilters({
                 void loadMailRules(accountId)
               }}
             >
-              <option value="auto">Nextcloud Mail if it has a filter server, else the mail server</option>
-              <option value="nextcloud">Nextcloud Mail (its Sieve script editor)</option>
-              <option value="imap">The mail server directly (ManageSieve)</option>
+              <option value="auto">{t('mailFilters.via.auto')}</option>
+              <option value="nextcloud">{t('mailFilters.via.nextcloud')}</option>
+              <option value="imap">{t('mailFilters.via.imap')}</option>
             </select>
           </label>
-          {state?.status === 'loading' && <p className="imap-note">Reading the rules…</p>}
+          {state?.status === 'loading' && <p className="imap-note">{t('mailFilters.reading')}</p>}
           {state?.status === 'error' && (
             <div className="imap-note error">
               {state.error}
@@ -84,25 +90,24 @@ export function MailFilters({
           )}
           {state?.status === 'ready' && (
             <>
-              {state.where && <p className="imap-note">Read from {state.where}</p>}
+              {state.where && (
+                <p className="imap-note">{t('mailFilters.readFrom', { where: state.where })}</p>
+              )}
               {state.fromScript > 0 && (
                 <div className="mf-takeover">
-                  <span>
-                    {state.fromScript} {state.fromScript === 1 ? 'rule was' : 'rules were'} read from the
-                    Sieve script as it was written (by hand, in Nextcloud Mail or another app).{' '}
-                    {state.fromScript === 1 ? 'It becomes a Hubbub rule' : 'They become Hubbub rules'} when
-                    the rules are saved; what Hubbub can’t show stays as text below, and runs first.
-                  </span>
+                  <span>{t('mailFilters.fromScript', { count: state.fromScript })}</span>
                   <button
                     className="btn btn-tertiary"
                     disabled={busy}
-                    onClick={() => void saveMailRules(accountId, rules, { message: 'Saved as Hubbub rules' })}
+                    onClick={() =>
+                      void saveMailRules(accountId, rules, { message: t('mailFilters.savedAsHubbub') })
+                    }
                   >
-                    Save now
+                    {t('mailFilters.saveNow')}
                   </button>
                 </div>
               )}
-              {rules.length === 0 && !editing && <p className="imap-note">No rules yet.</p>}
+              {rules.length === 0 && !editing && <p className="imap-note">{t('mailFilters.none')}</p>}
               {rules.map((r, i) =>
                 editing?.id === r.id ? (
                   <RuleEditor
@@ -116,7 +121,7 @@ export function MailFilters({
                       if (
                         await save(
                           rules.map((x) => (x.id === rule.id ? rule : x)),
-                          'Rule saved'
+                          t('mailFilters.ruleSaved')
                         )
                       )
                         setEditing(null)
@@ -130,13 +135,15 @@ export function MailFilters({
                       <div className="mf-what">{describeRule(r)}</div>
                       {missingExtensions(r, state.extensions).length > 0 && (
                         <div className="mf-what error">
-                          The mail server doesn’t support {missingExtensions(r, state.extensions).join(', ')}
+                          {t('mailFilters.unsupported', {
+                            extensions: missingExtensions(r, state.extensions).join(', ')
+                          })}
                         </div>
                       )}
                     </div>
                     <button
                       className="icon-btn small"
-                      title="Earlier"
+                      title={t('mailFilters.earlier')}
                       disabled={busy || i === 0}
                       onClick={() => move(i, -1)}
                     >
@@ -144,18 +151,22 @@ export function MailFilters({
                     </button>
                     <button
                       className="icon-btn small"
-                      title="Later"
+                      title={t('mailFilters.later')}
                       disabled={busy || i === rules.length - 1}
                       onClick={() => move(i, 1)}
                     >
                       <ArrowDown size={15} />
                     </button>
-                    <button className="icon-btn small" title="Edit" onClick={() => setEditing(r)}>
+                    <button
+                      className="icon-btn small"
+                      title={t('common:actions.edit')}
+                      onClick={() => setEditing(r)}
+                    >
                       <Pencil size={15} />
                     </button>
                     {asking === r.id ? (
                       <span className="mf-ask">
-                        Delete?
+                        {t('mailFilters.deleteAsk')}
                         <button
                           className="link-btn danger"
                           disabled={busy}
@@ -163,20 +174,20 @@ export function MailFilters({
                             setAsking(null)
                             void save(
                               rules.filter((x) => x.id !== r.id),
-                              'Rule deleted'
+                              t('mailFilters.ruleDeleted')
                             )
                           }}
                         >
-                          Yes
+                          {t('common:actions.yes')}
                         </button>
                         <button className="link-btn" onClick={() => setAsking(null)}>
-                          No
+                          {t('common:actions.no')}
                         </button>
                       </span>
                     ) : (
                       <button
                         className="icon-btn small"
-                        title="Delete"
+                        title={t('common:actions.delete')}
                         disabled={busy}
                         onClick={() => setAsking(r.id)}
                       >
@@ -201,7 +212,7 @@ export function MailFilters({
                   busy={busy}
                   onCancel={() => setEditing(null)}
                   onSave={async (rule) => {
-                    if (await save([...rules, rule], 'Rule added')) setEditing(null)
+                    if (await save([...rules, rule], t('mailFilters.ruleAdded'))) setEditing(null)
                   }}
                 />
               ) : (
@@ -219,12 +230,14 @@ export function MailFilters({
                     })
                   }
                 >
-                  <Plus size={14} /> New rule
+                  <Plus size={14} /> {t('mailFilters.newRule')}
                 </button>
               )}
               <OwnRules
                 rest={state.rest}
-                onSave={(text) => saveMailRules(accountId, rules, { rest: text, message: 'Saved' })}
+                onSave={(text) =>
+                  saveMailRules(accountId, rules, { rest: text, message: t('mailFilters.saved') })
+                }
               />
             </>
           )}
@@ -236,15 +249,16 @@ export function MailFilters({
 
 /** The filter server, when it isn't the mail server's own at port 4190 (or what its domain publishes) */
 function SieveServer({ accountId, onChange }: { accountId: string; onChange: () => void }) {
+  const { t } = useTranslation(['settings', 'common'])
   const saved = usePrefs((s) => s.sieveServers[accountId])
   const [host, setHost] = useState(saved?.host ?? '')
   const [port, setPort] = useState(String(saved?.port ?? 4190))
   return (
     <div className="mf-server">
-      <span>Filter server (ManageSieve):</span>
+      <span>{t('mailFilters.server.label')}</span>
       <input
         className="input"
-        placeholder="Same as the mail server"
+        placeholder={t('mailFilters.server.placeholder')}
         value={host}
         onChange={(e) => setHost(e.target.value)}
       />
@@ -266,7 +280,7 @@ function SieveServer({ accountId, onChange }: { accountId: string; onChange: () 
           onChange()
         }}
       >
-        Try again
+        {t('common:actions.tryAgain')}
       </button>
     </div>
   )
@@ -274,6 +288,7 @@ function SieveServer({ accountId, onChange }: { accountId: string; onChange: () 
 
 /** The rest of the script (not Hubbub's rules), and changing it as text */
 function OwnRules({ rest, onSave }: { rest: string; onSave: (text: string) => Promise<boolean> }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [editing, setEditing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const text = rest.replace(/\r\n/g, '\n').trim()
@@ -281,26 +296,22 @@ function OwnRules({ rest, onSave }: { rest: string; onSave: (text: string) => Pr
     return (
       <div className="mf-own">
         <div className="mf-own-head">
-          <span>
-            {hasOwnRules(rest)
-              ? 'The rest of the Sieve script (it runs before the rules above)'
-              : 'The rest of the Sieve script'}
-          </span>
+          <span>{hasOwnRules(rest) ? t('mailFilters.own.titleRunsFirst') : t('mailFilters.own.title')}</span>
           <button className="link-btn" onClick={() => setEditing(text)}>
-            {text ? 'Edit' : 'Write some'}
+            {text ? t('common:actions.edit') : t('mailFilters.own.writeSome')}
           </button>
         </div>
         {text ? (
           <pre className="mf-script">{text}</pre>
         ) : (
-          <p className="imap-note">Nothing else: only the rules above.</p>
+          <p className="imap-note">{t('mailFilters.own.nothing')}</p>
         )}
       </div>
     )
   return (
     <div className="mf-own">
       <div className="mf-own-head">
-        <span>The rest of the Sieve script</span>
+        <span>{t('mailFilters.own.title')}</span>
       </div>
       <textarea
         className="input mf-script-edit"
@@ -310,9 +321,9 @@ function OwnRules({ rest, onSave }: { rest: string; onSave: (text: string) => Pr
         onChange={(e) => setEditing(e.target.value)}
       />
       <div className="mf-buttons">
-        <span className="mf-problem">The mail server checks it before saving.</span>
+        <span className="mf-problem">{t('mailFilters.own.checked')}</span>
         <button className="btn btn-tertiary" onClick={() => setEditing(null)}>
-          Cancel
+          {t('common:actions.cancel')}
         </button>
         <button
           className="btn btn-primary"
@@ -324,7 +335,7 @@ function OwnRules({ rest, onSave }: { rest: string; onSave: (text: string) => Pr
             if (ok) setEditing(null)
           }}
         >
-          {busy ? 'Saving…' : 'Save'}
+          {busy ? t('common:status.saving') : t('common:actions.save')}
         </button>
       </div>
     </div>

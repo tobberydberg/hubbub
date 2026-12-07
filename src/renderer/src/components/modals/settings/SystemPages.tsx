@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { DesktopSettings, TrustedCertificate } from '@shared/ipc'
 import { isOn } from '@renderer/lib/features'
 import { useApp } from '@renderer/store/app'
@@ -11,6 +12,7 @@ import { MailtoSetting } from '../MailKeys'
 import { DiagnosticsSettings } from './Diagnostics'
 import { KeychainWarning } from './KeychainWarning'
 import { Row, Section } from './ui'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Settings → Search, Desktop, Advanced and About.
 
@@ -19,21 +21,14 @@ const isMac = window.hubbub.platform === 'darwin'
 const REPO_URL = 'https://github.com/tobberydberg/hubbub'
 
 export function SearchPage() {
+  const { t } = useTranslation('settings')
   const key = isMac ? '⌘K' : 'Ctrl+K'
   return (
     <>
-      <Section
-        page="search"
-        id="find-channel"
-        intro={`Find channel (${key}, or the button above the conversations) jumps to a conversation or person. It can find more, from your Nextcloud’s search.`}
-      >
+      <Section page="search" id="find-channel" intro={t('searchPage.findChannelIntro', { key })}>
         <SwitcherScope />
       </Section>
-      <Section
-        page="search"
-        id="top-search"
-        intro="What the search at the top of the window looks through as you type. Parts that are off in Features aren’t searched."
-      >
+      <Section page="search" id="top-search" intro={t('searchPage.topSearchIntro')}>
         <SearchSettings />
       </Section>
     </>
@@ -42,6 +37,7 @@ export function SearchPage() {
 
 /** What Find channel searches besides conversations and people, from the search providers of the server */
 function SwitcherScope() {
+  const { t } = useTranslation('settings')
   const activeId = useApp((s) => s.activeAccountId)
   const providers = useSearchProviders(activeId ?? undefined)
   const scope = usePrefs((s) => s.switcherSearch)
@@ -51,14 +47,11 @@ function SwitcherScope() {
   return (
     <div className="setting-row column">
       <div className="sr-label">
-        <div className="sr-title">Find channel also finds</div>
-        <div className="sr-sub">
-          Besides conversations and people. Results come from your Nextcloud’s search, on the server you’re
-          on.
-        </div>
+        <div className="sr-title">{t('searchPage.switcher.title')}</div>
+        <div className="sr-sub">{t('searchPage.switcher.sub')}</div>
       </div>
       {!providers ? (
-        <p className="help">Asking the server…</p>
+        <p className="help">{t('searchPage.switcher.asking')}</p>
       ) : (
         <div className="scope-choices">
           {offered.map((p) => (
@@ -78,6 +71,7 @@ function SwitcherScope() {
 }
 
 export function DesktopPage() {
+  const { t } = useTranslation('settings')
   const mailOn = usePrefs((s) => isOn(s.features, 'mail'))
   const [settings, setSettings] = useState<DesktopSettings | null>(null)
   useEffect(() => {
@@ -89,17 +83,11 @@ export function DesktopPage() {
     <>
       {settings && (
         <Section page="desktop" id="startup">
-          <Row
-            title="Start Hubbub when you log in"
-            sub="Opens in the background so you get notifications right away"
-          >
+          <Row title={t('desktop.openAtLogin.title')} sub={t('desktop.openAtLogin.sub')}>
             <Toggle on={settings.openAtLogin} onChange={(v) => change({ openAtLogin: v })} />
           </Row>
           {!isMac && (
-            <Row
-              title="Keep running in the background"
-              sub="Closing the window keeps Hubbub in the notification area, so you still get notifications. Quit from the tray icon."
-            >
+            <Row title={t('desktop.runInBackground.title')} sub={t('desktop.runInBackground.sub')}>
               <Toggle on={settings.runInBackground} onChange={(v) => change({ runInBackground: v })} />
             </Row>
           )}
@@ -116,12 +104,8 @@ export function DesktopPage() {
       {settings && (
         <Section page="desktop" id="spelling">
           <Row
-            title="Check spelling"
-            sub={
-              isMac
-                ? 'Uses the macOS spell checker and its languages'
-                : 'Uses the languages of your system. On Linux, dictionaries are downloaded from Google when first needed.'
-            }
+            title={t('desktop.spellcheck.title')}
+            sub={isMac ? t('desktop.spellcheck.subMac') : t('desktop.spellcheck.subOther')}
           >
             <Toggle on={settings.spellcheck} onChange={(v) => change({ spellcheck: v })} />
           </Row>
@@ -132,17 +116,14 @@ export function DesktopPage() {
 }
 
 export function AdvancedPage() {
+  const { t } = useTranslation('settings')
   return (
     <>
       <KeychainWarning />
       <Section page="advanced" id="live-updates">
         <LiveUpdates />
       </Section>
-      <Section
-        page="advanced"
-        id="certificates"
-        intro="When a server uses a self-signed or company-internal certificate, Hubbub asks before trusting it. The ones you trusted:"
-      >
+      <Section page="advanced" id="certificates" intro={t('advanced.certificatesIntro')}>
         <TrustedCertificates />
       </Section>
     </>
@@ -151,19 +132,25 @@ export function AdvancedPage() {
 
 /** Whether each server's push server (notify_push) keeps Hubbub up to date */
 function LiveUpdates() {
+  const { t } = useTranslation('settings')
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const connected = usePush((s) => s.connected)
   return (
-    <Row
-      title="Live updates"
-      sub="With Nextcloud’s push server (notify_push), new notifications and calendar and task changes arrive at once; otherwise Hubbub checks every few seconds."
-    >
+    <Row title={t('advanced.liveUpdates.title')} sub={t('advanced.liveUpdates.sub')}>
       <span className="help" style={{ textAlign: 'right' }}>
         {order.map((id) => (
           <div key={id}>
-            {order.length > 1 ? `${accounts[id]?.info.label}: ` : ''}
-            {connected[id] ? 'connected' : 'not available'}
+            {order.length > 1
+              ? t(
+                  connected[id]
+                    ? 'advanced.liveUpdates.serverConnected'
+                    : 'advanced.liveUpdates.serverUnavailable',
+                  {
+                    server: accounts[id]?.info.label
+                  }
+                )
+              : t(connected[id] ? 'advanced.liveUpdates.connected' : 'advanced.liveUpdates.unavailable')}
           </div>
         ))}
       </span>
@@ -172,20 +159,27 @@ function LiveUpdates() {
 }
 
 function TrustedCertificates() {
+  const { t } = useTranslation(['settings', 'common'])
   const [list, setList] = useState<TrustedCertificate[]>([])
   useEffect(() => {
     void window.hubbub.certificates.list().then(setList)
   }, [])
   return (
     <>
-      {!list.length && <p className="help">None.</p>}
+      {!list.length && <p className="help">{t('advanced.certificatesNone')}</p>}
       {list.map((c) => (
-        <Row key={c.host} title={c.host} sub={`Trusted ${new Date(c.trustedAt * 1000).toLocaleDateString()}`}>
+        <Row
+          key={c.host}
+          title={c.host}
+          sub={t('advanced.trustedOn', {
+            date: new Date(c.trustedAt * 1000).toLocaleDateString(dateLocale())
+          })}
+        >
           <button
             className="btn btn-tertiary small"
             onClick={() => void window.hubbub.certificates.remove(c.host).then(setList)}
           >
-            Remove
+            {t('common:actions.remove')}
           </button>
         </Row>
       ))}
@@ -209,10 +203,11 @@ export function AboutPage() {
 }
 
 function AboutVersion({ version }: { version: string }) {
+  const { t } = useTranslation('settings')
   return (
     <Section page="about" id="version">
       <UpdateSection version={version} />
-      <Row title="Source code" sub="Hubbub is open source under the Apache License 2.0">
+      <Row title={t('about.source.title')} sub={t('about.source.sub')}>
         <button
           className="btn btn-tertiary small"
           onClick={() => void window.hubbub.app.openExternal(REPO_URL)}
@@ -221,55 +216,57 @@ function AboutVersion({ version }: { version: string }) {
         </button>
       </Row>
       <p className="help" style={{ fontSize: 12, marginTop: 12 }}>
-        Hubbub is an independent project and is not affiliated with Nextcloud GmbH or Mattermost, Inc.
+        {t('about.independent')}
       </p>
     </Section>
   )
 }
 
 function UpdateSection({ version }: { version: string }) {
+  const { t } = useTranslation('settings')
   const update = useApp((s) => s.update)
   const open = (url: string): void => void window.hubbub.app.openExternal(url)
   const whatsNew = (v: string): React.ReactNode => (
     <button className="btn-link" onClick={() => open(`${REPO_URL}/releases/tag/v${v}`)}>
-      What’s new in {v}
+      {t('about.update.whatsNew', { version: v })}
     </button>
   )
 
   let text: React.ReactNode = null
   let action: React.ReactNode = (
     <button className="btn btn-tertiary small" onClick={() => void window.hubbub.updates.check()}>
-      Check for updates
+      {t('about.update.check')}
     </button>
   )
   switch (update.state) {
     case 'checking':
-      text = 'Checking for updates…'
+      text = t('about.update.checking')
       action = (
         <button className="btn btn-tertiary small" disabled>
-          Checking…
+          {t('about.update.checkingShort')}
         </button>
       )
       break
     case 'not-available':
-      text = 'You have the latest version.'
+      text = t('about.update.latest')
       break
     case 'available':
       if (update.downloadUrl) {
         text = (
           <>
-            Version {update.version} is available. {update.note} {whatsNew(update.version)}
+            {t('about.update.available', { version: update.version })} {update.note}{' '}
+            {whatsNew(update.version)}
           </>
         )
         action = (
           <button className="btn btn-primary small" onClick={() => open(update.downloadUrl!)}>
-            Download
+            {t('about.update.download')}
           </button>
         )
       } else {
         text = (
           <>
-            Downloading version {update.version}… {whatsNew(update.version)}
+            {t('about.update.downloadingVersion', { version: update.version })} {whatsNew(update.version)}
           </>
         )
         action = null
@@ -286,17 +283,17 @@ function UpdateSection({ version }: { version: string }) {
     case 'downloaded':
       text = (
         <>
-          Version {update.version} is ready to install. {update.note} {whatsNew(update.version)}
+          {t('about.update.ready', { version: update.version })} {update.note} {whatsNew(update.version)}
         </>
       )
       action = (
         <button className="btn btn-primary small" onClick={() => void window.hubbub.updates.install()}>
-          Restart now
+          {t('about.update.restart')}
         </button>
       )
       break
     case 'error':
-      text = `Checking for updates failed: ${update.message}`
+      text = t('about.update.failed', { message: update.message })
       break
     case 'unsupported':
       text = update.reason
@@ -305,7 +302,7 @@ function UpdateSection({ version }: { version: string }) {
   }
   return (
     <>
-      <Row title="Hubbub" sub={`Version ${version}`}>
+      <Row title={t('about.name')} sub={t('about.version', { version })}>
         {action}
       </Row>
       {text && <div className="update-text">{text}</div>}

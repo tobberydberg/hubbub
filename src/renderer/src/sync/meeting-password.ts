@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { useEffect } from 'react'
 import { create } from 'zustand'
 import { talk } from '@renderer/api/talk'
@@ -151,10 +152,7 @@ async function keepPassword(
   if (ok) setKept(accountId, token, { token, invite, at: Date.now() })
   else {
     setKept(accountId, token, null)
-    showToast(
-      'The password is set, but this computer can’t keep it safely to show it again. Note it down.',
-      'error'
-    )
+    showToast(t('notices:meetingPassword.notKept'), 'error')
   }
 }
 

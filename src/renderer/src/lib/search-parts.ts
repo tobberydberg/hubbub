@@ -1,5 +1,6 @@
 import type { UnifiedSearchEntry } from '@shared/talk-types'
 import { isOn, type FeatureId } from './features'
+import { t } from '@renderer/i18n'
 
 // The search at the top of the window looks through Hubbub's parts: conversations and messages (Talk's
 // search), mail (Nextcloud Mail's search, or the mail server's), and files, events, contacts, notes and
@@ -10,22 +11,30 @@ export type SearchPart = 'messages' | 'mail' | 'files' | 'calendar' | 'contacts'
 
 export interface SearchPartInfo {
   id: SearchPart
-  name: string
+  /** Its name in the window's language (read when shown) */
+  readonly name: string
   /** The part of Hubbub it needs on */
   feature?: FeatureId
   /** Nextcloud's unified search provider (Talk's messages and mail are searched their own way) */
   provider?: string
 }
 
-export const SEARCH_PARTS: SearchPartInfo[] = [
-  { id: 'messages', name: 'Messages' },
-  { id: 'mail', name: 'Mail', feature: 'mail' },
-  { id: 'files', name: 'Files', feature: 'files', provider: 'files' },
-  { id: 'calendar', name: 'Calendar', feature: 'calendar', provider: 'calendar' },
-  { id: 'contacts', name: 'Contacts', feature: 'contacts', provider: 'contacts' },
-  { id: 'notes', name: 'Notes', feature: 'notes', provider: 'notes' },
-  { id: 'tasks', name: 'Tasks', feature: 'tasks', provider: 'tasks' }
-]
+export const SEARCH_PARTS: SearchPartInfo[] = (
+  [
+    { id: 'messages' },
+    { id: 'mail', feature: 'mail' },
+    { id: 'files', feature: 'files', provider: 'files' },
+    { id: 'calendar', feature: 'calendar', provider: 'calendar' },
+    { id: 'contacts', feature: 'contacts', provider: 'contacts' },
+    { id: 'notes', feature: 'notes', provider: 'notes' },
+    { id: 'tasks', feature: 'tasks', provider: 'tasks' }
+  ] as const
+).map((p) => ({
+  ...p,
+  get name() {
+    return t(`search.parts.${p.id}`)
+  }
+}))
 
 /** The parts the search covers: chosen in Settings (all unless switched off), with their part on */
 export function searchedParts(

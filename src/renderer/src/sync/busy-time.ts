@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { CalendarSourceConfig } from '@shared/ipc'
 import {
   busyIcs,
@@ -56,7 +57,7 @@ export async function syncBusy(source: CalendarSourceConfig): Promise<void> {
     // The list may not be loaded yet; an error only when it is and the calendar isn't in it
     if (useCalendar.getState().accounts[source.accountId]?.calendars) {
       setSourceStatus(source.id, {
-        busy: { at: Date.now(), count: 0, error: 'The Nextcloud calendar for busy time isn’t available' }
+        busy: { at: Date.now(), count: 0, error: t('notices:busyTime.calendarGone') }
       })
     }
     return

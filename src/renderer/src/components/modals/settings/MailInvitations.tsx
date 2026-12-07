@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Copy, RefreshCw } from 'lucide-react'
 import { MAX_INVITATION_FOLDERS, type ImapConfig } from '@shared/ipc'
 import { useApp } from '@renderer/store/app'
@@ -18,6 +19,8 @@ import { copyText } from '@renderer/sync/actions'
 import { talk, type MailAccount, type MailMailbox } from '@renderer/api/talk'
 import { Toggle } from '../../common/Modal'
 import { GoTo, Row } from './ui'
+import { dateLocale } from '@renderer/lib/locale'
+import { t as tr } from '@renderer/i18n'
 
 // Settings → Mail → Invitations: per server, whether meeting invitations in the mail are added to the
 // calendar, and which folders are looked through. They're read from the server's mail account as set up in
@@ -25,6 +28,7 @@ import { GoTo, Row } from './ui'
 // nothing is sent from here: answers go through the calendar, and Nextcloud mails them to the organizer.
 
 export function MailInvitations() {
+  const { t } = useTranslation(['settings', 'common'])
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const enabled = usePrefs((s) => s.mailInvitations)
@@ -50,18 +54,36 @@ export function MailInvitations() {
         return (
           <div key={id} className="mail-invitations">
             <Row
-              title={`Invitations from mail${order.length > 1 ? ` · ${accounts[id]?.info.label}` : ''}`}
-              sub="Meeting invitations in your inbox, and in other folders you choose (from Microsoft Teams, Outlook, Google and others), are added to your default calendar, so you can see and answer them. The mails stay unread. Checked every few minutes while Hubbub runs."
+              title={
+                order.length > 1
+                  ? t('mail.titleOnServer', {
+                      title: t('invitations.title'),
+                      server: accounts[id]?.info.label
+                    })
+                  : t('invitations.title')
+              }
+              sub={t('invitations.sub')}
             >
               <Toggle on={on} disabled={!on && unavailable} onChange={(v) => setMailInvitations(id, v)} />
             </Row>
             <p className="imap-note">
-              Read from {source === 'nextcloud' ? 'Nextcloud Mail' : <ImapName accountId={id} />}, the mail
-              account in{' '}
-              <GoTo page="accounts" section="mail-accounts">
-                Accounts
-              </GoTo>
-              .
+              <Trans
+                t={t}
+                i18nKey="invitations.readFrom"
+                components={{
+                  from:
+                    source === 'nextcloud' ? (
+                      <>{t('invitations.nextcloudMail')}</>
+                    ) : (
+                      <ImapName accountId={id} />
+                    ),
+                  go: (
+                    <GoTo page="accounts" section="mail-accounts">
+                      {null}
+                    </GoTo>
+                  )
+                }}
+              />
             </p>
             {unavailable && <p className="imap-note error">{st?.reason}</p>}
             {on && source === 'nextcloud' && st?.available && <NextcloudMailFolders accountId={id} />}
@@ -76,16 +98,24 @@ export function MailInvitations() {
 
 /** "your mail server (you@example.com)", or a link to set it up */
 function ImapName({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [config, setConfig] = useState<ImapConfig | null | undefined>(undefined)
   useEffect(() => {
     void window.hubbub.imap.get(accountId).then(setConfig)
   }, [accountId])
-  if (config === undefined) return <>your mail server</>
-  if (!config?.hasPassword) return <>your mail server (not set up yet)</>
-  return <>your mail server ({config.email || `${config.username} at ${config.host}`})</>
+  if (config === undefined) return <>{t('invitations.yourServer')}</>
+  if (!config?.hasPassword) return <>{t('invitations.yourServerNotSetUp')}</>
+  return (
+    <>
+      {t('invitations.yourServerAddress', {
+        address: config.email || t('invitations.userAtHost', { user: config.username, host: config.host })
+      })}
+    </>
+  )
 }
 
-const folderLabel = (name: string): string => (name.toUpperCase() === 'INBOX' ? 'Inbox' : name)
+const folderLabel = (name: string): string =>
+  name.toUpperCase() === 'INBOX' ? tr('settings:invitations.inbox') : name
 
 /** A folder's full name for reading, "Team / Meetings" for "Team.Meetings" */
 const folderPath = (name: string, delimiter?: string | null): string =>
@@ -153,6 +183,7 @@ function FolderChecklist({
 
 /** Which Nextcloud Mail folders are looked through for invitations: the inbox, unless more are chosen */
 function NextcloudMailFolders({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['settings', 'common'])
   // Re-render when the choice changes
   usePrefs((s) => s.mailInvitationMailboxes[accountId])
   const [open, setOpen] = useState(false)
@@ -195,21 +226,21 @@ function NextcloudMailFolders({ accountId }: { accountId: string }) {
     : Object.values(chosenNames)
         .flat()
         .map((name) => folderPath(name))
-  const unique = [...new Set(summary.length ? summary : ['Inbox'])]
+  const unique = [...new Set(summary.length ? summary : [t('invitations.inbox')])]
 
   return (
     <div className="mail-folders">
       <div className="mail-folders-summary">
-        <span className="imap-note">Looks in {unique.join(', ')}</span>
+        <span className="imap-note">{t('invitations.looksIn', { folders: unique.join(', ') })}</span>
         <button className="btn-link" onClick={() => setOpen(!open)}>
-          {open ? 'Done' : 'Choose folders…'}
+          {open ? t('common:actions.done') : t('invitations.chooseFolders')}
         </button>
       </div>
       {open &&
         (error ? (
           <p className="imap-note error">{error}</p>
         ) : !mail ? (
-          <p className="imap-note">Loading folders…</p>
+          <p className="imap-note">{t('invitations.loadingFolders')}</p>
         ) : (
           mail.map(({ account, mailboxes }) => {
             const usable = mailboxes.filter(holdsMessages)
@@ -237,6 +268,7 @@ function NextcloudMailFolders({ accountId }: { accountId: string }) {
  * saved with the password already given for it
  */
 function ImapFolders({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [config, setConfig] = useState<ImapConfig | null>(null)
   const [found, setFound] = useState<{ names: string[]; delimiter?: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -252,7 +284,7 @@ function ImapFolders({ accountId }: { accountId: string }) {
     const r = await window.hubbub.imap.test(accountId, settings)
     setBusy(false)
     if (r.folders) setFound({ names: r.folders, delimiter: r.delimiter })
-    else setError(r.error ?? 'Couldn’t connect')
+    else setError(r.error ?? t('invitations.couldNotConnect'))
   }
   const change = async (folders: string[]): Promise<void> => {
     const next = { ...settings, folders }
@@ -268,10 +300,16 @@ function ImapFolders({ accountId }: { accountId: string }) {
     <div className="mail-folders">
       <div className="mail-folders-summary">
         <span className="imap-note">
-          Looks in {config.folders.map((f) => folderPath(f, found?.delimiter)).join(', ')}
+          {t('invitations.looksIn', {
+            folders: config.folders.map((f) => folderPath(f, found?.delimiter)).join(', ')
+          })}
         </span>
         <button className="btn-link" disabled={busy} onClick={() => (found ? setFound(null) : void choose())}>
-          {busy ? 'Connecting…' : found ? 'Done' : 'Choose folders…'}
+          {busy
+            ? t('invitations.connecting')
+            : found
+              ? t('common:actions.done')
+              : t('invitations.chooseFolders')}
         </button>
       </div>
       {found && (
@@ -294,6 +332,7 @@ function CheckNow({
   accountId: string
   check?: { at: number; error?: string; added?: number; changed?: number }
 }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [busy, setBusy] = useState(false)
   const [debug, setDebug] = useState(false)
   const run = async (): Promise<void> => {
@@ -302,28 +341,31 @@ function CheckNow({
     setBusy(false)
   }
   const time = check
-    ? new Date(check.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+    ? new Date(check.at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
     : ''
   const found = !check
     ? ''
     : [
-        check.added ? `${check.added} new ${check.added === 1 ? 'invitation' : 'invitations'}` : '',
-        check.changed ? `${check.changed} updated` : ''
+        check.added ? t('invitations.check.newInvitations', { count: check.added }) : '',
+        check.changed ? t('invitations.check.updated', { count: check.changed }) : ''
       ]
         .filter(Boolean)
-        .join(', ') || 'nothing new'
+        .join(', ') || t('invitations.check.nothingNew')
   return (
     <div className="imap-check">
       <button className="btn btn-tertiary small" disabled={busy} onClick={() => void run()}>
-        <RefreshCw size={14} className={busy ? 'spin' : undefined} /> {busy ? 'Checking…' : 'Check now'}
+        <RefreshCw size={14} className={busy ? 'spin' : undefined} />{' '}
+        {busy ? t('invitations.check.checking') : t('invitations.check.now')}
       </button>
       {check && !busy && (
         <span className={`imap-note${check.error ? ' error' : ''}`}>
-          {check.error ? `Last check at ${time} failed: ${check.error}` : `Last checked ${time}: ${found}`}
+          {check.error
+            ? t('invitations.check.lastFailed', { time, error: check.error })
+            : t('invitations.check.lastChecked', { time, found })}
         </span>
       )}
       <button className="btn-link imap-debug-toggle" onClick={() => setDebug(!debug)}>
-        {debug ? 'Hide debug' : 'Show debug'}
+        {debug ? t('invitations.check.hideDebug') : t('invitations.check.showDebug')}
       </button>
       {debug && <MailDebug accountId={accountId} busy={busy} onRun={() => void run()} />}
     </div>
@@ -332,44 +374,45 @@ function CheckNow({
 
 /** The last hour of what the checks did, to find out why an invitation didn't show up */
 function MailDebug({ accountId, busy, onRun }: { accountId: string; busy: boolean; onRun: () => void }) {
+  const { t } = useTranslation(['settings', 'common'])
   const entries = useMailDebug(accountId)
   return (
     <div className="mail-debug">
       <div className="mail-debug-actions">
-        <span className="imap-note">What the checks did in the last hour, newest first.</span>
+        <span className="imap-note">{t('invitations.debug.intro')}</span>
         <button
           className="btn btn-tertiary small"
           disabled={!entries.length}
-          onClick={() => void copyText(mailDebugText(entries), 'Debug log copied')}
+          onClick={() => void copyText(mailDebugText(entries), t('invitations.debug.copied'))}
         >
-          <Copy size={14} /> Copy
+          <Copy size={14} /> {t('common:actions.copy')}
         </button>
         <button
           className="btn btn-tertiary small"
           disabled={busy}
-          title="Forget which mails were handled and check all mail of the last 30 days again. Invitations already in the calendar are recognised and not added twice."
+          title={t('invitations.debug.lookAgainTitle')}
           onClick={() => {
             forgetHandledMail(accountId)
             onRun()
           }}
         >
-          <RefreshCw size={14} /> Look at all mail again
+          <RefreshCw size={14} /> {t('invitations.debug.lookAgain')}
         </button>
         <button
           className="btn btn-tertiary small"
           disabled={!entries.length}
           onClick={() => clearMailDebug(accountId)}
         >
-          Clear
+          {t('invitations.debug.clear')}
         </button>
       </div>
       <div className="mail-debug-list">
         {entries.length === 0 ? (
-          <div className="imap-note">Nothing yet. Press Check now.</div>
+          <div className="imap-note">{t('invitations.debug.empty')}</div>
         ) : (
           entries.map((e, i) => (
             <div key={`${e.at}-${i}`} className={`mail-debug-entry${e.level === 'error' ? ' error' : ''}`}>
-              <span className="mail-debug-time">{new Date(e.at).toLocaleTimeString()}</span>
+              <span className="mail-debug-time">{new Date(e.at).toLocaleTimeString(dateLocale())}</span>
               <span>{e.text}</span>
             </div>
           ))

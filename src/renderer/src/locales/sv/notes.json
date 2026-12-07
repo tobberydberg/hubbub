@@ -1,0 +1,76 @@
+{
+  "sidebar": {
+    "newNote": "Ny anteckning",
+    "all": "Alla anteckningar",
+    "favorites": "Favoriter",
+    "categories": "Kategorier",
+    "openInNextcloud": "Öppna Anteckningar i Nextcloud"
+  },
+  "view": {
+    "search": "Sök bland anteckningar",
+    "clear": "Rensa",
+    "noMatch": "Ingen anteckning matchar",
+    "none": "Inga anteckningar här än",
+    "emptyHint": "Välj en anteckning till vänster, eller skriv en ny. Anteckningarna sparas i Nextcloud Notes.",
+    "favorite": "Lägg till i favoriter",
+    "unfavorite": "Ta bort från favoriter",
+    "formatted": "Visa formaterad",
+    "markdown": "Visa Markdown",
+    "lightPaper": "Ljust papper",
+    "darkPaper": "Mörkt papper",
+    "write": "Skriv",
+    "preview": "Förhandsvisa",
+    "more": "Mer",
+    "notKeptYet": "Den här anteckningen finns inte sparad på datorn än. Den öppnas när du är online igen.",
+    "placeholderCollab": "Skriv här. Första raden är anteckningens rubrik; Markdown formateras medan du skriver.",
+    "placeholderPlain": "Skriv i Markdown. Första raden är anteckningens rubrik.",
+    "fallback": "Anteckningen innehåller {{reason}}, så den öppnas i Nextcloud Texts redigerare här.",
+    "textFailed": "Nextcloud Texts redigerare kunde inte öppnas.",
+    "empty": "Anteckningen är tom."
+  },
+  "status": {
+    "savedByText": "Sparas av Nextcloud Text",
+    "opening": "Öppnar…",
+    "offlineSent": "Offline: sparad på datorn, skickas när du är tillbaka",
+    "offlineSaved": "Offline: sparad på datorn, sparas när du är tillbaka",
+    "saved": "Sparad",
+    "notSavedYet": "Inte sparad än",
+    "notSaved": "Inte sparad: finns kvar på datorn",
+    "readOnly": "Skrivskyddad"
+  },
+  "menu": {
+    "category": "Kategori…",
+    "copyText": "Kopiera texten",
+    "copied": "Anteckningen har kopierats",
+    "paperAsTheme": "Papper som Hubbubs tema",
+    "addToLeftBar": "Lägg till i vänsterfältet",
+    "openInNextcloud": "Öppna i Nextcloud Notes"
+  },
+  "editor": {
+    "placeholder": "Skriv här. Markdown formateras medan du skriver.",
+    "markdown": "Anteckningens Markdown",
+    "wroteInNote": "Skrev i en anteckning",
+    "wroteIn": "Skrev i ”{{title}}”",
+    "guest": "Gäst",
+    "image": "Bild",
+    "changeLink": "Ändra länken",
+    "addLink": "Lägg till en länk",
+    "linkStart": "En länk börjar med https://",
+    "hereOne": "{{name}} är här",
+    "hereMany": "{{list}} och {{last}} är här"
+  },
+  "toolbar": {
+    "label": "Formatering",
+    "bold": "Fetstil (⌘B)",
+    "italic": "Kursiv (⌘I)",
+    "strikethrough": "Genomstruken",
+    "code": "Kod",
+    "link": "Länk",
+    "heading": "Rubrik {{level}}",
+    "bulletList": "Punktlista",
+    "numberedList": "Numrerad lista",
+    "todoList": "Att göra-lista",
+    "quote": "Citat",
+    "table": "Tabell"
+  }
+}

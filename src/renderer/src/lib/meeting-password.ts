@@ -1,3 +1,5 @@
+import { t } from '@renderer/i18n'
+
 // The password guests need to join a meeting by its link: one made up here when the server can't make
 // one, what a password may be, and the line about it in an invitation's text.
 
@@ -40,11 +42,14 @@ export function localPassword(length = LENGTH): string {
 
 /** What's wrong with a password before the server is asked (its policy is the server's to say), or null */
 export function passwordProblem(password: string): string | null {
-  if (!password.trim()) return 'The password can’t be only spaces.'
-  if (/[\r\n]/.test(password)) return 'The password has to be on one line.'
-  if (password.length > PASSWORD_MAX) return `The password can be at most ${PASSWORD_MAX} characters long.`
+  if (!password.trim()) return t('calls:password.problem.spaces')
+  if (/[\r\n]/.test(password)) return t('calls:password.problem.oneLine')
+  if (password.length > PASSWORD_MAX) return t('calls:password.problem.tooLong', { max: PASSWORD_MAX })
   return null
 }
+
+// The lines below go into the invitation on the server, and are found there again by their text: they
+// stay in English whatever the window's language.
 
 /** The invitation's line with the password, next to the link to join */
 export const PASSWORD_LINE = 'Password for guests:'
@@ -108,15 +113,13 @@ export function invitationOutOfDate(
   const given = invitePasswordIn(text)
   if (password && include) {
     if (given === password) return null
-    return given
-      ? 'The invitation still gives the old password.'
-      : 'The invitation doesn’t give the password yet.'
+    return given ? t('calls:password.outOfDate.oldPassword') : t('calls:password.outOfDate.notYet')
   }
   if (password) {
     if (!given) return null
     return given === password
-      ? 'The invitation gives the password.'
-      : 'The invitation still gives the old password.'
+      ? t('calls:password.outOfDate.gives')
+      : t('calls:password.outOfDate.oldPassword')
   }
-  return mentionsPassword(text) ? 'The invitation still says guests need a password.' : null
+  return mentionsPassword(text) ? t('calls:password.outOfDate.stillSays') : null
 }

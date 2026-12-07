@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Download, FolderOpen, RotateCw, Trash2, X } from 'lucide-react'
 import type { DownloadItem } from '@shared/ipc'
 import { formatBytes } from '@renderer/lib/messages'
@@ -6,6 +7,7 @@ import { showToast } from '@renderer/store/app'
 import { useDownloads } from '@renderer/store/downloads'
 import { downloadToComputer } from '@renderer/sync/files'
 import { anchorFrom, Popover, type Anchor } from './common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Downloads, top right as in Mattermost: a button (with how far the downloads under way are) that shows
 // the recent downloads, to follow, cancel, open, show in their folder or download again.
@@ -16,6 +18,7 @@ const isMac = window.hubbub.platform === 'darwin'
 const fraction = (d: DownloadItem): number | null => (d.size ? Math.min(1, d.received / d.size) : null)
 
 export function DownloadsButton() {
+  const { t } = useTranslation()
   const items = useDownloads((s) => s.items)
   const [anchor, setAnchor] = useState<Anchor | null>(null)
   const [seen, setSeen] = useState(0)
@@ -41,9 +44,11 @@ export function DownloadsButton() {
       <button
         className={`gh-icon-btn dl-btn${anchor ? ' active' : ''}${active.length ? ' busy' : ''}`}
         title={
-          active.length
-            ? `Downloading ${active.length === 1 ? active[0].name : `${active.length} files`}`
-            : 'Downloads'
+          active.length === 1
+            ? t('downloads.downloadingOne', { name: active[0].name })
+            : active.length
+              ? t('downloads.downloadingFiles', { count: active.length })
+              : t('downloads.title')
         }
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => {
@@ -65,14 +70,14 @@ export function DownloadsButton() {
           className="popover notif-panel dl-panel"
         >
           <div className="notif-head">
-            <h3>Downloads</h3>
+            <h3>{t('downloads.title')}</h3>
             {items.some((d) => d.state !== 'progress') && (
               <button
                 className="notif-clear"
-                title="Take the finished ones off the list (the files stay)"
+                title={t('downloads.clearListTitle')}
                 onClick={() => void window.hubbub.downloads.forget()}
               >
-                <Trash2 size={14} /> Clear list
+                <Trash2 size={14} /> {t('downloads.clearList')}
               </button>
             )}
           </div>
@@ -82,7 +87,7 @@ export function DownloadsButton() {
             ))}
           </div>
           <button className="dl-folder" onClick={() => void window.hubbub.downloads.openFolder()}>
-            <FolderOpen size={15} /> Open the Downloads folder
+            <FolderOpen size={15} /> {t('downloads.openFolder')}
           </button>
         </Popover>
       )}
@@ -113,40 +118,44 @@ const when = (ms: number | undefined): string => {
   if (!ms) return ''
   const d = new Date(ms)
   return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    ? d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }
 
 function DownloadRow({ d }: { d: DownloadItem }) {
+  const { t } = useTranslation()
   const f = fraction(d)
   const openable = d.state === 'done' && !d.missing
   const status =
     d.state === 'progress'
       ? d.size
-        ? `${formatBytes(d.received)} of ${formatBytes(d.size)}`
+        ? t('downloads.progress', { received: formatBytes(d.received), size: formatBytes(d.size) })
         : `${formatBytes(d.received)}…`
       : d.state === 'done'
         ? d.missing
-          ? 'Moved or deleted'
+          ? t('downloads.missing')
           : `${formatBytes(d.size ?? d.received)} · ${when(d.finishedAt)}`
         : d.state === 'cancelled'
-          ? 'Cancelled'
-          : `Failed${d.error ? `: ${d.error}` : ''}`
+          ? t('downloads.cancelled')
+          : d.error
+            ? t('downloads.failedWith', { error: d.error })
+            : t('downloads.failed')
   return (
     <div className={`dl-row ${d.state}${d.missing ? ' missing' : ''}`}>
       <button
         className="dl-main"
         disabled={!openable}
-        title={openable ? `Open ${d.name}` : undefined}
+        title={openable ? t('downloads.open', { name: d.name }) : undefined}
         onClick={() =>
-          void window.hubbub.downloads
-            .open(d.id)
-            .catch((err: unknown) =>
-              showToast(
-                `${d.name} couldn’t be opened: ${err instanceof Error ? err.message : String(err)}`,
-                'error'
-              )
+          void window.hubbub.downloads.open(d.id).catch((err: unknown) =>
+            showToast(
+              t('downloads.openFailed', {
+                name: d.name,
+                error: err instanceof Error ? err.message : String(err)
+              }),
+              'error'
             )
+          )
         }
       >
         <span className="dl-name">{d.name}</span>
@@ -163,7 +172,7 @@ function DownloadRow({ d }: { d: DownloadItem }) {
       {d.state === 'progress' && (
         <button
           className="icon-btn small"
-          title="Cancel"
+          title={t('actions.cancel')}
           onClick={() => void window.hubbub.downloads.cancel(d.id)}
         >
           <X size={15} />
@@ -172,7 +181,7 @@ function DownloadRow({ d }: { d: DownloadItem }) {
       {openable && (
         <button
           className="icon-btn small"
-          title={isMac ? 'Show in Finder' : 'Show in folder'}
+          title={isMac ? t('downloads.showInFinder') : t('downloads.showInFolder')}
           onClick={() => void window.hubbub.downloads.show(d.id)}
         >
           <FolderOpen size={15} />
@@ -182,7 +191,7 @@ function DownloadRow({ d }: { d: DownloadItem }) {
       {(d.state === 'failed' || d.state === 'cancelled' || d.missing) && !!d.remotePath && (
         <button
           className="icon-btn small"
-          title="Download again"
+          title={t('downloads.downloadAgain')}
           onClick={() => void downloadToComputer(d.accountId, d.remotePath, d.name)}
         >
           <RotateCw size={15} />
@@ -191,7 +200,7 @@ function DownloadRow({ d }: { d: DownloadItem }) {
       {d.state !== 'progress' && (
         <button
           className="icon-btn small"
-          title="Take off the list"
+          title={t('downloads.forget')}
           onClick={() => void window.hubbub.downloads.forget([d.id])}
         >
           <X size={15} />

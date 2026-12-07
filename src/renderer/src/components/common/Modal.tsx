@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { firstField, trapTab, useRestoreFocus } from './focus'
 
 interface Props {
@@ -20,6 +21,7 @@ const open: symbol[] = []
  * names it, and its first `.modal-text` describes it.
  */
 export function Modal({ title, onClose, children, footer, size }: Props) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
   const [me] = useState(() => Symbol('modal'))
@@ -76,7 +78,7 @@ export function Modal({ title, onClose, children, footer, size }: Props) {
         {title && (
           <div className="modal-header">
             <h2 id={`${id}-title`}>{title}</h2>
-            <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <button className="icon-btn" onClick={onClose} aria-label={t('actions.close')}>
               <X size={20} />
             </button>
           </div>

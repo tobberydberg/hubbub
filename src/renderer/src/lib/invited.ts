@@ -1,5 +1,6 @@
 import type { Participant } from '@shared/talk-types'
 import type { Answer, CalendarEvent, EventPerson } from './caldav'
+import { t } from '@renderer/i18n'
 import { fold } from './people'
 
 // Who was invited to a call but isn't in it: the conversation's members, and the people the meeting's
@@ -110,17 +111,17 @@ export function invitedNotHere(opts: {
 }
 
 export function answerLabel(p: InvitedPerson): string | undefined {
-  if (p.organizer) return 'Organizer'
+  if (p.organizer) return t('calendar:answer.organizer')
   switch (p.answer) {
     case 'ACCEPTED':
-      return 'Accepted'
+      return t('calendar:answer.accepted')
     case 'TENTATIVE':
-      return 'Maybe'
+      return t('calendar:answer.maybe')
     case 'DECLINED':
-      return 'Declined'
+      return t('calendar:answer.declined')
     case 'NEEDS-ACTION':
-      return 'No answer yet'
+      return t('calendar:answer.noAnswer')
     default:
-      return p.email ? 'Invited by email' : undefined
+      return p.email ? t('calendar:answer.invitedByEmail') : undefined
   }
 }

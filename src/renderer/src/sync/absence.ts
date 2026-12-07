@@ -1,5 +1,7 @@
+import { t } from '@renderer/i18n'
 import { talk, TalkError, type CurrentAbsence, type OutOfOffice } from '@renderer/api/talk'
 import { setApp, showToast, useApp } from '@renderer/store/app'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Out of office (Nextcloud 28+): your absence with a message and someone to contact instead, which
 // Nextcloud shows to people who message you; and other people's, on their card and in your direct
@@ -38,10 +40,10 @@ export async function saveOwnAbsence(accountId: string, data: OutOfOffice): Prom
   try {
     setOwn(accountId, await talk(accountId).setOutOfOffice(a.info.userId, data))
     forget(accountId, a.info.userId)
-    showToast('Out of office is set')
+    showToast(t('notices:absence.set'))
     return true
   } catch (err) {
-    showToast(`Out of office couldn’t be set: ${errorText(err)}`, 'error')
+    showToast(t('notices:absence.notSet', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -53,10 +55,10 @@ export async function clearOwnAbsence(accountId: string): Promise<boolean> {
     await talk(accountId).clearOutOfOffice(a.info.userId)
     setOwn(accountId, null)
     forget(accountId, a.info.userId)
-    showToast('Out of office is off')
+    showToast(t('notices:absence.off'))
     return true
   } catch (err) {
-    showToast(`Out of office couldn’t be turned off: ${errorText(err)}`, 'error')
+    showToast(t('notices:absence.notOff', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -93,5 +95,7 @@ export function absenceOf(accountId: string, userId: string): Promise<CurrentAbs
 /** "until Wed 3 Dec" for an absence's end (unix seconds; the last second of the last day) */
 export function absenceUntil(endDate: number): string {
   const d = new Date(endDate * 1000)
-  return `until ${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`
+  return t('notices:absence.until', {
+    date: d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+  })
 }

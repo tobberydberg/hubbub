@@ -1,4 +1,5 @@
 import ICAL from 'ical.js'
+import { t } from '@renderer/i18n'
 
 // An .ics file split into the events a calendar stores one by one: each event (a series with its
 // changed occurrences) with the time zones it uses, as its own calendar object.
@@ -47,7 +48,7 @@ export function splitIcs(text: string): ImportItem[] {
     const event = new ICAL.Event(master)
     items.push({
       uid,
-      title: event.summary || 'Untitled event',
+      title: event.summary || t('calendar:untitledEvent'),
       start: event.startDate ? event.startDate.toJSDate().getTime() : 0,
       ics: cal.toString()
     })

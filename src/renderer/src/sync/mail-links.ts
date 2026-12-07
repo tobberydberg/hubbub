@@ -1,4 +1,5 @@
 import type { MailLink } from '@renderer/store/mail'
+import { t } from '@renderer/i18n'
 import { linkPassword } from '@renderer/lib/mail-links'
 import { usePrefs } from '@renderer/store/prefs'
 import { sourceOf } from './mail-invitations'
@@ -59,7 +60,7 @@ export async function uploadAsLink(
       contentType: file.type || 'application/octet-stream',
       uploadId
     })
-    if (!res.ok) throw new Error(res.error || `The upload didn’t go through (HTTP ${res.status})`)
+    if (!res.ok) throw new Error(res.error || t('notices:mailLinks.uploadFailed', { status: res.status }))
     path = res.path
   } finally {
     off()
@@ -89,7 +90,11 @@ export async function uploadAsLink(
     made = await share()
   }
   if (!made.ok || !made.data?.url)
-    throw new Error(`The file is in ${LINK_FOLDER}, but no link could be made: ${made.error ?? 'no answer'}`)
+    throw new Error(
+      made.error
+        ? t('notices:mailLinks.noLink', { folder: LINK_FOLDER, error: made.error })
+        : t('notices:mailLinks.noLinkNoAnswer', { folder: LINK_FOLDER })
+    )
   // The server may set an earlier end itself
   const serverEnd = made.data.expiration ? new Date(made.data.expiration.replace(' ', 'T')).getTime() : NaN
   return {

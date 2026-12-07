@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ClipboardCopy, Copy, Info, Phone } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
 import type { MeetingInfo } from '@renderer/lib/meeting-info'
 import { copyMeetingInfo, copyMeetingLink, roomMeetingInfo } from '@renderer/sync/meeting-info'
@@ -13,12 +14,13 @@ import { GuestPassword } from './MeetingPassword'
 // everything at once to paste into a mail or another chat.
 
 export function MeetingInfoButton({ accountId, token }: { accountId: string; token: string }) {
+  const { t } = useTranslation('calls')
   const [open, setOpen] = useState<{ anchor: Anchor; info: MeetingInfo } | null>(null)
   return (
     <>
       <button
         className={open ? 'active' : ''}
-        title="Meeting link and details"
+        title={t('meeting.button')}
         onClick={(e) => {
           const info = roomMeetingInfo(accountId, token)
           setOpen(open || !info ? null : { anchor: anchorFrom(e.currentTarget, 'right'), info })
@@ -51,6 +53,7 @@ function MeetingInfoCard({
   info: MeetingInfo
   onDone: () => void
 }) {
+  const { t } = useTranslation('calls')
   const { when, phone } = info
   // Moderators of a conversation guests may join see its password, and can change it
   const moderator = useApp((s) => {
@@ -72,7 +75,7 @@ function MeetingInfoCard({
             className="input"
             readOnly
             value={info.link}
-            aria-label="Meeting link"
+            aria-label={t('meeting.link')}
             onFocus={(e) => e.currentTarget.select()}
           />
           <button
@@ -82,24 +85,28 @@ function MeetingInfoCard({
               onDone()
             }}
           >
-            <Copy size={14} /> Copy link
+            <Copy size={14} /> {t('meeting.copyLink')}
           </button>
         </div>
       )}
       {moderator ? (
         <div className="mi-password">
-          <span className="mi-note">Password for guests</span>
+          <span className="mi-note">{t('password.forGuests')}</span>
           <GuestPassword accountId={accountId} token={token} editable />
         </div>
       ) : (
-        info.password && <span className="mi-note">Guests need the password to join by the link.</span>
+        info.password && <span className="mi-note">{t('meeting.passwordNeeded')}</span>
       )}
       {phone && (
         <div className="mi-phone">
           <Phone size={14} />
           <span>
-            Join by phone with conversation ID <b>{phone.conversationId}</b>
-            {phone.pin ? ' and your own PIN' : ''}
+            <Trans
+              t={t}
+              i18nKey={phone.pin ? 'meeting.phonePin' : 'meeting.phone'}
+              values={{ id: phone.conversationId }}
+              components={{ b: <b /> }}
+            />
           </span>
         </div>
       )}
@@ -110,7 +117,7 @@ function MeetingInfoCard({
           onDone()
         }}
       >
-        <ClipboardCopy size={14} /> Copy meeting details
+        <ClipboardCopy size={14} /> {t('meeting.copyAll')}
       </button>
     </div>
   )

@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { MenuBarAction, MenuBarState } from '@shared/ipc'
 import { NotificationLevel } from '@shared/talk-types'
 import type { CalendarEvent } from '@renderer/lib/caldav'
@@ -13,13 +14,14 @@ import { calendarOn } from './calendar-access'
 import { featureOn } from './features'
 import { showMail } from './mail'
 import { openMeetingHub } from './meeting-hub'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The menu bar icon (macOS; the tray on Windows and Linux): the next meeting with how long until it
 // starts, Join and its hub, the rest of today, what's unread in the chat and in Mail, and your status.
 // The window works out what it shows and tells it again when that changes, at least every half minute.
 
 const clock = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 
 const endOfToday = (now: number): number => {
   const d = new Date(now)
@@ -56,18 +58,24 @@ export function menuBarState(now = Date.now()): MenuBarState {
     const { accountId, e } = first
     const mins = Math.max(0, Math.ceil((e.start - now) / 60_000))
     const going = e.start <= now
-    title = going ? 'Now' : mins <= 60 ? `${mins} min` : clock(e.start)
+    title = going
+      ? t('notices:menubar.now')
+      : mins <= 60
+        ? t('notices:menubar.minutes', { mins })
+        : clock(e.start)
     const unread = e.talkToken ? (s.accounts[accountId]?.rooms[e.talkToken]?.unreadMessages ?? 0) : 0
     next = {
       accountId,
       eventId: e.id,
       when: going
-        ? 'Next up · now'
+        ? t('notices:menubar.nextNow')
         : mins <= 60
-          ? `Next up · in ${mins} min`
-          : `Next up · at ${clock(e.start)}`,
+          ? t('notices:menubar.nextIn', { mins })
+          : t('notices:menubar.nextAt', { time: clock(e.start) }),
       title: e.title,
-      sub: [formatEventTime(e), unread ? `${unread} new in the chat` : ''].filter(Boolean).join(' · '),
+      sub: [formatEventTime(e), unread ? t('notices:menubar.newInChat', { count: unread }) : '']
+        .filter(Boolean)
+        .join(' · '),
       joinable: !!e.talkToken || !!e.onlineMeeting
     }
   }

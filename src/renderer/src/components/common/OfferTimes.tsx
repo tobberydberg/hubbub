@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { dateLocale } from '@renderer/lib/locale'
 import { utcStamp } from '@renderer/lib/caldav'
 import { bookingUrl, type BookingPage } from '@renderer/lib/booking-pages'
 import { parseFreeBusy, type Period } from '@renderer/lib/freebusy'
@@ -36,6 +38,7 @@ export function OfferTimes({
   onInsert: (text: string) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const me = myAddresses(accountId)[0]
   const [minutes, setMinutes] = useState(30)
@@ -60,7 +63,7 @@ export function OfferTimes({
   useEffect(() => {
     if (!me) {
       setBusy([])
-      setError('Your calendar has no address, so your busy times aren’t known.')
+      setError(t('offer.noAddress'))
       return
     }
     let current = true
@@ -82,12 +85,12 @@ export function OfferTimes({
       .catch((err: unknown) => {
         if (!current) return
         setBusy([])
-        setError(`Your busy times couldn’t be read (${errorText(err)}); the times may clash.`)
+        setError(t('offer.busyFailed', { error: errorText(err) }))
       })
     return () => {
       current = false
     }
-  }, [accountId, me, key, days])
+  }, [accountId, me, key, days, t])
 
   const found = useMemo(
     () =>
@@ -111,9 +114,9 @@ export function OfferTimes({
     setBusyInserting(true)
     if (hold && chosen.length) {
       try {
-        await holdTimes(accountId, chosen, minutes, 'Held: offered time', holdDays)
+        await holdTimes(accountId, chosen, minutes, t('offer.holdTitle'), holdDays)
       } catch (err) {
-        showToast(`The times weren’t held in your calendar: ${errorText(err)}`, 'error')
+        showToast(t('offer.holdFailed', { error: errorText(err) }), 'error')
       }
     }
     setBusyInserting(false)
@@ -124,41 +127,43 @@ export function OfferTimes({
   const hours = Array.from({ length: 24 }, (_, h) => h)
   return (
     <Modal
-      title="Offer times"
+      title={t('offer.title')}
       size="large"
       onClose={onClose}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={onClose}>
-            Cancel
+            {t('actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={!text || busyInserting} onClick={() => void insert()}>
-            Insert
+            {t('offer.insert')}
           </button>
         </>
       }
     >
       <div className="offer-options">
         <label>
-          <span>Length</span>
+          <span>{t('offer.length')}</span>
           <select className="input" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
             {[15, 30, 45, 60, 90, 120].map((m) => (
               <option key={m} value={m}>
-                {m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? '' : 's'}`}
+                {m < 60
+                  ? t('offer.minutes', { count: m })
+                  : t('offer.hours', { count: m / 60, hours: (m / 60).toLocaleString(dateLocale()) })}
               </option>
             ))}
           </select>
         </label>
         <label>
-          <span>In the next</span>
+          <span>{t('offer.within')}</span>
           <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))}>
-            <option value={3}>3 days</option>
-            <option value={7}>week</option>
-            <option value={14}>2 weeks</option>
+            <option value={3}>{t('offer.within3Days')}</option>
+            <option value={7}>{t('offer.withinWeek')}</option>
+            <option value={14}>{t('offer.within2Weeks')}</option>
           </select>
         </label>
         <label>
-          <span>Between</span>
+          <span>{t('offer.between')}</span>
           <span className="offer-hours">
             <select className="input" value={dayStart} onChange={(e) => setDayStart(Number(e.target.value))}>
               {hours.slice(5, 14).map((h) => (
@@ -178,7 +183,7 @@ export function OfferTimes({
           </span>
         </label>
         <label>
-          <span>Times</span>
+          <span>{t('offer.times')}</span>
           <select className="input" value={count} onChange={(e) => setCount(Number(e.target.value))}>
             {[2, 3, 4, 5, 6].map((n) => (
               <option key={n} value={n}>
@@ -193,7 +198,7 @@ export function OfferTimes({
         {!found ? (
           <div className="spinner small" />
         ) : !slots.length ? (
-          <p className="imap-note">No free time in those hours; try longer ahead or other hours.</p>
+          <p className="imap-note">{t('offer.noFreeTime')}</p>
         ) : (
           slots.map((s, i) => (
             <div key={i} className="offer-slot">
@@ -208,7 +213,7 @@ export function OfferTimes({
               <input
                 className="input offer-slot-edit"
                 type="datetime-local"
-                title="Change this time"
+                title={t('offer.changeTime')}
                 value={local(s.at)}
                 onChange={(e) => {
                   const at = new Date(e.target.value).getTime()
@@ -221,12 +226,12 @@ export function OfferTimes({
       </div>
       {pages.length > 0 && (
         <label className="offer-line">
-          <span>Booking page</span>
+          <span>{t('offer.bookingPage')}</span>
           <select className="input" value={page} onChange={(e) => setPage(e.target.value)}>
-            <option value="">None</option>
+            <option value="">{t('offer.none')}</option>
             {pages.map((p) => (
               <option key={p.token} value={p.token}>
-                {p.name} ({p.minutes} min)
+                {t('offer.pageOption', { name: p.name, minutes: p.minutes })}
               </option>
             ))}
           </select>
@@ -235,18 +240,18 @@ export function OfferTimes({
       {calendarOn(accountId) && (
         <label className="offer-line offer-hold">
           <input type="checkbox" checked={hold} onChange={(e) => setHold(e.target.checked)} />
-          <span>Hold these times in my calendar (tentative) until one is taken, or for</span>
+          <span>{t('offer.hold')}</span>
           <select className="input" value={holdDays} onChange={(e) => setHoldDays(Number(e.target.value))}>
-            <option value={1}>1 day</option>
-            <option value={3}>3 days</option>
-            <option value={7}>a week</option>
+            <option value={1}>{t('offer.hold1Day')}</option>
+            <option value={3}>{t('offer.hold3Days')}</option>
+            <option value={7}>{t('offer.holdWeek')}</option>
           </select>
         </label>
       )}
       <div className="offer-preview">
-        <div className="field-label">The text</div>
-        <pre>{text || 'Choose at least one time, or a booking page.'}</pre>
-        {!!chosen.length && <p className="imap-note">Times are written in {zoneLabel(chosen[0])}.</p>}
+        <div className="field-label">{t('offer.text')}</div>
+        <pre>{text || t('offer.chooseOne')}</pre>
+        {!!chosen.length && <p className="imap-note">{t('offer.zone', { zone: zoneLabel(chosen[0]) })}</p>}
       </div>
     </Modal>
   )

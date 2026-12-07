@@ -1,4 +1,5 @@
 import { Crown } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import { usePrefs } from '@renderer/store/prefs'
 import { useFocus } from '@renderer/sync/focus'
 import { Toggle } from '../common/Modal'
@@ -18,33 +19,30 @@ function Row({ title, sub, children }: { title: string; sub?: string; children: 
 }
 
 export function FocusSettings() {
+  const { t } = useTranslation('settings')
   const p = usePrefs()
   const reason = useFocus((s) => s.reason)
   return (
     <>
       <p className="settings-intro">
-        During focus time only your VIPs (<Crown size={12} /> on their profile, in the person view or their
-        contact) and calls notify you. When it ends, one notification sums up what came meanwhile.
-        {reason ? ` It’s focus time now: ${reason}.` : ''}
+        <Trans t={t} i18nKey="focus.intro" components={{ crown: <Crown size={12} /> }} />
+        {reason ? ` ${t('focus.now', { reason })}` : ''}
       </p>
-      <Row
-        title="In meetings"
-        sub="While a meeting in your calendar blocks the time (not all-day or free ones)"
-      >
+      <Row title={t('focus.busy.title')} sub={t('focus.busy.sub')}>
         <Toggle on={p.focusBusy} onChange={(v) => p.set({ focusBusy: v })} />
       </Row>
-      <Row title="In calls">
+      <Row title={t('focus.calls')}>
         <Toggle on={p.focusCalls} onChange={(v) => p.set({ focusCalls: v })} />
       </Row>
-      <Row title="With Do not disturb" sub="Your status on any server">
+      <Row title={t('focus.dnd.title')} sub={t('focus.dnd.sub')}>
         <Toggle on={p.focusDnd} onChange={(v) => p.set({ focusDnd: v })} />
       </Row>
-      <Row title="Quiet hours" sub="Every day, from–to (it may run over midnight)">
+      <Row title={t('focus.quiet.title')} sub={t('focus.quiet.sub')}>
         <span className="focus-hours">
           <input
             type="time"
             className="input"
-            aria-label="From"
+            aria-label={t('focus.quiet.from')}
             value={p.focusQuietFrom}
             disabled={!p.focusQuiet}
             onChange={(e) => p.set({ focusQuietFrom: e.target.value })}
@@ -53,7 +51,7 @@ export function FocusSettings() {
           <input
             type="time"
             className="input"
-            aria-label="To"
+            aria-label={t('focus.quiet.to')}
             value={p.focusQuietTo}
             disabled={!p.focusQuiet}
             onChange={(e) => p.set({ focusQuietTo: e.target.value })}
@@ -61,13 +59,10 @@ export function FocusSettings() {
           <Toggle on={p.focusQuiet} onChange={(v) => p.set({ focusQuiet: v })} />
         </span>
       </Row>
-      <Row title="Mentions get through" sub="Off: only VIPs and calls">
+      <Row title={t('focus.mentions.title')} sub={t('focus.mentions.sub')}>
         <Toggle on={p.focusMentions} onChange={(v) => p.set({ focusMentions: v })} />
       </Row>
-      <Row
-        title="Sum up when it ends"
-        sub="“While you were focused: 5 messages in 2 conversations and 1 mail”"
-      >
+      <Row title={t('focus.summary.title')} sub={t('focus.summary.sub')}>
         <Toggle on={p.focusSummary} onChange={(v) => p.set({ focusSummary: v })} />
       </Row>
     </>

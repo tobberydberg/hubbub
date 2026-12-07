@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Play, Square, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { stageText, isFileShape, isListShape, type Shape, type TaskType } from '@renderer/lib/ai-tasks'
 import { updateAssistant, useAssistant, type ToolRun } from '@renderer/store/assistant'
 import { usePrefs } from '@renderer/store/prefs'
@@ -7,6 +8,8 @@ import { openPage, runTool, stopRun } from '@renderer/sync/assistant'
 import { MessageText } from '../channel/MessageText'
 import { FileField, type PickedFile } from './FileField'
 import { TaskOutput } from './TaskOutput'
+import { dateLocale } from '@renderer/lib/locale'
+import { t as translate } from '@renderer/i18n'
 
 // One of the server's AI tools (summarize, generate an image, transcribe, …): a form made from what
 // the task takes, its other options under "More options" (with the OpenAI integration: the model and
@@ -23,6 +26,7 @@ export function ToolPane({
   type: string
   runId?: string
 }) {
+  const { t } = useTranslation('assistant')
   const type = useAssistant((s) => s.accounts[accountId]?.types?.[typeId])
   const form = useAssistant((s) => s.accounts[accountId]?.forms[typeId]) ?? {}
   const run = useAssistant((s) => {
@@ -38,7 +42,7 @@ export function ToolPane({
     return (
       <main className="center ai-pane">
         <div className="empty-state">
-          <p>This tool isn’t offered by the server any more.</p>
+          <p>{t('tool.gone')}</p>
         </div>
       </main>
     )
@@ -105,7 +109,7 @@ export function ToolPane({
           {optional.length > 0 && (
             <>
               <button className="ai-more" onClick={() => setMore(!more)}>
-                {more ? <ChevronDown size={14} /> : <ChevronRight size={14} />} More options
+                {more ? <ChevronDown size={14} /> : <ChevronRight size={14} />} {t('tool.moreOptions')}
               </button>
               {more &&
                 optional.map(([key, shape]) => (
@@ -125,16 +129,16 @@ export function ToolPane({
             {hasAssistant && (
               <label className="ai-notify">
                 <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-                Notify me in Nextcloud when it’s done
+                {t('tool.notify')}
               </label>
             )}
             {running ? (
               <button className="btn btn-tertiary" onClick={() => void stopRun(accountId, run.id)}>
-                <Square size={13} fill="currentColor" /> Stop
+                <Square size={13} fill="currentColor" /> {t('stop')}
               </button>
             ) : (
               <button className="btn btn-primary" disabled={missing} onClick={start}>
-                <Play size={14} /> Run
+                <Play size={14} /> {t('tool.run')}
               </button>
             )}
           </div>
@@ -157,7 +161,7 @@ export function ToolPane({
               className="link-btn ai-history-link"
               onClick={() => openPage(accountId, { kind: 'history' })}
             >
-              All earlier results
+              {t('tool.allResults')}
             </button>
           )}
         </div>
@@ -179,12 +183,13 @@ function RunResult({
   canSave: boolean
   onUseAsInput?: () => void
 }) {
+  const { t } = useTranslation('assistant')
   return (
     <div className="ai-result">
       <div className="ai-result-head">
-        Result
+        {t('tool.result')}
         <span className="ai-result-when">
-          {new Date(run.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+          {new Date(run.at).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })}
         </span>
       </div>
       {run.status === 'failed' ? (
@@ -194,10 +199,10 @@ function RunResult({
           <TaskOutput accountId={accountId} task={run.task} type={type} canSave={canSave} />
           {onUseAsInput && (
             <button className="btn btn-tertiary small" onClick={onUseAsInput}>
-              Use it as the input
+              {t('tool.useAsInput')}
             </button>
           )}
-          <p className="ai-note">Made by AI on your Nextcloud server. Check anything important.</p>
+          <p className="ai-note">{t('tool.disclaimer')}</p>
         </>
       ) : run.partial ? (
         <MessageText markdown={run.partial} className="ai-output-text writing" />
@@ -220,12 +225,12 @@ function defaultText(type: TaskType, key: string, chosen: string | number | unde
   const values = type.optionalInputShapeEnumValues?.[key]
   const name = (v: unknown): string => values?.find((x) => x.value === v)?.name ?? String(v)
   if (chosen !== undefined && (!values || values.some((v) => v.value === chosen))) {
-    return `${name(chosen)} (your choice in Settings → AI)`
+    return translate('assistant:tool.yourChoice', { value: name(chosen) })
   }
   const d = type.optionalInputShapeDefaults?.[key]
   return d === undefined || d === null || d === ''
-    ? 'The server’s default'
-    : `${name(d)} (the server’s default)`
+    ? translate('assistant:tool.serverDefault')
+    : translate('assistant:tool.serverDefaultValue', { value: name(d) })
 }
 
 function toInput(shape: Shape, value: FormValue): unknown {
@@ -262,6 +267,7 @@ function Field({
   fallback?: string
   autoFocus?: boolean
 }) {
+  const { t } = useTranslation('assistant')
   const label = (
     <label className="ai-field-label" title={shape.description}>
       {shape.name}
@@ -294,7 +300,7 @@ function Field({
           onChange={(e) => onChange(e.target.value || undefined)}
         >
           {(fallback !== undefined || value === undefined) && (
-            <option value="">{fallback ?? 'Choose…'}</option>
+            <option value="">{fallback ?? t('tool.choose')}</option>
           )}
           {(values ?? []).map((v) => (
             <option key={v.value} value={v.value}>
@@ -331,7 +337,7 @@ function Field({
           autoFocus={autoFocus}
           rows={shape.type === 'ListOfText' ? 4 : 6}
           value={typeof value === 'string' ? value : value === undefined ? '' : String(value)}
-          placeholder={shape.type === 'ListOfText' ? 'One per line' : shape.description}
+          placeholder={shape.type === 'ListOfText' ? t('tool.onePerLine') : shape.description}
           onChange={(e) => onChange(e.target.value)}
         />
       ) : (
@@ -343,7 +349,7 @@ function Field({
             onChange={(e) => onChange(e.target.value)}
           />
           {value !== undefined && (
-            <button className="icon-btn small" title="Clear" onClick={() => onChange(undefined)}>
+            <button className="icon-btn small" title={t('tool.clear')} onClick={() => onChange(undefined)}>
               <X size={13} />
             </button>
           )}

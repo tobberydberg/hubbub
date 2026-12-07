@@ -1,21 +1,17 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import { formatBytes } from '@renderer/lib/messages'
 import { showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { clearOfflineMail } from '@renderer/sync/mail-offline'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Settings → Mail → Offline: how much mail is kept on this computer to read offline (texts, and attachments up to
 // 2 MB; never encrypted mail, never Junk and Trash), how much room it takes, and clearing it. The Outbox
 // and the changes made offline stay whatever is chosen here.
 
-const CHOICES: { value: MailOfflineKeep; label: string }[] = [
-  { value: 7, label: 'The last 7 days' },
-  { value: 30, label: 'The last 30 days' },
-  { value: 90, label: 'The last 90 days' },
-  { value: 'all', label: 'All mail' },
-  { value: 'off', label: 'Off' }
-]
+const CHOICES: MailOfflineKeep[] = [7, 30, 90, 'all', 'off']
 
 const MAIL_KINDS = ['mail-body', 'mail-file', 'mail-list']
 
@@ -41,6 +37,7 @@ async function usageOf(accountIds: string[]): Promise<Usage> {
 }
 
 export function OfflineMailSettings() {
+  const { t } = useTranslation(['settings', 'common'])
   const keep = usePrefs((s) => s.mailOfflineKeep)
   const set = usePrefs((s) => s.set)
   const order = useApp((s) => s.accountOrder)
@@ -59,24 +56,36 @@ export function OfflineMailSettings() {
     }
   }, [order, keep, stamp])
 
+  /** "12 MB of mail: 340 messages and 12 attachments." */
+  const kept = (u: Usage): string => {
+    const messages = t('offlineMail.kept.messages', {
+      count: u.messages,
+      n: u.messages.toLocaleString(dateLocale())
+    })
+    const size = formatBytes(u.mail)
+    if (!u.files) return t('offlineMail.kept.mail', { size, messages })
+    const files = t('offlineMail.kept.attachments', {
+      count: u.files,
+      n: u.files.toLocaleString(dateLocale())
+    })
+    return t('offlineMail.kept.mailAndFiles', { size, messages, files })
+  }
+
   // Asked here, in place: a dialog would close Settings
   const [asking, setAsking] = useState(false)
   const clear = async (): Promise<void> => {
     setAsking(false)
     await clearOfflineMail(order)
     setStamp(Date.now())
-    showToast('The mail kept offline is cleared')
+    showToast(t('offlineMail.cleared'))
   }
 
   return (
     <div className="offline-mail-settings">
       <div className="setting-row">
         <div className="sr-label">
-          <div className="sr-title">Keep mail for offline reading</div>
-          <div className="sr-sub">
-            The messages of every folder but Junk and Trash, with attachments up to 2 MB, so you can read and
-            search them without a connection. Encrypted mail is never kept.
-          </div>
+          <div className="sr-title">{t('offlineMail.keep.title')}</div>
+          <div className="sr-sub">{t('offlineMail.keep.sub')}</div>
         </div>
         <select
           className="setting-select"
@@ -87,47 +96,40 @@ export function OfflineMailSettings() {
           }}
         >
           {CHOICES.map((c) => (
-            <option key={String(c.value)} value={String(c.value)}>
-              {c.label}
+            <option key={String(c)} value={String(c)}>
+              {c === 'all'
+                ? t('offlineMail.keep.all')
+                : c === 'off'
+                  ? t('offlineMail.keep.off')
+                  : t('offlineMail.keep.lastDays', { count: c })}
             </option>
           ))}
         </select>
       </div>
       <div className="setting-row">
         <div className="sr-label">
-          <div className="sr-title">Kept on this computer</div>
+          <div className="sr-title">{t('offlineMail.kept.title')}</div>
           <div className="sr-sub">
-            {!usage
-              ? 'Counting…'
-              : usage.mail
-                ? `${formatBytes(usage.mail)} of mail: ${usage.messages.toLocaleString()} ${usage.messages === 1 ? 'message' : 'messages'}${usage.files ? ` and ${usage.files.toLocaleString()} ${usage.files === 1 ? 'attachment' : 'attachments'}` : ''}.`
-                : 'No mail is kept.'}
-            {usage?.other
-              ? ` Calendars, tasks and notes, and what waits to be sent: ${formatBytes(usage.other)}.`
-              : ''}
+            {!usage ? t('offlineMail.kept.counting') : usage.mail ? kept(usage) : t('offlineMail.kept.none')}
+            {usage?.other ? ` ${t('offlineMail.kept.other', { size: formatBytes(usage.other) })}` : ''}
           </div>
         </div>
         {asking ? (
           <div className="offline-clear-ask">
             <button className="btn btn-danger small" onClick={() => void clear()}>
-              Clear
+              {t('offlineMail.clear')}
             </button>
             <button className="btn btn-tertiary small" onClick={() => setAsking(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </button>
           </div>
         ) : (
           <button className="btn btn-tertiary small" disabled={!usage?.mail} onClick={() => setAsking(true)}>
-            Clear offline data
+            {t('offlineMail.clearData')}
           </button>
         )}
       </div>
-      {asking && (
-        <p className="help offline-clear-help">
-          The messages and attachments kept on this computer go. Mail sent offline (the Outbox) and changes
-          waiting to be sent stay. Mail is kept again as you read it, and in the background.
-        </p>
-      )}
+      {asking && <p className="help offline-clear-help">{t('offlineMail.clearHelp')}</p>}
     </div>
   )
 }

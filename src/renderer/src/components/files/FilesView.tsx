@@ -25,6 +25,7 @@ import {
   Users,
   X
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { media } from '@shared/ipc'
 import { crumbs } from '@renderer/lib/files'
 import { startDrag } from '@renderer/lib/drag'
@@ -52,35 +53,37 @@ import { SharePanel } from './SharePanel'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { UploadProgressList } from '../common/UploadProgress'
 import { Menu, MenuItem, MenuSeparator, type Anchor } from '../common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Files: a folder of yours, or a list across your files (Recent, Favorites, the shares, Whiteboards, a
 // search), as a list or a grid of pictures. Double-click opens; right-click or ⋯ for the rest. Files
 // dropped from the computer are uploaded into the folder shown.
 
-const TITLES: Record<Exclude<FilesPlace['kind'], 'folder'>, string> = {
-  recent: 'Recent',
-  favorites: 'Favorites',
-  'shared-with-you': 'Shared with you',
-  'shared-by-you': 'Shared by you',
-  whiteboards: 'Whiteboards',
-  search: 'Search'
-}
+/** The titles of the places (as in the sidebar) */
+const PLACE_TITLES = {
+  recent: 'place.recent',
+  favorites: 'place.favorites',
+  'shared-with-you': 'place.sharedWithYou',
+  'shared-by-you': 'place.sharedByYou',
+  whiteboards: 'place.whiteboards',
+  search: 'place.search'
+} as const satisfies Record<Exclude<FilesPlace['kind'], 'folder'>, string>
 
-const SUBTITLES: Record<Exclude<FilesPlace['kind'], 'folder' | 'search'>, string> = {
-  recent: 'Files changed in the last 60 days',
-  favorites: 'Files and folders you marked with a star',
-  'shared-with-you': 'What others shared with you',
-  'shared-by-you': 'What you shared with people, groups, conversations and by link',
-  whiteboards: 'Your whiteboards, wherever they are'
-}
+const SUBTITLES = {
+  recent: 'place.recentSub',
+  favorites: 'place.favoritesSub',
+  'shared-with-you': 'place.sharedWithYouSub',
+  'shared-by-you': 'place.sharedByYouSub',
+  whiteboards: 'place.whiteboardsSub'
+} as const satisfies Record<Exclude<FilesPlace['kind'], 'folder' | 'search'>, string>
 
 const formatDate = (ms: number | undefined): string => {
   if (!ms) return ''
   const d = new Date(ms)
   const today = new Date()
   return d.toDateString() === today.toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString(undefined, {
+    ? d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(dateLocale(), {
         day: 'numeric',
         month: 'short',
         year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric'
@@ -88,6 +91,7 @@ const formatDate = (ms: number | undefined): string => {
 }
 
 export function FilesView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['files', 'common'])
   const state = useFiles((s) => s.accounts[accountId])
   const layout = usePrefs((s) => s.filesLayout)
   const setPrefs = usePrefs((s) => s.set)
@@ -186,7 +190,7 @@ export function FilesView({ accountId }: { accountId: string }) {
                     onClick={() => openPlace(accountId, { kind: 'folder', path: c.path })}
                     disabled={i === all.length - 1}
                   >
-                    {i === 0 ? 'All files' : c.name}
+                    {i === 0 ? t('place.allFiles') : c.name}
                   </button>
                   {i < all.length - 1 && <ChevronRight size={16} />}
                 </span>
@@ -196,23 +200,25 @@ export function FilesView({ accountId }: { accountId: string }) {
             <>
               <div className="ch-title-row">
                 <span className="ch-title">
-                  {place.kind === 'search' ? `Search: “${place.query}”` : TITLES[place.kind]}
+                  {place.kind === 'search'
+                    ? t('place.searchFor', { query: place.query })
+                    : t(PLACE_TITLES[place.kind])}
                 </span>
               </div>
-              {place.kind !== 'search' && <div className="ch-meta">{SUBTITLES[place.kind]}</div>}
+              {place.kind !== 'search' && <div className="ch-meta">{t(SUBTITLES[place.kind])}</div>}
             </>
           )}
         </div>
         <label className="files-search">
           <Search size={14} />
           <input
-            placeholder="Search your files"
+            placeholder={t('view.search')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
           />
           {query && (
-            <button title="Clear" onClick={() => setQuery('')}>
+            <button title={t('view.clear')} onClick={() => setQuery('')}>
               <X size={14} />
             </button>
           )}
@@ -220,7 +226,7 @@ export function FilesView({ accountId }: { accountId: string }) {
         {place.kind !== 'search' && (
           <button
             className="icon-btn"
-            title="Add this to the left bar"
+            title={t('view.addThisToLeftBar')}
             onClick={() =>
               addShortcut(
                 accountId,
@@ -229,9 +235,9 @@ export function FilesView({ accountId }: { accountId: string }) {
                   : { kind: 'files-list', list: place.kind },
                 place.kind === 'folder'
                   ? place.path === '/'
-                    ? 'All files'
-                    : (place.path.split('/').pop() ?? 'Folder')
-                  : TITLES[place.kind]
+                    ? t('place.allFiles')
+                    : (place.path.split('/').pop() ?? t('view.folder'))
+                  : t(PLACE_TITLES[place.kind])
               )
             }
           >
@@ -240,31 +246,31 @@ export function FilesView({ accountId }: { accountId: string }) {
         )}
         <button
           className="icon-btn"
-          title={layout === 'grid' ? 'Show as a list' : 'Show as a grid'}
+          title={layout === 'grid' ? t('view.asList') : t('view.asGrid')}
           onClick={() => setPrefs({ filesLayout: layout === 'grid' ? 'list' : 'grid' })}
         >
           {layout === 'grid' ? <List size={18} /> : <LayoutGrid size={18} />}
         </button>
-        <button className="icon-btn" title="Refresh" onClick={() => void reloadFiles(accountId)}>
+        <button className="icon-btn" title={t('view.refresh')} onClick={() => void reloadFiles(accountId)}>
           <RefreshCw size={17} />
         </button>
       </header>
 
       {selectedRows.length > 1 && (
         <div className="files-selection">
-          <span>{selectedRows.length} selected</span>
+          <span>{t('view.selected', { count: selectedRows.length })}</span>
           <button className="ev-btn light" onClick={() => moveFiles(accountId, selectedRows, false)}>
-            <FolderInput size={15} /> Move
+            <FolderInput size={15} /> {t('view.move')}
           </button>
           <button className="ev-btn light" onClick={() => moveFiles(accountId, selectedRows, true)}>
-            <Copy size={15} /> Copy
+            <Copy size={15} /> {t('common:actions.copy')}
           </button>
           <button className="ev-btn light danger" onClick={() => deleteFiles(accountId, selectedRows)}>
-            <Trash2 size={15} /> Delete
+            <Trash2 size={15} /> {t('common:actions.delete')}
           </button>
           <button
             className="icon-btn small"
-            title="Clear the selection"
+            title={t('view.clearSelection')}
             onClick={() => updateFiles(accountId, (s) => void (s.selected = []))}
           >
             <X size={15} />
@@ -302,8 +308,8 @@ export function FilesView({ accountId }: { accountId: string }) {
               ) : (
                 <FolderOpen size={48} strokeWidth={1.5} />
               )}
-              <h2>{place.kind === 'search' ? 'Nothing found' : 'Nothing here yet'}</h2>
-              {place.kind === 'folder' && <p>Drop files here to upload them, or use New.</p>}
+              <h2>{place.kind === 'search' ? t('view.nothingFound') : t('view.nothingYet')}</h2>
+              {place.kind === 'folder' && <p>{t('view.dropHint')}</p>}
             </div>
           ) : layout === 'grid' ? (
             entries.map((f) => (
@@ -324,7 +330,7 @@ export function FilesView({ accountId }: { accountId: string }) {
                   {f.favorite && <Star size={12} className="files-star" />}
                   <span>{f.name}</span>
                 </div>
-                <button className="files-more" title="More" onClick={(e) => openMenu(e, f, true)}>
+                <button className="files-more" title={t('view.more')} onClick={(e) => openMenu(e, f, true)}>
                   <MoreHorizontal size={16} />
                 </button>
               </div>
@@ -332,14 +338,14 @@ export function FilesView({ accountId }: { accountId: string }) {
           ) : (
             <div className={`files-table${showsFolder ? ' with-extra' : ''}`} role="grid">
               <div className="files-row head" role="row">
-                <span className="files-col-name">Name</span>
-                {showsOwner && <span className="files-col-extra">Shared by</span>}
-                {showsSharedWith && <span className="files-col-extra">Shared with</span>}
+                <span className="files-col-name">{t('column.name')}</span>
+                {showsOwner && <span className="files-col-extra">{t('column.sharedBy')}</span>}
+                {showsSharedWith && <span className="files-col-extra">{t('column.sharedWith')}</span>}
                 {showsFolder && !showsOwner && !showsSharedWith && (
-                  <span className="files-col-extra">Folder</span>
+                  <span className="files-col-extra">{t('column.folder')}</span>
                 )}
-                <span className="files-col-size">Size</span>
-                <span className="files-col-date">Changed</span>
+                <span className="files-col-size">{t('column.size')}</span>
+                <span className="files-col-date">{t('column.changed')}</span>
                 <span className="files-col-more" />
               </div>
               {entries.map((f) => (
@@ -371,7 +377,7 @@ export function FilesView({ accountId }: { accountId: string }) {
                     {f.favorite && <Star size={13} className="files-star" />}
                     {!!f.shareTypes?.length && place.kind === 'folder' && (
                       <button
-                        title="Shared: who has it"
+                        title={t('view.sharedWho')}
                         className="files-shared"
                         onClick={(e) => {
                           e.stopPropagation()
@@ -400,14 +406,18 @@ export function FilesView({ accountId }: { accountId: string }) {
                           })
                         }}
                       >
-                        {f.path.split('/').slice(0, -1).join('/') || 'All files'}
+                        {f.path.split('/').slice(0, -1).join('/') || t('place.allFiles')}
                       </button>
                     </span>
                   )}
                   <span className="files-col-size">{f.folder && !f.size ? '' : formatBytes(f.size)}</span>
                   <span className="files-col-date">{formatDate(f.modified)}</span>
                   <span className="files-col-more">
-                    <button className="files-more" title="More" onClick={(e) => openMenu(e, f, true)}>
+                    <button
+                      className="files-more"
+                      title={t('view.more')}
+                      onClick={(e) => openMenu(e, f, true)}
+                    >
                       <MoreHorizontal size={16} />
                     </button>
                   </span>
@@ -430,8 +440,12 @@ export function FilesView({ accountId }: { accountId: string }) {
         <div className="files-drop">
           <Upload size={32} />
           <span>
-            Drop to upload into{' '}
-            {place.kind === 'folder' && place.path !== '/' ? place.path.split('/').pop() : 'All files'}
+            {t('view.dropInto', {
+              name:
+                place.kind === 'folder' && place.path !== '/'
+                  ? place.path.split('/').pop()
+                  : t('place.allFiles')
+            })}
           </span>
         </div>
       )}
@@ -486,6 +500,7 @@ function FileMenu({
   inFolder: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation(['files', 'common'])
   const f = files[0]
   const office = useOfficeApp(accountId, f.folder ? null : f)
   const run = (fn: () => void) => () => {
@@ -497,17 +512,17 @@ function FileMenu({
       <Menu anchor={anchor} onClose={onClose}>
         <MenuItem
           icon={<FolderInput size={18} />}
-          label={`Move ${files.length} items…`}
+          label={t('menu.moveItems', { count: files.length })}
           onClick={run(() => moveFiles(accountId, files, false))}
         />
         <MenuItem
           icon={<Copy size={18} />}
-          label={`Copy ${files.length} items…`}
+          label={t('menu.copyItems', { count: files.length })}
           onClick={run(() => moveFiles(accountId, files, true))}
         />
         <MenuItem
           icon={<Download size={18} />}
-          label="Download"
+          label={t('menu.download')}
           onClick={run(() => {
             for (const x of files.filter((x) => !x.folder)) void downloadToComputer(accountId, x.path, x.name)
           })}
@@ -516,7 +531,7 @@ function FileMenu({
         <MenuItem
           icon={<Trash2 size={18} />}
           danger
-          label={`Delete ${files.length} items`}
+          label={t('menu.deleteItems', { count: files.length })}
           onClick={run(() => deleteFiles(accountId, files))}
         />
       </Menu>
@@ -535,21 +550,21 @@ function FileMenu({
             <FileText size={18} />
           )
         }
-        label="Open"
+        label={t('common:actions.open')}
         onClick={run(() => openFile(accountId, f))}
       />
       {isWhiteboard(f) && f.fileId && (
         <MenuItem
           icon={<ExternalLink size={18} />}
-          label="Open in a window"
+          label={t('menu.openInWindow')}
           onClick={run(() => openWhiteboardWindow(accountId, f.fileId!))}
         />
       )}
       {office && f.fileId && (
         <MenuItem
           icon={<FileText size={18} />}
-          label={`Open in ${office.name}`}
-          hint="here"
+          label={t('menu.openIn', { app: office.name })}
+          hint={t('menu.here')}
           onClick={run(() =>
             openOfficeDocument(accountId, { fileId: f.fileId!, name: f.name, path: f.path, mime: f.mime })
           )}
@@ -558,22 +573,22 @@ function FileMenu({
       {!f.folder && !isWhiteboard(f) && f.fileId && (
         <MenuItem
           icon={<ExternalLink size={18} />}
-          label="Open in Nextcloud"
-          hint="in a window"
+          label={t('menu.openInNextcloud')}
+          hint={t('menu.inWindow')}
           onClick={run(() => openInNextcloud(accountId, fileLink(accountId, f.fileId!)))}
         />
       )}
       {!f.folder && f.fileId && (
         <MenuItem
           icon={<Globe size={18} />}
-          label="Open in browser"
+          label={t('menu.openInBrowser')}
           onClick={run(() => openDocumentInBrowser(accountId, f.fileId!))}
         />
       )}
       {!inFolder && (
         <MenuItem
           icon={<Folder size={18} />}
-          label="Show in its folder"
+          label={t('menu.showInFolder')}
           onClick={run(() =>
             openPlace(accountId, { kind: 'folder', path: f.path.split('/').slice(0, -1).join('/') || '/' })
           )}
@@ -582,7 +597,7 @@ function FileMenu({
       {!f.folder && (
         <MenuItem
           icon={<Download size={18} />}
-          label="Download"
+          label={t('menu.download')}
           onClick={run(() => void downloadToComputer(accountId, f.path, f.name))}
         />
       )}
@@ -590,41 +605,41 @@ function FileMenu({
       {(!f.owner || f.shareable) && (
         <MenuItem
           icon={<Users size={18} />}
-          label="Sharing…"
-          hint="who has it"
+          label={t('menu.sharing')}
+          hint={t('menu.whoHasIt')}
           onClick={run(() => openSharing(accountId, f))}
         />
       )}
       {f.shareable && (
         <MenuItem
           icon={<Share2 size={18} />}
-          label="Share in a conversation…"
+          label={t('menu.shareInConversation')}
           onClick={run(() => shareInConversation(accountId, f))}
         />
       )}
       {f.fileId && (
         <MenuItem
           icon={<Link size={18} />}
-          label="Copy link"
+          label={t('menu.copyLink')}
           onClick={run(() => copyFileLink(accountId, f))}
         />
       )}
       {f.shareable && (
         <MenuItem
           icon={<Link size={18} />}
-          label="Copy public link"
+          label={t('menu.copyPublicLink')}
           onClick={run(() => void copyPublicLink(accountId, f.path))}
         />
       )}
       <MenuItem
         icon={<Star size={18} />}
-        label={f.favorite ? 'Remove from favorites' : 'Add to favorites'}
+        label={f.favorite ? t('menu.unfavorite') : t('menu.favorite')}
         onClick={run(() => void setFavorite(accountId, f, !f.favorite))}
       />
       {(f.folder || f.fileId) && (
         <MenuItem
           icon={<PanelLeft size={18} />}
-          label="Add to the left bar"
+          label={t('menu.addToLeftBar')}
           onClick={run(() =>
             addShortcut(
               accountId,
@@ -640,25 +655,29 @@ function FileMenu({
       )}
       <MenuSeparator />
       {may.rename && (
-        <MenuItem icon={<Pencil size={18} />} label="Rename…" onClick={run(() => renameFile(accountId, f))} />
+        <MenuItem
+          icon={<Pencil size={18} />}
+          label={t('menu.rename')}
+          onClick={run(() => renameFile(accountId, f))}
+        />
       )}
       {may.move && (
         <MenuItem
           icon={<FolderInput size={18} />}
-          label="Move…"
+          label={t('menu.move')}
           onClick={run(() => moveFiles(accountId, [f], false))}
         />
       )}
       <MenuItem
         icon={<Copy size={18} />}
-        label="Copy…"
+        label={t('menu.copy')}
         onClick={run(() => moveFiles(accountId, [f], true))}
       />
       {may.delete && (
         <MenuItem
           icon={<Trash2 size={18} />}
           danger
-          label="Delete"
+          label={t('common:actions.delete')}
           onClick={run(() => deleteFiles(accountId, [f]))}
         />
       )}

@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import {
   newRuleId,
   type MailRule,
@@ -463,7 +464,7 @@ export function readRules(script: string): ReadRules {
     const name = nameOf(c.comments)
     rules.push({
       id: newRuleId(),
-      name: name ?? `Rule ${rules.length + 1}`,
+      name: name ?? t('mail:rules.defaultName', { n: rules.length + 1 }),
       enabled: true,
       match: cond.match,
       conditions: cond.conditions,

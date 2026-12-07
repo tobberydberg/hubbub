@@ -1,5 +1,6 @@
 import type { MouseEvent, ReactNode } from 'react'
 import { MicOff } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { muteParticipant } from '@renderer/calls/call'
 import { useApp } from '@renderer/store/app'
 import { canModerate } from '@renderer/sync/moderation'
@@ -19,6 +20,7 @@ export function useParticipantMenu(
   accountId: string,
   token: string
 ): { mayMute: boolean; onContextMenu: (p: CallPerson) => (e: MouseEvent) => void; menu: ReactNode } {
+  const { t } = useTranslation('calls')
   const room = useApp((s) => s.accounts[accountId]?.rooms[token])
   const mayMute = canModerate(room)
   const { state, open, close } = useMenuState<CallPerson>()
@@ -34,8 +36,8 @@ export function useParticipantMenu(
       <MenuTitle>{state.data.name}</MenuTitle>
       <MenuItem
         icon={<MicOff size={16} />}
-        label={state.data.muted ? 'Muted' : 'Mute'}
-        hint={mayMute ? undefined : 'Moderators only'}
+        label={state.data.muted ? t('person.muted') : t('controls.mute')}
+        hint={mayMute ? undefined : t('person.moderatorsOnly')}
         disabled={!mayMute || state.data.muted}
         onClick={() => {
           muteParticipant(state.data.id)

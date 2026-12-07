@@ -2,14 +2,26 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { i18next } from '@renderer/i18n'
+import { resources } from '@renderer/i18n/resources'
 import { FEATURES } from './features'
 import {
   SETTINGS_INDEX,
   SETTINGS_PAGES,
   resolveSettingsTarget,
   searchSettings,
+  type SettingsKey,
   type SettingsTarget
 } from './settings-index'
+
+/** A string of settings.json in a language */
+const text = (lng: 'en' | 'sv', key: string): string => i18next.getFixedT(lng, 'settings')(key as SettingsKey)
+
+/** The keys of a namespace's strings */
+const keysOf = (strings: object, prefix = ''): string[] =>
+  Object.entries(strings).flatMap(([k, v]) =>
+    typeof v === 'string' ? [prefix + k] : keysOf(v as object, `${prefix}${k}.`)
+  )
 
 /**
  * Every setting Settings had before it was regrouped (by its preference key, or "where:what" for what's
@@ -19,6 +31,7 @@ import {
 const REACHABLE_BEFORE = [
   // Display
   'theme',
+  'language',
   'collapsedThreads',
   'linkPreviews',
   'chatLayout',
@@ -211,11 +224,17 @@ describe('Every setting that was in Settings still is', () => {
     expect(indexed.has(key), `${key} isn't in the search index`).toBe(true)
   })
 
-  it('names each setting in the index as its page does', () => {
-    const sectionTitles = new Set(SETTINGS_PAGES.flatMap((p) => p.sections.map((s) => s.title)))
-    const featureNames = new Set(FEATURES.map((f) => f.name))
+  it('names each setting in the index as its page does, in every language', () => {
+    // Its name is its section's heading, a part of Hubbub's name, or the start of a string whose key is in
+    // the source of Settings, in English and in Swedish alike (jumping to a setting finds it by its name)
+    const sectionTitles = new Set<string>(SETTINGS_PAGES.flatMap((p) => p.sections.map((s) => s.title)))
+    const featureNames = new Set<string>(FEATURES.map((f) => `features.${f.id}.name`))
+    const shown = keysOf(resources.en.settings).filter((k) => source.includes(`'${k}'`))
     for (const e of SETTINGS_INDEX) {
-      const named = sectionTitles.has(e.title) || featureNames.has(e.title) || source.includes(e.title)
+      const named =
+        sectionTitles.has(e.title) ||
+        featureNames.has(e.title) ||
+        shown.some((k) => (['en', 'sv'] as const).every((lng) => text(lng, k).startsWith(text(lng, e.title))))
       expect(named, e.title).toBe(true)
     }
   })
@@ -233,8 +252,9 @@ describe('Every setting that was in Settings still is', () => {
 describe('Searching Settings', () => {
   const first = (q: string, mac = true): string | undefined => {
     const r = searchSettings(q, mac)[0]
-    return r && `${r.page}#${r.section}:${r.title}`
+    return r && `${r.page}#${r.section}:${text('en', r.title)}`
   }
+  const titles = (q: string, mac = true): string[] => searchSettings(q, mac).map((e) => text('en', e.title))
 
   it('finds settings by name, by other words, and by their page', () => {
     expect(first('dark')).toBe('appearance#theme:Theme')
@@ -252,24 +272,38 @@ describe('Searching Settings', () => {
   })
 
   it('puts names that start with what is typed first', () => {
-    const titles = searchSettings('invitation', true).map((e) => e.title)
-    expect(titles[0]).toBe('Invitations from mail')
-    expect(titles).toContain('After answering an invitation in a mail')
-    expect(titles).toContain('Count unanswered invitations')
+    const found = titles('invitation')
+    expect(found[0]).toBe('Invitations from mail')
+    expect(found).toContain('After answering an invitation in a mail')
+    expect(found).toContain('Count unanswered invitations')
   })
 
   it('needs every word, in any order', () => {
-    expect(searchSettings('mail notify', true).map((e) => e.title)).toContain('Notify me of new mail')
+    expect(titles('mail notify')).toContain('Notify me of new mail')
     expect(searchSettings('zzz notify', true)).toEqual([])
     expect(searchSettings('   ', true)).toEqual([])
   })
 
   it('leaves out what this system does not have', () => {
-    expect(searchSettings('background', true).map((e) => e.title)).not.toContain(
-      'Keep running in the background'
-    )
-    expect(searchSettings('background', false).map((e) => e.title)).toContain(
-      'Keep running in the background'
-    )
+    expect(titles('background', true)).not.toContain('Keep running in the background')
+    expect(titles('background', false)).toContain('Keep running in the background')
+  })
+
+  it('finds settings in Swedish by their names and other words, and still by the English ones', async () => {
+    await i18next.changeLanguage('sv')
+    try {
+      expect(first('mörkt')).toBe('appearance#theme:Theme')
+      expect(first('morkt')).toBe('appearance#theme:Theme')
+      expect(first('dark')).toBe('appearance#theme:Theme')
+      expect(first('tema')).toBe('appearance#theme:Theme')
+      expect(first('stavning')).toBe('desktop#spelling:Check spelling')
+      expect(first('fokustid')).toBe('notifications#focus:Focus time')
+      expect(first('semester')).toBe('notifications#out-of-office:Out of office')
+      expect(first('imap')).toBe('accounts#mail-accounts:Mail account')
+      expect(titles('inbjudan')).toContain('After answering an invitation in a mail')
+      expect(titles('läskvitto')).toEqual(['Ask for read receipts', 'When a message asks for a read receipt'])
+    } finally {
+      await i18next.changeLanguage('en')
+    }
   })
 })

@@ -1,4 +1,5 @@
 import type { MailAddress, MailHeaders } from '@shared/mail'
+import { t } from '@renderer/i18n'
 
 // What Mail says above a message when something looks wrong (the receiving server's sender checks
 // failed, a display name with someone else's address in it, a link that says one site and goes to
@@ -64,14 +65,16 @@ export function organizerDoubt(
   results: string[]
 ): string | null {
   const who = organizer.trim().toLowerCase()
-  if (!who) return 'the invitation names no organizer'
+  if (!who) return t('mail:trust.doubt.noOrganizer')
   const from = mail.from.map((a) => a.toLowerCase())
   const isFrom = from.length === 1 && from[0] === who
   const isSender = mail.sender?.toLowerCase() === who
   if (!isFrom && !isSender)
-    return `it was sent by ${from.join(', ') || 'an unknown sender'}, not by the organizer (${who})`
+    return from.length
+      ? t('mail:trust.doubt.otherSender', { from: from.join(', '), organizer: who })
+      : t('mail:trust.doubt.unknownSender', { organizer: who })
   const mine = receivedResults(results)
-  if (!mine.length) return 'your mail server doesn’t say whether the sender is who they claim to be'
+  if (!mine.length) return t('mail:trust.doubt.noVerdict')
   const domain = domainOf(who)
   const dmarc =
     isFrom &&
@@ -88,7 +91,7 @@ export function organizerDoubt(
       )
     )
   )
-  return dmarc || dkim ? null : 'your mail server couldn’t confirm that it’s from the organizer'
+  return dmarc || dkim ? null : t('mail:trust.doubt.notConfirmed')
 }
 
 /** Warnings for a message's sender */
@@ -103,14 +106,14 @@ export function senderWarnings(
   if (failed.length)
     out.push({
       kind: 'auth',
-      text: `The receiving mail server couldn’t confirm the sender (${failed.join(', ')} failed). It may not be from who it says.`
+      text: t('mail:trust.authFailed', { checks: failed.join(', ') })
     })
   if (!from) return out
   const named = from.name?.match(/[^\s<>()"',;]+@[^\s<>()"',;]+\.[a-z]{2,}/i)?.[0]
   if (named && named.toLowerCase() !== from.email.toLowerCase())
     out.push({
       kind: 'name',
-      text: `The sender’s name contains another address (${named}) than the one it was sent from (${from.email}).`
+      text: t('mail:trust.nameAddress', { named, email: from.email })
     })
   const reply = replyTo[0]?.email
   if (
@@ -121,7 +124,7 @@ export function senderWarnings(
   )
     out.push({
       kind: 'reply-to',
-      text: `Replies go to ${reply}, not to the sender’s own domain.`
+      text: t('mail:trust.replyTo', { reply })
     })
   return out
 }

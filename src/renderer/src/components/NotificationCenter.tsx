@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   AtSign,
   Bell,
@@ -22,6 +23,8 @@ import {
   runNotificationAction
 } from '@renderer/sync/notifications'
 import { anchorFrom, Popover, type Anchor } from './common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 // The bell in the header: everything Nextcloud notifies you about on the server you're looking at,
 // newest first, with the notification's own buttons ("Accept", "View message") and dismissing.
@@ -39,23 +42,23 @@ const APP_ICONS: Record<string, ReactNode> = {
   updatenotification: <ShieldAlert size={18} />
 }
 
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-
 function ago(iso: string | undefined, now: number): string {
   if (!iso) return ''
-  const t = new Date(iso).getTime()
-  if (Number.isNaN(t)) return ''
-  const minutes = Math.round((t - now) / 60_000)
-  if (minutes > -1) return 'now'
+  const relative = new Intl.RelativeTimeFormat(dateLocale(), { numeric: 'auto' })
+  const at = new Date(iso).getTime()
+  if (Number.isNaN(at)) return ''
+  const minutes = Math.round((at - now) / 60_000)
+  if (minutes > -1) return t('time.now')
   if (minutes > -60) return relative.format(minutes, 'minute')
   const hours = Math.round(minutes / 60)
   if (hours > -24) return relative.format(hours, 'hour')
   const days = Math.round(hours / 24)
   if (days > -7) return relative.format(days, 'day')
-  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return new Date(at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }
 
 export function NotificationCenter() {
+  const { t } = useTranslation()
   const account = useActiveAccount()
   const [anchor, setAnchor] = useState<Anchor | null>(null)
   if (!account) return null
@@ -66,7 +69,7 @@ export function NotificationCenter() {
     <>
       <button
         className={`gh-icon-btn notif-bell${anchor ? ' active' : ''}`}
-        title={list.length ? `${list.length} notifications` : 'Notifications'}
+        title={list.length ? t('notifications.count', { count: list.length }) : t('notifications.title')}
         // Pressing the bell is outside the panel, which would close it just before the click opens it
         // again: the bell itself opens and closes it
         onMouseDown={(e) => e.stopPropagation()}
@@ -78,15 +81,15 @@ export function NotificationCenter() {
       {anchor && (
         <Popover anchor={anchor} onClose={() => setAnchor(null)} className="popover notif-panel">
           <div className="notif-head">
-            <h3>Notifications</h3>
+            <h3>{t('notifications.title')}</h3>
             <span className="notif-server">{account.info.label}</span>
             {list.length > 0 && (
               <button
                 className="notif-clear"
-                title="Dismiss all notifications, here and in Nextcloud"
+                title={t('notifications.dismissAllTitle')}
                 onClick={() => void dismissAllNotifications(accountId)}
               >
-                <CheckCheck size={15} /> Dismiss all
+                <CheckCheck size={15} /> {t('notifications.dismissAll')}
               </button>
             )}
           </div>
@@ -94,7 +97,7 @@ export function NotificationCenter() {
             {list.length === 0 ? (
               <div className="notif-empty">
                 <Bell size={28} />
-                <p>You’re all caught up.</p>
+                <p>{t('notifications.caughtUp')}</p>
               </div>
             ) : (
               list.map((n) => (
@@ -125,6 +128,7 @@ function NotificationRow({
   n: ServerNotification
   onOpen: () => void
 }) {
+  const { t } = useTranslation()
   const actions = (n.actions ?? []).slice(0, 3)
   const openable = !!n.link || (n.app === 'dav' && n.object_type === 'calendar_reminder')
   return (
@@ -153,7 +157,7 @@ function NotificationRow({
       </div>
       <button
         className="icon-btn small notif-dismiss"
-        title="Dismiss"
+        title={t('notifications.dismiss')}
         onClick={(e) => {
           e.stopPropagation()
           void dismissNotification(accountId, n.notification_id)

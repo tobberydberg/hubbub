@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import { focusReason, missedSummary, type Missed } from '@renderer/lib/focus'
 import { useApp } from '@renderer/store/app'
@@ -60,7 +61,12 @@ function compute(): void {
     const text = missedSummary(before.missed)
     if (text && p.focusSummary && p.notificationsEnabled)
       void desktopNotify(
-        { title: 'Focus time is over', body: text, silent: !p.notifySound, tag: 'focus-summary' },
+        {
+          title: t('notices:focus.over'),
+          body: text,
+          silent: !p.notifySound,
+          tag: 'focus-summary'
+        },
         () => void window.hubbub.app.focusWindow()
       )
     useFocus.setState({ reason: null, missed: { chat: {}, mail: 0 } })
@@ -91,7 +97,8 @@ export function focusAllows(n: {
             ...s.missed,
             chat: {
               ...s.missed.chat,
-              [n.room ?? 'a conversation']: (s.missed.chat[n.room ?? 'a conversation'] ?? 0) + 1
+              [n.room ?? t('notices:focus.aConversation')]:
+                (s.missed.chat[n.room ?? t('notices:focus.aConversation')] ?? 0) + 1
             }
           }
   }))

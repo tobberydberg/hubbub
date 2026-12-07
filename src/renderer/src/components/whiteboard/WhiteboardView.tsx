@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ExternalLink, Moon, PanelLeft, Presentation, RefreshCw, Share2, Sun } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { EmbedTheme } from '@shared/ipc'
 import { resolveTheme } from '@renderer/lib/themes'
 import { useApp } from '@renderer/store/app'
@@ -23,13 +24,14 @@ export function useBoardTheme(): EmbedTheme {
 
 /** Switches whiteboards between light and dark */
 export function BoardThemeButton({ small }: { small?: boolean }) {
+  const { t } = useTranslation('files')
   const theme = useBoardTheme()
   const set = useBoardView((s) => s.set)
   const size = small ? 15 : 17
   return (
     <button
       className={`icon-btn${small ? ' small' : ''}`}
-      title={theme === 'dark' ? 'Light whiteboard' : 'Dark whiteboard'}
+      title={theme === 'dark' ? t('whiteboard.light') : t('whiteboard.dark')}
       onClick={() => set(theme === 'dark' ? 'light' : 'dark')}
     >
       {theme === 'dark' ? <Sun size={size} /> : <Moon size={size} />}
@@ -38,12 +40,17 @@ export function BoardThemeButton({ small }: { small?: boolean }) {
 }
 
 export function WhiteboardView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('files')
   const board = useApp((s) => s.accounts[accountId]?.whiteboard)
   if (!board) return <main className="center" />
   return (
     <main className="center whiteboard-view">
       <header className="channel-header">
-        <button className="icon-btn" title="Back to Files" onClick={() => showView(accountId, 'files')}>
+        <button
+          className="icon-btn"
+          title={t('office.backToFiles')}
+          onClick={() => showView(accountId, 'files')}
+        >
           <ArrowLeft size={18} />
         </button>
         <Presentation size={18} className="wb-icon" />
@@ -51,12 +58,12 @@ export function WhiteboardView({ accountId }: { accountId: string }) {
           <div className="ch-title-row">
             <span className="ch-title">{board.name.replace(/\.whiteboard$/i, '')}</span>
           </div>
-          <div className="ch-meta">Whiteboard · everyone who can open it draws along</div>
+          <div className="ch-meta">{t('whiteboard.viewSub')}</div>
         </div>
         {board.path && (
           <button
             className="icon-btn"
-            title="Share in a conversation…"
+            title={t('menu.shareInConversation')}
             onClick={() =>
               shareInConversation(accountId, {
                 path: board.path!,
@@ -73,7 +80,7 @@ export function WhiteboardView({ accountId }: { accountId: string }) {
         )}
         <button
           className="icon-btn"
-          title="Add to the left bar"
+          title={t('menu.addToLeftBar')}
           onClick={() =>
             addShortcut(
               accountId,
@@ -85,12 +92,16 @@ export function WhiteboardView({ accountId }: { accountId: string }) {
           <PanelLeft size={18} />
         </button>
         <BoardThemeButton />
-        <button className="icon-btn" title="Reload" onClick={() => void window.hubbub.embed.reload('center')}>
+        <button
+          className="icon-btn"
+          title={t('office.reload')}
+          onClick={() => void window.hubbub.embed.reload('center')}
+        >
           <RefreshCw size={17} />
         </button>
         <button
           className="icon-btn"
-          title="Open in a window"
+          title={t('menu.openInWindow')}
           onClick={() => openWhiteboardWindow(accountId, board.fileId)}
         >
           <ExternalLink size={18} />

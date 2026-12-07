@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MailSummary } from '@shared/mail'
 import type { MailBackendKind, Sending } from '@renderer/api/mail'
-import { CHECK_SENT, SEND_KIND, type OutboxData } from '@renderer/lib/mail-outbox'
+import { checkSent, SEND_KIND, type OutboxData } from '@renderer/lib/mail-outbox'
 import { listKey } from '@renderer/lib/mail-offline'
 import {
   fakeMail,
@@ -351,7 +351,7 @@ describe('the Outbox', () => {
       throw new Error('net::ERR_TIMED_OUT')
     }
     await off.replayPending('acc')
-    expect(sendChange().error).toBe(`net::ERR_TIMED_OUT: it may have been sent already. ${CHECK_SENT}.`)
+    expect(sendChange().error).toBe(`net::ERR_TIMED_OUT: it may have been sent already. ${checkSent()}.`)
     // The message stays kept, to try again or take back
     expect(store.peek('acc', 'outbox', d.id)).toBeDefined()
 

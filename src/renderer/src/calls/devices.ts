@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { usePrefs } from '@renderer/store/prefs'
 import { useEffect, useState } from 'react'
 
@@ -41,7 +42,8 @@ export function useMediaDevices(refresh: unknown = null): MediaDevices {
   return devices
 }
 
-export const deviceLabel = (d: MediaDeviceInfo, i: number): string => d.label || `Device ${i + 1}`
+export const deviceLabel = (d: MediaDeviceInfo, i: number): string =>
+  d.label || t('notices:devices.device', { n: i + 1 })
 
 const microphone = (): MediaTrackConstraints => ({
   echoCancellation: true,

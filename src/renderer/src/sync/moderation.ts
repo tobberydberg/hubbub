@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { talk } from '@renderer/api/talk'
 import { ParticipantType, RoomType, type Participant, type Room } from '@shared/talk-types'
 import { setApp, showToast, useApp } from '@renderer/store/app'
@@ -42,7 +43,7 @@ export async function moderate(
     void getSync(accountId)?.refreshRooms()
     return true
   } catch (err) {
-    showToast(`${what} didn’t work: ${errorText(err)}`, 'error')
+    showToast(t('notices:moderation.failed', { what, error: errorText(err) }), 'error')
     return false
   }
 }
@@ -51,12 +52,16 @@ export function confirmRemove(accountId: string, token: string, p: Participant, 
   setApp({
     modal: {
       type: 'confirm',
-      title: `Remove ${p.displayName || p.actorId}?`,
-      body: 'They are removed from the conversation and can be added again later.',
-      confirmLabel: 'Remove',
+      title: t('notices:moderation.removeTitle', { name: p.displayName || p.actorId }),
+      body: t('notices:moderation.removeBody'),
+      confirmLabel: t('common:actions.remove'),
       danger: true,
       onConfirm: async () => {
-        if (await moderate(accountId, 'Removing', () => talk(accountId).removeAttendee(token, p.attendeeId)))
+        if (
+          await moderate(accountId, t('notices:moderation.removing'), () =>
+            talk(accountId).removeAttendee(token, p.attendeeId)
+          )
+        )
           onDone()
       }
     }
@@ -67,16 +72,16 @@ export function confirmClearHistory(accountId: string, token: string, name: stri
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete all messages in ${name}?`,
-      body: 'Every message, file share and poll is deleted for everyone. This cannot be undone.',
-      confirmLabel: 'Delete all messages',
+      title: t('notices:moderation.clearTitle', { name }),
+      body: t('notices:moderation.clearBody'),
+      confirmLabel: t('notices:moderation.clearConfirm'),
       danger: true,
       onConfirm: async () => {
         await moderate(
           accountId,
-          'Deleting the messages',
+          t('notices:moderation.clearing'),
           () => talk(accountId).clearHistory(token),
-          'All messages were deleted'
+          t('notices:moderation.cleared')
         )
       }
     }
@@ -100,9 +105,9 @@ export function useRoom(accountId: string, token: string): Room | undefined {
 export async function keepConversation(accountId: string, room: Room): Promise<boolean> {
   const ok = await moderate(
     accountId,
-    'Keeping the conversation',
+    t('notices:moderation.keeping'),
     () => talk(accountId).unbindFromObject(room.token),
-    `${room.displayName} is kept: Talk won't delete it`
+    t('notices:moderation.kept', { name: room.displayName })
   )
   if (ok) {
     const prefs = usePrefs.getState()
@@ -130,27 +135,27 @@ export async function askToKeep(accountId: string, room: Room, deletedAround: st
         (m.participantType === ParticipantType.Owner || m.participantType === ParticipantType.Moderator)
     )
     if (!moderators.length) {
-      showToast('No one in this conversation can keep it: it has no moderators', 'error')
+      showToast(t('notices:moderation.noModerators'), 'error')
       return
     }
     const names = moderators.map((m) => m.displayName || m.actorId)
-    const message =
-      `Could one of you keep this conversation? Otherwise Talk deletes it, chat and all, around ${deletedAround}. ` +
-      `Moderators can keep it. ${moderators.map((m) => `@"${m.actorId}"`).join(' ')}`
+    // Posted in the chat for the moderators, in English (not Hubbub's UI)
+    const said = `Could one of you keep this conversation? Otherwise Talk deletes it, chat and all, around ${deletedAround}. Moderators can keep it.`
+    const message = `${said} ${moderators.map((m) => `@"${m.actorId}"`).join(' ')}`
     setApp({
       modal: {
         type: 'confirm',
-        title: 'Ask the moderators to keep it?',
-        body:
-          `Hubbub writes in the chat, mentioning ${listNames(names)}: “Could one of you keep this ` +
-          `conversation? Otherwise Talk deletes it, chat and all, around ${deletedAround}. Moderators can keep it.”`,
-        confirmLabel: 'Ask',
+        title: t('notices:moderation.askTitle'),
+        body: t('notices:moderation.askBody', { names: listNames(names), message: said }),
+        confirmLabel: t('notices:moderation.ask'),
         onConfirm: () =>
           void sendMessage(accountId, room.token, message)
-            .then(() => showToast(`Asked ${listNames(names)} to keep the conversation`))
+            .then(() => showToast(t('notices:moderation.asked', { names: listNames(names) })))
             .catch((err) =>
               showToast(
-                `The question couldn’t be sent: ${err instanceof Error ? err.message : String(err)}`,
+                t('notices:moderation.askNotSent', {
+                  error: err instanceof Error ? err.message : String(err)
+                }),
                 'error'
               )
             )
@@ -158,7 +163,7 @@ export async function askToKeep(accountId: string, room: Room, deletedAround: st
     })
   } catch (err) {
     showToast(
-      `The moderators couldn’t be found: ${err instanceof Error ? err.message : String(err)}`,
+      t('notices:moderation.moderatorsNotFound', { error: err instanceof Error ? err.message : String(err) }),
       'error'
     )
   }
@@ -166,7 +171,8 @@ export async function askToKeep(accountId: string, room: Room, deletedAround: st
 
 /** "Bob", "Bob and Carol", "Bob, Carol and 2 others" */
 function listNames(names: string[]): string {
-  if (names.length <= 2) return names.join(' and ')
-  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]}`
-  return `${names[0]}, ${names[1]} and ${names.length - 2} others`
+  if (names.length <= 1) return names.join('')
+  if (names.length === 2) return t('notices:moderation.names2', { a: names[0], b: names[1] })
+  if (names.length === 3) return t('notices:moderation.names3', { a: names[0], b: names[1], c: names[2] })
+  return t('notices:moderation.namesMore', { a: names[0], b: names[1], count: names.length - 2 })
 }

@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { isMsHref } from '@renderer/lib/graph-map'
 import { answerMsEvent, deleteMsEvent, saveMsEvent } from './ms-calendar'
 import { talk } from '@renderer/api/talk'
@@ -45,16 +46,16 @@ class Conflict extends Error {}
 
 async function read(accountId: string, href: string): Promise<{ ics: string; etag: string | null }> {
   const res = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
-  if (res.status !== 200) throw new Error(`The event could not be read (HTTP ${res.status})`)
+  if (res.status !== 200) throw new Error(t('notices:events.readFailed', { status: res.status }))
   return { ics: res.body, etag: res.etag }
 }
 
 async function write(accountId: string, href: string, ics: string, etag: string | null): Promise<void> {
   const res = await window.hubbub.calendarObject(accountId, { method: 'PUT', href, body: ics, etag })
-  if (res.status === 412) throw new Conflict('The event was changed elsewhere in the meantime')
-  if (res.status === 403) throw new Error('You may not change events in this calendar')
+  if (res.status === 412) throw new Conflict(t('notices:events.changedElsewhere'))
+  if (res.status === 403) throw new Error(t('notices:events.mayNotChange'))
   if (res.status < 200 || res.status >= 300)
-    throw new Error(`The event could not be saved (HTTP ${res.status})`)
+    throw new Error(t('notices:events.saveFailedHttp', { status: res.status }))
 }
 
 /** Reads, changes and saves an event, once more if it changed in between. */
@@ -83,48 +84,58 @@ export function organizerFor(accountId: string): Organizer | null {
   return email ? { name: a.user?.displayname ?? a.info.displayName, email } : null
 }
 
-const ANSWER_TEXT: Record<Answer, string> = {
-  ACCEPTED: 'You said yes',
-  TENTATIVE: 'You said maybe',
-  DECLINED: 'You said no',
-  'NEEDS-ACTION': 'Answer removed',
-  DELEGATED: 'Delegated'
-}
+const ANSWER_KEY = {
+  ACCEPTED: 'accepted',
+  TENTATIVE: 'tentative',
+  DECLINED: 'declined',
+  'NEEDS-ACTION': 'needsAction',
+  DELEGATED: 'delegated'
+} as const satisfies Record<Answer, string>
 
-/** Answers an invitation; for a repeating event with `onlyThis` for this occurrence only */
+/**
+ * Answers an invitation; for a repeating event with `onlyThis` for this occurrence only. false when it
+ * couldn't (a toast says why); else whether the answer was kept to send when back online (`queued`)
+ */
 export async function answerInvitation(
   accountId: string,
   event: CalendarEvent,
   answer: Answer,
   onlyThis = false
-): Promise<boolean> {
+): Promise<false | { queued: boolean }> {
   if (!allowed(accountId, 'answer')) return false
-  if (isMsHref(event.href)) return answerMsEvent(accountId, event, answer, onlyThis)
+  if (isMsHref(event.href))
+    return (await answerMsEvent(accountId, event, answer, onlyThis)) && { queued: false }
   const emails = myAddresses(accountId)
   const occurrence = onlyThis ? event.recurrenceId : undefined
   try {
-    if (!emails.length) throw new Error('Your account has no email address')
+    if (!emails.length) throw new Error(t('notices:events.noAddress'))
     const data: EventAnswerData = { event, answer, onlyThis, emails }
     const later = await nowOrLater(accountId, serverReachable(accountId), () => sendAnswer(accountId, data), {
       target: `event:${event.href}`,
       kind: 'event.answer',
       op: 'update',
-      label: `${ANSWER_TEXT[answer]} to ${event.title}`,
+      label: t(`notices:events.answered.${ANSWER_KEY[answer]}`, { title: event.title }),
       data
     })
     showToast(
-      `${ANSWER_TEXT[answer]} to ${event.title}${occurrence ? ` on ${formatDate(event.start, { weekday: 'short' })}` : ''}${later ? OFFLINE_NOTE : ''}`
+      (occurrence
+        ? t(`notices:events.answeredOn.${ANSWER_KEY[answer]}`, {
+            title: event.title,
+            date: formatDate(event.start, { weekday: 'short' })
+          })
+        : t(`notices:events.answered.${ANSWER_KEY[answer]}`, { title: event.title })) +
+        (later ? offlineNote() : '')
     )
     afterChange(accountId, later)
-    return true
+    return { queued: later }
   } catch (err) {
-    showToast(`Your answer couldn’t be sent: ${errorText(err)}`, 'error')
+    showToast(t('notices:events.answerFailed', { error: errorText(err) }), 'error')
     return false
   }
 }
 
 /** Said after a change kept to send later */
-const OFFLINE_NOTE = '. You’re offline: it’s sent when you’re back.'
+const offlineNote = (): string => t('notices:events.offlineNote')
 
 /** The calendar shown again after a change: from the server, or with the change kept offline */
 function afterChange(accountId: string, later: boolean): void {
@@ -162,12 +173,11 @@ export async function saveEvent(accountId: string, req: SaveRequest): Promise<bo
   const organizer = was?.isMe && was.email ? { name: was.name, email: was.email } : organizerFor(accountId)
   try {
     if (req.draft.attendees.length && !organizer) {
-      throw new Error('Your account has no email address, which invitations are sent from')
+      throw new Error(t('notices:events.noAddressForInvitations'))
     }
     let draft = req.draft
     if (req.withTalk) {
-      if (!serverReachable(accountId))
-        throw new Error('You’re offline: a Talk conversation can only be made with a connection')
+      if (!serverReachable(accountId)) throw new Error(t('notices:events.offlineNoTalk'))
       const made = await createEventConversation(
         accountId,
         draft,
@@ -201,7 +211,13 @@ export async function saveEvent(accountId: string, req: SaveRequest): Promise<bo
         target: `event:${req.existing?.href ?? data.href}`,
         kind: 'event.save',
         op: req.existing ? 'update' : 'create',
-        label: req.existing ? `Changed ${draft.title || 'an event'}` : `Made ${draft.title || 'an event'}`,
+        label: req.existing
+          ? draft.title
+            ? t('notices:events.labelChanged', { title: draft.title })
+            : t('notices:events.labelChangedUntitled')
+          : draft.title
+            ? t('notices:events.labelMade', { title: draft.title })
+            : t('notices:events.labelMadeUntitled'),
         data,
         base
       },
@@ -226,16 +242,16 @@ export async function saveEvent(accountId: string, req: SaveRequest): Promise<bo
     showToast(
       (req.existing
         ? draft.attendees.length
-          ? 'Saved, and the invited people are told'
-          : 'Saved'
+          ? t('notices:events.savedAndTold')
+          : t('notices:events.saved')
         : draft.attendees.length
-          ? 'Event created and invitations sent'
-          : 'Event created') + (later ? OFFLINE_NOTE : '')
+          ? t('notices:events.createdAndInvited')
+          : t('notices:events.created')) + (later ? offlineNote() : '')
     )
     afterChange(accountId, later)
     return true
   } catch (err) {
-    showToast(`The event couldn’t be saved: ${errorText(err)}`, 'error')
+    showToast(t('notices:events.saveFailed', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -271,8 +287,8 @@ async function moveObject(accountId: string, href: string, calendarHref: string)
     destination: calendarHref,
     etag
   })
-  if (res.status === 412) throw new Error('There is already an event like it in that calendar')
-  if (res.status === 403) throw new Error('You may not move events between these calendars')
+  if (res.status === 412) throw new Error(t('notices:events.alreadyThere'))
+  if (res.status === 403) throw new Error(t('notices:events.mayNotMove'))
   if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
 }
 
@@ -296,7 +312,7 @@ export async function moveEvent(
 ): Promise<boolean> {
   if (!allowed(accountId, 'change')) return false
   if (isMsHref(event.href) || isMsHref(calendarHref)) {
-    showToast('Events can’t be moved to or from a Microsoft account’s calendars here', 'error')
+    showToast(t('notices:events.noMoveMicrosoft'), 'error')
     return false
   }
   try {
@@ -311,12 +327,17 @@ export async function moveEvent(
         target: `event:${event.href}`,
         kind: 'event.move',
         op: 'move',
-        label: name ? `Moved ${event.title} to ${name}` : `Moved ${event.title}`,
+        label: name
+          ? t('notices:events.labelMovedTo', { title: event.title, name })
+          : t('notices:events.labelMoved', { title: event.title }),
         data: { event, calendarHref } satisfies EventMoveData,
         base: await keptEtag(accountId, event.calendarHref, event.href)
       }
     )
-    showToast((name ? `Moved to ${name}` : 'Event moved') + (later ? OFFLINE_NOTE : ''))
+    showToast(
+      (name ? t('notices:events.movedTo', { name }) : t('notices:events.moved')) +
+        (later ? offlineNote() : '')
+    )
     if (later) showPendingEvents(accountId)
     else {
       await refreshCalendars(accountId, true)
@@ -324,7 +345,7 @@ export async function moveEvent(
     }
     return true
   } catch (err) {
-    showToast(`The event couldn’t be moved: ${errorText(err)}`, 'error')
+    showToast(t('notices:events.moveFailed', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -344,15 +365,15 @@ export async function deleteEvent(
       kind: 'event.delete',
       // One occurrence taken out is a change to the series
       op: onlyThis && event.recurrenceId ? 'update' : 'delete',
-      label: `Deleted ${event.title}`,
+      label: t('notices:events.labelDeleted', { title: event.title }),
       data,
       base: await keptEtag(accountId, event.calendarHref, event.href)
     })
-    showToast('Event deleted' + (later ? OFFLINE_NOTE : ''))
+    showToast(t('notices:events.deleted') + (later ? offlineNote() : ''))
     afterChange(accountId, later)
     return true
   } catch (err) {
-    showToast(`The event couldn’t be deleted: ${errorText(err)}`, 'error')
+    showToast(t('notices:events.deleteFailed', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -365,7 +386,7 @@ async function sendDelete(accountId: string, data: EventDeleteData): Promise<voi
   } else {
     const { etag } = await read(accountId, event.href)
     const res = await window.hubbub.calendarObject(accountId, { method: 'DELETE', href: event.href, etag })
-    if (res.status === 412) throw new Error('The event was changed elsewhere in the meantime')
+    if (res.status === 412) throw new Error(t('notices:events.changedElsewhere'))
     if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
   }
 }
@@ -383,18 +404,18 @@ async function replayEvent(accountId: string, c: PendingChange): Promise<ReplayO
   if (target && c.kind !== 'event.answer') {
     const now = await window.hubbub.calendarObject(accountId, { method: 'GET', href: target.href })
     if (now.status === 404)
-      return c.kind === 'event.delete' ? 'gone' : { conflict: 'It was deleted elsewhere meanwhile.' }
+      return c.kind === 'event.delete' ? 'gone' : { conflict: t('notices:events.deletedElsewhere') }
     if (now.status !== 200) {
       // Not read for now (busy, maintenance): the change is kept and tried again
       const refused = refusedOrRetry(
         now.status,
-        `The event could not be read (HTTP ${now.status})`,
+        t('notices:events.readFailed', { status: now.status }),
         now.retryAfter?.toString()
       )
-      return refused ?? { failed: `The event could not be read (HTTP ${now.status})` }
+      return refused ?? { failed: t('notices:events.readFailed', { status: now.status }) }
     }
     if (c.base && now.etag && c.base !== now.etag)
-      return { conflict: 'It was changed elsewhere while you were offline, so your change wasn’t made.' }
+      return { conflict: t('notices:events.changedWhileOffline') }
   }
   try {
     if (c.kind === 'event.save') await sendSave(accountId, c.data as EventSaveData)
@@ -403,7 +424,7 @@ async function replayEvent(accountId: string, c: PendingChange): Promise<ReplayO
       const data = c.data as EventMoveData
       await moveObject(accountId, data.event.href, data.calendarHref)
     } else if (c.kind === 'event.answer') await sendAnswer(accountId, c.data as EventAnswerData)
-    else return { failed: 'Hubbub can’t send this change' }
+    else return { failed: t('notices:events.cantSend') }
   } catch (err) {
     if (shouldRetry(err)) throw err
     if (err instanceof Conflict) return { conflict: err.message }
@@ -424,7 +445,7 @@ export async function inviteMore(
   event: CalendarEvent,
   invitees: Invitee[]
 ): Promise<void> {
-  if (!allowed(accountId, 'change')) throw new Error('Hubbub may not change your calendars')
+  if (!allowed(accountId, 'change')) throw new Error(t('notices:events.mayNotChangeCalendars'))
   await change(accountId, event.href, (ics) => inviteMoreIcs(ics, invitees))
   void refreshCalendars(accountId, true)
 }
@@ -450,7 +471,7 @@ async function createEventConversation(
   const a = account(accountId)
   const api = talk(accountId)
   const body = {
-    roomName: (draft.title || 'Meeting').slice(0, 255),
+    roomName: (draft.title || t('notices:events.defaultRoomName')).slice(0, 255),
     objectType: 'event',
     objectId: `${Math.floor(draft.start / 1000)}#${Math.floor(draft.end / 1000)}`
   }
@@ -459,15 +480,12 @@ async function createEventConversation(
   if (password) {
     // Guests join by the link with the password; a password the server refuses stops it all here
     const made = await createWithPassword(accountId, body, password, invite).catch((err: unknown) => {
-      throw new Error(`The password wasn’t accepted: ${errorText(err)}`)
+      throw new Error(t('notices:events.passwordRefused', { error: errorText(err) }))
     })
     token = made.token
     if (made.refused) {
       set = undefined
-      showToast(
-        `The password wasn’t accepted (${made.refused}), so only invited people of this server can join. Set one in the meeting’s details.`,
-        'error'
-      )
+      showToast(t('notices:events.passwordRefusedInvitedOnly', { reason: made.refused }), 'error')
     }
   } else token = (await api.createRoom({ roomType: RoomType.Group, ...body })).token
   for (const id of userIds) await api.addParticipant(token, id).catch(() => undefined)
@@ -518,19 +536,19 @@ export async function updateInvitationPassword(
 ): Promise<boolean> {
   if (!allowed(accountId, 'change')) return false
   try {
-    if (!serverReachable(accountId)) throw new Error('You’re offline')
+    if (!serverReachable(accountId)) throw new Error(t('notices:events.offline'))
     await change(accountId, event.href, (ics) =>
       editDescriptionIcs(ics, (d) => withInvitePassword(d, password, include))
     )
     showToast(
       event.attendees.some((a) => !a.isMe)
-        ? 'Invitation updated, and the invited people are told'
-        : 'Invitation updated'
+        ? t('notices:events.invitationUpdatedAndTold')
+        : t('notices:events.invitationUpdated')
     )
     void refreshCalendars(accountId, true)
     return true
   } catch (err) {
-    showToast(`The invitation couldn’t be updated: ${errorText(err)}`, 'error')
+    showToast(t('notices:events.invitationUpdateFailed', { error: errorText(err) }), 'error')
     return false
   }
 }

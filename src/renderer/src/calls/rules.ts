@@ -1,13 +1,14 @@
+import { t } from '@renderer/i18n'
 import type { Room, TalkCapabilities } from '@shared/talk-types'
 
 /** Why calls in this conversation can't be made in Hubbub, or null if they can. */
 export function callUnsupportedReason(caps: TalkCapabilities | undefined, room: Room): string | null {
-  if (!caps) return 'Not connected to the server'
+  if (!caps) return t('notices:callRules.notConnected')
   const config = caps.config.call as { enabled?: boolean; 'end-to-end-encryption'?: boolean } | undefined
-  if (config?.enabled === false) return 'Calls are turned off on this server'
-  if (!caps.features.includes('signaling-v3')) return 'Calls in Hubbub need a newer Talk version'
-  if (config?.['end-to-end-encryption']) return 'End-to-end encrypted calls are not supported in Hubbub yet'
-  if (room.remoteServer) return 'Calls in conversations on other servers are not supported in Hubbub yet'
+  if (config?.enabled === false) return t('notices:callRules.callsOff')
+  if (!caps.features.includes('signaling-v3')) return t('notices:callRules.newerTalk')
+  if (config?.['end-to-end-encryption']) return t('notices:callRules.e2ee')
+  if (room.remoteServer) return t('notices:callRules.federated')
   return null
 }
 

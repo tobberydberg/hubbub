@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { t } from '@renderer/i18n'
 
 // Who is typing in which conversation, from Talk's typing signals. A signal that isn't repeated
 // within 15 seconds expires, like in Talk on the web.
@@ -45,8 +46,9 @@ export function clearTyping(key: string): void {
 /** "Alice is typing…", "Alice and Bob are typing…", "Several people are typing…" */
 export function typingText(names: string[]): string {
   if (!names.length) return ''
-  if (names.length === 1) return `${names[0]} is typing…`
-  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`
-  if (names.length === 3) return `${names[0]}, ${names[1]} and ${names[2]} are typing…`
-  return 'Several people are typing…'
+  const [first, second, third] = names
+  if (names.length === 1) return t('chat:typing.one', { name: first })
+  if (names.length === 2) return t('chat:typing.two', { first, second })
+  if (names.length === 3) return t('chat:typing.three', { first, second, third })
+  return t('chat:typing.several')
 }

@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { MailFolder, MailFolderRole, MailSummary, OutgoingMail } from '@shared/mail'
 import {
   graphFlagPatch,
@@ -24,7 +25,7 @@ const msOf = (account: string): string => account.slice(MS_MAIL.length)
 
 const PAGE = 50
 
-const unsupported = (what: string): Error => new Error(`${what} isn’t available for Microsoft accounts yet`)
+const unsupported = (message: string): Error => new Error(message)
 
 /** The way a message is found again */
 const messagePath = (m: { id: string }): string => `/me/messages/${encodeURIComponent(m.id)}`
@@ -289,16 +290,16 @@ function accountBackend(serverId: string, ms: string): MailBackend {
         await graph(ms, { method: 'DELETE', path: messagePath(ref) }).catch(() => undefined)
     },
     schedule: async () => {
-      throw unsupported('Sending later')
+      throw unsupported(t('notices:graph.noSendLater'))
     },
     scheduled: async () => [],
     scheduledAction: async () => null,
     snooze: async () => {
-      throw unsupported('Snoozing')
+      throw unsupported(t('notices:graph.noSnooze'))
     },
     unsnooze: async () => undefined,
     sendReceipt: async () => {
-      throw unsupported('Sending read receipts')
+      throw unsupported(t('notices:graph.noReceipts'))
     }
   }
   return backend

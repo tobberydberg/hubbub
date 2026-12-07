@@ -22,6 +22,7 @@ import {
   Users,
   X
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { MailFolder } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { childPath, folderRows, labelName, renamedPath } from '@renderer/lib/mail-folders'
@@ -68,6 +69,7 @@ const ROLE_ICONS: Record<string, ReactNode> = {
 }
 
 export function MailSidebar({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('mail')
   const serverLabel = useApp((s) => s.accounts[accountId]?.info.label)
   // In a Microsoft account's hub: its name, and none of the server's mail settings
   const hub = useMicrosoft((s) => s.accounts.find((a) => a.id === s.hub && a.serverId === accountId))
@@ -120,7 +122,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
       </div>
       <div className="sidebar-scroll cal-side ws-side mail-side">
         <button className="cal-new" onClick={() => void newMessage(accountId)}>
-          <Pencil size={16} /> New message
+          <Pencil size={16} /> {t('sidebar.newMessage')}
         </button>
         {!state?.accounts && !state?.error && (
           <div className="mail-side-loading">
@@ -133,10 +135,10 @@ export function MailSidebar({ accountId }: { accountId: string }) {
           return (
             <div key={a.id} className="cal-section">
               <div className="cal-section-title mail-account-title" title={a.email}>
-                <span>{many ? a.email : 'Folders'}</span>
+                <span>{many ? a.email : t('sidebar.folders')}</span>
                 <button
                   className="mail-side-add"
-                  title="New folder"
+                  title={t('sidebar.newFolder')}
                   onClick={() =>
                     newFolder(accountId, a.id, (n) => childPath(n, null, state?.folders[a.id] ?? []))
                   }
@@ -184,7 +186,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
                       <span
                         className="mail-folder-toggle"
                         role="button"
-                        title={collapsed ? 'Show subfolders' : 'Hide subfolders'}
+                        title={collapsed ? t('sidebar.showSubfolders') : t('sidebar.hideSubfolders')}
                         onClick={(e) => {
                           e.stopPropagation()
                           toggleCollapsed(key)
@@ -219,27 +221,27 @@ export function MailSidebar({ accountId }: { accountId: string }) {
         })}
         {accounts.length > 0 && !hub && (
           <div className="cal-section">
-            <div className="cal-section-title">More</div>
+            <div className="cal-section-title">{t('sidebar.more')}</div>
             <OutboxFolder accountId={accountId} place={place} />
             <button
               className={`cal-item${place?.kind === 'scheduled' ? ' active' : ''}`}
               onClick={() => void openPlace(accountId, { kind: 'scheduled' })}
             >
               <MailCheck size={16} />
-              <span className="cal-item-name">Scheduled</span>
+              <span className="cal-item-name">{t('sidebar.scheduled')}</span>
             </button>
           </div>
         )}
         {accounts.length > 0 && labels.length > 0 && (
           <div className="cal-section">
-            <div className="cal-section-title">Labels</div>
+            <div className="cal-section-title">{t('sidebar.labels')}</div>
             {labels.map((l) => {
               const q = `label:${l}`
               return (
                 <button
                   key={l}
                   className={`cal-item${state?.query === q ? ' active' : ''}`}
-                  title="Messages with this label in the folder shown"
+                  title={t('sidebar.labelTitle')}
                   onClick={() => void searchMail(accountId, state?.query === q ? '' : q)}
                 >
                   <Tag size={16} />
@@ -251,7 +253,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
         )}
         {savedSearches.length > 0 && (
           <div className="cal-section">
-            <div className="cal-section-title">Saved searches</div>
+            <div className="cal-section-title">{t('sidebar.savedSearches')}</div>
             {savedSearches.map((s) => (
               <button
                 key={s.id}
@@ -275,7 +277,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
             className="cal-side-link"
             onClick={() => setApp({ modal: { type: 'settings', tab: 'mail', section: 'rules' } })}
           >
-            <Filter size={13} /> Mail settings, filters and out-of-office
+            <Filter size={13} /> {t('sidebar.settings')}
           </button>
         )}
         {state?.backend === 'nextcloud' && !hub && (
@@ -285,7 +287,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
               void window.hubbub.app.openNextcloud(accountId, `${serverUrl.replace(/\/+$/, '')}/apps/mail/`)
             }
           >
-            <ExternalLink size={13} /> Open Nextcloud Mail
+            <ExternalLink size={13} /> {t('sidebar.openNextcloudMail')}
           </button>
         )}
       </div>
@@ -304,7 +306,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
           <MenuItem
             icon={<X size={18} />}
             danger
-            label="Remove saved search"
+            label={t('sidebar.removeSavedSearch')}
             onClick={() => {
               const id = searchMenu.state?.data
               searchMenu.close()
@@ -336,6 +338,7 @@ function FolderMenu({
   name: string
   onClose: () => void
 }) {
+  const { t } = useTranslation('mail')
   const folders = useMail((s) => s.accounts[accountId]?.folders[folder.account] ?? NONE)
   const run = (fn: () => void) => () => {
     onClose()
@@ -348,7 +351,7 @@ function FolderMenu({
       {folder.selectable && (
         <MenuItem
           icon={<MailCheck size={18} />}
-          label="Mark all as read"
+          label={t('sidebar.markAllRead')}
           disabled={!folder.unread}
           onClick={run(() => void markFolderRead(accountId, folder))}
         />
@@ -357,14 +360,14 @@ function FolderMenu({
         <MenuItem
           icon={<Trash2 size={18} />}
           danger
-          label={`Empty ${name}…`}
+          label={t('sidebar.empty', { name })}
           onClick={run(() => emptyFolder(accountId, folder, name))}
         />
       )}
       {!folder.shared && (
         <MenuItem
           icon={<Plus size={18} />}
-          label="New folder inside…"
+          label={t('sidebar.newFolderInside')}
           onClick={run(() =>
             newFolder(accountId, folder.account, (n) => childPath(n, folder, folders), name)
           )}
@@ -373,14 +376,14 @@ function FolderMenu({
       {own && (
         <MenuItem
           icon={<Pencil size={18} />}
-          label="Rename…"
+          label={t('sidebar.rename')}
           onClick={run(() => renameFolder(accountId, folder, name, (n) => renamedPath(folder, n)))}
         />
       )}
       {folder.selectable && (
         <MenuItem
           icon={<PanelLeft size={18} />}
-          label="Add to the left bar"
+          label={t('sidebar.addToLeftBar')}
           onClick={run(() =>
             addShortcut(accountId, { kind: 'mailbox', account: folder.account, folder: folder.id }, name)
           )}
@@ -392,7 +395,7 @@ function FolderMenu({
           <MenuItem
             icon={<Trash2 size={18} />}
             danger
-            label="Delete folder…"
+            label={t('sidebar.deleteFolder')}
             onClick={run(() => deleteFolder(accountId, folder, name))}
           />
         </>

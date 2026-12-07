@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { THEMES } from '@renderer/lib/themes'
+import { useTranslation } from 'react-i18next'
+import { THEMES, themeLabel } from '@renderer/lib/themes'
 import type { RailShortcut } from '@renderer/lib/rail'
 import { isOn } from '@renderer/lib/features'
 import { setApp, useApp } from '@renderer/store/app'
@@ -12,24 +13,27 @@ import { Toggle } from '../../common/Modal'
 import { ShortcutIcon } from '../../sidebar/ShortcutIcons'
 import { ChatLayoutSettings } from '../ChatLayoutSettings'
 import { FocusSettings } from '../FocusSettings'
+import { LanguageSection } from './LanguageSection'
 import { More, Row, Section } from './ui'
 
 // Settings → Appearance, Notifications, and Chat and calls.
 
 export function AppearancePage() {
+  const { t } = useTranslation('settings')
   const prefs = usePrefs()
   const serverCount = useApp((s) => s.accountOrder.length)
   const themeOptions: { id: ThemeName; label: string }[] = [
-    ...Object.entries(THEMES).map(([id, t]) => ({ id: id as ThemeName, label: t.label })),
-    { id: 'system', label: 'Match system' }
+    ...Object.keys(THEMES).map((id) => ({ id: id as ThemeName, label: themeLabel(id as ThemeName) })),
+    { id: 'system', label: themeLabel('system') }
   ]
   return (
     <>
+      <LanguageSection />
       <Section page="appearance" id="theme">
         <div className="theme-grid">
           {themeOptions.map((o) => {
-            const t = o.id === 'system' ? THEMES.denim : THEMES[o.id as keyof typeof THEMES]
-            const t2 = o.id === 'system' ? THEMES.onyx : t
+            const th = o.id === 'system' ? THEMES.denim : THEMES[o.id as keyof typeof THEMES]
+            const t2 = o.id === 'system' ? THEMES.onyx : th
             return (
               <button
                 key={o.id}
@@ -37,11 +41,11 @@ export function AppearancePage() {
                 onClick={() => prefs.set({ theme: o.id })}
               >
                 <div className="theme-preview">
-                  <div className="tp-rail" style={{ background: t.sidebarTeamBarBg }} />
-                  <div className="tp-side" style={{ background: t.sidebarBg }}>
-                    <i style={{ background: t.sidebarText }} />
-                    <i style={{ background: t.sidebarTextActiveBorder, opacity: 1 }} />
-                    <i style={{ background: t.sidebarText }} />
+                  <div className="tp-rail" style={{ background: th.sidebarTeamBarBg }} />
+                  <div className="tp-side" style={{ background: th.sidebarBg }}>
+                    <i style={{ background: th.sidebarText }} />
+                    <i style={{ background: th.sidebarTextActiveBorder, opacity: 1 }} />
+                    <i style={{ background: th.sidebarText }} />
                   </div>
                   <div className="tp-center" style={{ background: t2.centerChannelBg }}>
                     <i style={{ background: t2.centerChannelColor }} />
@@ -57,36 +61,23 @@ export function AppearancePage() {
       </Section>
       <Section page="appearance" id="conversations">
         <ChatLayoutSettings />
-        <Row
-          title="Collapsed reply threads"
-          sub="Show replies only in the thread panel, with a reply count under the original message"
-        >
+        <Row title={t('appearance.collapsedThreads.title')} sub={t('appearance.collapsedThreads.sub')}>
           <Toggle on={prefs.collapsedThreads} onChange={(v) => prefs.set({ collapsedThreads: v })} />
         </Row>
-        <Row
-          title="Show link previews"
-          sub="A preview under messages with a link: the page's title, description and picture, as your Nextcloud server fetches it."
-        >
+        <Row title={t('appearance.linkPreviews.title')} sub={t('appearance.linkPreviews.sub')}>
           <Toggle on={prefs.linkPreviews} onChange={(v) => prefs.set({ linkPreviews: v })} />
         </Row>
       </Section>
       <Section page="appearance" id="left-bar">
-        <Row
-          title="Larger buttons"
-          sub="Bigger buttons for Chat, Calendar, Contacts, Files, Notes and the Assistant"
-        >
+        <Row title={t('appearance.railLarge.title')} sub={t('appearance.railLarge.sub')}>
           <Toggle on={prefs.railLarge} onChange={(v) => prefs.set({ railLarge: v })} />
         </Row>
-        <Row title="Names under the buttons" sub="Each button with its name, such as “Chat” and “Files”">
+        <Row title={t('appearance.railLabels.title')} sub={t('appearance.railLabels.sub')}>
           <Toggle on={prefs.railLabels} onChange={(v) => prefs.set({ railLabels: v })} />
         </Row>
         <Row
-          title="Simple bar for one server"
-          sub={
-            serverCount === 1
-              ? 'Leave out the server’s icon and the button to add a server; its unread and mention badges go on Chat. Add a server from the menu (File → Add Server…).'
-              : 'Only with a single server: with more, the server icons are how to switch between them.'
-          }
+          title={t('appearance.railSimple.title')}
+          sub={serverCount === 1 ? t('appearance.railSimple.subOne') : t('appearance.railSimple.subMany')}
         >
           <Toggle
             on={prefs.railSimple && serverCount === 1}
@@ -96,23 +87,19 @@ export function AppearancePage() {
         </Row>
         <Shortcuts />
         <More>
-          <Row title="Order of the buttons" sub="Drag the buttons in the left bar into the order you like.">
+          <Row title={t('appearance.railOrder.title')} sub={t('appearance.railOrder.sub')}>
             <button
               className="btn btn-tertiary"
               disabled={!prefs.railOrder.length}
               onClick={() => prefs.set({ railOrder: [] })}
             >
-              Usual order
+              {t('appearance.railOrder.reset')}
             </button>
           </Row>
         </More>
       </Section>
-      <Section
-        page="appearance"
-        id="conversation-list"
-        intro="Custom categories are stored on the server when it supports conversation tags (Talk 24+), and locally on this computer otherwise. Drag conversations between categories to organize them."
-      >
-        <Row title="Show archived conversations" sub="List archived conversations in an Archived category">
+      <Section page="appearance" id="conversation-list" intro={t('appearance.conversationListIntro')}>
+        <Row title={t('appearance.showArchived.title')} sub={t('appearance.showArchived.sub')}>
           <Toggle on={prefs.showArchived} onChange={(v) => prefs.set({ showArchived: v })} />
         </Row>
       </Section>
@@ -125,6 +112,7 @@ const NO_SHORTCUTS: RailShortcut[] = []
 
 /** Your shortcuts in the left bar, for the server shown: to change, remove, or add a link */
 function Shortcuts() {
+  const { t } = useTranslation(['settings', 'common'])
   const accountId = useApp((s) => s.activeAccountId)
   const label = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId]?.info.label : ''))
   const server = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId]?.info.serverUrl : ''))
@@ -133,20 +121,19 @@ function Shortcuts() {
   return (
     <div className="setting-row shortcut-settings">
       <div className="sr-label">
-        <div className="sr-title">Shortcuts{label ? ` · ${label}` : ''}</div>
-        <div className="sr-sub">
-          Folders, files, whiteboards, notes, conversations and pages in the left bar: add them with “Add to
-          the left bar” in their menu, or a link here. Right-click one in the bar to change it.
+        <div className="sr-title">
+          {label ? t('appearance.shortcuts.titleServer', { server: label }) : t('appearance.shortcuts.title')}
         </div>
+        <div className="sr-sub">{t('appearance.shortcuts.sub')}</div>
         {list.map((sc) => (
           <div key={sc.id} className="shortcut-row">
             <ShortcutIcon name={sc.icon} size={16} />
             <span className="shortcut-row-name">{sc.name}</span>
             <button className="link-btn" onClick={() => editShortcut(accountId, sc.id)}>
-              Change
+              {t('common:actions.change')}
             </button>
             <button className="link-btn danger" onClick={() => removeShortcut(accountId, sc.id)}>
-              Remove
+              {t('common:actions.remove')}
             </button>
           </div>
         ))}
@@ -161,44 +148,35 @@ function Shortcuts() {
           )
         }
       >
-        Add a link…
+        {t('appearance.shortcuts.add')}
       </button>
     </div>
   )
 }
 
 export function NotificationsPage() {
+  const { t } = useTranslation('settings')
   const prefs = usePrefs()
   const mailOn = isOn(prefs.features, 'mail')
   return (
     <>
       <OutOfOffice />
-      <Section
-        page="notifications"
-        id="desktop"
-        intro="Per-conversation levels (all messages, mentions only, muted) are set from the conversation’s Info panel and are synced with Nextcloud."
-      >
-        <Row title="Desktop notifications" sub="Show a notification for direct messages and mentions">
+      <Section page="notifications" id="desktop" intro={t('notifications.desktopIntro')}>
+        <Row title={t('notifications.desktop.title')} sub={t('notifications.desktop.sub')}>
           <Toggle on={prefs.notificationsEnabled} onChange={(v) => prefs.set({ notificationsEnabled: v })} />
         </Row>
-        <Row title="Notification sound" sub="Play the system sound with notifications">
+        <Row title={t('notifications.sound.title')} sub={t('notifications.sound.sub')}>
           <Toggle on={prefs.notifySound} onChange={(v) => prefs.set({ notifySound: v })} />
         </Row>
-        <Row
-          title="Ring for incoming calls"
-          sub="Rings and shows a notification when a call starts. Not while you are on Do not disturb."
-        >
+        <Row title={t('notifications.ringForCalls.title')} sub={t('notifications.ringForCalls.sub')}>
           <Toggle on={prefs.ringForCalls} onChange={(v) => prefs.set({ ringForCalls: v })} />
         </Row>
         {mailOn && (
-          <Row title="Notify me of new mail" sub="A desktop notification for new messages in your inbox.">
+          <Row title={t('notifications.mailNotify.title')} sub={t('notifications.mailNotify.sub')}>
             <Toggle on={prefs.mailNotify} onChange={(v) => prefs.set({ mailNotify: v })} />
           </Row>
         )}
-        <Row
-          title="Event reminders"
-          sub="Nextcloud’s reminders for your events as desktop notifications (they stay in the notification center either way)"
-        >
+        <Row title={t('notifications.eventReminders.title')} sub={t('notifications.eventReminders.sub')}>
           <Toggle on={prefs.eventReminders} onChange={(v) => prefs.set({ eventReminders: v })} />
         </Row>
         <TestNotification />
@@ -212,24 +190,29 @@ export function NotificationsPage() {
 
 /** Out of office for the server shown: set, change or end it (in its own dialog) */
 function OutOfOffice() {
+  const { t } = useTranslation('settings')
   const accountId = useApp((s) => s.activeAccountId)
   const absence = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId]?.ownAbsence : null))
   if (!accountId) return null
   return (
     <Section page="notifications" id="out-of-office">
       <Row
-        title="Out of office"
+        title={t('notifications.outOfOffice.title')}
         sub={
           absence
-            ? `Set from ${absence.firstDay} to ${absence.lastDay}: “${absence.status}”.`
-            : 'Your absence, a mail auto-reply, Do not disturb and your calendar, in one step.'
+            ? t('notifications.outOfOffice.set', {
+                from: absence.firstDay,
+                to: absence.lastDay,
+                status: absence.status
+              })
+            : t('notifications.outOfOffice.sub')
         }
       >
         <button
           className="btn btn-tertiary"
           onClick={() => setApp({ modal: { type: 'out-of-office', accountId } })}
         >
-          {absence ? 'Change…' : 'Set…'}
+          {absence ? t('notifications.outOfOffice.changeButton') : t('notifications.outOfOffice.setButton')}
         </button>
       </Row>
     </Section>
@@ -238,35 +221,31 @@ function OutOfOffice() {
 
 /** Sends a test notification and says what the system did with it */
 function TestNotification() {
+  const { t } = useTranslation(['settings', 'common'])
   const blocked = useNotifyBlocked((s) => s.reason)
   const [state, setState] = useState<'idle' | 'sending' | 'shown'>('idle')
   const send = async (): Promise<void> => {
     setState('sending')
     const result = await desktopNotify({
       title: 'Hubbub',
-      body: 'Notifications are working 🎉',
+      body: t('notifications.test.body'),
       silent: !usePrefs.getState().notifySound
     })
     setState(result.shown ? 'shown' : 'idle')
   }
   return (
     <>
-      <Row title="Test" sub="Send a test notification to check your system settings">
+      <Row title={t('notifications.test.title')} sub={t('notifications.test.sub')}>
         <button className="btn btn-tertiary small" disabled={state === 'sending'} onClick={() => void send()}>
-          {state === 'sending' ? 'Sending…' : 'Send test'}
+          {state === 'sending' ? t('common:status.sending') : t('notifications.test.send')}
         </button>
       </Row>
-      {state === 'shown' && !blocked && (
-        <p className="help notify-result">
-          Sent. If nothing showed up, check that Focus or Do Not Disturb is off, and the notification style
-          for Hubbub in the system settings.
-        </p>
-      )}
+      {state === 'shown' && !blocked && <p className="help notify-result">{t('notifications.test.sent')}</p>}
       {blocked && (
         <p className="help notify-result error-text">
           {blocked}{' '}
           <button className="link-btn" onClick={() => void window.hubbub.notify.openSettings()}>
-            Open notification settings
+            {t('notifications.test.openSettings')}
           </button>
         </p>
       )}
@@ -275,6 +254,7 @@ function TestNotification() {
 }
 
 export function ChatPage() {
+  const { t } = useTranslation('settings')
   const prefs = usePrefs()
   const devices = useMediaDevices()
   // Changes apply right away, also to a running call
@@ -288,7 +268,7 @@ export function ChatPage() {
       value={value ?? ''}
       onChange={(e) => void onChange(e.target.value || null)}
     >
-      <option value="">System default</option>
+      <option value="">{t('chat.systemDefault')}</option>
       {list.map((d, i) => (
         <option key={d.deviceId} value={d.deviceId}>
           {deviceLabel(d, i)}
@@ -299,74 +279,54 @@ export function ChatPage() {
   return (
     <>
       <Section page="chat" id="writing">
-        <Row
-          title="Send messages on Ctrl/⌘+Enter"
-          sub="When on, Enter inserts a new line and Ctrl/⌘+Enter sends"
-        >
+        <Row title={t('chat.sendOnCtrlEnter.title')} sub={t('chat.sendOnCtrlEnter.sub')}>
           <Toggle on={prefs.sendOnCtrlEnter} onChange={(v) => prefs.set({ sendOnCtrlEnter: v })} />
         </Row>
-        <Row
-          title="Turn emoticons into emoji"
-          sub=":-) becomes 🙂 and :tada: becomes 🎉 as you type. Backspace right after brings the text back."
-        >
+        <Row title={t('chat.convertEmoticons.title')} sub={t('chat.convertEmoticons.sub')}>
           <Toggle on={prefs.convertEmoticons} onChange={(v) => prefs.set({ convertEmoticons: v })} />
         </Row>
       </Section>
       <Section page="chat" id="calls">
-        <Row
-          title="Show call options before a call"
-          sub="Pick devices, check your camera and sound, and choose how the call shows, before starting or joining."
-        >
+        <Row title={t('chat.callSetup.title')} sub={t('chat.callSetup.sub')}>
           <Toggle on={prefs.callSetup} onChange={(v) => prefs.set({ callSetup: v })} />
         </Row>
-        <Row title="Show calls" sub="Where a call shows when it starts">
+        <Row title={t('chat.callStartView.title')} sub={t('chat.callStartView.sub')}>
           <select
             className="setting-select"
             value={prefs.callStartView}
             onChange={(e) => prefs.set({ callStartView: e.target.value as typeof prefs.callStartView })}
           >
-            <option value="sidebar">In the sidebar</option>
-            <option value="expanded">In the window</option>
-            <option value="popout">In its own window</option>
+            <option value="sidebar">{t('chat.callStartView.sidebar')}</option>
+            <option value="expanded">{t('chat.callStartView.expanded')}</option>
+            <option value="popout">{t('chat.callStartView.popout')}</option>
           </select>
         </Row>
         <More>
-          <Row
-            title="Share recordings in the chat"
-            sub="When a call you recorded is ready (and its transcript or summary), post it in the conversation right away. Otherwise Hubbub notifies you and asks."
-          >
+          <Row title={t('chat.shareRecordings.title')} sub={t('chat.shareRecordings.sub')}>
             <Toggle on={prefs.shareRecordings} onChange={(v) => prefs.set({ shareRecordings: v })} />
           </Row>
         </More>
       </Section>
-      <Section
-        page="chat"
-        id="devices"
-        intro={devices.unnamed ? 'Device names show up after your first call.' : undefined}
-      >
-        <Row title="Microphone">{select(prefs.microphoneId, devices.microphones, switchMicrophone)}</Row>
-        <Row title="Camera">{select(prefs.cameraId, devices.cameras, switchCamera)}</Row>
-        <Row title="Speaker">
+      <Section page="chat" id="devices" intro={devices.unnamed ? t('chat.devicesUnnamed') : undefined}>
+        <Row title={t('chat.microphone')}>
+          {select(prefs.microphoneId, devices.microphones, switchMicrophone)}
+        </Row>
+        <Row title={t('chat.camera')}>{select(prefs.cameraId, devices.cameras, switchCamera)}</Row>
+        <Row title={t('chat.speaker')}>
           <span className="cs-row">
             {select(prefs.speakerId, devices.speakers, switchSpeaker)}
             <button className="btn btn-tertiary small" onClick={() => void playTestSound(prefs.speakerId)}>
-              Test
+              {t('chat.testSpeaker')}
             </button>
           </span>
         </Row>
-        <Row
-          title="Blur my background"
-          sub="Others see you sharp and your surroundings blurred. Done on this computer; also in the call controls."
-        >
+        <Row title={t('chat.backgroundBlur.title')} sub={t('chat.backgroundBlur.sub')}>
           <Toggle on={prefs.backgroundBlur} onChange={(v) => void setBackgroundBlur(v)} />
         </Row>
-        <Row
-          title="Noise suppression"
-          sub="Filters out steady background noise from your microphone. Turn it off for music. From the next call on."
-        >
+        <Row title={t('chat.noiseSuppression.title')} sub={t('chat.noiseSuppression.sub')}>
           <Toggle on={prefs.noiseSuppression} onChange={(v) => prefs.set({ noiseSuppression: v })} />
         </Row>
-        <Row title="Push to talk" sub="While you’re muted in a call, hold Space to talk">
+        <Row title={t('chat.pushToTalk.title')} sub={t('chat.pushToTalk.sub')}>
           <Toggle on={prefs.pushToTalk} onChange={(v) => prefs.set({ pushToTalk: v })} />
         </Row>
       </Section>

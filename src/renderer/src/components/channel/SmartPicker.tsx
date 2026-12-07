@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CalendarClock, ChevronLeft, Link2, Search, UserRound } from 'lucide-react'
 import type { ReferenceProvider } from '@shared/talk-types'
 import { bookingUrl, formatFreeTimes, type BookingPage } from '@renderer/lib/booking-pages'
+import { t } from '@renderer/i18n'
 import { useApp } from '@renderer/store/app'
 import { nextFreeTimes, ownBookingPages } from '@renderer/sync/booking-pages'
 import { usePeopleSearch } from '@renderer/sync/people'
@@ -23,7 +25,8 @@ interface Choice {
 
 function choicesOf(providers: ReferenceProvider[]): Choice[] {
   return providers.flatMap((p): Choice[] => {
-    if (p.id === 'profile_picker') return [{ id: p.id, title: 'People', search: 'people' }]
+    if (p.id === 'profile_picker')
+      return [{ id: p.id, title: t('chat:smartPicker.people'), search: 'people' }]
     if (p.id === 'files') return [{ id: p.id, title: p.title, search: 'files' }]
     const search = p.search_providers_ids?.[0]
     return search ? [{ id: p.id, title: p.title, search }] : []
@@ -42,6 +45,7 @@ export function SmartPicker({
   /** The text to put in the message: a link */
   onPick: (text: string) => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const providers = useReferenceProviders(accountId)
   const [choice, setChoice] = useState<Choice | 'booking' | null>(null)
   const [pages, setPages] = useState<BookingPage[] | null>(null)
@@ -59,19 +63,19 @@ export function SmartPicker({
     <Popover anchor={anchor} onClose={onClose} className="popover smart-picker">
       {!choice ? (
         <>
-          <div className="smart-picker-title">Insert a link from Nextcloud</div>
+          <div className="smart-picker-title">{t('smartPicker.title')}</div>
           {!choices ? (
             <div className="smart-picker-empty">
               <span className="spinner small" />
             </div>
           ) : !choices.length && !pages?.length ? (
-            <div className="smart-picker-empty">This server has nothing to pick from.</div>
+            <div className="smart-picker-empty">{t('smartPicker.nothingToPick')}</div>
           ) : (
             <>
               {!!pages?.length && (
                 <button className="menu-item" onClick={() => setChoice('booking')}>
                   <CalendarClock size={18} />
-                  <span>Your booking pages</span>
+                  <span>{t('smartPicker.bookingPages')}</span>
                 </button>
               )}
               {choices.map((c) => (
@@ -108,6 +112,7 @@ function Finder({
   onBack: () => void
   onPick: (url: string) => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [term, setTerm] = useState('')
   const server = useApp((s) => s.accounts[accountId]?.info.serverUrl.replace(/\/+$/, '') ?? '')
   const people = choice.search === 'people'
@@ -117,14 +122,19 @@ function Finder({
   return (
     <>
       <div className="smart-picker-head">
-        <button className="icon-btn small" title="Back" onClick={onBack}>
+        <button className="icon-btn small" title={t('common:actions.back')} onClick={onBack}>
           <ChevronLeft size={16} />
         </button>
         <span>{choice.title}</span>
       </div>
       <label className="smart-picker-search">
         <Search size={14} />
-        <input autoFocus placeholder="Search…" value={term} onChange={(e) => setTerm(e.target.value)} />
+        <input
+          autoFocus
+          placeholder={t('smartPicker.search')}
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+        />
         {!people && found.loading && <span className="spinner small" />}
       </label>
       <div className="smart-picker-list">
@@ -155,9 +165,11 @@ function Finder({
               </button>
             ))}
         {!people && term.trim().length >= 2 && !found.loading && !found.entries.length && (
-          <div className="smart-picker-empty">{found.error ?? 'Nothing found.'}</div>
+          <div className="smart-picker-empty">{found.error ?? t('smartPicker.nothingFound')}</div>
         )}
-        {!people && term.trim().length < 2 && <div className="smart-picker-empty">Type to search.</div>}
+        {!people && term.trim().length < 2 && (
+          <div className="smart-picker-empty">{t('smartPicker.typeToSearch')}</div>
+        )}
       </div>
     </>
   )
@@ -175,6 +187,7 @@ function BookingPages({
   onBack: () => void
   onPick: (text: string) => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const server = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const [free, setFree] = useState<Record<string, number[]>>({})
   useEffect(() => {
@@ -192,10 +205,10 @@ function BookingPages({
   return (
     <>
       <div className="smart-picker-head">
-        <button className="icon-btn small" title="Back" onClick={onBack}>
+        <button className="icon-btn small" title={t('common:actions.back')} onClick={onBack}>
           <ChevronLeft size={16} />
         </button>
-        <span>Your booking pages</span>
+        <span>{t('smartPicker.bookingPages')}</span>
       </div>
       <div className="smart-picker-list">
         {pages.map((p) => {
@@ -208,14 +221,14 @@ function BookingPages({
             >
               <span className="spi-text">
                 <span className="spi-title">
-                  {p.name} · {p.minutes} min
+                  {p.name} · {t('booking.minutes', { minutes: p.minutes })}
                 </span>
                 <span className="spi-sub">
                   {!times
-                    ? 'Looking for free times…'
+                    ? t('smartPicker.lookingForTimes')
                     : times.length
-                      ? `Next free: ${formatFreeTimes(times)}`
-                      : 'No free times in the next two weeks'}
+                      ? t('booking.nextFree', { times: formatFreeTimes(times) })
+                      : t('booking.noFreeTimes')}
                 </span>
               </span>
             </button>

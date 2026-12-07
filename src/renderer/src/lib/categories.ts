@@ -2,6 +2,7 @@ import { RoomType, type ConversationTag, type Room } from '@shared/talk-types'
 import { isGroupMessage } from './rooms'
 import type { LocalCategory, SortMode } from '@renderer/store/prefs'
 import { isMeeting, isSoon, meetingEnd, sortMeetings } from './events'
+import { t } from '@renderer/i18n'
 
 export type CategoryKind = 'favorites' | 'custom' | 'channels' | 'meetings' | 'dms' | 'archived'
 
@@ -108,7 +109,7 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
   if (favorites.length) {
     result.push({
       id: 'favorites',
-      name: 'Favorites',
+      name: t('sidebar.categories.favorites'),
       kind: 'favorites',
       rooms: sortRooms(favorites, mode('favorites', 'alpha')),
       collapsed: !!collapsed.favorites,
@@ -143,7 +144,7 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
 
   result.push({
     id: 'channels',
-    name: 'Channels',
+    name: t('sidebar.categories.channels'),
     kind: 'channels',
     rooms: sortRooms(channels, mode('channels', 'alpha')),
     collapsed: !!collapsed.channels,
@@ -152,7 +153,7 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
   if (meetings.length) {
     result.push({
       id: 'meetings',
-      name: 'Meetings',
+      name: t('sidebar.categories.meetings'),
       kind: 'meetings',
       rooms: sortMeetings(meetings, now),
       collapsed: !!collapsed.meetings,
@@ -161,7 +162,7 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
   }
   result.push({
     id: 'dms',
-    name: 'Direct Messages',
+    name: t('sidebar.categories.dms'),
     kind: 'dms',
     rooms: sortRooms(dms, mode('dms', 'recent')),
     collapsed: !!collapsed.dms,
@@ -171,7 +172,7 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
   if (showArchived && archived.length) {
     result.push({
       id: 'archived',
-      name: 'Archived',
+      name: t('sidebar.categories.archived'),
       kind: 'archived',
       rooms: sortRooms(archived, 'recent'),
       collapsed: collapsed.archived ?? true,

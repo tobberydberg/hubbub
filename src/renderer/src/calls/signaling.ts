@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { SignalingSettings } from '@shared/talk-types'
 
 // Client for the Talk High-Performance Backend (nextcloud-spreed-signaling), see
@@ -162,7 +163,7 @@ export class HpbSignaling {
       const ws = new WebSocket(this.url())
       this.ws = ws
       const unreachable = (): void =>
-        reject(new SignalingError('connection_failed', 'Could not reach the signaling server'))
+        reject(new SignalingError('connection_failed', t('notices:signaling.unreachable')))
       ws.onopen = () => resolve()
       ws.onerror = unreachable
       ws.onmessage = (e) => {
@@ -179,7 +180,7 @@ export class HpbSignaling {
         unreachable()
         if (this.ws !== ws) return
         this.ws = null
-        this.failPending(new SignalingError('connection_lost', 'Connection to the signaling server lost'))
+        this.failPending(new SignalingError('connection_lost', t('notices:signaling.lost')))
         // While reconnecting, reconnect() itself tries again
         if (!this.closing && this.sessionId && !this.reconnecting) this.scheduleReconnect()
       }
@@ -192,7 +193,7 @@ export class HpbSignaling {
     if (!ws) return
     this.ws = null
     ws.close()
-    this.failPending(new SignalingError('connection_lost', 'Connection to the signaling server lost'))
+    this.failPending(new SignalingError('connection_lost', t('notices:signaling.lost')))
   }
 
   private async hello(): Promise<void> {
@@ -240,7 +241,7 @@ export class HpbSignaling {
 
   /** Throws once close() was called, so a reconnect under way stops instead of joining again */
   private stillWanted(): void {
-    if (this.closing) throw new SignalingError('closed', 'The connection was closed')
+    if (this.closing) throw new SignalingError('closed', t('notices:signaling.closed'))
   }
 
   private async resume(): Promise<void> {
@@ -280,12 +281,12 @@ export class HpbSignaling {
     const id = String(++this.nextId)
     return new Promise((resolve, reject) => {
       if (this.ws?.readyState !== WebSocket.OPEN) {
-        reject(new SignalingError('connection_lost', 'Not connected to the signaling server'))
+        reject(new SignalingError('connection_lost', t('notices:signaling.notConnected')))
         return
       }
       const timer = setTimeout(() => {
         this.pending.delete(id)
-        reject(new SignalingError('timeout', 'The signaling server did not answer'))
+        reject(new SignalingError('timeout', t('notices:signaling.noAnswer')))
       }, timeoutMs)
       this.pending.set(id, { resolve, reject, timer })
       this.send(type, body, id)

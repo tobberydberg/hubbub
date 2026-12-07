@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { useMemo } from 'react'
 import { NotificationLevel, RoomType, type ThreadInfo } from '@shared/talk-types'
 import { isGroupMessage } from '@renderer/lib/rooms'
@@ -261,21 +262,25 @@ export function releaseThreadUnread(accountId: string, token: string, rootId: nu
  */
 export async function setThreadFollow(
   accountId: string,
-  t: { token: string; rootId: number; native: boolean },
+  thread: { token: string; rootId: number; native: boolean },
   follow: boolean
 ): Promise<void> {
-  const key = threadKey(t.token, t.rootId)
+  const key = threadKey(thread.token, thread.rootId)
   const prefs = useThreadPrefs.getState()
   prefs.setFollow(accountId, key, follow)
-  if (!t.native) return
+  if (!thread.native) return
   try {
     const level = follow ? NotificationLevel.Default : NotificationLevel.Never
-    const info: ThreadInfo = await talk(accountId).setThreadNotificationLevel(t.token, t.rootId, level)
+    const info: ThreadInfo = await talk(accountId).setThreadNotificationLevel(
+      thread.token,
+      thread.rootId,
+      level
+    )
     setApp((s) => {
       const a = s.accounts[accountId]
       if (!a?.subscribedThreads) return
       const rest = a.subscribedThreads.filter(
-        (x) => !(x.thread.roomToken === t.token && x.thread.id === t.rootId)
+        (x) => !(x.thread.roomToken === thread.token && x.thread.id === thread.rootId)
       )
       a.subscribedThreads = follow ? [info, ...rest] : rest
     })
@@ -283,8 +288,11 @@ export async function setThreadFollow(
     useThreadPrefs.getState().setFollow(accountId, key, null)
   } catch (err) {
     prefs.setFollow(accountId, key, null)
+    const error = err instanceof Error ? err.message : String(err)
     showToast(
-      `Could not ${follow ? 'follow' : 'unfollow'} the thread: ${err instanceof Error ? err.message : err}`,
+      follow
+        ? t('notices:threads.couldNotFollow', { error })
+        : t('notices:threads.couldNotUnfollow', { error }),
       'error'
     )
   }

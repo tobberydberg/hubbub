@@ -8,6 +8,8 @@ import {
   PhoneOutgoing,
   RefreshCw
 } from 'lucide-react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import { requestCall } from '@renderer/calls/call'
 import type { CallDirection, CallEntry } from '@renderer/lib/call-log'
 import { formatDateSeparator } from '@renderer/lib/messages'
@@ -17,38 +19,41 @@ import { openRoom } from '@renderer/sync/actions'
 import { loadCallLog, markCallsSeen, useCallLog } from '@renderer/sync/call-log'
 import { Avatar } from '../common/Avatar'
 import { openProfileCard } from '../common/ProfileCard'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Calls: the calls you made, took and missed in your conversations, newest first and by day, with who,
 // when and for how long. Call back, or open the conversation.
 
 type Filter = 'all' | 'missed' | 'outgoing' | 'incoming'
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'missed', label: 'Missed' },
-  { id: 'outgoing', label: 'Outgoing' },
-  { id: 'incoming', label: 'Incoming' }
-]
+const FILTERS: Filter[] = ['all', 'missed', 'outgoing', 'incoming']
 
-const DIRECTION: Record<CallDirection, { label: string; icon: React.ReactNode }> = {
-  outgoing: { label: 'Outgoing', icon: <PhoneOutgoing size={16} /> },
-  incoming: { label: 'Incoming', icon: <PhoneIncoming size={16} /> },
-  missed: { label: 'Missed', icon: <PhoneMissed size={16} /> },
-  unanswered: { label: 'Not answered', icon: <PhoneOff size={16} /> }
+const DIRECTION_ICON: Record<CallDirection, React.ReactNode> = {
+  outgoing: <PhoneOutgoing size={16} />,
+  incoming: <PhoneIncoming size={16} />,
+  missed: <PhoneMissed size={16} />,
+  unanswered: <PhoneOff size={16} />
 }
 
 const matches = (c: CallEntry, f: Filter): boolean =>
   f === 'all' ||
   (f === 'outgoing' ? c.direction === 'outgoing' || c.direction === 'unanswered' : c.direction === f)
 
-function formatDuration(s: number): string {
+function formatDuration(t: TFunction<'calls'>, s: number): string {
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   const sec = s % 60
-  return h ? `${h} h ${m} min` : m ? `${m} min ${sec ? `${sec} s` : ''}`.trim() : `${sec} s`
+  return h
+    ? t('log.duration.hours', { h, m })
+    : m
+      ? sec
+        ? t('log.duration.minutesSeconds', { m, s: sec })
+        : t('log.duration.minutes', { m })
+      : t('log.duration.seconds', { s: sec })
 }
 
 export function CallsView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['calls', 'common'])
   const account = useApp((s) => s.accounts[accountId])
   const log = useCallLog((s) => s.accounts[accountId])
   const [filter, setFilter] = useState<Filter>('all')
@@ -82,13 +87,13 @@ export function CallsView({ accountId }: { accountId: string }) {
       <header className="channel-header">
         <div className="ch-main">
           <div className="ch-title-row">
-            <span className="ch-title">Calls</span>
+            <span className="ch-title">{t('common:apps.calls')}</span>
           </div>
-          <div className="ch-meta">The calls you made, took and missed in your conversations</div>
+          <div className="ch-meta">{t('log.sub')}</div>
         </div>
         <button
           className="icon-btn"
-          title="Look for new calls"
+          title={t('log.refresh')}
           disabled={log?.loading}
           onClick={() => void loadCallLog(accountId)}
         >
@@ -97,8 +102,8 @@ export function CallsView({ accountId }: { accountId: string }) {
       </header>
       <div className="threads-tabs">
         {FILTERS.map((f) => (
-          <button key={f.id} className={filter === f.id ? 'active' : ''} onClick={() => setFilter(f.id)}>
-            {f.label}
+          <button key={f} className={filter === f ? 'active' : ''} onClick={() => setFilter(f)}>
+            {t(`log.filter.${f}`)}
           </button>
         ))}
       </div>
@@ -109,13 +114,13 @@ export function CallsView({ accountId }: { accountId: string }) {
             {log?.loading || !roomsLoaded ? (
               <>
                 <div className="spinner" />
-                <p>Looking through your conversations for calls…</p>
+                <p>{t('log.looking')}</p>
               </>
             ) : (
               <>
                 <Phone size={48} strokeWidth={1.5} />
-                <h2>{filter === 'all' ? 'No calls yet' : `No ${filter} calls`}</h2>
-                <p>Calls in your conversations from the last 90 days show up here.</p>
+                <h2>{t(`log.empty.${filter}`)}</h2>
+                <p>{t('log.emptySub')}</p>
               </>
             )}
           </div>
@@ -140,24 +145,24 @@ export function CallsView({ accountId }: { accountId: string }) {
 }
 
 function CallRow({ accountId, c, selfName }: { accountId: string; c: CallEntry; selfName?: string }) {
+  const { t } = useTranslation(['calls', 'common'])
   const room = useApp((s) => s.accounts[accountId]?.rooms[c.token])
   const oneToOne = room?.type === 1 || room?.type === 5
   const who = c.people.length
     ? c.people.map((p) => p.name).join(', ')
     : room
       ? roomTitle(room, selfName)
-      : 'Call'
+      : t('call')
   const title = oneToOne || !room ? who : roomTitle(room, selfName)
-  const time = new Date(c.startedAt * 1000).toLocaleTimeString(undefined, {
+  const time = new Date(c.startedAt * 1000).toLocaleTimeString(dateLocale(), {
     hour: '2-digit',
     minute: '2-digit'
   })
-  const d = DIRECTION[c.direction]
   const detail = [
-    d.label,
-    c.direction === 'missed' && !oneToOne ? `started by ${c.startedBy.name}` : null,
-    !oneToOne && room && c.people.length ? `with ${who}` : null,
-    c.duration !== undefined && c.direction !== 'missed' ? formatDuration(c.duration) : null
+    t(`log.direction.${c.direction}`),
+    c.direction === 'missed' && !oneToOne ? t('log.startedBy', { name: c.startedBy.name }) : null,
+    !oneToOne && room && c.people.length ? t('log.with', { names: who }) : null,
+    c.duration !== undefined && c.direction !== 'missed' ? formatDuration(t, c.duration) : null
   ]
     .filter(Boolean)
     .join(' · ')
@@ -166,7 +171,7 @@ function CallRow({ accountId, c, selfName }: { accountId: string; c: CallEntry; 
     <div className={`call-row ${c.direction}`} onClick={() => room && openRoom(accountId, c.token)}>
       <span
         className="call-row-avatar"
-        title={person ? `About ${person.name}` : undefined}
+        title={person ? t('log.about', { name: person.name }) : undefined}
         onClick={(e) => {
           if (!person) return
           e.stopPropagation()
@@ -180,20 +185,20 @@ function CallRow({ accountId, c, selfName }: { accountId: string; c: CallEntry; 
           name={title}
           size={36}
         />
-        <span className={`call-row-dir ${c.direction}`}>{d.icon}</span>
+        <span className={`call-row-dir ${c.direction}`}>{DIRECTION_ICON[c.direction]}</span>
       </span>
       <span className="call-row-text">
         <span className="call-row-title">{title}</span>
         <span className="call-row-sub">{detail}</span>
       </span>
-      <span className="call-row-time" title={new Date(c.startedAt * 1000).toLocaleString()}>
+      <span className="call-row-time" title={new Date(c.startedAt * 1000).toLocaleString(dateLocale())}>
         {time}
       </span>
       {room && (
         <span className="call-row-actions">
           <button
             className="icon-btn small"
-            title="Open the conversation"
+            title={t('log.openConversation')}
             onClick={(e) => {
               e.stopPropagation()
               openRoom(accountId, c.token)
@@ -203,7 +208,7 @@ function CallRow({ accountId, c, selfName }: { accountId: string; c: CallEntry; 
           </button>
           <button
             className="icon-btn small call-back"
-            title={oneToOne ? `Call ${who}` : 'Start a call here'}
+            title={oneToOne ? t('log.callBack', { name: who }) : t('log.startHere')}
             onClick={(e) => {
               e.stopPropagation()
               void requestCall(accountId, c.token)

@@ -1,21 +1,31 @@
 // Your status as Nextcloud keeps it (online, away, …, with a message such as "🏡 Working remotely"
 // that can clear itself), and how other people's status and last activity read.
+import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 export type StatusType = 'online' | 'away' | 'busy' | 'dnd' | 'invisible'
 
 /** When a status message clears itself */
 export type ClearAfter = 'never' | '15m' | '30m' | '1h' | '4h' | 'today' | 'week' | 'custom'
 
-export const CLEAR_AFTER: { value: ClearAfter; label: string }[] = [
-  { value: 'never', label: 'Don’t clear' },
-  { value: '15m', label: '15 minutes' },
-  { value: '30m', label: '30 minutes' },
-  { value: '1h', label: '1 hour' },
-  { value: '4h', label: '4 hours' },
-  { value: 'today', label: 'Today' },
-  { value: 'week', label: 'This week' },
-  { value: 'custom', label: 'Choose date and time…' }
-]
+/** The choices, with their labels in the window's language (read when shown) */
+export const CLEAR_AFTER: { value: ClearAfter; readonly label: string }[] = (
+  [
+    ['never', 'never'],
+    ['15m', 'minutes15'],
+    ['30m', 'minutes30'],
+    ['1h', 'hour1'],
+    ['4h', 'hours4'],
+    ['today', 'today'],
+    ['week', 'week'],
+    ['custom', 'custom']
+  ] as const
+).map(([value, key]) => ({
+  value,
+  get label() {
+    return t(`presence.clearAfter.${key}`)
+  }
+}))
 
 const PERIODS: Partial<Record<ClearAfter, number>> = { '15m': 900, '30m': 1800, '1h': 3600, '4h': 14_400 }
 
@@ -36,8 +46,20 @@ export interface StatusSuggestion {
 
 /** Suggestions Nextcloud doesn't have */
 export const EXTRA_SUGGESTIONS: StatusSuggestion[] = [
-  { icon: '✈️', message: 'Traveling', clearAfter: 'never' },
-  { icon: '🍽️', message: 'Out for lunch', clearAfter: '1h' }
+  {
+    icon: '✈️',
+    get message() {
+      return t('presence.suggestions.traveling')
+    },
+    clearAfter: 'never'
+  },
+  {
+    icon: '🍽️',
+    get message() {
+      return t('presence.suggestions.outForLunch')
+    },
+    clearAfter: '1h'
+  }
 ]
 
 /** The choice that matches a predefined message's own clearing */
@@ -65,7 +87,7 @@ export function clearAtFor(choice: ClearAfter, now = new Date(), custom?: number
   return null
 }
 
-const time = (d: Date): string => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+const time = (d: Date): string => d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
 const dayDiff = (a: Date, b: Date): number =>
   Math.round(
     (new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime() -
@@ -79,35 +101,60 @@ export function formatUntil(clearAt: number, now = new Date()): string {
   const days = dayDiff(d, now)
   // Midnight is the end of the day before
   if (d.getHours() === 0 && d.getMinutes() === 0) {
-    if (days === 1) return 'until the end of today'
+    if (days === 1) return t('presence.until.endOfToday')
     const before = new Date(d.getTime() - 1000)
-    return `until the end of ${before.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`
+    return t('presence.until.endOf', {
+      date: before.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+    })
   }
-  if (days === 0) return `until ${time(d)}`
-  if (days === 1) return `until tomorrow ${time(d)}`
-  return `until ${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${time(d)}`
+  if (days === 0) return t('presence.until.time', { time: time(d) })
+  if (days === 1) return t('presence.until.tomorrow', { time: time(d) })
+  return t('presence.until.date', {
+    date: d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' }),
+    time: time(d)
+  })
 }
 
 /** "Online now", or how long ago someone was last active (ms) */
 export function formatLastSeen(at: number, now = new Date()): string {
   const minutes = Math.floor((now.getTime() - at) / 60_000)
-  if (minutes < 2) return 'Active just now'
-  if (minutes < 60) return `Active ${minutes} minutes ago`
+  if (minutes < 2) return t('presence.lastSeen.justNow')
+  if (minutes < 60) return t('presence.lastSeen.minutes', { count: minutes })
   const hours = Math.floor(minutes / 60)
   const d = new Date(at)
-  if (hours < 6) return `Active ${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+  if (hours < 6) return t('presence.lastSeen.hours', { count: hours })
   const days = dayDiff(now, d)
-  if (days === 0) return `Active today at ${time(d)}`
-  if (days === 1) return `Active yesterday at ${time(d)}`
-  if (days < 7) return `Active ${d.toLocaleDateString(undefined, { weekday: 'long' })}`
-  return `Active ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined })}`
+  if (days === 0) return t('presence.lastSeen.todayAt', { time: time(d) })
+  if (days === 1) return t('presence.lastSeen.yesterdayAt', { time: time(d) })
+  if (days < 7)
+    return t('presence.lastSeen.weekday', { day: d.toLocaleDateString(dateLocale(), { weekday: 'long' }) })
+  return t('presence.lastSeen.date', {
+    date: d.toLocaleDateString(dateLocale(), {
+      day: 'numeric',
+      month: 'short',
+      year: days > 300 ? 'numeric' : undefined
+    })
+  })
 }
 
+/** A status in words, in the window's language (read when shown): STATUS_LABEL[status] ?? status */
 export const STATUS_LABEL: Record<string, string> = {
-  online: 'Online',
-  away: 'Away',
-  busy: 'Busy',
-  dnd: 'Do not disturb',
-  invisible: 'Invisible',
-  offline: 'Offline'
+  get online() {
+    return t('presence.online')
+  },
+  get away() {
+    return t('presence.away')
+  },
+  get busy() {
+    return t('presence.busy')
+  },
+  get dnd() {
+    return t('presence.dnd')
+  },
+  get invisible() {
+    return t('presence.invisible')
+  },
+  get offline() {
+    return t('presence.offline')
+  }
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { usePrefs } from '@renderer/store/prefs'
 
 // The left sidebar's width, dragged at its right edge like the side panel's: kept in the
@@ -17,13 +18,14 @@ export function useSidebarWidth(): number {
 }
 
 export function SidebarResizer({ onDrag }: { onDrag: (width: number | null) => void }) {
+  const { t } = useTranslation()
   const width = useSidebarWidth()
   const [dragging, setDragging] = useState(false)
   return (
     <div className="sidebar-resizer">
       <div
         className={`sidebar-resize${dragging ? ' dragging' : ''}`}
-        title="Drag to resize · double-click for the default size"
+        title={t('sidebar.resize')}
         onDoubleClick={() => usePrefs.getState().set({ sidebarWidth: null })}
         onPointerDown={(e) => {
           e.preventDefault()

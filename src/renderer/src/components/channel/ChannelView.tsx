@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type DragEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   BellOff,
   CalendarDays,
@@ -44,7 +45,21 @@ import { dropInConversation } from '@renderer/sync/drops'
 import { PinnedBar } from './PinnedBar'
 import { roomTitle } from '@renderer/lib/rooms'
 
+/** formatAt's day ("Today 10:00") in lower case, for the middle of a sentence; other days as they are */
+function atInSentence(unix: number): string {
+  const at = formatAt(unix)
+  const now = new Date()
+  const day = new Date(unix * 1000)
+  const days = Math.round(
+    (new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime() -
+      new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) /
+      86_400_000
+  )
+  return days === 0 || days === 1 ? at.charAt(0).toLowerCase() + at.slice(1) : at
+}
+
 export function ChannelView({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation(['chat', 'common'])
   const accountId = account.info.id
   const key = chatKey(accountId, room.token)
   const chat = useApp((s) => s.chats[key]) ?? emptyChat()
@@ -68,11 +83,9 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
   const readOnly = room.readOnly === 1
   const lobby = inLobby(room)
   const placeholder =
-    room.type === RoomType.OneToOne
-      ? `Write to ${room.displayName}`
-      : room.type === RoomType.NoteToSelf
-        ? 'Write a note to yourself'
-        : `Write to ${room.displayName}`
+    room.type === RoomType.NoteToSelf
+      ? t('channel.placeholderNoteToSelf')
+      : t('channel.placeholder', { name: room.displayName })
 
   const onDrop = (e: DragEvent): void => {
     e.preventDefault()
@@ -114,18 +127,18 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
       {lobby ? (
         <div className="empty-state lobby">
           <DoorClosed size={40} />
-          <h2>You’re in the lobby</h2>
+          <h2>{t('channel.lobbyTitle')}</h2>
           <p>
             {room.lobbyTimer
-              ? `The conversation opens ${formatAt(room.lobbyTimer).replace(/^(Today|Tomorrow)/, (d) => d.toLowerCase())}, or when a moderator lets everyone in.`
-              : 'A moderator will let you in. You can wait here; the conversation opens by itself.'}
+              ? t('channel.lobbyOpensAt', { at: atInSentence(room.lobbyTimer) })
+              : t('channel.lobbyWait')}
           </p>
         </div>
       ) : chat.error && !messages.length ? (
         <div className="empty-state">
-          <h2>Could not load messages</h2>
+          <h2>{t('channel.loadFailed')}</h2>
           <p>{chat.error}</p>
-          <p>Hubbub keeps trying.</p>
+          <p>{t('channel.keepsTrying')}</p>
         </div>
       ) : !chat.loaded ? (
         <div className="empty-state">
@@ -162,27 +175,29 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
       {!lobby && (
         <Composer accountId={accountId} token={room.token} placeholder={placeholder} disabled={readOnly} />
       )}
-      {dragOver && <div className="drop-overlay">Drop here to share in {room.displayName}</div>}
+      {dragOver && <div className="drop-overlay">{t('channel.dropHere', { name: room.displayName })}</div>}
     </main>
   )
 }
 
 function ChannelIntro({ accountId, room }: { accountId: string; room: Room }) {
+  const { t } = useTranslation(['chat', 'common'])
   const isDm = room.type === RoomType.OneToOne
   return (
     <div className="channel-intro">
       <RoomIcon accountId={accountId} room={room} size={40} />
-      <h2>{isDm ? room.displayName : `Beginning of ${room.displayName}`}</h2>
+      <h2>{isDm ? room.displayName : t('channel.introTitle', { name: room.displayName })}</h2>
       <p>
         {isDm
-          ? `This is the start of your direct message history with ${room.displayName}.`
-          : room.description || `Welcome to ${room.displayName}.`}
+          ? t('channel.introDm', { name: room.displayName })
+          : room.description || t('channel.introWelcome', { name: room.displayName })}
       </p>
     </div>
   )
 }
 
 function ChannelHeader({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation(['chat', 'common'])
   const accountId = account.info.id
   const rhs = useApp((s) => s.rhs)
   const muted = room.notificationLevel === NotificationLevel.Never
@@ -204,7 +219,7 @@ function ChannelHeader({ account, room }: { account: AccountState; room: Room })
       {isDm && (
         <button
           className="ch-avatar"
-          title={`${room.displayName}: profile`}
+          title={t('channel.profile', { name: room.displayName })}
           onClick={(e) => openProfileCard(accountId, room.name, room.displayName, e.currentTarget)}
         >
           <Avatar
@@ -222,7 +237,7 @@ function ChannelHeader({ account, room }: { account: AccountState; room: Room })
           {isDm && <span className={`ch-status ${dmStatus}`}>{STATUS_LABEL[dmStatus] ?? dmStatus}</span>}
           <button
             className={`icon-btn small star-btn${room.isFavorite ? ' on' : ''}`}
-            title={room.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+            title={room.isFavorite ? t('channel.removeFavorite') : t('channel.addFavorite')}
             onClick={() => void toggleFavorite(accountId, room.token)}
           >
             <Star size={16} />
@@ -236,8 +251,8 @@ function ChannelHeader({ account, room }: { account: AccountState; room: Room })
             </span>
           )}
           {!isDm && room.type !== RoomType.NoteToSelf && (
-            <button onClick={() => toggleRhs('members')} title="Members">
-              <Users size={14} /> Members
+            <button onClick={() => toggleRhs('members')} title={t('channel.members')}>
+              <Users size={14} /> {t('channel.members')}
             </button>
           )}
           {isDm && (room.statusMessage || room.statusIcon) ? (
@@ -253,7 +268,7 @@ function ChannelHeader({ account, room }: { account: AccountState; room: Room })
       {!isDm && room.type !== RoomType.NoteToSelf && (
         <button
           className={`icon-btn${rhs?.type === 'members' ? ' active' : ''}`}
-          title="Members"
+          title={t('channel.members')}
           onClick={() => toggleRhs('members')}
         >
           <Users size={18} />
@@ -262,9 +277,7 @@ function ChannelHeader({ account, room }: { account: AccountState; room: Room })
       {canSummarizeChat(accountId) && room.type !== RoomType.NoteToSelf && (
         <button
           className={`icon-btn${rhs?.type === 'summary' ? ' active' : ''}`}
-          title={
-            room.unreadMessages ? 'Summarize what you missed, with AI' : 'Summarize the last day, with AI'
-          }
+          title={room.unreadMessages ? t('channel.summarizeMissed') : t('channel.summarizeDay')}
           onClick={() => openSummary(accountId, room)}
         >
           <Sparkles size={18} />
@@ -272,21 +285,21 @@ function ChannelHeader({ account, room }: { account: AccountState; room: Room })
       )}
       <button
         className={`icon-btn${rhs?.type === 'shared' ? ' active' : ''}`}
-        title="Shared items"
+        title={t('channel.sharedItems')}
         onClick={() => toggleRhs('shared')}
       >
         <Files size={18} />
       </button>
       <button
         className={`icon-btn${rhs?.type === 'info' ? ' active' : ''}`}
-        title="Info"
+        title={t('channel.info')}
         onClick={() => toggleRhs('info')}
       >
         <Info size={18} />
       </button>
       <button
         className="icon-btn"
-        title="Open in browser"
+        title={t('channel.openInBrowser')}
         onClick={() => void window.hubbub.app.openExternal(webUrl)}
       >
         <ExternalLink size={18} />
@@ -309,6 +322,7 @@ function openSummary(accountId: string, room: Room): void {
 
 /** Many unread messages: offer Talk's summary of them, as Talk on the web does */
 function SummaryBar({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation(['chat', 'common'])
   const accountId = account.info.id
   const [hidden, setHidden] = useState(false)
   const threshold = account.caps?.config.chat?.['summary-threshold'] ?? 100
@@ -316,11 +330,11 @@ function SummaryBar({ account, room }: { account: AccountState; room: Room }) {
   return (
     <div className="summary-bar">
       <Sparkles size={16} />
-      <span>{room.unreadMessages} unread messages</span>
+      <span>{t('summaryBar.unread', { count: room.unreadMessages })}</span>
       <button className="ev-btn" onClick={() => openSummary(accountId, room)}>
-        Summarize them
+        {t('summaryBar.summarize')}
       </button>
-      <button className="icon-btn small" title="Hide" onClick={() => setHidden(true)}>
+      <button className="icon-btn small" title={t('common:actions.hide')} onClick={() => setHidden(true)}>
         <X size={15} />
       </button>
     </div>
@@ -329,6 +343,7 @@ function SummaryBar({ account, room }: { account: AccountState; room: Room }) {
 
 /** While choosing messages to mail: how many, Mail these, Cancel */
 function ChooseToMailBar({ accountId, token }: { accountId: string; token: string }) {
+  const { t } = useTranslation(['chat', 'common'])
   const sel = useChatSelect((s) => (s.sel?.accountId === accountId && s.sel.token === token ? s.sel : null))
   const choosing = !!sel
   // Escape stops choosing
@@ -346,7 +361,7 @@ function ChooseToMailBar({ accountId, token }: { accountId: string; token: strin
     <div className="choose-bar">
       <Mail size={16} />
       <span className="choose-bar-text">
-        {n ? `${n} ${n === 1 ? 'message' : 'messages'} chosen` : 'Click the messages to mail'}
+        {n ? t('chooseToMail.chosen', { count: n }) : t('chooseToMail.clickMessages')}
       </span>
       <button
         className="btn btn-primary small"
@@ -357,10 +372,10 @@ function ChooseToMailBar({ accountId, token }: { accountId: string; token: strin
           void mailMessages(accountId, token, ids)
         }}
       >
-        Mail these
+        {t('chooseToMail.mailThese')}
       </button>
       <button className="btn btn-tertiary small" onClick={endChatSelect}>
-        Cancel
+        {t('common:actions.cancel')}
       </button>
     </div>
   )

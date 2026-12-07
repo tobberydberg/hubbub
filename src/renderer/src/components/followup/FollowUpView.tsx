@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   AlarmClock,
   CalendarDays,
@@ -28,6 +29,8 @@ import {
 import { pickTime } from '@renderer/sync/messaging'
 import { dropInFollowUp } from '@renderer/sync/drops'
 import { useDropTarget } from '../common/drop'
+import { dateLocale } from '@renderer/lib/locale'
+import { t as translate } from '@renderer/i18n'
 
 // Follow up: what you said you'd come back to, by when: overdue, today, this week, later, without a date.
 // Each can be done, moved to later or opened where it is; new ones go into the task list "Follow up".
@@ -49,18 +52,22 @@ export function whenLabel(item: { due: number | null; allDay?: boolean }): strin
   const today = new Date()
   const sameDay = d.toDateString() === today.toDateString()
   const day = sameDay
-    ? 'Today'
-    : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+    ? translate('today:followUp.today')
+    : d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
   return item.allDay
     ? day
-    : `${day}, ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    : translate('today:followUp.dayTime', {
+        day,
+        time: d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+      })
 }
 
 export function FollowUpRow({ accountId, item }: { accountId: string; item: FollowEntry }) {
+  const { t } = useTranslation(['today', 'common'])
   const later = (): void =>
     pickTime(
-      item.source === 'reminder' ? 'Remind me' : 'Follow up',
-      'Move',
+      item.source === 'reminder' ? t('followUp.remindMe') : t('followUp.title'),
+      t('followUp.move'),
       laterChoices()[3].at,
       (at) => void followUpLater(accountId, item, at * 1000)
     )
@@ -68,7 +75,7 @@ export function FollowUpRow({ accountId, item }: { accountId: string; item: Foll
     <div className="followup-row">
       <button
         className="followup-done"
-        title={item.source === 'invitation' ? 'Answer it' : 'Done'}
+        title={item.source === 'invitation' ? t('followUp.answer') : t('common:actions.done')}
         onClick={() => void followUpDone(accountId, item)}
       >
         <Check size={14} />
@@ -80,25 +87,30 @@ export function FollowUpRow({ accountId, item }: { accountId: string; item: Foll
       </button>
       {item.due !== null && <span className="followup-when">{whenLabel(item)}</span>}
       {item.source !== 'invitation' && (
-        <button className="icon-btn small" title="Later…" onClick={later}>
+        <button className="icon-btn small" title={t('followUp.later')} onClick={later}>
           <Clock size={15} />
         </button>
       )}
-      <button className="icon-btn small" title="Open" onClick={() => void openFollowUp(accountId, item)}>
+      <button
+        className="icon-btn small"
+        title={t('common:actions.open')}
+        onClick={() => void openFollowUp(accountId, item)}
+      >
         <ExternalLink size={15} />
       </button>
     </div>
   )
 }
 
-const DUE_CHOICES: { label: string; days: number | null }[] = [
-  { label: 'No date', days: null },
-  { label: 'Today', days: 0 },
-  { label: 'Tomorrow', days: 1 },
-  { label: 'In a week', days: 7 }
-]
+const DUE_CHOICES = [
+  { labelKey: 'followUp.due.none', days: null },
+  { labelKey: 'followUp.due.today', days: 0 },
+  { labelKey: 'followUp.due.tomorrow', days: 1 },
+  { labelKey: 'followUp.due.week', days: 7 }
+] as const
 
 export function FollowUpView({ account }: { account: AccountState }) {
+  const { t } = useTranslation(['today', 'common'])
   const accountId = account.info.id
   const state = useFollowUp((s) => s.accounts[accountId])
   const items = state?.items ?? NONE
@@ -135,15 +147,13 @@ export function FollowUpView({ account }: { account: AccountState }) {
       <header className="channel-header">
         <div className="ch-main">
           <div className="ch-title-row">
-            <span className="ch-title">Follow up</span>
+            <span className="ch-title">{t('followUp.title')}</span>
           </div>
-          <div className="ch-meta">
-            Starred and snoozed mail, reminders, your “Follow up” tasks, invitations and action items
-          </div>
+          <div className="ch-meta">{t('followUp.subtitle')}</div>
         </div>
         <button
           className="icon-btn"
-          title="Look again"
+          title={t('followUp.lookAgain')}
           disabled={state?.loading}
           onClick={() => void loadFollowUp(accountId)}
         >
@@ -155,7 +165,7 @@ export function FollowUpView({ account }: { account: AccountState }) {
           <Plus size={16} />
           <input
             className="input"
-            placeholder="Add something to follow up on"
+            placeholder={t('followUp.addPlaceholder')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => {
@@ -164,13 +174,13 @@ export function FollowUpView({ account }: { account: AccountState }) {
           />
           <select
             className="setting-select"
-            aria-label="When"
+            aria-label={t('followUp.when')}
             value={due === null ? '' : String(due)}
             onChange={(e) => setDue(e.target.value === '' ? null : Number(e.target.value))}
           >
             {DUE_CHOICES.map((c) => (
-              <option key={c.label} value={c.days === null ? '' : String(c.days)}>
-                {c.label}
+              <option key={c.labelKey} value={c.days === null ? '' : String(c.days)}>
+                {t(c.labelKey)}
               </option>
             ))}
           </select>
@@ -179,17 +189,15 @@ export function FollowUpView({ account }: { account: AccountState }) {
             disabled={!title.trim() || adding}
             onClick={() => void add()}
           >
-            Add
+            {t('common:actions.add')}
           </button>
         </div>
         {!state?.loaded ? (
-          <p className="today-empty">Gathering what’s open…</p>
+          <p className="today-empty">{t('followUp.gathering')}</p>
         ) : !groups.length ? (
           <div className="empty-state">
             <ListChecks size={28} />
-            <p>
-              Nothing to follow up on. Star a mail, set a reminder on a message, or use “Follow up on this…”.
-            </p>
+            <p>{t('followUp.empty')}</p>
           </div>
         ) : (
           groups.map((g) => (

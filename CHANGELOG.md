@@ -65,6 +65,11 @@ All notable changes to Hubbub are documented here. The format follows
   any Kubernetes cluster, with a guide for running it and one for the phone apps. The connection to
   Apple and Google is ready but switched to a test mode until Hubbub's developer accounts exist.
 
+- **Hubbub in Swedish**: **Settings → Appearance → Language** puts Hubbub in English or Swedish at once,
+  without a restart; "Use system language" (the default) is Swedish when your computer's is. Dates, times
+  and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
+  in Swedish, and in English on a Swedish computer.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

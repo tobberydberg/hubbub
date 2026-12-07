@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { nextcloud } from '@renderer/api/nextcloud'
 import { talk } from '@renderer/api/talk'
 import { newReferenceId } from '@renderer/lib/messages'
@@ -64,17 +65,18 @@ export function newWhiteboard(
 ): void {
   const place = filesOf(accountId).place
   const folder = opts.folder ?? (place.kind === 'folder' ? place.path : '/')
+  const initial = t('notices:whiteboard.defaultName')
   setApp({
     modal: {
       type: 'ask-name',
-      title: 'New whiteboard',
-      placeholder: 'Whiteboard name',
-      confirmLabel: 'Create',
-      initial: 'Whiteboard',
-      selectTo: 'Whiteboard'.length,
+      title: t('notices:whiteboard.newTitle'),
+      placeholder: t('notices:whiteboard.namePlaceholder'),
+      confirmLabel: t('common:actions.create'),
+      initial,
+      selectTo: initial.length,
       onSubmit: async (name) => {
         if (/[/\\]/.test(name)) {
-          showToast('A name can’t contain / or \\', 'error')
+          showToast(t('notices:files.badName'), 'error')
           return false
         }
         const file = `${name.replace(/\.whiteboard$/i, '')}.whiteboard`
@@ -91,7 +93,7 @@ export function newWhiteboard(
           void reloadFiles(accountId)
           ;(opts.open ?? ((b) => openWhiteboard(accountId, b)))(board)
         } catch (err) {
-          showToast(`The whiteboard couldn’t be made: ${errorText(err)}`, 'error')
+          showToast(t('notices:whiteboard.makeFailed', { error: errorText(err) }), 'error')
           return false
         }
       }

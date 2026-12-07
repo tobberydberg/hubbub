@@ -1,4 +1,5 @@
 import { memo, useMemo, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { withMentionIds } from '@renderer/lib/draft-mentions'
 import {
   Copy,
@@ -105,15 +106,16 @@ const isMac = window.hubbub.platform === 'darwin'
 const EDIT_WINDOW = 24 * 3600
 const DELETE_WINDOW = 6 * 3600
 
-const PIN_DURATIONS: [string, number | null][] = [
-  ['For 24 hours', 24 * 3600],
-  ['For 7 days', 7 * 24 * 3600],
-  ['For 30 days', 30 * 24 * 3600],
-  ['Until unpinned', null]
-]
+const PIN_DURATIONS = [
+  { labelKey: 'post.pinFor24Hours', seconds: 24 * 3600 },
+  { labelKey: 'post.pinFor7Days', seconds: 7 * 24 * 3600 },
+  { labelKey: 'post.pinFor30Days', seconds: 30 * 24 * 3600 },
+  { labelKey: 'post.pinUntilUnpinned', seconds: null }
+] as const
 
 export const Post = memo(function Post(props: PostProps) {
   const { accountId, token, msg, selfId, continuation, inThread, thread } = props
+  const { t } = useTranslation(['chat', 'common'])
   const [menu, setMenu] = useState<Anchor | null>(null)
   const [translating, setTranslating] = useState(false)
   const [submenu, setSubmenu] = useState<'remind' | 'pin' | null>(null)
@@ -249,7 +251,7 @@ export const Post = memo(function Post(props: PostProps) {
 
   let body: ReactNode
   if (isDeleted) {
-    body = <div className="post-text deleted">(message deleted)</div>
+    body = <div className="post-text deleted">{t('post.deleted')}</div>
   } else if (editing) {
     body = (
       <MessageEditor
@@ -303,7 +305,7 @@ export const Post = memo(function Post(props: PostProps) {
         <button
           key={e}
           className="quick-emoji"
-          title={`React with ${e}`}
+          title={t('post.reactWith', { emoji: e })}
           onClick={() => void toggleReaction(accountId, token, msg, e)}
         >
           {e}
@@ -312,19 +314,19 @@ export const Post = memo(function Post(props: PostProps) {
       <span className="menu-divider" />
       <button
         className="icon-btn"
-        title="Add reaction"
+        title={t('post.addReaction')}
         onClick={(e) => setEmoji(anchorFrom(e.currentTarget, 'right'))}
       >
         <SmilePlus size={18} />
       </button>
       {!inThread && (
-        <button className="icon-btn" title="Reply" onClick={reply}>
+        <button className="icon-btn" title={t('post.reply')} onClick={reply}>
           <CornerUpLeft size={18} />
         </button>
       )}
       <button
         className="icon-btn"
-        title="More"
+        title={t('post.more')}
         onClick={(e) => setMenu(anchorFrom(e.currentTarget, 'right'))}
       >
         <MoreHorizontal size={18} />
@@ -368,7 +370,7 @@ export const Post = memo(function Post(props: PostProps) {
           type="checkbox"
           className="post-choose"
           checked={chosen}
-          aria-label="Choose this message"
+          aria-label={t('post.choose')}
           onChange={() => toggleChatSelect(msg.id)}
           onClick={(e) => e.stopPropagation()}
         />
@@ -376,14 +378,14 @@ export const Post = memo(function Post(props: PostProps) {
       <div
         className="post-gutter"
         draggable={!isSystem && chosen === undefined}
-        title={isSystem ? undefined : 'Drag to an event, Notes, Follow up or another conversation'}
+        title={isSystem ? undefined : t('post.dragHint')}
         onDragStart={(e) =>
           startDrag(e, {
             kind: 'message',
             accountId,
             token,
             id: msg.id,
-            author: msg.actorDisplayName || 'Guest',
+            author: msg.actorDisplayName || t('guest'),
             text: toEditableWithNames(msg)?.text ?? toPlainText(msg),
             timestamp: msg.timestamp,
             room: useApp.getState().accounts[accountId]?.rooms[token]?.displayName
@@ -406,7 +408,7 @@ export const Post = memo(function Post(props: PostProps) {
             <Avatar
               accountId={accountId}
               userId={msg.actorType === 'users' ? msg.actorId : undefined}
-              name={msg.actorDisplayName || 'Guest'}
+              name={msg.actorDisplayName || t('guest')}
               size={32}
             />
           </span>
@@ -428,21 +430,21 @@ export const Post = memo(function Post(props: PostProps) {
                   : undefined
               }
             >
-              {msg.actorDisplayName || (msg.actorType === 'guests' ? 'Guest' : 'Unknown')}
+              {msg.actorDisplayName || (msg.actorType === 'guests' ? t('guest') : t('post.unknown'))}
             </span>
             {msg.actorType === 'users' && personStatus && <PostStatus status={personStatus} />}
-            {msg.actorType === 'bots' && <span className="post-tag">Bot</span>}
-            {msg.actorType === 'guests' && <span className="post-tag">Guest</span>}
+            {msg.actorType === 'bots' && <span className="post-tag">{t('post.bot')}</span>}
+            {msg.actorType === 'guests' && <span className="post-tag">{t('guest')}</span>}
             {pinned && (
               <span
                 className="post-pinned"
                 title={
                   msg.metaData?.pinnedActorDisplayName
-                    ? `Pinned by ${msg.metaData.pinnedActorDisplayName}`
-                    : 'Pinned'
+                    ? t('pinned.pinnedBy', { name: msg.metaData.pinnedActorDisplayName })
+                    : t('post.pinned')
                 }
               >
-                <Pin size={12} /> Pinned
+                <Pin size={12} /> {t('post.pinned')}
               </span>
             )}
             <span className="post-time" title={formatFullDate(msg.timestamp)}>
@@ -453,13 +455,16 @@ export const Post = memo(function Post(props: PostProps) {
         {parent && !inThread && (
           <div className="post-quote" onClick={() => openThread(accountId, token, rootOf(msg))}>
             <span className="quote-author">{parent.actorDisplayName}</span>
-            <span className="quote-text">{previewText(parent) || 'Attachment'}</span>
+            <span className="quote-text">{previewText(parent) || t('attachment')}</span>
           </div>
         )}
         {body}
         {msg.lastEditTimestamp && !isDeleted && !editing ? (
-          <span className="post-edited" title={`Edited ${formatFullDate(msg.lastEditTimestamp)}`}>
-            (edited)
+          <span
+            className="post-edited"
+            title={t('post.editedAt', { date: formatFullDate(msg.lastEditTimestamp) })}
+          >
+            {t('post.edited')}
           </span>
         ) : null}
 
@@ -479,7 +484,7 @@ export const Post = memo(function Post(props: PostProps) {
             ))}
             <button
               className="reaction reaction-add"
-              title="Add reaction"
+              title={t('post.addReaction')}
               onClick={(ev) => setEmoji(anchorFrom(ev.currentTarget))}
             >
               <SmilePlus size={14} />
@@ -495,17 +500,19 @@ export const Post = memo(function Post(props: PostProps) {
                   key={`${p.actorType}/${p.actorId}`}
                   accountId={accountId}
                   userId={p.actorType === 'users' ? p.actorId : undefined}
-                  name={p.name || 'Guest'}
+                  name={p.name || t('guest')}
                   size={20}
                 />
               ))}
             </span>
             <button className="reply-count" onClick={reply}>
               <MessageCircle size={14} />
-              {thread.replyCount} {thread.replyCount === 1 ? 'reply' : 'replies'}
+              {t('threads.replies', { count: thread.replyCount })}
             </button>
             {thread.lastReplyId > 0 && (
-              <span className="last-reply">Last reply {formatRelative(thread.lastActivity)}</span>
+              <span className="last-reply">
+                {t('post.lastReply', { when: formatRelative(thread.lastActivity) })}
+              </span>
             )}
             <FollowButton accountId={accountId} thread={thread} />
           </div>
@@ -513,7 +520,7 @@ export const Post = memo(function Post(props: PostProps) {
         {isOwn && receipts && !isDeleted && !inThread && (
           <span
             className={`post-receipt${readByAll ? ' read' : ''}`}
-            title={readByAll ? 'Read by everyone' : 'Sent'}
+            title={readByAll ? t('post.readByEveryone') : t('post.sent')}
           >
             {readByAll ? <CheckCheck size={14} /> : <Check size={14} />}
           </span>
@@ -527,7 +534,7 @@ export const Post = memo(function Post(props: PostProps) {
         <Menu anchor={menu} onClose={close}>
           {submenu === 'remind' ? (
             <>
-              <MenuTitle>Remind me</MenuTitle>
+              <MenuTitle>{t('post.remindMe')}</MenuTitle>
               {laterChoices().map((c) => (
                 <MenuItem
                   key={c.label}
@@ -539,11 +546,11 @@ export const Post = memo(function Post(props: PostProps) {
               ))}
               <MenuItem
                 icon={<CalendarClock size={18} />}
-                label="Custom…"
+                label={t('post.custom')}
                 onClick={act(() =>
                   pickTime(
-                    'Remind me',
-                    'Set reminder',
+                    t('post.remindMe'),
+                    t('post.setReminder'),
                     laterChoices()[3].at,
                     (at) => void remindMe(accountId, token, msg.id, at)
                   )
@@ -554,7 +561,7 @@ export const Post = memo(function Post(props: PostProps) {
                   <MenuSeparator />
                   <MenuItem
                     icon={<X size={18} />}
-                    label={`Remove reminder (${formatAt(reminder)})`}
+                    label={t('post.removeReminder', { at: formatAt(reminder) })}
                     onClick={act(() => removeReminder(accountId, token, msg.id))}
                   />
                 </>
@@ -562,12 +569,12 @@ export const Post = memo(function Post(props: PostProps) {
             </>
           ) : submenu === 'pin' ? (
             <>
-              <MenuTitle>Pin message</MenuTitle>
-              {PIN_DURATIONS.map(([label, seconds]) => (
+              <MenuTitle>{t('post.pinMessage')}</MenuTitle>
+              {PIN_DURATIONS.map(({ labelKey, seconds }) => (
                 <MenuItem
-                  key={label}
+                  key={labelKey}
                   icon={<Pin size={18} />}
-                  label={label}
+                  label={t(labelKey)}
                   onClick={act(() =>
                     pinMessage(
                       accountId,
@@ -582,38 +589,50 @@ export const Post = memo(function Post(props: PostProps) {
           ) : (
             <>
               {!inThread && (
-                <MenuItem icon={<CornerUpLeft size={18} />} label="Reply in thread" onClick={act(reply)} />
+                <MenuItem
+                  icon={<CornerUpLeft size={18} />}
+                  label={t('post.replyInThread')}
+                  onClick={act(reply)}
+                />
               )}
               {msg.isReplyable !== false && !collapsed && (
-                <MenuItem icon={<Quote size={18} />} label="Quote reply" onClick={act(quoteReply)} />
+                <MenuItem icon={<Quote size={18} />} label={t('post.quoteReply')} onClick={act(quoteReply)} />
               )}
               {(!inThread || threadRoot() !== null) && (
                 <MenuItem
                   icon={<MailWarning size={18} />}
-                  label="Mark as unread"
-                  hint={isMac ? '⌥ click' : 'Alt+click'}
+                  label={t('post.markUnread')}
+                  hint={isMac ? t('post.altClickMac') : t('post.altClick')}
                   onClick={act(markUnread)}
                 />
               )}
               {(remindersSupported || canPin) && <MenuSeparator />}
               {remindersSupported && (
-                <MenuItem icon={<AlarmClock size={18} />} label="Remind me…" onClick={openRemind} />
+                <MenuItem
+                  icon={<AlarmClock size={18} />}
+                  label={t('post.remindMeMenu')}
+                  onClick={openRemind}
+                />
               )}
               {canPin &&
                 (pinned ? (
                   <MenuItem
                     icon={<PinOff size={18} />}
-                    label="Unpin"
+                    label={t('pinned.unpin')}
                     onClick={act(() => unpinMessage(accountId, token, msg.id))}
                   />
                 ) : (
-                  <MenuItem icon={<Pin size={18} />} label="Pin…" onClick={() => setSubmenu('pin')} />
+                  <MenuItem
+                    icon={<Pin size={18} />}
+                    label={t('post.pinMenu')}
+                    onClick={() => setSubmenu('pin')}
+                  />
                 ))}
               <MenuSeparator />
               {r.markdown && canTranslate(accountId) && (
                 <MenuItem
                   icon={<Languages size={18} />}
-                  label={translating ? 'Hide translation' : 'Translate'}
+                  label={translating ? t('post.hideTranslation') : t('post.translate')}
                   onClick={act(() => setTranslating(!translating))}
                 />
               )}
@@ -621,7 +640,7 @@ export const Post = memo(function Post(props: PostProps) {
                 <>
                   <MenuItem
                     icon={<Forward size={18} />}
-                    label="Forward…"
+                    label={t('post.forward')}
                     onClick={act(() =>
                       setApp({ modal: { type: 'forward', accountId, token, messageId: msg.id } })
                     )}
@@ -629,7 +648,7 @@ export const Post = memo(function Post(props: PostProps) {
                   {roomType !== RoomType.NoteToSelf && noteToSelf && (
                     <MenuItem
                       icon={<NotebookPen size={18} />}
-                      label="Save to Note to self"
+                      label={t('post.saveToNoteToSelf')}
                       onClick={act(() => void saveToNoteToSelf(accountId, msg))}
                     />
                   )}
@@ -638,11 +657,11 @@ export const Post = memo(function Post(props: PostProps) {
               {forwardable && followUpOn && (
                 <MenuItem
                   icon={<ListChecks size={18} />}
-                  label="Follow up on this…"
+                  label={t('post.followUpMenu')}
                   onClick={act(() =>
                     pickTime(
-                      'Follow up on this',
-                      'Add to Follow up',
+                      t('post.followUp'),
+                      t('post.addToFollowUp'),
                       laterChoices()[3].at,
                       (at) => void followUpOnMessage(accountId, token, msg, at * 1000)
                     )
@@ -652,26 +671,26 @@ export const Post = memo(function Post(props: PostProps) {
               {forwardable && mailOn && (
                 <MenuItem
                   icon={<Mail size={18} />}
-                  label="Mail these…"
+                  label={t('post.mailThese')}
                   onClick={act(() => startChatSelect(accountId, token, msg.id))}
                 />
               )}
               {forwardable && (
                 <MenuItem
                   icon={<ListTodo size={18} />}
-                  label="Add as a task"
+                  label={t('post.addAsTask')}
                   onClick={act(() => void taskFromMessage(accountId, token, msg))}
                 />
               )}
               {forwardable && notesOn && (
                 <MenuItem
                   icon={<StickyNote size={18} />}
-                  label="Save as a note"
+                  label={t('post.saveAsNote')}
                   onClick={act(() => {
                     const room = useApp.getState().accounts[accountId]?.rooms[token]
                     void saveMessageAsNote(accountId, {
                       text: toEditableWithNames(msg)?.text ?? toPlainText(msg),
-                      author: msg.actorDisplayName || 'Guest',
+                      author: msg.actorDisplayName || t('guest'),
                       timestamp: msg.timestamp,
                       room: room ? roomTitle(room) : ''
                     })
@@ -681,40 +700,40 @@ export const Post = memo(function Post(props: PostProps) {
               {privately && (
                 <MenuItem
                   icon={<MessageCircleReply size={18} />}
-                  label="Reply privately"
+                  label={t('post.replyPrivately')}
                   onClick={act(() => void replyPrivately(accountId, msg))}
                 />
               )}
               <MenuItem
                 icon={<Copy size={18} />}
-                label="Copy text"
+                label={t('post.copyText')}
                 onClick={act(() => copyText(toEditableWithNames(msg)?.text ?? toPlainText(msg)))}
               />
               <MenuItem
                 icon={<Link size={18} />}
-                label="Copy link"
-                onClick={act(() =>
-                  copyText(messageLink(accountId, token, msg.id), 'Link copied to clipboard')
-                )}
+                label={t('post.copyLink')}
+                onClick={act(() => copyText(messageLink(accountId, token, msg.id), t('post.linkCopied')))}
               />
               <MenuItem
                 icon={<Link2 size={18} />}
-                label="Copy Hubbub link"
+                label={t('post.copyHubbubLink')}
                 onClick={act(() =>
-                  copyText(
-                    toHubbubLink(messageLink(accountId, token, msg.id)),
-                    'Hubbub link copied: it opens the message in Hubbub'
-                  )
+                  copyText(toHubbubLink(messageLink(accountId, token, msg.id)), t('post.hubbubLinkCopied'))
                 )}
               />
               {(editable || deletable) && <MenuSeparator />}
               {editable && (
-                <MenuItem icon={<Pencil size={18} />} label="Edit" onClick={act(startEdit)} hint="↑" />
+                <MenuItem
+                  icon={<Pencil size={18} />}
+                  label={t('common:actions.edit')}
+                  onClick={act(startEdit)}
+                  hint="↑"
+                />
               )}
               {deletable && (
                 <MenuItem
                   icon={<Trash2 size={18} />}
-                  label="Delete"
+                  label={t('common:actions.delete')}
                   danger
                   onClick={act(() => confirmDeleteMessage(accountId, token, msg, props.group))}
                 />
@@ -738,20 +757,17 @@ export const Post = memo(function Post(props: PostProps) {
 
 /** Mattermost's Follow / Following toggle for a thread: it's in Threads, and its replies notify. */
 export function FollowButton({ accountId, thread }: { accountId: string; thread: ThreadEntry }) {
+  const { t } = useTranslation(['chat', 'common'])
   return (
     <button
       className={`follow-btn${thread.following ? ' on' : ''}`}
-      title={
-        thread.following
-          ? 'You’re notified of new replies. Unfollow to stop (you’re still notified when mentioned).'
-          : 'Follow to see this thread in Threads and be notified of new replies'
-      }
+      title={thread.following ? t('follow.followingTitle') : t('follow.followTitle')}
       onClick={(e) => {
         e.stopPropagation()
         void setThreadFollow(accountId, thread, !thread.following)
       }}
     >
-      {thread.following ? 'Following' : 'Follow'}
+      {thread.following ? t('follow.following') : t('follow.follow')}
     </button>
   )
 }

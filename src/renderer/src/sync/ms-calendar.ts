@@ -13,6 +13,7 @@ import {
 } from '@renderer/lib/graph-map'
 import { addDays, startOfDay, viewRange } from '@renderer/lib/calendar-time'
 import { useMemo } from 'react'
+import { t } from '@renderer/i18n'
 import { showToast } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { usePrefs } from '@renderer/store/prefs'
@@ -188,7 +189,7 @@ export async function saveMsEvent(
 ): Promise<boolean> {
   try {
     if (existing && existing.calendarHref !== calendarHref)
-      throw new Error('Events can’t be moved between calendars of a Microsoft account here')
+      throw new Error(t('notices:microsoft.noMoveBetweenCalendars'))
     const ref = parseMsHref(calendarHref)
     if (!ref?.id) throw new Error('Unknown calendar')
     // One occurrence changed is that occurrence; its series keeps its repeating
@@ -203,18 +204,20 @@ export async function saveMsEvent(
         body
       })
     showToast(
-      existing
-        ? draft.attendees.length
-          ? 'Saved, and the invited people are told'
-          : 'Saved'
-        : draft.attendees.length
-          ? 'Event created and invitations sent'
-          : 'Event created'
+      t(
+        existing
+          ? draft.attendees.length
+            ? 'notices:microsoft.savedTold'
+            : 'notices:microsoft.saved'
+          : draft.attendees.length
+            ? 'notices:microsoft.createdInvited'
+            : 'notices:microsoft.created'
+      )
     )
     await changed(serverId, calendarHref)
     return true
   } catch (err) {
-    showToast(`The event couldn’t be saved: ${msErrorText(err)}`, 'error')
+    showToast(t('notices:microsoft.eventNotSaved', { error: msErrorText(err) }), 'error')
     return false
   }
 }
@@ -229,19 +232,24 @@ export async function deleteMsEvent(
     await graph(ms, { method: 'DELETE', path }).catch((err: unknown) => {
       if ((err as { status?: number }).status !== 404) throw err
     })
-    showToast('Event deleted')
+    showToast(t('notices:microsoft.eventDeleted'))
     await changed(serverId, event.calendarHref)
     return true
   } catch (err) {
-    showToast(`The event couldn’t be deleted: ${msErrorText(err)}`, 'error')
+    showToast(t('notices:microsoft.eventNotDeleted', { error: msErrorText(err) }), 'error')
     return false
   }
 }
 
-const ANSWERED: Partial<Record<Answer, string>> = {
-  ACCEPTED: 'You said yes',
-  TENTATIVE: 'You said maybe',
-  DECLINED: 'You said no'
+const ANSWERED: Partial<
+  Record<
+    Answer,
+    'notices:microsoft.answered.yes' | 'notices:microsoft.answered.maybe' | 'notices:microsoft.answered.no'
+  >
+> = {
+  ACCEPTED: 'notices:microsoft.answered.yes',
+  TENTATIVE: 'notices:microsoft.answered.maybe',
+  DECLINED: 'notices:microsoft.answered.no'
 }
 
 /** Answers an invitation in a Microsoft calendar (the organizer is told) */
@@ -253,14 +261,15 @@ export async function answerMsEvent(
 ): Promise<boolean> {
   const action = ANSWER_ACTIONS[answer]
   try {
-    if (!action) throw new Error('This answer can’t be given to a Microsoft invitation')
+    const said = ANSWERED[answer]
+    if (!action || !said) throw new Error(t('notices:microsoft.answerNotPossible'))
     const { ms, path } = eventPath(event, onlyThis)
     await graph(ms, { method: 'POST', path: `${path}/${action}`, body: { sendResponse: true } })
-    showToast(`${ANSWERED[answer]} to ${event.title}`)
+    showToast(t(said, { name: event.title }))
     await changed(serverId, event.calendarHref)
     return true
   } catch (err) {
-    showToast(`Your answer couldn’t be sent: ${msErrorText(err)}`, 'error')
+    showToast(t('notices:microsoft.answerNotSent', { error: msErrorText(err) }), 'error')
     return false
   }
 }
@@ -296,7 +305,7 @@ export async function retimeMsEvent(
     await changed(serverId, event.calendarHref)
     return true
   } catch (err) {
-    showToast(`The event couldn’t be moved: ${msErrorText(err)}`, 'error')
+    showToast(t('notices:microsoft.eventNotMoved', { error: msErrorText(err) }), 'error')
     return false
   }
 }

@@ -1,4 +1,5 @@
 import { BookUser, Calendar, Mail } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { MsAccountInfo, MsPart } from '@shared/microsoft'
 import { initials } from '@renderer/lib/messages'
 import { useApp } from '@renderer/store/app'
@@ -13,10 +14,10 @@ import { enterHub } from '@renderer/sync/microsoft'
 // Microsoft accounts shown as hubs of their own, in the left bar under the servers: each with its Mail,
 // Calendar and Contacts when chosen. What they show is read with the server chosen in Settings.
 
-const PARTS: { id: MsPart; title: string; Icon: typeof Mail; view: 'mail' | 'calendar' | 'contacts' }[] = [
-  { id: 'mail', title: 'Mail', Icon: Mail, view: 'mail' },
-  { id: 'calendar', title: 'Calendar', Icon: Calendar, view: 'calendar' },
-  { id: 'contacts', title: 'Contacts', Icon: BookUser, view: 'contacts' }
+const PARTS: { id: MsPart; Icon: typeof Mail; view: 'mail' | 'calendar' | 'contacts' }[] = [
+  { id: 'mail', Icon: Mail, view: 'mail' },
+  { id: 'calendar', Icon: Calendar, view: 'calendar' },
+  { id: 'contacts', Icon: BookUser, view: 'contacts' }
 ]
 
 function open(a: MsAccountInfo, part: MsPart): void {
@@ -38,6 +39,7 @@ function open(a: MsAccountInfo, part: MsPart): void {
 }
 
 export function MicrosoftRail() {
+  const { t } = useTranslation()
   const accounts = useMicrosoft((s) => s.accounts)
   const hub = useMicrosoft((s) => s.hub)
   const servers = useApp((s) => s.accounts)
@@ -60,31 +62,32 @@ export function MicrosoftRail() {
               onClick={() => parts[0] && open(a, parts[0].id)}
             >
               {initials(a.name)}
-              {a.needsSignIn && (
-                <span className="ms-hub-warn" title="Signed out: sign in again in Settings" />
-              )}
+              {a.needsSignIn && <span className="ms-hub-warn" title={t('rail.msSignedOut')} />}
             </button>
             {active && (
               <div
                 className={`server-modes${large ? ' large' : ''}${labels ? ' labels' : ''}`}
                 role="tablist"
               >
-                {parts.map((p) => (
-                  <button
-                    key={p.id}
-                    role="tab"
-                    aria-selected={view === p.view}
-                    className={`server-mode${view === p.view ? ' on' : ''}`}
-                    title={labels ? undefined : p.title}
-                    aria-label={p.title}
-                    onClick={() => open(a, p.id)}
-                  >
-                    <span className="server-mode-icon">
-                      <p.Icon size={large ? 24 : 18} strokeWidth={1.75} />
-                    </span>
-                    {labels && <span className="server-mode-label">{p.title}</span>}
-                  </button>
-                ))}
+                {parts.map((p) => {
+                  const title = t(`apps.${p.view}`)
+                  return (
+                    <button
+                      key={p.id}
+                      role="tab"
+                      aria-selected={view === p.view}
+                      className={`server-mode${view === p.view ? ' on' : ''}`}
+                      title={labels ? undefined : title}
+                      aria-label={title}
+                      onClick={() => open(a, p.id)}
+                    >
+                      <span className="server-mode-icon">
+                        <p.Icon size={large ? 24 : 18} strokeWidth={1.75} />
+                      </span>
+                      {labels && <span className="server-mode-label">{title}</span>}
+                    </button>
+                  )
+                })}
               </div>
             )}
           </div>

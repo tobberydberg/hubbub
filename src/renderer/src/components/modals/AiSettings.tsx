@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { RefreshCw } from 'lucide-react'
 import { sharedOptions, toolTypes, type SharedOption, type TaskType } from '@renderer/lib/ai-tasks'
 import { useApp } from '@renderer/store/app'
@@ -10,10 +11,11 @@ import { showAssistant } from '@renderer/sync/assistant'
 // integration: the model and the answer length), used for everything Hubbub asks it.
 
 export function AiSettings({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation(['settings', 'common'])
   const ids = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const online = ids.filter((id) => accounts[id]?.status === 'online')
-  if (!online.length) return <p className="help">Connect to a server to see what its AI can do.</p>
+  if (!online.length) return <p className="help">{t('ai.connect')}</p>
   return (
     <>
       {online.map((id) => (
@@ -29,6 +31,7 @@ export function AiSettings({ onClose }: { onClose: () => void }) {
 }
 
 function ServerAi({ accountId, label, onClose }: { accountId: string; label?: string; onClose: () => void }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [types, setTypes] = useState<Record<string, TaskType> | null>(null)
   const [assistant, setAssistant] = useState<string | null>(null)
   const [reload, setReload] = useState(0)
@@ -37,7 +40,7 @@ function ServerAi({ accountId, label, onClose }: { accountId: string; label?: st
   useEffect(() => {
     let current = true
     const fresh = reload > 0
-    void aiTaskTypes(accountId, fresh).then((t) => current && setTypes(t))
+    void aiTaskTypes(accountId, fresh).then((found) => current && setTypes(found))
     void assistantVersion(accountId, fresh).then((v) => current && setAssistant(v))
     return () => {
       current = false
@@ -54,6 +57,7 @@ function ServerAi({ accountId, label, onClose }: { accountId: string; label?: st
 
   const tools = types ? toolTypes(types) : []
   const shared = types ? sharedOptions(types) : []
+  const toolNames = tools.map((tool) => tool.name).join(', ')
 
   return (
     <div className="ai-settings">
@@ -61,19 +65,16 @@ function ServerAi({ accountId, label, onClose }: { accountId: string; label?: st
         {label && <div className="sr-title">{label}</div>}
         <button
           className="btn btn-tertiary small"
-          title="Ask the server again"
+          title={t('ai.checkAgainTitle')}
           onClick={() => setReload((r) => r + 1)}
         >
-          <RefreshCw size={13} /> Check again
+          <RefreshCw size={13} /> {t('ai.checkAgain')}
         </button>
       </div>
       {!types ? (
-        <p className="help">Asking the server…</p>
+        <p className="help">{t('ai.asking')}</p>
       ) : !tools.length ? (
-        <p className="help">
-          This server has no AI set up. An administrator can add one, such as Nextcloud Assistant with a local
-          model, or the OpenAI and LocalAI integration with any OpenAI-compatible service.
-        </p>
+        <p className="help">{t('ai.none')}</p>
       ) : (
         <>
           {shared.length ? (
@@ -81,21 +82,15 @@ function ServerAi({ accountId, label, onClose }: { accountId: string; label?: st
               <OptionRow key={o.key} option={o} value={options?.[o.key]} onChange={(v) => set(o.key, v)} />
             ))
           ) : (
-            <p className="help">
-              Your server’s AI doesn’t let you choose a model: the administrator chooses it for each kind of
-              task.
-            </p>
+            <p className="help">{t('ai.noModelChoice')}</p>
           )}
           <div className="setting-row">
             <div className="sr-label">
-              <div className="sr-title">What it can do</div>
+              <div className="sr-title">{t('ai.canDo.title')}</div>
               <div className="sr-sub">
-                {assistant !== null ? (
-                  <>Chat with AI (Nextcloud Assistant {assistant}), and </>
-                ) : (
-                  <>No chat (that needs Nextcloud Assistant on the server). </>
-                )}
-                {tools.length} tools: {tools.map((t) => t.name).join(', ')}.
+                {assistant !== null
+                  ? t('ai.canDo.withChat', { version: assistant, count: tools.length, tools: toolNames })
+                  : t('ai.canDo.noChat', { count: tools.length, tools: toolNames })}
               </div>
             </div>
             <button
@@ -105,7 +100,7 @@ function ServerAi({ accountId, label, onClose }: { accountId: string; label?: st
                 showAssistant(accountId)
               }}
             >
-              Open
+              {t('common:actions.open')}
             </button>
           </div>
         </>
@@ -114,12 +109,11 @@ function ServerAi({ accountId, label, onClose }: { accountId: string; label?: st
   )
 }
 
-const HELP: Record<string, string> = {
-  model:
-    'Used for writing help, translations, thread summaries and Ask AI, wherever the task offers it. The summary of unread messages is made by Talk, with the server’s default.',
-  max_tokens:
-    'How long an answer may be, up to the limit your administrator set. Raise it when answers come back empty or cut off: reasoning models spend part of it on thinking.'
-}
+/** Hubbub's own words for the options it knows, by the option's key on the server */
+const HELP = { model: 'ai.help.model', max_tokens: 'ai.help.maxTokens' } as const
+
+const helpKey = (key: string): (typeof HELP)[keyof typeof HELP] | undefined =>
+  Object.hasOwn(HELP, key) ? HELP[key as keyof typeof HELP] : undefined
 
 function OptionRow({
   option,
@@ -130,12 +124,13 @@ function OptionRow({
   value: string | number | undefined
   onChange: (value: string | number | undefined) => void
 }) {
-  const fallback = option.serverDefault !== undefined ? ` (${option.serverDefault})` : ''
+  const { t } = useTranslation(['settings', 'common'])
+  const help = helpKey(option.key)
   return (
     <div className="setting-row">
       <div className="sr-label">
         <div className="sr-title">{option.name}</div>
-        <div className="sr-sub">{HELP[option.key] ?? option.description}</div>
+        <div className="sr-sub">{help ? t(help) : option.description}</div>
       </div>
       {option.type === 'Enum' ? (
         <select
@@ -143,7 +138,11 @@ function OptionRow({
           value={value === undefined ? '' : String(value)}
           onChange={(e) => onChange(e.target.value || undefined)}
         >
-          <option value="">Server’s default{fallback}</option>
+          <option value="">
+            {option.serverDefault !== undefined
+              ? t('ai.serverDefaultIs', { value: option.serverDefault })
+              : t('ai.serverDefault')}
+          </option>
           {option.values.map((v) => (
             <option key={v.value} value={v.value}>
               {v.name}
@@ -153,7 +152,9 @@ function OptionRow({
       ) : (
         <NumberOption
           value={typeof value === 'number' ? value : undefined}
-          placeholder={option.serverDefault !== undefined ? String(option.serverDefault) : 'Server’s default'}
+          placeholder={
+            option.serverDefault !== undefined ? String(option.serverDefault) : t('ai.serverDefault')
+          }
           onChange={onChange}
         />
       )}

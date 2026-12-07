@@ -1,10 +1,10 @@
+import { t } from '@renderer/i18n'
 import type { ThemeName } from '@renderer/store/prefs'
 
 // Colors follow Mattermost's built-in themes so the app feels familiar, plus Cleura's: cleura.com (navy,
 // orange and blue) and the Cleura AI Inference dashboard in its light and night modes. White text on
 // Cleura's orange (#ff6644) is hard to read, so buttons use a deeper shade of it.
 export interface Theme {
-  label: string
   dark: boolean
   sidebarBg: string
   sidebarText: string
@@ -33,7 +33,6 @@ export interface Theme {
 
 export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
   denim: {
-    label: 'Denim',
     dark: false,
     sidebarBg: '#1e325c',
     sidebarText: '#ffffff',
@@ -60,7 +59,6 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     mentionHighlightLink: '#1b1d22'
   },
   sapphire: {
-    label: 'Sapphire',
     dark: false,
     sidebarBg: '#174ab5',
     sidebarText: '#ffffff',
@@ -87,7 +85,6 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     mentionHighlightLink: '#0d6e6e'
   },
   quartz: {
-    label: 'Quartz',
     dark: false,
     sidebarBg: '#f4f4f6',
     sidebarText: '#090a0b',
@@ -114,7 +111,6 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     mentionHighlightLink: '#0d6e6e'
   },
   indigo: {
-    label: 'Indigo',
     dark: true,
     sidebarBg: '#151e32',
     sidebarText: '#ffffff',
@@ -141,7 +137,6 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     mentionHighlightLink: '#a4f4f4'
   },
   onyx: {
-    label: 'Onyx',
     dark: true,
     sidebarBg: '#202228',
     sidebarText: '#ffffff',
@@ -168,7 +163,6 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     mentionHighlightLink: '#a4f4f4'
   },
   cleura: {
-    label: 'Cleura',
     dark: false,
     sidebarBg: '#000033',
     sidebarText: '#ffffff',
@@ -195,7 +189,6 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     mentionHighlightLink: '#a71000'
   },
   'cleura-ai': {
-    label: 'Cleura AI',
     dark: false,
     sidebarBg: '#f7f7f9',
     sidebarText: '#272727',
@@ -222,7 +215,6 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     mentionHighlightLink: '#a71000'
   },
   'cleura-ai-night': {
-    label: 'Cleura AI Night',
     dark: true,
     sidebarBg: '#0e121d',
     sidebarText: '#ffffff',
@@ -253,6 +245,9 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
 function kebab(s: string): string {
   return s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 }
+
+/** A theme's name as Settings shows it, in the language of the window ("system": Match system) */
+export const themeLabel = (name: ThemeName): string => t(`settings:themes.${name}`)
 
 export function resolveTheme(name: ThemeName): Theme {
   if (name === 'system') {

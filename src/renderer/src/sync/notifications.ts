@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { talk, type NotificationAction, type ServerNotification } from '@renderer/api/talk'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { jumpToMessage, openRoom, selectAccount } from './actions'
@@ -28,7 +29,7 @@ export async function dismissNotification(accountId: string, id: number): Promis
       const a = s.accounts[accountId]
       if (a) a.notifications = before
     })
-    showToast(`The notification couldn’t be dismissed: ${errorText(err)}`, 'error')
+    showToast(t('notices:notifications.couldNotDismiss', { error: errorText(err) }), 'error')
   }
 }
 
@@ -42,7 +43,7 @@ export async function dismissAllNotifications(accountId: string): Promise<void> 
       const a = s.accounts[accountId]
       if (a) a.notifications = before
     })
-    showToast(`The notifications couldn’t be dismissed: ${errorText(err)}`, 'error')
+    showToast(t('notices:notifications.couldNotDismissAll', { error: errorText(err) }), 'error')
   }
 }
 
@@ -61,7 +62,10 @@ export async function runNotificationAction(
     // An answered notification goes away on the server
     remove(accountId, [n.notification_id])
   } catch (err) {
-    showToast(`“${action.label}” didn’t work: ${errorText(err)}`, 'error')
+    showToast(
+      t('notices:notifications.actionFailed', { action: action.label, error: errorText(err) }),
+      'error'
+    )
   }
 }
 

@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { BubbleTheme, ChatLayout } from '@renderer/lib/chat-style'
 import type { FeatureId } from '@renderer/lib/features'
 import type { InviteTrash } from '@renderer/lib/invitations'
+import type { LanguagePref } from '@renderer/lib/locale'
 import type { RailShortcut } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
 import type { SidebarPart } from '@renderer/lib/sidebar'
@@ -86,6 +87,8 @@ export interface LocalCategory {
 
 export interface PrefsState {
   theme: ThemeName
+  /** The language of the window (Settings → Appearance); 'system' is Swedish when the system's is, else English */
+  language: LanguagePref
   notificationsEnabled: boolean
   notifySound: boolean
   showArchived: boolean
@@ -309,6 +312,7 @@ export const usePrefs = create<PrefsState>()(
   persist(
     (set) => ({
       theme: 'denim',
+      language: 'system',
       notificationsEnabled: true,
       notifySound: true,
       showArchived: false,
@@ -445,11 +449,13 @@ export const usePrefs = create<PrefsState>()(
     }),
     {
       name: 'hubbub-prefs',
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => {
         const prefs = persisted as Partial<PrefsState>
         // Past meetings stayed 3 days by default; now as long as Talk keeps them (about 30 days)
         if (version < 2 && prefs.hidePastMeetingsDays === 3) prefs.hidePastMeetingsDays = 30
+        // Hubbub was in English only: it now follows the system's language until one is chosen
+        if (version < 3 && !prefs.language) prefs.language = 'system'
         return prefs as PrefsState
       }
     }

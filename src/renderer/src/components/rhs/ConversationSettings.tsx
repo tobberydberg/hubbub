@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Globe, ImageIcon, Mail, Smile, Trash2, Upload, UserPlus, Users, UsersRound } from 'lucide-react'
 import { RoomType, type AutocompleteResult, type Participant, type Room } from '@shared/talk-types'
 import { talk, type InviteeSource } from '@renderer/api/talk'
@@ -22,18 +23,19 @@ const errorText = (err: unknown): string => (err instanceof Error ? err.message 
 
 /** Whether calls in the conversation ring for you; your own setting */
 export function CallNotifications({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   if (!hasFeature(account, 'notification-calls')) return null
   return (
     <div className="mod-row info-toggle">
       <div className="mod-text">
-        <div className="mod-title">Ring for calls</div>
-        <div className="mod-sub">Off: calls here don’t ring or notify you</div>
+        <div className="mod-title">{t('settings.ring')}</div>
+        <div className="mod-sub">{t('settings.ringSub')}</div>
       </div>
       <Toggle
         on={room.notificationCalls !== 0}
         onChange={(on) =>
-          void moderate(accountId, 'Changing call notifications', () =>
+          void moderate(accountId, t('settings.changingRing'), () =>
             talk(accountId).setCallNotifications(room.token, on)
           )
         }
@@ -44,6 +46,7 @@ export function CallNotifications({ account, room }: { account: AccountState; ro
 
 /** Moderators: guests can join with the link, with or without a password (seen, set, changed, removed) */
 export function GuestAccess({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const token = room.token
   const open = room.type === RoomType.Public
@@ -55,14 +58,12 @@ export function GuestAccess({ account, room }: { account: AccountState; room: Ro
   return (
     <div className="info-block moderation">
       <div className="label">
-        <Globe size={12} /> Guests
+        <Globe size={12} /> {t('settings.guests')}
       </div>
       <div className="mod-row">
         <div className="mod-text">
-          <div className="mod-title">Guests can join with the link</div>
-          <div className="mod-sub">
-            People without an account join by the link. Invite them by email under Members.
-          </div>
+          <div className="mod-title">{t('settings.guestsCanJoin')}</div>
+          <div className="mod-sub">{t('settings.guestsSub')}</div>
         </div>
         <Toggle
           on={open || asking}
@@ -73,16 +74,16 @@ export function GuestAccess({ account, room }: { account: AccountState; room: Ro
             setBusy(true)
             void moderate(
               accountId,
-              on ? 'Turning on guest access' : 'Turning off guest access',
+              on ? t('settings.turningOnGuests') : t('settings.turningOffGuests'),
               () => talk(accountId).setPublic(token, on),
-              on ? 'Guests can join with the link' : 'Only members can join now'
+              on ? t('settings.guestsCanJoin') : t('settings.onlyMembers')
             ).finally(() => setBusy(false))
           }}
         />
       </div>
       {(open || asking) && (
         <div className="mod-sub-row pw-current">
-          <span>Password</span>
+          <span>{t('settings.password')}</span>
           <GuestPassword
             accountId={accountId}
             token={token}
@@ -98,6 +99,7 @@ export function GuestAccess({ account, room }: { account: AccountState; room: Ro
 
 /** Moderators: the conversation's picture, uploaded or an emoji on a color */
 export function RoomPicture({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const token = room.token
   const file = useRef<HTMLInputElement>(null)
@@ -111,7 +113,7 @@ export function RoomPicture({ account, room }: { account: AccountState; room: Ro
 
   const upload = async (f: File): Promise<void> => {
     if (f.type !== 'image/png' && f.type !== 'image/jpeg') {
-      return showToast('Choose a PNG or JPEG picture', 'error')
+      return showToast(t('settings.pngOrJpeg'), 'error')
     }
     setBusy(true)
     try {
@@ -124,7 +126,7 @@ export function RoomPicture({ account, room }: { account: AccountState; room: Ro
       if (!res.ok) throw new Error(res.error)
       void getSync(accountId)?.refreshRooms()
     } catch (err) {
-      showToast(`The picture couldn’t be set: ${errorText(err)}`, 'error')
+      showToast(t('settings.pictureFailed', { error: errorText(err) }), 'error')
     } finally {
       setBusy(false)
     }
@@ -133,7 +135,7 @@ export function RoomPicture({ account, room }: { account: AccountState; room: Ro
     if (!emoji) return
     setColoring(null)
     setEmoji(null)
-    await moderate(accountId, 'Setting the picture', () =>
+    await moderate(accountId, t('settings.settingPicture'), () =>
       talk(accountId).setEmojiAvatar(token, emoji, color)
     )
   }
@@ -141,29 +143,31 @@ export function RoomPicture({ account, room }: { account: AccountState; room: Ro
   return (
     <div className="info-block">
       <div className="label">
-        <ImageIcon size={12} /> Picture
+        <ImageIcon size={12} /> {t('settings.picture')}
       </div>
       <div className="room-picture">
         <span className="room-picture-current">
           <RoomIcon accountId={accountId} room={room} size={38} />
         </span>
         <button className="btn btn-tertiary small" disabled={busy} onClick={() => file.current?.click()}>
-          <Upload size={14} /> Upload…
+          <Upload size={14} /> {t('settings.upload')}
         </button>
         <button
           className="btn btn-tertiary small"
           disabled={busy}
           onClick={(e) => setPicking(anchorFrom(e.currentTarget))}
         >
-          <Smile size={14} /> Emoji…
+          <Smile size={14} /> {t('settings.emoji')}
         </button>
         {room.isCustomAvatar && (
           <button
             className="btn btn-tertiary small"
-            title="Remove the picture"
+            title={t('settings.removePicture')}
             disabled={busy}
             onClick={() =>
-              void moderate(accountId, 'Removing the picture', () => talk(accountId).removeAvatar(token))
+              void moderate(accountId, t('settings.removingPicture'), () =>
+                talk(accountId).removeAvatar(token)
+              )
             }
           >
             <Trash2 size={14} />
@@ -200,7 +204,7 @@ export function RoomPicture({ account, room }: { account: AccountState; room: Ro
           }}
           className="popover room-emoji-menu"
         >
-          <div className="smart-picker-title">Background</div>
+          <div className="smart-picker-title">{t('settings.background')}</div>
           <div className="room-emoji-preview" style={{ background: color }}>
             {emoji}
           </div>
@@ -214,10 +218,10 @@ export function RoomPicture({ account, room }: { account: AccountState; room: Ro
                 setEmoji(null)
               }}
             >
-              Another emoji
+              {t('settings.anotherEmoji')}
             </button>
             <button className="btn btn-primary small" onClick={() => void saveEmoji()}>
-              Use it
+              {t('settings.useIt')}
             </button>
           </div>
         </Popover>
@@ -228,15 +232,14 @@ export function RoomPicture({ account, room }: { account: AccountState; room: Ro
 
 const VALID_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const SOURCES: Record<InviteeSource, { shareType: number; feature?: string; note: string }> = {
-  users: { shareType: 0, note: '' },
-  groups: { shareType: 1, feature: 'invite-groups-and-mails', note: 'Group: everyone in it, also later' },
-  circles: { shareType: 7, feature: 'circles-support', note: 'Team: everyone in it, also later' },
-  emails: {
-    shareType: 4,
-    feature: 'invite-groups-and-mails',
-    note: 'Guest by email: gets a link to join, no account needed'
-  }
+const SOURCES: Record<
+  InviteeSource,
+  { shareType: number; feature?: string; noteKey?: `addMembers.note.${'group' | 'team' | 'email'}` }
+> = {
+  users: { shareType: 0 },
+  groups: { shareType: 1, feature: 'invite-groups-and-mails', noteKey: 'addMembers.note.group' },
+  circles: { shareType: 7, feature: 'circles-support', noteKey: 'addMembers.note.team' },
+  emails: { shareType: 4, feature: 'invite-groups-and-mails', noteKey: 'addMembers.note.email' }
 }
 
 /** Moderators: add people, groups, Teams or guests by email address to the conversation */
@@ -255,6 +258,7 @@ export function AddMembers({
   onClose: () => void
   onAdded: () => void
 }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const [term, setTerm] = useState('')
   const [found, setFound] = useState<AutocompleteResult[]>([])
@@ -267,7 +271,7 @@ export function AddMembers({
   useEffect(() => {
     let alive = true
     const shareTypes = sources.map((s) => SOURCES[s].shareType)
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       talk(accountId)
         .autocompleteInvitees(room.token, term.trim(), shareTypes)
         .then((r) => alive && setFound(r))
@@ -275,7 +279,7 @@ export function AddMembers({
     }, 250)
     return () => {
       alive = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
     // The sources follow the server's features, which don't change while this is open
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -301,9 +305,11 @@ export function AddMembers({
     setBusy(`${r.source}/${r.id}`)
     const ok = await moderate(
       accountId,
-      `Adding ${r.label}`,
+      t('addMembers.adding', { name: r.label }),
       () => talk(accountId).addParticipant(room.token, r.id, r.source as InviteeSource),
-      r.source === 'emails' ? `Invited ${r.id} by email` : `Added ${r.label}`
+      r.source === 'emails'
+        ? t('addMembers.invited', { email: r.id })
+        : t('addMembers.added', { name: r.label })
     )
     setBusy(null)
     if (ok) {
@@ -314,13 +320,13 @@ export function AddMembers({
 
   return (
     <Popover anchor={anchor} onClose={onClose} className="popover smart-picker add-members">
-      <div className="smart-picker-title">Add to {room.displayName}</div>
+      <div className="smart-picker-title">{t('addMembers.title', { name: room.displayName })}</div>
       <label className="smart-picker-search">
         <UserPlus size={14} />
         <input
           autoFocus
           placeholder={
-            sources.includes('emails') ? 'Name, group, Team or email address' : 'Name, group or Team'
+            sources.includes('emails') ? t('addMembers.placeholderEmail') : t('addMembers.placeholder')
           }
           value={term}
           onChange={(e) => setTerm(e.target.value)}
@@ -329,6 +335,8 @@ export function AddMembers({
       <div className="smart-picker-list">
         {results.slice(0, 15).map((r) => {
           const source = r.source as InviteeSource
+          const noteKey = SOURCES[source]?.noteKey
+          const note = (noteKey && t(noteKey)) || r.subline
           return (
             <button
               key={`${r.source}/${r.id}`}
@@ -351,16 +359,16 @@ export function AddMembers({
               )}
               <span className="spi-text">
                 <span className="spi-title">{r.label}</span>
-                {(SOURCES[source]?.note || r.subline) && (
-                  <span className="spi-sub">{SOURCES[source]?.note || r.subline}</span>
-                )}
+                {note && <span className="spi-sub">{note}</span>}
               </span>
               {busy === `${r.source}/${r.id}` && <span className="spinner small" />}
             </button>
           )
         })}
         {!results.length && (
-          <div className="smart-picker-empty">{term.trim() ? 'Nobody found.' : 'Type a name to search.'}</div>
+          <div className="smart-picker-empty">
+            {term.trim() ? t('addMembers.nobodyFound') : t('addMembers.typeName')}
+          </div>
         )}
       </div>
     </Popover>

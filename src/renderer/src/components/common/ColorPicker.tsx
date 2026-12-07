@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pipette } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 // A row of color swatches with a last one for any other color: it opens the system color picker,
 // and a hex field next to it takes a color pasted from elsewhere.
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function ColorPicker({ colors, value, onChange }: Props) {
+  const { t } = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const current = value.toLowerCase()
   const custom = !colors.some((c) => c.toLowerCase() === current)
@@ -36,8 +38,8 @@ export function ColorPicker({ colors, value, onChange }: Props) {
         type="button"
         className={`color-swatch color-custom${custom ? ' selected' : ''}`}
         style={custom ? { background: current } : undefined}
-        title="Another color…"
-        aria-label="Another color"
+        title={t('colorPicker.anotherTitle')}
+        aria-label={t('colorPicker.another')}
         onClick={() => input.current?.click()}
       >
         {!custom && <Pipette size={14} />}
@@ -57,7 +59,7 @@ export function ColorPicker({ colors, value, onChange }: Props) {
           value={draft}
           spellCheck={false}
           maxLength={7}
-          aria-label="Color as hex"
+          aria-label={t('colorPicker.hex')}
           onChange={(e) => {
             setDraft(e.target.value)
             const m = HEX.exec(e.target.value.trim())

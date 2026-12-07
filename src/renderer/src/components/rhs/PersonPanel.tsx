@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CalendarDays,
   CalendarOff,
@@ -41,6 +42,7 @@ import {
 import { loadPersonCard, type PersonCard } from '@renderer/sync/status'
 import { Avatar } from '../common/Avatar'
 import { VipToggle } from '../common/VipStar'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The person view, beside whatever shows: who someone is (their status, or that they're away), what you
 // can do (message, mail, call, invite to a meeting), and what you have with them: mail, your direct
@@ -51,8 +53,8 @@ const when = (ms: number): string => {
   const d = new Date(ms)
   const today = new Date()
   return d.toDateString() === today.toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString(undefined, {
+    ? d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(dateLocale(), {
         day: 'numeric',
         month: 'short',
         year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric'
@@ -60,7 +62,7 @@ const when = (ms: number): string => {
 }
 
 const meetingTime = (e: CalendarEvent): string =>
-  new Date(e.start).toLocaleString(undefined, {
+  new Date(e.start).toLocaleString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -96,6 +98,7 @@ function Section({ title, value, children }: { title: string; value: unknown; ch
 }
 
 export function PersonPanel({ accountId, person }: { accountId: string; person: Person }) {
+  const { t } = useTranslation('chat')
   const mailOn = useFeature(accountId, 'mail')
   const callsOn = useFeature(accountId, 'calls')
   const key = `${accountId}/${person.userId ?? ''}/${person.email ?? ''}`
@@ -168,7 +171,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
           <div className="pc-absence-title">
             <CalendarOff size={15} />
             <span>
-              Out of office {absenceUntil(absence.endDate)}
+              {t('person.outOfOffice', { until: absenceUntil(absence.endDate) })}
               {absence.shortMessage ? ` · ${absence.shortMessage}` : ''}
             </span>
           </div>
@@ -177,7 +180,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
       <div className="pc-actions person-actions">
         {person.userId && (
           <button className="ev-btn" onClick={() => void openDirectMessage(accountId, person.userId!)}>
-            <MessageSquare size={15} /> Message
+            <MessageSquare size={15} /> {t('person.message')}
           </button>
         )}
         {email && (
@@ -189,7 +192,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
                 : void window.hubbub.app.openExternal(`mailto:${email}`)
             }
           >
-            <Mail size={15} /> Mail
+            <Mail size={15} /> {t('person.mail')}
           </button>
         )}
         {person.userId && (
@@ -197,7 +200,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
             className="ev-btn light"
             onClick={() => void callPeople(accountId, [{ id: person.userId!, name }])}
           >
-            <Video size={15} /> Call
+            <Video size={15} /> {t('person.call')}
           </button>
         )}
         {email && (
@@ -219,13 +222,13 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
               })
             }
           >
-            <CalendarPlus size={15} /> Meeting
+            <CalendarPlus size={15} /> {t('person.meeting')}
           </button>
         )}
       </div>
 
       {mailOn && (
-        <Section title="Mail" value={mail}>
+        <Section title={t('person.mail')} value={mail}>
           {mail?.map((m) => (
             <button
               key={`${m.account}/${m.folder}/${m.id}`}
@@ -234,11 +237,11 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
             >
               <Mail size={14} />
               <span className="person-row-main">
-                <span className="person-row-title">{m.subject || '(no subject)'}</span>
+                <span className="person-row-title">{m.subject || t('person.noSubject')}</span>
                 <span className="person-row-sub">
                   {m.from.some((f) => emails?.includes(f.email.toLowerCase()))
-                    ? `From ${shortName(m.from[0])}`
-                    : 'From you'}
+                    ? t('person.from', { name: shortName(m.from[0]) })
+                    : t('person.fromYou')}
                 </span>
               </span>
               <span className="person-row-date">{when(m.date)}</span>
@@ -248,7 +251,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
       )}
 
       {chat !== null && (
-        <Section title="Direct messages" value={chat === undefined ? undefined : chat.messages}>
+        <Section title={t('person.directMessages')} value={chat === undefined ? undefined : chat.messages}>
           {chat?.messages
             .slice()
             .reverse()
@@ -256,7 +259,9 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
               <button key={m.id} className="person-row" onClick={() => openRoom(accountId, chat.token)}>
                 <MessageSquare size={14} />
                 <span className="person-row-main">
-                  <span className="person-row-sub">{m.actorId === person.userId ? name : 'You'}</span>
+                  <span className="person-row-sub">
+                    {m.actorId === person.userId ? name : t('reactions.you')}
+                  </span>
                   <span className="person-row-text">{m.message.slice(0, 160)}</span>
                 </span>
                 <span className="person-row-date">{when(m.timestamp * 1000)}</span>
@@ -266,7 +271,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
       )}
 
       {callsOn && chat !== null && (
-        <Section title="Calls" value={chat === undefined ? undefined : chat.calls}>
+        <Section title={t('person.calls')} value={chat === undefined ? undefined : chat.calls}>
           {chat?.calls.map((c) => (
             <div key={`${c.token}/${c.id}`} className="person-row static">
               {c.direction === 'missed' ? (
@@ -281,15 +286,17 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
               <span className="person-row-main">
                 <span className="person-row-title">
                   {c.direction === 'missed'
-                    ? 'Missed call'
+                    ? t('person.missedCall')
                     : c.direction === 'unanswered'
-                      ? 'Not answered'
+                      ? t('person.notAnswered')
                       : c.direction === 'outgoing'
-                        ? 'You called'
-                        : `${c.startedBy.name} called`}
+                        ? t('person.youCalled')
+                        : t('person.theyCalled', { name: c.startedBy.name })}
                 </span>
                 {c.duration ? (
-                  <span className="person-row-sub">{Math.max(1, Math.round(c.duration / 60))} min</span>
+                  <span className="person-row-sub">
+                    {t('booking.minutes', { minutes: Math.max(1, Math.round(c.duration / 60)) })}
+                  </span>
                 ) : null}
               </span>
               <span className="person-row-date">{when(c.startedAt * 1000)}</span>
@@ -299,7 +306,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
       )}
 
       {files !== null && (
-        <Section title="Files shared between you" value={files}>
+        <Section title={t('person.files')} value={files}>
           {files?.map(({ share, byThem }) => {
             const path = byThem ? share.file_target : share.path
             const fileName = path.split('/').filter(Boolean).pop() ?? path
@@ -322,7 +329,9 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
                 {share.item_type === 'folder' ? <Folder size={14} /> : <FileText size={14} />}
                 <span className="person-row-main">
                   <span className="person-row-title">{fileName}</span>
-                  <span className="person-row-sub">{byThem ? `Shared by ${name}` : 'Shared by you'}</span>
+                  <span className="person-row-sub">
+                    {byThem ? t('person.sharedBy', { name }) : t('person.sharedByYou')}
+                  </span>
                 </span>
                 <span className="person-row-date">{when(share.stime * 1000)}</span>
               </button>
@@ -333,7 +342,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
 
       {meetings !== null && (
         <Section
-          title="Meetings"
+          title={t('person.meetings')}
           value={meetings === undefined ? undefined : [...meetings.next, ...meetings.recent]}
         >
           {meetings &&
@@ -341,10 +350,9 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
               <button key={e.id} className="person-row" onClick={() => openEvent(accountId, e)}>
                 <CalendarDays size={14} />
                 <span className="person-row-main">
-                  <span className="person-row-title">{e.title || '(no title)'}</span>
+                  <span className="person-row-title">{e.title || t('person.noTitle')}</span>
                   <span className="person-row-sub">
-                    {e.start > Date.now() ? 'Next: ' : ''}
-                    {meetingTime(e)}
+                    {e.start > Date.now() ? t('person.next', { time: meetingTime(e) }) : meetingTime(e)}
                   </span>
                 </span>
               </button>

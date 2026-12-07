@@ -1,4 +1,5 @@
 import { useMemo, useState, type DragEvent, type MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Activity,
   ListChecks,
@@ -109,17 +110,19 @@ import { dropInConversation, dropInFollowUp } from '@renderer/sync/drops'
 const isMac = window.hubbub.platform === 'darwin'
 
 export function Sidebar() {
+  const { t, i18n } = useTranslation()
   const account = useActiveAccount()
-  // sidebarCategories reads preferences directly; subscribing here re-renders when they change
+  // sidebarCategories reads preferences directly; subscribing here re-renders when they change (and the
+  // categories' names come in the window's language)
   const prefs = usePrefs()
   const categories = useMemo(
     () => (account ? sidebarCategories(account) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [account, prefs]
+    [account, prefs, i18n.language]
   )
   const headerMenu = useMenuState()
   const plusMenu = useMenuState()
-  const unreadThreads = useThreads(account).filter((t) => t.following && t.unread).length
+  const unreadThreads = useThreads(account).filter((x) => x.following && x.unread).length
   const todayOn = useFeatureOn('today')
   const threadsOn = useFeatureOn('threads')
   const activityOn = useFeatureOn('activity')
@@ -139,7 +142,7 @@ export function Sidebar() {
   const threads = threadsOn && hasFeature(account, 'threads')
 
   return (
-    <aside className="sidebar" role="navigation" aria-label="Sidebar">
+    <aside className="sidebar" role="navigation" aria-label={t('sidebar.label')}>
       <div className="sidebar-header">
         <button
           className="sidebar-header-title"
@@ -150,7 +153,7 @@ export function Sidebar() {
         </button>
         <button
           className="round-btn"
-          title="Add channels"
+          title={t('sidebar.addChannels')}
           onClick={(e) => plusMenu.open(anchorFrom(e.currentTarget, 'right'), true)}
         >
           <Plus size={18} />
@@ -159,7 +162,7 @@ export function Sidebar() {
 
       <button className="sidebar-find" onClick={() => setApp({ modal: { type: 'switcher' } })}>
         <Search size={14} />
-        Find channel
+        {t('sidebar.findChannel')}
         <kbd>{isMac ? '⌘K' : 'Ctrl+K'}</kbd>
       </button>
 
@@ -178,7 +181,7 @@ export function Sidebar() {
             <span className="sidebar-item-icon">
               <Sun size={18} />
             </span>
-            <span className="sidebar-item-name">Today</span>
+            <span className="sidebar-item-name">{t('apps.today')}</span>
           </div>
         )}
         {threads && (
@@ -191,9 +194,9 @@ export function Sidebar() {
             <span className="sidebar-item-icon">
               <MessagesSquare size={18} />
             </span>
-            <span className="sidebar-item-name">Threads</span>
+            <span className="sidebar-item-name">{t('sidebar.threads')}</span>
             {unreadThreads > 0 && (
-              <span className="sidebar-badge" title={`${unreadThreads} unread`}>
+              <span className="sidebar-badge" title={t('sidebar.unreadThreads', { count: unreadThreads })}>
                 {unreadThreads > 99 ? '99+' : unreadThreads}
               </span>
             )}
@@ -207,7 +210,7 @@ export function Sidebar() {
             <span className="sidebar-item-icon">
               <Activity size={18} />
             </span>
-            <span className="sidebar-item-name">Activity</span>
+            <span className="sidebar-item-name">{t('apps.activity')}</span>
           </div>
         )}
         {followUpOn && (
@@ -219,9 +222,9 @@ export function Sidebar() {
             <span className="sidebar-item-icon">
               <ListChecks size={18} />
             </span>
-            <span className="sidebar-item-name">Follow up</span>
+            <span className="sidebar-item-name">{t('sidebar.followUp')}</span>
             {followUpDue > 0 && (
-              <span className="sidebar-badge" title={`${followUpDue} due today or overdue`}>
+              <span className="sidebar-badge" title={t('sidebar.followUpDue', { count: followUpDue })}>
                 {followUpDue > 99 ? '99+' : followUpDue}
               </span>
             )}
@@ -231,7 +234,7 @@ export function Sidebar() {
           <Category key={cat.id} account={account} cat={cat} index={i} count={categories.length} />
         ))}
         {account.roomsLoaded && Object.keys(account.rooms).length === 0 && (
-          <div className="sidebar-empty">No conversations yet</div>
+          <div className="sidebar-empty">{t('sidebar.noConversations')}</div>
         )}
       </div>
 
@@ -242,7 +245,7 @@ export function Sidebar() {
         <Menu anchor={headerMenu.state.anchor} onClose={headerMenu.close}>
           <MenuItem
             icon={<Settings size={18} />}
-            label="Server settings…"
+            label={t('header.serverSettings')}
             onClick={() => {
               headerMenu.close()
               setApp({ modal: { type: 'server-settings', accountId } })
@@ -250,7 +253,7 @@ export function Sidebar() {
           />
           <MenuItem
             icon={<ExternalLink size={18} />}
-            label="Open Talk in browser"
+            label={t('sidebar.openTalkInBrowser')}
             onClick={() => {
               headerMenu.close()
               void window.hubbub.app.openExternal(`${account.info.serverUrl}/index.php/apps/spreed/`)
@@ -259,7 +262,7 @@ export function Sidebar() {
           <MenuSeparator />
           <MenuItem
             icon={<FolderPlus size={18} />}
-            label="Create new category"
+            label={t('sidebar.createCategory')}
             onClick={() => {
               headerMenu.close()
               setApp({ modal: { type: 'category-name', accountId } })
@@ -269,7 +272,7 @@ export function Sidebar() {
           <MenuItem
             icon={<LogOut size={18} />}
             danger
-            label="Sign out of this server"
+            label={t('sidebar.signOut')}
             onClick={() => {
               headerMenu.close()
               setApp({ modal: { type: 'server-settings', accountId } })
@@ -282,7 +285,7 @@ export function Sidebar() {
         <Menu anchor={plusMenu.state.anchor} onClose={plusMenu.close}>
           <MenuItem
             icon={<MessageSquarePlus size={18} />}
-            label="Create new channel"
+            label={t('sidebar.createChannel')}
             onClick={() => {
               plusMenu.close()
               setApp({ modal: { type: 'new-conversation', kind: 'channel' } })
@@ -290,7 +293,7 @@ export function Sidebar() {
           />
           <MenuItem
             icon={<UserPlus size={18} />}
-            label="Open a direct message"
+            label={t('sidebar.openDm')}
             onClick={() => {
               plusMenu.close()
               setApp({ modal: { type: 'new-conversation', kind: 'dm' } })
@@ -298,7 +301,7 @@ export function Sidebar() {
           />
           <MenuItem
             icon={<Phone size={18} />}
-            label="Start a call"
+            label={t('sidebar.startCall')}
             onClick={() => {
               plusMenu.close()
               setApp({ modal: { type: 'new-conversation', kind: 'call' } })
@@ -306,7 +309,7 @@ export function Sidebar() {
           />
           <MenuItem
             icon={<Compass size={18} />}
-            label="Browse channels"
+            label={t('sidebar.browseChannels')}
             onClick={() => {
               plusMenu.close()
               setApp({ modal: { type: 'browse' } })
@@ -315,7 +318,7 @@ export function Sidebar() {
           <MenuSeparator />
           <MenuItem
             icon={<FolderPlus size={18} />}
-            label="Create new category"
+            label={t('sidebar.createCategory')}
             onClick={() => {
               plusMenu.close()
               setApp({ modal: { type: 'category-name', accountId } })
@@ -340,12 +343,13 @@ export async function reviewCertificate(account: AccountState): Promise<void> {
 const DRAG_TYPE = 'application/x-hubbub-room'
 const CATEGORY_DRAG_TYPE = 'application/x-hubbub-category'
 
-export const PAST_MEETING_OPTIONS: { days: number | null; label: string }[] = [
-  { days: 1, label: 'Until a day after' },
-  { days: 7, label: 'Until a week after' },
-  { days: 30, label: 'Until 30 days after' },
-  { days: null, label: 'Always' }
-]
+/** The choices; their labels are sidebar.pastMeetings.<labelKey> in common.json */
+export const PAST_MEETING_OPTIONS = [
+  { days: 1, labelKey: 'day' },
+  { days: 7, labelKey: 'week' },
+  { days: 30, labelKey: 'days30' },
+  { days: null, labelKey: 'always' }
+] as const
 
 function Category({
   account,
@@ -359,6 +363,7 @@ function Category({
   index: number
   count: number
 }) {
+  const { t } = useTranslation()
   const accountId = account.info.id
   // A conversation dropped into this category, or a category dropped above it
   const [drop, setDrop] = useState<'room' | 'category' | null>(null)
@@ -416,7 +421,7 @@ function Category({
         <span className={`category-actions${menu.state ? ' open' : ''}`}>
           <button
             className="mini-btn"
-            title="Category options"
+            title={t('sidebar.categoryOptions')}
             onClick={(e) => {
               e.stopPropagation()
               menu.open(anchorFrom(e.currentTarget), true)
@@ -427,7 +432,7 @@ function Category({
           {cat.kind === 'dms' && (
             <button
               className="mini-btn"
-              title="Write a direct message"
+              title={t('sidebar.writeDm')}
               onClick={(e) => {
                 e.stopPropagation()
                 setApp({ modal: { type: 'new-conversation', kind: 'dm' } })
@@ -448,7 +453,7 @@ function Category({
             <>
               <MenuItem
                 icon={<Pencil size={18} />}
-                label="Rename category"
+                label={t('sidebar.renameCategory')}
                 onClick={() => {
                   menu.close()
                   setApp({
@@ -458,7 +463,7 @@ function Category({
               />
               <MenuItem
                 icon={<Trash2 size={18} />}
-                label="Delete category"
+                label={t('sidebar.deleteCategory')}
                 danger
                 onClick={() => {
                   menu.close()
@@ -470,12 +475,12 @@ function Category({
           )}
           {cat.kind === 'meetings' ? (
             <>
-              <MenuTitle>Show past meetings</MenuTitle>
+              <MenuTitle>{t('sidebar.pastMeetings.title')}</MenuTitle>
               {PAST_MEETING_OPTIONS.map((o) => (
                 <MenuItem
                   key={String(o.days)}
                   icon={<CalendarClock size={18} />}
-                  label={o.label}
+                  label={t(`sidebar.pastMeetings.${o.labelKey}`)}
                   checked={hidePastDays === o.days}
                   onClick={() => {
                     menu.close()
@@ -486,10 +491,10 @@ function Category({
             </>
           ) : (
             <>
-              <MenuTitle>Sort</MenuTitle>
+              <MenuTitle>{t('sidebar.sort')}</MenuTitle>
               <MenuItem
                 icon={<ArrowDownAZ size={18} />}
-                label="Alphabetically"
+                label={t('sidebar.alphabetically')}
                 checked={cat.sortMode === 'alpha'}
                 onClick={() => {
                   menu.close()
@@ -498,7 +503,7 @@ function Category({
               />
               <MenuItem
                 icon={<Clock size={18} />}
-                label="Recent activity"
+                label={t('sidebar.recentActivity')}
                 checked={cat.sortMode === 'recent'}
                 onClick={() => {
                   menu.close()
@@ -511,7 +516,7 @@ function Category({
           {index > 0 && (
             <MenuItem
               icon={<ArrowUp size={18} />}
-              label="Move up"
+              label={t('sidebar.moveUp')}
               onClick={() => {
                 menu.close()
                 moveCategoryTo(accountId, cat.id, index - 1)
@@ -521,7 +526,7 @@ function Category({
           {index < count - 1 && (
             <MenuItem
               icon={<ArrowDown size={18} />}
-              label="Move down"
+              label={t('sidebar.moveDown')}
               onClick={() => {
                 menu.close()
                 moveCategoryTo(accountId, cat.id, index + 1)
@@ -531,7 +536,7 @@ function Category({
           {customOrder && (
             <MenuItem
               icon={<RotateCcw size={18} />}
-              label="Usual category order"
+              label={t('sidebar.usualCategoryOrder')}
               onClick={() => {
                 menu.close()
                 moveCategoryTo(accountId, null)
@@ -541,7 +546,7 @@ function Category({
           <MenuSeparator />
           <MenuItem
             icon={<FolderPlus size={18} />}
-            label="Create new category"
+            label={t('sidebar.createCategory')}
             onClick={() => {
               menu.close()
               setApp({ modal: { type: 'category-name', accountId } })
@@ -594,6 +599,7 @@ export function RoomIcon({ accountId, room, size = 18 }: { accountId: string; ro
 }
 
 function RoomItem({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation()
   const accountId = account.info.id
   const active = account.view === 'room' && account.activeToken === room.token
   const mentions = roomMentionCount(room)
@@ -654,7 +660,7 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
         {room.hasCall && (
           <span
             className={`sidebar-call${inCall ? ' joined' : ''}`}
-            title={inCall ? 'You are in this call' : 'Call in progress'}
+            title={inCall ? t('sidebar.room.inThisCall') : t('sidebar.room.callInProgress')}
           >
             <Phone size={13} />
           </span>
@@ -669,32 +675,32 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
         <Menu anchor={menu.anchor} onClose={close}>
           <MenuItem
             icon={<Star size={18} />}
-            label={room.isFavorite ? 'Unfavorite' : 'Favorite'}
+            label={room.isFavorite ? t('sidebar.room.unfavorite') : t('sidebar.room.favorite')}
             onClick={run(() => toggleFavorite(accountId, room.token))}
           />
           {hasFeature(account, 'archived-conversations-v2') && room.type !== RoomType.NoteToSelf && (
             <MenuItem
               icon={room.isArchived ? <ArchiveRestore size={18} /> : <Archive size={18} />}
-              label={room.isArchived ? 'Unarchive' : 'Archive'}
+              label={room.isArchived ? t('sidebar.room.unarchive') : t('sidebar.room.archive')}
               onClick={run(() => setArchived(accountId, room.token, !room.isArchived))}
             />
           )}
           {canKeep(account, room) && (
             <MenuItem
               icon={<BookmarkCheck size={18} />}
-              label="Keep forever (Talk won’t delete it)"
+              label={t('sidebar.room.keep')}
               onClick={run(() => keepConversation(accountId, room))}
             />
           )}
           <MenuItem
             icon={muted ? <Bell size={18} /> : <BellOff size={18} />}
-            label={muted ? 'Unmute conversation' : 'Mute conversation'}
+            label={muted ? t('sidebar.room.unmute') : t('sidebar.room.mute')}
             onClick={run(() => setMuted(accountId, room.token, !muted))}
           />
           {hasFeature(account, 'important-conversations') && (
             <MenuItem
               icon={<BellRing size={18} />}
-              label="Important (notify on Do not disturb)"
+              label={t('sidebar.room.important')}
               checked={!!room.isImportant}
               onClick={run(() => setImportant(accountId, room.token, !room.isImportant))}
             />
@@ -702,7 +708,7 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
           {hasFeature(account, 'sensitive-conversations') && (
             <MenuItem
               icon={<EyeOff size={18} />}
-              label="Sensitive (hide text in notifications)"
+              label={t('sidebar.room.sensitive')}
               checked={!!room.isSensitive}
               onClick={run(() => setSensitive(accountId, room.token, !room.isSensitive))}
             />
@@ -710,14 +716,14 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
           {room.unreadMessages > 0 ? (
             <MenuItem
               icon={<CheckCheck size={18} />}
-              label="Mark as read"
+              label={t('sidebar.room.markRead')}
               onClick={run(() => markRoomRead(accountId, room.token))}
             />
           ) : (
             hasFeature(account, 'chat-unread') && (
               <MenuItem
                 icon={<MailWarning size={18} />}
-                label="Mark as unread"
+                label={t('sidebar.room.markUnread')}
                 onClick={run(() => markUnread(accountId, room.token))}
               />
             )
@@ -725,13 +731,13 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
           <MenuSeparator />
           <MenuItem
             icon={<FolderInput size={18} />}
-            label="Move to…"
+            label={t('sidebar.room.moveTo')}
             onClick={() => setMenu({ anchor: menu.anchor, mode: 'move' })}
           />
           {!isDirect(room) && (
             <MenuItem
               icon={meeting ? <CalendarX size={18} /> : <CalendarPlus size={18} />}
-              label={meeting ? 'Not a meeting' : 'Mark as meeting'}
+              label={meeting ? t('sidebar.room.notMeeting') : t('sidebar.room.markMeeting')}
               onClick={run(() => setMeeting(accountId, room.token, !meeting))}
             />
           )}
@@ -740,30 +746,30 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
             mayChange(calendarAccess(accountId)) && (
               <MenuItem
                 icon={<CalendarClock size={18} />}
-                label="Schedule a meeting…"
+                label={t('sidebar.room.scheduleMeeting')}
                 onClick={run(() => setApp({ modal: { type: 'meeting', accountId, token: room.token } }))}
               />
             )}
           <MenuItem
             icon={<Link size={18} />}
-            label="Copy link"
+            label={t('sidebar.room.copyLink')}
             onClick={run(() =>
-              copyText(`${account.info.serverUrl}/index.php/call/${room.token}`, 'Link copied to clipboard')
+              copyText(`${account.info.serverUrl}/index.php/call/${room.token}`, t('sidebar.room.linkCopied'))
             )}
           />
           <MenuItem
             icon={<Link2 size={18} />}
-            label="Copy Hubbub link"
+            label={t('sidebar.room.copyHubbubLink')}
             onClick={run(() =>
               copyText(
                 toHubbubLink(`${account.info.serverUrl}/index.php/call/${room.token}`),
-                'Hubbub link copied: it opens the conversation in Hubbub'
+                t('sidebar.room.hubbubLinkCopied')
               )
             )}
           />
           <MenuItem
             icon={<PanelLeft size={18} />}
-            label="Add to the left bar"
+            label={t('shortcut.addTitle')}
             onClick={run(() =>
               addShortcut(
                 accountId,
@@ -775,7 +781,7 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
           {(meeting || inCalendar(accountId, room.token)) && (
             <MenuItem
               icon={<ClipboardCopy size={18} />}
-              label="Copy meeting details"
+              label={t('sidebar.room.copyMeetingDetails')}
               onClick={run(() => {
                 const info = roomMeetingInfo(accountId, room.token)
                 if (info) copyMeetingInfo(info)
@@ -788,7 +794,7 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
               <MenuItem
                 icon={<LogOut size={18} />}
                 danger
-                label={room.type === RoomType.OneToOne ? 'Close conversation' : 'Leave channel'}
+                label={room.type === RoomType.OneToOne ? t('sidebar.room.close') : t('sidebar.room.leave')}
                 onClick={run(() => confirmLeaveRoom(accountId, room.token))}
               />
             </>
@@ -813,6 +819,7 @@ function MoveMenu({
   anchor: Anchor
   onClose: () => void
 }) {
+  const { t } = useTranslation()
   const accountId = account.info.id
   const cats = sidebarCategories(account).filter((c) => c.kind === 'custom')
   const current = cats.find((c) => c.rooms.some((r) => r.token === room.token))?.id
@@ -823,10 +830,10 @@ function MoveMenu({
   }
   return (
     <Menu anchor={anchor} onClose={onClose}>
-      <MenuTitle>Move to</MenuTitle>
+      <MenuTitle>{t('sidebar.room.moveToTitle')}</MenuTitle>
       <MenuItem
         icon={<Star size={18} />}
-        label="Favorites"
+        label={t('sidebar.categories.favorites')}
         checked={room.isFavorite}
         onClick={move('favorites')}
       />
@@ -842,21 +849,23 @@ function MoveMenu({
       {!isDirect(room) && (
         <MenuItem
           icon={<CalendarDays size={18} />}
-          label="Meetings"
+          label={t('sidebar.categories.meetings')}
           checked={!room.isFavorite && !current && inMeetings}
           onClick={move('meetings')}
         />
       )}
       <MenuItem
         icon={<ArrowLeft size={18} />}
-        label={room.type === RoomType.OneToOne ? 'Direct Messages' : 'Channels'}
+        label={
+          room.type === RoomType.OneToOne ? t('sidebar.categories.dms') : t('sidebar.categories.channels')
+        }
         checked={!room.isFavorite && !current && !inMeetings}
         onClick={move('none')}
       />
       <MenuSeparator />
       <MenuItem
         icon={<FolderPlus size={18} />}
-        label="New category…"
+        label={t('sidebar.newCategory')}
         onClick={() => {
           onClose()
           setApp({ modal: { type: 'category-name', accountId, moveToken: room.token } })

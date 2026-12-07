@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pin, X } from 'lucide-react'
 import { ParticipantType, RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
@@ -9,6 +10,7 @@ import { hidePinned, unpinMessage } from '@renderer/sync/messaging'
 
 /** The conversation's last pinned message, at the top, unless we hid it. */
 export function PinnedBar({ accountId, room }: { accountId: string; room: Room }) {
+  const { t } = useTranslation('chat')
   const id = room.lastPinnedId && room.lastPinnedId !== room.hiddenPinnedId ? room.lastPinnedId : 0
   const loaded = useApp((s) => (id ? s.chats[chatKey(accountId, room.token)]?.byId[id] : undefined))
   const [fetched, setFetched] = useState<ChatMessage | null>(null)
@@ -35,25 +37,27 @@ export function PinnedBar({ accountId, room }: { accountId: string; room: Room }
       <Pin size={14} className="pinned-icon" />
       <button
         className="pinned-text"
-        title="Go to the message"
+        title={t('pinned.goToMessage')}
         onClick={() => void jumpToMessage(accountId, room.token, id)}
       >
         <b>{msg.actorDisplayName}:</b> {previewText(msg)}
       </button>
       {msg.metaData?.pinnedActorDisplayName && (
-        <span className="pinned-by">Pinned by {msg.metaData.pinnedActorDisplayName}</span>
+        <span className="pinned-by">
+          {t('pinned.pinnedBy', { name: msg.metaData.pinnedActorDisplayName })}
+        </span>
       )}
       {canUnpin && (
         <button
           className="btn btn-tertiary small"
           onClick={() => void unpinMessage(accountId, room.token, id)}
         >
-          Unpin
+          {t('pinned.unpin')}
         </button>
       )}
       <button
         className="icon-btn small"
-        title="Hide for me"
+        title={t('pinned.hideForMe')}
         onClick={() => void hidePinned(accountId, room.token, id)}
       >
         <X size={14} />

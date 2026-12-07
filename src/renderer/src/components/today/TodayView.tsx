@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject
 } from 'react'
+import { useTranslation } from 'react-i18next'
 import { media } from '@shared/ipc'
 import { chosenWidgets, useDashboard } from '@renderer/sync/dashboard'
 import { addTask, defaultList, loadTasks, setTaskDone, useTasks, writableLists } from '@renderer/sync/tasks'
@@ -71,6 +72,8 @@ import { openNotification } from '@renderer/sync/notifications'
 import { useThreads } from '@renderer/sync/threads'
 import { RoomIcon } from '../sidebar/Sidebar'
 import { Avatar } from '../common/Avatar'
+import { dateLocale } from '@renderer/lib/locale'
+import { t as translate } from '@renderer/i18n'
 
 // "Today" for one server: your day at a glance. Meetings still to come today and tomorrow's first
 // ones, what's waiting for you in the chat (mentions, direct messages, followed threads), invitations
@@ -125,8 +128,17 @@ function moveCardTo(accountId: string, id: string, index: number | null): void {
   prefs.set({ todayOrder: next })
 }
 
-const greeting = (h: number): string =>
-  h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+const greeting = (h: number, name: string): string =>
+  translate(
+    h < 5
+      ? 'today:today.greeting.night'
+      : h < 12
+        ? 'today:today.greeting.morning'
+        : h < 18
+          ? 'today:today.greeting.afternoon'
+          : 'today:today.greeting.evening',
+    { name }
+  )
 
 const dayStart = (ms: number, add = 0): number => {
   const d = new Date(ms)
@@ -134,6 +146,7 @@ const dayStart = (ms: number, add = 0): number => {
 }
 
 export function TodayView({ account }: { account: AccountState }) {
+  const { t } = useTranslation(['today', 'common'])
   const accountId = account.info.id
   const cal = useCalendar((s) => s.accounts[accountId])
   const calendarOff = useCalendarAccess(accountId) === 'off'
@@ -182,11 +195,9 @@ export function TodayView({ account }: { account: AccountState }) {
         <div className="today-view">
           <header className="today-head">
             <div>
-              <h1>
-                {greeting(new Date(now).getHours())}, {first}
-              </h1>
+              <h1>{greeting(new Date(now).getHours(), first)}</h1>
               <p className="today-date">
-                {new Date(now).toLocaleDateString(undefined, {
+                {new Date(now).toLocaleDateString(dateLocale(), {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long'
@@ -202,8 +213,8 @@ export function TodayView({ account }: { account: AccountState }) {
                 >
                   <CalendarOff size={15} />{' '}
                   {absentToday(away)
-                    ? `Out of office until ${shortDay(away.lastDay)}`
-                    : `Out of office from ${shortDay(away.firstDay)}`}
+                    ? t('today.away.until', { day: shortDay(away.lastDay) })
+                    : t('today.away.from', { day: shortDay(away.firstDay) })}
                 </button>
               )}
               <button className="today-chip" onClick={() => setApp({ modal: { type: 'status', accountId } })}>
@@ -216,7 +227,7 @@ export function TodayView({ account }: { account: AccountState }) {
                     ) : null}
                   </>
                 ) : (
-                  'Set a status'
+                  t('today.setStatus')
                 )}
               </button>
             </div>
@@ -227,17 +238,17 @@ export function TodayView({ account }: { account: AccountState }) {
               <Card
                 id="meetings"
                 icon={<CalendarDays size={18} />}
-                title="Meetings"
+                title={t('today.meetings.title')}
                 action={
                   <button className="link-btn" onClick={() => showCalendar(accountId, true)}>
-                    Open calendar
+                    {t('today.meetings.openCalendar')}
                   </button>
                 }
               >
                 {!cal?.upcoming ? (
-                  <p className="today-empty">Loading your calendar…</p>
+                  <p className="today-empty">{t('today.meetings.loading')}</p>
                 ) : today.length === 0 ? (
-                  <p className="today-empty">No more meetings today.</p>
+                  <p className="today-empty">{t('today.meetings.noMore')}</p>
                 ) : (
                   <>
                     {next && <NextUp accountId={accountId} account={account} e={next} now={now} />}
@@ -251,7 +262,7 @@ export function TodayView({ account }: { account: AccountState }) {
                 )}
                 {tomorrow.length > 0 && (
                   <>
-                    <div className="today-sub">Tomorrow</div>
+                    <div className="today-sub">{t('today.meetings.tomorrow')}</div>
                     {tomorrow.slice(0, 3).map((e) => (
                       <EventRow key={e.id} accountId={accountId} e={e} now={now} color={colorOf(e)} />
                     ))}
@@ -262,12 +273,11 @@ export function TodayView({ account }: { account: AccountState }) {
 
             {followUpOn && <FollowUpCard accountId={accountId} />}
 
-            <Card id="waiting" icon={<AtSign size={18} />} title="Waiting for you">
+            <Card id="waiting" icon={<AtSign size={18} />} title={t('today.waiting.title')}>
               {waiting.length === 0 && threads.length === 0 ? (
                 <p className="today-empty">
-                  Nothing waiting for you.
-                  {otherUnread > 0 &&
-                    ` ${otherUnread} ${otherUnread === 1 ? 'conversation has' : 'conversations have'} new messages.`}
+                  {t('today.waiting.nothing')}
+                  {otherUnread > 0 && ` ${t('today.waiting.otherUnread', { count: otherUnread })}`}
                 </p>
               ) : (
                 <>
@@ -290,16 +300,13 @@ export function TodayView({ account }: { account: AccountState }) {
                       </span>
                       <span className="today-row-text">
                         <span className="today-row-title">
-                          {threads.length} {threads.length === 1 ? 'thread has' : 'threads have'} new replies
+                          {t('today.waiting.threads', { count: threads.length })}
                         </span>
                       </span>
                     </button>
                   )}
                   {otherUnread > 0 && (
-                    <p className="today-note">
-                      And {otherUnread} more {otherUnread === 1 ? 'conversation' : 'conversations'} with new
-                      messages.
-                    </p>
+                    <p className="today-note">{t('today.waiting.andMore', { count: otherUnread })}</p>
                   )}
                 </>
               )}
@@ -309,7 +316,7 @@ export function TodayView({ account }: { account: AccountState }) {
               <Card
                 id="invitations"
                 icon={<CalendarCheck size={18} />}
-                title={`Invitations · ${invitations.length}`}
+                title={t('today.invitations.titleCount', { n: invitations.length })}
               >
                 {invitations.slice(0, 4).map((e) => (
                   <InvitationRow key={e.uid} accountId={accountId} e={e} />
@@ -317,9 +324,9 @@ export function TodayView({ account }: { account: AccountState }) {
               </Card>
             )}
 
-            <Card id="notifications" icon={<Bell size={18} />} title="Notifications">
+            <Card id="notifications" icon={<Bell size={18} />} title={t('today.notifications.title')}>
               {notifications.length === 0 ? (
-                <p className="today-empty">No other notifications.</p>
+                <p className="today-empty">{t('today.notifications.none')}</p>
               ) : (
                 notifications.map((n) => (
                   <button
@@ -355,17 +362,20 @@ const dueText = (t: Task, now: number): { text: string; late: boolean } | null =
   if (days === 0)
     return {
       text: t.dueAllDay
-        ? 'Today'
-        : `Today ${new Date(t.due).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`,
+        ? translate('today:today.due.today')
+        : translate('today:today.due.todayAt', {
+            time: new Date(t.due).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+          }),
       late
     }
-  if (days === 1) return { text: 'Tomorrow', late }
-  if (days === -1) return { text: 'Yesterday', late }
-  return { text: new Date(t.due).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), late }
+  if (days === 1) return { text: translate('today:today.due.tomorrow'), late }
+  if (days === -1) return { text: translate('today:today.due.yesterday'), late }
+  return { text: new Date(t.due).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }), late }
 }
 
 /** The files you changed lately (Nextcloud Files' Recent), to open or share a link to */
 function RecentFilesCard({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['today', 'common'])
   const on = usePrefs((s) => s.todayRecentFiles)
   const [files, setFiles] = useState<DavFile[] | null>(null)
   const [menu, setMenu] = useState<{ anchor: Anchor; file: DavFile } | null>(null)
@@ -377,10 +387,10 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
         .then((f) => current && setFiles(f))
         .catch(() => current && setFiles([]))
     load()
-    const t = setInterval(load, 5 * 60_000)
+    const timer = setInterval(load, 5 * 60_000)
     return () => {
       current = false
-      clearInterval(t)
+      clearInterval(timer)
     }
   }, [accountId, on])
   if (!on || !files?.length) return null
@@ -388,7 +398,7 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
     if (f.fileId) openInNextcloud(accountId, fileLink(accountId, f.fileId))
   }
   return (
-    <Card id="recent-files" icon={<FileClock size={18} />} title="Recent files">
+    <Card id="recent-files" icon={<FileClock size={18} />} title={t('today.recentFiles.title')}>
       {files.map((f) => (
         <button
           key={f.path}
@@ -421,7 +431,7 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
         <Menu anchor={menu.anchor} onClose={() => setMenu(null)}>
           <MenuItem
             icon={<ExternalLink size={18} />}
-            label="Open in Nextcloud"
+            label={t('today.recentFiles.openInNextcloud')}
             onClick={() => {
               setMenu(null)
               open(menu.file)
@@ -430,17 +440,17 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
           {menu.file.fileId && (
             <MenuItem
               icon={<Link2 size={18} />}
-              label="Copy link"
+              label={t('today.recentFiles.copyLink')}
               onClick={() => {
                 setMenu(null)
-                void copyText(fileLink(accountId, menu.file.fileId!), 'Link copied')
+                void copyText(fileLink(accountId, menu.file.fileId!), t('today.recentFiles.linkCopied'))
               }}
             />
           )}
           {menu.file.shareable && (
             <MenuItem
               icon={<Globe size={18} />}
-              label="Create a public link and copy it"
+              label={t('today.recentFiles.publicLink')}
               onClick={() => {
                 setMenu(null)
                 void copyPublicLink(accountId, menu.file.path)
@@ -456,16 +466,19 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
 /** "5 minutes ago", "3 hours ago", "2 days ago" */
 function formatAgo(ms: number): string {
   const minutes = Math.round((Date.now() - ms) / 60_000)
-  if (minutes < 1) return 'just now'
-  if (minutes < 60) return `${minutes} min ago`
+  if (minutes < 1) return translate('today:today.ago.justNow')
+  if (minutes < 60) return translate('today:today.ago.minutes', { count: minutes })
   const hours = Math.round(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
+  if (hours < 24) return translate('today:today.ago.hours', { count: hours })
   const days = Math.round(hours / 24)
-  return days === 1 ? 'yesterday' : `${days} days ago`
+  return days === 1
+    ? translate('today:today.ago.yesterday')
+    : translate('today:today.ago.days', { count: days })
 }
 
 /** Your tasks due today (and overdue, or starting today), to tick off or add to (when Tasks is on) */
 function TasksCard({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['today', 'common'])
   const tasksOn = useFeatureOn('tasks')
   const data = useTasks((s) => s.accounts[accountId])
   // Re-render when the list for new tasks changes, or a calendar is hidden
@@ -477,8 +490,8 @@ function TasksCard({ accountId }: { accountId: string }) {
   useEffect(() => {
     if (!tasksOn) return
     void loadTasks(accountId)
-    const t = setInterval(() => void loadTasks(accountId), 120_000)
-    return () => clearInterval(t)
+    const timer = setInterval(() => void loadTasks(accountId), 120_000)
+    return () => clearInterval(timer)
   }, [accountId, tasksOn])
   const lists = writableLists(data)
   if (!tasksOn || (!lists.length && !data?.tasks.length)) return null
@@ -497,12 +510,12 @@ function TasksCard({ accountId }: { accountId: string }) {
     <Card
       id="tasks"
       icon={<CheckSquare size={18} />}
-      title={due.length ? `Tasks due · ${due.length}` : 'Tasks due'}
+      title={due.length ? t('today.tasks.titleCount', { n: due.length }) : t('today.tasks.title')}
       action={
         lists.length > 1 ? (
           <select
             className="today-task-list"
-            title="New tasks go into"
+            title={t('today.tasks.listFor')}
             value={list?.href ?? ''}
             onChange={(e) =>
               usePrefs.getState().set({
@@ -519,22 +532,22 @@ function TasksCard({ accountId }: { accountId: string }) {
         ) : undefined
       }
     >
-      {!due.length && <p className="today-empty">Nothing due today. Nice.</p>}
-      {shown.map((t) => {
-        const due = dueText(t, now)
+      {!due.length && <p className="today-empty">{t('today.tasks.nothingDue')}</p>}
+      {shown.map((task) => {
+        const due = dueText(task, now)
         return (
-          <div key={t.href} className="today-row today-task" title={t.description}>
+          <div key={task.href} className="today-row today-task" title={task.description}>
             <input
               type="checkbox"
-              aria-label={`Done: ${t.title}`}
-              style={{ accentColor: colorOf(t) }}
-              onChange={() => void setTaskDone(accountId, t, true)}
+              aria-label={t('today.tasks.done', { title: task.title })}
+              style={{ accentColor: colorOf(task) }}
+              onChange={() => void setTaskDone(accountId, task, true)}
             />
             <span
-              className={`today-row-text${t.url ? ' link' : ''}`}
-              onClick={() => t.url && openLink(accountId, t.url)}
+              className={`today-row-text${task.url ? ' link' : ''}`}
+              onClick={() => task.url && openLink(accountId, task.url)}
             >
-              <span className="today-row-title">{t.title}</span>
+              <span className="today-row-title">{task.title}</span>
               {due && <span className={`today-row-sub${due.late ? ' late' : ''}`}>{due.text}</span>}
             </span>
           </div>
@@ -542,15 +555,15 @@ function TasksCard({ accountId }: { accountId: string }) {
       })}
       {due.length > 6 && (
         <button className="link-btn today-more" onClick={() => setAll(!all)}>
-          {all ? 'Show fewer' : `Show all ${due.length}`}
+          {all ? t('today.tasks.showFewer') : t('today.tasks.showAll', { n: due.length })}
         </button>
       )}
       <button className="link-btn today-more" onClick={() => showView(accountId, 'tasks')}>
-        All tasks
+        {t('today.tasks.allTasks')}
       </button>
       <input
         className="input today-task-add"
-        placeholder={list ? `Add a task for today to ${list.name}` : 'Add a task for today'}
+        placeholder={list ? t('today.tasks.addTo', { list: list.name }) : t('today.tasks.add')}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && void add()}
@@ -561,6 +574,7 @@ function TasksCard({ accountId }: { accountId: string }) {
 
 /** The server's dashboard widgets Today shows (Important mail, Deck, recent files, …) */
 function DashboardCards({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['today', 'common'])
   const { dashboard, shown, items } = useDashboard(accountId)
   const [customize, setCustomize] = useState<Anchor | null>(null)
   const recent = usePrefs((s) => s.todayRecentFiles)
@@ -588,15 +602,15 @@ function DashboardCards({ accountId }: { accountId: string }) {
                   className="link-btn"
                   onClick={() => void window.hubbub.app.openExternal(w.widget_url!)}
                 >
-                  More
+                  {t('today.widgets.more')}
                 </button>
               ) : undefined
             }
           >
             {!list ? (
-              <p className="today-empty">Loading…</p>
+              <p className="today-empty">{t('common:status.loading')}</p>
             ) : !list.items.length ? (
-              <p className="today-empty">{list.empty || 'Nothing here.'}</p>
+              <p className="today-empty">{list.empty || t('today.widgets.empty')}</p>
             ) : (
               list.items.map((item, i) => (
                 <button
@@ -631,9 +645,9 @@ function DashboardCards({ accountId }: { accountId: string }) {
               checked={recent}
               onChange={(e) => usePrefs.getState().set({ todayRecentFiles: e.target.checked })}
             />
-            Recent files
+            {t('today.recentFiles.title')}
           </label>
-          <div className="smart-picker-title">From your Nextcloud dashboard</div>
+          <div className="smart-picker-title">{t('today.widgets.fromDashboard')}</div>
           {Object.values(dashboard.widgets)
             .sort((a, b) => a.order - b.order)
             .map((w) => {
@@ -662,11 +676,12 @@ function DashboardCards({ accountId }: { accountId: string }) {
 
 /** Last in the grid, across all columns */
 function CustomizeLink({ onClick }: { onClick: (e: MouseEvent<HTMLButtonElement>) => void }) {
+  const { t } = useTranslation(['today', 'common'])
   const [ref, span] = useRowSpan<HTMLDivElement>()
   return (
     <div className="today-customize" ref={ref} style={{ order: 9999, gridRowEnd: span }}>
       <button className="link-btn" onClick={onClick}>
-        Choose what Today shows from Nextcloud…
+        {t('today.widgets.choose')}
       </button>
     </div>
   )
@@ -686,6 +701,7 @@ function Card({
   action?: ReactNode
   children: ReactNode
 }) {
+  const { t } = useTranslation(['today', 'common'])
   const { accountId, order } = useContext(CardOrder)
   const [menu, setMenu] = useState<Anchor | null>(null)
   const [dropping, setDropping] = useState(false)
@@ -728,7 +744,7 @@ function Card({
         {action}
         <button
           className="icon-btn small today-card-move"
-          title="Move this card"
+          title={t('today.card.move')}
           onClick={(e) => setMenu(anchorFrom(e.currentTarget))}
         >
           <MoreHorizontal size={16} />
@@ -740,7 +756,7 @@ function Card({
           {at > 0 && (
             <MenuItem
               icon={<ArrowUp size={18} />}
-              label="Move earlier"
+              label={t('today.card.earlier')}
               onClick={() => {
                 setMenu(null)
                 moveCardTo(accountId, id, at - 1)
@@ -750,7 +766,7 @@ function Card({
           {at >= 0 && at < shown.length - 1 && (
             <MenuItem
               icon={<ArrowDown size={18} />}
-              label="Move later"
+              label={t('today.card.later')}
               onClick={() => {
                 setMenu(null)
                 moveCardTo(accountId, id, at + 1)
@@ -760,14 +776,14 @@ function Card({
           {order.length > 0 && (
             <MenuItem
               icon={<RotateCcw size={18} />}
-              label="Usual order"
+              label={t('today.card.usualOrder')}
               onClick={() => {
                 setMenu(null)
                 moveCardTo(accountId, id, null)
               }}
             />
           )}
-          <div className="today-move-hint">Or drag a card by its title onto another one.</div>
+          <div className="today-move-hint">{t('today.card.dragHint')}</div>
         </Menu>
       )}
     </section>
@@ -785,6 +801,7 @@ function EventRow({
   now: number
   color?: string
 }) {
+  const { t } = useTranslation(['today', 'common'])
   const live = e.start - 10 * 60_000 <= now && now < e.end
   const joinable = !!e.talkToken || !!e.onlineMeeting
   const notesOn = useFeature(accountId, 'notes')
@@ -798,30 +815,30 @@ function EventRow({
         <span className="today-row-title">{e.title}</span>
         <span className="today-row-sub">
           {formatEventTime(e)}
-          {notesOn && hasNotes && ' · notes ready'}
+          {notesOn && hasNotes && ` · ${t('today.meetings.notesReady')}`}
         </span>
         <span className="today-event-links">
           {notesOn && !hasNotes && (
             <button
               className="link-btn"
-              title="Make the meeting’s notes (from the template “Meeting notes”) and open its hub"
+              title={t('today.meetings.startNotesHint')}
               onClick={(ev) => {
                 ev.stopPropagation()
                 void createMeetingNote(accountId, e).then((id) => id != null && openMeetingHub(accountId, e))
               }}
             >
-              Start notes
+              {t('today.meetings.startNotes')}
             </button>
           )}
           <button
             className="link-btn"
-            title="The meeting’s notes, mail, chat, files and people on one page"
+            title={t('today.meetings.openHubHint')}
             onClick={(ev) => {
               ev.stopPropagation()
               openMeetingHub(accountId, e)
             }}
           >
-            Open hub
+            {t('today.meetings.openHub')}
           </button>
         </span>
       </span>
@@ -834,7 +851,7 @@ function EventRow({
             else if (e.onlineMeeting) void window.hubbub.app.openExternal(e.onlineMeeting.url)
           }}
         >
-          <Video size={15} /> Join
+          <Video size={15} /> {t('today.meetings.join')}
         </button>
       )}
     </div>
@@ -859,6 +876,7 @@ function NextUp({
   e: CalendarEvent
   now: number
 }) {
+  const { t } = useTranslation(['today', 'common'])
   const notesOn = useFeature(accountId, 'notes')
   const hasNotes = useHasNotes(accountId, e, account.user?.id)
   const unread = e.talkToken ? (account.rooms[e.talkToken]?.unreadMessages ?? 0) : 0
@@ -869,21 +887,23 @@ function NextUp({
   const going = e.start <= now
   const mins = Math.max(0, Math.round((e.start - now) / 60_000))
   const when = going
-    ? 'Now'
+    ? t('today.next.now')
     : mins < 60
-      ? `In ${mins} min`
-      : `At ${new Date(e.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+      ? t('today.next.inMinutes', { count: mins })
+      : t('today.next.at', {
+          time: new Date(e.start).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+        })
   const facts = [
     formatEventTime(e),
-    people.length > 1 ? `${people.length} invited, ${yes} yes` : '',
-    notesOn ? (hasNotes ? 'notes ready' : 'no notes yet') : '',
-    e.attachments?.length ? `${e.attachments.length} ${e.attachments.length === 1 ? 'file' : 'files'}` : '',
-    unread ? `${unread} new in the chat` : ''
+    people.length > 1 ? t('today.next.invited', { count: people.length, yes }) : '',
+    notesOn ? (hasNotes ? t('today.meetings.notesReady') : t('today.meetings.noNotes')) : '',
+    e.attachments?.length ? t('today.next.files', { count: e.attachments.length }) : '',
+    unread ? t('today.next.newInChat', { count: unread }) : ''
   ].filter(Boolean)
   const joinable = !!e.talkToken || !!e.onlineMeeting
   return (
     <div className={`today-next${going ? ' live' : ''}`}>
-      <div className="today-next-label">Next up · {when}</div>
+      <div className="today-next-label">{t('today.next.label', { when })}</div>
       <button className="today-next-title" onClick={() => openEvent(accountId, e)}>
         {e.title}
       </button>
@@ -905,31 +925,32 @@ function NextUp({
               else if (e.onlineMeeting) void window.hubbub.app.openExternal(e.onlineMeeting.url)
             }}
           >
-            <Video size={15} /> Join call
+            <Video size={15} /> {t('today.next.joinCall')}
           </button>
         )}
         <button className="ev-btn light" onClick={() => openMeetingHub(accountId, e)}>
-          <LayoutDashboard size={15} /> Open meeting hub
+          <LayoutDashboard size={15} /> {t('today.next.openHub')}
         </button>
       </div>
     </div>
   )
 }
 
-const ANSWERS: { answer: Answer; label: string }[] = [
-  { answer: 'ACCEPTED', label: 'Yes' },
-  { answer: 'TENTATIVE', label: 'Maybe' },
-  { answer: 'DECLINED', label: 'No' }
-]
+const ANSWERS = [
+  { answer: 'ACCEPTED', labelKey: 'today.invitations.yes' },
+  { answer: 'TENTATIVE', labelKey: 'today.invitations.maybe' },
+  { answer: 'DECLINED', labelKey: 'today.invitations.no' }
+] as const satisfies readonly { answer: Answer; labelKey: string }[]
 
 function InvitationRow({ accountId, e }: { accountId: string; e: CalendarEvent }) {
+  const { t } = useTranslation(['today', 'common'])
   const answers = mayAnswer(useCalendarAccess(accountId))
   return (
     <div className="today-row today-invite">
       <span className="today-row-text" onClick={() => openEvent(accountId, e)}>
         <span className="today-row-title">{e.title}</span>
         <span className="today-row-sub">
-          {new Date(e.start).toLocaleDateString(undefined, {
+          {new Date(e.start).toLocaleDateString(dateLocale(), {
             weekday: 'short',
             day: 'numeric',
             month: 'short'
@@ -946,7 +967,7 @@ function InvitationRow({ accountId, e }: { accountId: string; e: CalendarEvent }
               className="ev-btn light"
               onClick={() => void answerInvitation(accountId, e, a.answer)}
             >
-              {a.label}
+              {t(a.labelKey)}
             </button>
           ))}
         </span>
@@ -967,7 +988,7 @@ function preview(r: Room): string {
 
 function shortDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short'
@@ -976,15 +997,16 @@ function shortDay(day: string): string {
 
 /** "09:00", "All day", or "Now" for something that started on an earlier day */
 function timeLabel(e: CalendarEvent, now: number): string {
-  if (e.allDay || e.end - e.start >= 20 * 3_600_000) return 'All day'
-  if (e.start < dayStart(now)) return 'Now'
-  return new Date(e.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  if (e.allDay || e.end - e.start >= 20 * 3_600_000) return translate('today:today.meetings.allDay')
+  if (e.start < dayStart(now)) return translate('today:today.meetings.now')
+  return new Date(e.start).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 const NO_FOLLOW: FollowEntry[] = []
 
 /** What's overdue or due today in Follow up */
 function FollowUpCard({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['today', 'common'])
   const items = useFollowUp((s) => s.accounts[accountId]?.items ?? NO_FOLLOW)
   useEffect(() => {
     if (!useFollowUp.getState().accounts[accountId]?.loaded) void loadFollowUp(accountId)
@@ -995,19 +1017,21 @@ function FollowUpCard({ accountId }: { accountId: string }) {
     <Card
       id="followup"
       icon={<ListChecks size={18} />}
-      title={shown.length ? `Follow up · ${shown.length}` : 'Follow up'}
+      title={shown.length ? t('today.followUp.titleCount', { n: shown.length }) : t('today.followUp.title')}
       action={
         <button className="link-btn" onClick={() => showFollowUpView(accountId)}>
-          Open
+          {t('common:actions.open')}
         </button>
       }
     >
       {!shown.length ? (
-        <p className="today-empty">Nothing overdue or due today.</p>
+        <p className="today-empty">{t('today.followUp.nothing')}</p>
       ) : (
         shown.slice(0, 5).map((i) => <FollowUpRow key={i.key} accountId={accountId} item={i} />)
       )}
-      {shown.length > 5 && <p className="today-note">And {shown.length - 5} more in Follow up.</p>}
+      {shown.length > 5 && (
+        <p className="today-note">{t('today.followUp.andMore', { count: shown.length - 5 })}</p>
+      )}
     </Card>
   )
 }

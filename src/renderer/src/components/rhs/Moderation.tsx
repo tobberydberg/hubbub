@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Ban as BanIcon,
   MoreHorizontal,
@@ -26,29 +27,34 @@ import { Modal, Toggle } from '../common/Modal'
 // The moderator's part of a conversation's Info panel, and what moderators can do to one member.
 
 const EXPIRATION = [
-  { seconds: 0, label: 'Off' },
-  { seconds: 3600, label: '1 hour' },
-  { seconds: 8 * 3600, label: '8 hours' },
-  { seconds: 86_400, label: '1 day' },
-  { seconds: 7 * 86_400, label: '1 week' },
-  { seconds: 28 * 86_400, label: '4 weeks' }
-]
+  { seconds: 0, labelKey: 'moderation.expiry.off' },
+  { seconds: 3600, labelKey: 'moderation.expiry.hour' },
+  { seconds: 8 * 3600, labelKey: 'moderation.expiry.hours8' },
+  { seconds: 86_400, labelKey: 'moderation.expiry.day' },
+  { seconds: 7 * 86_400, labelKey: 'moderation.expiry.week' },
+  { seconds: 28 * 86_400, labelKey: 'moderation.expiry.weeks4' }
+] as const
 
 /** What a person can be allowed, with the Talk feature that has to be there for it */
-const PERMISSIONS: { bit: number; label: string; feature?: string }[] = [
-  { bit: Permission.StartCall, label: 'Start calls' },
-  { bit: Permission.JoinCall, label: 'Join calls' },
-  { bit: Permission.Audio, label: 'Use their microphone' },
-  { bit: Permission.Video, label: 'Use their camera' },
-  { bit: Permission.Screen, label: 'Share their screen' },
-  { bit: Permission.Chat, label: 'Write messages', feature: 'chat-permission' },
-  { bit: Permission.React, label: 'React to messages', feature: 'react-permission' }
+const PERMISSIONS: {
+  bit: number
+  labelKey: `moderation.permission.${'startCall' | 'joinCall' | 'audio' | 'video' | 'screen' | 'chat' | 'react'}`
+  feature?: string
+}[] = [
+  { bit: Permission.StartCall, labelKey: 'moderation.permission.startCall' },
+  { bit: Permission.JoinCall, labelKey: 'moderation.permission.joinCall' },
+  { bit: Permission.Audio, labelKey: 'moderation.permission.audio' },
+  { bit: Permission.Video, labelKey: 'moderation.permission.video' },
+  { bit: Permission.Screen, labelKey: 'moderation.permission.screen' },
+  { bit: Permission.Chat, labelKey: 'moderation.permission.chat', feature: 'chat-permission' },
+  { bit: Permission.React, labelKey: 'moderation.permission.react', feature: 'react-permission' }
 ]
 
 /** Permissions as Talk reports them: 0 means the default, which is everything */
 const effective = (p: number | undefined): number => (!p ? ALL_PERMISSIONS : p)
 
 export function ModerationSection({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const token = room.token
   const call = account.caps?.config.call
@@ -59,23 +65,23 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
   return (
     <div className="info-block moderation">
       <div className="label">
-        <ShieldCheck size={12} /> Moderation
+        <ShieldCheck size={12} /> {t('moderation.title')}
       </div>
 
       {hasFeature(account, 'webinary-lobby') && (
         <div className="mod-row">
           <div className="mod-text">
-            <div className="mod-title">Lobby</div>
-            <div className="mod-sub">Only moderators get in; everyone else waits until you open it</div>
+            <div className="mod-title">{t('moderation.lobby')}</div>
+            <div className="mod-sub">{t('moderation.lobbySub')}</div>
           </div>
           <Toggle
             on={lobbyOn}
             onChange={(on) =>
               void moderate(
                 accountId,
-                'Changing the lobby',
+                t('moderation.changingLobby'),
                 () => talk(accountId).setLobby(token, on ? 1 : 0),
-                on ? 'The lobby is on' : 'The lobby is off: everyone can join'
+                on ? t('moderation.lobbyOn') : t('moderation.lobbyOff')
               )
             }
           />
@@ -83,14 +89,16 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       )}
       {lobbyOn && (
         <label className="mod-sub-row">
-          <span>Opens by itself at</span>
+          <span>{t('moderation.opensAt')}</span>
           <input
             className="input"
             type="datetime-local"
             value={room.lobbyTimer ? toLocalInput(room.lobbyTimer) : ''}
             onChange={(e) => {
               const at = fromLocalInput(e.target.value)
-              void moderate(accountId, 'Setting the time', () => talk(accountId).setLobby(token, 1, at))
+              void moderate(accountId, t('moderation.settingTime'), () =>
+                talk(accountId).setLobby(token, 1, at)
+              )
             }}
           />
         </label>
@@ -99,13 +107,15 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       {!!call?.['sip-enabled'] && group && (
         <div className="mod-row">
           <div className="mod-text">
-            <div className="mod-title">Join by phone</div>
-            <div className="mod-sub">People can dial in with the conversation ID and their PIN</div>
+            <div className="mod-title">{t('moderation.phone')}</div>
+            <div className="mod-sub">{t('moderation.phoneSub')}</div>
           </div>
           <Toggle
             on={!!room.sipEnabled}
             onChange={(on) =>
-              void moderate(accountId, 'Changing dial-in', () => talk(accountId).setSip(token, on ? 1 : 0))
+              void moderate(accountId, t('moderation.changingPhone'), () =>
+                talk(accountId).setSip(token, on ? 1 : 0)
+              )
             }
           />
         </div>
@@ -114,13 +124,13 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       {hasFeature(account, 'read-only-rooms') && (
         <div className="mod-row">
           <div className="mod-text">
-            <div className="mod-title">Read-only</div>
-            <div className="mod-sub">Nobody can write, react or start calls</div>
+            <div className="mod-title">{t('moderation.readOnly')}</div>
+            <div className="mod-sub">{t('moderation.readOnlySub')}</div>
           </div>
           <Toggle
             on={room.readOnly === 1}
             onChange={(on) =>
-              void moderate(accountId, 'Changing read-only', () =>
+              void moderate(accountId, t('moderation.changingReadOnly'), () =>
                 talk(accountId).setReadOnly(token, on ? 1 : 0)
               )
             }
@@ -131,8 +141,8 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       {hasFeature(account, 'message-expiration') && (
         <label className="mod-row">
           <div className="mod-text">
-            <div className="mod-title">Delete messages after</div>
-            <div className="mod-sub">New messages disappear for everyone</div>
+            <div className="mod-title">{t('moderation.expiryTitle')}</div>
+            <div className="mod-sub">{t('moderation.expirySub')}</div>
           </div>
           <select
             className="input small"
@@ -142,18 +152,20 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
                 : ''
             }
             onChange={(e) =>
-              void moderate(accountId, 'Changing message expiry', () =>
+              void moderate(accountId, t('moderation.changingExpiry'), () =>
                 talk(accountId).setMessageExpiration(token, Number(e.target.value))
               )
             }
           >
             {EXPIRATION.map((x) => (
               <option key={x.seconds} value={x.seconds}>
-                {x.label}
+                {t(x.labelKey)}
               </option>
             ))}
             {!EXPIRATION.some((x) => x.seconds === (room.messageExpiration ?? 0)) && (
-              <option value="">{Math.round((room.messageExpiration ?? 0) / 3600)} hours</option>
+              <option value="">
+                {t('moderation.expiry.hours', { count: Math.round((room.messageExpiration ?? 0) / 3600) })}
+              </option>
             )}
           </select>
         </label>
@@ -162,19 +174,19 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       {hasFeature(account, 'mention-permissions') && (
         <label className="mod-row">
           <div className="mod-text">
-            <div className="mod-title">Who can mention @all</div>
+            <div className="mod-title">{t('moderation.mentionAll')}</div>
           </div>
           <select
             className="input small"
             value={room.mentionPermissions ?? 0}
             onChange={(e) =>
-              void moderate(accountId, 'Changing who can mention everyone', () =>
+              void moderate(accountId, t('moderation.changingMentionAll'), () =>
                 talk(accountId).setMentionPermissions(token, Number(e.target.value) as 0 | 1)
               )
             }
           >
-            <option value={0}>Everyone</option>
-            <option value={1}>Moderators</option>
+            <option value={0}>{t('moderation.everyone')}</option>
+            <option value={1}>{t('moderation.moderators')}</option>
           </select>
         </label>
       )}
@@ -182,21 +194,21 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       {group && hasFeature(account, 'listable-rooms') && (
         <label className="mod-row">
           <div className="mod-text">
-            <div className="mod-title">Who can find it</div>
-            <div className="mod-sub">In “Browse channels”</div>
+            <div className="mod-title">{t('moderation.findable')}</div>
+            <div className="mod-sub">{t('moderation.findableSub')}</div>
           </div>
           <select
             className="input small"
             value={room.listable ?? 0}
             onChange={(e) =>
-              void moderate(accountId, 'Changing who can find it', () =>
+              void moderate(accountId, t('moderation.changingFindable'), () =>
                 talk(accountId).setListable(token, Number(e.target.value) as 0 | 1 | 2)
               )
             }
           >
-            <option value={0}>Only its members</option>
-            <option value={1}>Everyone on the server</option>
-            <option value={2}>Everyone, guests too</option>
+            <option value={0}>{t('moderation.onlyMembers')}</option>
+            <option value={1}>{t('moderation.everyoneOnServer')}</option>
+            <option value={2}>{t('moderation.everyoneAndGuests')}</option>
           </select>
         </label>
       )}
@@ -204,13 +216,13 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       {call?.recording && call['recording-consent'] === 2 && (
         <div className="mod-row">
           <div className="mod-text">
-            <div className="mod-title">Ask before recording</div>
-            <div className="mod-sub">People agree to being recorded before they join a call</div>
+            <div className="mod-title">{t('moderation.consent')}</div>
+            <div className="mod-sub">{t('moderation.consentSub')}</div>
           </div>
           <Toggle
             on={room.recordingConsent === 1}
             onChange={(on) =>
-              void moderate(accountId, 'Changing recording consent', () =>
+              void moderate(accountId, t('moderation.changingConsent'), () =>
                 talk(accountId).setRecordingConsent(token, on ? 1 : 0)
               )
             }
@@ -221,7 +233,7 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       <div className="mod-buttons">
         {hasFeature(account, 'conversation-permissions') && (
           <button className="btn btn-tertiary small" onClick={() => setEditing(true)}>
-            <SlidersHorizontal size={14} /> What everyone can do…
+            <SlidersHorizontal size={14} /> {t('moderation.everyoneCanDoMenu')}
           </button>
         )}
         {hasFeature(account, 'clear-history') && (
@@ -229,7 +241,7 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
             className="btn btn-tertiary small danger"
             onClick={() => confirmClearHistory(accountId, token, room.displayName)}
           >
-            <Trash2 size={14} /> Delete all messages…
+            <Trash2 size={14} /> {t('moderation.deleteAll')}
           </button>
         )}
       </div>
@@ -240,20 +252,20 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
       {editing && (
         <PermissionsDialog
           account={account}
-          title="What everyone can do"
-          intro={`Applies to everyone in ${room.displayName} except moderators and people with their own settings.`}
+          title={t('moderation.everyoneCanDo')}
+          intro={t('moderation.everyoneCanDoIntro', { name: room.displayName })}
           permissions={effective(room.defaultPermissions)}
           onClose={() => setEditing(false)}
           onSave={(bits) =>
             moderate(
               accountId,
-              'Changing the permissions',
+              t('moderation.changingPermissions'),
               () =>
                 talk(accountId).setDefaultPermissions(
                   token,
                   bits === null || bits === ALL_PERMISSIONS ? 0 : bits | Permission.Custom
                 ),
-              'Permissions changed'
+              t('moderation.permissionsChanged')
             )
           }
         />
@@ -263,6 +275,7 @@ export function ModerationSection({ account, room }: { account: AccountState; ro
 }
 
 function BannedList({ accountId, token }: { accountId: string; token: string }) {
+  const { t } = useTranslation('chat')
   const [bans, setBans] = useState<Ban[] | null>(null)
   const [tick, setTick] = useState(0)
 
@@ -280,7 +293,7 @@ function BannedList({ accountId, token }: { accountId: string; token: string }) 
   if (!bans?.length) return null
   return (
     <div className="mod-bans">
-      <div className="mod-title">Banned</div>
+      <div className="mod-title">{t('moderation.banned')}</div>
       {bans.map((b) => (
         <div key={b.id} className="mod-ban">
           <BanIcon size={14} />
@@ -293,13 +306,13 @@ function BannedList({ accountId, token }: { accountId: string; token: string }) 
             onClick={() =>
               void moderate(
                 accountId,
-                'Lifting the ban',
+                t('moderation.lifting'),
                 () => talk(accountId).unban(token, b.id),
-                'Ban lifted'
-              ).then(() => setTick((t) => t + 1))
+                t('moderation.banLifted')
+              ).then(() => setTick((n) => n + 1))
             }
           >
-            Lift ban
+            {t('moderation.liftBan')}
           </button>
         </div>
       ))}
@@ -325,6 +338,7 @@ function PermissionsDialog({
   onSave: (bits: number | null) => Promise<boolean>
   onClose: () => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [bits, setBits] = useState(permissions)
   const [saving, setSaving] = useState(false)
   const shown = PERMISSIONS.filter((p) => !p.feature || hasFeature(account, p.feature))
@@ -346,14 +360,14 @@ function PermissionsDialog({
               disabled={saving}
               onClick={() => void save(null)}
             >
-              Same as everyone
+              {t('moderation.sameAsEveryone')}
             </button>
           )}
           <button className="btn btn-tertiary" onClick={onClose}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={saving} onClick={() => void save(bits)}>
-            Save
+            {t('common:actions.save')}
           </button>
         </>
       }
@@ -369,7 +383,7 @@ function PermissionsDialog({
               checked={(bits & p.bit) !== 0}
               onChange={(e) => setBits((b) => (e.target.checked ? b | p.bit : b & ~p.bit))}
             />
-            {p.label}
+            {t(p.labelKey)}
           </label>
         ))}
       </div>
@@ -389,6 +403,7 @@ export function MemberActions({
   member: Participant
   onChanged: () => void
 }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const token = room.token
   const [menu, setMenu] = useState<Anchor | null>(null)
@@ -407,7 +422,7 @@ export function MemberActions({
     <>
       <button
         className="icon-btn small"
-        title="Moderate"
+        title={t('moderation.moderate')}
         onClick={(e) => setMenu(anchorFrom(e.currentTarget, 'right'))}
       >
         <MoreHorizontal size={16} />
@@ -419,28 +434,28 @@ export function MemberActions({
             (moderator ? (
               <MenuItem
                 icon={<ShieldOff size={18} />}
-                label="Remove as moderator"
+                label={t('moderation.demote')}
                 onClick={act(
-                  'Demoting',
+                  t('moderation.demoting'),
                   () => talk(accountId).demoteModerator(token, member.attendeeId),
-                  `${name} is no longer a moderator`
+                  t('moderation.demoted', { name })
                 )}
               />
             ) : (
               <MenuItem
                 icon={<ShieldCheck size={18} />}
-                label="Make moderator"
+                label={t('moderation.promote')}
                 onClick={act(
-                  'Promoting',
+                  t('moderation.promoting'),
                   () => talk(accountId).promoteModerator(token, member.attendeeId),
-                  `${name} is now a moderator`
+                  t('moderation.promoted', { name })
                 )}
               />
             ))}
           {!moderator && hasFeature(account, 'conversation-permissions') && (
             <MenuItem
               icon={<SlidersHorizontal size={18} />}
-              label="Permissions…"
+              label={t('moderation.permissionsMenu')}
               onClick={() => {
                 setMenu(null)
                 setDialog('permissions')
@@ -452,7 +467,7 @@ export function MemberActions({
               <MenuSeparator />
               <MenuItem
                 icon={<UserMinus size={18} />}
-                label="Remove from conversation"
+                label={t('moderation.remove')}
                 danger
                 onClick={() => {
                   setMenu(null)
@@ -462,7 +477,7 @@ export function MemberActions({
               {hasFeature(account, 'ban-v1') && !moderator && (
                 <MenuItem
                   icon={<BanIcon size={18} />}
-                  label="Ban…"
+                  label={t('moderation.banMenu')}
                   danger
                   onClick={() => {
                     setMenu(null)
@@ -477,22 +492,22 @@ export function MemberActions({
       {dialog === 'permissions' && (
         <PermissionsDialog
           account={account}
-          title={`What ${name} can do`}
-          intro={`Instead of what everyone in ${room.displayName} can do.`}
+          title={t('moderation.personCanDo', { name })}
+          intro={t('moderation.personCanDoIntro', { room: room.displayName })}
           permissions={effective(member.attendeePermissions || room.defaultPermissions)}
           allowDefault
           onClose={() => setDialog(null)}
           onSave={(bits) =>
             moderate(
               accountId,
-              'Changing the permissions',
+              t('moderation.changingPermissions'),
               () =>
                 talk(accountId).setAttendeePermissions(
                   token,
                   member.attendeeId,
                   bits === null ? 0 : bits | Permission.Custom
                 ),
-              'Permissions changed'
+              t('moderation.permissionsChanged')
             ).then((ok) => {
               if (ok) onChanged()
               return ok
@@ -507,9 +522,9 @@ export function MemberActions({
           onBan={(note) =>
             moderate(
               accountId,
-              'Banning',
+              t('moderation.banning'),
               () => talk(accountId).ban(token, member.actorType, member.actorId, note),
-              `${name} is banned`
+              t('moderation.bannedToast', { name })
             ).then((ok) => {
               if (ok) onChanged()
               return ok
@@ -530,16 +545,17 @@ function BanDialog({
   onBan: (note: string) => Promise<boolean>
   onClose: () => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   return (
     <Modal
-      title={`Ban ${name}?`}
+      title={t('moderation.banTitle', { name })}
       onClose={onClose}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={onClose}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-danger"
@@ -551,15 +567,15 @@ function BanDialog({
               if (ok) onClose()
             }}
           >
-            Ban
+            {t('moderation.ban')}
           </button>
         </>
       }
     >
       <p className="help" style={{ marginTop: 0 }}>
-        {name} is removed and can’t join again until a moderator lifts the ban.
+        {t('moderation.banText', { name })}
       </p>
-      <label className="field-label">Note for moderators (optional)</label>
+      <label className="field-label">{t('moderation.banNote')}</label>
       <input
         className="input"
         value={note}
@@ -573,6 +589,7 @@ function BanDialog({
 
 /** The server's Talk bots, turned on or off for this conversation */
 function BotsList({ accountId, token }: { accountId: string; token: string }) {
+  const { t } = useTranslation('chat')
   const [bots, setBots] = useState<TalkBot[] | null>(null)
   const load = (): void =>
     void talk(accountId)
@@ -583,15 +600,13 @@ function BotsList({ accountId, token }: { accountId: string; token: string }) {
   if (!bots?.length) return null
   return (
     <div className="mod-bots">
-      <div className="mod-title">Bots</div>
+      <div className="mod-title">{t('moderation.bots')}</div>
       {bots.map((b) => (
         <div key={b.id} className="mod-row">
           <div className="mod-text">
             <div className="mod-title">{b.name}</div>
             <div className="mod-sub">
-              {[b.description, b.state === 2 ? 'Always on (set by the administrator)' : '']
-                .filter(Boolean)
-                .join(' · ')}
+              {[b.description, b.state === 2 ? t('moderation.botAlwaysOn') : ''].filter(Boolean).join(' · ')}
             </div>
           </div>
           <Toggle
@@ -600,9 +615,9 @@ function BotsList({ accountId, token }: { accountId: string; token: string }) {
             onChange={(on) =>
               void moderate(
                 accountId,
-                on ? 'Turning the bot on' : 'Turning the bot off',
+                on ? t('moderation.botTurningOn') : t('moderation.botTurningOff'),
                 () => talk(accountId).setBot(token, b.id, on),
-                on ? `${b.name} is on here` : `${b.name} is off here`
+                on ? t('moderation.botOn', { name: b.name }) : t('moderation.botOff', { name: b.name })
               ).then(load)
             }
           />

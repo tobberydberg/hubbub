@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MailSummary } from '@shared/mail'
-import { CHECK_SENT, SEND_KIND } from '@renderer/lib/mail-outbox'
+import { checkSent, SEND_KIND } from '@renderer/lib/mail-outbox'
 import type { Compose } from '@renderer/store/mail'
 import {
   deferred,
@@ -311,7 +311,7 @@ describe('sending without a connection', () => {
     await sending
     expect(off.pendingChanges('acc')).toEqual([])
     expect(compose()?.error).toBe(
-      `The server didn’t confirm it. net::ERR_TIMED_OUT: it may have been sent already. ${CHECK_SENT}.`
+      `The server didn’t confirm it. net::ERR_TIMED_OUT: it may have been sent already. ${checkSent()}.`
     )
     expect(nc.calls).toContain(`find Sent ${compose()!.messageId}`)
   })
@@ -388,7 +388,7 @@ describe('quitting Hubbub while a message is on its way out', () => {
       id: 'c1',
       subject: 'Minutes',
       text: 'Hello Anna',
-      error: `Hubbub quit while this message was being sent: it may have been sent already. ${CHECK_SENT}.`
+      error: `Hubbub quit while this message was being sent: it may have been sent already. ${checkSent()}.`
     })
   })
 

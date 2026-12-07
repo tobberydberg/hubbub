@@ -1,3 +1,4 @@
+import { t as translate } from '@renderer/i18n'
 import { useEffect, useState } from 'react'
 import {
   Archive,
@@ -26,6 +27,7 @@ import {
   Star,
   Trash2
 } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import type { MailAttachment, MailBody, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { splitIcs } from '@renderer/lib/ics-import'
@@ -75,6 +77,8 @@ import { askPassphrase } from '@renderer/sync/passphrase'
 import { anchorFrom, useMenuState } from '../common/Menu'
 import { MessageMenu } from './MailMenus'
 import { MailFrame } from './MailFrame'
+import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 // The conversation open: its subject and what can be done with it, then its messages, oldest first: the
 // newest and the unread ones in full, the others as a line to open. Above a message's text, Mail says
@@ -84,9 +88,10 @@ import { MailFrame } from './MailFrame'
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 const fullDate = (ms: number): string =>
-  new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  new Date(ms).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })
 
 export function MailReader({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('mail')
   const open = useMail((s) => s.accounts[accountId]?.open)
   const selectedCount = useMail((s) => s.accounts[accountId]?.selected.length ?? 0)
   const menu = useMenuState()
@@ -97,13 +102,13 @@ export function MailReader({ accountId }: { accountId: string }) {
         <Mail size={56} strokeWidth={1.5} />
         {selectedCount > 1 ? (
           <>
-            <h2>{selectedCount} conversations selected</h2>
-            <p>Use the buttons above the list, or right-click, for what to do with them.</p>
+            <h2>{t('reader.selected', { count: selectedCount })}</h2>
+            <p>{t('reader.selectedHint')}</p>
           </>
         ) : (
           <>
-            <h2>No message open</h2>
-            <p>Choose a message on the left. Press ? for Mail’s keys.</p>
+            <h2>{t('outbox.noneOpen')}</h2>
+            <p>{t('reader.noneOpenHint')}</p>
           </>
         )}
       </div>
@@ -123,13 +128,13 @@ export function MailReader({ accountId }: { accountId: string }) {
       <header className="mail-reader-head">
         <button
           className="icon-btn mail-reader-back"
-          title="Back to the list"
+          title={t('reader.backToList')}
           onClick={() => closeConversation(accountId)}
         >
           <ArrowLeft size={18} />
         </button>
         <div className="mail-reader-subject">
-          <h2>{latest.subject || '(no subject)'}</h2>
+          <h2>{latest.subject || t('message.noSubject')}</h2>
           {labels.map((l) => (
             <span key={l} className="mail-label">
               {ncTagNames.get(l) ?? labelName(l)}
@@ -139,24 +144,28 @@ export function MailReader({ accountId }: { accountId: string }) {
         <div className="mail-reader-actions">
           <button
             className="icon-btn"
-            title="Reply (R)"
+            title={t('reader.replyKey')}
             onClick={() => void reply(accountId, latest, 'reply')}
           >
             <Reply size={18} />
           </button>
           <button
             className="icon-btn"
-            title="Reply all (A)"
+            title={t('reader.replyAllKey')}
             onClick={() => void reply(accountId, latest, 'all')}
           >
             <ReplyAll size={18} />
           </button>
-          <button className="icon-btn" title="Forward (F)" onClick={() => void forward(accountId, [latest])}>
+          <button
+            className="icon-btn"
+            title={t('reader.forwardKey')}
+            onClick={() => void forward(accountId, [latest])}
+          >
             <Forward size={18} />
           </button>
           <button
             className="icon-btn"
-            title="Discuss in chat"
+            title={t('discuss.title')}
             onClick={() => useMail.setState((st) => void (st.discuss = { accountId, messages }))}
           >
             <MessagesSquare size={18} />
@@ -164,35 +173,35 @@ export function MailReader({ accountId }: { accountId: string }) {
           <span className="mail-reader-sep" />
           <button
             className="icon-btn"
-            title="Archive (E)"
+            title={t('list.archiveKey')}
             onClick={() => void archive(accountId, messagesHere(accountId, messages))}
           >
             <Archive size={18} />
           </button>
           <button
             className="icon-btn"
-            title="Delete (#)"
+            title={t('list.deleteKey')}
             onClick={() => void deleteMessages(accountId, messagesHere(accountId, messages))}
           >
             <Trash2 size={18} />
           </button>
           <button
             className="icon-btn"
-            title="Mark as unread (U)"
+            title={t('reader.markUnreadKey')}
             onClick={() => void setSeen(accountId, messagesHere(accountId, messages), false)}
           >
             <MailOpen size={18} />
           </button>
           <button
             className={`icon-btn${starred ? ' active' : ''}`}
-            title={starred ? 'Unstar (S)' : 'Star (S)'}
+            title={starred ? t('reader.unstarKey') : t('list.starKey')}
             onClick={() => void setStarred(accountId, starred ? messages : [latest], !starred)}
           >
             <Star size={18} className={starred ? 'mail-star-on' : undefined} />
           </button>
           <button
             className="icon-btn"
-            title="More"
+            title={t('list.more')}
             onClick={(e) => menu.open(anchorFrom(e.currentTarget, 'right'), true)}
           >
             <MoreHorizontal size={18} />
@@ -258,6 +267,7 @@ async function openSender(accountId: string, email: string, name: string, el: El
 }
 
 function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary; read?: ReadMessage }) {
+  const { t } = useTranslation(['mail', 'common'])
   const menu = useMenuState()
   const body = read?.body
   const folder = folderOfMessage(accountId, m)
@@ -281,29 +291,37 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
                 from && void openSender(accountId, from.email, from.name ?? from.email, e.currentTarget)
               }
             >
-              {from?.name || from?.email || '(unknown sender)'}
+              {from?.name || from?.email || t('reader.unknownSender')}
             </button>
             {from?.name && <span className="mail-from-address">{from.email}</span>}
           </div>
           <div className="mail-message-to" title={recipients.map((a) => a.email).join(', ')}>
-            to {recipients.map(shortName).join(', ') || '(nobody)'}
-            {body?.bcc.length ? `, bcc ${body.bcc.map(shortName).join(', ')}` : ''}
+            {body?.bcc.length
+              ? t('message.toBcc', {
+                  names: recipients.map(shortName).join(', ') || t('message.nobody'),
+                  bcc: body.bcc.map(shortName).join(', ')
+                })
+              : t('message.to', { names: recipients.map(shortName).join(', ') || t('message.nobody') })}
           </div>
         </div>
         <span className="mail-message-date">{fullDate(m.date)}</span>
         <button
           className={`icon-btn small${m.flagged ? ' active' : ''}`}
-          title={m.flagged ? 'Unstar' : 'Star'}
+          title={m.flagged ? t('list.unstar') : t('list.star')}
           onClick={() => void setStarred(accountId, [m], !m.flagged)}
         >
           <Star size={16} className={m.flagged ? 'mail-star-on' : undefined} />
         </button>
-        <button className="icon-btn small" title="Reply" onClick={() => void reply(accountId, m, 'reply')}>
+        <button
+          className="icon-btn small"
+          title={t('menu.reply')}
+          onClick={() => void reply(accountId, m, 'reply')}
+        >
           <Reply size={16} />
         </button>
         <button
           className="icon-btn small"
-          title="More"
+          title={t('list.more')}
           onClick={(e) => menu.open(anchorFrom(e.currentTarget, 'right'), true)}
         >
           <MoreHorizontal size={16} />
@@ -312,18 +330,18 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
       {m.draft && (
         <div className="mail-banner">
           <Pencil size={15} />
-          <span>This is a draft.</span>
+          <span>{t('reader.isDraft')}</span>
           <button className="btn btn-tertiary small" onClick={() => void editDraft(accountId, m)}>
-            Go on writing
+            {t('reader.goOnWriting')}
           </button>
         </div>
       )}
       {read?.error ? (
         <div className={`mail-banner${read.offline ? '' : ' error'}`}>
           {read.offline && <CloudOff size={15} />}
-          <span>{read.offline ? read.error : `The message couldn’t be read: ${read.error}`}</span>
+          <span>{read.offline ? read.error : t('menu.sourceFailed', { error: read.error })}</span>
           <button className="btn btn-tertiary small" onClick={() => void loadBody(accountId, m)}>
-            Try again
+            {t('common:actions.tryAgain')}
           </button>
         </div>
       ) : !body ? (
@@ -376,6 +394,7 @@ function Banners({
   body: MailBody
   junk: boolean
 }) {
+  const { t } = useTranslation('mail')
   const receipts = usePrefs((s) => s.mailReceipts)
   const [busy, setBusy] = useState(false)
   const from = m.from[0]
@@ -388,16 +407,18 @@ function Banners({
   const unsubscribe = (): void => {
     if (!unsub) return
     const how = unsub.oneClick
-      ? 'Mail tells the list that you leave it.'
+      ? t('unsubscribe.oneClick')
       : unsub.mail
-        ? `Mail sends “${unsub.mail.subject}” to ${unsub.mail.to}.`
-        : 'The list’s page opens in your browser.'
+        ? t('unsubscribe.byMail', { subject: unsub.mail.subject, to: unsub.mail.to })
+        : t('unsubscribe.web')
     setApp({
       modal: {
         type: 'confirm',
-        title: `Unsubscribe from ${body.headers.listId?.replace(/^.*<|>.*$/g, '') || shortName(from)}?`,
+        title: t('unsubscribe.title', {
+          list: body.headers.listId?.replace(/^.*<|>.*$/g, '') || shortName(from)
+        }),
         body: how,
-        confirmLabel: 'Unsubscribe',
+        confirmLabel: t('unsubscribe.confirm'),
         onConfirm: () => {
           const run = async (): Promise<void> => {
             if (unsub.oneClick) await window.hubbub.mail.unsubscribe(unsub.oneClick)
@@ -406,9 +427,9 @@ function Banners({
               await window.hubbub.app.openExternal(unsub.web)
               return
             }
-            showToast('Unsubscribed')
+            showToast(t('unsubscribe.done'))
           }
-          run().catch((err) => showToast(`Couldn’t unsubscribe: ${errorText(err)}`, 'error'))
+          run().catch((err) => showToast(t('unsubscribe.failed', { error: errorText(err) }), 'error'))
         }
       }
     })
@@ -426,21 +447,21 @@ function Banners({
       {body.remoteContent > 0 && (
         <div className="mail-banner">
           <Image size={15} />
-          <span>Pictures from the internet aren’t shown, so the sender can’t see that you opened this.</span>
+          <span>{t('banner.pictures')}</span>
           <button className="btn btn-tertiary small" onClick={() => allowImages(accountId, m)}>
-            Show pictures
+            {t('banner.showPictures')}
           </button>
           {!junk && !warnings.some((w) => w.kind === 'auth') && from && (
             <>
               <button className="btn btn-tertiary small" onClick={() => allowImages(accountId, m, 'sender')}>
-                Always from {from.email}
+                {t('banner.alwaysFrom', { from: from.email })}
               </button>
               {domain && (
                 <button
                   className="btn btn-tertiary small"
                   onClick={() => allowImages(accountId, m, 'domain')}
                 >
-                  Always from {domain}
+                  {t('banner.alwaysFrom', { from: domain })}
                 </button>
               )}
             </>
@@ -450,7 +471,7 @@ function Banners({
       {receiptTo && (
         <div className="mail-banner">
           <MailOpen size={15} />
-          <span>{shortName(from)} asks to be told when you read this.</span>
+          <span>{t('banner.receiptAsked', { name: shortName(from) })}</span>
           <button
             className="btn btn-tertiary small"
             disabled={busy}
@@ -459,19 +480,19 @@ function Banners({
               void sendReceipt(accountId, m).finally(() => setBusy(false))
             }}
           >
-            Send a read receipt
+            {t('banner.sendReceipt')}
           </button>
           <button className="btn btn-tertiary small" onClick={() => void declineReceipt(accountId, m)}>
-            Don’t send
+            {t('outbox.dontSend')}
           </button>
         </div>
       )}
       {unsub && (
         <div className="mail-banner subtle">
           <MailX size={15} />
-          <span>From a mailing list.</span>
+          <span>{t('banner.mailingList')}</span>
           <button className="btn btn-tertiary small" onClick={unsubscribe}>
-            Unsubscribe
+            {t('unsubscribe.confirm')}
           </button>
         </div>
       )}
@@ -486,6 +507,7 @@ const PROTOCOL = { pgp: 'OpenPGP', smime: 'S/MIME' }
 
 /** Whether the message was signed and encrypted, and what came of opening and checking it */
 function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSummary; body: MailBody }) {
+  const { t } = useTranslation('mail')
   const [busy, setBusy] = useState(false)
   const sec = body.security
   const from = m.from[0]?.email ?? ''
@@ -510,7 +532,7 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
         >
           {enc.status === 'decrypted' ? <Lock size={15} /> : <LockOpen size={15} />}
           <span>
-            <b>Encrypted ({PROTOCOL[enc.protocol]}).</b> {enc.message}
+            <b>{t('security.encrypted', { protocol: PROTOCOL[enc.protocol] })}</b> {enc.message}
           </span>
           {enc.status === 'locked' && enc.lockedKeys?.[0] && (
             <button
@@ -520,7 +542,7 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
                 void askPassphrase(k.id, k.label).then((ok) => ok && void loadBody(accountId, m))
               }}
             >
-              Enter the passphrase
+              {t('security.enterPassphrase')}
             </button>
           )}
         </div>
@@ -533,13 +555,15 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
           <span>
             <b>
               {sig.status === 'valid'
-                ? `Signed by ${sig.signer?.name || sig.signer?.email || 'the sender'}`
+                ? t('security.signedBy', {
+                    name: sig.signer?.name || sig.signer?.email || t('security.theSender'),
+                    protocol: PROTOCOL[sig.protocol]
+                  })
                 : sig.status === 'invalid'
-                  ? 'The signature doesn’t match'
+                  ? t('security.invalid', { protocol: PROTOCOL[sig.protocol] })
                   : sig.status === 'unknown-key'
-                    ? 'Signed, but it can’t be checked'
-                    : 'Signed, not verified'}{' '}
-              ({PROTOCOL[sig.protocol]}).
+                    ? t('security.unknownKey', { protocol: PROTOCOL[sig.protocol] })
+                    : t('security.notVerified', { protocol: PROTOCOL[sig.protocol] })}
             </b>{' '}
             {sig.message}
           </span>
@@ -550,15 +574,15 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
               <button
                 className="btn btn-tertiary small"
                 disabled={busy}
-                title={`Trust this certificate for ${from} from now on`}
+                title={t('security.trustTitle', { from })}
                 onClick={() =>
                   keep(
                     () => window.hubbub.mailKeys.keepSigner(sig.signerData as string, from),
-                    'Certificate kept'
+                    t('security.certificateKept')
                   )
                 }
               >
-                Trust this certificate
+                {t('security.trust')}
               </button>
             )}
         </div>
@@ -567,8 +591,11 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
         <div className="mail-banner subtle">
           <KeyRound size={15} />
           <span>
-            {shortName(m.from[0])} offers an OpenPGP key (…{body.autocrypt.fingerprint.slice(-16)}) to encrypt
-            mail to {body.autocrypt.email}.
+            {t('security.autocrypt', {
+              name: shortName(m.from[0]),
+              fingerprint: body.autocrypt.fingerprint.slice(-16),
+              email: body.autocrypt.email
+            })}
           </span>
           <button
             className="btn btn-tertiary small"
@@ -576,11 +603,11 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
             onClick={() =>
               keep(
                 () => window.hubbub.mailKeys.keepAutocrypt(accountId, backendOf(accountId).source(m)),
-                'Key kept'
+                t('security.keyKept')
               )
             }
           >
-            Keep the key
+            {t('security.keepKey')}
           </button>
         </div>
       )}
@@ -588,11 +615,11 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
   )
 }
 
-const ANSWERS: { answer: Answer; label: string; className: string }[] = [
-  { answer: 'ACCEPTED', label: 'Yes', className: 'ans-yes' },
-  { answer: 'TENTATIVE', label: 'Maybe', className: 'ans-maybe' },
-  { answer: 'DECLINED', label: 'No', className: 'ans-no' }
-]
+const ANSWERS = [
+  { answer: 'ACCEPTED', labelKey: 'common:actions.yes', className: 'ans-yes' },
+  { answer: 'TENTATIVE', labelKey: 'invite.maybe', className: 'ans-maybe' },
+  { answer: 'DECLINED', labelKey: 'common:actions.no', className: 'ans-no' }
+] as const satisfies readonly { answer: Answer; labelKey: string; className: string }[]
 
 function Invitation({
   accountId,
@@ -605,6 +632,7 @@ function Invitation({
   calendar: MailBody['calendar']
   headers: MailBody['headers']
 }) {
+  const { t } = useTranslation(['mail', 'common'])
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const access = calendarAccess(accountId)
   const [busy, setBusy] = useState(false)
@@ -671,15 +699,9 @@ function Invitation({
         writable.find((c) => !c.sharedBy) ??
         writable[0]
       )?.href
-      if (!target) throw new Error('You have no calendar to add it to')
+      if (!target) throw new Error(t('invite.noCalendar'))
       const r = await importEvents(accountId, target, splitIcs(ics))
-      showToast(
-        r.added
-          ? 'Added to your calendar'
-          : r.skipped
-            ? 'It’s in your calendar already'
-            : 'It couldn’t be added'
-      )
+      showToast(r.added ? t('invite.added') : r.skipped ? t('invite.alreadyThere') : t('invite.notAdded'))
       void refreshCalendars(accountId, true)
     } catch (err) {
       showToast(errorText(err), 'error')
@@ -701,11 +723,14 @@ function Invitation({
     setBusy(false)
     if (!done || !trashesInvitation(usePrefs.getState().mailInviteTrash, a)) return
     // The answer's toast, said again with the move and its Undo (offline, both are done when back)
-    const [said, offline] = (useApp.getState().toast?.text ?? 'Answered').split('. You’re offline')
+    const text = useApp.getState().toast?.text ?? t('invite.answered')
+    const note = translate('notices:events.offlineNote')
+    const said = done.queued && text.endsWith(note) ? text.slice(0, -note.length) : text
+    const answered = said.replace(/\.$/, '')
     await trashAnsweredInvitation(
       accountId,
       m,
-      `${said.replace(/\.$/, '')}. The invitation went to Trash${offline ? '. You’re offline: both are done when you’re back' : ''}`
+      done.queued ? t('invite.trashedOffline', { said: answered }) : t('invite.trashed', { said: answered })
     )
   }
   return (
@@ -714,27 +739,33 @@ function Invitation({
         <div className={`mail-banner invite-change${doubt ? ' warning' : ''}`}>
           {doubt ? <ShieldAlert size={15} /> : <CalendarDays size={15} />}
           <span>
-            {pending.change === 'cancel'
-              ? 'This mail cancels the meeting in your calendar'
-              : 'This mail changes the meeting in your calendar'}
             {doubt
-              ? `, but Hubbub couldn’t confirm it comes from the organizer (${pending.organizer}): ${doubt}. Nothing was changed.`
-              : '. It isn’t applied yet.'}
+              ? t(pending.change === 'cancel' ? 'invite.cancelsDoubt' : 'invite.changesDoubt', {
+                  organizer: pending.organizer,
+                  doubt
+                })
+              : t(pending.change === 'cancel' ? 'invite.cancels' : 'invite.changes')}
           </span>
           <button className="btn btn-tertiary small" disabled={busy} onClick={() => void applyChange()}>
-            Apply to calendar
+            {t('invite.apply')}
           </button>
         </div>
       )}
       <div className="mail-banner invite">
         <CalendarDays size={15} />
         <span>
-          {method === 'CANCEL'
-            ? 'Cancelled: '
-            : method === 'REPLY'
-              ? 'Answer to an invitation: '
-              : 'Invitation: '}
-          <b>{summary || 'an event'}</b>
+          <Trans
+            t={t}
+            i18nKey={
+              method === 'CANCEL'
+                ? 'invite.cancelled'
+                : method === 'REPLY'
+                  ? 'invite.reply'
+                  : 'invite.invitation'
+            }
+            values={{ summary: summary || t('invite.anEvent') }}
+            components={{ b: <b /> }}
+          />
           {startMs ? ` · ${fullDate(startMs)}` : ''}
         </span>
         {access !== 'off' && (
@@ -746,11 +777,11 @@ function Invitation({
               setApp((s) => void (s.activeAccountId = accountId))
             }}
           >
-            Open the calendar
+            {t('invite.openCalendar')}
           </button>
         )}
         {canAnswer ? (
-          <div className="event-rsvp mail-rsvp" role="radiogroup" aria-label="Your answer">
+          <div className="event-rsvp mail-rsvp" role="radiogroup" aria-label={t('invite.yourAnswer')}>
             {ANSWERS.map((c) => (
               <button
                 key={c.answer}
@@ -760,7 +791,7 @@ function Invitation({
                 disabled={busy}
                 onClick={() => void answer(c.answer)}
               >
-                {c.label}
+                {t(c.labelKey)}
               </button>
             ))}
           </div>
@@ -769,7 +800,7 @@ function Invitation({
           method === 'REQUEST' &&
           !event && (
             <button className="btn btn-tertiary small" disabled={busy} onClick={() => void add()}>
-              Add to calendar
+              {t('invite.add')}
             </button>
           )
         )}
@@ -785,14 +816,12 @@ const isKeyFile = (a: MailAttachment): boolean =>
 
 /** Read offline, an attachment not kept on this computer says so (true) */
 const notKept = (a: MailAttachment): boolean => {
-  if (a.notKept)
-    showToast(
-      `${a.name} isn’t kept on this computer (only attachments up to 2 MB are). It opens when you’re back online.`
-    )
+  if (a.notKept) showToast(t('mail:attachments.notKept', { name: a.name }))
   return !!a.notKept
 }
 
 function Attachments({ accountId, body }: { accountId: string; body: MailBody }) {
+  const { t } = useTranslation(['mail', 'common'])
   const list = body.attachments.filter((a) => !a.inline)
   const filesOn = useApp((s) => !!s.accounts[accountId])
   if (!list.length) return null
@@ -815,8 +844,10 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
       // Other people's keys only: your own are added in Settings
       const r = await window.hubbub.mailKeys.import([{ name: a.name, data }], undefined, [])
       if (r.imported.length)
-        showToast(`Added to your keys: ${r.imported.map((i) => i.emails[0] ?? i.name).join(', ')}`)
-      else showToast(r.errors[0] ?? 'No key was found in it', 'error')
+        showToast(
+          t('attachments.keysAdded', { keys: r.imported.map((i) => i.emails[0] ?? i.name).join(', ') })
+        )
+      else showToast(r.errors[0] ?? t('attachments.noKey'), 'error')
     } catch (err) {
       showToast(errorText(err), 'error')
     }
@@ -825,9 +856,9 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
     if (notKept(a)) return
     try {
       await window.hubbub.mail.attachment(body.key, a.id, 'downloads')
-      showToast(`${a.name} saved in Downloads`)
+      showToast(t('attachments.savedInDownloads', { name: a.name }))
     } catch (err) {
-      showToast(`${a.name} couldn’t be saved: ${errorText(err)}`, 'error')
+      showToast(t('attachments.saveFailed', { name: a.name, error: errorText(err) }), 'error')
     }
   }
   const toNextcloud = (items: MailAttachment[]): void => {
@@ -838,20 +869,20 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
         accountId,
         title:
           items.length === 1
-            ? `Save ${items[0].name} in Nextcloud`
-            : `Save ${items.length} attachments in Nextcloud`,
-        confirmLabel: 'Save here',
+            ? t('attachments.saveOneInNextcloud', { name: items[0].name })
+            : t('attachments.saveManyInNextcloud', { count: items.length }),
+        confirmLabel: t('attachments.saveHere'),
         start: '/',
         onPick: async (folder) => {
           try {
             for (const a of items) await window.hubbub.mail.saveToNextcloud(accountId, body.key, a.id, folder)
             showToast(
               items.length === 1
-                ? `${items[0].name} saved in your files`
-                : `${items.length} attachments saved in your files`
+                ? t('attachments.oneSavedInFiles', { name: items[0].name })
+                : t('attachments.manySavedInFiles', { count: items.length })
             )
           } catch (err) {
-            showToast(`It couldn’t be saved: ${errorText(err)}`, 'error')
+            showToast(t('menu.saveFailed', { error: errorText(err) }), 'error')
             return false
           }
         }
@@ -861,15 +892,15 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
   return (
     <div className="mail-attachments">
       <div className="mail-attachments-head">
-        {list.length === 1 ? '1 attachment' : `${list.length} attachments`}
+        {t('message.attachments', { count: list.length })}
         {list.length > 1 && (
           <>
             <button className="link-btn" onClick={() => void Promise.all(list.map(download))}>
-              Save all
+              {t('attachments.saveAll')}
             </button>
             {filesOn && (
               <button className="link-btn" onClick={() => toNextcloud(list)}>
-                Save all in Nextcloud
+                {t('attachments.saveAllInNextcloud')}
               </button>
             )}
           </>
@@ -880,27 +911,43 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
           <div
             key={a.id}
             className={`mail-attachment${a.notKept ? ' not-kept' : ''}`}
-            title={a.notKept ? 'Not kept on this computer: it opens when you’re back online' : undefined}
+            title={a.notKept ? t('attachments.notKeptTitle') : undefined}
           >
-            <button className="mail-attachment-open" title={`Open ${a.name}`} onClick={() => void preview(a)}>
+            <button
+              className="mail-attachment-open"
+              title={t('attachments.open', { name: a.name })}
+              onClick={() => void preview(a)}
+            >
               {a.type.startsWith('image/') ? <Image size={18} /> : <FileText size={18} />}
               <span className="mail-attachment-name">{a.name}</span>
               <span className="mail-attachment-size">{formatBytes(a.size)}</span>
             </button>
             {isKeyFile(a) && (
-              <button className="icon-btn small" title="Add to your keys" onClick={() => void addKey(a)}>
+              <button
+                className="icon-btn small"
+                title={t('attachments.addKey')}
+                onClick={() => void addKey(a)}
+              >
                 <KeyRound size={15} />
               </button>
             )}
-            <button className="icon-btn small" title="Save in Downloads" onClick={() => void download(a)}>
+            <button
+              className="icon-btn small"
+              title={t('attachments.saveInDownloads')}
+              onClick={() => void download(a)}
+            >
               <Download size={15} />
             </button>
-            <button className="icon-btn small" title="Save in Nextcloud" onClick={() => toNextcloud([a])}>
+            <button
+              className="icon-btn small"
+              title={t('attachments.saveInNextcloud')}
+              onClick={() => toNextcloud([a])}
+            >
               <FolderUp size={15} />
             </button>
             <button
               className="icon-btn small"
-              title="Open"
+              title={t('common:actions.open')}
               onClick={() =>
                 !notKept(a) &&
                 void window.hubbub.mail

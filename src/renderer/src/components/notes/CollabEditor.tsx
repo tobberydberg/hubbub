@@ -18,7 +18,9 @@ import {
   Strikethrough,
   Table as TableIcon
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { media } from '@shared/ipc'
+import { t as translate } from '@renderer/i18n'
 import { noteExtensions } from '@renderer/lib/collab/schema'
 import { FIELD } from '@renderer/lib/collab/ydoc'
 import { setApp, useApp } from '@renderer/store/app'
@@ -54,7 +56,7 @@ export function useTextSession(
   useEffect(() => {
     if (fileId == null) return setState(null)
     const session = new TextSession(accountId, fileId, {
-      label: () => opts.current.label?.() ?? 'Wrote in a note',
+      label: () => opts.current.label?.() ?? translate('notes:editor.wroteInNote'),
       keepCopy: (markdown) => opts.current.keepCopy?.(markdown),
       seed: () => opts.current.seed?.() ?? Promise.resolve(null)
     })
@@ -84,7 +86,7 @@ function caret(user: { name?: string; color?: string }): HTMLElement {
   const label = document.createElement('span')
   label.className = 'collab-caret-name'
   label.style.backgroundColor = user.color ?? '#888'
-  label.textContent = user.name || 'Guest'
+  label.textContent = user.name || translate('notes:editor.guest')
   line.append(label)
   return line
 }
@@ -134,7 +136,7 @@ function imageView(note: { accountId: string; fileId: number; serverUrl: string 
       const missing = (): void => {
         const name = document.createElement('span')
         name.className = 'note-image-missing'
-        name.textContent = alt || src.split('/').pop() || 'Image'
+        name.textContent = alt || src.split('/').pop() || translate('notes:editor.image')
         name.title = src
         dom.replaceChildren(name)
       }
@@ -163,7 +165,7 @@ function imageView(note: { accountId: string; fileId: number; serverUrl: string 
 export function CollabEditor({
   session,
   readOnly,
-  placeholder = 'Write here. Markdown formats as you type.',
+  placeholder,
   autoFocus,
   toolbar = true,
   className
@@ -175,6 +177,7 @@ export function CollabEditor({
   toolbar?: boolean
   className?: string
 }) {
+  const { t } = useTranslation('notes')
   const host = useRef<HTMLDivElement>(null)
   const [editor, setEditor] = useState<Editor | null>(null)
   const doc = session.doc
@@ -195,7 +198,7 @@ export function CollabEditor({
           user: awareness.getLocalState()?.user ?? { name: '', color: '#888888' },
           render: caret
         }),
-        Placeholder.configure({ placeholder })
+        Placeholder.configure({ placeholder: placeholder ?? t('editor.placeholder') })
       ],
       editable: !readOnly,
       autofocus: autoFocus ? 'end' : false,
@@ -233,6 +236,7 @@ export function CollabEditor({
 }
 
 function Toolbar({ editor }: { editor: Editor }) {
+  const { t } = useTranslation(['notes', 'common'])
   // Shows what's on where the cursor is
   const [, rerender] = useReducer((n: number) => n + 1, 0)
   useEffect(() => {
@@ -263,15 +267,15 @@ function Toolbar({ editor }: { editor: Editor }) {
     setApp({
       modal: {
         type: 'ask-name',
-        title: current ? 'Change the link' : 'Add a link',
+        title: current ? t('editor.changeLink') : t('editor.addLink'),
         placeholder: 'https://…',
-        confirmLabel: 'Save',
+        confirmLabel: t('common:actions.save'),
         initial: current ?? '',
         allowEmpty: true,
         onSubmit: async (url) => {
           const href = url.trim()
           if (!href) chain().extendMarkRange('link').unsetLink().run()
-          else if (!/^(https?:|mailto:)/i.test(href)) return 'A link starts with https://'
+          else if (!/^(https?:|mailto:)/i.test(href)) return t('editor.linkStart')
           else if (editor.state.selection.empty && !current)
             chain()
               .insertContent({ type: 'text', text: href, marks: [{ type: 'link', attrs: { href } }] })
@@ -283,42 +287,56 @@ function Toolbar({ editor }: { editor: Editor }) {
   }
   const size = 15
   return (
-    <div className="collab-toolbar" role="toolbar" aria-label="Formatting">
-      {button('Bold (⌘B)', <Bold size={size} />, editor.isActive('strong'), () => chain().toggleBold().run())}
-      {button('Italic (⌘I)', <Italic size={size} />, editor.isActive('em'), () =>
+    <div className="collab-toolbar" role="toolbar" aria-label={t('toolbar.label')}>
+      {button(t('toolbar.bold'), <Bold size={size} />, editor.isActive('strong'), () =>
+        chain().toggleBold().run()
+      )}
+      {button(t('toolbar.italic'), <Italic size={size} />, editor.isActive('em'), () =>
         chain().toggleItalic().run()
       )}
-      {button('Strikethrough', <Strikethrough size={size} />, editor.isActive('strike'), () =>
+      {button(t('toolbar.strikethrough'), <Strikethrough size={size} />, editor.isActive('strike'), () =>
         chain().toggleStrike().run()
       )}
-      {button('Code', <Code size={size} />, editor.isActive('code') || editor.isActive('codeBlock'), () =>
-        editor.state.selection.empty ? chain().toggleCodeBlock().run() : chain().toggleCode().run()
+      {button(
+        t('toolbar.code'),
+        <Code size={size} />,
+        editor.isActive('code') || editor.isActive('codeBlock'),
+        () => (editor.state.selection.empty ? chain().toggleCodeBlock().run() : chain().toggleCode().run())
       )}
-      {button('Link', <Link2 size={size} />, editor.isActive('link'), link)}
+      {button(t('toolbar.link'), <Link2 size={size} />, editor.isActive('link'), link)}
       <span className="collab-toolbar-gap" />
-      {button('Heading 1', <Heading1 size={size} />, editor.isActive('heading', { level: 1 }), () =>
-        chain().toggleHeading({ level: 1 }).run()
+      {button(
+        t('toolbar.heading', { level: 1 }),
+        <Heading1 size={size} />,
+        editor.isActive('heading', { level: 1 }),
+        () => chain().toggleHeading({ level: 1 }).run()
       )}
-      {button('Heading 2', <Heading2 size={size} />, editor.isActive('heading', { level: 2 }), () =>
-        chain().toggleHeading({ level: 2 }).run()
+      {button(
+        t('toolbar.heading', { level: 2 }),
+        <Heading2 size={size} />,
+        editor.isActive('heading', { level: 2 }),
+        () => chain().toggleHeading({ level: 2 }).run()
       )}
-      {button('Heading 3', <Heading3 size={size} />, editor.isActive('heading', { level: 3 }), () =>
-        chain().toggleHeading({ level: 3 }).run()
+      {button(
+        t('toolbar.heading', { level: 3 }),
+        <Heading3 size={size} />,
+        editor.isActive('heading', { level: 3 }),
+        () => chain().toggleHeading({ level: 3 }).run()
       )}
       <span className="collab-toolbar-gap" />
-      {button('Bulleted list', <List size={size} />, editor.isActive('bulletList'), () =>
+      {button(t('toolbar.bulletList'), <List size={size} />, editor.isActive('bulletList'), () =>
         chain().toggleBulletList().run()
       )}
-      {button('Numbered list', <ListOrdered size={size} />, editor.isActive('orderedList'), () =>
+      {button(t('toolbar.numberedList'), <ListOrdered size={size} />, editor.isActive('orderedList'), () =>
         chain().toggleOrderedList().run()
       )}
-      {button('To-do list', <ListChecks size={size} />, editor.isActive('taskList'), () =>
+      {button(t('toolbar.todoList'), <ListChecks size={size} />, editor.isActive('taskList'), () =>
         chain().toggleTaskList().run()
       )}
-      {button('Quote', <Quote size={size} />, editor.isActive('blockquote'), () =>
+      {button(t('toolbar.quote'), <Quote size={size} />, editor.isActive('blockquote'), () =>
         chain().toggleBlockquote().run()
       )}
-      {button('Table', <TableIcon size={size} />, editor.isActive('table'), () =>
+      {button(t('toolbar.table'), <TableIcon size={size} />, editor.isActive('table'), () =>
         chain().insertTable().run()
       )}
     </div>
@@ -329,8 +347,11 @@ function Toolbar({ editor }: { editor: Editor }) {
 export function othersHere(others: CollabPerson[]): string {
   const names = [...new Set(others.map((o) => o.name))]
   if (!names.length) return ''
-  const list = names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
-  return `${list} ${names.length === 1 ? 'is' : 'are'} here`
+  if (names.length === 1) return translate('notes:editor.hereOne', { name: names[0] })
+  return translate('notes:editor.hereMany', {
+    list: names.slice(0, -1).join(', '),
+    last: names[names.length - 1]
+  })
 }
 
 /** The people writing in it now, as colored dots with their names */

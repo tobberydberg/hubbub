@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { CalendarOff, ChevronDown, ChevronUp } from 'lucide-react'
 import type { CurrentAbsence } from '@renderer/api/talk'
 import { openDirectMessage } from '@renderer/sync/actions'
@@ -17,6 +18,7 @@ export function AbsenceBanner({
   userId: string
   name: string
 }) {
+  const { t } = useTranslation('chat')
   const [absence, setAbsence] = useState<CurrentAbsence | null>(null)
   const [open, setOpen] = useState(false)
 
@@ -35,13 +37,18 @@ export function AbsenceBanner({
       <CalendarOff size={18} />
       <div className="absence-body">
         <div className="absence-title">
-          <b>{name}</b> is out of office {absenceUntil(absence.endDate)}
+          <Trans
+            t={t}
+            i18nKey="absence.title"
+            values={{ name, until: absenceUntil(absence.endDate) }}
+            components={{ b: <b /> }}
+          />
           {absence.shortMessage ? ` · ${absence.shortMessage}` : ''}
         </div>
         {open && absence.message && <p className="absence-message">{absence.message}</p>}
         {absence.replacementUserId && (
           <div className="absence-replacement">
-            Contact instead:{' '}
+            {t('absence.contactInstead')}{' '}
             <button
               className="link-btn"
               onClick={(e) =>
@@ -60,7 +67,7 @@ export function AbsenceBanner({
               className="link-btn"
               onClick={() => void openDirectMessage(accountId, absence.replacementUserId!)}
             >
-              Message them
+              {t('absence.messageThem')}
             </button>
           </div>
         )}
@@ -68,7 +75,7 @@ export function AbsenceBanner({
       {absence.message && (
         <button
           className="icon-btn small"
-          title={open ? 'Hide the message' : 'Show the message'}
+          title={open ? t('absence.hideMessage') : t('absence.showMessage')}
           onClick={() => setOpen(!open)}
         >
           {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}

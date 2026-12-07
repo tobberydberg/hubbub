@@ -2,6 +2,9 @@
 // years; on chosen weekdays, days of the month, or "the second Tuesday"; in chosen months; ending
 // never, after a number of times or on a date. Rules this can't express are kept as they are.
 
+import { t } from '@renderer/i18n'
+import { dateLocale } from '@renderer/lib/locale'
+
 export type Frequency = 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY'
 export type Weekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU'
 
@@ -204,59 +207,91 @@ export function fromRRule(text: string, start: number): RepeatRule | null {
   return rule
 }
 
-const DAY_NAMES: Record<Weekday, string> = {
-  MO: 'Monday',
-  TU: 'Tuesday',
-  WE: 'Wednesday',
-  TH: 'Thursday',
-  FR: 'Friday',
-  SA: 'Saturday',
-  SU: 'Sunday'
-}
-export const dayName = (d: Weekday): string => DAY_NAMES[d]
-export const POSITIONS: { value: number; label: string }[] = [
-  { value: 1, label: 'first' },
-  { value: 2, label: 'second' },
-  { value: 3, label: 'third' },
-  { value: 4, label: 'fourth' },
-  { value: -1, label: 'last' }
-]
+/** A weekday's name in the language of the window ("Monday", "måndag") */
+export const dayName = (d: Weekday): string =>
+  // 1 January 2024 was a Monday
+  new Date(2024, 0, 1 + WEEKDAYS.indexOf(d)).toLocaleDateString(dateLocale(), { weekday: 'long' })
+
+/** "The second Tuesday": which of its weekday in the month, by key (translated where shown) */
+export const POSITIONS = [
+  { value: 1, key: 'first' },
+  { value: 2, key: 'second' },
+  { value: 3, key: 'third' },
+  { value: 4, key: 'fourth' },
+  { value: -1, key: 'last' }
+] as const
+
+export const positionName = (value: number): string =>
+  t(`calendar:repeat.position.${POSITIONS.find((p) => p.value === value)?.key ?? 'first'}`)
 
 const list = (items: string[]): string =>
-  items.length <= 1 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
-const ordinal = (n: number): string => {
-  const s = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')
-  return `${n}${s}`
-}
+  new Intl.ListFormat(dateLocale(), { style: 'long', type: 'conjunction' }).format(items)
+
+/** A day of the month as an ordinal: "1st", "2nd" ("1:a", "2:a") */
+export const ordinal = (n: number): string => t('calendar:repeat.nth', { count: n, ordinal: true })
+
 export const monthName = (m: number): string =>
-  new Date(2000, m - 1, 1).toLocaleDateString(undefined, { month: 'long' })
+  new Date(2000, m - 1, 1).toLocaleDateString(dateLocale(), { month: 'long' })
 
 /** The rule in words: "Every 2 weeks on Monday and Wednesday, until 31 Dec 2026" */
 export function describeRule(rule: RepeatRule, start: number): string {
-  const unit = { DAILY: 'day', WEEKLY: 'week', MONTHLY: 'month', YEARLY: 'year' }[rule.freq]
-  let text = rule.interval > 1 ? `Every ${rule.interval} ${unit}s` : `Every ${unit}`
-  const weekdays = sortDays(rule.byDay)
-  if (rule.freq === 'WEEKLY') {
+  const n = rule.interval
+  // "Every 2 weeks …" in English, "Var 2:a vecka …" in Swedish: an ordinal plural
+  const every = (
+    key: 'daily' | 'weekly' | 'monthlyDays' | 'monthlyWeekday' | 'yearlyDates' | 'yearlyWeekday'
+  ) =>
+    n > 1
+      ? ({ key: `${key}N` as const, opts: { count: n, ordinal: true } } as const)
+      : ({ key, opts: {} } as const)
+  const position = { position: positionName(rule.setPos), weekday: dayName(rule.weekday) }
+  let text: string
+  if (rule.freq === 'DAILY') {
+    const e = every('daily')
+    text = t(`calendar:repeat.describe.${e.key}`, e.opts)
+  } else if (rule.freq === 'WEEKLY') {
+    const weekdays = sortDays(rule.byDay)
+    const e = every('weekly')
     text =
-      weekdays.join() === 'MO,TU,WE,TH,FR' && rule.interval === 1
-        ? 'Every weekday'
-        : `${text} on ${list(weekdays.map(dayName))}`
+      weekdays.join() === 'MO,TU,WE,TH,FR' && n === 1
+        ? t('calendar:repeat.describe.weekdays')
+        : t(`calendar:repeat.describe.${e.key}`, { ...e.opts, days: list(weekdays.map(dayName)) })
+  } else if (rule.freq === 'MONTHLY') {
+    if (rule.monthMode === 'weekday') {
+      const e = every('monthlyWeekday')
+      text = t(`calendar:repeat.describe.${e.key}`, { ...e.opts, ...position })
+    } else {
+      const e = every('monthlyDays')
+      const days = list([...rule.byMonthDay].sort((a, b) => a - b).map(ordinal))
+      text = t(`calendar:repeat.describe.${e.key}`, { ...e.opts, days })
+    }
+  } else {
+    const months = [...rule.byMonth].sort((a, b) => a - b)
+    if (rule.monthMode === 'weekday') {
+      const e = every('yearlyWeekday')
+      text = t(`calendar:repeat.describe.${e.key}`, {
+        ...e.opts,
+        ...position,
+        months: list(months.map(monthName))
+      })
+    } else {
+      const day = new Date(start).getDate()
+      const dates = list(
+        months.map((m) =>
+          new Date(2000, m - 1, day).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' })
+        )
+      )
+      const e = every('yearlyDates')
+      text = t(`calendar:repeat.describe.${e.key}`, { ...e.opts, dates })
+    }
   }
-  const position = (): string =>
-    `the ${POSITIONS.find((p) => p.value === rule.setPos)?.label} ${dayName(rule.weekday)}`
-  if (rule.freq === 'MONTHLY') {
-    text += ` on ${rule.monthMode === 'weekday' ? position() : `the ${list([...rule.byMonthDay].sort((a, b) => a - b).map(ordinal))}`}`
-  }
-  if (rule.freq === 'YEARLY') {
-    const months = [...rule.byMonth].sort((a, b) => a - b).map(monthName)
-    text +=
-      rule.monthMode === 'weekday'
-        ? ` on ${position()} of ${list(months)}`
-        : ` on ${list(months.map((m) => `${new Date(start).getDate()} ${m}`))}`
-  }
-  if (rule.end === 'count') text += `, ${rule.count} ${rule.count === 1 ? 'time' : 'times'}`
+  if (rule.end === 'count') text = t('calendar:repeat.describe.times', { rule: text, count: rule.count })
   if (rule.end === 'until' && rule.until !== null) {
-    text += `, until ${new Date(rule.until).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`
+    const date = new Date(rule.until).toLocaleDateString(dateLocale(), {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    })
+    text = t('calendar:repeat.describe.until', { rule: text, date })
   }
   return text
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronRight, Folder, Search } from 'lucide-react'
 import { media } from '@shared/ipc'
 import { talk } from '@renderer/api/talk'
@@ -9,6 +10,7 @@ import { usePrefs } from '@renderer/store/prefs'
 import { attachNextcloudFiles } from '@renderer/store/attachments'
 import { FileTypeIcon } from '../channel/Attachments'
 import { Modal } from '../common/Modal'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Sharing files that are already in Nextcloud into a conversation, as Talk on the web does with
 // "Share from Files": nothing is downloaded or uploaded again, the conversation gets a share of
@@ -33,6 +35,7 @@ export function FilesPickerModal({
   /** Files chosen for something else (attaching to a mail): what to call it, and what to do with them */
   pick?: { title: string; confirmLabel: string; onPick: (files: DavFile[]) => void }
 }) {
+  const { t } = useTranslation(['modals', 'common'])
   const userId = useApp((s) => s.accounts[accountId]?.info.userId ?? '')
   const roomName = useApp((s) => s.accounts[accountId]?.rooms[token]?.displayName)
   const lastFolder = usePrefs((s) => s.filesPickerFolder?.[accountId])
@@ -102,13 +105,15 @@ export function FilesPickerModal({
         await api.shareFile(token, f.path, newReferenceId(), threadId ? { threadId } : {})
       } catch (err) {
         failed++
-        showToast(`${f.name} couldn’t be shared: ${errorText(err)}`, 'error')
+        showToast(t('filesPicker.shareFailed', { name: f.name, error: errorText(err) }), 'error')
       }
     }
     setSharing(false)
     if (!failed) {
       showToast(
-        selected.size === 1 ? `Shared ${[...selected.values()][0].name}` : `Shared ${selected.size} files`
+        selected.size === 1
+          ? t('filesPicker.sharedOne', { name: [...selected.values()][0].name })
+          : t('filesPicker.sharedMany', { count: selected.size })
       )
       close()
     }
@@ -116,16 +121,16 @@ export function FilesPickerModal({
 
   return (
     <Modal
-      title={pick?.title ?? (draftKey ? 'Add from Nextcloud Files' : 'Share from Nextcloud Files')}
+      title={pick?.title ?? (draftKey ? t('filesPicker.addTitle') : t('filesPicker.shareTitle'))}
       size="large"
       onClose={close}
       footer={
         <>
           <span className="fp-count">
-            {selected.size ? `${selected.size} selected` : 'Choose one or more files'}
+            {selected.size ? t('filesPicker.selected', { count: selected.size }) : t('filesPicker.choose')}
           </span>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
@@ -134,30 +139,34 @@ export function FilesPickerModal({
           >
             {pick?.confirmLabel ??
               (draftKey
-                ? 'Add to message'
+                ? t('filesPicker.addToMessage')
                 : sharing
-                  ? 'Sharing…'
+                  ? t('filesPicker.sharing')
                   : roomName
-                    ? `Share in ${roomName}`
-                    : 'Share')}
+                    ? t('filesPicker.shareIn', { name: roomName })
+                    : t('filesPicker.share'))}
           </button>
         </>
       }
     >
       <div className="fp-toolbar">
-        <nav className="fp-crumbs" aria-label="Folder">
+        <nav className="fp-crumbs" aria-label={t('filesPicker.folder')}>
           {crumbs(path).map((c, i, all) => (
             <span key={c.path} className="fp-crumb">
               {i > 0 && <ChevronRight size={14} />}
               <button disabled={i === all.length - 1} onClick={() => open(c.path)}>
-                {c.name}
+                {i === 0 ? t('filesPicker.home') : c.name}
               </button>
             </span>
           ))}
         </nav>
         <label className="fp-filter">
           <Search size={14} />
-          <input placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <input
+            placeholder={t('filesPicker.filter')}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
         </label>
       </div>
 
@@ -169,7 +178,7 @@ export function FilesPickerModal({
             <div className="spinner" />
           </div>
         ) : shown.length === 0 ? (
-          <div className="empty-state">{filter ? 'Nothing matches.' : 'This folder is empty.'}</div>
+          <div className="empty-state">{filter ? t('filesPicker.noMatch') : t('filesPicker.empty')}</div>
         ) : (
           shown.map((f) =>
             f.folder ? (
@@ -188,7 +197,7 @@ export function FilesPickerModal({
                 aria-selected={selected.has(f.path)}
                 className={`fp-row${selected.has(f.path) ? ' selected' : ''}`}
                 disabled={!f.shareable && !pick}
-                title={f.shareable || pick ? f.name : 'You may not share this file'}
+                title={f.shareable || pick ? f.name : t('filesPicker.notShareable')}
                 onClick={() => toggle(f)}
                 onDoubleClick={() => {
                   if (!selected.has(f.path)) toggle(f)
@@ -222,5 +231,9 @@ export function FilesPickerModal({
 
 const modified = (f: DavFile): string =>
   f.modified
-    ? new Date(f.modified).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+    ? new Date(f.modified).toLocaleDateString(dateLocale(), {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      })
     : ''

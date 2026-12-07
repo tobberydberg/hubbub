@@ -215,3 +215,11 @@ describe('sharedMeetingNote', () => {
     )
   })
 })
+
+describe('action items under a Swedish heading', () => {
+  it('are found whatever language the template was made in', () => {
+    const note =
+      '# Möte\n## Anteckningar\n- [ ] inte den här\n## Åtgärdspunkter\n- [ ] Skicka bilderna · du\n'
+    expect(actionItems(note).map((i) => i.text)).toEqual(['Skicka bilderna'])
+  })
+})

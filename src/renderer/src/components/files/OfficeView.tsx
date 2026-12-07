@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Download, ExternalLink, FileX, RefreshCw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { useApp } from '@renderer/store/app'
 import { downloadToComputer } from '@renderer/sync/files'
 import {
@@ -17,6 +18,7 @@ import { FileTypeIcon } from '../channel/Attachments'
 // opened in the browser or downloaded.
 
 export function OfficeView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('files')
   const doc = useApp((s) => s.accounts[accountId]?.office)
   // The editor's page (undefined while it's asked for, null without an office app for it)
   const [editor, setEditor] = useState<{ url: string; app: OfficeApp } | null | undefined>(undefined)
@@ -43,7 +45,7 @@ export function OfficeView({ accountId }: { accountId: string }) {
       <header className="channel-header">
         <button
           className="icon-btn"
-          title={doc.back === 'files' || !doc.back ? 'Back to Files' : 'Back'}
+          title={doc.back === 'files' || !doc.back ? t('office.backToFiles') : t('office.back')}
           onClick={() => closeOfficeDocument(accountId)}
         >
           <ArrowLeft size={18} />
@@ -57,16 +59,16 @@ export function OfficeView({ accountId }: { accountId: string }) {
           </div>
           <div className="ch-meta">
             {editor === undefined
-              ? 'Opening…'
+              ? t('office.opening')
               : app
-                ? `${app.name} · everyone who has it open edits along`
-                : 'No office app on the server'}
+                ? t('office.editsAlong', { app: app.name })
+                : t('office.noApp')}
           </div>
         </div>
         {app && (
           <button
             className="icon-btn"
-            title="Reload"
+            title={t('office.reload')}
             onClick={() => {
               // A page for the editor alone opens once: ask for a new one
               if (app.direct) {
@@ -83,7 +85,7 @@ export function OfficeView({ accountId }: { accountId: string }) {
         {doc.path && (
           <button
             className="icon-btn"
-            title="Download"
+            title={t('menu.download')}
             onClick={() => void downloadToComputer(accountId, doc.path!, doc.name)}
           >
             <Download size={18} />
@@ -91,7 +93,7 @@ export function OfficeView({ accountId }: { accountId: string }) {
         )}
         <button
           className="icon-btn"
-          title="Open in browser"
+          title={t('menu.openInBrowser')}
           onClick={() => openDocumentInBrowser(accountId, doc.fileId)}
         >
           <ExternalLink size={18} />
@@ -115,19 +117,21 @@ export function OfficeView({ accountId }: { accountId: string }) {
           <FileX size={40} strokeWidth={1.5} />
           <p>
             {failed
-              ? `${app?.name ?? 'The office app'} couldn’t open ${doc.name}.`
-              : `This server has no office app to edit ${doc.name} in Hubbub.`}
+              ? app
+                ? t('office.appFailed', { app: app.name, name: doc.name })
+                : t('office.failed', { name: doc.name })
+              : t('office.none', { name: doc.name })}
           </p>
           <div className="office-none-actions">
             <button className="ev-btn" onClick={() => openDocumentInBrowser(accountId, doc.fileId)}>
-              <ExternalLink size={15} /> Open in browser
+              <ExternalLink size={15} /> {t('menu.openInBrowser')}
             </button>
             {doc.path && (
               <button
                 className="ev-btn light"
                 onClick={() => void downloadToComputer(accountId, doc.path!, doc.name)}
               >
-                <Download size={15} /> Download
+                <Download size={15} /> {t('menu.download')}
               </button>
             )}
           </div>

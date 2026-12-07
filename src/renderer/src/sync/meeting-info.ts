@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { CalendarEvent } from '@renderer/lib/caldav'
 import { talkTokenIn } from '@renderer/lib/caldav'
 import { eventTime } from '@renderer/lib/events'
@@ -90,7 +91,7 @@ export function eventMeetingInfo(accountId: string, event: CalendarEvent): Meeti
 }
 
 export function copyMeetingLink(info: MeetingInfo): void {
-  if (info.link) void copyText(info.link, 'Meeting link copied')
+  if (info.link) void copyText(info.link, t('notices:meetings.linkCopied'))
 }
 
 /** The conversation a meeting's event links to, nearest now, when the calendar has it */
@@ -111,5 +112,5 @@ async function withKeptPassword(info: MeetingInfo): Promise<MeetingInfo> {
 }
 
 export function copyMeetingInfo(info: MeetingInfo): void {
-  void withKeptPassword(info).then((i) => copyText(meetingInfoText(i), 'Meeting details copied'))
+  void withKeptPassword(info).then((i) => copyText(meetingInfoText(i), t('notices:meetings.detailsCopied')))
 }

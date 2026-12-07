@@ -1,8 +1,12 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
 import { create } from 'zustand'
 import {
   SHORTCUT_AREAS,
+  areaName,
+  shortcutDescription,
+  shortcutWhen,
   keyGlyphs,
   keysOn,
   matches,
@@ -31,6 +35,7 @@ const closeShortcuts = (): void => useOverlay.setState({ open: false, area: null
 
 /** One way to press a shortcut: the keys, one after the other for a sequence */
 function Keys({ s }: { s: Shortcut }) {
+  const { t } = useTranslation('shortcuts')
   const ways = keysOn(s, platform)
   const combo = (c: string, i: number) => (
     <span key={i} className="kbs-combo">
@@ -43,7 +48,7 @@ function Keys({ s }: { s: Shortcut }) {
     <span className="kbs-keys">
       {ways.map((c, i) => (
         <span key={i} className="kbs-way">
-          {i > 0 && <span className="kbs-sep">{s.sequence ? 'then' : 'or'}</span>}
+          {i > 0 && <span className="kbs-sep">{s.sequence ? t('overlay.then') : t('overlay.or')}</span>}
           {combo(c, i)}
         </span>
       ))}
@@ -53,6 +58,7 @@ function Keys({ s }: { s: Shortcut }) {
 
 /** Mounted once in the window: listens for its key and the menu, and shows the overlay when asked */
 export function KeyboardShortcuts() {
+  const { t } = useTranslation('shortcuts')
   const open = useOverlay((s) => s.open)
   useEffect(() => {
     const off = window.hubbub.app.onMenuCommand((cmd) => {
@@ -71,13 +77,14 @@ export function KeyboardShortcuts() {
     }
   }, [])
   return open ? (
-    <ErrorBoundary part="Keyboard shortcuts" quiet onError={closeShortcuts}>
+    <ErrorBoundary part="Keyboard shortcuts" label={t('overlay.title')} quiet onError={closeShortcuts}>
       <Overlay />
     </ErrorBoundary>
   ) : null
 }
 
 function Overlay() {
+  const { t } = useTranslation('shortcuts')
   const first = useOverlay((s) => s.area)
   const [query, setQuery] = useState('')
   const groups = useMemo(() => {
@@ -88,17 +95,18 @@ function Overlay() {
     return areas
       .map((a) => ({ ...a, items: found.filter((s) => s.area === a.id) }))
       .filter((g) => g.items.length)
-  }, [query, first])
+    // Searched again in a new language
+  }, [query, first, t])
 
   return (
-    <Modal title="Keyboard shortcuts" size="large" onClose={closeShortcuts}>
+    <Modal title={t('overlay.title')} size="large" onClose={closeShortcuts}>
       <div className="kbs">
         <label className="kbs-search">
           <Search size={14} />
           <input
             autoFocus
-            placeholder="Search shortcuts"
-            aria-label="Search shortcuts"
+            placeholder={t('overlay.search')}
+            aria-label={t('overlay.search')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -112,15 +120,15 @@ function Overlay() {
           />
         </label>
         <div className="kbs-list">
-          {!groups.length && <p className="kbs-none">No shortcut matches “{query}”.</p>}
+          {!groups.length && <p className="kbs-none">{t('overlay.noMatch', { query })}</p>}
           {groups.map((g) => (
             <section key={g.id} className="kbs-group">
-              <h3>{g.name}</h3>
+              <h3>{areaName(g.id)}</h3>
               {g.items.map((s) => (
                 <div key={s.id} className="kbs-row">
                   <span className="kbs-what">
-                    {s.description}
-                    {s.when && <span className="kbs-when">{s.when}</span>}
+                    {shortcutDescription(s)}
+                    {s.when && <span className="kbs-when">{shortcutWhen(s)}</span>}
                   </span>
                   <Keys s={s} />
                 </div>

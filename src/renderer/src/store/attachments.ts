@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { t } from '@renderer/i18n'
 import { listOf, readStoredMap, withStrings } from '@renderer/lib/stored-state'
 
 // Files waiting in a message box until the message is sent, as in Mattermost: from this computer
@@ -85,7 +86,8 @@ function nameOf(file: File): string {
   const d = new Date()
   const pad = (n: number): string => String(n).padStart(2, '0')
   const ext = file.name.split('.').pop()
-  return `Pasted image ${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}.${ext}`
+  const when = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}`
+  return `${t('notices:attachments.pastedImage', { when })}.${ext}`
 }
 
 /** Adds files from this computer to a message box (sync/attachments.ts uploads them) */

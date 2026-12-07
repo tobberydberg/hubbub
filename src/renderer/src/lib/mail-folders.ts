@@ -1,28 +1,28 @@
 import type { MailFolder, MailFolderRole, MailSummary } from '@shared/mail'
+import { t } from '@renderer/i18n'
 
 // Mail's folders as the sidebar shows them: the special ones first (Inbox, Drafts, Sent, …) by their
 // usual names, then the others alphabetically, each before its subfolders, and other people's folders last.
 
 const ROLE_ORDER: MailFolderRole[] = ['inbox', 'drafts', 'sent', 'junk', 'trash', 'archive', 'snoozed']
 
-export const ROLE_NAMES: Record<MailFolderRole, string> = {
-  inbox: 'Inbox',
-  drafts: 'Drafts',
-  sent: 'Sent',
-  archive: 'Archive',
-  snoozed: 'Snoozed',
-  junk: 'Junk',
-  trash: 'Trash'
+/** A special folder's usual name, in the language Hubbub speaks */
+export const roleName = (role: MailFolderRole): string => t(`mail:folders.${role}`)
+
+/** The last part of a folder's full name, as the server has it */
+const ownName = (f: Pick<MailFolder, 'path' | 'delimiter'>): string => {
+  const parts = f.delimiter ? f.path.split(f.delimiter) : [f.path]
+  return parts[parts.length - 1]
 }
 
 /** The folder's own name (the last part of its full name) */
 export function folderName(f: Pick<MailFolder, 'path' | 'delimiter' | 'role'>): string {
   const parts = f.delimiter ? f.path.split(f.delimiter) : [f.path]
   const own = parts[parts.length - 1]
-  if (f.role && parts.length === 1) return ROLE_NAMES[f.role]
+  if (f.role && parts.length === 1) return roleName(f.role)
   if (f.role && f.role !== 'inbox' && /^(sent|drafts|trash|junk|spam|archive|snoozed)/i.test(own))
-    return ROLE_NAMES[f.role]
-  return own.toUpperCase() === 'INBOX' ? 'Inbox' : own
+    return roleName(f.role)
+  return own.toUpperCase() === 'INBOX' ? roleName('inbox') : own
 }
 
 export interface FolderRow {
@@ -89,7 +89,7 @@ export function folderRows(folders: MailFolder[]): FolderRow[] {
       : f.role
         ? ROLE_ORDER.indexOf(f.role)
         : // Someone's inbox first among their folders
-          folderName(f) === 'Inbox'
+          ownName(f).toUpperCase() === 'INBOX'
           ? 0
           : ROLE_ORDER.length
   const sort = (list: MailFolder[], top: boolean): MailFolder[] =>
@@ -141,19 +141,28 @@ export function renamedPath(f: MailFolder, name: string): string {
 }
 
 /** The labels mail programs share (Thunderbird's, Nextcloud Mail's) by their names */
-const LABEL_NAMES: Record<string, string> = {
-  $label1: 'Important',
-  $label2: 'Work',
-  $label3: 'Personal',
-  $label4: 'To do',
-  $label5: 'Later'
+const LABEL_NAMES: Record<string, 'important' | 'work' | 'personal' | 'todo' | 'later' | undefined> = {
+  $label1: 'important',
+  $label2: 'work',
+  $label3: 'personal',
+  $label4: 'todo',
+  $label5: 'later'
 }
 
-export const labelName = (keyword: string): string => LABEL_NAMES[keyword.toLowerCase()] ?? keyword
+export const labelName = (keyword: string): string => {
+  const known = LABEL_NAMES[keyword.toLowerCase()]
+  return known ? t(`mail:labels.${known}`) : keyword
+}
 
 /** A label's keyword for a name: IMAP keywords are atoms, so spaces and specials become "_" */
 export function labelKeyword(name: string): string {
-  const known = Object.entries(LABEL_NAMES).find(([, n]) => n.toLowerCase() === name.trim().toLowerCase())
+  // By its name in the language Hubbub speaks, or in English
+  const wanted = name.trim().toLowerCase()
+  const known = Object.entries(LABEL_NAMES).find(
+    ([, k]) =>
+      !!k &&
+      [t(`mail:labels.${k}`), t(`mail:labels.${k}`, { lng: 'en' })].some((n) => n.toLowerCase() === wanted)
+  )
   if (known) return known[0]
   // Control characters count as space (\s covers the rest that matter)
   const visible = [...name.trim()].map((c) => (c.charCodeAt(0) < 32 ? ' ' : c)).join('')

@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import {
   parseAddressBooks,
   parseContacts,
@@ -49,7 +50,7 @@ export async function loadAddressBooks(accountId: string): Promise<void> {
     updateContacts(accountId, (c) => {
       c.books = books
       setContactLists(c, { saved: all })
-      c.error = failed.length ? `${failed.join(', ')} couldn’t be read` : undefined
+      c.error = failed.length ? t('notices:contacts.booksUnread', { names: failed.join(', ') }) : undefined
       if (c.open && !c.contacts.some((x) => contactKey(x) === c.open)) {
         c.open = null
         if (c.editing === 'open') c.editing = null
@@ -79,7 +80,7 @@ export async function saveContact(
   const href =
     contact?.href ?? `${(book ?? writableBooks(accountId)[0] ?? '').replace(/\/?$/, '/')}${uid}.vcf`
   if (!contact && !(book ?? writableBooks(accountId)[0])) {
-    showToast('There is no address book to add contacts to', 'error')
+    showToast(t('notices:contacts.noBook'), 'error')
     return null
   }
   try {
@@ -91,10 +92,7 @@ export async function saveContact(
       etag: contact?.etag ?? null
     })
     if (res.status === 412) {
-      showToast(
-        'This contact was changed somewhere else meanwhile. Here it is as it is now: make your change again.',
-        'error'
-      )
+      showToast(t('notices:contacts.changedElsewhere'), 'error')
       // The form had the old version: closed, so the change is made again on the newest
       updateContacts(accountId, (c) => {
         c.editing = null
@@ -102,7 +100,7 @@ export async function saveContact(
       await loadAddressBooks(accountId)
       return null
     }
-    if (res.status === 403) throw new Error('This address book can’t be changed')
+    if (res.status === 403) throw new Error(t('notices:contacts.readOnlyBook'))
     if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
     forgetContacts(accountId)
     await loadAddressBooks(accountId)
@@ -112,7 +110,7 @@ export async function saveContact(
     })
     return href
   } catch (err) {
-    showToast(`The contact couldn’t be saved: ${errorText(err)}`, 'error')
+    showToast(t('notices:contacts.saveFailed', { error: errorText(err) }), 'error')
     return null
   }
 }
@@ -123,9 +121,9 @@ export function deleteContact(accountId: string, contact: Contact): void {
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete ${contact.name}?`,
-      body: 'The contact is deleted from your address book in Nextcloud, on all your devices.',
-      confirmLabel: 'Delete',
+      title: t('notices:contacts.deleteTitle', { name: contact.name }),
+      body: t('notices:contacts.deleteBody'),
+      confirmLabel: t('common:actions.delete'),
       danger: true,
       onConfirm: () =>
         void (async () => {
@@ -136,11 +134,9 @@ export function deleteContact(accountId: string, contact: Contact): void {
               etag: contact.etag ?? null
             })
             if (res.status === 412) {
-              showToast('This contact was changed somewhere else meanwhile; it wasn’t deleted', 'error')
+              showToast(t('notices:contacts.changedNotDeleted'), 'error')
             } else if (res.status >= 300 && res.status !== 404) {
-              throw new Error(
-                res.status === 403 ? 'This address book can’t be changed' : `HTTP ${res.status}`
-              )
+              throw new Error(res.status === 403 ? t('notices:contacts.readOnlyBook') : `HTTP ${res.status}`)
             }
             forgetContacts(accountId)
             updateContacts(accountId, (c) => {
@@ -149,7 +145,7 @@ export function deleteContact(accountId: string, contact: Contact): void {
             })
             await loadAddressBooks(accountId)
           } catch (err) {
-            showToast(`The contact couldn’t be deleted: ${errorText(err)}`, 'error')
+            showToast(t('notices:contacts.deleteFailed', { error: errorText(err) }), 'error')
           }
         })()
     }

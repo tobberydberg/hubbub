@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import type { MailSummary } from '@shared/mail'
 import type { ChatMessage } from '@shared/talk-types'
@@ -20,6 +21,7 @@ import { removeReminder } from './messaging'
 import { openNote } from './notes'
 import { openMailMessage } from './person'
 import { addTask, followUpList, loadTasks, setTaskDone, setTaskDue, useTasks } from './tasks'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The Follow up list, gathered from where things are: mail you starred or snoozed, chat reminders, the tasks
 // in your list "Follow up" (made the first time something goes into it), invitations not answered, and your
@@ -83,8 +85,8 @@ async function mailItems(accountId: string): Promise<FollowEntry[]> {
         out.push({
           key: `mail:${mailKey(m)}`,
           source: 'mail-starred',
-          title: m.subject || '(no subject)',
-          sub: `Starred mail from ${m.from[0]?.name || m.from[0]?.email || '?'}`,
+          title: m.subject || t('notices:followup.noSubject'),
+          sub: t('notices:followup.starredFrom', { name: m.from[0]?.name || m.from[0]?.email || '?' }),
           due: null,
           mail: m
         })
@@ -99,8 +101,8 @@ async function mailItems(accountId: string): Promise<FollowEntry[]> {
         out.push({
           key: `mail:${mailKey(m)}`,
           source: 'mail-snoozed',
-          title: m.subject || '(no subject)',
-          sub: `Snoozed mail from ${m.from[0]?.name || m.from[0]?.email || '?'}`,
+          title: m.subject || t('notices:followup.noSubject'),
+          sub: t('notices:followup.snoozedFrom', { name: m.from[0]?.name || m.from[0]?.email || '?' }),
           due: at ?? null,
           mail: m
         })
@@ -117,7 +119,9 @@ async function reminderItems(accountId: string): Promise<FollowEntry[]> {
     key: `reminder:${r.roomToken}/${r.messageId}`,
     source: 'reminder' as const,
     title: plain(r),
-    sub: `Reminder · ${r.actorDisplayName}${a?.rooms[r.roomToken] ? ` in ${a.rooms[r.roomToken].displayName}` : ''}`,
+    sub: a?.rooms[r.roomToken]
+      ? t('notices:followup.reminderIn', { name: r.actorDisplayName, room: a.rooms[r.roomToken].displayName })
+      : t('notices:followup.reminder', { name: r.actorDisplayName }),
     due: r.reminderTimestamp * 1000,
     reminder: r
   }))
@@ -126,21 +130,21 @@ async function reminderItems(accountId: string): Promise<FollowEntry[]> {
 const plain = (r: UpcomingReminder): string => {
   const params = Array.isArray(r.messageParameters) ? {} : r.messageParameters
   const text = r.message.replace(/\{([^}]+)\}/g, (_, k: string) => params[k]?.name ?? '')
-  return text.length > 120 ? `${text.slice(0, 117)}…` : text || 'A message'
+  return text.length > 120 ? `${text.slice(0, 117)}…` : text || t('notices:followup.aMessage')
 }
 
 async function taskItems(accountId: string): Promise<FollowEntry[]> {
   const list = await followUpList(accountId, false)
   if (!list) return []
   const tasks = (useTasks.getState().accounts[accountId]?.tasks ?? []).filter((t) => t.listHref === list.href)
-  return tasks.map((t) => ({
-    key: `task:${t.href}`,
+  return tasks.map((task) => ({
+    key: `task:${task.href}`,
     source: 'task' as const,
-    title: t.title,
-    sub: t.description?.split('\n')[0]?.slice(0, 100) || 'Task',
-    due: t.due ?? null,
-    allDay: t.dueAllDay,
-    task: t
+    title: task.title,
+    sub: task.description?.split('\n')[0]?.slice(0, 100) || t('notices:followup.task'),
+    due: task.due ?? null,
+    allDay: task.dueAllDay,
+    task
   }))
 }
 
@@ -150,7 +154,9 @@ function invitationItems(accountId: string): FollowEntry[] {
     key: `invitation:${e.id}`,
     source: 'invitation' as const,
     title: e.title,
-    sub: `Invitation${e.organizer ? ` from ${e.organizer.name || e.organizer.email}` : ''}, not answered`,
+    sub: e.organizer
+      ? t('notices:followup.invitationFrom', { name: e.organizer.name || e.organizer.email })
+      : t('notices:followup.invitation'),
     due: e.start,
     event: e
   }))
@@ -180,7 +186,7 @@ async function actionItemsOf(accountId: string): Promise<FollowEntry[]> {
         key: `action:${n.id}/${item.text}`,
         source: 'action',
         title: item.text,
-        sub: `Action item · ${note.title.replace(/^\d{4}-\d{2}-\d{2}\s+/, '')}`,
+        sub: t('notices:followup.actionItem', { title: note.title.replace(/^\d{4}-\d{2}-\d{2}\s+/, '') }),
         due: dueFrom(item.due, held),
         allDay: true,
         noteId: n.id,
@@ -196,11 +202,11 @@ export async function loadFollowUp(accountId: string): Promise<void> {
   set(accountId, { loading: true })
   if (calendarOn(accountId)) await loadTasks(accountId).catch(() => undefined)
   const parts: [string, () => Promise<FollowEntry[]> | FollowEntry[]][] = [
-    ['Mail', () => mailItems(accountId)],
-    ['Reminders', () => reminderItems(accountId)],
-    ['Tasks', () => taskItems(accountId)],
-    ['Invitations', () => invitationItems(accountId)],
-    ['Meeting notes', () => actionItemsOf(accountId)]
+    [t('notices:followup.parts.mail'), () => mailItems(accountId)],
+    [t('notices:followup.parts.reminders'), () => reminderItems(accountId)],
+    [t('notices:followup.parts.tasks'), () => taskItems(accountId)],
+    [t('notices:followup.parts.invitations'), () => invitationItems(accountId)],
+    [t('notices:followup.parts.meetingNotes'), () => actionItemsOf(accountId)]
   ]
   const results = await Promise.all(
     parts.map(async ([name, fn]) => {
@@ -256,7 +262,7 @@ export async function followUpDone(accountId: string, item: FollowEntry): Promis
       }
     }
   } catch (err) {
-    showToast(`It couldn’t be marked done: ${errorText(err)}`, 'error')
+    showToast(t('notices:followup.doneFailed', { error: errorText(err) }), 'error')
     void loadFollowUp(accountId)
   }
 }
@@ -291,7 +297,7 @@ export async function followUpLater(accountId: string, item: FollowEntry, at: nu
         break
     }
   } catch (err) {
-    showToast(`It couldn’t be moved: ${errorText(err)}`, 'error')
+    showToast(t('notices:followup.moveFailed', { error: errorText(err) }), 'error')
   }
   void loadFollowUp(accountId)
 }
@@ -339,12 +345,12 @@ export async function addFollowUpTask(
 ): Promise<boolean> {
   try {
     const list = await followUpList(accountId, true)
-    if (!list) throw new Error('The list “Follow up” couldn’t be made')
+    if (!list) throw new Error(t('notices:followup.listFailed'))
     const ok = await addTask(accountId, draft, list.href)
     if (ok) void loadFollowUp(accountId)
     return ok
   } catch (err) {
-    showToast(`It couldn’t be added: ${errorText(err)}`, 'error')
+    showToast(t('notices:followup.addFailed', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -363,11 +369,11 @@ export function followUpOnMessage(
   at: number
 ): Promise<boolean> {
   const text = toPlainText(msg)
-  const first = text.split('\n').find((l) => l.trim()) ?? 'Message'
+  const first = text.split('\n').find((l) => l.trim()) ?? t('notices:followup.message')
   const room = useApp.getState().accounts[accountId]?.rooms[token]?.displayName
   return addFollowUpTask(accountId, {
     title: first.length > 80 ? `${first.slice(0, 77)}…` : first,
-    description: `${msg.actorDisplayName}${room ? ` in ${room}` : ''}:\n${text}`,
+    description: `${room ? t('notices:followup.saidIn', { name: msg.actorDisplayName, room }) : t('notices:followup.said', { name: msg.actorDisplayName })}\n${text}`,
     url: messageLink(accountId, token, msg.id),
     dueDay: dayOf(at)
   })
@@ -378,7 +384,10 @@ export function followUpOnMail(accountId: string, m: MailSummary, at: number): P
   const from = m.from[0]?.name || m.from[0]?.email || ''
   return addFollowUpTask(accountId, {
     title: `Mail: ${m.subject || '(no subject)'}`,
-    description: `From ${from}, ${new Date(m.date).toLocaleString()}`,
+    description: t('notices:followup.mailFrom', {
+      name: from,
+      when: new Date(m.date).toLocaleString(dateLocale())
+    }),
     ...(m.messageId ? { url: `mid:${encodeURIComponent(m.messageId.replace(/^<|>$/g, ''))}` } : {}),
     dueDay: dayOf(at)
   })

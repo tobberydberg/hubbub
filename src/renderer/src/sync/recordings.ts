@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { NotificationAction, ServerNotification } from '@renderer/api/talk'
 import { showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
@@ -38,14 +39,21 @@ export async function onRecordingNotice(accountId: string, n: ServerNotification
   const share = shareAction(n)
   if (share && usePrefs.getState().shareRecordings) {
     await runNotificationAction(accountId, n, share)
-    showToast(`${n.subject || 'The recording'}: shared in ${room?.displayName ?? 'the chat'}`)
+    showToast(
+      room
+        ? t('notices:recordings.sharedIn', {
+            name: n.subject || t('notices:recordings.theRecording'),
+            room: room.displayName
+          })
+        : t('notices:recordings.sharedInChat', { name: n.subject || t('notices:recordings.theRecording') })
+    )
     return
   }
   if (!usePrefs.getState().notificationsEnabled) return
   void desktopNotify(
     {
-      title: n.subject || 'Call recording',
-      body: [room?.displayName, share ? 'Click to share it in the chat' : n.message?.split('\n')[0]]
+      title: n.subject || t('notices:recordings.callRecording'),
+      body: [room?.displayName, share ? t('notices:recordings.clickToShare') : n.message?.split('\n')[0]]
         .filter(Boolean)
         .join(' · '),
       silent: !usePrefs.getState().notifySound,

@@ -36,6 +36,7 @@ import {
   FileSignature,
   X
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { MailAddress, SecurityStatus } from '@shared/mail'
 import { searchContacts } from '@renderer/lib/contacts'
 import {
@@ -44,6 +45,7 @@ import {
   isEmail,
   mentionsAttachment,
   parseAddresses,
+  quoteHeaderSource,
   textToHtml
 } from '@renderer/lib/mail-compose'
 import { quoteSafe } from '@renderer/lib/mail-quote'
@@ -97,6 +99,7 @@ function dataUrl(file: File): Promise<string> {
 }
 
 export function MailComposer() {
+  const { t } = useTranslation(['mail', 'common'])
   const c = useMail((s) => s.compose) as Compose
   const accounts = useMail((s) => s.accounts[c.accountId]?.accounts ?? NONE)
   const editor = useRef<HTMLDivElement>(null)
@@ -245,7 +248,7 @@ export function MailComposer() {
     const el = editor.current
     if (c.plain || !el) {
       changeCompose((x) => {
-        const at = x.text.search(/\n-- \n|\n\nOn .* wrote:\n/)
+        const at = x.text.search(new RegExp(`\\n-- \\n|\\n\\n(${quoteHeaderSource()})\\n`))
         x.text =
           at >= 0
             ? `${x.text.slice(0, at)}\n\n${block.text}${x.text.slice(at)}`
@@ -269,8 +272,8 @@ export function MailComposer() {
       modal: {
         type: 'pick-files',
         accountId: c.accountId,
-        title: 'Attach from Nextcloud Files',
-        confirmLabel: 'Attach',
+        title: t('compose.attachFromNextcloud'),
+        confirmLabel: t('compose.attach'),
         onPick: (files) =>
           changeCompose((x) => {
             for (const f of files)
@@ -289,7 +292,7 @@ export function MailComposer() {
 
   const insertImage = async (file: File): Promise<void> => {
     if (file.size > 5 * 1024 * 1024) {
-      showToast('The picture is too big to put in the text; it’s attached instead')
+      showToast(t('compose.pictureTooBig'))
       return addFiles([file])
     }
     editor.current?.focus()
@@ -332,7 +335,7 @@ export function MailComposer() {
           const email =
             item.email ??
             (await emailsOf(c.accountId, { userId: item.userId, name: item.name }).catch(() => []))[0]
-          if (!email) return showToast(`${item.name} has no mail address here`, 'error')
+          if (!email) return showToast(t('compose.noAddress', { name: item.name }), 'error')
           changeCompose((x) => {
             if (![...x.to, ...x.cc, ...x.bcc].some((a) => a.email.toLowerCase() === email.toLowerCase()))
               x.to.push({ email, name: item.name })
@@ -361,9 +364,9 @@ export function MailComposer() {
     setApp({
       modal: {
         type: 'ask-name',
-        title: 'Link to',
+        title: t('compose.linkTo'),
         placeholder: 'https://',
-        confirmLabel: 'Add link',
+        confirmLabel: t('compose.addLink'),
         onSubmit: async (url) => {
           const href = /^(https?:|mailto:)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`
           editor.current?.focus()
@@ -402,9 +405,9 @@ export function MailComposer() {
       setApp({
         modal: {
           type: 'confirm',
-          title: 'Send without an attachment?',
-          body: 'The message mentions an attachment, but nothing is attached.',
-          confirmLabel: at ? 'Schedule anyway' : 'Send anyway',
+          title: t('compose.noAttachmentTitle'),
+          body: t('compose.noAttachmentBody'),
+          confirmLabel: at ? t('compose.scheduleAnyway') : t('compose.sendAnyway'),
           onConfirm: go
         }
       })
@@ -415,13 +418,18 @@ export function MailComposer() {
     const tomorrow = new Date()
     tomorrow.setDate(tomorrow.getDate() + 1)
     tomorrow.setHours(8, 0, 0, 0)
-    pickTime('Send later', 'Schedule', Math.floor(tomorrow.getTime() / 1000), (unix) => {
-      if (unix * 1000 < Date.now() + 60_000) {
-        showToast('Choose a time in the future', 'error')
-        return
+    pickTime(
+      t('compose.sendLaterTitle'),
+      t('compose.schedule'),
+      Math.floor(tomorrow.getTime() / 1000),
+      (unix) => {
+        if (unix * 1000 < Date.now() + 60_000) {
+          showToast(t('compose.futureTime'), 'error')
+          return
+        }
+        send(unix * 1000)
       }
-      send(unix * 1000)
-    })
+    )
   }
 
   const close = (): void => {
@@ -433,15 +441,15 @@ export function MailComposer() {
   }
 
   const insertTemplate = (id: string): void => {
-    const t = templates.find((x) => x.id === id)
-    if (!t) return
-    if (!c.subject && t.subject) changeCompose((x) => void (x.subject = t.subject))
+    const tpl = templates.find((x) => x.id === id)
+    if (!tpl) return
+    if (!c.subject && tpl.subject) changeCompose((x) => void (x.subject = tpl.subject))
     if (c.plain) {
-      const plain = new DOMParser().parseFromString(t.html, 'text/html').body.innerText
+      const plain = new DOMParser().parseFromString(tpl.html, 'text/html').body.innerText
       changeCompose((x) => void (x.text = `${plain}${x.text}`))
     } else {
       editor.current?.focus()
-      document.execCommand('insertHTML', false, t.html)
+      document.execCommand('insertHTML', false, tpl.html)
       changed()
     }
   }
@@ -453,9 +461,9 @@ export function MailComposer() {
     setApp({
       modal: {
         type: 'ask-name',
-        title: 'Save as a template',
-        placeholder: 'Template name',
-        confirmLabel: 'Save',
+        title: t('compose.saveTemplateTitle'),
+        placeholder: t('compose.templateName'),
+        confirmLabel: t('common:actions.save'),
         initial: c.subject,
         onSubmit: async (name) => {
           if (!name.trim()) return false
@@ -466,7 +474,7 @@ export function MailComposer() {
               { id: crypto.randomUUID().slice(0, 8), name: name.trim(), subject: c.subject, html }
             ]
           })
-          showToast('Template saved')
+          showToast(t('compose.templateSaved'))
         }
       }
     })
@@ -485,17 +493,17 @@ export function MailComposer() {
 
   const status =
     c.saved === 'saving'
-      ? 'Saving…'
+      ? t('common:status.saving')
       : c.saved === 'saved' && c.draft
-        ? 'Draft saved'
+        ? t('compose.draftSaved')
         : c.saved === 'failed'
-          ? 'Not saved'
+          ? t('compose.notSaved')
           : ''
 
   if (c.minimized)
     return (
       <div className="mail-compose-bar" onClick={() => changeCompose((x) => void (x.minimized = false))}>
-        <span>{c.subject || 'New message'}</span>
+        <span>{c.subject || t('sidebar.newMessage')}</span>
         <Maximize2 size={14} />
       </div>
     )
@@ -506,7 +514,7 @@ export function MailComposer() {
       <div
         className={`mail-compose${large ? ' large' : ''}`}
         role="dialog"
-        aria-label="New message"
+        aria-label={t('sidebar.newMessage')}
         onKeyDown={onKey}
         onDragOver={(e) =>
           (e.dataTransfer.types.includes('Files') ||
@@ -516,29 +524,29 @@ export function MailComposer() {
         onDrop={(e) => onDrop(e, false)}
       >
         <header className="mail-compose-head">
-          <span className="mail-compose-title">{c.subject || 'New message'}</span>
+          <span className="mail-compose-title">{c.subject || t('sidebar.newMessage')}</span>
           <span className="mail-compose-status">{status}</span>
           <button
             className="icon-btn small"
-            title="Make smaller"
+            title={t('compose.minimize')}
             onClick={() => changeCompose((x) => void (x.minimized = true))}
           >
             <Minimize2 size={15} />
           </button>
           <button
             className="icon-btn small"
-            title={large ? 'Smaller window' : 'Larger window'}
+            title={large ? t('compose.smaller') : t('compose.larger')}
             onClick={() => setLarge(!large)}
           >
             <Maximize2 size={15} />
           </button>
-          <button className="icon-btn small" title="Close (Esc)" onClick={close}>
+          <button className="icon-btn small" title={t('compose.close')} onClick={close}>
             <X size={16} />
           </button>
         </header>
         {identities.length > 1 && (
           <div className="mail-compose-row">
-            <span className="mail-compose-label">From</span>
+            <span className="mail-compose-label">{t('compose.from')}</span>
             <select
               className="mail-compose-from"
               value={identityKey}
@@ -556,7 +564,7 @@ export function MailComposer() {
           </div>
         )}
         <RecipientRow
-          label="To"
+          label={t('compose.to')}
           accountId={c.accountId}
           list={c.to}
           onChange={(list) => changeCompose((x) => void (x.to = list))}
@@ -564,12 +572,12 @@ export function MailComposer() {
             <span className="mail-compose-ccbcc">
               {!c.showCc && (
                 <button className="link-btn" onClick={() => changeCompose((x) => void (x.showCc = true))}>
-                  Cc
+                  {t('compose.cc')}
                 </button>
               )}
               {!c.showBcc && (
                 <button className="link-btn" onClick={() => changeCompose((x) => void (x.showBcc = true))}>
-                  Bcc
+                  {t('compose.bcc')}
                 </button>
               )}
             </span>
@@ -578,7 +586,7 @@ export function MailComposer() {
         />
         {c.showCc && (
           <RecipientRow
-            label="Cc"
+            label={t('compose.cc')}
             accountId={c.accountId}
             list={c.cc}
             onChange={(list) => changeCompose((x) => void (x.cc = list))}
@@ -586,7 +594,7 @@ export function MailComposer() {
         )}
         {c.showBcc && (
           <RecipientRow
-            label="Bcc"
+            label={t('compose.bcc')}
             accountId={c.accountId}
             list={c.bcc}
             onChange={(list) => changeCompose((x) => void (x.bcc = list))}
@@ -595,7 +603,7 @@ export function MailComposer() {
         <div className="mail-compose-row">
           <input
             className="mail-compose-subject"
-            placeholder="Subject"
+            placeholder={t('compose.subject')}
             value={c.subject}
             onChange={(e) => changeCompose((x) => void (x.subject = e.target.value))}
           />
@@ -604,7 +612,7 @@ export function MailComposer() {
           <div className="mail-compose-tools">
             <button
               className="icon-btn small"
-              title="Bold"
+              title={t('compose.bold')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={command('bold')}
             >
@@ -612,7 +620,7 @@ export function MailComposer() {
             </button>
             <button
               className="icon-btn small"
-              title="Italic"
+              title={t('compose.italic')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={command('italic')}
             >
@@ -620,7 +628,7 @@ export function MailComposer() {
             </button>
             <button
               className="icon-btn small"
-              title="Underline"
+              title={t('compose.underline')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={command('underline')}
             >
@@ -628,7 +636,7 @@ export function MailComposer() {
             </button>
             <button
               className="icon-btn small"
-              title="Strikethrough"
+              title={t('compose.strikethrough')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={command('strikeThrough')}
             >
@@ -637,7 +645,7 @@ export function MailComposer() {
             <span className="mail-compose-toolsep" />
             <button
               className="icon-btn small"
-              title="Bulleted list"
+              title={t('compose.bulleted')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={command('insertUnorderedList')}
             >
@@ -645,7 +653,7 @@ export function MailComposer() {
             </button>
             <button
               className="icon-btn small"
-              title="Numbered list"
+              title={t('compose.numbered')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={command('insertOrderedList')}
             >
@@ -653,7 +661,7 @@ export function MailComposer() {
             </button>
             <button
               className="icon-btn small"
-              title="Quote"
+              title={t('compose.quote')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={command('formatBlock', 'blockquote')}
             >
@@ -661,13 +669,13 @@ export function MailComposer() {
             </button>
             <button
               className="icon-btn small"
-              title="Link"
+              title={t('compose.link')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={link}
             >
               <Link size={15} />
             </button>
-            <label className="icon-btn small" title="Picture">
+            <label className="icon-btn small" title={t('compose.picture')}>
               <ImageIcon size={15} />
               <input
                 type="file"
@@ -681,7 +689,7 @@ export function MailComposer() {
             </label>
             <button
               className="icon-btn small"
-              title="Remove formatting"
+              title={t('compose.removeFormatting')}
               onMouseDown={(e) => e.preventDefault()}
               onClick={command('removeFormat')}
             >
@@ -717,7 +725,7 @@ export function MailComposer() {
                 <span className="mail-chip-name">{a.name}</span>
                 {a.size ? <span className="mail-chip-size">{formatBytes(a.size)}</span> : null}
                 <button
-                  title="Remove"
+                  title={t('common:actions.remove')}
                   onClick={() =>
                     changeCompose((x) => void (x.attachments = x.attachments.filter((y) => y.uid !== a.uid)))
                   }
@@ -745,23 +753,26 @@ export function MailComposer() {
             </div>
             <span>
               {c.progress.files
-                ? `Uploading attachments: ${c.progress.sent} of ${c.progress.total}`
-                : `Sending: ${formatBytes(c.progress.sent)} of ${formatBytes(c.progress.total)}`}
+                ? t('compose.uploadingAttachments', { sent: c.progress.sent, total: c.progress.total })
+                : t('compose.sendingProgress', {
+                    sent: formatBytes(c.progress.sent),
+                    total: formatBytes(c.progress.total)
+                  })}
             </span>
           </div>
         )}
         {c.error && <div className="mail-compose-error">{c.error}</div>}
         {closing && (
           <div className="mail-compose-closing">
-            <span>Keep this message as a draft?</span>
+            <span>{t('compose.keepAsDraft')}</span>
             <button className="btn btn-primary small" onClick={() => void closeCompose('save')}>
-              Save draft
+              {t('compose.saveDraft')}
             </button>
             <button className="btn btn-tertiary small danger" onClick={() => void closeCompose('discard')}>
-              {c.replaces ? 'Discard changes' : 'Discard'}
+              {c.replaces ? t('compose.discardChanges') : t('compose.discard')}
             </button>
             <button className="btn btn-tertiary small" onClick={() => setClosing(false)}>
-              Keep writing
+              {t('compose.keepWriting')}
             </button>
           </div>
         )}
@@ -771,19 +782,23 @@ export function MailComposer() {
               className="btn btn-primary"
               disabled={c.sending}
               onClick={() => send()}
-              title="Send (⌘/Ctrl+Enter)"
+              title={t('compose.sendKey')}
             >
-              <Send size={15} /> Send
+              <Send size={15} /> {t('common:actions.send')}
             </button>
             <button
               className="btn btn-primary mail-send-more"
-              title="Send later and options"
+              title={t('compose.sendOptions')}
               onClick={(e) => sendMenu.open(anchorFrom(e.currentTarget), true)}
             >
               <ChevronDown size={15} />
             </button>
           </div>
-          <button className="icon-btn" title="Attach files" onClick={() => fileInput.current?.click()}>
+          <button
+            className="icon-btn"
+            title={t('compose.attachFiles')}
+            onClick={() => fileInput.current?.click()}
+          >
             <Paperclip size={17} />
           </button>
           <input
@@ -796,35 +811,31 @@ export function MailComposer() {
               e.target.value = ''
             }}
           />
-          <button className="icon-btn" title="Attach from Nextcloud Files" onClick={fromNextcloud}>
+          <button className="icon-btn" title={t('compose.attachFromNextcloud')} onClick={fromNextcloud}>
             <Cloud size={17} />
           </button>
           {calendarOn(c.accountId) && (
-            <button
-              className="icon-btn"
-              title="Offer times (free times from your calendar)"
-              onClick={() => setOffer(true)}
-            >
+            <button className="icon-btn" title={t('compose.offerTimes')} onClick={() => setOffer(true)}>
               <CalendarClock size={17} />
             </button>
           )}
           <button
             className="icon-btn"
-            title="Templates"
+            title={t('compose.templates')}
             onClick={(e) => templateMenu.open(anchorFrom(e.currentTarget), true)}
           >
             <FileText size={17} />
           </button>
           <button
             className={`icon-btn${c.plain ? ' active' : ''}`}
-            title={c.plain ? 'Write with formatting' : 'Write plain text'}
+            title={c.plain ? t('compose.withFormatting') : t('compose.plainText')}
             onClick={togglePlain}
           >
             <Type size={17} />
           </button>
           <button
             className={`icon-btn mail-security-btn${c.security.sign || c.security.encrypt ? ' active' : ''}`}
-            title="Signing and encryption"
+            title={t('compose.security')}
             onClick={(e) => {
               securityMenu.open(anchorFrom(e.currentTarget), true)
               const acc = accounts.find((a) => a.id === c.account)
@@ -851,20 +862,20 @@ export function MailComposer() {
             <span className="mail-security-chip">
               {[
                 c.security.protocol === 'pgp' ? 'OpenPGP' : 'S/MIME',
-                c.security.sign && 'signed',
-                c.security.encrypt && 'encrypted'
+                c.security.sign && t('compose.chipSigned'),
+                c.security.encrypt && t('compose.chipEncrypted')
               ]
                 .filter(Boolean)
                 .join(' · ')}
             </span>
           )}
           <span className="mail-compose-spacer" />
-          <button className="icon-btn" title="Save draft now" onClick={() => void saveCompose()}>
+          <button className="icon-btn" title={t('compose.saveDraftNow')} onClick={() => void saveCompose()}>
             <Save size={17} />
           </button>
           <button
             className="icon-btn"
-            title="Discard"
+            title={t('compose.discard')}
             onClick={() => (c.saved === 'new' ? void closeCompose('discard') : setClosing(true))}
           >
             <Trash2 size={17} />
@@ -875,7 +886,7 @@ export function MailComposer() {
         <Menu anchor={sendMenu.state.anchor} onClose={sendMenu.close}>
           <MenuItem
             icon={<Clock size={18} />}
-            label="Send later…"
+            label={t('compose.sendLater')}
             onClick={() => {
               sendMenu.close()
               sendLater()
@@ -884,7 +895,7 @@ export function MailComposer() {
           <MenuSeparator />
           <MenuItem
             icon={<Send size={18} />}
-            label="Ask for a read receipt"
+            label={t('compose.askReceipt')}
             checked={c.receipt}
             onClick={() => {
               sendMenu.close()
@@ -910,7 +921,7 @@ export function MailComposer() {
       )}
       {securityMenu.state && (
         <Menu anchor={securityMenu.state.anchor} onClose={securityMenu.close}>
-          <MenuTitle>Signing and encryption</MenuTitle>
+          <MenuTitle>{t('compose.security')}</MenuTitle>
           {(['pgp', 'smime'] as const)
             .filter((p) => backendOf(c.accountId).sends[p])
             .map((p) => (
@@ -918,7 +929,7 @@ export function MailComposer() {
                 key={p}
                 label={p === 'pgp' ? 'OpenPGP' : 'S/MIME'}
                 checked={c.security.protocol === p}
-                hint={keys ? (keys.sign[p] ? 'your key ✓' : 'no key of yours') : undefined}
+                hint={keys ? (keys.sign[p] ? t('compose.yourKey') : t('compose.noKeyOfYours')) : undefined}
                 onClick={() =>
                   changeCompose((x) => {
                     x.security = { ...x.security, protocol: p }
@@ -930,7 +941,7 @@ export function MailComposer() {
           <MenuSeparator />
           <MenuItem
             icon={<FileSignature size={18} />}
-            label="Sign"
+            label={t('compose.sign')}
             checked={c.security.sign}
             disabled={!!keys && !keys.sign[c.security.protocol] && !c.security.sign}
             onClick={() =>
@@ -942,7 +953,7 @@ export function MailComposer() {
           />
           <MenuItem
             icon={<Lock size={18} />}
-            label="Encrypt"
+            label={t('compose.encrypt')}
             checked={c.security.encrypt}
             onClick={() =>
               changeCompose((x) => {
@@ -953,33 +964,34 @@ export function MailComposer() {
           />
           {keys && c.security.encrypt && keys.recipients.some((r) => !r[c.security.protocol]) && (
             <div className="mail-security-missing">
-              No key for{' '}
-              {keys.recipients
-                .filter((r) => !r[c.security.protocol])
-                .map((r) => r.email)
-                .join(', ')}
+              {t('compose.noKeyFor', {
+                emails: keys.recipients
+                  .filter((r) => !r[c.security.protocol])
+                  .map((r) => r.email)
+                  .join(', ')
+              })}
             </div>
           )}
         </Menu>
       )}
       {templateMenu.state && (
         <Menu anchor={templateMenu.state.anchor} onClose={templateMenu.close}>
-          {templates.length > 0 && <MenuTitle>Insert a template</MenuTitle>}
-          {templates.map((t) => (
+          {templates.length > 0 && <MenuTitle>{t('compose.insertTemplate')}</MenuTitle>}
+          {templates.map((tpl) => (
             <MenuItem
-              key={t.id}
+              key={tpl.id}
               icon={<FileText size={18} />}
-              label={t.name}
+              label={tpl.name}
               onClick={() => {
                 templateMenu.close()
-                insertTemplate(t.id)
+                insertTemplate(tpl.id)
               }}
             />
           ))}
           {templates.length > 0 && <MenuSeparator />}
           <MenuItem
             icon={<Save size={18} />}
-            label="Save this message as a template…"
+            label={t('compose.saveAsTemplate')}
             onClick={() => {
               templateMenu.close()
               saveTemplate()
@@ -1007,6 +1019,7 @@ function RecipientRow({
   extra?: ReactNode
   autoFocus?: boolean
 }) {
+  const { t } = useTranslation(['mail', 'common'])
   const [text, setText] = useState('')
   const [focus, setFocus] = useState(false)
   const [active, setActive] = useState(0)
@@ -1027,12 +1040,12 @@ function RecipientRow({
     const backend = backendOf(accountId)
     if (!backend.suggest) return
     let current = true
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       void backend.suggest?.(term).then((r) => current && setRemote(r))
     }, 250)
     return () => {
       current = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
   }, [accountId, text])
 
@@ -1085,7 +1098,10 @@ function RecipientRow({
             title={formatAddress(a)}
           >
             <span className="mail-chip-name">{a.name || a.email}</span>
-            <button title="Remove" onClick={() => onChange(list.filter((_, j) => j !== i))}>
+            <button
+              title={t('common:actions.remove')}
+              onClick={() => onChange(list.filter((_, j) => j !== i))}
+            >
               <X size={12} />
             </button>
           </span>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Folder } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { crumbs, parseFolder, type DavFile } from '@renderer/lib/files'
 import { setApp, useApp, type ModalState } from '@renderer/store/app'
 import { Modal } from '../common/Modal'
@@ -9,6 +10,7 @@ import { Modal } from '../common/Modal'
 const close = (): void => setApp({ modal: null })
 
 export function AskNameModal({ modal }: { modal: Extract<ModalState, { type: 'ask-name' }> }) {
+  const { t } = useTranslation('common')
   const [name, setName] = useState(modal.initial ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -37,7 +39,7 @@ export function AskNameModal({ modal }: { modal: Extract<ModalState, { type: 'as
       footer={
         <>
           <button className="btn btn-tertiary" onClick={cancel}>
-            Cancel
+            {t('actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
@@ -69,6 +71,7 @@ export function AskNameModal({ modal }: { modal: Extract<ModalState, { type: 'as
 }
 
 export function PickFolderModal({ modal }: { modal: Extract<ModalState, { type: 'pick-folder' }> }) {
+  const { t } = useTranslation(['files', 'common'])
   const userId = useApp((s) => s.accounts[modal.accountId]?.info.userId ?? '')
   const [path, setPath] = useState(modal.start)
   const [folders, setFolders] = useState<DavFile[] | null>(null)
@@ -102,7 +105,7 @@ export function PickFolderModal({ modal }: { modal: Extract<ModalState, { type: 
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={busy} onClick={() => void pick()}>
             {modal.confirmLabel}
@@ -122,8 +125,8 @@ export function PickFolderModal({ modal }: { modal: Extract<ModalState, { type: 
       </div>
       <div className="files-picker-list">
         {error && <div className="files-empty">{error}</div>}
-        {!error && !folders && <div className="files-empty">Loading…</div>}
-        {folders?.length === 0 && <div className="files-empty">No folders in here</div>}
+        {!error && !folders && <div className="files-empty">{t('common:status.loading')}</div>}
+        {folders?.length === 0 && <div className="files-empty">{t('picker.noFolders')}</div>}
         {folders?.map((f) => (
           <button key={f.path} className="files-picker-item" onClick={() => setPath(f.path)}>
             <Folder size={16} />

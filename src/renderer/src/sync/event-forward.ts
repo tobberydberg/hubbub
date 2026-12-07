@@ -1,4 +1,5 @@
 import { talk, type MailAccount } from '@renderer/api/talk'
+import { t } from '@renderer/i18n'
 import type { CalendarEvent } from '@renderer/lib/caldav'
 import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
 import { forwardIcs, type Invitee } from '@renderer/lib/ical-edit'
@@ -35,7 +36,7 @@ export function forwardingAccount(accounts: MailAccount[], event: CalendarEvent)
   )
 }
 
-/** The mail's text: your note, then what, when, where and who invites */
+/** The mail's text: your note, then what, when, where and who invites (in English: it goes to others) */
 export function forwardText(event: CalendarEvent, note: string): string {
   const organizer = event.organizer
   const lines = [
@@ -57,16 +58,18 @@ export function forwardText(event: CalendarEvent, note: string): string {
 }
 
 /** Why Nextcloud Mail didn't send a mail, by its status for the mail */
-const SEND_FAILURES: Record<number, string> = {
-  1: 'Your Nextcloud Mail account has no Sent folder chosen; choose one in Mail’s account settings',
-  8: 'There are too many people to send to at once',
-  9: 'Nextcloud Mail sends no more mail for now (its limit); try again later',
-  10: 'The mail server didn’t take the mail',
-  11: 'The mail was sent, but couldn’t be kept in your Sent folder'
-}
+const SEND_FAILURES = {
+  1: 'notices:eventForward.failure.noSentFolder',
+  8: 'notices:eventForward.failure.tooMany',
+  9: 'notices:eventForward.failure.limit',
+  10: 'notices:eventForward.failure.refused',
+  11: 'notices:eventForward.failure.notKept'
+} as const
 
-const who = (people: Invitee[]): string =>
-  people.length === 1 ? people[0].name || people[0].email : `${people.length} people`
+const sendFailure = (status: number | undefined): string | undefined => {
+  const key = status === undefined ? undefined : SEND_FAILURES[status as keyof typeof SEND_FAILURES]
+  return key && t(key)
+}
 
 /**
  * Forwards the invitation to people, as the mode says; resolves with what to tell the user, and
@@ -78,16 +81,18 @@ export async function forwardInvitation(
   to: Invitee[],
   opts: { mode: ForwardMode; note?: string; mailAccountId?: number }
 ): Promise<string> {
-  if (!to.length) throw new Error('Nobody to forward it to')
+  if (!to.length) throw new Error(t('notices:eventForward.nobody'))
   if (opts.mode === 'invite') {
     await inviteMore(accountId, event, to)
-    return `${who(to)} ${to.length === 1 ? 'is' : 'are'} invited; Nextcloud sends the invitation`
+    return to.length === 1
+      ? t('notices:eventForward.invitedOne', { name: to[0].name || to[0].email })
+      : t('notices:eventForward.invitedMany', { count: to.length })
   }
 
-  if (!allowed(accountId, 'answer')) throw new Error('Hubbub may not send invitations for you')
-  if (opts.mailAccountId === undefined) throw new Error('You have no account in Nextcloud Mail')
+  if (!allowed(accountId, 'answer')) throw new Error(t('notices:eventForward.notAllowed'))
+  if (opts.mailAccountId === undefined) throw new Error(t('notices:eventForward.noAccount'))
   const got = await window.hubbub.calendarObject(accountId, { method: 'GET', href: event.href })
-  if (got.status !== 200) throw new Error(`The event could not be read (HTTP ${got.status})`)
+  if (got.status !== 200) throw new Error(t('notices:eventForward.notRead', { status: got.status }))
   const attachment = await window.hubbub.mailInvitationAttachment(accountId, forwardIcs(got.body, to))
   const api = talk(accountId)
   const created = await api.mailOutbox({
@@ -99,7 +104,7 @@ export async function forwardInvitation(
   })
   const id = created.data?.data?.id
   if (!created.ok || typeof id !== 'number') {
-    throw new Error(created.data?.message || created.error || 'The mail couldn’t be written')
+    throw new Error(created.data?.message || created.error || t('notices:eventForward.notWritten'))
   }
   const sent = await api.mailSend(id)
   if (!sent.ok) {
@@ -107,11 +112,10 @@ export async function forwardInvitation(
     await api.mailOutboxDelete(id).catch(() => undefined)
     const status = Array.isArray(sent.data?.data) ? sent.data.data[0]?.status : undefined
     throw new Error(
-      (status !== undefined && SEND_FAILURES[status]) ||
-        sent.data?.message ||
-        sent.error ||
-        'The mail couldn’t be sent'
+      sendFailure(status) || sent.data?.message || sent.error || t('notices:eventForward.notSent')
     )
   }
-  return `Invitation forwarded to ${who(to)}`
+  return to.length === 1
+    ? t('notices:eventForward.forwardedOne', { name: to[0].name || to[0].email })
+    : t('notices:eventForward.forwardedMany', { count: to.length })
 }

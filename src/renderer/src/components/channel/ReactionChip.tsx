@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
+import { t } from '@renderer/i18n'
 import { talk } from '@renderer/api/talk'
 import { useApp } from '@renderer/store/app'
 
@@ -25,7 +27,9 @@ function whoReacted(
         (Array.isArray(data) ? [] : (data[emoji] ?? []))
           .sort((a, b) => a.timestamp - b.timestamp)
           .map((r) =>
-            r.actorType === 'users' && r.actorId === selfId ? 'You' : r.actorDisplayName || 'Guest'
+            r.actorType === 'users' && r.actorId === selfId
+              ? t('chat:reactions.you')
+              : r.actorDisplayName || t('chat:guest')
           )
       )
     names.catch(() => cache.delete(key))
@@ -39,10 +43,10 @@ export function reactorText(names: string[], count: number): string {
   const listed = names.length ? names : []
   const others = Math.max(0, count - Math.min(listed.length, 10))
   const shown = listed.slice(0, 10)
-  if (!shown.length) return `${count} ${count === 1 ? 'person' : 'people'}`
-  if (others > 0) return `${shown.join(', ')} and ${others} ${others === 1 ? 'other' : 'others'}`
+  if (!shown.length) return t('chat:reactions.people', { count })
+  if (others > 0) return t('chat:reactions.andOthers', { names: shown.join(', '), count: others })
   if (shown.length === 1) return shown[0]
-  return `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`
+  return t('chat:reactions.and', { names: shown.slice(0, -1).join(', '), last: shown[shown.length - 1] })
 }
 
 export function ReactionChip({
@@ -62,6 +66,7 @@ export function ReactionChip({
   self: boolean
   onToggle: () => void
 }) {
+  const { t } = useTranslation('chat')
   const ref = useRef<HTMLButtonElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null)
@@ -75,8 +80,8 @@ export function ReactionChip({
       const at = { x: r.left + r.width / 2, y: r.top }
       setTip({ text: '…', ...at })
       void whoReacted(accountId, token, messageId, emoji, count)
-        .then((names) => setTip((t) => (t ? { ...t, text: reactorText(names, count) } : t)))
-        .catch(() => setTip((t) => (t ? { ...t, text: reactorText([], count) } : t)))
+        .then((names) => setTip((tip) => (tip ? { ...tip, text: reactorText(names, count) } : tip)))
+        .catch(() => setTip((tip) => (tip ? { ...tip, text: reactorText([], count) } : tip)))
     }, 350)
   }
   const hide = (): void => {
@@ -107,7 +112,7 @@ export function ReactionChip({
             <span className="reaction-tip-emoji">{emoji}</span>
             <span>
               {tip.text}
-              {tip.text !== '…' && <span className="reaction-tip-sub"> reacted</span>}
+              {tip.text !== '…' && <span className="reaction-tip-sub"> {t('reactions.reacted')}</span>}
             </span>
           </div>,
           ref.current?.ownerDocument.body ?? document.body

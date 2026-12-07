@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   missingExtensions,
   ruleProblem,
@@ -15,52 +16,57 @@ import {
 // reply, refuse, delete, keep), and whether later rules still run. Several values in a condition are
 // one per line, any of them matching.
 
-const FIELDS: { value: RuleField; label: string }[] = [
-  { value: 'from', label: 'From' },
-  { value: 'to', label: 'To' },
-  { value: 'tocc', label: 'To or Cc' },
-  { value: 'subject', label: 'Subject' },
-  { value: 'list', label: 'Mailing list' },
-  { value: 'header', label: 'Header…' },
-  { value: 'body', label: 'Text of the mail' },
-  { value: 'size', label: 'Size' },
-  { value: 'date', label: 'Today’s date' }
+const FIELDS = [
+  { value: 'from', labelKey: 'rules.field.from' },
+  { value: 'to', labelKey: 'rules.field.to' },
+  { value: 'tocc', labelKey: 'rules.field.tocc' },
+  { value: 'subject', labelKey: 'rules.field.subject' },
+  { value: 'list', labelKey: 'rules.field.list' },
+  { value: 'header', labelKey: 'rules.field.header' },
+  { value: 'body', labelKey: 'rules.field.body' },
+  { value: 'size', labelKey: 'rules.field.size' },
+  { value: 'date', labelKey: 'rules.field.date' }
+] as const satisfies readonly { value: RuleField; labelKey: string }[]
+
+type OpOption = {
+  value: RuleOp
+  labelKey: `rules.op.${'contains' | 'is' | 'matches' | 'regex' | 'exists' | 'over' | 'under' | 'onOrAfter' | 'onOrBefore'}`
+}
+
+const TEXT_OPS: OpOption[] = [
+  { value: 'contains', labelKey: 'rules.op.contains' },
+  { value: 'is', labelKey: 'rules.op.is' },
+  { value: 'matches', labelKey: 'rules.op.matches' },
+  { value: 'regex', labelKey: 'rules.op.regex' }
 ]
 
-const TEXT_OPS: { value: RuleOp; label: string }[] = [
-  { value: 'contains', label: 'contains' },
-  { value: 'is', label: 'is' },
-  { value: 'matches', label: 'matches (* and ?)' },
-  { value: 'regex', label: 'matches the pattern (regex)' }
-]
-
-const opsFor = (field: RuleField): { value: RuleOp; label: string }[] =>
+const opsFor = (field: RuleField): OpOption[] =>
   field === 'date'
     ? [
-        { value: 'over', label: 'is on or after' },
-        { value: 'under', label: 'is on or before' }
+        { value: 'over', labelKey: 'rules.op.onOrAfter' },
+        { value: 'under', labelKey: 'rules.op.onOrBefore' }
       ]
     : field === 'size'
       ? [
-          { value: 'over', label: 'is over' },
-          { value: 'under', label: 'is under' }
+          { value: 'over', labelKey: 'rules.op.over' },
+          { value: 'under', labelKey: 'rules.op.under' }
         ]
       : field === 'header'
-        ? [...TEXT_OPS, { value: 'exists', label: 'exists' }]
+        ? [...TEXT_OPS, { value: 'exists', labelKey: 'rules.op.exists' }]
         : TEXT_OPS
 
-const ACTIONS: { value: RuleAction['type']; label: string }[] = [
-  { value: 'move', label: 'Move to folder' },
-  { value: 'copy', label: 'Copy to folder' },
-  { value: 'read', label: 'Mark as read' },
-  { value: 'flag', label: 'Star' },
-  { value: 'tag', label: 'Add tag' },
-  { value: 'forward', label: 'Forward to' },
-  { value: 'reply', label: 'Reply automatically' },
-  { value: 'reject', label: 'Refuse, with a message' },
-  { value: 'discard', label: 'Delete' },
-  { value: 'keep', label: 'Keep in the inbox too' }
-]
+const ACTIONS = [
+  { value: 'move', labelKey: 'rules.action.move' },
+  { value: 'copy', labelKey: 'rules.action.copy' },
+  { value: 'read', labelKey: 'rules.action.read' },
+  { value: 'flag', labelKey: 'rules.action.flag' },
+  { value: 'tag', labelKey: 'rules.action.tag' },
+  { value: 'forward', labelKey: 'rules.action.forward' },
+  { value: 'reply', labelKey: 'rules.action.reply' },
+  { value: 'reject', labelKey: 'rules.action.reject' },
+  { value: 'discard', labelKey: 'rules.action.discard' },
+  { value: 'keep', labelKey: 'rules.action.keep' }
+] as const satisfies readonly { value: RuleAction['type']; labelKey: string }[]
 
 function newAction(type: RuleAction['type']): RuleAction {
   switch (type) {
@@ -97,6 +103,7 @@ export function RuleEditor({
   onSave: (rule: MailRule) => void
   onCancel: () => void
 }) {
+  const { t } = useTranslation(['mail', 'common'])
   const [r, setR] = useState<MailRule>(rule)
   // The values as typed, one per line
   const [texts, setTexts] = useState(rule.conditions.map((c) => c.values.join('\n')))
@@ -123,13 +130,13 @@ export function RuleEditor({
     <div className="mf-editor rule-editor">
       <input
         className="input"
-        placeholder="Rule name"
+        placeholder={t('rules.name')}
         value={r.name}
         autoFocus={!rule.name}
         onChange={(e) => setR({ ...r, name: e.target.value })}
       />
       <div className="mf-line">
-        <span>When</span>
+        <span>{t('rules.when')}</span>
         {r.conditions.length > 1 ? (
           <>
             <select
@@ -137,15 +144,13 @@ export function RuleEditor({
               value={r.match}
               onChange={(e) => setR({ ...r, match: e.target.value as 'all' | 'any' })}
             >
-              <option value="all">all</option>
-              <option value="any">any</option>
+              <option value="all">{t('rules.all')}</option>
+              <option value="any">{t('rules.any')}</option>
             </select>
-            <span>of these match:</span>
+            <span>{t('rules.ofTheseMatch')}</span>
           </>
         ) : (
-          <span>
-            {r.conditions.length ? 'this matches:' : 'any mail arrives (add a condition to narrow it)'}
-          </span>
+          <span>{r.conditions.length ? t('rules.thisMatches') : t('rules.anyMail')}</span>
         )}
       </div>
       {r.conditions.map((c, i) => (
@@ -162,7 +167,7 @@ export function RuleEditor({
             >
               {FIELDS.map((f) => (
                 <option key={f.value} value={f.value}>
-                  {f.label}
+                  {t(f.labelKey)}
                 </option>
               ))}
             </select>
@@ -179,8 +184,8 @@ export function RuleEditor({
               value={c.not ? 'not' : ''}
               onChange={(e) => setCondition(i, { not: e.target.value === 'not' })}
             >
-              <option value="">does</option>
-              <option value="not">doesn’t</option>
+              <option value="">{t('rules.does')}</option>
+              <option value="not">{t('rules.doesNot')}</option>
             </select>
             <select
               className="input mf-small"
@@ -193,13 +198,13 @@ export function RuleEditor({
                   value={o.value}
                   disabled={o.value === 'regex' && !!extensions && !extensions.includes('regex')}
                 >
-                  {o.label}
+                  {t(o.labelKey)}
                 </option>
               ))}
             </select>
             <button
               className="icon-btn small"
-              title="Remove"
+              title={t('common:actions.remove')}
               onClick={() => {
                 setR({ ...r, conditions: r.conditions.filter((_, j) => j !== i) })
                 setTexts(texts.filter((_, j) => j !== i))
@@ -214,14 +219,14 @@ export function RuleEditor({
                 className="input rule-values"
                 type="date"
                 value={texts[i] ?? ''}
-                onChange={(e) => setTexts(texts.map((t, j) => (j === i ? e.target.value : t)))}
+                onChange={(e) => setTexts(texts.map((x, j) => (j === i ? e.target.value : x)))}
               />
             ) : c.field === 'size' ? (
               <input
                 className="input rule-values"
                 placeholder="5M"
                 value={texts[i] ?? ''}
-                onChange={(e) => setTexts(texts.map((t, j) => (j === i ? e.target.value : t)))}
+                onChange={(e) => setTexts(texts.map((x, j) => (j === i ? e.target.value : x)))}
               />
             ) : (
               <textarea
@@ -229,11 +234,11 @@ export function RuleEditor({
                 rows={Math.min(6, Math.max(1, (texts[i] ?? '').split('\n').length))}
                 placeholder={
                   c.field === 'from' || c.field === 'to' || c.field === 'tocc'
-                    ? 'Addresses, or parts of them: one per line'
-                    : 'Text: one per line, any of them'
+                    ? t('rules.addressesPlaceholder')
+                    : t('rules.textPlaceholder')
                 }
                 value={texts[i] ?? ''}
-                onChange={(e) => setTexts(texts.map((t, j) => (j === i ? e.target.value : t)))}
+                onChange={(e) => setTexts(texts.map((x, j) => (j === i ? e.target.value : x)))}
               />
             ))}
         </div>
@@ -245,10 +250,10 @@ export function RuleEditor({
           setTexts([...texts, ''])
         }}
       >
-        <Plus size={13} /> Condition
+        <Plus size={13} /> {t('rules.condition')}
       </button>
       <div className="mf-line">
-        <span>Then:</span>
+        <span>{t('rules.then')}</span>
       </div>
       {r.actions.map((a, i) => (
         <div key={i} className="rule-condition">
@@ -260,7 +265,7 @@ export function RuleEditor({
             >
               {ACTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
-                  {o.label}
+                  {t(o.labelKey)}
                 </option>
               ))}
             </select>
@@ -268,7 +273,7 @@ export function RuleEditor({
               <input
                 className="input"
                 list={listId}
-                placeholder="Folder"
+                placeholder={t('rules.folder')}
                 value={a.folder}
                 onChange={(e) => setAction(i, { ...a, folder: e.target.value })}
               />
@@ -276,7 +281,7 @@ export function RuleEditor({
             {a.type === 'tag' && (
               <input
                 className="input"
-                placeholder="Tag"
+                placeholder={t('rules.tag')}
                 value={a.tag}
                 onChange={(e) => setAction(i, { ...a, tag: e.target.value })}
               />
@@ -291,7 +296,7 @@ export function RuleEditor({
             )}
             <button
               className="icon-btn small"
-              title="Remove"
+              title={t('common:actions.remove')}
               onClick={() => setR({ ...r, actions: r.actions.filter((_, j) => j !== i) })}
             >
               <X size={15} />
@@ -304,7 +309,7 @@ export function RuleEditor({
                 checked={!!a.create}
                 onChange={(e) => setAction(i, { ...a, create: e.target.checked })}
               />
-              Make the folder when there is none
+              {t('rules.createFolder')}
             </label>
           )}
           {a.type === 'forward' && (
@@ -314,26 +319,26 @@ export function RuleEditor({
                 checked={a.keepCopy}
                 onChange={(e) => setAction(i, { ...a, keepCopy: e.target.checked })}
               />
-              Keep a copy here too
+              {t('rules.keepCopy')}
             </label>
           )}
           {a.type === 'reply' && (
             <div className="rule-sub rule-reply">
               <input
                 className="input"
-                placeholder="Subject (optional)"
+                placeholder={t('rules.replySubject')}
                 value={a.subject}
                 onChange={(e) => setAction(i, { ...a, subject: e.target.value })}
               />
               <textarea
                 className="input"
                 rows={3}
-                placeholder="The reply"
+                placeholder={t('rules.replyText')}
                 value={a.text}
                 onChange={(e) => setAction(i, { ...a, text: e.target.value })}
               />
               <label className="mf-line">
-                <span>Once every</span>
+                <span>{t('rules.onceEvery')}</span>
                 <input
                   className="input mf-port"
                   type="number"
@@ -342,14 +347,14 @@ export function RuleEditor({
                   value={a.days}
                   onChange={(e) => setAction(i, { ...a, days: Number(e.target.value) })}
                 />
-                <span>days per sender</span>
+                <span>{t('rules.daysPerSender')}</span>
               </label>
             </div>
           )}
           {a.type === 'reject' && (
             <input
               className="input rule-sub"
-              placeholder="Why the mail is refused (the sender gets it)"
+              placeholder={t('rules.rejectText')}
               value={a.text}
               onChange={(e) => setAction(i, { ...a, text: e.target.value })}
             />
@@ -365,28 +370,26 @@ export function RuleEditor({
         className="link-btn mf-add"
         onClick={() => setR({ ...r, actions: [...r.actions, newAction(r.actions.length ? 'read' : 'move')] })}
       >
-        <Plus size={13} /> Action
+        <Plus size={13} /> {t('rules.actionAdd')}
       </button>
       <label className="share-check">
         <input type="checkbox" checked={r.stop} onChange={(e) => setR({ ...r, stop: e.target.checked })} />
-        Then stop: later rules don’t run for this mail
+        {t('rules.stop')}
       </label>
       {missing.length > 0 && (
-        <p className="imap-note error">
-          The mail server doesn’t support {missing.join(', ')}: change the rule, or it can’t be saved.
-        </p>
+        <p className="imap-note error">{t('rules.unsupported', { extensions: missing.join(', ') })}</p>
       )}
       <div className="mf-buttons">
         {problem && <span className="mf-problem">{problem}</span>}
         <button className="btn btn-tertiary" onClick={onCancel}>
-          Cancel
+          {t('common:actions.cancel')}
         </button>
         <button
           className="btn btn-primary"
           disabled={!!problem || missing.length > 0 || busy}
           onClick={() => onSave(current)}
         >
-          {busy ? 'Saving…' : 'Save rule'}
+          {busy ? t('common:status.saving') : t('rules.save')}
         </button>
       </div>
     </div>

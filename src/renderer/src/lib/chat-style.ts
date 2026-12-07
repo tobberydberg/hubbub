@@ -6,14 +6,8 @@
 export type ChatLayout = 'standard' | 'teams'
 export type BubbleTheme = 'blue' | 'neutral' | 'accent' | 'purple' | 'green' | 'contrast'
 
-export const BUBBLE_THEMES: { id: BubbleTheme; label: string }[] = [
-  { id: 'blue', label: 'Blue' },
-  { id: 'neutral', label: 'Neutral' },
-  { id: 'accent', label: 'Accent' },
-  { id: 'purple', label: 'Purple' },
-  { id: 'green', label: 'Green' },
-  { id: 'contrast', label: 'High contrast' }
-]
+/** The colour sets, in the order Settings shows them; their names are settings:bubbles.<id> */
+export const BUBBLE_THEMES: BubbleTheme[] = ['blue', 'neutral', 'accent', 'purple', 'green', 'contrast']
 
 /** The classes on a message list for these choices */
 export function chatStyleClass(layout: ChatLayout, bubbles: boolean, theme: BubbleTheme): string {

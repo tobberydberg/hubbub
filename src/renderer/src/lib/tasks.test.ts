@@ -250,6 +250,27 @@ describe('adding a task in one line', () => {
     expect(parseQuickAdd('Renew in 10 days', now)).toEqual({ title: 'Renew', dueDay: day(13) })
   })
 
+  it('knows the Swedish words too', () => {
+    expect(parseQuickAdd('Ring Erik imorgon !', now)).toEqual({
+      title: 'Ring Erik',
+      dueDay: day(4),
+      priority: 1
+    })
+    expect(parseQuickAdd('Ring Erik i morgon', now)).toEqual({ title: 'Ring Erik', dueDay: day(4) })
+    expect(parseQuickAdd('Rapport idag #jobb', now)).toEqual({
+      title: 'Rapport',
+      dueDay: day(3),
+      categories: ['jobb']
+    })
+    expect(parseQuickAdd('Rapport i dag', now).dueDay).toBe(day(3))
+    expect(parseQuickAdd('Planera på måndag', now)).toEqual({ title: 'Planera', dueDay: day(7) })
+    expect(parseQuickAdd('Planera Torsdag', now).dueDay).toBe(day(10))
+    expect(parseQuickAdd('Städa lördag', now).dueDay).toBe(day(5))
+    expect(parseQuickAdd('Granska nästa vecka', now).dueDay).toBe(day(7))
+    expect(parseQuickAdd('Förnya om 10 dagar', now)).toEqual({ title: 'Förnya', dueDay: day(13) })
+    expect(parseQuickAdd('Förnya om 1 dag', now).dueDay).toBe(day(4))
+  })
+
   it('leaves a plain title as it is', () => {
     expect(parseQuickAdd('Buy milk', now)).toEqual({ title: 'Buy milk' })
     expect(parseQuickAdd('Today', now)).toEqual({ title: 'Today', dueDay: day(3) })

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ShieldAlert } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { SecretProtection } from '@shared/ipc'
 
 // Shown in Settings → Accounts and Advanced when this computer has no system keychain for Hubbub to keep
@@ -9,6 +10,7 @@ import type { SecretProtection } from '@shared/ipc'
 const isLinux = window.hubbub.platform === 'linux'
 
 export function KeychainWarning() {
+  const { t } = useTranslation('settings')
   const [protection, setProtection] = useState<SecretProtection>('keychain')
   useEffect(() => {
     void window.hubbub.diagnostics.secretProtection().then(setProtection, () => undefined)
@@ -18,18 +20,12 @@ export function KeychainWarning() {
     <div className="keychain-warning" role="alert">
       <ShieldAlert size={20} />
       <div>
-        <strong>Passwords on this computer are not protected by the system keychain</strong>
+        <strong>{t('keychain.title')}</strong>
         <p>
-          {protection === 'weak'
-            ? 'No keyring is running on this system, so the passwords Hubbub keeps (for your servers, mail and calendars) are only scrambled, in a way anyone who can read your files can undo.'
-            : 'Hubbub couldn’t use your system’s keychain, so the passwords it keeps (for your servers, mail and calendars) are stored where anyone who can read your files can read them.'}{' '}
-          {isLinux
-            ? 'Install and unlock GNOME Keyring or KWallet, restart Hubbub, then remove and add your servers again to store their passwords protected.'
-            : 'Once the keychain works again, restart Hubbub, then remove and add your servers again to store their passwords protected.'}
+          {protection === 'weak' ? t('keychain.weak') : t('keychain.unavailable')}{' '}
+          {isLinux ? t('keychain.fixLinux') : t('keychain.fixOther')}
         </p>
-        <p>
-          Private keys for signed and encrypted mail are only kept locked with their passphrase meanwhile.
-        </p>
+        <p>{t('keychain.privateKeys')}</p>
       </div>
     </div>
   )
