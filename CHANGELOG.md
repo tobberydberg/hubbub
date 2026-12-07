@@ -22,6 +22,9 @@ All notable changes to Hubbub are documented here. The format follows
   reconnecting, the new one was offered to a connection that wasn't there, so the call said "connected" while
   nobody could hear or see you. Your microphone and camera are now published again as soon as the connection is
   back, and once more if the server never answered.
+- **Unplugging your microphone or camera during a call**: the call goes on with another microphone or camera
+  when there is one, and says so. When there isn't, it shows "No microphone" or turns the camera off, for you
+  and for the others, instead of looking as if you could still be heard and seen.
 
 ## [0.12.0] - 2026-12-04
 

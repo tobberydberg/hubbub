@@ -53,7 +53,12 @@ const h = vi.hoisted(() => {
     signalings: [] as {
       closed: boolean
       connected: boolean
-      on: { connection(state: string): void; reset(): void; message(from: string, data: unknown): void }
+      on: {
+        connection(state: string): void
+        reset(): void
+        message(from: string, data: unknown): void
+        participants(update: { users: { sessionId: string; inCall: number }[] }): void
+      }
       sent: { to: string; data: { type: string; [key: string]: unknown } }[]
     }[],
     links: [] as {
@@ -162,7 +167,7 @@ vi.mock('./peer', () => ({
 
 import { useApp } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
-import { leaveCall, startCall } from './call'
+import { leaveCall, setVideo, startCall } from './call'
 
 const setActive = vi.fn(async (_active: boolean) => undefined)
 const tick = async (): Promise<void> => {
@@ -378,5 +383,98 @@ describe('our media after the connection was lost', () => {
       await leaveCall()
       vi.useRealTimers()
     }
+  })
+})
+
+/** What the signaling server passed on to someone else in the call */
+const told = (to: string, type: string, name: string): number =>
+  h.signalings[0].sent.filter(
+    (m) =>
+      m.to === to && m.data.type === type && (m.data.payload as { name?: string } | undefined)?.name === name
+  ).length
+
+/** The device is unplugged: its track ends by itself */
+function unplug(track: FakeTrack): void {
+  track.readyState = 'ended'
+  track.onended?.()
+}
+
+describe('a microphone or camera that is unplugged during the call', () => {
+  beforeEach(async () => {
+    await startCall('acc', 'room1')
+    h.signalings[0].on.participants({ users: [{ sessionId: 'bob', inCall: 7 }] })
+  })
+
+  it('goes on with another microphone', async () => {
+    const first = microphone().getTracks()[0]
+    unplug(first)
+    await tick()
+    expect(h.microphones).toHaveLength(2)
+    const next = microphone(1).getTracks()[0]
+    expect(h.links[0].pc.replaced).toEqual([next])
+    expect(next.readyState).toBe('live')
+    expect(useCall.getState().active?.listenOnly).toBe(false)
+    // The new one is watched too
+    expect(next.onended).toBeTypeOf('function')
+  })
+
+  it('says there is no microphone when no other one opens', async () => {
+    h.openMicrophone = async () => {
+      throw new Error('NotFoundError')
+    }
+    const before = told('bob', 'mute', 'audio')
+    unplug(microphone().getTracks()[0])
+    await tick()
+    expect(useCall.getState().active?.listenOnly).toBe(true)
+    expect(h.links[0].pc.replaced).toEqual([null])
+    expect(told('bob', 'mute', 'audio')).toBe(before + 1)
+  })
+
+  it('keeps the microphone muted when the call was muted', async () => {
+    useCall.setState((s) => void (s.active!.muted = true))
+    unplug(microphone().getTracks()[0])
+    await tick()
+    expect(microphone(1).getTracks()[0].enabled).toBe(false)
+  })
+
+  it('goes on with another camera', async () => {
+    await setVideo(true)
+    const first = h.cameras[0] as FakeTrack
+    unplug(first)
+    await tick()
+    expect(h.cameras).toHaveLength(2)
+    expect(h.links[0].pc.replaced).toEqual([first, h.cameras[1]])
+    expect(useCall.getState().active?.videoOn).toBe(true)
+  })
+
+  it('turns the camera off for everyone when no other one opens', async () => {
+    await setVideo(true)
+    expect(told('bob', 'unmute', 'video')).toBe(1)
+    h.openCamera = async () => {
+      throw new Error('NotFoundError')
+    }
+    const before = told('bob', 'mute', 'video')
+    unplug(h.cameras[0] as FakeTrack)
+    await tick()
+    expect(useCall.getState().active?.videoOn).toBe(false)
+    expect(h.links[0].pc.replaced).toEqual([h.cameras[0], null])
+    expect(told('bob', 'mute', 'video')).toBe(before + 1)
+  })
+
+  it('notices on a change of devices too, when the track ended without saying so', async () => {
+    const listeners: (() => void)[] = []
+    await leaveCall()
+    h.microphones.length = h.signalings.length = h.links.length = 0
+    ;(navigator.mediaDevices as unknown as { addEventListener: unknown }).addEventListener = (
+      _type: string,
+      fn: () => void
+    ) => void listeners.push(fn)
+    await startCall('acc', 'room1')
+    expect(listeners).toHaveLength(1)
+    microphone().getTracks()[0].readyState = 'ended'
+    listeners[0]()
+    await tick()
+    expect(h.microphones).toHaveLength(2)
+    expect(h.links[0].pc.replaced).toEqual([microphone(1).getTracks()[0]])
   })
 })

@@ -120,6 +120,9 @@ class CallSession {
   private statusChannel: RTCDataChannel | null = null
   /** Our media has to be published again once the signaling connection is back */
   private publishPending = false
+  private devicesWatched = false
+  /** Tracks whose device went away and is being replaced, so that is done once */
+  private readonly replacing = new WeakSet<MediaStreamTrack>()
   private answerTimer: ReturnType<typeof setTimeout> | null = null
   /** Our subscriptions by stream key: session id for cameras, screenKey() for screens */
   private readonly subscribers = new Map<string, PeerLink>()
@@ -207,6 +210,7 @@ class CallSession {
       this.stillWanted()
     }
     for (const t of this.microphone?.getAudioTracks() ?? []) t.enabled = !handover?.muted
+    this.watchDevices()
     const devices = await navigator.mediaDevices.enumerateDevices()
     this.stillWanted()
     this.canPublishVideo =
@@ -298,6 +302,81 @@ class CallSession {
     } finally {
       left()
     }
+  }
+
+  // --- Devices that go away ----------------------------------------------------
+
+  /**
+   * An unplugged microphone or camera ends its track (and changes the list of devices, which is
+   * checked too, as not every device says so): the call goes on with the system's, or without.
+   */
+  private watchDevices(): void {
+    const microphone = this.microphone?.getAudioTracks()[0]
+    if (microphone) microphone.onended = () => void this.microphoneLost(microphone)
+    const camera = this.camera
+    if (camera) camera.onended = () => void this.cameraLost(camera)
+    if (this.devicesWatched || this.ended) return
+    this.devicesWatched = true
+    navigator.mediaDevices.addEventListener('devicechange', this.onDeviceChange)
+  }
+
+  private readonly onDeviceChange = (): void => {
+    const microphone = this.microphone?.getAudioTracks()[0]
+    if (microphone?.readyState === 'ended') void this.microphoneLost(microphone)
+    if (this.camera?.readyState === 'ended') void this.cameraLost(this.camera)
+  }
+
+  private async microphoneLost(track: MediaStreamTrack): Promise<void> {
+    const lost = this.microphone
+    if (this.ended || !lost || lost.getAudioTracks()[0] !== track || this.replacing.has(track)) return
+    this.replacing.add(track)
+    // The chosen one is gone, so this opens the system's
+    const stream = await openMicrophoneStream(usePrefs.getState().microphoneId).catch(() => null)
+    const usable = stream?.getAudioTracks()[0]?.readyState === 'live'
+    if (this.ended || this.microphone !== lost || !stream || !usable) {
+      stream?.getTracks().forEach((t) => t.stop())
+      if (!this.ended && this.microphone === lost) await this.dropMicrophone()
+      return
+    }
+    await this.useMicrophone(stream)
+    showToast('Your microphone was disconnected. The call goes on with another one.')
+  }
+
+  /** No microphone any more: the call says so, to us and to the others, instead of sending silence */
+  private async dropMicrophone(): Promise<void> {
+    for (const t of this.microphone?.getTracks() ?? []) t.stop()
+    this.microphone = null
+    this.detectors.get(SELF)?.stop()
+    this.detectors.delete(SELF)
+    await this.audioSender?.replaceTrack(null).catch(() => undefined)
+    updateCall((c) => {
+      c.listenOnly = true
+      c.speaking = false
+    })
+    for (const id of this.remotes) this.sendTo(id, 'mute', { name: 'audio' })
+    this.sendStatus('audioOff')
+    showToast(
+      'Your microphone was disconnected, and there is no other one. The others can’t hear you.',
+      'error'
+    )
+  }
+
+  private async cameraLost(track: MediaStreamTrack): Promise<void> {
+    if (this.ended || this.camera !== track || this.replacing.has(track)) return
+    this.replacing.add(track)
+    const next = await openCameraTrack(usePrefs.getState().cameraId).catch(() => null)
+    if (this.ended || this.camera !== track) {
+      next?.stop()
+      return
+    }
+    if (next && next.readyState === 'live') {
+      await this.useCamera(next)
+      showToast('Your camera was disconnected. The call goes on with another one.')
+      return
+    }
+    next?.stop()
+    await this.videoOff()
+    showToast('Your camera was disconnected, so it’s off now.', 'error')
   }
 
   private async openMicrophone(room: Room): Promise<MediaStream | null> {
@@ -1025,26 +1104,34 @@ class CallSession {
 
   async setVideo(on: boolean): Promise<void> {
     if (!this.canPublishVideo || on === this.state.videoOn) return
-    if (on) {
-      const track = await this.openCamera()
-      if (!track || this.ended) {
-        track?.stop()
-        return
-      }
-      this.camera = track
-      if (usePrefs.getState().backgroundBlur) await this.updateBlur(false)
-      if (this.camera !== track) return
-      streams.set(SELF, new MediaStream([this.outgoingVideo!]))
-      await this.videoSender?.replaceTrack(this.outgoingVideo)
-    } else {
-      await this.videoSender?.replaceTrack(null)
-      this.blur?.stop()
-      this.blur = null
-      // Stopping the track turns the camera light off
-      this.camera?.stop()
-      this.camera = null
-      streams.delete(SELF)
+    if (!on) return this.videoOff()
+    const track = await this.openCamera()
+    if (!track || this.ended) {
+      track?.stop()
+      return
     }
+    this.camera = track
+    this.watchDevices()
+    if (usePrefs.getState().backgroundBlur) await this.updateBlur(false)
+    if (this.camera !== track) return
+    streams.set(SELF, new MediaStream([this.outgoingVideo!]))
+    await this.videoSender?.replaceTrack(this.outgoingVideo)
+    this.videoChanged(true)
+  }
+
+  private async videoOff(): Promise<void> {
+    await this.videoSender?.replaceTrack(null)
+    this.blur?.stop()
+    this.blur = null
+    // Stopping the track turns the camera light off
+    this.camera?.stop()
+    this.camera = null
+    streams.delete(SELF)
+    this.videoChanged(false)
+  }
+
+  /** Our camera went on or off: our own tile and the others are told */
+  private videoChanged(on: boolean): void {
     updateCall((c) => void (c.videoOn = on))
     bumpStream(SELF)
     for (const id of this.remotes) this.sendTo(id, on ? 'unmute' : 'mute', { name: 'video' })
@@ -1066,19 +1153,27 @@ class CallSession {
       stream.getTracks().forEach((t) => t.stop())
       return
     }
+    await this.useMicrophone(stream)
+  }
+
+  /** Goes on with this microphone instead of the one so far (or of none) */
+  private async useMicrophone(stream: MediaStream): Promise<void> {
     const track = stream.getAudioTracks()[0]
     const muted = !!useCall.getState().active?.muted
     track.enabled = !muted
     const previous = this.microphone
     this.microphone = stream
+    this.watchDevices()
     // Without a microphone so far there is nothing to replace: publish again, with audio
     if (this.audioSender) await this.audioSender.replaceTrack(track)
     else await this.republish()
     previous?.getTracks().forEach((t) => t.stop())
     this.watchSelf()
     updateCall((c) => void (c.listenOnly = false))
-    if (!previous)
+    if (!previous) {
       for (const id of this.remotes) this.sendTo(id, muted ? 'mute' : 'unmute', { name: 'audio' })
+      this.sendStatus(muted ? 'audioOff' : 'audioOn')
+    }
   }
 
   /** Switches to another camera during the call; with the camera off, it is used next time. */
@@ -1089,17 +1184,23 @@ class CallSession {
       track?.stop()
       return
     }
+    await this.useCamera(track)
+  }
+
+  /** Goes on with this camera instead of the one that is on */
+  private async useCamera(track: MediaStreamTrack): Promise<void> {
     const previous = this.camera
     const previousBlur = this.blur
     this.camera = track
     this.blur = null
+    this.watchDevices()
     if (usePrefs.getState().backgroundBlur) await this.updateBlur(false)
     if (this.camera !== track) return
     streams.set(SELF, new MediaStream([this.outgoingVideo!]))
     await this.videoSender?.replaceTrack(this.outgoingVideo)
     bumpStream(SELF)
     previousBlur?.stop()
-    previous.stop()
+    previous?.stop()
   }
 
   /** Plays the call through another speaker (the preference is already set). */
@@ -1262,6 +1363,7 @@ class CallSession {
 
   private async release(endForEveryone: boolean, handingOver: boolean): Promise<void> {
     for (const t of this.timers) clearTimeout(t)
+    if (this.devicesWatched) navigator.mediaDevices.removeEventListener('devicechange', this.onDeviceChange)
     if (this.membersTimer) clearTimeout(this.membersTimer)
     if (this.answerTimer) clearTimeout(this.answerTimer)
     for (const id of [...this.offerTimers.keys()]) this.stopOfferRequests(id)
