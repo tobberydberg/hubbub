@@ -16,6 +16,7 @@ import en_assistant from '../locales/en/assistant.json'
 import en_settings from '../locales/en/settings.json'
 import en_modals from '../locales/en/modals.json'
 import en_main from '../locales/en/main.json'
+import en_notices from '../locales/en/notices.json'
 import sv_common from '../locales/sv/common.json'
 import sv_chat from '../locales/sv/chat.json'
 import sv_calls from '../locales/sv/calls.json'
@@ -30,6 +31,7 @@ import sv_assistant from '../locales/sv/assistant.json'
 import sv_settings from '../locales/sv/settings.json'
 import sv_modals from '../locales/sv/modals.json'
 import sv_main from '../locales/sv/main.json'
+import sv_notices from '../locales/sv/notices.json'
 
 export const NAMESPACES = [
   'common',
@@ -45,7 +47,8 @@ export const NAMESPACES = [
   'assistant',
   'settings',
   'modals',
-  'main'
+  'main',
+  'notices'
 ] as const
 
 export type Namespace = (typeof NAMESPACES)[number]
@@ -65,7 +68,8 @@ export const resources = {
     assistant: en_assistant,
     settings: en_settings,
     modals: en_modals,
-    main: en_main
+    main: en_main,
+    notices: en_notices
   },
   sv: {
     common: sv_common,
@@ -81,6 +85,7 @@ export const resources = {
     assistant: sv_assistant,
     settings: sv_settings,
     modals: sv_modals,
-    main: sv_main
+    main: sv_main,
+    notices: sv_notices
   }
 }
