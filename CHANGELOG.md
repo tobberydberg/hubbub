@@ -11,6 +11,10 @@ All notable changes to Hubbub are documented here. The format follows
   be reached, every failed try started two new ones, so tries piled up the longer you were offline, and one of
   them could put you back in the conversation after you had hung up. There's one try at a time now, and hanging
   up stops it.
+- **Hanging up no longer waits on a dead connection**: when the network had gone without the app noticing (after
+  sleep, or a dropped Wi-Fi), hanging up waited forever for the signaling server's goodbye, and the next call
+  stayed on "connecting". Goodbye now waits two seconds at most, and a server that doesn't answer while you join
+  says so instead of connecting forever.
 
 ## [0.12.0] - 2026-12-04
 

@@ -238,3 +238,48 @@ describe('reconnecting to the signaling server', () => {
     expect(FakeSocket.all).toHaveLength(1)
   })
 })
+
+describe('a signaling server that stopped answering', () => {
+  it('doesn’t hold up hanging up: goodbye waits two seconds at most', async () => {
+    const { signaling } = await connected()
+    const ws = latest()
+    let closed = false
+    void signaling.close().then(() => (closed = true))
+    expect(ws.last('bye')).toBeDefined()
+    await vi.advanceTimersByTimeAsync(1999)
+    expect(closed).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(closed).toBe(true)
+    expect(ws.readyState).toBe(FakeSocket.CLOSED)
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('fails joining instead of connecting forever', async () => {
+    const on = handlers()
+    const signaling = new HpbSignaling('https://cloud.example', settings, async () => settings, on)
+    const ready = signaling.connect()
+    const failed = expect(ready).rejects.toMatchObject({ code: 'timeout' })
+    latest().accept()
+    await vi.advanceTimersByTimeAsync(15_000)
+    await failed
+  })
+
+  it('tries again when resuming the session gets no answer', async () => {
+    const { on } = await connected()
+    latest().drop()
+    await vi.advanceTimersByTimeAsync(1000)
+    const silent = latest()
+    silent.accept()
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect(silent.readyState).toBe(FakeSocket.CLOSED)
+    // The next try, after the 2 s wait
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(FakeSocket.all).toHaveLength(3)
+    latest().accept()
+    await flush()
+    latest().welcome()
+    await flush()
+    expect(on.states).toEqual(['reconnecting', 'reconnecting', 'connected'])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+})
