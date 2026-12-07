@@ -298,6 +298,11 @@ export interface ImapInvitation {
   date?: number
   /** Who it was sent to (To and Cc) */
   to?: string[]
+  /** Who it's from (From), and who sent it for them (Sender), lowercase */
+  from?: string[]
+  sender?: string
+  /** What the receiving server says of the sender (Authentication-Results), the topmost first */
+  auth?: string[]
   parts: { method: string; ics: string }[]
 }
 

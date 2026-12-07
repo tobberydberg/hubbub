@@ -21,6 +21,14 @@ All notable changes to Hubbub are documented here. The format follows
   this computer or a private network for both, also when a public address redirects there, and
   unsubscribing stays on https all the way.
 
+- **A mail can't change or cancel your meetings on a forged sender**: an update or cancellation that
+  arrives by mail is applied to your calendar by itself only when the mail really comes from the
+  meeting's organizer: sent from the organizer's address, with your mail server confirming the sender.
+  Otherwise nothing changes; the mail says so above its text ("This mail changes the meeting in your
+  calendar, but Hubbub couldn't confirm it comes from the organizer") with **Apply to calendar** for when
+  you expect it, and a notice tells you once. Mail servers that don't check senders work the same way,
+  through that button. New invitations are still added for you to answer, as before.
+
 ### Fixed
 
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Archive,
   ArrowLeft,
@@ -35,7 +35,7 @@ import { startDrag } from '@renderer/lib/drag'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
 import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
-import { parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
+import { organizerDoubt, parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { eventsOf, useCalendar } from '@renderer/store/calendar'
@@ -46,6 +46,7 @@ import { calendarAccess, mayAnswer } from '@renderer/sync/calendar-access'
 import { answerInvitation } from '@renderer/sync/calendar-edit'
 import { importEvents } from '@renderer/sync/calendar-io'
 import { refreshCalendars, setCalendarDate, showCalendar } from '@renderer/sync/calendar'
+import { applyMailChange, mailChangePending } from '@renderer/sync/mail-invitations'
 import {
   allowImages,
   archive,
@@ -474,7 +475,9 @@ function Banners({
           </button>
         </div>
       )}
-      {body.calendar.length > 0 && <Invitation accountId={accountId} m={m} calendar={body.calendar} />}
+      {body.calendar.length > 0 && (
+        <Invitation accountId={accountId} m={m} calendar={body.calendar} headers={body.headers} />
+      )}
     </>
   )
 }
@@ -594,11 +597,13 @@ const ANSWERS: { answer: Answer; label: string; className: string }[] = [
 function Invitation({
   accountId,
   m,
-  calendar
+  calendar,
+  headers
 }: {
   accountId: string
   m: MailSummary
   calendar: MailBody['calendar']
+  headers: MailBody['headers']
 }) {
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const access = calendarAccess(accountId)
@@ -619,6 +624,41 @@ function Invitation({
   const known = glance.start == null ? (event?.start ?? null) : null
   const startMs = glance.start ?? known
   const method = calendar[0].method
+  // A change or cancellation of a meeting in the calendar that hasn't been made: offered here. Hubbub
+  // makes it by itself only when the mail provably comes from the organizer (see mail-invitations.ts)
+  const [pending, setPending] = useState<{ change: 'update' | 'cancel'; organizer: string } | null>(null)
+  const [looked, setLooked] = useState(0)
+  const eventStatus = event?.status
+  useEffect(() => {
+    let live = true
+    setPending(null)
+    if (!mayAnswer(access) || (method !== 'REQUEST' && method !== 'CANCEL')) return
+    void mailChangePending(accountId, ics, method)
+      .then((p) => live && setPending(p))
+      .catch(() => undefined)
+    return () => {
+      live = false
+    }
+  }, [accountId, ics, method, access, eventStatus, looked])
+  const doubt = pending
+    ? organizerDoubt(
+        pending.organizer,
+        { from: m.from.map((f) => f.email), sender: headers.sender },
+        headers.authenticationResults
+      )
+    : null
+  const applyChange = async (): Promise<void> => {
+    setBusy(true)
+    const r = await applyMailChange(
+      accountId,
+      ics,
+      method,
+      [...m.to, ...m.cc].map((a) => a.email)
+    )
+    setBusy(false)
+    showToast(r.text, r.done ? 'info' : 'error')
+    setLooked((n) => n + 1)
+  }
   const add = async (): Promise<void> => {
     setBusy(true)
     try {
@@ -669,54 +709,72 @@ function Invitation({
     )
   }
   return (
-    <div className="mail-banner invite">
-      <CalendarDays size={15} />
-      <span>
-        {method === 'CANCEL'
-          ? 'Cancelled: '
-          : method === 'REPLY'
-            ? 'Answer to an invitation: '
-            : 'Invitation: '}
-        <b>{summary || 'an event'}</b>
-        {startMs ? ` · ${fullDate(startMs)}` : ''}
-      </span>
-      {access !== 'off' && (
-        <button
-          className="btn btn-tertiary small"
-          onClick={() => {
-            if (startMs) setCalendarDate(accountId, startMs)
-            showCalendar(accountId, true)
-            setApp((s) => void (s.activeAccountId = accountId))
-          }}
-        >
-          Open the calendar
-        </button>
-      )}
-      {canAnswer ? (
-        <div className="event-rsvp mail-rsvp" role="radiogroup" aria-label="Your answer">
-          {ANSWERS.map((c) => (
-            <button
-              key={c.answer}
-              role="radio"
-              aria-checked={event.myAnswer === c.answer}
-              className={event.myAnswer === c.answer ? `on ${c.className}` : undefined}
-              disabled={busy}
-              onClick={() => void answer(c.answer)}
-            >
-              {c.label}
-            </button>
-          ))}
-        </div>
-      ) : (
-        mayAnswer(access) &&
-        method === 'REQUEST' &&
-        !event && (
-          <button className="btn btn-tertiary small" disabled={busy} onClick={() => void add()}>
-            Add to calendar
+    <>
+      {pending && (
+        <div className={`mail-banner invite-change${doubt ? ' warning' : ''}`}>
+          {doubt ? <ShieldAlert size={15} /> : <CalendarDays size={15} />}
+          <span>
+            {pending.change === 'cancel'
+              ? 'This mail cancels the meeting in your calendar'
+              : 'This mail changes the meeting in your calendar'}
+            {doubt
+              ? `, but Hubbub couldn’t confirm it comes from the organizer (${pending.organizer}): ${doubt}. Nothing was changed.`
+              : '. It isn’t applied yet.'}
+          </span>
+          <button className="btn btn-tertiary small" disabled={busy} onClick={() => void applyChange()}>
+            Apply to calendar
           </button>
-        )
+        </div>
       )}
-    </div>
+      <div className="mail-banner invite">
+        <CalendarDays size={15} />
+        <span>
+          {method === 'CANCEL'
+            ? 'Cancelled: '
+            : method === 'REPLY'
+              ? 'Answer to an invitation: '
+              : 'Invitation: '}
+          <b>{summary || 'an event'}</b>
+          {startMs ? ` · ${fullDate(startMs)}` : ''}
+        </span>
+        {access !== 'off' && (
+          <button
+            className="btn btn-tertiary small"
+            onClick={() => {
+              if (startMs) setCalendarDate(accountId, startMs)
+              showCalendar(accountId, true)
+              setApp((s) => void (s.activeAccountId = accountId))
+            }}
+          >
+            Open the calendar
+          </button>
+        )}
+        {canAnswer ? (
+          <div className="event-rsvp mail-rsvp" role="radiogroup" aria-label="Your answer">
+            {ANSWERS.map((c) => (
+              <button
+                key={c.answer}
+                role="radio"
+                aria-checked={event.myAnswer === c.answer}
+                className={event.myAnswer === c.answer ? `on ${c.className}` : undefined}
+                disabled={busy}
+                onClick={() => void answer(c.answer)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          mayAnswer(access) &&
+          method === 'REQUEST' &&
+          !event && (
+            <button className="btn btn-tertiary small" disabled={busy} onClick={() => void add()}>
+              Add to calendar
+            </button>
+          )
+        )}
+      </div>
+    </>
   )
 }
 

@@ -36,6 +36,61 @@ export function senderVerified(results: string[], fromDomain: string): boolean {
 
 const domainOf = (email: string): string => email.split('@')[1]?.toLowerCase() ?? ''
 
+/**
+ * The verdicts of the server that received the message: the topmost Authentication-Results header and
+ * the others by that same server. A sender can put such headers of its own further down, which say
+ * nothing.
+ */
+export function receivedResults(results: string[]): string[] {
+  const server = (r: string): string => r.split(';')[0].trim().split(/\s+/)[0].toLowerCase()
+  if (!results.length) return []
+  const mine = server(results[0])
+  return results.filter((r) => server(r) === mine)
+}
+
+/** Whether a domain that was checked (d) stands for an address's domain: the same, or one above or below it */
+const aligned = (domain: string, d: string): boolean =>
+  !!d && d.includes('.') && (d === domain || domain.endsWith(`.${d}`) || d.endsWith(`.${domain}`))
+
+/**
+ * Why a mail can't be taken as coming from a meeting's organizer, or null when it can: it has to be
+ * from the organizer's own address (From, or Sender), and the receiving server has to vouch for that
+ * address's domain (DMARC passed for From, or a DKIM signature of the domain). An invitation's own
+ * ORGANIZER line proves nothing: whoever writes the mail writes that too.
+ */
+export function organizerDoubt(
+  organizer: string,
+  mail: { from: string[]; sender?: string },
+  results: string[]
+): string | null {
+  const who = organizer.trim().toLowerCase()
+  if (!who) return 'the invitation names no organizer'
+  const from = mail.from.map((a) => a.toLowerCase())
+  const isFrom = from.length === 1 && from[0] === who
+  const isSender = mail.sender?.toLowerCase() === who
+  if (!isFrom && !isSender)
+    return `it was sent by ${from.join(', ') || 'an unknown sender'}, not by the organizer (${who})`
+  const mine = receivedResults(results)
+  if (!mine.length) return 'your mail server doesn’t say whether the sender is who they claim to be'
+  const domain = domainOf(who)
+  const dmarc =
+    isFrom &&
+    mine.some((r) =>
+      [...r.matchAll(/\bdmarc\s*=\s*pass\b([^;]*)/gi)].some((m) => {
+        const checked = /\bheader\.from=([^\s;()]+)/i.exec(m[1])?.[1]?.toLowerCase()
+        return !checked || aligned(domain, checked)
+      })
+    )
+  const dkim = mine.some((r) =>
+    [...r.matchAll(/\bdkim\s*=\s*pass\b([^;]*)/gi)].some((m) =>
+      [...m[1].matchAll(/\bheader\.(?:d|i)=([^\s;()]+)/gi)].some((d) =>
+        aligned(domain, d[1].toLowerCase().replace(/^.*@/, ''))
+      )
+    )
+  )
+  return dmarc || dkim ? null : 'your mail server couldn’t confirm that it’s from the organizer'
+}
+
 /** Warnings for a message's sender */
 export function senderWarnings(
   from: MailAddress | undefined,

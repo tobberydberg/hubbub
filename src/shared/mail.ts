@@ -110,6 +110,8 @@ export interface MailHeaders {
   dispositionNotificationTo?: string
   authenticationResults: string[]
   returnPath?: string
+  /** The Sender header's address, when someone sent it for the one it's from */
+  sender?: string
   /** Delivered-To and X-Original-To: who the server delivered it to */
   deliveredTo: string[]
 }

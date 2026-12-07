@@ -11,7 +11,7 @@ vi.mock('./storage', () => ({
 }))
 vi.mock('imapflow', () => ({ ImapFlow: class {} }))
 
-const { setImapSettings, smtpCredentials } = await import('./imap')
+const { headerValues, setImapSettings, smtpCredentials } = await import('./imap')
 
 const smtp = (host: string, more: Partial<SmtpSettings> = {}): SmtpSettings => ({
   host,
@@ -82,5 +82,26 @@ describe('the mail password and the server for sending', () => {
     setImapSettings('a', { ...settings('smtp.provider.test'), name: 'Anna' })
     expect(smtpCredentials('a').password).toBe('secret')
     expect(() => setImapSettings('a', settings('smtp.attacker.test'))).toThrow(/mail password again/)
+  })
+})
+
+describe('headerValues', () => {
+  it('reads each header of a name, folded lines joined, in the order they came', () => {
+    const raw = Buffer.from(
+      [
+        'Authentication-Results: mx.mine.example;',
+        '\tdkim=pass header.d=partner.example;',
+        ' dmarc=pass header.from=partner.example',
+        'authentication-results: mx.other.example; spf=pass',
+        'Subject: x',
+        '',
+        ''
+      ].join('\r\n')
+    )
+    expect(headerValues(raw, 'authentication-results')).toEqual([
+      'mx.mine.example; dkim=pass header.d=partner.example; dmarc=pass header.from=partner.example',
+      'mx.other.example; spf=pass'
+    ])
+    expect(headerValues(undefined, 'authentication-results')).toEqual([])
   })
 })

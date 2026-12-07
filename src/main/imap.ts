@@ -335,6 +335,21 @@ function calendarParts(
   return out
 }
 
+const lower = (list: { address?: string }[] | undefined): string[] =>
+  (list ?? []).map((a) => a.address?.toLowerCase()).filter((a): a is string => !!a)
+
+/** The values of a header in the header lines fetched, in the order they're in the message */
+export function headerValues(headers: Buffer | undefined, name: string): string[] {
+  if (!headers) return []
+  const lines = headers.toString('utf8').replace(/\r?\n[ \t]+/g, ' ')
+  const out: string[] = []
+  for (const line of lines.split(/\r?\n/)) {
+    const at = line.indexOf(':')
+    if (at > 0 && line.slice(0, at).trim().toLowerCase() === name) out.push(line.slice(at + 1).trim())
+  }
+  return out
+}
+
 async function text(stream: NodeJS.ReadableStream | undefined): Promise<string> {
   if (!stream) return ''
   const chunks: Buffer[] = []
@@ -372,17 +387,26 @@ export async function imapInvitations(
         const candidates: {
           uid: number
           to: string[]
+          from: string[]
+          sender?: string
+          auth: string[]
           subject?: string
           date?: number
           parts: { part: string; method?: string }[]
         }[] = []
         for await (const msg of c.fetch(
           uids.join(','),
-          { uid: true, bodyStructure: true, envelope: true },
+          { uid: true, bodyStructure: true, envelope: true, headers: ['authentication-results'] },
           { uid: true }
         )) {
+          const from = lower(msg.envelope?.from)
+          const sender = lower(msg.envelope?.sender)[0]
           candidates.push({
             uid: msg.uid,
+            from,
+            // Mail servers fill Sender in with From when there is none
+            ...(sender && !from.includes(sender) ? { sender } : {}),
+            auth: headerValues(msg.headers, 'authentication-results'),
             to: [...(msg.envelope?.to ?? []), ...(msg.envelope?.cc ?? [])]
               .map((a) => a.address?.toLowerCase())
               .filter((a): a is string => !!a),
@@ -405,6 +429,9 @@ export async function imapInvitations(
             subject: m.subject,
             date: m.date,
             to: m.to,
+            from: m.from,
+            ...(m.sender ? { sender: m.sender } : {}),
+            auth: m.auth,
             parts
           })
         }

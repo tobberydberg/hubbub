@@ -60,6 +60,9 @@ function headersOf(lines: readonly { key: string; line: string }[]): MailHeaders
     dispositionNotificationTo: one('disposition-notification-to'),
     authenticationResults: all('authentication-results'),
     returnPath: one('return-path'),
+    sender: one('sender')
+      ?.match(/[^\s<>,"]+@[^\s<>,"]+/)?.[0]
+      .toLowerCase(),
     deliveredTo: [...all('delivered-to'), ...all('x-original-to')]
   }
 }

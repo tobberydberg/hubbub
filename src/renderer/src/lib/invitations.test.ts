@@ -10,6 +10,7 @@ import {
   withMe,
   invitationFileName,
   parseMailInvitation,
+  pendingChange,
   refusedChange,
   sequenceOf,
   trashesInvitation,
@@ -145,6 +146,32 @@ describe('mail invitations', () => {
     expect(refusedChange(own, own, mine)).toMatch(/you organize/)
     const plain = stored.replace(/ORGANIZER[^\r]*\r\n/, '')
     expect(refusedChange(plain, teams(1), mine)).toMatch(/your own event/)
+  })
+})
+
+describe('what a mail would change', () => {
+  const mine = ['alice@example.test']
+  const stored = parseMailInvitation(teams(1), 'REQUEST')!.ics
+  const inv = (sequence: number, method = 'REQUEST', ics = teams(sequence)) =>
+    parseMailInvitation(ics.replace('METHOD:REQUEST', `METHOD:${method}`), method)!
+  it('is an update when newer, a cancellation when the meeting is still on', () => {
+    expect(pendingChange(stored, inv(2), mine)).toBe('update')
+    expect(pendingChange(stored, inv(1), mine)).toBeNull()
+    expect(pendingChange(stored, inv(0), mine)).toBeNull()
+    expect(pendingChange(stored, inv(1, 'CANCEL'), mine)).toBe('cancel')
+    expect(pendingChange(stored, inv(0, 'CANCEL'), mine)).toBeNull()
+  })
+  it('is nothing once cancelled, until a newer invitation brings the meeting back', () => {
+    const off = cancelledInvitation(stored, 1)
+    expect(pendingChange(off, inv(1, 'CANCEL'), mine)).toBeNull()
+    expect(pendingChange(off, inv(1), mine)).toBeNull()
+    expect(pendingChange(off, inv(2), mine)).toBe('update')
+  })
+  it('is nothing when the mail names another organizer, or the meeting is your own', () => {
+    const forged = teams(5).replace('mailto:erik@partner.example', 'mailto:mallory@evil.example')
+    expect(pendingChange(stored, inv(5, 'REQUEST', forged), mine)).toBeNull()
+    const own = stored.replace('mailto:erik@partner.example', 'mailto:alice@example.test')
+    expect(pendingChange(own, inv(5), mine)).toBeNull()
   })
 })
 

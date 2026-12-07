@@ -4,7 +4,9 @@ import {
   deceptiveLink,
   failedChecks,
   imagesTrusted,
+  organizerDoubt,
   parseUnsubscribe,
+  receivedResults,
   receiptAddress,
   senderVerified,
   senderWarnings
@@ -93,5 +95,71 @@ describe('imagesTrusted', () => {
     expect(imagesTrusted(['@x.se'], 'Anna@X.se')).toBe(true)
     expect(imagesTrusted(['bo@y.se'], 'bo@y.se')).toBe(true)
     expect(imagesTrusted(['bo@y.se'], 'al@y.se')).toBe(false)
+  })
+})
+
+describe('receivedResults', () => {
+  it('takes the receiving server’s verdicts, not ones the sender put in', () => {
+    const forged = 'mx.sender.example; dmarc=pass header.from=partner.example'
+    expect(receivedResults(['mx.mine.example; dmarc=fail header.from=partner.example', forged])).toEqual([
+      'mx.mine.example; dmarc=fail header.from=partner.example'
+    ])
+    expect(
+      receivedResults(['mx.mine.example; spf=pass', 'mx.mine.example 1; dkim=pass header.d=x.se', forged])
+    ).toHaveLength(2)
+    expect(receivedResults([])).toEqual([])
+  })
+})
+
+describe('organizerDoubt', () => {
+  const organizer = 'erik@partner.example'
+  const pass = [
+    'mx.mine.example; spf=pass; dkim=pass header.d=partner.example; dmarc=pass header.from=partner.example'
+  ]
+  it('takes mail from the organizer’s address that the receiving server vouches for', () => {
+    expect(organizerDoubt(organizer, { from: ['Erik@Partner.example'] }, pass)).toBeNull()
+    expect(organizerDoubt(organizer, { from: [organizer] }, ['mx; dmarc=pass (p=reject)'])).toBeNull()
+    expect(
+      organizerDoubt(organizer, { from: [organizer] }, ['mx; dkim=pass header.i=@mail.partner.example'])
+    ).toBeNull()
+    // Sent for the organizer by someone else: the organizer's domain signed it
+    expect(
+      organizerDoubt(organizer, { from: ['anna@partner.example'], sender: organizer }, [
+        'mx; dkim=pass header.d=partner.example'
+      ])
+    ).toBeNull()
+  })
+  it('doubts mail from someone else, whatever the invitation says', () => {
+    expect(organizerDoubt(organizer, { from: ['mallory@evil.example'] }, pass)).toMatch(
+      /mallory@evil\.example/
+    )
+    expect(organizerDoubt(organizer, { from: [organizer, 'mallory@evil.example'] }, pass)).not.toBeNull()
+    expect(organizerDoubt('', { from: [organizer] }, pass)).toMatch(/no organizer/)
+  })
+  it('doubts a forged sender address: no verdict, a failed one, or one for another domain', () => {
+    expect(organizerDoubt(organizer, { from: [organizer] }, [])).toMatch(/doesn’t say/)
+    expect(organizerDoubt(organizer, { from: [organizer] }, ['mx; spf=pass; dmarc=fail'])).not.toBeNull()
+    expect(
+      organizerDoubt(organizer, { from: [organizer] }, ['mx; spf=pass smtp.mailfrom=evil.example'])
+    ).toMatch(/couldn’t confirm/)
+    expect(
+      organizerDoubt(organizer, { from: [organizer] }, ['mx; dkim=pass header.d=evil.example'])
+    ).not.toBeNull()
+    expect(
+      organizerDoubt(organizer, { from: [organizer] }, ['mx; dmarc=pass header.from=evil.example'])
+    ).not.toBeNull()
+    // A verdict the sender wrote itself, under the receiving server's
+    expect(
+      organizerDoubt(organizer, { from: [organizer] }, [
+        'mx.mine.example; dmarc=fail header.from=partner.example',
+        'mx.evil.example; dmarc=pass header.from=partner.example'
+      ])
+    ).not.toBeNull()
+    // DMARC is about From: it says nothing of a Sender
+    expect(
+      organizerDoubt(organizer, { from: ['mallory@evil.example'], sender: organizer }, [
+        'mx; dmarc=pass header.from=evil.example; dkim=pass header.d=evil.example'
+      ])
+    ).not.toBeNull()
   })
 })

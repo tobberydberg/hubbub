@@ -9,12 +9,15 @@ import {
   scheduledByClient,
   withMe,
   invitationFileName,
+  organizerOf,
   parseMailInvitation,
+  pendingChange,
   refusedChange,
   sequenceOf,
   updatedInvitation,
   type MailInvitation
 } from '@renderer/lib/invitations'
+import { organizerDoubt } from '@renderer/lib/mail-trust'
 import { showToast, useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
@@ -30,6 +33,11 @@ import { calendarAccess, mayAnswer } from './calendar-access'
 // anywhere in the user's calendars is updated instead), takes the organizer's updates and
 // cancellations, and leaves meetings that are over alone. The user then answers in the calendar,
 // and Nextcloud mails the answer to the organizer.
+//
+// A mail changes or cancels a meeting already in the calendar by itself only when it provably comes
+// from the meeting's organizer: sent from the organizer's address, with the receiving mail server
+// vouching for it (see organizerDoubt). Anything else (also every such mail of a server that doesn't
+// say) is left for the user, who applies it from the mail's own banner ("Apply to calendar").
 
 const POLL = 5 * 60_000
 /** How far back the inbox is looked through */
@@ -136,7 +144,14 @@ type Result = 'added' | 'updated' | 'cancelled' | null
 interface Outcome {
   result: Result
   note: string
+  /** A change left for the user to apply from the mail: Hubbub couldn't confirm who sent it */
+  held?: 'update' | 'cancel'
 }
+
+/** Why a mail isn't taken as coming from this organizer, or null when it is (or the user said so) */
+type Doubt = (organizer: string) => Promise<string | null>
+
+const confirmed: Doubt = () => Promise.resolve(null)
 
 /** A calendar that didn't take a change: the reason in words, with the request for the debug log */
 class CalendarRefused extends Error {
@@ -171,7 +186,12 @@ function meFor(accountId: string, recipients: string[]): Me | null {
   return { email, name: a?.user?.displayname ?? a?.info.displayName ?? '', emails }
 }
 
-async function apply(accountId: string, inv: MailInvitation, recipients: string[]): Promise<Outcome> {
+async function apply(
+  accountId: string,
+  inv: MailInvitation,
+  recipients: string[],
+  doubt: Doubt
+): Promise<Outcome> {
   const me = meFor(accountId, recipients)
   if (!me) return { result: null, note: 'your account has no email address' }
   const stored = await findStored(accountId, inv.uid)
@@ -191,10 +211,17 @@ async function apply(accountId: string, inv: MailInvitation, recipients: string[
         note: `older than the meeting in ${nameOf(stored.href)} (cancellation version ${inv.sequence}, meeting version ${have}): left as it is`
       }
     }
+    const why = await doubt(organizerOf(res.body))
+    if (why)
+      return {
+        result: null,
+        held: 'cancel',
+        note: `cancellation not applied by itself: ${why}. It can be applied from the mail`
+      }
     await save(accountId, stored.href, cancelledInvitation(res.body, inv.sequence), res.etag)
     return { result: 'cancelled', note: `marked cancelled in ${nameOf(stored.href)}` }
   }
-  if (stored) return update(accountId, stored.href, inv, me)
+  if (stored) return update(accountId, stored.href, inv, me, doubt)
   if (inv.end < Date.now())
     return { result: null, note: `over (ended ${new Date(inv.end).toLocaleString()})` }
   const calendar = targetCalendar(accountId)
@@ -208,7 +235,7 @@ async function apply(accountId: string, inv: MailInvitation, recipients: string[
   if (status === 412) {
     // The name is taken: by this meeting (kept where the search didn't find it), or by something else
     const there = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
-    if (there.status === 200 && uidOf(there.body) === inv.uid) return update(accountId, href, inv, me)
+    if (there.status === 200 && uidOf(there.body) === inv.uid) return update(accountId, href, inv, me, doubt)
     const other = `${folder}hubbub-${crypto.randomUUID()}.ics`
     await save(accountId, other, ics, null)
     return {
@@ -221,7 +248,13 @@ async function apply(accountId: string, inv: MailInvitation, recipients: string[
 }
 
 /** The organizer's newer version of a stored event, keeping the user's answer */
-async function update(accountId: string, href: string, inv: MailInvitation, me: Me): Promise<Outcome> {
+async function update(
+  accountId: string,
+  href: string,
+  inv: MailInvitation,
+  me: Me,
+  doubt: Doubt
+): Promise<Outcome> {
   const res = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
   if (res.status !== 200)
     return { result: null, note: `in ${nameOf(href)}, but reading it gave HTTP ${res.status}` }
@@ -238,6 +271,16 @@ async function update(accountId: string, href: string, inv: MailInvitation, me: 
       note: `already in ${nameOf(href)} and up to date (version ${have}${cancelled}, this mail ${inv.sequence})`
     }
   }
+  const why = await doubt(organizerOf(res.body))
+  if (why) {
+    if (!newer)
+      return { result: null, note: `already in ${nameOf(href)} (version ${have}); left as it is: ${why}` }
+    return {
+      result: null,
+      held: 'update',
+      note: `in ${nameOf(href)}; update (version ${have} → ${inv.sequence}) not applied by itself: ${why}. It can be applied from the mail`
+    }
+  }
   const merged = newer ? updatedInvitation(res.body, inv.ics, me.emails) : res.body
   // Forwarded to you: you stay among the invitees with your answer
   const next = withMe(merged, me, me.emails, myAnswerIn(res.body, me.emails))
@@ -252,6 +295,61 @@ async function update(accountId: string, href: string, inv: MailInvitation, me: 
         ? `updated in ${nameOf(href)} (version ${have} → ${inv.sequence})${added}`
         : `in ${nameOf(href)}, up to date${added}`
   }
+}
+
+/**
+ * What a mail's invitation part would change in a meeting the calendar has, when it hasn't been applied:
+ * for the mail's banner, which offers to apply it. Null when there's nothing to apply.
+ */
+export async function mailChangePending(
+  accountId: string,
+  ics: string,
+  method: string
+): Promise<{ change: 'update' | 'cancel'; organizer: string } | null> {
+  const inv = parseMailInvitation(ics, method)
+  if (!inv) return null
+  if (!useCalendar.getState().accounts[accountId]?.calendars) await refreshCalendars(accountId)
+  const stored = await findStored(accountId, inv.uid)
+  if (!stored) return null
+  const res = await window.hubbub.calendarObject(accountId, { method: 'GET', href: stored.href })
+  if (res.status !== 200) return null
+  const change = pendingChange(res.body, inv, calendarAddresses(accountId))
+  return change ? { change, organizer: organizerOf(res.body) } : null
+}
+
+/**
+ * Applies a mail's update or cancellation to the calendar because the user said so ("Apply to
+ * calendar"); what happened, in words. It still has to name the meeting's own organizer, and never
+ * changes a meeting the user organizes.
+ */
+export async function applyMailChange(
+  accountId: string,
+  ics: string,
+  method: string,
+  recipients: string[]
+): Promise<{ done: boolean; text: string }> {
+  const inv = parseMailInvitation(ics, method)
+  if (!inv) return { done: false, text: 'This isn’t an invitation Hubbub can apply' }
+  try {
+    const { result, note } = await apply(accountId, inv, recipients, confirmed)
+    logMailDebug(accountId, 'info', `“${inv.title}” applied from its mail by hand: ${note}`)
+    if (result) void refreshCalendars(accountId, true)
+    return result
+      ? {
+          done: true,
+          text: result === 'cancelled' ? 'Marked cancelled in your calendar' : 'Your calendar is up to date'
+        }
+      : { done: false, text: `Nothing was changed: ${note}` }
+  } catch (err) {
+    return { done: false, text: err instanceof Error ? err.message : String(err) }
+  }
+}
+
+/** Who a mail is from, and what the receiving server says of that, to tell whether it's the organizer's */
+interface SenderProof {
+  from: string[]
+  sender?: string
+  auth: string[]
 }
 
 /** Why the calendar didn't take an event, in words */
@@ -378,7 +476,8 @@ async function scanNextcloudMail(
   take: (
     parts: { method: string; contents: string }[],
     mail: string,
-    recipients: string[]
+    recipients: string[],
+    sender: () => Promise<SenderProof | null>
   ) => Promise<boolean>
 ): Promise<void> {
   const api = talk(accountId)
@@ -391,6 +490,7 @@ async function scanNextcloudMail(
       dateInt?: number
       to?: { email?: string }[]
       cc?: { email?: string }[]
+      from?: { email?: string }[]
       folder: string
     }[] = []
     for (const mailbox of chosenMailboxes(accountId, account.id, mailboxes)) {
@@ -428,7 +528,19 @@ async function scanNextcloudMail(
       const { scheduling = [] } = await api.mailScheduling(msg.databaseId)
       const mail = `mail “${msg.subject ?? '(no subject)'}” in ${msg.folder} (Nextcloud Mail #${msg.databaseId})`
       const to = [...(msg.to ?? []), ...(msg.cc ?? [])].map((r) => r.email ?? '').filter(Boolean)
-      if (await take(scheduling, mail, to)) handled.push(msg.databaseId)
+      // Read only when the mail would change a meeting: its headers say who sent it (nothing is marked read)
+      const sender = async (): Promise<SenderProof | null> => {
+        const body = await window.hubbub.mail
+          .body(accountId, { kind: 'nextcloud', id: msg.databaseId }, { remote: false })
+          .catch(() => null)
+        if (!body) return null
+        return {
+          from: (msg.from ?? []).map((f) => f.email ?? '').filter(Boolean),
+          ...(body.headers.sender ? { sender: body.headers.sender } : {}),
+          auth: body.headers.authenticationResults
+        }
+      }
+      if (await take(scheduling, mail, to, sender)) handled.push(msg.databaseId)
     }
   }
 }
@@ -449,6 +561,7 @@ export function scanMail(accountId: string): Promise<void> {
 async function runScan(accountId: string): Promise<void> {
   const log = (level: 'info' | 'error', text: string): void => logMailDebug(accountId, level, text)
   const added: string[] = []
+  const held: string[] = []
   let updated = 0
   let changed = false
   try {
@@ -471,9 +584,16 @@ async function runScan(accountId: string): Promise<void> {
     const take = async (
       parts: { method: string; contents: string }[],
       mail: string,
-      recipients: string[]
+      recipients: string[],
+      sender: () => Promise<SenderProof | null>
     ): Promise<boolean> => {
       let ok = true
+      let proof: Promise<SenderProof | null> | undefined
+      const doubt: Doubt = async (organizer) => {
+        const p = await (proof ??= sender())
+        if (!p) return 'the mail couldn’t be read to see who sent it'
+        return organizerDoubt(organizer, p, p.auth)
+      }
       if (!parts.length) log('info', `${mail}: no calendar part`)
       for (const part of parts) {
         const inv = parseMailInvitation(part.contents, part.method)
@@ -483,7 +603,8 @@ async function runScan(accountId: string): Promise<void> {
         }
         const what = `“${inv.title}” (${inv.method}, version ${inv.sequence}, ${inv.start ? new Date(inv.start).toLocaleString() : 'no start'}${inv.organizer ? `, from ${inv.organizer}` : ''}, UID ${inv.uid.slice(0, 24)}${inv.uid.length > 24 ? '…' : ''}) in ${mail}`
         try {
-          const { result, note } = await apply(accountId, inv, recipients)
+          const { result, note, held: left } = await apply(accountId, inv, recipients, doubt)
+          if (left) held.push(inv.title)
           if (result) changed = true
           if (result === 'updated' || result === 'cancelled') updated++
           if (result === 'added') added.push(inv.title)
@@ -522,7 +643,13 @@ async function runScan(accountId: string): Promise<void> {
           await take(
             m.parts.map((p) => ({ method: p.method, contents: p.ics })),
             mail,
-            m.to ?? []
+            m.to ?? [],
+            () =>
+              Promise.resolve({
+                from: m.from ?? [],
+                ...(m.sender ? { sender: m.sender } : {}),
+                auth: m.auth ?? []
+              })
           )
         )
           handled.push(`imap:${m.id}`)
@@ -537,7 +664,7 @@ async function runScan(accountId: string): Promise<void> {
     }
     log(
       failed.length ? 'error' : 'info',
-      `Check done: ${added.length} added, ${updated} updated, ${failed.length} failed, ${handled.length} messages done`
+      `Check done: ${added.length} added, ${updated} updated, ${held.length} left to apply from their mail, ${failed.length} failed, ${handled.length} messages done`
     )
     noteCheck(accountId, {
       added: added.length,
@@ -562,6 +689,14 @@ async function runScan(accountId: string): Promise<void> {
       added.length === 1
         ? `Invitation added: ${added[0]}`
         : `${added.length} invitations added to your calendar`
+    )
+  }
+  if (held.length) {
+    // Said once per mail: it's handled now, and its banner offers to apply it
+    showToast(
+      held.length === 1
+        ? `A mail changes “${held[0]}”, but Hubbub couldn’t confirm it’s from the organizer. Open the mail to apply it to your calendar.`
+        : `${held.length} mails change meetings in your calendar, but Hubbub couldn’t confirm they’re from the organizers. Open them to apply the changes.`
     )
   }
   if (changed) void refreshCalendars(accountId, true)
