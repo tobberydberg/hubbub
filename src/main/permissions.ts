@@ -39,17 +39,12 @@ export function allowsPermission({ permission, ownWindow, mainFrame }: Asking): 
   return ownWindow && mainFrame && OWN_PERMISSIONS.has(permission)
 }
 
-/**
- * Whether an address is Hubbub's own page: on app://hubbub/, or the development server's. `legacyPage` is
- * the window's file:// page, for a start where the stored data couldn't be moved to app://hubbub/ (see
- * origin-migration.ts) and the window was loaded the old way.
- */
-export function isOwnPage(url: string | undefined, devUrl: string | undefined, legacyPage?: string): boolean {
+/** Whether an address is Hubbub's own page: on app://hubbub/, or the development server's */
+export function isOwnPage(url: string | undefined, devUrl: string | undefined): boolean {
   if (!url) return false
   try {
     const page = new URL(url)
     if (isAppUrl(page)) return true
-    if (legacyPage && page.protocol === 'file:') return page.href.replace(/[?#].*$/, '') === legacyPage
     return !!devUrl && page.origin === new URL(devUrl).origin
   } catch {
     return false
@@ -57,13 +52,8 @@ export function isOwnPage(url: string | undefined, devUrl: string | undefined, l
 }
 
 const devUrl = (): string | undefined => (app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'])
-let legacyPage: string | undefined
-/** This start, the window is on its file:// page (the stored data couldn't be moved) */
-export function useLegacyPage(page: string): void {
-  legacyPage = page
-}
 /** Whether an address is Hubbub's own page, in this start */
-export const ownPage = (url: string | undefined): boolean => isOwnPage(url, devUrl(), legacyPage)
+export const ownPage = (url: string | undefined): boolean => isOwnPage(url, devUrl())
 
 const refused = new Set<string>()
 /** Said once per kind: something asking for what it doesn't get is worth knowing when a feature fails */

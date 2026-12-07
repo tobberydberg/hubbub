@@ -63,12 +63,9 @@ describe('isOwnPage', () => {
     expect(isOwnPage('app://other/index.html', undefined)).toBe(false)
     expect(isOwnPage('hubbub-media://acc/avatar/user/x', undefined)).toBe(false)
   })
-  it('no longer takes any file for it, only the window’s own when it had to be loaded the old way', () => {
+  it('no longer takes a file for it, not even the old page of its own', () => {
     const page = 'file:///Applications/Hubbub.app/Contents/Resources/app.asar/out/renderer/index.html'
     expect(isOwnPage(page, undefined)).toBe(false)
     expect(isOwnPage('file:///Users/someone/Downloads/evil.html', undefined)).toBe(false)
-    expect(isOwnPage(page, undefined, page)).toBe(true)
-    expect(isOwnPage(`${page}#/x`, undefined, page)).toBe(true)
-    expect(isOwnPage('file:///Users/someone/Downloads/evil.html', undefined, page)).toBe(false)
   })
 })

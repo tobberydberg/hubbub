@@ -70,6 +70,7 @@ All notable changes to Hubbub are documented here. The format follows
   Hubbub's files and nothing else. Requests to the app's inner workings are only taken from that page. On
   the first start after the update, your preferences, drafts and everything else the window keeps are
   moved over once (your chosen microphone, camera and speaker too), so that start takes a moment longer.
+  Pages opened from files on the computer no longer get more than a web browser would give them.
 
 ### Fixed
 

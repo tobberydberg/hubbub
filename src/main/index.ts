@@ -18,7 +18,6 @@ import {
 } from 'electron'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { incomingLinkIn, isHubbubLink, isMailtoLink } from '@shared/deep-link'
 import type {
   CalendarSourceInput,
@@ -179,7 +178,7 @@ import {
 } from './offline'
 import { containCrashes } from './crash'
 import { profileOverride } from './dev-env'
-import { installPermissionHandlers, ownPage, useLegacyPage } from './permissions'
+import { installPermissionHandlers, ownPage } from './permissions'
 import { exportDiagnostics, openLogFolder } from './diagnostics'
 import { initLog, logFromWindow } from './log'
 import { readJson, secretProtection, writeJson } from './storage'
@@ -211,8 +210,6 @@ let callWindow: BrowserWindow | null = null
 /** Uploads under way, by the id the window gave them, to cancel them */
 const uploads = new Map<string, AbortController>()
 let quitting = false
-/** The window's page is on app://hubbub/; false when the stored data couldn't be moved there this start */
-let onAppOrigin = true
 
 // The window's page on app://hubbub/ (see app-protocol.ts), and pictures that need the server's sign-in
 registerSchemes(MEDIA_SCHEME_ENTRY)
@@ -356,10 +353,8 @@ function createWindow(): void {
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   if (!app.isPackaged && devUrl) {
     mainWindow.loadURL(devUrl)
-  } else if (onAppOrigin) {
-    mainWindow.loadURL(APP_PAGE)
   } else {
-    mainWindow.loadFile(join(rendererFolder(__dirname), 'index.html'))
+    mainWindow.loadURL(APP_PAGE)
   }
 }
 
@@ -828,12 +823,7 @@ app.whenReady().then(async () => {
   buildMenu(() => mainWindow)
   // What the window kept on file:// is moved to app://hubbub/ once, before the window reads it
   const devUrl = !app.isPackaged && process.env['ELECTRON_RENDERER_URL']
-  const blank = join(rendererFolder(__dirname), 'blank.html')
-  const migration = devUrl ? null : await migrateStorage(blank, `${APP_ORIGIN}/blank.html`)
-  if (migration && !migration.done) {
-    onAppOrigin = false
-    useLegacyPage(pathToFileURL(join(rendererFolder(__dirname), 'index.html')).href)
-  }
+  const migration = devUrl ? null : await migrateStorage(`${APP_ORIGIN}/blank.html`)
   createWindow()
   migration?.release()
   applySettings(() => mainWindow)

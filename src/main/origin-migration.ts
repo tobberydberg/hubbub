@@ -1,5 +1,5 @@
 import { app, BrowserWindow, session, type WebContents } from 'electron'
-import { existsSync } from 'node:fs'
+import { existsSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_ORIGIN } from './app-protocol'
 import { readJson, writeJson } from './storage'
@@ -8,14 +8,18 @@ import { readJson, writeJson } from './storage'
 // (preferences, drafts, the call log … in localStorage) belongs to the page's origin, so on the first start
 // after the update it is copied over once, before the window's own code reads it:
 //
-// 1. A hidden window opens an empty page on the old origin (file://) and reads everything there.
-// 2. It then opens an empty page on app://hubbub/ and writes it all, written over what may be there:
+// 1. A hidden window opens an empty page on the old origin (file://) and reads everything there. With the
+//    file:// privileges turned off (see scripts/after-pack.cjs) a page in app.asar can't be loaded from
+//    file:// and a file:// page may not use its storage, so the page is written to the profile folder for
+//    the purpose, and this one window has web security off. It shows nothing but that empty page of
+//    Hubbub's own, runs only what Hubbub hands it, can't navigate or open windows, and is gone in seconds.
+// 2. A second hidden window opens an empty page on app://hubbub/ and writes it all, over what may be there:
 //    until the copy is marked done the window never runs on app://hubbub/, so the old origin is what counts.
 // 3. Only once that's on the disk is it marked done, in storage-origin.json in the profile.
 //
 // The old data stays where it was. Stopped half way (the app killed, the computer off), the next start
-// simply copies again. When it fails, the window is loaded the old way, from file://, for this start,
-// so nothing seems lost, and the next start tries again.
+// simply copies again. It is tried twice; should both fail, the window starts without what it kept, this
+// once, and the next start copies again (over what was changed in between: the old data counts more).
 //
 // Camera, microphone and speaker ids are salted with the origin, so the ones remembered are translated to
 // the new origin's ids of the same devices (by kind and name), where that's certain.
@@ -97,22 +101,21 @@ const write = (plan: [string, string][]): string => `(() => {
 
 const wait = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
 
-/** The hidden window the copy is made in, while it is (it may ask for the device names) */
-let copying: WebContents | null = null
-export const isMigrationWindow = (contents: WebContents): boolean => contents === copying
+/** The hidden windows the copy is made in, while it is (they may ask for the device names) */
+const copying = new Set<WebContents>()
+export const isMigrationWindow = (contents: WebContents): boolean => copying.has(contents)
 
 export interface Migration {
-  /** The data is on app://hubbub/; false: load the window the old way this time */
+  /** The data is on app://hubbub/ (false: it couldn't be copied this start) */
   done: boolean
   /** Closes the hidden window; called once the app's window is there, so the app doesn't quit in between */
   release: () => void
 }
 
-/**
- * Copies the old origin's stored data to app://hubbub/, once. `blankFile` is an empty page in the renderer
- * folder; `blankUrl` the same page on app://hubbub/.
- */
-export async function migrateStorage(blankFile: string, blankUrl: string): Promise<Migration> {
+const BLANK = '<!doctype html><meta charset="utf-8"><title>Hubbub</title>'
+
+/** Copies the old origin's stored data to app://hubbub/, once. `blankUrl` is an empty page there. */
+export async function migrateStorage(blankUrl: string): Promise<Migration> {
   const none = { release: () => {} }
   const mark = readJson<MigrationMark | null>(MIGRATION_FILE, null)
   if (mark?.origin === APP_ORIGIN) return { done: true, ...none }
@@ -128,37 +131,44 @@ export async function migrateStorage(blankFile: string, blankUrl: string): Promi
     return { done: true, ...none }
   }
 
-  const win = new BrowserWindow({
-    show: false,
-    webPreferences: {
-      sandbox: true,
-      contextIsolation: true,
-      nodeIntegration: false,
-      backgroundThrottling: false
-    }
-  })
-  copying = win.webContents
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
-  win.webContents.on('will-navigate', (e) => e.preventDefault())
-  const release = (): void => {
-    copying = null
-    if (!win.isDestroyed()) win.destroy()
+  const hidden = (webSecurity: boolean): BrowserWindow => {
+    const win = new BrowserWindow({
+      show: false,
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        backgroundThrottling: false,
+        webSecurity
+      }
+    })
+    copying.add(win.webContents)
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    win.webContents.on('will-navigate', (e) => e.preventDefault())
+    return win
   }
-  const started = Date.now()
-  try {
-    const copied = await Promise.race([
+  const reader = hidden(false)
+  const writer = hidden(true)
+  const release = (): void => {
+    copying.clear()
+    for (const win of [reader, writer]) if (!win.isDestroyed()) win.destroy()
+  }
+  const blankFile = join(app.getPath('userData'), 'storage-origin.html')
+  const copy = (): Promise<number> =>
+    Promise.race([
       (async () => {
-        await win.loadFile(blankFile)
-        const items: unknown = await win.webContents.executeJavaScript(READ)
+        writeFileSync(blankFile, BLANK)
+        await reader.loadFile(blankFile)
+        const items: unknown = await reader.webContents.executeJavaScript(READ)
         if (!isItemList(items)) throw new Error('The old data could not be read')
         if (!items.length) return 0
         // Listing the devices takes seconds the first time: only when one was chosen
         const devices = hasDeviceIds(items)
-        const before = devices ? ((await win.webContents.executeJavaScript(DEVICES)) as Device[]) : []
-        await win.loadURL(blankUrl)
-        const after = devices ? ((await win.webContents.executeJavaScript(DEVICES)) as Device[]) : []
+        const before = devices ? ((await reader.webContents.executeJavaScript(DEVICES)) as Device[]) : []
+        await writer.loadURL(blankUrl)
+        const after = devices ? ((await writer.webContents.executeJavaScript(DEVICES)) as Device[]) : []
         const plan = migrationPlan(items, deviceIdMap(before, after))
-        const wrong = (await win.webContents.executeJavaScript(write(plan))) as number
+        const wrong = (await writer.webContents.executeJavaScript(write(plan))) as number
         if (wrong) throw new Error(`${wrong} items did not keep their value`)
         // On the disk before it's marked done
         session.defaultSession.flushStorageData()
@@ -169,11 +179,23 @@ export async function migrateStorage(blankFile: string, blankUrl: string): Promi
         throw new Error('Timed out')
       })
     ])
-    done(copied)
-    console.log(`Moved ${copied} stored items to ${APP_ORIGIN} in ${Date.now() - started} ms`)
-    return { done: true, release }
-  } catch (err) {
-    console.error('Could not move the stored data to the new origin; trying again next start:', err)
-    return { done: false, release }
+  const started = Date.now()
+  try {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const copied = await copy()
+        done(copied)
+        console.log(`Moved ${copied} stored items to ${APP_ORIGIN} in ${Date.now() - started} ms`)
+        return { done: true, release }
+      } catch (err) {
+        if (attempt >= 2) {
+          console.error('Could not move the stored data to the new origin; trying again next start:', err)
+          return { done: false, release }
+        }
+        console.warn('Moving the stored data to the new origin failed; trying again:', err)
+      }
+    }
+  } finally {
+    rmSync(blankFile, { force: true })
   }
 }
