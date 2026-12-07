@@ -25,6 +25,8 @@ import {
   Video,
   VideoOff
 } from 'lucide-react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import {
   callStream,
   layerForWidth,
@@ -78,6 +80,8 @@ interface Tile {
   id: string
   self?: boolean
   name: string
+  /** Our own tile without a display name: its name is the word for "you" */
+  anonymous?: boolean
   userId?: string
   muted: boolean
   videoOn: boolean
@@ -102,6 +106,7 @@ export function CallView({ popout = false }: { popout?: boolean }) {
 }
 
 function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
+  const { t } = useTranslation(['calls', 'common'])
   const account = useApp((s) => s.accounts[call.accountId])
   const room = account?.rooms[call.token]
   const self = account?.user
@@ -125,7 +130,8 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     const me: Tile = {
       id: 'self',
       self: true,
-      name: self?.displayname || 'You',
+      name: self?.displayname || t('view.you'),
+      anonymous: !self?.displayname,
       userId: self?.id,
       muted: call.muted || call.listenOnly,
       videoOn: call.videoOn,
@@ -136,7 +142,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       streamVersion: call.selfStreamVersion
     }
     return [me, ...others]
-  }, [call, self])
+  }, [call, self, t])
 
   const participantMenu = useParticipantMenu(call.accountId, call.token)
 
@@ -154,9 +160,14 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       }
     }
     if (call.sharing)
-      return { key: screenKey('self'), name: 'You', self: true, streamVersion: call.selfStreamVersion }
+      return {
+        key: screenKey('self'),
+        name: t('view.you'),
+        self: true,
+        streamVersion: call.selfStreamVersion
+      }
     return null
-  }, [call])
+  }, [call, t])
 
   // Speaker view: whoever is talking or talked last (not us), else whoever joined first
   const layout = usePrefs((s) => s.callLayout)
@@ -178,12 +189,12 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   const raisedHands = tiles.filter((t) => t.handRaised).length
   const sidePeople = useMemo<SidePerson[]>(
     () =>
-      tiles.map((t) => ({
-        ...t,
-        name: tileLabel(t),
-        handRaisedAt: t.self ? undefined : call.participants[t.id]?.handRaisedAt
+      tiles.map((tile) => ({
+        ...tile,
+        name: tileLabel(t, tile),
+        handRaisedAt: tile.self ? undefined : call.participants[tile.id]?.handRaisedAt
       })),
-    [tiles, call.participants]
+    [tiles, call.participants, t]
   )
   // The row of people under the stage, unless hidden for a larger stage
   const hidePeople = usePrefs((s) => s.callHidePeople)
@@ -262,7 +273,11 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   const speakingNames = tiles.filter((t) => !t.self && t.speaking && t.id !== speaker?.id).map((t) => t.name)
 
   const status =
-    call.status === 'connecting' ? 'Connecting…' : call.status === 'reconnecting' ? 'Reconnecting…' : elapsed
+    call.status === 'connecting'
+      ? t('controls.connecting')
+      : call.status === 'reconnecting'
+        ? t('controls.reconnecting')
+        : elapsed
   const callConfig = account?.caps?.config.call as { 'supported-reactions'?: string[] } | undefined
   const reactions = callConfig?.['supported-reactions'] ?? []
 
@@ -279,11 +294,11 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       {hidden > 0 && (
         <button
           className="cv-tile cv-more"
-          title="Show everyone"
+          title={t('view.showEveryone')}
           onClick={() => updateCall((c) => void (c.showAllTiles = true))}
         >
           <span>+{hidden}</span>
-          <small>more in the call · show all</small>
+          <small>{t('view.moreShowAll')}</small>
         </button>
       )}
     </>
@@ -294,27 +309,25 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       {participantMenu.menu}
       <div className="cv-header">
         <span className={`cw-dot ${call.status}`} />
-        <span className="cv-title">{room ? roomTitle(room, account?.user?.displayname) : 'Call'}</span>
-        <span className="cv-sub">
-          {status} · {tiles.length} in call
-        </span>
+        <span className="cv-title">{room ? roomTitle(room, account?.user?.displayname) : t('call')}</span>
+        <span className="cv-sub">{t('controls.inCall', { status, n: tiles.length })}</span>
         <RecordingBadge state={room?.callRecording} />
         {showAll && trimmed && (
           <button className="cv-fewer" onClick={() => updateCall((c) => void (c.showAllTiles = false))}>
-            Showing everyone · Show fewer
+            {t('view.showFewer')}
           </button>
         )}
-        <span className="cv-layout" role="group" aria-label="Layout">
+        <span className="cv-layout" role="group" aria-label={t('view.layout')}>
           <button
             className={layout === 'grid' ? 'active' : ''}
-            title="Grid: everyone the same size"
+            title={t('view.grid')}
             onClick={() => usePrefs.getState().set({ callLayout: 'grid' })}
           >
             <LayoutGrid size={16} />
           </button>
           <button
             className={layout === 'speaker' ? 'active' : ''}
-            title="Speaker: whoever is talking, large"
+            title={t('view.speaker')}
             onClick={() => usePrefs.getState().set({ callLayout: 'speaker' })}
           >
             <SquareUser size={16} />
@@ -322,7 +335,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           {staged && (
             <button
               className={hidePeople ? 'active' : ''}
-              title={hidePeople ? 'Show the people' : 'Hide the people, for a larger view'}
+              title={hidePeople ? t('view.showPeople') : t('view.hidePeople')}
               aria-pressed={hidePeople}
               onClick={() => usePrefs.getState().set({ callHidePeople: !hidePeople })}
             >
@@ -331,18 +344,18 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           )}
           <button
             className={fullScreen ? 'active' : ''}
-            title={fullScreen ? 'Leave full screen (Esc)' : 'Full screen'}
+            title={fullScreen ? t('view.leaveFullScreen') : t('view.fullScreen')}
             onClick={toggleFullScreen}
           >
             {fullScreen ? <Minimize size={16} /> : <Maximize size={16} />}
           </button>
         </span>
-        <span className="cv-layout" role="group" aria-label="Side panel">
+        <span className="cv-layout" role="group" aria-label={t('view.sidePanel')}>
           <WhiteboardButton call={call} />
           <MeetingInfoButton accountId={call.accountId} token={call.token} />
           <button
             className={call.side === 'people' ? 'active' : ''}
-            title={call.side === 'people' ? 'Hide who is in the call' : 'Who is in the call'}
+            title={call.side === 'people' ? t('view.hideWho') : t('view.who')}
             onClick={() => updateCall((c) => void (c.side = c.side === 'people' ? null : 'people'))}
           >
             <Users size={16} />
@@ -350,7 +363,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           </button>
           <button
             className={call.side === 'chat' ? 'active' : ''}
-            title={call.side === 'chat' ? 'Hide the chat' : 'Chat'}
+            title={call.side === 'chat' ? t('view.hideChat') : t('common:apps.chat')}
             onClick={() => updateCall((c) => void (c.side = c.side === 'chat' ? null : 'chat'))}
           >
             <MessageSquare size={16} />
@@ -362,24 +375,20 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
         {popout ? (
           <button
             className="cv-back"
-            title="Show the call in the main window again"
+            title={t('view.backToMainTitle')}
             onClick={() => {
               setCallExpanded(true)
               void window.hubbub.app.focusWindow()
             }}
           >
             <PanelLeftOpen size={16} />
-            Back to main window
+            {t('view.backToMain')}
           </button>
         ) : (
           <>
-            <button
-              className="cv-back"
-              title="Show the call in a separate window, and keep chatting here"
-              onClick={() => setCallPoppedOut(true)}
-            >
+            <button className="cv-back" title={t('view.popOutTitle')} onClick={() => setCallPoppedOut(true)}>
               <ExternalLink size={16} />
-              Pop out
+              {t('view.popOut')}
             </button>
             <button
               className="cv-back"
@@ -390,7 +399,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
               }}
             >
               <MessageSquare size={16} />
-              Back to chat
+              {t('view.backToChat')}
             </button>
           </>
         )}
@@ -450,7 +459,13 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           <button
             className={`cv-btn${call.muted || call.listenOnly ? ' off' : ''}`}
             disabled={call.listenOnly}
-            title={call.listenOnly ? 'No microphone' : call.muted ? 'Unmute' : 'Mute'}
+            title={
+              call.listenOnly
+                ? t('controls.noMicrophone')
+                : call.muted
+                  ? t('controls.unmute')
+                  : t('controls.mute')
+            }
             onClick={() => setMuted(!call.muted)}
           >
             {call.muted || call.listenOnly ? <MicOff size={20} /> : <Mic size={20} />}
@@ -461,7 +476,13 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           <button
             className={`cv-btn${call.videoOn ? '' : ' off'}`}
             disabled={!call.cameraAvailable}
-            title={!call.cameraAvailable ? 'No camera' : call.videoOn ? 'Turn camera off' : 'Turn camera on'}
+            title={
+              !call.cameraAvailable
+                ? t('controls.noCamera')
+                : call.videoOn
+                  ? t('controls.cameraOff')
+                  : t('controls.cameraOn')
+            }
             onClick={() => void setVideo(!call.videoOn)}
           >
             {call.videoOn ? <Video size={20} /> : <VideoOff size={20} />}
@@ -471,7 +492,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
         {call.cameraAvailable && (
           <button
             className={`cv-btn${blur ? ' active' : ''}`}
-            title={blur ? 'Stop blurring your background' : 'Blur your background'}
+            title={blur ? t('view.stopBlur') : t('view.blur')}
             onClick={() => void setBackgroundBlur(!blur)}
           >
             <Sparkles size={20} />
@@ -482,10 +503,10 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           disabled={!call.canShareScreen}
           title={
             !call.canShareScreen
-              ? 'You may not share your screen in this conversation'
+              ? t('controls.shareNotAllowed')
               : call.sharing
-                ? 'Stop sharing'
-                : 'Share your screen'
+                ? t('controls.stopSharing')
+                : t('controls.shareScreen')
           }
           onClick={toggleScreenShare}
         >
@@ -494,7 +515,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
         {hasFeature(account, 'raise-hand') && (
           <button
             className={`cv-btn${call.handRaised ? ' hand' : ''}`}
-            title={call.handRaised ? 'Lower hand' : 'Raise hand'}
+            title={call.handRaised ? t('view.lowerHand') : t('view.raiseHand')}
             onClick={() => setHandRaised(!call.handRaised)}
           >
             <Hand size={20} />
@@ -504,7 +525,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
         {account?.caps?.config.call?.['live-transcription'] && (
           <button
             className={`cv-btn${call.captionsOn ? ' active' : ''}`}
-            title={call.captionsOn ? 'Turn live captions off' : 'Turn live captions on'}
+            title={call.captionsOn ? t('view.captionsOff') : t('view.captionsOn')}
             onClick={() => void setCaptions(!call.captionsOn)}
           >
             <Captions size={20} />
@@ -515,14 +536,14 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
         )}
         <button
           className="cv-btn"
-          title="Add people to the call"
+          title={t('controls.addPeople')}
           onClick={() => updateCall((c) => void (c.addPeople = true))}
         >
           <UserPlus size={20} />
         </button>
-        <button className="cv-btn leave" title="Leave call" onClick={() => void leaveCall()}>
+        <button className="cv-btn leave" title={t('controls.leaveCall')} onClick={() => void leaveCall()}>
           <PhoneOff size={20} />
-          Leave
+          {t('controls.leave')}
         </button>
       </div>
 
@@ -530,7 +551,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
         <div className="cv-captions" aria-live="polite">
           {call.captions.slice(-3).map((c) => (
             <p key={c.id} className={c.final ? '' : 'partial'}>
-              {c.name && <b>{c.name}: </b>}
+              {c.name && <b>{t('view.captionName', { name: c.name })} </b>}
               {c.text}
             </p>
           ))}
@@ -554,42 +575,44 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
 
 /** Who else is speaking, on the stage while the row of people is hidden */
 function SpeakingNow({ names }: { names: string[] }) {
+  const { t } = useTranslation(['calls', 'common'])
   if (!names.length) return null
-  const who =
+  const text =
     names.length === 1
-      ? names[0]
+      ? t('view.speaking.one', { name: names[0] })
       : names.length === 2
-        ? names.join(' and ')
-        : `${names[0]} and ${names.length - 1} others`
+        ? t('view.speaking.two', { first: names[0], second: names[1] })
+        : t('view.speaking.many', { name: names[0], count: names.length - 1 })
   return (
     <span className="cv-speaking-now" aria-live="polite">
-      <Mic size={14} /> {who} {names.length === 1 ? 'is' : 'are'} speaking
+      <Mic size={14} /> {text}
     </span>
   )
 }
 
 function ScreenStage({ presentation, board }: { presentation: Presentation; board: string | null }) {
+  const { t } = useTranslation(['calls', 'common'])
   const stream = callStream(presentation.key)
   return (
     <div className="cv-screen">
       {stream?.getVideoTracks().length ? (
         <VideoStream stream={stream} version={presentation.streamVersion} contain />
       ) : (
-        <span className="cv-screen-wait">Loading the shared screen…</span>
+        <span className="cv-screen-wait">{t('view.loadingScreen')}</span>
       )}
       {presentation.self ? (
         <span className="cv-screen-label self">
-          <MonitorUp size={14} /> You are sharing your screen
-          <button onClick={toggleScreenShare}>Stop sharing</button>
+          <MonitorUp size={14} /> {t('view.youAreSharing')}
+          <button onClick={toggleScreenShare}>{t('controls.stopSharing')}</button>
         </span>
       ) : (
         <span className="cv-screen-label">
-          <MonitorUp size={14} /> {presentation.name} is sharing their screen
+          <MonitorUp size={14} /> {t('controls.isSharing', { name: presentation.name })}
         </span>
       )}
       {board && (
         <button className="cv-board-switch on-screen" onClick={() => showOnStage('board')}>
-          <BoardIcon size={14} /> Show the whiteboard “{board.replace(/\.whiteboard$/i, '')}”
+          <BoardIcon size={14} /> {t('view.showBoard', { name: board.replace(/\.whiteboard$/i, '') })}
         </button>
       )}
     </div>
@@ -597,8 +620,8 @@ function ScreenStage({ presentation, board }: { presentation: Presentation; boar
 }
 
 /** A tile's name as shown, which says which one is you; the avatar takes the initials from the name alone */
-function tileLabel(tile: Tile): string {
-  return tile.self && tile.name !== 'You' ? `${tile.name} (you)` : tile.name
+function tileLabel(t: TFunction<'calls'>, tile: Tile): string {
+  return tile.self && !tile.anonymous ? t('view.selfName', { name: tile.name }) : tile.name
 }
 
 function TileView({
@@ -612,6 +635,7 @@ function TileView({
   stage?: boolean
   onContextMenu?: (e: MouseEvent) => void
 }) {
+  const { t } = useTranslation(['calls', 'common'])
   // Looked up again whenever streamVersion changes
   const stream = callStream(tile.id)
   const hasVideo = tile.videoOn && !!stream?.getVideoTracks().length
@@ -630,13 +654,13 @@ function TileView({
         <Avatar accountId={accountId} name={tile.name} userId={tile.userId} size={stage ? 128 : 96} />
       )}
       {tile.handRaised && (
-        <span className="cv-hand" title="Hand raised">
+        <span className="cv-hand" title={t('person.handRaised')}>
           ✋
         </span>
       )}
       <span className="cv-name">
         {tile.muted && <MicOff size={14} />}
-        {tileLabel(tile)}
+        {tileLabel(t, tile)}
       </span>
     </div>
   )
@@ -657,12 +681,13 @@ function VideoStream(props: { stream: MediaStream; version: number; mirror?: boo
 }
 
 function ReactionButton({ reactions }: { reactions: string[] }) {
+  const { t } = useTranslation(['calls', 'common'])
   const [open, setOpen] = useState(false)
   return (
     <span className="cv-react">
       <button
         className={`cv-btn${open ? ' active' : ''}`}
-        title="Send a reaction"
+        title={t('view.react')}
         onClick={() => setOpen(!open)}
       >
         <SmilePlus size={20} />
@@ -682,28 +707,30 @@ function ReactionButton({ reactions }: { reactions: string[] }) {
 
 /** "● REC" while the call is recorded, for everyone in it */
 export function RecordingBadge({ state }: { state: number | undefined }) {
+  const { t } = useTranslation(['calls', 'common'])
   if (!state) return null
-  if (state === 5) return <span className="cv-rec failed">Recording failed</span>
+  if (state === 5) return <span className="cv-rec failed">{t('recording.failed')}</span>
   const starting = state === 3 || state === 4
   return (
     <span
       className={`cv-rec${starting ? ' starting' : ''}`}
-      title={state === 2 || state === 4 ? 'Audio only' : undefined}
+      title={state === 2 || state === 4 ? t('recording.audioOnly') : undefined}
     >
       <span className="cv-rec-dot" />
-      {starting ? 'Starting recording…' : 'REC'}
+      {starting ? t('recording.starting') : t('recording.badge')}
     </span>
   )
 }
 
 function RecordButton({ state }: { state: number }) {
+  const { t } = useTranslation(['calls', 'common'])
   const [menu, setMenu] = useState<Anchor | null>(null)
   const recording = state >= 1 && state <= 4
   return (
     <>
       <button
         className={`cv-btn${recording ? ' rec' : ''}`}
-        title={recording ? 'Stop recording' : 'Record the call'}
+        title={recording ? t('recording.stop') : t('recording.start')}
         onClick={(e) => (recording ? void setRecording(null) : setMenu(anchorFrom(e.currentTarget)))}
       >
         <CircleDot size={20} />
@@ -712,7 +739,7 @@ function RecordButton({ state }: { state: number }) {
         <Menu anchor={menu} onClose={() => setMenu(null)}>
           <MenuItem
             icon={<Video size={18} />}
-            label="Record video and audio"
+            label={t('recording.video')}
             onClick={() => {
               setMenu(null)
               void setRecording(1)
@@ -720,7 +747,7 @@ function RecordButton({ state }: { state: number }) {
           />
           <MenuItem
             icon={<Mic size={18} />}
-            label="Record audio only"
+            label={t('recording.audio')}
             onClick={() => {
               setMenu(null)
               void setRecording(2)

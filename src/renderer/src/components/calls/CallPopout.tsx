@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 import { setCallPoppedOut } from '@renderer/calls/call'
 import { useApp } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
@@ -38,6 +39,7 @@ function adoptStyles(target: Document): void {
 }
 
 export function CallPopout() {
+  const { t } = useTranslation('calls')
   const [container, setContainer] = useState<HTMLElement | null>(null)
   const title = useCall((s) => {
     const a = s.active
@@ -70,8 +72,8 @@ export function CallPopout() {
   }, [])
 
   useEffect(() => {
-    if (popout) popout.document.title = title ? `${title} – Hubbub call` : 'Hubbub call'
-  }, [title, container])
+    if (popout) popout.document.title = title ? t('popout.titleOf', { title }) : t('popout.title')
+  }, [title, container, t])
 
   return container
     ? createPortal(

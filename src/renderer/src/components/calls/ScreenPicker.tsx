@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AppWindow, Monitor, X } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import type { ScreenSource } from '@shared/ipc'
 import { closeScreenPicker, shareScreen } from '@renderer/calls/call'
 
@@ -9,6 +10,7 @@ const REFRESH = 4000
 const isMac = window.hubbub.platform === 'darwin'
 
 export function ScreenPicker() {
+  const { t } = useTranslation(['calls', 'common'])
   const [sources, setSources] = useState<ScreenSource[] | null>(null)
   const [tab, setTab] = useState<'screen' | 'window'>('screen')
   const [selected, setSelected] = useState<string | null>(null)
@@ -46,22 +48,27 @@ export function ScreenPicker() {
       <div
         className="sp-dialog"
         role="dialog"
-        aria-label="Share your screen"
+        aria-label={t('controls.shareScreen')}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sp-header">
-          <h2>Share your screen</h2>
-          <button className="sp-close" title="Cancel" onClick={closeScreenPicker} autoFocus>
+          <h2>{t('controls.shareScreen')}</h2>
+          <button
+            className="sp-close"
+            title={t('common:actions.cancel')}
+            onClick={closeScreenPicker}
+            autoFocus
+          >
             <X size={18} />
           </button>
         </div>
 
         <div className="sp-tabs">
           <button className={tab === 'screen' ? 'active' : ''} onClick={() => setTab('screen')}>
-            <Monitor size={16} /> Entire screen ({count('screen')})
+            <Monitor size={16} /> {t('screen.entire', { n: count('screen') })}
           </button>
           <button className={tab === 'window' ? 'active' : ''} onClick={() => setTab('window')}>
-            <AppWindow size={16} /> Window ({count('window')})
+            <AppWindow size={16} /> {t('screen.window', { n: count('window') })}
           </button>
         </div>
 
@@ -72,30 +79,26 @@ export function ScreenPicker() {
               // build (Hubbub isn't signed by a registered developer yet, so each update is a new app to
               // macOS), or Hubbub wasn't restarted after it was allowed
               <span>
-                macOS isn’t showing Hubbub your screen, although Screen Recording looks allowed. This happens
-                after an update, or when Hubbub wasn’t restarted after allowing it. Under{' '}
-                <strong>Privacy &amp; Security → Screen Recording</strong>, select Hubbub and remove it with{' '}
-                <strong>−</strong>, then restart Hubbub, share again and allow it when asked.
+                <Trans t={t} i18nKey="screen.notShowing" components={{ strong: <strong /> }} />
               </span>
             ) : (
               <span>
-                macOS only lets Hubbub see your screen with the Screen Recording permission. Allow Hubbub
-                under <strong>Privacy &amp; Security → Screen Recording</strong>, then restart Hubbub.
+                <Trans t={t} i18nKey="screen.permission" components={{ strong: <strong /> }} />
               </span>
             )}
             <button
               className="btn btn-tertiary small"
               onClick={() => void window.hubbub.calls.openScreenSettings()}
             >
-              Open System Settings
+              {t('screen.openSettings')}
             </button>
           </div>
         )}
 
         <div className="sp-grid">
-          {sources === null && <div className="sp-empty">Looking for screens and windows…</div>}
+          {sources === null && <div className="sp-empty">{t('screen.looking')}</div>}
           {sources !== null && shown.length === 0 && (
-            <div className="sp-empty">{tab === 'screen' ? 'No screens found' : 'No windows found'}</div>
+            <div className="sp-empty">{tab === 'screen' ? t('screen.noScreens') : t('screen.noWindows')}</div>
           )}
           {shown.map((s) => (
             <button
@@ -117,20 +120,16 @@ export function ScreenPicker() {
         </div>
 
         <div className="sp-footer">
-          <span className="sp-tip">
-            {tab === 'window'
-              ? 'To share a browser tab, share the browser window and keep that tab in front.'
-              : 'Everything on the screen is shared, including notifications.'}
-          </span>
+          <span className="sp-tip">{tab === 'window' ? t('screen.tipWindow') : t('screen.tipScreen')}</span>
           <button className="btn btn-tertiary" onClick={closeScreenPicker}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
             disabled={!selected}
             onClick={() => selected && share(selected)}
           >
-            Share
+            {t('screen.share')}
           </button>
         </div>
       </div>

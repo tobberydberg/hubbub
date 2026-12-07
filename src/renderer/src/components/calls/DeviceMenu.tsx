@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, ChevronUp, Sparkles, Volume2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { setBackgroundBlur, switchCamera, switchMicrophone, switchSpeaker } from '@renderer/calls/call'
-import { deviceLabel, playTestSound, useMediaDevices } from '@renderer/calls/devices'
+import { playTestSound, useMediaDevices } from '@renderer/calls/devices'
 import { usePrefs } from '@renderer/store/prefs'
 
 // The arrow next to the microphone and camera buttons of a call: switch microphone, speaker or
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function DeviceMenu({ kind, variant, disabled }: Props) {
+  const { t } = useTranslation('calls')
   const [open, setOpen] = useState(false)
   /** Where the menu goes: above the button group, inside the window (fixed, so the sidebar can't clip it) */
   const [place, setPlace] = useState<{ left: number; bottom: number }>({ left: 0, bottom: 0 })
@@ -56,8 +58,9 @@ export function DeviceMenu({ kind, variant, disabled }: Props) {
     <>
       <div className="dm-title">{title}</div>
       {[
-        { id: null, label: 'System default' },
-        ...list.map((d, i) => ({ id: d.deviceId, label: deviceLabel(d, i) }))
+        { id: null, label: t('devices.systemDefault') },
+        // As deviceLabel() in calls/devices, in the window's language
+        ...list.map((d, i) => ({ id: d.deviceId, label: d.label || t('devices.unnamed', { n: i + 1 }) }))
       ].map((d) => (
         <button key={d.id ?? 'default'} className="dm-item" onClick={pick(() => onPick(d.id))}>
           <span className="dm-check">{current === d.id && <Check size={14} />}</span>
@@ -72,7 +75,7 @@ export function DeviceMenu({ kind, variant, disabled }: Props) {
       <button
         className={`${variant}-btn dm-toggle${open ? ' open' : ''}`}
         disabled={disabled}
-        title={kind === 'audio' ? 'Microphone and speaker' : 'Camera'}
+        title={kind === 'audio' ? t('devices.audio') : t('devices.camera')}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => {
@@ -93,26 +96,26 @@ export function DeviceMenu({ kind, variant, disabled }: Props) {
         <div className="device-menu" role="menu" style={{ ...place, width: MENU_WIDTH }}>
           {kind === 'audio' ? (
             <>
-              {section('Microphone', devices.microphones, prefs.microphoneId, switchMicrophone)}
+              {section(t('devices.microphone'), devices.microphones, prefs.microphoneId, switchMicrophone)}
               <div className="dm-sep" />
-              {section('Speaker', devices.speakers, prefs.speakerId, switchSpeaker)}
+              {section(t('devices.speaker'), devices.speakers, prefs.speakerId, switchSpeaker)}
               <div className="dm-sep" />
               <button className="dm-item" onClick={() => void playTestSound(prefs.speakerId)}>
                 <span className="dm-check">
                   <Volume2 size={14} />
                 </span>
-                <span className="dm-label">Play a test sound</span>
+                <span className="dm-label">{t('devices.testSound')}</span>
               </button>
             </>
           ) : (
             <>
-              {section('Camera', devices.cameras, prefs.cameraId, switchCamera)}
+              {section(t('devices.camera'), devices.cameras, prefs.cameraId, switchCamera)}
               <div className="dm-sep" />
               <button className="dm-item" onClick={pick(() => setBackgroundBlur(!prefs.backgroundBlur))}>
                 <span className="dm-check">
                   {prefs.backgroundBlur ? <Check size={14} /> : <Sparkles size={14} />}
                 </span>
-                <span className="dm-label">Blur my background</span>
+                <span className="dm-label">{t('devices.blur')}</span>
               </button>
             </>
           )}

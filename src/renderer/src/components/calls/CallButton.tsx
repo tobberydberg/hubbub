@@ -1,4 +1,5 @@
 import { AppWindow, Maximize2, Phone, PhoneOff } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { Room } from '@shared/talk-types'
 import { leaveCall, requestCall, setCallExpanded } from '@renderer/calls/call'
 import { callUnsupportedReason } from '@renderer/calls/rules'
@@ -8,6 +9,7 @@ import { focusCallPopout } from './CallPopout'
 
 /** Start, join or leave the call of a conversation, from its header. */
 export function CallButton({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('calls')
   const accountId = account.info.id
   const inThisCall = useCall((s) => s.active?.accountId === accountId && s.active.token === room.token)
   const poppedOut = useCall((s) => !!s.active?.poppedOut)
@@ -17,17 +19,17 @@ export function CallButton({ account, room }: { account: AccountState; room: Roo
     return (
       <>
         {poppedOut ? (
-          <button className="icon-btn" title="Show the call window" onClick={focusCallPopout}>
+          <button className="icon-btn" title={t('controls.showWindow')} onClick={focusCallPopout}>
             <AppWindow size={18} />
           </button>
         ) : (
-          <button className="icon-btn" title="Open the call view" onClick={() => setCallExpanded(true)}>
+          <button className="icon-btn" title={t('controls.openView')} onClick={() => setCallExpanded(true)}>
             <Maximize2 size={18} />
           </button>
         )}
-        <button className="call-btn leave" title="Leave call" onClick={() => void leaveCall()}>
+        <button className="call-btn leave" title={t('controls.leaveCall')} onClick={() => void leaveCall()}>
           <PhoneOff size={16} />
-          Leave
+          {t('controls.leave')}
         </button>
       </>
     )
@@ -36,18 +38,18 @@ export function CallButton({ account, room }: { account: AccountState; room: Roo
     return (
       <button
         className="call-btn join"
-        title={unsupported ? `${unsupported}. Opens in your browser.` : 'Join the call'}
+        title={unsupported ? t('callButton.unsupported', { reason: unsupported }) : t('callButton.join')}
         onClick={() => void requestCall(accountId, room.token)}
       >
         <Phone size={16} />
-        Join call
+        {t('callButton.joinCall')}
       </button>
     )
   }
   return (
     <button
       className="icon-btn"
-      title={unsupported ? `${unsupported}. Opens in your browser.` : 'Start a call'}
+      title={unsupported ? t('callButton.unsupported', { reason: unsupported }) : t('callButton.start')}
       onClick={() => void requestCall(accountId, room.token)}
     >
       <Phone size={18} />

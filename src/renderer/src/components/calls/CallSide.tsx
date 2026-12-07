@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BellRing, Check, ChevronDown, ChevronRight, Hand, MicOff, UserPlus, Video, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { Participant } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
 import { muteParticipant } from '@renderer/calls/call'
@@ -34,6 +35,7 @@ export interface SidePerson {
 }
 
 export function CallSide({ call, people }: { call: ActiveCall; people: SidePerson[] }) {
+  const { t } = useTranslation(['calls', 'common'])
   const close = (): void => updateCall((c) => void (c.side = null))
   return (
     <aside className="cv-side">
@@ -44,7 +46,7 @@ export function CallSide({ call, people }: { call: ActiveCall; people: SidePerso
           className={call.side === 'people' ? 'active' : ''}
           onClick={() => updateCall((c) => void (c.side = 'people'))}
         >
-          People · {people.length}
+          {t('side.people', { n: people.length })}
         </button>
         <button
           role="tab"
@@ -52,9 +54,9 @@ export function CallSide({ call, people }: { call: ActiveCall; people: SidePerso
           className={call.side === 'chat' ? 'active' : ''}
           onClick={() => updateCall((c) => void (c.side = 'chat'))}
         >
-          Chat
+          {t('common:apps.chat')}
         </button>
-        <button className="cv-side-close" title="Close" onClick={close}>
+        <button className="cv-side-close" title={t('common:actions.close')} onClick={close}>
           <X size={16} />
         </button>
       </div>
@@ -68,6 +70,7 @@ export function CallSide({ call, people }: { call: ActiveCall; people: SidePerso
 }
 
 function People({ call, people }: { call: ActiveCall; people: SidePerson[] }) {
+  const { t } = useTranslation(['calls', 'common'])
   const sorted = useMemo(
     () =>
       [...people].sort(
@@ -94,24 +97,24 @@ function People({ call, people }: { call: ActiveCall; people: SidePerson[] }) {
           <span className="cv-person-name">{p.name}</span>
           <span className="cv-person-icons">
             {p.handRaised && (
-              <span className="hand" title="Hand raised">
+              <span className="hand" title={t('person.handRaised')}>
                 <Hand size={15} />
               </span>
             )}
             {p.videoOn && (
-              <span title="Camera on">
+              <span title={t('person.cameraOn')}>
                 <Video size={15} />
               </span>
             )}
             {p.muted && (
-              <span className="muted" title="Muted">
+              <span className="muted" title={t('person.muted')}>
                 <MicOff size={15} />
               </span>
             )}
             {mayMute && !p.self && !p.muted && (
               <button
                 className="cv-person-mute"
-                title={`Mute ${p.name}`}
+                title={t('person.mute', { name: p.name })}
                 onClick={() => muteParticipant(p.id)}
               >
                 <MicOff size={15} />
@@ -121,7 +124,7 @@ function People({ call, people }: { call: ActiveCall; people: SidePerson[] }) {
         </div>
       ))}
       <button className="cv-people-add" onClick={() => updateCall((c) => void (c.addPeople = true))}>
-        <UserPlus size={16} /> Add people
+        <UserPlus size={16} /> {t('side.addPeople')}
       </button>
       <Invited call={call} people={people} />
     </div>
@@ -138,6 +141,7 @@ const FOLDED_FROM = 20
  * invites, with their answer. Members can be rung, when you may.
  */
 function Invited({ call, people }: { call: ActiveCall; people: SidePerson[] }) {
+  const { t } = useTranslation(['calls', 'common'])
   const { accountId, token } = call
   const account = useApp((s) => s.accounts[accountId])
   const room = account?.rooms[token]
@@ -205,7 +209,7 @@ function Invited({ call, people }: { call: ActiveCall; people: SidePerson[] }) {
     <section className="cv-invited">
       <button className="cv-invited-head" aria-expanded={shown} onClick={() => setOpen(!shown)}>
         {shown ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-        Invited, not in the call · {list.length}
+        {t('side.invited', { n: list.length })}
       </button>
       {shown &&
         list.map((p) => {
@@ -223,12 +227,21 @@ function Invited({ call, people }: { call: ActiveCall; people: SidePerson[] }) {
               {ringable && (
                 <button
                   className="icon-btn cv-invited-ring"
-                  title={rung.has(p.attendeeId!) ? `Ringing ${p.name}` : `Ring ${p.name}`}
+                  title={
+                    rung.has(p.attendeeId!)
+                      ? t('side.ringing', { name: p.name })
+                      : t('side.ring', { name: p.name })
+                  }
                   disabled={rung.has(p.attendeeId!)}
                   onClick={() =>
                     void ring(accountId, token, p.attendeeId!)
                       .then(() => setRung((s) => new Set(s).add(p.attendeeId!)))
-                      .catch((err) => showToast(`Couldn’t ring ${p.name}: ${err?.message ?? err}`, 'error'))
+                      .catch((err) =>
+                        showToast(
+                          t('side.ringFailed', { name: p.name, error: String(err?.message ?? err) }),
+                          'error'
+                        )
+                      )
                   }
                 >
                   {rung.has(p.attendeeId!) ? <Check size={15} /> : <BellRing size={15} />}
@@ -242,6 +255,7 @@ function Invited({ call, people }: { call: ActiveCall; people: SidePerson[] }) {
 }
 
 function Chat({ accountId, token }: { accountId: string; token: string }) {
+  const { t } = useTranslation(['calls', 'common'])
   const account = useApp((s) => s.accounts[accountId])
   const room = account?.rooms[token]
   const chat = useApp((s) => s.chats[chatKey(accountId, token)]) ?? emptyChat()
@@ -253,14 +267,14 @@ function Chat({ accountId, token }: { accountId: string; token: string }) {
   }, [chat.ids, chat.byId, collapseReplies, threadsEnabled])
   const pending = useMemo(() => chat.pending.filter((p) => !p.threadId), [chat.pending])
 
-  if (!account || !room) return <div className="empty-state">This conversation isn’t available.</div>
+  if (!account || !room) return <div className="empty-state">{t('side.unavailable')}</div>
   return (
     <div className="cv-chat">
       {chat.error && !messages.length ? (
         <div className="empty-state">
-          <h2>Could not load messages</h2>
+          <h2>{t('side.loadFailed')}</h2>
           <p>{chat.error}</p>
-          <p>Hubbub keeps trying.</p>
+          <p>{t('side.keepsTrying')}</p>
         </div>
       ) : !chat.loaded ? (
         <div className="empty-state">
@@ -284,7 +298,7 @@ function Chat({ accountId, token }: { accountId: string; token: string }) {
       <Composer
         accountId={accountId}
         token={token}
-        placeholder={`Write to ${room.displayName}`}
+        placeholder={t('side.writeTo', { name: room.displayName })}
         disabled={room.readOnly === 1}
       />
     </div>

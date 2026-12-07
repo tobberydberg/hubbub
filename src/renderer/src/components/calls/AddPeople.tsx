@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BellRing, Check, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { RoomType, type Participant } from '@shared/talk-types'
 import { addAndRing, inviteMode, moveCall, notInCall, ring } from '@renderer/calls/invite'
 import type { Person } from '@renderer/lib/people'
@@ -13,6 +14,7 @@ import { Avatar } from '../common/Avatar'
 const close = (): void => updateCall((c) => void (c.addPeople = false))
 
 export function AddPeople() {
+  const { t } = useTranslation(['calls', 'common'])
   const call = useCall((s) => s.active)
   const account = useApp((s) => (call ? s.accounts[call.accountId] : undefined))
   const room = call && account?.rooms[call.token]
@@ -65,12 +67,12 @@ export function AddPeople() {
       <div
         className="sp-dialog ap-dialog"
         role="dialog"
-        aria-label="Add people"
+        aria-label={t('addPeople.label')}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="sp-header">
-          <h2>Add people to the call</h2>
-          <button className="sp-close" title="Close" onClick={close}>
+          <h2>{t('addPeople.title')}</h2>
+          <button className="sp-close" title={t('common:actions.close')} onClick={close}>
             <X size={18} />
           </button>
         </div>
@@ -80,9 +82,9 @@ export function AddPeople() {
 
           {mode === 'add' && (
             <>
-              <div className="ap-label">In this conversation, not in the call</div>
-              {members === null && <div className="ap-empty">Loading…</div>}
-              {members?.length === 0 && <div className="ap-empty">Everyone is already in the call</div>}
+              <div className="ap-label">{t('addPeople.notInCall')}</div>
+              {members === null && <div className="ap-empty">{t('common:status.loading')}</div>}
+              {members?.length === 0 && <div className="ap-empty">{t('addPeople.everyoneIn')}</div>}
               {members?.map((m) => (
                 <div key={m.attendeeId} className="ap-row">
                   <Avatar accountId={call.accountId} userId={m.actorId} name={m.displayName} size={28} />
@@ -97,28 +99,22 @@ export function AddPeople() {
                     }
                   >
                     {rung.has(m.attendeeId) ? <Check size={14} /> : <BellRing size={14} />}
-                    {rung.has(m.attendeeId) ? 'Ringing' : 'Ring'}
+                    {rung.has(m.attendeeId) ? t('addPeople.ringing') : t('addPeople.ring')}
                   </button>
                 </div>
               ))}
             </>
           )}
 
-          {mode === 'none' && (
-            <p className="ap-note">
-              Only moderators can add people to this conversation and ring them. Ask a moderator, or start a
-              new call with the people you need from the + menu.
-            </p>
-          )}
+          {mode === 'none' && <p className="ap-note">{t('addPeople.moderatorsOnly')}</p>}
           {mode !== 'none' && (
-            <div className="ap-label">{mode === 'add' ? 'Someone else' : 'Who should join?'}</div>
+            <div className="ap-label">
+              {mode === 'add' ? t('addPeople.someoneElse') : t('addPeople.whoJoins')}
+            </div>
           )}
           {mode === 'move' && (
             <p className="ap-note">
-              {room.type === RoomType.OneToOne
-                ? 'A one-to-one call can’t take more people, so the call moves to a group message with everyone.'
-                : 'The call moves to a group message with everyone in it now and the people you add.'}{' '}
-              Your microphone, camera and screen sharing carry over, and the others are rung there.
+              {room.type === RoomType.OneToOne ? t('addPeople.moveOneToOne') : t('addPeople.moveGroup')}
             </p>
           )}
           {mode !== 'none' && (
@@ -128,14 +124,14 @@ export function AddPeople() {
                   <span key={p.id} className="people-chip">
                     <Avatar accountId={call.accountId} userId={p.id} name={p.name} size={20} />
                     {p.name}
-                    <button title={`Remove ${p.name}`} onClick={() => toggle(p)}>
+                    <button title={t('addPeople.remove', { name: p.name })} onClick={() => toggle(p)}>
                       <X size={12} />
                     </button>
                   </span>
                 ))}
                 <input
                   autoFocus
-                  placeholder="Search by name, username or e-mail"
+                  placeholder={t('addPeople.search')}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -159,7 +155,7 @@ export function AddPeople() {
         <div className="sp-footer">
           <span className="sp-tip" />
           <button className="btn btn-tertiary" onClick={close}>
-            Close
+            {t('common:actions.close')}
           </button>
           {mode !== 'none' && (
             <button
@@ -167,7 +163,7 @@ export function AddPeople() {
               disabled={!picked.length || busy}
               onClick={() => void submit()}
             >
-              {mode === 'add' ? 'Add and ring' : 'Move the call'}
+              {mode === 'add' ? t('addPeople.addAndRing') : t('addPeople.move')}
             </button>
           )}
         </div>

@@ -1,4 +1,5 @@
 import { Phone, PhoneOff } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { RoomType } from '@shared/talk-types'
 import { startCall } from '@renderer/calls/call'
 import { dismissIncoming } from '@renderer/calls/ringing'
@@ -21,6 +22,7 @@ export function IncomingCalls() {
 }
 
 function Card({ call }: { call: IncomingCall }) {
+  const { t } = useTranslation('calls')
   const account = useApp((s) => s.accounts[call.accountId])
   const multi = useApp((s) => s.accountOrder.length > 1)
   const room = account?.rooms[call.token]
@@ -28,10 +30,20 @@ function Card({ call }: { call: IncomingCall }) {
   const direct = room.type === RoomType.OneToOne
   const name = roomTitle(room, account.user?.displayname)
   const title = direct ? name : call.caller || name
-  const sub = direct ? 'is calling you' : call.caller ? `started a call in ${name}` : 'Call started'
+  const sub = direct
+    ? t('incoming.callingYou')
+    : call.caller
+      ? t('incoming.startedIn', { name })
+      : t('incoming.started')
+  // The whole sentence, for screen readers
+  const label = direct
+    ? t('incoming.labelDirect', { name: title })
+    : call.caller
+      ? t('incoming.labelStartedIn', { caller: title, name })
+      : t('incoming.labelStarted', { name: title })
 
   return (
-    <div className="incoming-call" role="alertdialog" aria-label={`${title} ${sub}`}>
+    <div className="incoming-call" role="alertdialog" aria-label={label}>
       <span className="ic-avatar">
         <RoomIcon accountId={call.accountId} room={room} />
       </span>
@@ -44,14 +56,14 @@ function Card({ call }: { call: IncomingCall }) {
       </div>
       <button
         className="ic-btn decline"
-        title="Decline"
+        title={t('incoming.decline')}
         onClick={() => dismissIncoming(call.accountId, call.token)}
       >
         <PhoneOff size={18} />
       </button>
       <button
         className="ic-btn join"
-        title="Join the call"
+        title={t('callButton.join')}
         onClick={() => {
           dismissIncoming(call.accountId, call.token)
           // With the call view open, the new call takes its place there; otherwise show its conversation
@@ -63,7 +75,7 @@ function Card({ call }: { call: IncomingCall }) {
         }}
       >
         <Phone size={18} />
-        Join
+        {t('incoming.join')}
       </button>
     </div>
   )

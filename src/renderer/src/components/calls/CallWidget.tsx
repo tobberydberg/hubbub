@@ -11,6 +11,7 @@ import {
   Video,
   VideoOff
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   leaveCall,
   setCallExpanded,
@@ -41,6 +42,7 @@ export function CallWidget() {
 }
 
 function Widget({ call }: { call: ActiveCall }) {
+  const { t } = useTranslation('calls')
   const account = useApp((s) => s.accounts[call.accountId])
   const room = account?.rooms[call.token]
   const elapsed = useElapsed(call.joinedAt)
@@ -49,10 +51,10 @@ function Widget({ call }: { call: ActiveCall }) {
 
   const status =
     call.status === 'connecting'
-      ? 'Connecting…'
+      ? t('controls.connecting')
       : call.status === 'reconnecting'
-        ? 'Reconnecting…'
-        : `${elapsed} · ${others.length + 1} in call`
+        ? t('controls.reconnecting')
+        : t('controls.inCall', { status: elapsed, n: others.length + 1 })
 
   const shown = others.slice(0, MAX_AVATARS - 1)
   const hidden = others.length - shown.length
@@ -65,7 +67,7 @@ function Widget({ call }: { call: ActiveCall }) {
       <div className="cw-top">
         <button
           className="cw-head"
-          title="Go to the conversation"
+          title={t('widget.goToConversation')}
           onClick={() => {
             selectAccount(call.accountId)
             openRoom(call.accountId, call.token)
@@ -73,7 +75,7 @@ function Widget({ call }: { call: ActiveCall }) {
         >
           <span className={`cw-dot ${call.status}`} />
           <span className="cw-text">
-            <span className="cw-title">{room ? roomTitle(room, account?.user?.displayname) : 'Call'}</span>
+            <span className="cw-title">{room ? roomTitle(room, account?.user?.displayname) : t('call')}</span>
             <span className="cw-sub">
               {status}
               {room?.callRecording ? <RecordingBadge state={room.callRecording} /> : null}
@@ -82,7 +84,7 @@ function Widget({ call }: { call: ActiveCall }) {
         </button>
         <button
           className="cw-tool"
-          title="Add people to the call"
+          title={t('controls.addPeople')}
           onClick={() => {
             // With the call popped out, the dialog opens there
             if (call.poppedOut) focusCallPopout()
@@ -92,19 +94,15 @@ function Widget({ call }: { call: ActiveCall }) {
           <UserPlus size={16} />
         </button>
         {call.poppedOut ? (
-          <button className="cw-tool" title="Show the call window" onClick={focusCallPopout}>
+          <button className="cw-tool" title={t('controls.showWindow')} onClick={focusCallPopout}>
             <AppWindow size={16} />
           </button>
         ) : (
           <>
-            <button className="cw-tool" title="Open the call view" onClick={() => setCallExpanded(true)}>
+            <button className="cw-tool" title={t('controls.openView')} onClick={() => setCallExpanded(true)}>
               <Maximize2 size={16} />
             </button>
-            <button
-              className="cw-tool"
-              title="Pop out the call into its own window"
-              onClick={() => setCallPoppedOut(true)}
-            >
+            <button className="cw-tool" title={t('widget.popOut')} onClick={() => setCallPoppedOut(true)}>
               <ExternalLink size={16} />
             </button>
           </>
@@ -114,7 +112,7 @@ function Widget({ call }: { call: ActiveCall }) {
       {sharer && (
         <button className="cw-sharing" onClick={showCall}>
           <MonitorUp size={14} />
-          <span>{sharer.name} is sharing their screen</span>
+          <span>{t('controls.isSharing', { name: sharer.name })}</span>
         </button>
       )}
 
@@ -150,7 +148,13 @@ function Widget({ call }: { call: ActiveCall }) {
           <button
             className={`cw-btn${call.muted || call.listenOnly ? ' off' : ''}`}
             disabled={call.listenOnly}
-            title={call.listenOnly ? 'No microphone' : call.muted ? 'Unmute' : 'Mute'}
+            title={
+              call.listenOnly
+                ? t('controls.noMicrophone')
+                : call.muted
+                  ? t('controls.unmute')
+                  : t('controls.mute')
+            }
             onClick={() => setMuted(!call.muted)}
           >
             {call.muted || call.listenOnly ? <MicOff size={18} /> : <Mic size={18} />}
@@ -161,7 +165,13 @@ function Widget({ call }: { call: ActiveCall }) {
           <button
             className={`cw-btn${call.videoOn ? '' : ' off'}`}
             disabled={!call.cameraAvailable}
-            title={!call.cameraAvailable ? 'No camera' : call.videoOn ? 'Turn camera off' : 'Turn camera on'}
+            title={
+              !call.cameraAvailable
+                ? t('controls.noCamera')
+                : call.videoOn
+                  ? t('controls.cameraOff')
+                  : t('controls.cameraOn')
+            }
             onClick={() => void setVideo(!call.videoOn)}
           >
             {call.videoOn ? <Video size={18} /> : <VideoOff size={18} />}
@@ -173,16 +183,16 @@ function Widget({ call }: { call: ActiveCall }) {
           disabled={!call.canShareScreen}
           title={
             !call.canShareScreen
-              ? 'You may not share your screen in this conversation'
+              ? t('controls.shareNotAllowed')
               : call.sharing
-                ? 'Stop sharing'
-                : 'Share your screen'
+                ? t('controls.stopSharing')
+                : t('controls.shareScreen')
           }
           onClick={toggleScreenShare}
         >
           {call.sharing ? <MonitorOff size={18} /> : <MonitorUp size={18} />}
         </button>
-        <button className="cw-btn leave" title="Leave call" onClick={() => void leaveCall()}>
+        <button className="cw-btn leave" title={t('controls.leaveCall')} onClick={() => void leaveCall()}>
           <PhoneOff size={18} />
         </button>
       </div>
@@ -200,11 +210,12 @@ function Person(props: {
   hand?: boolean
   connecting?: boolean
 }) {
+  const { t } = useTranslation('calls')
   const label = [
-    props.self ? `${props.name} (you)` : props.name,
-    props.hand ? 'hand raised' : '',
-    props.muted ? 'muted' : '',
-    props.connecting ? 'connecting' : ''
+    props.self ? t('view.selfName', { name: props.name }) : props.name,
+    props.hand ? t('widget.handRaised') : '',
+    props.muted ? t('widget.muted') : '',
+    props.connecting ? t('widget.connecting') : ''
   ]
     .filter(Boolean)
     .join(' · ')
