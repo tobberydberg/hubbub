@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link2, X } from 'lucide-react'
 import { ParticipantType, type Room } from '@shared/talk-types'
 import type { AccountState } from '@renderer/store/app'
@@ -8,6 +9,7 @@ import { stayInConversation } from '@renderer/sync/visited'
 // it drops off your list (in every app). Offers to stay, or to ask the moderators to add you.
 
 export function SelfJoinedBar({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [hidden, setHidden] = useState(false)
   const [busy, setBusy] = useState(false)
   if (hidden || room.participantType !== ParticipantType.UserSelfJoined) return null
@@ -15,10 +17,7 @@ export function SelfJoinedBar({ account, room }: { account: AccountState; room: 
   return (
     <div className="keep-bar">
       <Link2 size={16} />
-      <span className="keep-text">
-        You joined through the link: Talk takes you out of this conversation when you leave, and it disappears
-        from your list. Hubbub remembers it (Cmd+K finds it).
-      </span>
+      <span className="keep-text">{t('selfJoined.text')}</span>
       <button
         className="ev-btn"
         disabled={busy}
@@ -28,9 +27,9 @@ export function SelfJoinedBar({ account, room }: { account: AccountState; room: 
           setBusy(false)
         }}
       >
-        {listed ? 'Join permanently' : 'Ask to be added'}
+        {listed ? t('selfJoined.joinPermanently') : t('selfJoined.askToBeAdded')}
       </button>
-      <button className="icon-btn small" title="Hide" onClick={() => setHidden(true)}>
+      <button className="icon-btn small" title={t('common:actions.hide')} onClick={() => setHidden(true)}>
         <X size={15} />
       </button>
     </div>

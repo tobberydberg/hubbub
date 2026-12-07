@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Languages, MessageSquareQuote, Wand2 } from 'lucide-react'
 import { usePrefs } from '@renderer/store/prefs'
 import {
@@ -36,6 +37,7 @@ export function WritingHelp({
   disabled: boolean
   onRun: (job: WritingJob) => void
 }) {
+  const { t } = useTranslation('chat')
   const [rewrites, setRewrites] = useState<typeof REWRITES>([])
   const [languages, setLanguages] = useState<Language[]>([])
   const [tones, setTones] = useState<{ name: string; value: string }[]>([])
@@ -48,7 +50,7 @@ export function WritingHelp({
     void aiTaskTypes(accountId).then(
       (types) => current && setRewrites(REWRITES.filter((r) => r.type in types))
     )
-    void rewriteTones(accountId).then((t) => current && setTones(t))
+    void rewriteTones(accountId).then((list) => current && setTones(list))
     if (canTranslate(accountId)) {
       void translationTargets(accountId)
         .then((l) => current && setLanguages(l))
@@ -70,7 +72,7 @@ export function WritingHelp({
     <>
       <button
         className={`icon-btn small${menu ? ' active' : ''}`}
-        title={disabled ? 'Write something first' : 'Writing help (AI)'}
+        title={disabled ? t('writingHelp.writeFirst') : t('writingHelp.button')}
         disabled={disabled}
         onClick={(e) => setMenu(anchorFrom(e.currentTarget))}
       >
@@ -80,20 +82,20 @@ export function WritingHelp({
         <Menu anchor={menu} onClose={close}>
           {pick === 'tone' ? (
             <>
-              <MenuTitle>Change the tone</MenuTitle>
-              {tones.map((t) => (
+              <MenuTitle>{t('writingHelp.changeTone')}</MenuTitle>
+              {tones.map((tone) => (
                 <MenuItem
-                  key={t.value}
-                  label={t.name}
+                  key={tone.value}
+                  label={tone.name}
                   onClick={() => {
                     close()
-                    const how = t.name.toLowerCase()
+                    const how = tone.name.toLowerCase()
                     onRun({
                       kind: 'rewrite',
                       type: 'core:text2text:changetone',
-                      busy: `Rewriting it ${how}`,
-                      done: `Rewritten ${how}`,
-                      extra: { tone: t.value }
+                      busy: t('writingHelp.toneBusy', { tone: how }),
+                      done: t('writingHelp.toneDone', { tone: how }),
+                      extra: { tone: tone.value }
                     })
                   }}
                 />
@@ -101,7 +103,7 @@ export function WritingHelp({
             </>
           ) : pick === 'language' ? (
             <>
-              <MenuTitle>Translate to</MenuTitle>
+              <MenuTitle>{t('writingHelp.translateTo')}</MenuTitle>
               {languages.map((l) => (
                 <MenuItem
                   key={l.id}
@@ -117,7 +119,7 @@ export function WritingHelp({
             </>
           ) : (
             <>
-              <MenuTitle>Writing help</MenuTitle>
+              <MenuTitle>{t('writingHelp.title')}</MenuTitle>
               {rewrites.map((r) => (
                 <MenuItem
                   key={r.type}
@@ -132,7 +134,7 @@ export function WritingHelp({
               {tones.length > 0 && (
                 <MenuItem
                   icon={<MessageSquareQuote size={18} />}
-                  label="Change the tone…"
+                  label={t('writingHelp.changeToneMenu')}
                   onClick={() => setPick('tone')}
                 />
               )}
@@ -142,7 +144,7 @@ export function WritingHelp({
                   {preferred && (
                     <MenuItem
                       icon={<Languages size={18} />}
-                      label={`Translate to ${preferred.name}`}
+                      label={t('writingHelp.translateToLanguage', { language: preferred.name })}
                       onClick={() => {
                         close()
                         onRun({ kind: 'translate', to: preferred })
@@ -151,7 +153,7 @@ export function WritingHelp({
                   )}
                   <MenuItem
                     icon={<Languages size={18} />}
-                    label="Translate to…"
+                    label={t('writingHelp.translateToMenu')}
                     onClick={() => setPick('language')}
                   />
                 </>

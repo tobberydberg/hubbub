@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { CheckCheck, MessageCircle, MessagesSquare } from 'lucide-react'
 import { formatRelative, previewText } from '@renderer/lib/messages'
 import { chatKey, useApp, type AccountState } from '@renderer/store/app'
@@ -18,6 +19,7 @@ const REFRESH_INTERVAL = 60_000
 
 /** Mattermost-style "Threads" view: threads the user follows, across all conversations of a server. */
 export function ThreadsView({ account }: { account: AccountState }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const [tab, setTab] = useState<'all' | 'unread'>('all')
   const [scanning, setScanning] = useState(true)
@@ -33,21 +35,21 @@ export function ThreadsView({ account }: { account: AccountState }) {
         if (!cancelled) setScanning(false)
       })
     void refresh()
-    const t = setInterval(() => void refresh(), REFRESH_INTERVAL)
+    const timer = setInterval(() => void refresh(), REFRESH_INTERVAL)
     return () => {
       cancelled = true
-      clearInterval(t)
+      clearInterval(timer)
     }
   }, [accountId])
 
-  const open = (t: ThreadEntry): void => {
-    const known = [t.root, t.last].filter((m): m is NonNullable<typeof m> => !!m)
-    applyMessages(chatKey(accountId, t.token), known)
-    openThread(accountId, t.token, t.rootId)
+  const open = (thread: ThreadEntry): void => {
+    const known = [thread.root, thread.last].filter((m): m is NonNullable<typeof m> => !!m)
+    applyMessages(chatKey(accountId, thread.token), known)
+    openThread(accountId, thread.token, thread.rootId)
   }
 
   const markAllRead = (): void => {
-    for (const t of unread) markThreadSeen(accountId, t.token, t.rootId, t.lastReplyId)
+    for (const th of unread) markThreadSeen(accountId, th.token, th.rootId, th.lastReplyId)
   }
 
   return (
@@ -55,54 +57,50 @@ export function ThreadsView({ account }: { account: AccountState }) {
       <header className="channel-header">
         <div className="ch-main">
           <div className="ch-title-row">
-            <span className="ch-title">Followed threads</span>
+            <span className="ch-title">{t('threads.title')}</span>
           </div>
-          <div className="ch-meta">Threads you started, replied to, were mentioned in or follow</div>
+          <div className="ch-meta">{t('threads.subtitle')}</div>
         </div>
       </header>
       <div className="threads-tabs">
         <button className={tab === 'all' ? 'active' : ''} onClick={() => setTab('all')}>
-          All your threads
+          {t('threads.all')}
         </button>
         <button className={tab === 'unread' ? 'active' : ''} onClick={() => setTab('unread')}>
-          Unreads
+          {t('threads.unreads')}
           {unread.length > 0 && <span className="dot" />}
         </button>
-        {scanning && threads.length > 0 && <span className="spinner small" title="Looking for threads…" />}
+        {scanning && threads.length > 0 && <span className="spinner small" title={t('threads.looking')} />}
         <button
           className="btn btn-tertiary small mark-all"
           disabled={!unread.length}
           onClick={markAllRead}
-          title="Mark all threads as read"
+          title={t('threads.markAllTitle')}
         >
-          <CheckCheck size={14} /> Mark all as read
+          <CheckCheck size={14} /> {t('threads.markAll')}
         </button>
       </div>
       <div className="threads-view">
         {scanning && !threads.length && (
           <div className="empty-state">
             <div className="spinner" />
-            <p>Looking for threads in your recent conversations…</p>
+            <p>{t('threads.lookingRecent')}</p>
           </div>
         )}
         {!scanning && !shown.length && (
           <div className="empty-state">
             <MessagesSquare size={48} />
-            <h2>{tab === 'unread' ? 'No unread threads' : 'No followed threads yet'}</h2>
-            <p>
-              {tab === 'unread'
-                ? 'You are all caught up.'
-                : 'Threads you start, reply to or are mentioned in show up here. You can also follow any thread from its reply count.'}
-            </p>
+            <h2>{tab === 'unread' ? t('threads.noUnread') : t('threads.noneYet')}</h2>
+            <p>{tab === 'unread' ? t('threads.caughtUp') : t('threads.noneYetHelp')}</p>
           </div>
         )}
-        {shown.map((t) => (
+        {shown.map((th) => (
           <ThreadItem
-            key={t.key}
+            key={th.key}
             account={account}
-            thread={t}
-            selected={rhs?.type === 'thread' && rhs.token === t.token && rhs.rootId === t.rootId}
-            onOpen={() => open(t)}
+            thread={th}
+            selected={rhs?.type === 'thread' && rhs.token === th.token && rhs.rootId === th.rootId}
+            onOpen={() => open(th)}
           />
         ))}
       </div>
@@ -112,7 +110,7 @@ export function ThreadsView({ account }: { account: AccountState }) {
 
 function ThreadItem({
   account,
-  thread: t,
+  thread: th,
   selected,
   onOpen
 }: {
@@ -121,60 +119,64 @@ function ThreadItem({
   selected: boolean
   onOpen: () => void
 }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
-  const room = account.rooms[t.token]
-  const root = t.root
-  const text = root ? previewText(root) || 'Attachment' : ''
+  const room = account.rooms[th.token]
+  const root = th.root
+  const text = root ? previewText(root) || t('attachment') : ''
   return (
-    <div className={`thread-item${selected ? ' selected' : ''}${t.unread ? ' unread' : ''}`} onClick={onOpen}>
-      {t.unread && <span className="ti-dot" />}
+    <div
+      className={`thread-item${selected ? ' selected' : ''}${th.unread ? ' unread' : ''}`}
+      onClick={onOpen}
+    >
+      {th.unread && <span className="ti-dot" />}
       <div className="ti-head">
         {root && (
           <Avatar
             accountId={accountId}
             userId={root.actorType === 'users' ? root.actorId : undefined}
-            name={root.actorDisplayName || 'Guest'}
+            name={root.actorDisplayName || t('guest')}
             size={20}
           />
         )}
-        <b>{root?.actorDisplayName ?? 'Thread'}</b>
-        <span className="ti-channel">{room?.displayName ?? 'Conversation'}</span>
-        <span className="ti-time">{formatRelative(t.lastActivity)}</span>
+        <b>{root?.actorDisplayName ?? t('threads.thread')}</b>
+        <span className="ti-channel">{room?.displayName ?? t('threads.conversation')}</span>
+        <span className="ti-time">{formatRelative(th.lastActivity)}</span>
         <span className="ti-actions">
-          {t.unread && (
+          {th.unread && (
             <button
               className="btn btn-tertiary small"
               onClick={(e) => {
                 e.stopPropagation()
-                markThreadSeen(accountId, t.token, t.rootId, t.lastReplyId)
+                markThreadSeen(accountId, th.token, th.rootId, th.lastReplyId)
               }}
             >
-              Mark as read
+              {t('threads.markAsRead')}
             </button>
           )}
-          <FollowButton accountId={accountId} thread={t} />
+          <FollowButton accountId={accountId} thread={th} />
         </span>
       </div>
-      {t.title && <div className="ti-title">{t.title}</div>}
+      {th.title && <div className="ti-title">{th.title}</div>}
       <div className="ti-text">{text}</div>
       <div className="thread-footer">
         <span className="thread-avatars">
-          {t.participants.slice(0, 3).map((p) => (
+          {th.participants.slice(0, 3).map((p) => (
             <Avatar
               key={`${p.actorType}/${p.actorId}`}
               accountId={accountId}
               userId={p.actorType === 'users' ? p.actorId : undefined}
-              name={p.name || 'Guest'}
+              name={p.name || t('guest')}
               size={20}
             />
           ))}
         </span>
         <span className="reply-count">
-          <MessageCircle size={14} /> {t.replyCount} {t.replyCount === 1 ? 'reply' : 'replies'}
+          <MessageCircle size={14} /> {t('threads.replies', { count: th.replyCount })}
         </span>
-        {t.last && (
+        {th.last && (
           <span className="last-reply">
-            {t.last.actorDisplayName}: {previewText(t.last).slice(0, 80)}
+            {th.last.actorDisplayName}: {previewText(th.last).slice(0, 80)}
           </span>
         )}
       </div>

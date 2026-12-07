@@ -2,68 +2,100 @@
 // of being sent. Unknown commands are sent as they are (Talk bots often react to "/something"), and
 // "//" sends a message that starts with a slash.
 
+import { t } from '@renderer/i18n'
+
 export interface SlashCommand {
   name: string
   aliases?: string[]
-  /** Usage of the arguments, e.g. "@someone [message]" */
-  args?: string
+  /** Usage of the arguments, e.g. "@someone [message]" (in the window's language) */
+  readonly args?: string
   /** The command does nothing without arguments */
   argsRequired?: boolean
-  description: string
+  /** In the window's language */
+  readonly description: string
+}
+
+/** A command whose texts are asked for when shown, so they follow the language */
+function command(
+  name: string,
+  describe: () => string,
+  more: { aliases?: string[]; args?: () => string; argsRequired?: boolean } = {}
+): SlashCommand {
+  return {
+    name,
+    ...(more.aliases ? { aliases: more.aliases } : {}),
+    ...(more.argsRequired ? { argsRequired: true } : {}),
+    get description() {
+      return describe()
+    },
+    get args() {
+      return more.args?.()
+    }
+  }
 }
 
 export const COMMANDS: SlashCommand[] = [
-  { name: 'away', description: 'Set your status to Away' },
-  { name: 'online', description: 'Set your status to Online' },
-  { name: 'dnd', description: 'Set your status to Do not disturb' },
-  { name: 'offline', description: 'Appear offline to others' },
-  { name: 'status', args: '[message]', description: 'Set your status message, or clear it' },
-  {
-    name: 'msg',
+  command('away', () => t('chat:commands.description.away')),
+  command('online', () => t('chat:commands.description.online')),
+  command('dnd', () => t('chat:commands.description.dnd')),
+  command('offline', () => t('chat:commands.description.offline')),
+  command('status', () => t('chat:commands.description.status'), {
+    args: () => t('chat:commands.args.optionalMessage')
+  }),
+  command('msg', () => t('chat:commands.description.msg'), {
     aliases: ['dm'],
-    args: '@someone [message]',
-    argsRequired: true,
-    description: 'Open a direct message, and send a message if you add one'
-  },
-  { name: 'call', args: '[@someone …]', description: 'Start a call here, or call people' },
-  {
-    name: 'invite',
+    args: () => t('chat:commands.args.someoneMessage'),
+    argsRequired: true
+  }),
+  command('call', () => t('chat:commands.description.call'), {
+    args: () => t('chat:commands.args.optionalPeople')
+  }),
+  command('invite', () => t('chat:commands.description.invite'), {
     aliases: ['add'],
-    args: '@someone …',
-    argsRequired: true,
-    description: 'Add people to this conversation'
-  },
-  {
-    name: 'kick',
+    args: () => t('chat:commands.args.people'),
+    argsRequired: true
+  }),
+  command('kick', () => t('chat:commands.description.kick'), {
     aliases: ['remove'],
-    args: '@someone',
-    argsRequired: true,
-    description: 'Remove someone from this conversation'
-  },
-  { name: 'join', args: 'conversation', argsRequired: true, description: 'Open a conversation by name' },
-  { name: 'leave', description: 'Leave this conversation' },
-  { name: 'mute', description: 'Mute notifications for this conversation' },
-  { name: 'unmute', description: 'Unmute notifications for this conversation' },
-  {
-    name: 'header',
+    args: () => t('chat:commands.args.someone'),
+    argsRequired: true
+  }),
+  command('join', () => t('chat:commands.description.join'), {
+    args: () => t('chat:commands.args.conversation'),
+    argsRequired: true
+  }),
+  command('leave', () => t('chat:commands.description.leave')),
+  command('mute', () => t('chat:commands.description.mute')),
+  command('unmute', () => t('chat:commands.description.unmute')),
+  command('header', () => t('chat:commands.description.header'), {
     aliases: ['purpose'],
-    args: 'text',
-    description: 'Set the description of this conversation'
-  },
-  { name: 'rename', args: 'name', argsRequired: true, description: 'Rename this conversation' },
-  {
-    name: 'me',
-    args: 'action',
-    argsRequired: true,
-    description: 'Send an action in italics, like /me waves'
-  },
-  { name: 'poll', args: '[question]', description: 'Create a poll in this conversation' },
-  { name: 'meeting', description: 'Schedule a meeting for this conversation in your calendar' },
-  { name: 'shrug', args: '[message]', description: 'Add ¯\\_(ツ)_/¯ to your message' },
-  { name: 'code', args: 'text', argsRequired: true, description: 'Send text as a code block' },
-  { name: 'search', args: 'terms', argsRequired: true, description: 'Search messages' },
-  { name: 'settings', description: 'Open the settings' },
-  { name: 'help', description: 'Show the slash commands' }
+    args: () => t('chat:commands.args.text')
+  }),
+  command('rename', () => t('chat:commands.description.rename'), {
+    args: () => t('chat:commands.args.name'),
+    argsRequired: true
+  }),
+  command('me', () => t('chat:commands.description.me'), {
+    args: () => t('chat:commands.args.action'),
+    argsRequired: true
+  }),
+  command('poll', () => t('chat:commands.description.poll'), {
+    args: () => t('chat:commands.args.question')
+  }),
+  command('meeting', () => t('chat:commands.description.meeting')),
+  command('shrug', () => t('chat:commands.description.shrug'), {
+    args: () => t('chat:commands.args.optionalMessage')
+  }),
+  command('code', () => t('chat:commands.description.code'), {
+    args: () => t('chat:commands.args.text'),
+    argsRequired: true
+  }),
+  command('search', () => t('chat:commands.description.search'), {
+    args: () => t('chat:commands.args.terms'),
+    argsRequired: true
+  }),
+  command('settings', () => t('chat:commands.description.settings')),
+  command('help', () => t('chat:commands.description.help'))
 ]
 
 function find(name: string): SlashCommand | undefined {

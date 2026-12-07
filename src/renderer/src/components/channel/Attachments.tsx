@@ -15,6 +15,7 @@ import {
   MoreHorizontal
 } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Menu, MenuItem, MenuSeparator, anchorFrom, type Anchor } from '../common/Menu'
 import { copyText } from '@renderer/sync/actions'
 import { copyPublicLink, downloadToComputer, fileLink, openInNextcloud } from '@renderer/sync/files'
@@ -52,6 +53,7 @@ export function Attachments({
   /** Several files sent together: each a card, pictures too (with a small preview) */
   cards?: boolean
 }) {
+  const { t } = useTranslation('chat')
   const [menu, setMenu] = useState<{ anchor: Anchor; file: RichObjectParameter } | null>(null)
   if (!files.length) return null
   const onMenu = (f: RichObjectParameter) => (e: React.MouseEvent) => {
@@ -63,8 +65,8 @@ export function Attachments({
     <span className="attachment-actions">
       {typeof f.path === 'string' && (
         <button
-          title={`Download ${f.name}`}
-          aria-label={`Download ${f.name}`}
+          title={t('attachments.downloadFile', { name: f.name })}
+          aria-label={t('attachments.downloadFile', { name: f.name })}
           onClick={(e) => {
             e.stopPropagation()
             void downloadToComputer(accountId, f.path as string, f.name)
@@ -74,8 +76,8 @@ export function Attachments({
         </button>
       )}
       <button
-        title="More actions"
-        aria-label="More actions"
+        title={t('attachments.moreActions')}
+        aria-label={t('attachments.moreActions')}
         onClick={(e) => {
           e.stopPropagation()
           setMenu({ anchor: anchorFrom(e.currentTarget, 'right'), file: f })
@@ -154,10 +156,10 @@ export function Attachments({
               isImage
                 ? f.name
                 : board
-                  ? `Open the whiteboard ${f.name}`
+                  ? t('attachments.openWhiteboard', { name: f.name })
                   : officeDoc
-                    ? `Open ${f.name}`
-                    : `Open ${f.name} in Nextcloud`
+                    ? t('attachments.openFile', { name: f.name })
+                    : t('attachments.openInNextcloudFile', { name: f.name })
             }
           >
             {isImage ? (
@@ -194,6 +196,7 @@ function FileMenu({
   anchor: Anchor
   onClose: () => void
 }) {
+  const { t } = useTranslation('chat')
   const office = useOfficeApp(accountId, { name: file.name, mime: file.mimetype })
   const act = (fn: () => void) => () => {
     onClose()
@@ -204,15 +207,15 @@ function FileMenu({
     <Menu anchor={anchor} onClose={onClose}>
       <MenuItem
         icon={<FileText size={18} />}
-        label="Open in Nextcloud"
-        hint="in a window"
+        label={t('attachments.openInNextcloud')}
+        hint={t('attachments.inAWindow')}
         onClick={act(() => openInNextcloud(accountId, link))}
       />
       {office && (
         <MenuItem
           icon={<FilePen size={18} />}
-          label={`Open in ${office.name}`}
-          hint="here"
+          label={t('attachments.openIn', { app: office.name })}
+          hint={t('attachments.here')}
           onClick={act(() =>
             openOfficeDocument(accountId, {
               fileId: file.id,
@@ -226,27 +229,27 @@ function FileMenu({
       {typeof file.path === 'string' && (
         <MenuItem
           icon={<Download size={18} />}
-          label="Download"
-          hint="to Downloads"
+          label={t('attachments.download')}
+          hint={t('attachments.toDownloads')}
           onClick={act(() => void downloadToComputer(accountId, file.path as string, file.name))}
         />
       )}
       <MenuItem
         icon={<ExternalLink size={18} />}
-        label="Open in browser"
+        label={t('attachments.openInBrowser')}
         onClick={act(() => void window.hubbub.app.openExternal(link))}
       />
       <MenuSeparator />
       <MenuItem
         icon={<Link2 size={18} />}
-        label="Copy link"
-        hint="for people who can see it"
-        onClick={act(() => void copyText(link, 'Link copied'))}
+        label={t('attachments.copyLink')}
+        hint={t('attachments.forPeopleWhoCanSee')}
+        onClick={act(() => void copyText(link, t('attachments.linkCopied')))}
       />
       {typeof file.path === 'string' && (
         <MenuItem
           icon={<Globe size={18} />}
-          label="Create a public link and copy it"
+          label={t('attachments.publicLink')}
           onClick={act(() => void copyPublicLink(accountId, file.path as string))}
         />
       )}

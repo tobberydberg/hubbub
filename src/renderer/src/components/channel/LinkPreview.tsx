@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { CalendarClock } from 'lucide-react'
 import { media } from '@shared/ipc'
 import { bookingTokenIn, formatFreeTimes } from '@renderer/lib/booking-pages'
@@ -48,6 +49,7 @@ function PagePreview({ accountId, link, serverUrl }: { accountId: string; link: 
 
 /** A Nextcloud Calendar booking page: whose, how long, and the next free times */
 function BookingCard({ accountId, token, link }: { accountId: string; token: string; link: string }) {
+  const { t } = useTranslation('chat')
   const data = useBookingPage(accountId, token)
   if (!data) return null
   const { page, free } = data
@@ -59,18 +61,19 @@ function BookingCard({ accountId, token, link }: { accountId: string; token: str
     <div className="link-preview booking-card">
       <div className="link-preview-text">
         <span className="link-preview-site">
-          <CalendarClock size={12} /> Booking page{page.owner ? ` · ${page.owner.name}` : ''}
+          <CalendarClock size={12} /> {t('booking.page')}
+          {page.owner ? ` · ${page.owner.name}` : ''}
         </span>
         <a className="link-preview-title" href={link} title={link} onClick={open}>
           {page.name}
         </a>
         {page.description && <p className="link-preview-description">{page.description}</p>}
         <p className="booking-card-free">
-          {page.minutes} min ·{' '}
-          {free.length ? `Next free: ${formatFreeTimes(free)}` : 'No free times in the next two weeks'}
+          {t('booking.minutes', { minutes: page.minutes })} ·{' '}
+          {free.length ? t('booking.nextFree', { times: formatFreeTimes(free) }) : t('booking.noFreeTimes')}
         </p>
         <button className="btn btn-tertiary small booking-card-book" onClick={open}>
-          Book a time
+          {t('booking.bookATime')}
         </button>
       </div>
     </div>

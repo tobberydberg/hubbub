@@ -1,6 +1,7 @@
 import type { ChatMessage, RichObjectParameter } from '@shared/talk-types'
 import { mentionText, type DraftMention } from './draft-mentions'
 import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 /** System messages that only carry an update to another message and must not be displayed. */
 export const UPDATE_SYSTEM_MESSAGES = new Set([
@@ -230,8 +231,8 @@ export function formatDateSeparator(ts: number, now = new Date()): string {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const day = new Date(d.getFullYear(), d.getMonth(), d.getDate())
   const diffDays = Math.round((today.getTime() - day.getTime()) / 86_400_000)
-  if (diffDays === 0) return 'Today'
-  if (diffDays === 1) return 'Yesterday'
+  if (diffDays === 0) return t('chat:time.today')
+  if (diffDays === 1) return t('chat:time.yesterday')
   const opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }
   if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric'
   return d.toLocaleDateString(dateLocale(), opts)
@@ -239,9 +240,9 @@ export function formatDateSeparator(ts: number, now = new Date()): string {
 
 export function formatRelative(ts: number, now = Date.now()): string {
   const diff = Math.max(0, now / 1000 - ts)
-  if (diff < 60) return 'just now'
-  if (diff < 3600) return `${Math.floor(diff / 60)} min ago`
-  if (diff < 86_400) return `${Math.floor(diff / 3600)} h ago`
+  if (diff < 60) return t('chat:time.justNow')
+  if (diff < 3600) return t('chat:time.minutesAgo', { count: Math.floor(diff / 60) })
+  if (diff < 86_400) return t('chat:time.hoursAgo', { count: Math.floor(diff / 3600) })
   return formatDateSeparator(ts)
 }
 

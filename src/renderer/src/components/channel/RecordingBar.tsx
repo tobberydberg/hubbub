@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FileText, Video, X } from 'lucide-react'
 import type { Room } from '@shared/talk-types'
 import type { ServerNotification } from '@renderer/api/talk'
@@ -12,6 +13,7 @@ import { dismissAction, recordingNotices, shareAction } from '@renderer/sync/rec
 const SHOWN = 2
 
 export function RecordingBar({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   // The newest two; the rest wait in the notification bell
   const notices = recordingNotices(account.notifications, room.token).reverse()
   if (!notices.length) return null
@@ -21,14 +23,13 @@ export function RecordingBar({ account, room }: { account: AccountState; room: R
       {notices.slice(0, SHOWN).map((n) => (
         <Notice key={n.notification_id} accountId={account.info.id} n={n} />
       ))}
-      {more > 0 && (
-        <div className="recording-more">And {more} more about recordings in the notification bell</div>
-      )}
+      {more > 0 && <div className="recording-more">{t('recording.more', { count: more })}</div>}
     </>
   )
 }
 
 function Notice({ accountId, n }: { accountId: string; n: ServerNotification }) {
+  const { t } = useTranslation('chat')
   const [busy, setBusy] = useState(false)
   const share = shareAction(n)
   const dismiss = dismissAction(n)
@@ -51,12 +52,12 @@ function Notice({ accountId, n }: { accountId: string; n: ServerNotification }) 
           disabled={busy}
           onClick={() => void run(() => runNotificationAction(accountId, n, share))}
         >
-          Share in chat
+          {t('recording.shareInChat')}
         </button>
       )}
       <button
         className="icon-btn small"
-        title="Dismiss"
+        title={t('recording.dismiss')}
         disabled={busy}
         onClick={() =>
           void run(() =>

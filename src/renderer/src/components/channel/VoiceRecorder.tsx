@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { SendHorizontal, Trash2 } from 'lucide-react'
 import { openMicrophoneStream } from '@renderer/calls/devices'
 import { encodeWav, recordingName } from '@renderer/lib/wav'
@@ -37,6 +38,7 @@ export function VoiceRecorder({
   onSend: (file: File) => void
   onDone: () => void
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [seconds, setSeconds] = useState(0)
   const [level, setLevel] = useState(0)
   const [state, setState] = useState<'starting' | 'recording' | 'sending'>('starting')
@@ -51,15 +53,14 @@ export function VoiceRecorder({
     let alive = true
     const stop = (): void => {
       if (timer) clearInterval(timer)
-      stream?.getTracks().forEach((t) => t.stop())
+      stream?.getTracks().forEach((track) => track.stop())
       // Sending and leaving both stop it: close the meter once
       void meter?.close().catch(() => undefined)
       meter = null
     }
     void (async () => {
       try {
-        if (!(await window.hubbub.calls.mediaAccess('microphone')))
-          throw new Error('Hubbub may not use the microphone')
+        if (!(await window.hubbub.calls.mediaAccess('microphone'))) throw new Error(t('voice.noAccess'))
         stream = await openMicrophoneStream(usePrefs.getState().microphoneId)
         if (!alive) return stop()
         const rec = new MediaRecorder(stream)
@@ -70,7 +71,7 @@ export function VoiceRecorder({
           const blob = new Blob(chunks.current, { type: rec.mimeType })
           toWav(blob)
             .then((wav) => onSend(new File([wav], recordingName(roomName), { type: 'audio/wav' })))
-            .catch((err: unknown) => showToast(`The recording couldn’t be sent: ${errorText(err)}`, 'error'))
+            .catch((err: unknown) => showToast(t('voice.sendFailed', { error: errorText(err) }), 'error'))
             .finally(onDone)
         }
         rec.start(250)
@@ -92,7 +93,7 @@ export function VoiceRecorder({
         }, 100)
       } catch (err) {
         stop()
-        showToast(`The microphone couldn’t be used: ${errorText(err)}`, 'error')
+        showToast(t('voice.micFailed', { error: errorText(err) }), 'error')
         onDone()
       }
     })()
@@ -117,14 +118,14 @@ export function VoiceRecorder({
     <div className="voice-recorder">
       <span className={`voice-dot${state === 'recording' ? ' on' : ''}`} />
       <span className="voice-time">
-        {state === 'starting' ? 'Starting…' : state === 'sending' ? 'Sending…' : time}
+        {state === 'starting' ? t('voice.starting') : state === 'sending' ? t('common:status.sending') : time}
       </span>
       <span className="voice-level">
         <span style={{ transform: `scaleX(${level})` }} />
       </span>
       <button
         className="icon-btn small"
-        title="Throw away"
+        title={t('voice.throwAway')}
         disabled={state === 'sending'}
         onClick={() => finish(false)}
       >
@@ -132,7 +133,7 @@ export function VoiceRecorder({
       </button>
       <button
         className="send-btn"
-        title="Send voice message"
+        title={t('voice.send')}
         disabled={state !== 'recording' || seconds < 1}
         onClick={() => finish(true)}
       >

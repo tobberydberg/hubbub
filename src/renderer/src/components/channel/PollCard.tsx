@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BarChart3 } from 'lucide-react'
 import { talk, type Poll } from '@renderer/api/talk'
 import { showToast, useApp } from '@renderer/store/app'
@@ -16,6 +17,7 @@ export function PollCard(props: {
   canClose: boolean
 }) {
   const { accountId, token, pollId } = props
+  const { t } = useTranslation('chat')
   const selfId = useApp((s) => s.accounts[accountId]?.user?.id)
   const [poll, setPoll] = useState<Poll | null>(null)
   const [picked, setPicked] = useState<number[]>([])
@@ -36,8 +38,8 @@ export function PollCard(props: {
   const open = poll?.status === 0
   useEffect(() => {
     if (!open) return
-    const t = setInterval(() => void load(), REFRESH)
-    return () => clearInterval(t)
+    const timer = setInterval(() => void load(), REFRESH)
+    return () => clearInterval(timer)
   }, [open, load])
 
   if (!poll) {
@@ -65,7 +67,7 @@ export function PollCard(props: {
       setChanging(false)
       setPicked([])
     } catch (err) {
-      showToast(`Poll: ${err instanceof Error ? err.message : String(err)}`, 'error')
+      showToast(t('poll.error', { error: err instanceof Error ? err.message : String(err) }), 'error')
     } finally {
       setBusy(false)
     }
@@ -77,9 +79,9 @@ export function PollCard(props: {
         <BarChart3 size={16} /> {poll.question}
       </div>
       <div className="poll-meta">
-        {open ? (multiple ? 'Pick one or more' : 'Pick one') : 'Poll closed'}
-        {poll.numVoters !== undefined && ` · ${poll.numVoters} ${poll.numVoters === 1 ? 'vote' : 'votes'}`}
-        {poll.resultMode === 1 && open && ' · results when closed'}
+        {open ? (multiple ? t('poll.pickSeveral') : t('poll.pickOne')) : t('poll.closed')}
+        {poll.numVoters !== undefined && ` · ${t('poll.votes', { count: poll.numVoters })}`}
+        {poll.resultMode === 1 && open && ` · ${t('poll.resultsWhenClosed')}`}
       </div>
       <div className="poll-options">
         {poll.options.map((option, i) => {
@@ -124,12 +126,12 @@ export function PollCard(props: {
             disabled={!picked.length || busy}
             onClick={() => void act(() => talk(accountId).vote(token, pollId, picked))}
           >
-            Vote
+            {t('poll.vote')}
           </button>
         )}
         {open && voted && !changing && (
           <button className="btn btn-tertiary small" onClick={() => setChanging(true)}>
-            Change vote
+            {t('poll.changeVote')}
           </button>
         )}
         {open && (isOwner || props.canClose) && (
@@ -138,7 +140,7 @@ export function PollCard(props: {
             disabled={busy}
             onClick={() => void act(() => talk(accountId).closePoll(token, pollId))}
           >
-            End poll
+            {t('poll.end')}
           </button>
         )}
       </div>
