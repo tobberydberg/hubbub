@@ -22,6 +22,13 @@ All notable changes to Hubbub are documented here. The format follows
   so if it can't write them (a full disk) instead of failing quietly. What was waiting before the update
   is carried over.
 
+- **Editing an event no longer moves it to your computer's time zone**: changing only the title (or
+  anything but the time) of an event or a repeating series written in another time zone rewrote its start
+  in the zone your computer is in, and a series made in Hubbub could land on the wrong hour altogether
+  when edited while travelling (10:00 in Stockholm became 10:00 in New York). Times you didn't change are
+  now left exactly as stored, and times you did change stay in the event's own zone, so a series keeps
+  its hour through summer time wherever you are.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

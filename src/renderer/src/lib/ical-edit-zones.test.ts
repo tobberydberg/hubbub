@@ -1,0 +1,240 @@
+import ICAL from 'ical.js'
+import { describe, expect, it, vi } from 'vitest'
+
+// The computer is in New York; the events are in Stockholm (and others). What's written has to mean the
+// same to a server that knows the zones, whatever the computer's own zone.
+vi.hoisted(() => {
+  process.env.TZ = 'America/New_York'
+})
+
+const { parseStored, repeatOf, retimeEventIcs, updateEventIcs } = await import('./ical-edit')
+type EventDraft = import('./ical-edit').EventDraft
+
+const STOCKHOLM = `BEGIN:VTIMEZONE
+TZID:Europe/Stockholm
+BEGIN:DAYLIGHT
+TZOFFSETFROM:+0100
+TZOFFSETTO:+0200
+TZNAME:CEST
+DTSTART:19700329T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:+0200
+TZOFFSETTO:+0100
+TZNAME:CET
+DTSTART:19701025T030000
+RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU
+END:STANDARD
+END:VTIMEZONE`
+
+const ics = (vevents: string[], vtimezone = false): string =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Test//Test//EN',
+    ...(vtimezone ? [STOCKHOLM] : []),
+    ...vevents.map((v) => `BEGIN:VEVENT\n${v.trim()}\nEND:VEVENT`),
+    'END:VCALENDAR'
+  ]
+    .join('\n')
+    .replace(/\n/g, '\r\n')
+
+/** Mondays at 10:00 in Stockholm, half an hour, from 5 January 2026 */
+const WEEKLY = `
+UID:series-1
+DTSTAMP:20260101T000000Z
+SEQUENCE:0
+SUMMARY:Standup
+DTSTART;TZID=Europe/Stockholm:20260105T100000
+DTEND;TZID=Europe/Stockholm:20260105T103000
+RRULE:FREQ=WEEKLY;BYDAY=MO`
+
+const utc = (text: string): number => new Date(text).getTime()
+
+/**
+ * The starts of an event's first occurrences as a server that knows the zones by name reads it (ical.js
+ * with Stockholm registered, as sabre has every zone): the truth to hold what's written against
+ */
+function occurrences(text: string, count: number): string[] {
+  const zone = new ICAL.Timezone(new ICAL.Component(ICAL.parse(`${STOCKHOLM}`.replace(/\n/g, '\r\n'))))
+  ICAL.TimezoneService.register(zone, 'Europe/Stockholm')
+  try {
+    const calendar = new ICAL.Component(ICAL.parse(text))
+    const vevents = calendar.getAllSubcomponents('vevent')
+    const master = vevents.find((v) => !v.hasProperty('recurrence-id')) as ICAL.Component
+    const event = new ICAL.Event(master, { exceptions: vevents.filter((v) => v !== master) })
+    if (!event.isRecurring()) return [event.startDate.toJSDate().toISOString()]
+    const out: string[] = []
+    const iterator = event.iterator()
+    for (let next = iterator.next(); next && out.length < count; next = iterator.next())
+      out.push(event.getOccurrenceDetails(next).startDate.toJSDate().toISOString())
+    return out
+  } finally {
+    ICAL.TimezoneService.remove('Europe/Stockholm')
+  }
+}
+
+const lines = (text: string, name: string): string[] =>
+  inEvents(text).filter((l) => l.startsWith(`${name};`) || l.startsWith(`${name}:`))
+
+/** The lines of the events themselves (a VTIMEZONE has a DTSTART too) */
+function inEvents(text: string): string[] {
+  const out: string[] = []
+  let inside = false
+  for (const l of text.split(/\r?\n/)) {
+    if (l === 'BEGIN:VEVENT') inside = true
+    else if (l === 'END:VEVENT') inside = false
+    else if (inside) out.push(l)
+  }
+  return out
+}
+
+/** The draft the dialog makes for an event it opened and changed nothing of but the title */
+function draftOf(text: string, start: number, end: number, over: Partial<EventDraft> = {}): EventDraft {
+  return {
+    title: 'Renamed',
+    start,
+    end,
+    allDay: false,
+    location: '',
+    description: '',
+    reminder: null,
+    repeat: repeatOf(parseStored(text).master),
+    attendees: [],
+    ...over
+  }
+}
+
+describe('a series in another time zone than the computer’s (K2)', () => {
+  // The occurrence on screen, as the server expands it: Monday 12 January, 10:00 in Stockholm
+  const occurrence = utc('2026-01-12T09:00:00Z')
+  const HALF_HOUR = 1_800_000
+
+  for (const withZone of [false, true]) {
+    const stored = ics([WEEKLY], withZone)
+    const name = withZone ? 'with its VTIMEZONE' : 'written with the zone’s name only'
+
+    it(`stays where it is when only the title changes (${name})`, () => {
+      const before = occurrences(stored, 16)
+      expect(before[0]).toBe('2026-01-05T09:00:00.000Z')
+      // Summer time in Stockholm: 10:00 is 08:00 UTC
+      expect(before[15]).toBe('2026-04-20T08:00:00.000Z')
+      const out = updateEventIcs(
+        stored,
+        draftOf(stored, occurrence, occurrence + HALF_HOUR),
+        null,
+        occurrence
+      )
+      expect(out).toContain('SUMMARY:Renamed')
+      expect(lines(out, 'DTSTART')).toEqual(lines(stored, 'DTSTART'))
+      expect(lines(out, 'DTEND')).toEqual(lines(stored, 'DTEND'))
+      expect(out.includes('BEGIN:VTIMEZONE')).toBe(withZone)
+      expect(occurrences(out, 16)).toEqual(before)
+    })
+
+    it(`keeps its zone when it moves an hour later (${name})`, () => {
+      const out = updateEventIcs(
+        stored,
+        draftOf(stored, occurrence + 3_600_000, occurrence + 3_600_000 + HALF_HOUR),
+        null,
+        occurrence
+      )
+      expect(lines(out, 'DTSTART')).toEqual(['DTSTART;TZID=Europe/Stockholm:20260105T110000'])
+      expect(lines(out, 'DTEND')).toEqual(['DTEND;TZID=Europe/Stockholm:20260105T113000'])
+      expect(out.includes('BEGIN:VTIMEZONE')).toBe(withZone)
+      const after = occurrences(out, 16)
+      expect(after[0]).toBe('2026-01-05T10:00:00.000Z')
+      // Still 11:00 in Stockholm in summer, not 11:00 New York time or a fixed UTC hour
+      expect(after[15]).toBe('2026-04-20T09:00:00.000Z')
+    })
+  }
+
+  it('moves a series by the clock of its own zone when the move crosses a change of clocks', () => {
+    // The occurrence of 30 March (summer time, 08:00 UTC) moved to 14:00 the same day
+    const stored = ics([WEEKLY])
+    const shown = utc('2026-03-30T08:00:00Z')
+    const out = updateEventIcs(
+      stored,
+      draftOf(stored, shown + 4 * 3_600_000, shown + 4 * 3_600_000 + HALF_HOUR),
+      null,
+      shown
+    )
+    expect(lines(out, 'DTSTART')).toEqual(['DTSTART;TZID=Europe/Stockholm:20260105T140000'])
+  })
+
+  it('keeps a single event’s time, zone and form when its title changes', () => {
+    const single = (dtstart: string, dtend: string): string =>
+      ics([`UID:one\nDTSTAMP:20260101T000000Z\nSUMMARY:Lunch\n${dtstart}\n${dtend}`])
+    const cases: [string, string, number, number][] = [
+      [
+        'DTSTART;TZID=Europe/Stockholm:20260310T120000',
+        'DTEND;TZID=Europe/Stockholm:20260310T130000',
+        utc('2026-03-10T11:00:00Z'),
+        utc('2026-03-10T12:00:00Z')
+      ],
+      [
+        'DTSTART:20260310T110000Z',
+        'DTEND:20260310T120000Z',
+        utc('2026-03-10T11:00:00Z'),
+        utc('2026-03-10T12:00:00Z')
+      ],
+      // No zone at all: the computer's own clock
+      [
+        'DTSTART:20260310T120000',
+        'DURATION:PT1H',
+        new Date(2026, 2, 10, 12).getTime(),
+        new Date(2026, 2, 10, 13).getTime()
+      ]
+    ]
+    for (const [dtstart, dtend, start, end] of cases) {
+      const stored = single(dtstart, dtend)
+      const out = updateEventIcs(stored, draftOf(stored, start, end), null)
+      expect(out).toContain('SUMMARY:Renamed')
+      expect(out).toContain(`${dtstart}\r\n`)
+      expect(out).toContain(`${dtend}\r\n`)
+    }
+  })
+
+  it('moves a single event within its own zone, and a UTC one in UTC', () => {
+    const zoned = ics([
+      'UID:one\nDTSTAMP:20260101T000000Z\nSUMMARY:Lunch\nDTSTART;TZID=Europe/Stockholm:20260310T120000\nDURATION:PT1H'
+    ])
+    const out = updateEventIcs(
+      zoned,
+      draftOf(zoned, utc('2026-03-11T13:00:00Z'), utc('2026-03-11T15:00:00Z')),
+      null
+    )
+    expect(lines(out, 'DTSTART')).toEqual(['DTSTART;TZID=Europe/Stockholm:20260311T140000'])
+    expect(lines(out, 'DTEND')).toEqual(['DTEND;TZID=Europe/Stockholm:20260311T160000'])
+    // An end and a length together aren't valid
+    expect(lines(out, 'DURATION')).toEqual([])
+
+    const inUtc = ics([
+      'UID:two\nDTSTAMP:20260101T000000Z\nSUMMARY:Call\nDTSTART:20260310T110000Z\nDTEND:20260310T120000Z'
+    ])
+    const moved = retimeEventIcs(inUtc, utc('2026-03-12T15:00:00Z'), utc('2026-03-12T16:00:00Z'), false)
+    expect(lines(moved, 'DTSTART')).toEqual(['DTSTART:20260312T150000Z'])
+    expect(lines(moved, 'DTEND')).toEqual(['DTEND:20260312T160000Z'])
+  })
+
+  it('leaves an all-day series on its days, and moves it by whole days', () => {
+    const stored = ics([
+      'UID:days\nDTSTAMP:20260101T000000Z\nSUMMARY:Review\nDTSTART;VALUE=DATE:20260302\nDTEND;VALUE=DATE:20260303\nRRULE:FREQ=WEEKLY;BYDAY=MO'
+    ])
+    // The occurrence of 16 March (after New York's clocks changed), as the calendar shows it: local midnight
+    const shown = new Date(2026, 2, 16).getTime()
+    const next = new Date(2026, 2, 17).getTime()
+    const same = updateEventIcs(stored, draftOf(stored, shown, next, { allDay: true }), null, shown)
+    expect(lines(same, 'DTSTART')).toEqual(['DTSTART;VALUE=DATE:20260302'])
+    expect(lines(same, 'DTEND')).toEqual(['DTEND;VALUE=DATE:20260303'])
+    const moved = updateEventIcs(
+      stored,
+      draftOf(stored, next, new Date(2026, 2, 19).getTime(), { allDay: true }),
+      null,
+      shown
+    )
+    expect(lines(moved, 'DTSTART')).toEqual(['DTSTART;VALUE=DATE:20260303'])
+    expect(lines(moved, 'DTEND')).toEqual(['DTEND;VALUE=DATE:20260305'])
+  })
+})
