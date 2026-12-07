@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { applyMarkdown, docMarkdown } from '@renderer/lib/collab/ydoc'
 import type { TextSession } from '@renderer/sync/text-session'
 
@@ -30,6 +31,7 @@ export function RawMarkdown({
   readOnly?: boolean
   className?: string
 }) {
+  const { t } = useTranslation('notes')
   const doc = session.doc
   const box = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState(() => docMarkdown(doc))
@@ -83,7 +85,7 @@ export function RawMarkdown({
       value={text}
       readOnly={readOnly}
       spellCheck
-      aria-label="The note’s Markdown"
+      aria-label={t('editor.markdown')}
       onChange={(e) => {
         setText(e.target.value)
         typed.current = e.target.value

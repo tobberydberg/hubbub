@@ -21,6 +21,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { titleOf, type Note } from '@renderer/api/notes'
 import { useApp } from '@renderer/store/app'
 import { THEMES, resolveTheme } from '@renderer/lib/themes'
@@ -88,6 +89,7 @@ const when = (unix: number): string => {
 }
 
 export function NotesView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['notes', 'common'])
   const state = useNotes((s) => s.accounts[accountId])
   const [query, setQuery] = useState('')
   const list = useMemo(() => {
@@ -120,9 +122,9 @@ export function NotesView({ accountId }: { accountId: string }) {
         <OfflineNotice accountId={accountId} part="notes" />
         <label className="files-search contacts-search">
           <Search size={14} />
-          <input placeholder="Search notes" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input placeholder={t('view.search')} value={query} onChange={(e) => setQuery(e.target.value)} />
           {query && (
-            <button title="Clear" onClick={() => setQuery('')}>
+            <button title={t('view.clear')} onClick={() => setQuery('')}>
               <X size={14} />
             </button>
           )}
@@ -133,7 +135,7 @@ export function NotesView({ accountId }: { accountId: string }) {
               <div className="spinner" />
             </div>
           ) : !list.length ? (
-            <div className="contacts-none">{query ? 'No note matches' : 'No notes here yet'}</div>
+            <div className="contacts-none">{query ? t('view.noMatch') : t('view.none')}</div>
           ) : (
             list.map((n) => (
               <button
@@ -160,8 +162,8 @@ export function NotesView({ accountId }: { accountId: string }) {
         ) : (
           <div className="empty-state">
             <NotebookPen size={56} strokeWidth={1.5} />
-            <h2>Notes</h2>
-            <p>Choose a note on the left, or write a new one. Notes are kept in Nextcloud Notes.</p>
+            <h2>{t('common:apps.notes')}</h2>
+            <p>{t('view.emptyHint')}</p>
           </div>
         )}
       </div>
@@ -170,6 +172,7 @@ export function NotesView({ accountId }: { accountId: string }) {
 }
 
 function NoteEditor({ accountId, note, title }: { accountId: string; note: Note; title?: string }) {
+  const { t } = useTranslation(['notes', 'common'])
   const open = useNotes((s) => s.accounts[accountId]?.open)
   const saving = useNotes((s) => s.accounts[accountId]?.saving ?? 'saved')
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
@@ -182,7 +185,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
   titleNow.current = title || note.title
   // Written together in Hubbub's editor (a note made offline isn't a file yet: the plain editor until it is)
   const collab = useTextSession(accountId, note.id < 0 ? null : note.id, {
-    label: () => `Wrote in “${titleNow.current}”`,
+    label: () => t('editor.wroteIn', { title: titleNow.current }),
     keepCopy: (markdown) => keepYourVersion(accountId, markdown, note.category),
     seed: () => keptNoteText(accountId, note.id),
     // Named after its first line before and after (not while it's open)
@@ -202,10 +205,10 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
   // What's written shows in the list (its title is the first line), now and then
   useEffect(() => {
     if (!inCollab && view?.status !== 'fallback') return
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       if (document.visibilityState === 'visible') void refreshWrittenNote(accountId, note.id)
     }, 10_000)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [accountId, note.id, inCollab, view?.status])
 
   // A version read again (after a change elsewhere) replaces the text, or what's typed merged with it
@@ -237,24 +240,24 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
               </span>
             )}
             {view?.status === 'fallback' ? (
-              <span className="note-saving saved">Saved by Nextcloud Text</span>
+              <span className="note-saving saved">{t('status.savedByText')}</span>
             ) : state ? (
               <span className={`note-saving ${state}`}>
                 {state === 'opening' ? (
                   <>
-                    <LoaderCircle size={12} className="spin" /> Opening…
+                    <LoaderCircle size={12} className="spin" /> {t('status.opening')}
                   </>
                 ) : state === 'saving' ? (
                   <>
-                    <LoaderCircle size={12} className="spin" /> Saving…
+                    <LoaderCircle size={12} className="spin" /> {t('common:status.saving')}
                   </>
                 ) : state === 'offline' ? (
                   <>
-                    <CloudOff size={12} /> Offline: kept on this computer, sent when you’re back
+                    <CloudOff size={12} /> {t('status.offlineSent')}
                   </>
                 ) : (
                   <>
-                    <Check size={12} /> Saved
+                    <Check size={12} /> {t('status.saved')}
                   </>
                 )}
               </span>
@@ -263,36 +266,36 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
                 <span className={`note-saving ${saving}`}>
                   {saving === 'saving' ? (
                     <>
-                      <LoaderCircle size={12} className="spin" /> Saving…
+                      <LoaderCircle size={12} className="spin" /> {t('common:status.saving')}
                     </>
                   ) : saving === 'waiting' ? (
-                    'Not saved yet'
+                    t('status.notSavedYet')
                   ) : saving === 'offline' ? (
                     <>
-                      <CloudOff size={12} /> Offline: kept on this computer, saved when you’re back
+                      <CloudOff size={12} /> {t('status.offlineSaved')}
                     </>
                   ) : saving === 'failed' ? (
                     <>
-                      <CloudOff size={12} /> Not saved: kept on this computer
+                      <CloudOff size={12} /> {t('status.notSaved')}
                       <button className="link-btn" onClick={() => void saveNow(accountId)}>
-                        Try again
+                        {t('common:actions.tryAgain')}
                       </button>
                     </>
                   ) : (
                     <>
-                      <Check size={12} /> Saved
+                      <Check size={12} /> {t('status.saved')}
                     </>
                   )}
                 </span>
               )
             )}
-            {(readonly || (inCollab && view?.readOnly)) && <span>Read only</span>}
+            {(readonly || (inCollab && view?.readOnly)) && <span>{t('status.readOnly')}</span>}
             {inCollab && view && <CollabPeople others={view.others} />}
           </div>
         </div>
         <button
           className={`icon-btn${note.favorite ? ' active' : ''}`}
-          title={note.favorite ? 'Remove from favorites' : 'Add to favorites'}
+          title={note.favorite ? t('view.unfavorite') : t('view.favorite')}
           onClick={() => void setNoteFavorite(accountId, note, !note.favorite)}
         >
           <Star size={17} className={note.favorite ? 'files-star' : undefined} />
@@ -300,7 +303,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         {inCollab && (
           <button
             className={`icon-btn${markdown ? ' active' : ''}`}
-            title={markdown ? 'Show it formatted' : 'Show the Markdown'}
+            title={markdown ? t('view.formatted') : t('view.markdown')}
             aria-pressed={markdown}
             onClick={() => setNoteView({ markdown: !markdown })}
           >
@@ -309,7 +312,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         )}
         <button
           className="icon-btn"
-          title={shown === 'dark' ? 'Light paper' : 'Dark paper'}
+          title={shown === 'dark' ? t('view.lightPaper') : t('view.darkPaper')}
           onClick={() => setNoteView({ paper: shown === 'dark' ? 'light' : 'dark' })}
         >
           {shown === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
@@ -317,7 +320,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         {plain && (
           <button
             className={`icon-btn${preview ? ' active' : ''}`}
-            title={preview ? 'Write' : 'Preview'}
+            title={preview ? t('view.write') : t('view.preview')}
             onClick={() => setPreview(!preview)}
           >
             {preview ? <Pencil size={17} /> : <Eye size={17} />}
@@ -325,7 +328,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         )}
         <button
           className="icon-btn"
-          title="More"
+          title={t('view.more')}
           onClick={(e) => menu.open(anchorFrom(e.currentTarget, 'right'), true)}
         >
           <MoreHorizontal size={18} />
@@ -333,9 +336,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
       </header>
       {inCollab && collab ? (
         view?.status === 'offline' && !hasContent(collab.session) ? (
-          <p className="note-problem">
-            This note isn’t kept on this computer yet. It opens when you’re back online.
-          </p>
+          <p className="note-problem">{t('view.notKeptYet')}</p>
         ) : view?.status === 'opening' && !hasContent(collab.session) ? (
           <div className="note-live-wait">
             <div className="spinner" />
@@ -347,7 +348,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
             className="note-collab"
             session={collab.session}
             readOnly={readonly || view?.readOnly}
-            placeholder="Write here. The first line is the note’s title; Markdown formats as you type."
+            placeholder={t('view.placeholderCollab')}
             autoFocus={!text}
           />
         )
@@ -355,9 +356,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         <p className="note-problem">{view.reason}</p>
       ) : view?.status === 'fallback' ? (
         <>
-          <p className="note-fallback">
-            This note has {view.reason}, so it opens in Nextcloud Text’s editor here.
-          </p>
+          <p className="note-fallback">{t('view.fallback', { reason: view.reason })}</p>
           {textUrl ? (
             <TextEditor
               className="note-live"
@@ -367,7 +366,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
               theme={shown}
             />
           ) : textUrl === null ? (
-            <p className="note-problem">Nextcloud Text’s editor couldn’t be opened.</p>
+            <p className="note-problem">{t('view.textFailed')}</p>
           ) : (
             <div className="note-live-wait">
               <div className="spinner" />
@@ -380,7 +379,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         </div>
       ) : preview ? (
         <div className="note-preview">
-          {text.trim() ? <MessageText markdown={text} /> : <p className="note-empty">This note is empty.</p>}
+          {text.trim() ? <MessageText markdown={text} /> : <p className="note-empty">{t('view.empty')}</p>}
         </div>
       ) : (
         <textarea
@@ -389,7 +388,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
           value={text}
           readOnly={readonly}
           spellCheck
-          placeholder="Write in Markdown. The first line is the note’s title."
+          placeholder={t('view.placeholderPlain')}
           onChange={(e) => {
             setText(e.target.value)
             typeInNote(accountId, note.id, e.target.value)
@@ -401,7 +400,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
         <Menu anchor={menu.state.anchor} onClose={menu.close}>
           <MenuItem
             icon={<Folder size={18} />}
-            label="Category…"
+            label={t('menu.category')}
             onClick={() => {
               menu.close()
               setNoteCategory(accountId, note)
@@ -409,16 +408,16 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
           />
           <MenuItem
             icon={<Copy size={18} />}
-            label="Copy text"
+            label={t('menu.copyText')}
             onClick={() => {
               menu.close()
-              void copyText(live ?? text, 'Note copied')
+              void copyText(live ?? text, t('menu.copied'))
             }}
           />
           {paper && (
             <MenuItem
               icon={<SunMoon size={18} />}
-              label="Paper as Hubbub’s theme"
+              label={t('menu.paperAsTheme')}
               onClick={() => {
                 menu.close()
                 setNoteView({ paper: null })
@@ -427,7 +426,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
           )}
           <MenuItem
             icon={<PanelLeft size={18} />}
-            label="Add to the left bar"
+            label={t('menu.addToLeftBar')}
             onClick={() => {
               menu.close()
               addShortcut(accountId, { kind: 'note', noteId: note.id }, note.title)
@@ -435,7 +434,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
           />
           <MenuItem
             icon={<ExternalLink size={18} />}
-            label="Open in Nextcloud Notes"
+            label={t('menu.openInNextcloud')}
             onClick={() => {
               menu.close()
               void window.hubbub.app.openNextcloud(
@@ -450,7 +449,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
               <MenuItem
                 icon={<Trash2 size={18} />}
                 danger
-                label="Delete"
+                label={t('common:actions.delete')}
                 onClick={() => {
                   menu.close()
                   deleteNote(accountId, note)

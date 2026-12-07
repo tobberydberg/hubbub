@@ -1,1 +1,76 @@
-{}
+{
+  "sidebar": {
+    "newNote": "New note",
+    "all": "All notes",
+    "favorites": "Favorites",
+    "categories": "Categories",
+    "openInNextcloud": "Open Notes in Nextcloud"
+  },
+  "view": {
+    "search": "Search notes",
+    "clear": "Clear",
+    "noMatch": "No note matches",
+    "none": "No notes here yet",
+    "emptyHint": "Choose a note on the left, or write a new one. Notes are kept in Nextcloud Notes.",
+    "favorite": "Add to favorites",
+    "unfavorite": "Remove from favorites",
+    "formatted": "Show it formatted",
+    "markdown": "Show the Markdown",
+    "lightPaper": "Light paper",
+    "darkPaper": "Dark paper",
+    "write": "Write",
+    "preview": "Preview",
+    "more": "More",
+    "notKeptYet": "This note isn’t kept on this computer yet. It opens when you’re back online.",
+    "placeholderCollab": "Write here. The first line is the note’s title; Markdown formats as you type.",
+    "placeholderPlain": "Write in Markdown. The first line is the note’s title.",
+    "fallback": "This note has {{reason}}, so it opens in Nextcloud Text’s editor here.",
+    "textFailed": "Nextcloud Text’s editor couldn’t be opened.",
+    "empty": "This note is empty."
+  },
+  "status": {
+    "savedByText": "Saved by Nextcloud Text",
+    "opening": "Opening…",
+    "offlineSent": "Offline: kept on this computer, sent when you’re back",
+    "offlineSaved": "Offline: kept on this computer, saved when you’re back",
+    "saved": "Saved",
+    "notSavedYet": "Not saved yet",
+    "notSaved": "Not saved: kept on this computer",
+    "readOnly": "Read only"
+  },
+  "menu": {
+    "category": "Category…",
+    "copyText": "Copy text",
+    "copied": "Note copied",
+    "paperAsTheme": "Paper as Hubbub’s theme",
+    "addToLeftBar": "Add to the left bar",
+    "openInNextcloud": "Open in Nextcloud Notes"
+  },
+  "editor": {
+    "placeholder": "Write here. Markdown formats as you type.",
+    "markdown": "The note’s Markdown",
+    "wroteInNote": "Wrote in a note",
+    "wroteIn": "Wrote in “{{title}}”",
+    "guest": "Guest",
+    "image": "Image",
+    "changeLink": "Change the link",
+    "addLink": "Add a link",
+    "linkStart": "A link starts with https://",
+    "hereOne": "{{name}} is here",
+    "hereMany": "{{list}} and {{last}} are here"
+  },
+  "toolbar": {
+    "label": "Formatting",
+    "bold": "Bold (⌘B)",
+    "italic": "Italic (⌘I)",
+    "strikethrough": "Strikethrough",
+    "code": "Code",
+    "link": "Link",
+    "heading": "Heading {{level}}",
+    "bulletList": "Bulleted list",
+    "numberedList": "Numbered list",
+    "todoList": "To-do list",
+    "quote": "Quote",
+    "table": "Table"
+  }
+}
