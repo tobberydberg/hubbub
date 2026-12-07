@@ -17,6 +17,9 @@ All notable changes to Hubbub are documented here. The format follows
   it. **Settings → About → Export diagnostics…** saves one text file with Hubbub's version, your system,
   the features that are on, your servers' versions and the recent log — without server addresses or your
   names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
+- **Dialogs work from the keyboard**: a dialog starts in its first field, Tab and Shift+Tab stay inside it,
+  Escape closes it (only the top one when one opened another), and the focus goes back to the button that
+  opened it. Screen readers read its title and text.
 
 ### Security
 
