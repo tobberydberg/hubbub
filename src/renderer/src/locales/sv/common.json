@@ -1,0 +1,48 @@
+{
+  "actions": {
+    "add": "Lägg till",
+    "apply": "Verkställ",
+    "back": "Tillbaka",
+    "cancel": "Avbryt",
+    "change": "Ändra",
+    "close": "Stäng",
+    "copy": "Kopiera",
+    "create": "Skapa",
+    "delete": "Ta bort",
+    "done": "Klar",
+    "edit": "Redigera",
+    "hide": "Dölj",
+    "next": "Nästa",
+    "no": "Nej",
+    "ok": "OK",
+    "open": "Öppna",
+    "remove": "Ta bort",
+    "retry": "Försök igen",
+    "save": "Spara",
+    "search": "Sök",
+    "send": "Skicka",
+    "show": "Visa",
+    "tryAgain": "Försök igen",
+    "undo": "Ångra",
+    "yes": "Ja"
+  },
+  "status": {
+    "loading": "Läser in…",
+    "saving": "Sparar…",
+    "sending": "Skickar…"
+  },
+  "apps": {
+    "activity": "Aktivitet",
+    "calendar": "Kalender",
+    "calls": "Samtal",
+    "chat": "Chatt",
+    "contacts": "Kontakter",
+    "files": "Filer",
+    "mail": "E-post",
+    "notes": "Anteckningar",
+    "tasks": "Uppgifter",
+    "today": "Idag",
+    "whiteboards": "Whiteboards"
+  },
+  "settings": "Inställningar"
+}
