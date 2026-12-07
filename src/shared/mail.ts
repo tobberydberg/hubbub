@@ -353,7 +353,11 @@ export interface ScheduledMail {
   sendAt: number
   subject: string
   to: MailAddress[]
+  /** Why it couldn't be sent: it waits for the user (send now, or take back) */
   error?: string
+  /** Why it hasn't been sent yet, while Hubbub keeps trying by itself; `retryAt` (ms) is the next try */
+  waiting?: string
+  retryAt?: number
 }
 
 /** Outgoing mail (SMTP) for a mail server account */

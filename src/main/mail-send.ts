@@ -17,6 +17,7 @@ import { autocryptHeader } from './mail-keys'
 import { keptAttachment } from './mail-parse'
 import { graphMessageSource } from './microsoft'
 import { encryptDraft, protectMessage } from './mail-protect'
+import { MAYBE_SENT, SendError, smtpFailure } from './mail-send-errors'
 
 // Sending mail from a mail server account: the message is put together here (with its attachments,
 // pictures in the text and reply headers), sent by SMTP, and a copy kept in Sent. Drafts go to Drafts
@@ -171,11 +172,14 @@ export function onSendProgress(fn: (sent: number, total: number) => void): void 
   sendProgress = fn
 }
 
-/** A message as a stream the server reads at its own pace, telling how far it got */
-function counted(raw: Buffer): Readable {
+/**
+ * A message as a stream the server reads at its own pace, telling how far it got; `handed` says whether
+ * all of it was read (then only the server's answer can still be missing)
+ */
+function counted(raw: Buffer): { stream: Readable; handed: () => boolean } {
   const CHUNK = 64 * 1024
   let at = 0
-  return new Readable({
+  const stream = new Readable({
     read() {
       if (at >= raw.length) {
         this.push(null)
@@ -187,14 +191,26 @@ function counted(raw: Buffer): Readable {
       this.push(next)
     }
   })
+  return { stream, handed: () => at >= raw.length }
 }
 
+/**
+ * Hands one message to the server for sending. A failure says what it means for the message (see
+ * mail-send-errors.ts): not handed over, refused, or lost just as all of it was handed over.
+ */
 async function deliver(accountId: string, from: string, to: string[], raw: Buffer): Promise<void> {
   const t = transport(accountId)
+  const message = counted(raw)
   try {
-    await t.sendMail({ envelope: { from, to }, raw: counted(raw) })
+    await t.sendMail({ envelope: { from, to }, raw: message.stream })
   } catch (err) {
-    throw new Error(describeSmtp(err))
+    const failure = smtpFailure(err, message.handed())
+    throw new SendError(
+      failure === 'maybe-sent'
+        ? `The server for sending stopped answering just as the message was handed over: ${MAYBE_SENT}`
+        : describeSmtp(err),
+      failure
+    )
   } finally {
     t.close()
   }

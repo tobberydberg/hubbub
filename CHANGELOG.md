@@ -44,6 +44,13 @@ All notable changes to Hubbub are documented here. The format follows
   send it twice, and taking it back at that moment gave you the message to write on although it went out.
   One that's being sent now says so instead.
 
+- **A message to send later isn't lost to a moment without network**: when its server couldn't be reached
+  at its time (the computer had just woken up, say), it stopped for good, with nothing said. It's now
+  tried again by itself, soon at first and then every quarter of an hour, and Scheduled says so ("Not
+  sent yet… Hubbub tries again at 09:15"); after an hour a notification says it's late. One the server
+  refuses stops with the reason and a notification, and waits for you (Send now, or Edit). Messages an
+  older version left stopped this way go out too.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

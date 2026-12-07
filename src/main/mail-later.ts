@@ -1,15 +1,21 @@
 import { randomUUID } from 'node:crypto'
-import type { BrowserWindow } from 'electron'
+import { net, type BrowserWindow } from 'electron'
 import type { OutgoingMail, ScheduledMail } from '@shared/mail'
 import { getImapSettings } from './imap'
 import { ensureFolder, folderFor, imapEnvelopes, imapFind, imapMove, imapSetFlags } from './mail-imap'
 import { onSendProgress, sendMail, settle } from './mail-send'
+import { retryDelay, sendFailure } from './mail-send-errors'
+import { showNotification } from './notify'
 import { setTaskProgress } from './task-progress'
 import { readJson, writeJson } from './storage'
 
 // Mail for later, for mail server accounts (Nextcloud Mail does both on the server): messages to send at
 // a time, and snoozed messages that come back to their folder at a time. Both are kept on this computer
 // and happen while Hubbub runs (or when it starts again after the time).
+//
+// A message whose server can't be reached at its time (the computer just woke up, the network is away)
+// is tried again by itself, soon at first and then every quarter of an hour, and says so in Scheduled.
+// One the server refuses stops there with the reason, and a notification says so: it waits for the user.
 
 const SCHEDULED = 'mail-scheduled.json'
 const SNOOZED = 'mail-snoozed.json'
@@ -19,7 +25,14 @@ interface StoredScheduled extends ScheduledMail {
   mail: Omit<OutgoingMail, 'attachments'> & {
     attachments: { kind: 'file'; name: string; type: string; data: string }[]
   }
+  /** Tries that couldn't reach the server, since it last could */
+  attempts?: number
+  /** The user was told that it's late */
+  told?: boolean
 }
+
+/** After this long past its time, the user is told once that a message still waits for the server */
+const LATE_MS = 60 * 60_000
 
 interface Snoozed {
   accountId: string
@@ -95,7 +108,7 @@ export async function schedule(accountId: string, mail: OutgoingMail, sendAt: nu
 export function scheduledOf(accountId: string): ScheduledMail[] {
   return loadScheduled()
     .filter((s) => s.accountId === accountId)
-    .map(({ mail: _, ...rest }) => rest)
+    .map(({ mail: _, attempts: _a, told: _t, ...rest }) => rest)
     .sort((a, b) => a.sendAt - b.sendAt)
 }
 
@@ -119,17 +132,48 @@ async function sendOne(s: StoredScheduled): Promise<void> {
       loadScheduled().filter((x) => x.id !== s.id)
     )
   } catch (err) {
-    writeJson(
-      SCHEDULED,
-      loadScheduled().map((x) =>
-        x.id === s.id ? { ...x, error: err instanceof Error ? err.message : String(err) } : x
-      )
+    const why = err instanceof Error ? err.message : String(err)
+    // Nothing was handed over (the server couldn't be reached, or says "later"): tried again by itself
+    const again = sendFailure(err) === 'not-sent'
+    const attempts = (s.attempts ?? 0) + 1
+    const late = again && !s.told && Date.now() - s.sendAt >= LATE_MS
+    update(s.id, (x) =>
+      again
+        ? {
+            ...x,
+            error: undefined,
+            waiting: why,
+            attempts,
+            retryAt: Date.now() + retryDelay(attempts),
+            ...(late ? { told: true } : {})
+          }
+        : { ...x, error: why, waiting: undefined, retryAt: undefined, attempts: undefined }
     )
+    if (!again) tell(s, `“${s.subject || 'No subject'}” couldn’t be sent`, `${why}. It waits in Scheduled.`)
+    else if (late)
+      tell(
+        s,
+        `“${s.subject || 'No subject'}” hasn’t been sent yet`,
+        `${why}. Hubbub keeps trying; it’s in Scheduled.`
+      )
     throw err
   } finally {
     inFlight.delete(s.id)
     changed(s.accountId)
   }
+}
+
+const update = (id: string, fn: (s: StoredScheduled) => StoredScheduled): void =>
+  writeJson(
+    SCHEDULED,
+    loadScheduled().map((x) => (x.id === id ? fn(x) : x))
+  )
+
+/** A notification about a message that waits; the window shows Scheduled when it's told the list changed */
+function tell(s: StoredScheduled, title: string, body: string): void {
+  void showNotification(`mail-later-${s.id}`, { title, body, tag: `mail-later-${s.id}` }, getWindow).catch(
+    () => undefined
+  )
 }
 
 /** Sends one now, or takes it back (to edit) */
@@ -150,9 +194,16 @@ export async function scheduledAction(id: string, action: 'send' | 'cancel'): Pr
   return outgoing(s)
 }
 
-async function sendDue(): Promise<void> {
-  // Ones that failed wait for the user (send now, or take back)
-  for (const s of loadScheduled().filter((x) => x.sendAt <= Date.now() && !x.error)) {
+export async function sendDue(): Promise<void> {
+  // Without a network there's nothing to try: they go as soon as there is one
+  if (!net.isOnline()) return
+  // Ones the server refused wait for the user (send now, or take back); ones it couldn't be reached
+  // for wait for their next try
+  const now = Date.now()
+  // Stopped before Hubbub tried again by itself, only because the server couldn't be reached: they go on
+  const stuck = loadScheduled().filter((x) => x.error && sendFailure(x.error) === 'not-sent')
+  for (const x of stuck) update(x.id, (y) => ({ ...y, error: undefined, waiting: x.error }))
+  for (const s of loadScheduled().filter((x) => x.sendAt <= now && !x.error && (x.retryAt ?? 0) <= now)) {
     // Sent by hand meanwhile ("Send now"), or taken back
     if (inFlight.has(s.id) || !loadScheduled().some((x) => x.id === s.id)) continue
     await sendOne(s).catch((err) => console.warn('[mail] scheduled', err))

@@ -47,6 +47,9 @@ export interface ScheduledItem {
   to: MailAddress[]
   sendAt: number
   error?: string
+  /** Why it hasn't been sent yet, while Hubbub keeps trying by itself */
+  waiting?: string
+  retryAt?: number
 }
 
 export interface MailBackend {
@@ -903,7 +906,8 @@ function imapBackend(accountId: string): MailBackend {
         subject: s.subject,
         to: s.to,
         sendAt: s.sendAt,
-        ...(s.error ? { error: s.error } : {})
+        ...(s.error ? { error: s.error } : {}),
+        ...(s.waiting ? { waiting: s.waiting, retryAt: s.retryAt } : {})
       }))
     },
     scheduledAction: (item, action) => api.scheduledAction(item.id, action),
