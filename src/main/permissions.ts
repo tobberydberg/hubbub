@@ -1,4 +1,5 @@
 import { app, session, type Session, type WebContents } from 'electron'
+import { isAppUrl } from './app-protocol'
 
 // What web pages may ask of the computer (camera, microphone, screen, location, notifications, the
 // clipboard, USB …) is refused unless it's on a list here. Electron's default is to allow everything, to
@@ -38,17 +39,31 @@ export function allowsPermission({ permission, ownWindow, mainFrame }: Asking): 
   return ownWindow && mainFrame && OWN_PERMISSIONS.has(permission)
 }
 
-/** Whether an address is Hubbub's own page: its file, or the development server's */
-export function isOwnPage(url: string | undefined, devUrl: string | undefined): boolean {
+/**
+ * Whether an address is Hubbub's own page: on app://hubbub/, or the development server's. `legacyPage` is
+ * the window's file:// page, for a start where the stored data couldn't be moved to app://hubbub/ (see
+ * origin-migration.ts) and the window was loaded the old way.
+ */
+export function isOwnPage(url: string | undefined, devUrl: string | undefined, legacyPage?: string): boolean {
   if (!url) return false
-  if (url.startsWith('file://')) return true
-  if (!devUrl) return false
   try {
-    return new URL(url).origin === new URL(devUrl).origin
+    const page = new URL(url)
+    if (isAppUrl(page)) return true
+    if (legacyPage && page.protocol === 'file:') return page.href.replace(/[?#].*$/, '') === legacyPage
+    return !!devUrl && page.origin === new URL(devUrl).origin
   } catch {
     return false
   }
 }
+
+const devUrl = (): string | undefined => (app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'])
+let legacyPage: string | undefined
+/** This start, the window is on its file:// page (the stored data couldn't be moved) */
+export function useLegacyPage(page: string): void {
+  legacyPage = page
+}
+/** Whether an address is Hubbub's own page, in this start */
+export const ownPage = (url: string | undefined): boolean => isOwnPage(url, devUrl(), legacyPage)
 
 const refused = new Set<string>()
 /** Said once per kind: something asking for what it doesn't get is worth knowing when a feature fails */
@@ -64,7 +79,6 @@ function note(permission: string, where: string): void {
  * (the main window and the popped-out call) from anything else that might load in the default session.
  */
 export function installPermissionHandlers(isOwnWindow: (contents: WebContents) => boolean): void {
-  const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
   const own = (s: Session): void => {
     s.setPermissionRequestHandler((contents, permission, callback, details) => {
       const ok = allowsPermission({
@@ -77,7 +91,7 @@ export function installPermissionHandlers(isOwnWindow: (contents: WebContents) =
     })
     s.setPermissionCheckHandler((contents, permission, origin, details) => {
       // Some checks come without the window (asked for the page's address only)
-      const ownWindow = contents ? isOwnWindow(contents) : isOwnPage(details.requestingUrl ?? origin, devUrl)
+      const ownWindow = contents ? isOwnWindow(contents) : ownPage(details.requestingUrl ?? origin)
       const ok = allowsPermission({ permission, ownWindow, mainFrame: details.isMainFrame !== false })
       if (!ok) note(permission, 'checked in a Hubbub window')
       return ok

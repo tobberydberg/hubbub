@@ -65,6 +65,11 @@ All notable changes to Hubbub are documented here. The format follows
   adding a server does, and needs a tick on "Use this address anyway" before it's checked or saved.
 - On macOS, Hubbub is now built with the hardened runtime, which keeps other programs from attaching to
   it or loading their code into it to borrow its camera, microphone and screen permissions.
+- **Hubbub's window has an address of its own**: it's no longer loaded as a file from the disk (file://),
+  an address every other file on the computer shares, but from Hubbub's own app://hubbub/, which serves
+  Hubbub's files and nothing else. Requests to the app's inner workings are only taken from that page. On
+  the first start after the update, your preferences, drafts and everything else the window keeps are
+  moved over once (your chosen microphone, camera and speaker too), so that start takes a moment longer.
 
 ### Fixed
 

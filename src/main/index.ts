@@ -18,6 +18,7 @@ import {
 } from 'electron'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { incomingLinkIn, isHubbubLink, isMailtoLink } from '@shared/deep-link'
 import type {
   CalendarSourceInput,
@@ -157,7 +158,9 @@ import {
   setImapSettings,
   testImap
 } from './imap'
-import { handleMediaProtocol, registerMediaScheme } from './media'
+import { handleMediaProtocol, MEDIA_SCHEME_ENTRY } from './media'
+import { APP_PAGE, APP_ORIGIN, handleAppProtocol, registerSchemes, rendererFolder } from './app-protocol'
+import { isMigrationWindow, migrateStorage } from './origin-migration'
 import { listenForLinks, receiveLink, registerLinkScheme, takeLinks } from './deep-link'
 import { buildMenu } from './menu'
 import {
@@ -176,7 +179,7 @@ import {
 } from './offline'
 import { containCrashes } from './crash'
 import { profileOverride } from './dev-env'
-import { installPermissionHandlers } from './permissions'
+import { installPermissionHandlers, ownPage, useLegacyPage } from './permissions'
 import { exportDiagnostics, openLogFolder } from './diagnostics'
 import { initLog, logFromWindow } from './log'
 import { readJson, secretProtection, writeJson } from './storage'
@@ -208,13 +211,18 @@ let callWindow: BrowserWindow | null = null
 /** Uploads under way, by the id the window gave them, to cancel them */
 const uploads = new Map<string, AbortController>()
 let quitting = false
+/** The window's page is on app://hubbub/; false when the stored data couldn't be moved there this start */
+let onAppOrigin = true
 
-registerMediaScheme()
-// Camera, microphone, screen, clipboard …: only what Hubbub uses, and only for its own windows
+// The window's page on app://hubbub/ (see app-protocol.ts), and pictures that need the server's sign-in
+registerSchemes(MEDIA_SCHEME_ENTRY)
+// Camera, microphone, screen, clipboard …: only what Hubbub uses, and only for its own windows (and the
+// hidden one moving the stored data over, which may ask for the devices' names)
 installPermissionHandlers(
   (contents) =>
     (!!mainWindow && !mainWindow.isDestroyed() && contents === mainWindow.webContents) ||
-    (!!callWindow && !callWindow.isDestroyed() && contents === callWindow.webContents)
+    (!!callWindow && !callWindow.isDestroyed() && contents === callWindow.webContents) ||
+    isMigrationWindow(contents)
 )
 containCrashes(
   () => mainWindow,
@@ -338,7 +346,7 @@ function createWindow(): void {
     } else child.close()
   })
   mainWindow.webContents.on('will-navigate', (e, url) => {
-    const devUrl = process.env['ELECTRON_RENDERER_URL']
+    const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
     if (devUrl && url.startsWith(devUrl)) return
     e.preventDefault()
     if (isHubbubLink(url) || isMailtoLink(url)) receiveLink(url)
@@ -348,8 +356,10 @@ function createWindow(): void {
   const devUrl = process.env['ELECTRON_RENDERER_URL']
   if (!app.isPackaged && devUrl) {
     mainWindow.loadURL(devUrl)
+  } else if (onAppOrigin) {
+    mainWindow.loadURL(APP_PAGE)
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    mainWindow.loadFile(join(rendererFolder(__dirname), 'index.html'))
   }
 }
 
@@ -386,8 +396,11 @@ const KEYCHAIN_NAMES = {
 /** Only accept IPC from our own renderer, */
 function trusted(event: IpcMainInvokeEvent | IpcMainEvent): boolean {
   if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return false
-  // … and from the window's own page, not from a frame inside it (a mail's content, a preview)
-  return !!event.senderFrame && event.senderFrame === mainWindow.webContents.mainFrame
+  // … from the window's own page, not from a frame inside it (a mail's content, a preview), …
+  const frame = event.senderFrame
+  if (!frame || frame !== mainWindow.webContents.mainFrame) return false
+  // … while it shows Hubbub's own page
+  return ownPage(frame.url)
 }
 
 function handle<A extends unknown[], R>(channel: string, fn: (...args: A) => R | Promise<R>): void {
@@ -798,7 +811,7 @@ function registerIpc(): void {
   handle('updates:install', () => installUpdate())
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   if (process.platform === 'win32') app.setAppUserModelId(APP_ID)
   withCertificateTrust(session.defaultSession)
   handleDisplayMedia(session.defaultSession)
@@ -809,10 +822,20 @@ app.whenReady().then(() => {
   const added = listAccounts().map((a) => a.id)
   if (added.length) offlineClearOthers(added)
   handleMediaProtocol()
+  handleAppProtocol(rendererFolder(__dirname))
   registerIpc()
   registerLinkScheme()
   buildMenu(() => mainWindow)
+  // What the window kept on file:// is moved to app://hubbub/ once, before the window reads it
+  const devUrl = !app.isPackaged && process.env['ELECTRON_RENDERER_URL']
+  const blank = join(rendererFolder(__dirname), 'blank.html')
+  const migration = devUrl ? null : await migrateStorage(blank, `${APP_ORIGIN}/blank.html`)
+  if (migration && !migration.done) {
+    onAppOrigin = false
+    useLegacyPage(pathToFileURL(join(rendererFolder(__dirname), 'index.html')).href)
+  }
   createWindow()
+  migration?.release()
   applySettings(() => mainWindow)
   initUpdater(() => mainWindow)
   initDownloads(() => mainWindow)
