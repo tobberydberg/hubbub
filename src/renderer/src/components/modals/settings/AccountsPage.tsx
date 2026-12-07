@@ -17,6 +17,7 @@ import {
 import { AddAddress } from '../../calendar/AddAddress'
 import { MailIdentities } from '../MailPreferences'
 import { MicrosoftSettings } from '../MicrosoftSettings'
+import { KeychainWarning } from './KeychainWarning'
 import { GoTo, Row, Section } from './ui'
 
 // Settings → Accounts: everything you sign in to or connect, in one place. Your servers; per server the
@@ -27,6 +28,7 @@ import { GoTo, Row, Section } from './ui'
 export function AccountsPage() {
   return (
     <>
+      <KeychainWarning />
       <Section page="accounts" id="servers">
         <Servers />
       </Section>

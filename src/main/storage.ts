@@ -11,6 +11,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { dirname, join } from 'node:path'
+import type { SecretProtection } from '@shared/ipc'
 
 // Each file is written whole and swapped in, and the one before is kept next to it as "name.bak". A file
 // that can't be read (cut short by a crash or a full disk) is never written over: it is moved aside as
@@ -95,12 +96,53 @@ export function writeJson(name: string, value: unknown): void {
   sound.add(file)
 }
 
-/** Encrypts a secret with the OS keychain (macOS Keychain, Windows DPAPI, libsecret/kwallet on Linux). */
+export type { SecretProtection }
+
+export function secretProtection(): SecretProtection {
+  // Development aid: as on a computer without a keychain
+  if (!app.isPackaged && process.env.HUBBUB_NO_KEYCHAIN) return 'none'
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return 'none'
+    if (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
+      return 'weak'
+    return 'keychain'
+  } catch {
+    return 'none'
+  }
+}
+
+/**
+ * Whether a private key (OpenPGP, S/MIME) may be kept: under the keychain, or else only locked with its own
+ * passphrase. An app password can be revoked on the server; a private key that leaks can't be taken back.
+ */
+export function mayKeepPrivateKey(protection: SecretProtection, lockedWithPassphrase: boolean): boolean {
+  return protection === 'keychain' || lockedWithPassphrase
+}
+
+/** What to tell when a private key isn't kept for that reason */
+export const NO_KEYCHAIN_FOR_KEY =
+  'Passwords on this computer are not protected by the system keychain, so a private key is only kept locked with its passphrase'
+
+let warned = false
+
+/**
+ * Encrypts a secret with the OS keychain (macOS Keychain, Windows DPAPI, libsecret/kwallet on Linux).
+ * Without one the secret is stored readable, and `encrypted` says so; Settings shows a warning then
+ * (see secretProtection).
+ */
 export function encryptSecret(plain: string): { value: string; encrypted: boolean } {
-  if (safeStorage.isEncryptionAvailable()) {
+  const protection = secretProtection()
+  if (protection !== 'keychain' && !warned) {
+    warned = true
+    console.warn(
+      protection === 'none'
+        ? 'No system keychain: passwords are stored unencrypted'
+        : 'No system keyring (basic_text): passwords are stored with weak protection only'
+    )
+  }
+  if (protection !== 'none') {
     return { value: safeStorage.encryptString(plain).toString('base64'), encrypted: true }
   }
-  console.warn('OS secret storage unavailable; storing app password unencrypted')
   return { value: Buffer.from(plain, 'utf8').toString('base64'), encrypted: false }
 }
 

@@ -4,7 +4,16 @@ import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const dir = mkdtempSync(join(tmpdir(), 'hubbub-storage-'))
-vi.mock('electron', () => ({ app: { getPath: () => dir }, safeStorage: {} }))
+const keychain = { available: true, backend: 'gnome_libsecret' }
+vi.mock('electron', () => ({
+  app: { getPath: () => dir, isPackaged: true },
+  safeStorage: {
+    isEncryptionAvailable: () => keychain.available,
+    getSelectedStorageBackend: () => keychain.backend,
+    encryptString: (s: string) => Buffer.from(`enc:${s}`),
+    decryptString: (b: Buffer) => b.toString().slice(4)
+  }
+}))
 vi.spyOn(console, 'error').mockImplementation(() => undefined)
 vi.spyOn(console, 'warn').mockImplementation(() => undefined)
 
@@ -88,5 +97,54 @@ describe('readJson and writeJson', () => {
     const s = await restart()
     expect(s.readJson('a.json', 'fallback')).toBe('fallback')
     expect(readFileSync(at('a.json.bak'), 'utf8')).toBe('y')
+  })
+})
+
+describe('how secrets are protected', () => {
+  const onLinux = async <T>(fn: () => T | Promise<T>): Promise<T> => {
+    const real = process.platform
+    Object.defineProperty(process, 'platform', { value: 'linux' })
+    try {
+      return await fn()
+    } finally {
+      Object.defineProperty(process, 'platform', { value: real })
+    }
+  }
+
+  it('is the keychain when there is one', async () => {
+    const s = await restart()
+    Object.assign(keychain, { available: true, backend: 'gnome_libsecret' })
+    expect(await onLinux(() => s.secretProtection())).toBe('keychain')
+    const secret = s.encryptSecret('app-password')
+    expect(secret.encrypted).toBe(true)
+    expect(s.decryptSecret(secret.value, secret.encrypted)).toBe('app-password')
+  })
+
+  it('is weak on Linux without a keyring, though Chromium calls it encrypted', async () => {
+    const s = await restart()
+    Object.assign(keychain, { available: true, backend: 'basic_text' })
+    expect(await onLinux(() => s.secretProtection())).toBe('weak')
+    // Elsewhere there is no such backend to ask about
+    if (process.platform !== 'linux') expect(s.secretProtection()).toBe('keychain')
+  })
+
+  it('is none without encryption, and the secret is then marked as not encrypted', async () => {
+    const s = await restart()
+    Object.assign(keychain, { available: false, backend: 'unknown' })
+    expect(s.secretProtection()).toBe('none')
+    const secret = s.encryptSecret('app-password')
+    expect(secret).toEqual({ value: Buffer.from('app-password').toString('base64'), encrypted: false })
+    expect(s.decryptSecret(secret.value, secret.encrypted)).toBe('app-password')
+    Object.assign(keychain, { available: true, backend: 'gnome_libsecret' })
+  })
+
+  it('keeps a private key only under the keychain, or locked with its passphrase', async () => {
+    const { mayKeepPrivateKey } = await restart()
+    expect(mayKeepPrivateKey('keychain', false)).toBe(true)
+    expect(mayKeepPrivateKey('keychain', true)).toBe(true)
+    expect(mayKeepPrivateKey('weak', false)).toBe(false)
+    expect(mayKeepPrivateKey('none', false)).toBe(false)
+    expect(mayKeepPrivateKey('weak', true)).toBe(true)
+    expect(mayKeepPrivateKey('none', true)).toBe(true)
   })
 })

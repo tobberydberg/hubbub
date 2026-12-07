@@ -26,6 +26,10 @@ All notable changes to Hubbub are documented here. The format follows
   first (an attachment). Before, Hubbub kept a list of kinds *not* to open, which missed many.
 - Files are never saved under a name Windows keeps for devices (`CON`, `NUL`, `COM1`…), and the copies of
   attachments opened from a mail are removed when Hubbub quits and when it starts.
+- Hubbub now tells you when this computer has no system keychain to protect its passwords with (Linux
+  without GNOME Keyring or KWallet running, mostly): Settings → Accounts and Advanced say so, with what to
+  do. Before, they were quietly stored unprotected. In that state, private keys for signed and encrypted
+  mail are only kept locked with their passphrase.
 
 ### Fixed
 

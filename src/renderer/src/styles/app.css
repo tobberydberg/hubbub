@@ -14605,3 +14605,24 @@ button.tasks-origin.active {
 .part-error.button button:hover {
   background: rgba(255, 255, 255, 0.12);
 }
+
+/* ---------- No system keychain: the warning in Settings (lane harden) ---------- */
+
+.keychain-warning {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--error-text-color);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--error-text-color) 8%, transparent);
+  font-size: 13px;
+}
+.keychain-warning > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--error-text-color);
+}
+.keychain-warning p {
+  margin: 4px 0 0;
+}

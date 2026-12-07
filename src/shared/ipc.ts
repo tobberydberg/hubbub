@@ -351,6 +351,15 @@ export type CalendarSourceTest =
 /** What's kept on this computer for working offline, per kind: how many entries and their bytes */
 export type OfflineUsage = Record<string, { count: number; bytes: number }>
 
+/**
+ * How well the secrets Hubbub keeps are protected on this computer:
+ * - 'keychain': encrypted with a key the system keeps (macOS Keychain, Windows DPAPI, GNOME Keyring, KWallet);
+ * - 'weak': Linux without a keyring: Chromium then "encrypts" with a key that is the same everywhere
+ *   (its basic_text backend), which hides a secret from a glance and from nothing else;
+ * - 'none': no encryption at all: secrets are stored readable.
+ */
+export type SecretProtection = 'keychain' | 'weak' | 'none'
+
 /** What a diagnostics export says besides the basics */
 export interface DiagnosticsOptions {
   /** With the servers' addresses and the names signed in with; without, they're taken out of the log too */
@@ -652,6 +661,8 @@ export interface HubbubApi {
     openLogFolder(): Promise<void>
     /** Whether Hubbub runs under its automated checks (see CONTRIBUTING.md) */
     testing: boolean
+    /** How the passwords Hubbub keeps are protected on this computer */
+    secretProtection(): Promise<SecretProtection>
   }
   certificates: {
     /** The certificate last rejected for the host of `url`, if any */

@@ -176,7 +176,7 @@ import {
 import { containCrashes } from './crash'
 import { exportDiagnostics, openLogFolder } from './diagnostics'
 import { initLog, logFromWindow } from './log'
-import { readJson, writeJson } from './storage'
+import { readJson, secretProtection, writeJson } from './storage'
 import { checkForUpdates, initUpdater, installUpdate } from './updater'
 
 const APP_ID = 'io.github.tobberydberg.hubbub'
@@ -364,6 +364,13 @@ async function captureScreenshot(file: string): Promise<void> {
   }
   app.quit()
 }
+
+/** How passwords are kept, as a diagnostics export says it */
+const KEYCHAIN_NAMES = {
+  keychain: 'protected by the system keychain',
+  weak: 'NOT protected: no system keyring (Chromium basic_text)',
+  none: 'NOT protected: no system keychain, stored unencrypted'
+} as const
 
 /** Only accept IPC from our own renderer. */
 function trusted(event: IpcMainInvokeEvent | IpcMainEvent): boolean {
@@ -769,7 +776,10 @@ function registerIpc(): void {
   ipcMain.on('log:write', (event, level: unknown, text: unknown) => {
     if (trusted(event)) logFromWindow(level, text)
   })
-  handle('diagnostics:export', (options: DiagnosticsOptions) => exportDiagnostics(mainWindow, options))
+  handle('diagnostics:export', (options: DiagnosticsOptions) =>
+    exportDiagnostics(mainWindow, options, KEYCHAIN_NAMES[secretProtection()])
+  )
+  handle('diagnostics:secretProtection', () => secretProtection())
   handle('diagnostics:openLogs', () => openLogFolder())
   handle('updates:check', () => checkForUpdates())
   handle('updates:install', () => installUpdate())

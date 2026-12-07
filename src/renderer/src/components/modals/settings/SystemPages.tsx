@@ -9,6 +9,7 @@ import { Toggle } from '../../common/Modal'
 import { FeatureRow, SearchSettings } from '../FeatureSettings'
 import { MailtoSetting } from '../MailKeys'
 import { DiagnosticsSettings } from './Diagnostics'
+import { KeychainWarning } from './KeychainWarning'
 import { Row, Section } from './ui'
 
 // Settings → Search, Desktop, Advanced and About.
@@ -133,6 +134,7 @@ export function DesktopPage() {
 export function AdvancedPage() {
   return (
     <>
+      <KeychainWarning />
       <Section page="advanced" id="live-updates">
         <LiveUpdates />
       </Section>
