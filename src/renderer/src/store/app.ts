@@ -100,6 +100,9 @@ export interface PendingMessage {
   timestamp: number
   threadId?: number
   replyTo?: number
+  /** Kept for sending it again as it was meant: the title of the thread it starts, and "notify nobody" */
+  threadTitle?: string
+  silent?: boolean
   error?: string
 }
 

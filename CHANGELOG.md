@@ -39,6 +39,9 @@ All notable changes to Hubbub are documented here. The format follows
   the server for everything since its first message: its oldest messages arrived a hundred at a time while the
   newest were missing. Now it says "Could not load messages", keeps trying, and only follows a conversation from
   where its loaded messages end.
+- **Retry sends a failed message once, and as you wrote it**: a message that showed "Failed to send" although it
+  had reached the server (a timeout) was sent a second time by Retry. Retry now looks for it first, and sends it
+  only when it isn't there. A retried message also keeps its thread title and "send without notification".
 
 ## [0.12.0] - 2026-12-04
 

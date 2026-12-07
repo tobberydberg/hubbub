@@ -22,13 +22,14 @@ import {
   showToast,
   useApp,
   type AccountState,
-  type AppState
+  type AppState,
+  type PendingMessage
 } from '@renderer/store/app'
 import { updateCall } from '@renderer/store/call'
 import { requestCall, startCall, type CallHandover } from '@renderer/calls/call'
 import { GROUP_MESSAGE, groupMessageName, isGroupMessage } from '@renderer/lib/rooms'
 import { usePrefs, type LocalCategory } from '@renderer/store/prefs'
-import { applyMessages } from './chat'
+import { applyMessages, catchUp } from './chat'
 import { addAccountState, getSync, keepUnreadWhileOpen, removeAccountState, scheduleMarkRead } from './engine'
 import { followAfterReply } from './threads'
 import type { PendingFile } from '@renderer/store/attachments'
@@ -273,26 +274,39 @@ export async function sendMessage(
       message,
       timestamp: Math.floor(Date.now() / 1000),
       threadId: extras.threadId,
-      replyTo: extras.replyTo
-    })
-  })
-  try {
-    const sent = await talk(accountId).send(token, {
-      message,
-      referenceId,
-      replyTo: extras.replyTo || undefined,
-      threadId: extras.replyTo ? undefined : extras.threadId || undefined,
+      replyTo: extras.replyTo,
       threadTitle: extras.threadTitle || undefined,
       silent: extras.silent || undefined
+    })
+  })
+  await deliver(accountId, token, referenceId)
+}
+
+const pendingMessage = (accountId: string, token: string, referenceId: string): PendingMessage | undefined =>
+  useApp.getState().chats[chatKey(accountId, token)]?.pending.find((x) => x.referenceId === referenceId)
+
+/** Sends a waiting message as it was written; it stays in the list, marked as failed, when that doesn't work */
+async function deliver(accountId: string, token: string, referenceId: string): Promise<void> {
+  const key = chatKey(accountId, token)
+  const p = pendingMessage(accountId, token, referenceId)
+  if (!p) return
+  try {
+    const sent = await talk(accountId).send(token, {
+      message: p.message,
+      referenceId,
+      replyTo: p.replyTo || undefined,
+      threadId: p.replyTo ? undefined : p.threadId || undefined,
+      threadTitle: p.threadTitle || undefined,
+      silent: p.silent || undefined
     })
     if (sent) applyMessages(key, [sent])
     setApp((s) => {
       const chat = s.chats[key]
-      chat.pending = chat.pending.filter((p) => p.referenceId !== referenceId)
+      if (chat) chat.pending = chat.pending.filter((x) => x.referenceId !== referenceId)
     })
     keepUnreadWhileOpen(null)
     scheduleMarkRead()
-    const target = extras.replyTo || extras.threadId
+    const target = p.replyTo || p.threadId
     if (target) {
       const chat = useApp.getState().chats[key]
       const m = chat?.byId[target]
@@ -300,8 +314,8 @@ export async function sendMessage(
     }
   } catch (err) {
     setApp((s) => {
-      const p = s.chats[key].pending.find((x) => x.referenceId === referenceId)
-      if (p) p.error = errorText(err)
+      const failed = s.chats[key]?.pending.find((x) => x.referenceId === referenceId)
+      if (failed) failed.error = errorText(err)
     })
   }
 }
@@ -313,13 +327,22 @@ export function discardPending(accountId: string, token: string, referenceId: st
   })
 }
 
+/**
+ * Sends a message that failed once more: the same message (its reference id, thread title and "notify
+ * nobody" included). A send can reach the server although its answer never reached us (a timeout), so
+ * what's new in the conversation is fetched first, and a message that is there isn't sent twice.
+ */
 export async function retryPending(accountId: string, token: string, referenceId: string): Promise<void> {
-  const p = useApp
-    .getState()
-    .chats[chatKey(accountId, token)]?.pending.find((x) => x.referenceId === referenceId)
-  if (!p) return
-  discardPending(accountId, token, referenceId)
-  await sendMessage(accountId, token, p.message, { replyTo: p.replyTo, threadId: p.threadId })
+  const key = chatKey(accountId, token)
+  // Not failed means it is being sent right now (a second click on Retry)
+  if (!pendingMessage(accountId, token, referenceId)?.error) return
+  setApp((s) => {
+    const p = s.chats[key]?.pending.find((x) => x.referenceId === referenceId)
+    if (p) p.error = undefined
+  })
+  // Messages that arrive take their waiting copy off the list (see applyMessages)
+  await catchUp(accountId, token)
+  await deliver(accountId, token, referenceId)
 }
 
 export async function editMessage(
