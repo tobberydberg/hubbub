@@ -15,6 +15,9 @@ All notable changes to Hubbub are documented here. The format follows
   sleep, or a dropped Wi-Fi), hanging up waited forever for the signaling server's goodbye, and the next call
   stayed on "connecting". Goodbye now waits two seconds at most, and a server that doesn't answer while you join
   says so instead of connecting forever.
+- **Hanging up while a call is still connecting really hangs up**: joining went on in the background, so you
+  ended up in the call with your microphone on and no call on screen, and the computer was kept awake. Joining
+  now stops at once, and anything already joined on the server is left again.
 
 ## [0.12.0] - 2026-12-04
 

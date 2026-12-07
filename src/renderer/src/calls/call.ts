@@ -170,21 +170,50 @@ class CallSession {
     return { muted: !!a?.muted || !this.microphone, videoOn: !!a?.videoOn }
   }
 
+  /**
+   * Joins the call. Hanging up while this is under way stops it at its next step, and what it did
+   * after the hang-up (a microphone opened, a session or the call joined on the server) is undone.
+   */
   async start(silent: boolean): Promise<void> {
+    try {
+      await this.join(silent)
+    } catch (err) {
+      if (!this.ended) throw err
+      await this.undoStart()
+      throw new Cancelled()
+    }
+  }
+
+  /** Throws once the call was left, so joining stops instead of going on without anyone knowing */
+  private stillWanted(): void {
+    if (this.ended) throw new Cancelled()
+  }
+
+  private async join(silent: boolean): Promise<void> {
     const room = this.account.rooms[this.token]
     const handover = this.handover
-    this.microphone = handover ? handover.microphone : await this.openMicrophone(room)
-    for (const t of this.microphone?.getAudioTracks() ?? []) t.enabled = !handover?.muted
-    this.canPublishVideo =
-      !(room.permissions && !(room.permissions & PUBLISH_VIDEO)) &&
-      (await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === 'videoinput')
-    if (handover?.camera && this.canPublishVideo) {
+    // Handed-over media is ours from the start, so leaving at any point releases it
+    if (handover) {
+      this.microphone = handover.microphone
       this.camera = handover.camera
       this.blur = handover.blur
+    } else {
+      this.microphone = await this.openMicrophone(room)
+      this.stillWanted()
+    }
+    for (const t of this.microphone?.getAudioTracks() ?? []) t.enabled = !handover?.muted
+    const devices = await navigator.mediaDevices.enumerateDevices()
+    this.stillWanted()
+    this.canPublishVideo =
+      !(room.permissions && !(room.permissions & PUBLISH_VIDEO)) &&
+      devices.some((d) => d.kind === 'videoinput')
+    if (this.camera && this.canPublishVideo) {
       streams.set(SELF, new MediaStream([this.outgoingVideo!]))
     } else {
-      handover?.blur?.stop()
-      handover?.camera?.stop()
+      this.blur?.stop()
+      this.camera?.stop()
+      this.blur = null
+      this.camera = null
     }
     updateCall((c) => {
       c.videoOn = !!this.camera
@@ -195,6 +224,7 @@ class CallSession {
     })
 
     this.settings = await this.api.signalingSettings(this.token)
+    this.stillWanted()
     if (this.settings.signalingMode !== 'external' || !this.settings.server) {
       throw new CallUnsupported(
         'This server has no High-Performance Backend; calls in Hubbub need one for now'
@@ -218,24 +248,51 @@ class CallSession {
       }
     )
     await this.signaling.connect()
+    this.stillWanted()
     if (!this.signaling.features.includes('mcu')) {
       throw new CallUnsupported('This server has no media server; calls in Hubbub need one for now')
     }
 
     // Our presence in the conversation (for typing) has to be gone first, see presence.ts
     await presenceYielded(this.accountId)
+    this.stillWanted()
     this.ncSession = await this.joinSession()
+    this.stillWanted()
     await this.signaling.joinRoom(this.token, this.ncSession)
+    this.stillWanted()
 
     const consent = await this.recordingConsent(room)
+    this.stillWanted()
     const flags =
       InCall.InCall | (this.microphone ? InCall.Audio : 0) | (this.canPublishVideo ? InCall.Video : 0)
     await this.api.joinCall(this.token, { flags, silent, ...(consent ? { recordingConsent: true } : {}) })
+    // Joined on the server, wanted or not: leaving (or undoing the start) leaves it there too
     this.joined = true
+    this.stillWanted()
     updateCall((c) => void (c.status = 'connected'))
     void window.hubbub.calls.setActive(true)
     await this.publish()
+    this.stillWanted()
     if (handover?.screen) await this.shareStream(handover.screen)
+  }
+
+  /**
+   * The call was left while it was still joining: leave() released what there was then, this
+   * releases what came after it.
+   */
+  private async undoStart(): Promise<void> {
+    // Not handed over to the next call meanwhile (handOver() takes them from us)
+    for (const t of this.microphone?.getTracks() ?? []) t.stop()
+    this.blur?.stop()
+    this.camera?.stop()
+    this.publisher?.close()
+    let left!: () => void
+    holdPresence(this.accountId, new Promise<void>((resolve) => (left = resolve)))
+    try {
+      await this.disconnect(false)
+    } finally {
+      left()
+    }
   }
 
   private async openMicrophone(room: Room): Promise<MediaStream | null> {
@@ -1188,9 +1245,20 @@ class CallSession {
       void window.hubbub.calls.setActive(false)
     }
 
-    if (this.joined) await this.api.leaveCall(this.token, endForEveryone).catch(() => undefined)
+    await this.disconnect(endForEveryone)
+  }
+
+  /** Leaves the call, the signaling server and the conversation session, as far as each was joined */
+  private async disconnect(endForEveryone: boolean): Promise<void> {
+    if (this.joined) {
+      this.joined = false
+      await this.api.leaveCall(this.token, endForEveryone).catch(() => undefined)
+    }
     await this.signaling?.close().catch(() => undefined)
-    if (this.ncSession) await this.api.leaveSession(this.token).catch(() => undefined)
+    if (this.ncSession) {
+      this.ncSession = ''
+      await this.api.leaveSession(this.token).catch(() => undefined)
+    }
   }
 }
 
