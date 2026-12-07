@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { SignalingSettings } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
 import { HpbSignaling, type SignalData } from '@renderer/calls/signaling'
@@ -78,7 +79,7 @@ class RoomPresence {
             for (const s of sessions) {
               if (s.sessionid === this.signaling?.sessionId) continue
               this.sessions.set(s.sessionid, {
-                name: s.user?.displayname || s.userid || 'Guest',
+                name: s.user?.displayname || s.userid || t('notices:presence.guest'),
                 userId: s.userid
               })
             }

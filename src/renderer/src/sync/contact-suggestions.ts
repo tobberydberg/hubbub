@@ -1,5 +1,6 @@
 import type { MailSender } from '@shared/ipc'
 import { talk } from '@renderer/api/talk'
+import { t } from '@renderer/i18n'
 import { draftOf } from '@renderer/lib/contacts'
 import { splitName, suggestionsFrom } from '@renderer/lib/contact-suggestions'
 import { useApp } from '@renderer/store/app'
@@ -99,8 +100,8 @@ export async function loadSuggestions(accountId: string): Promise<void> {
         list: [],
         error:
           sourceOf(accountId) === 'imap'
-            ? `The mail server couldn’t be read: ${errorText(err)}`
-            : `Nextcloud Mail couldn’t be read: ${errorText(err)}. Choose the mail account in Settings → Accounts.`
+            ? t('notices:contactSuggestions.serverUnread', { error: errorText(err) })
+            : t('notices:contactSuggestions.nextcloudUnread', { error: errorText(err) })
       }
     })
   }

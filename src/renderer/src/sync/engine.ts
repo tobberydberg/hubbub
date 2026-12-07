@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { AccountInfo } from '@shared/ipc'
 import { NotificationLevel, RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk, TalkError, type ServerNotification } from '@renderer/api/talk'
@@ -103,7 +104,7 @@ class AccountSync {
     const room = account.rooms[token]
     void desktopNotify(
       {
-        title: n.subject || 'Reminder',
+        title: n.subject || t('notices:notifications.reminder'),
         body: room?.isSensitive ? undefined : n.message,
         silent: !usePrefs.getState().notifySound,
         tag: `reminder/${n.notification_id}`
@@ -132,7 +133,7 @@ class AccountSync {
       ? [
           formatEventTime(event),
           calendar?.name,
-          event.talkToken ? 'Click to open the event and join' : undefined
+          event.talkToken ? t('notices:notifications.eventJoin') : undefined
         ]
           .filter(Boolean)
           .join(' · ')
@@ -150,7 +151,7 @@ class AccountSync {
     }
     void desktopNotify(
       {
-        title: n.subject || 'Reminder',
+        title: n.subject || t('notices:notifications.reminder'),
         body,
         silent: !usePrefs.getState().notifySound,
         tag: `event-reminder/${n.notification_id}`
@@ -315,8 +316,8 @@ class AccountSync {
       usePrefs.getState().notificationsEnabled
     ) {
       void desktopNotify({
-        title: `Signed out of ${before.info.label}`,
-        body: 'The app password was revoked or has expired. Open Hubbub to sign in again.',
+        title: t('notices:notifications.signedOutTitle', { name: before.info.label }),
+        body: t('notices:notifications.signedOutBody'),
         silent: !usePrefs.getState().notifySound
       })
     }
@@ -825,9 +826,16 @@ function showNotification(
   const isDirect = room.type === RoomType.OneToOne
   const title = multi ? `${room.displayName} · ${account.label}` : room.displayName
   // Sensitive conversations show that there is a message, not what it says
-  const text = room.isSensitive ? 'New message' : previewText(msg) || 'Sent an attachment'
-  const said = isDirect ? text : `${msg.actorDisplayName || 'Someone'}: ${text}`
-  const body = thread !== null ? `In a thread: ${said}` : said
+  const text = room.isSensitive
+    ? t('notices:notifications.newMessage')
+    : previewText(msg) || t('notices:notifications.sentAttachment')
+  const said = isDirect
+    ? text
+    : t('notices:notifications.said', {
+        name: msg.actorDisplayName || t('notices:notifications.someone'),
+        text
+      })
+  const body = thread !== null ? t('notices:notifications.inThread', { text: said }) : said
   void desktopNotify(
     {
       title,

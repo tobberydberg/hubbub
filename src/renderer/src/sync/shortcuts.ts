@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { defaultIcon, shortcutKey, type RailShortcut, type ShortcutTarget } from '@renderer/lib/rail'
 import { placeRhsIn, setApp, showToast, useApp, type AccountState } from '@renderer/store/app'
 import { filesOf } from '@renderer/store/files'
@@ -46,7 +47,7 @@ export function saveShortcut(accountId: string, shortcut: RailShortcut): void {
     accountId,
     known ? list.map((s) => (s.id === shortcut.id ? shortcut : s)) : [...list, shortcut]
   )
-  if (!known) showToast(`“${shortcut.name}” is in the left bar`)
+  if (!known) showToast(t('notices:shortcuts.added', { name: shortcut.name }))
 }
 
 export function removeShortcut(accountId: string, id: string): void {
@@ -86,44 +87,44 @@ export function openPage(accountId: string, page: { url: string; title: string }
 }
 
 export function openShortcut(accountId: string, s: RailShortcut): void {
-  const t = s.target
-  switch (t.kind) {
+  const target = s.target
+  switch (target.kind) {
     case 'folder':
       showView(accountId, 'files')
-      return openPlace(accountId, { kind: 'folder', path: t.path })
+      return openPlace(accountId, { kind: 'folder', path: target.path })
     case 'files-list':
       showView(accountId, 'files')
-      return openPlace(accountId, { kind: t.list })
+      return openPlace(accountId, { kind: target.list })
     case 'file':
       return openFile(accountId, {
-        path: t.path,
-        name: t.path.split('/').pop() || s.name,
+        path: target.path,
+        name: target.path.split('/').pop() || s.name,
         folder: false,
-        fileId: t.fileId,
-        mime: t.mime,
+        fileId: target.fileId,
+        mime: target.mime,
         hasPreview: true,
         shareable: true
       })
     case 'whiteboard':
-      return openWhiteboard(accountId, { fileId: t.fileId, name: s.name, path: t.path })
+      return openWhiteboard(accountId, { fileId: target.fileId, name: s.name, path: target.path })
     case 'note':
       showView(accountId, 'notes')
-      return void openNote(accountId, t.noteId)
+      return void openNote(accountId, target.noteId)
     case 'conversation': {
-      if (!useApp.getState().accounts[accountId]?.rooms[t.token]) {
-        showToast(`You’re no longer in “${s.name}”`, 'error')
+      if (!useApp.getState().accounts[accountId]?.rooms[target.token]) {
+        showToast(t('notices:shortcuts.notInConversation', { name: s.name }), 'error')
         return
       }
       selectAccount(accountId)
-      return openRoom(accountId, t.token)
+      return openRoom(accountId, target.token)
     }
     case 'mailbox':
       showMail(accountId)
-      return void openMailPlace(accountId, { kind: 'folder', account: t.account, folder: t.folder })
+      return void openMailPlace(accountId, { kind: 'folder', account: target.account, folder: target.folder })
     case 'link':
-      if (!onServer(accountId, t.url)) return void window.hubbub.app.openExternal(t.url)
-      if (t.inside) return openPage(accountId, { url: t.url, title: s.name })
-      return openInNextcloud(accountId, t.url)
+      if (!onServer(accountId, target.url)) return void window.hubbub.app.openExternal(target.url)
+      if (target.inside) return openPage(accountId, { url: target.url, title: s.name })
+      return openInNextcloud(accountId, target.url)
   }
 }
 

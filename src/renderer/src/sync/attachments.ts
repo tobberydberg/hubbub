@@ -1,4 +1,5 @@
 import { talk } from '@renderer/api/talk'
+import { t } from '@renderer/i18n'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import {
   attachFiles,
@@ -65,7 +66,7 @@ async function upload(accountId: string, token: string, id: string): Promise<voi
   patchUpload(id, { state: 'uploading', sent: 0, total: file.size, uploadId, error: undefined })
   try {
     const caps = useApp.getState().accounts[accountId]?.caps
-    if (!caps) throw new Error('Not connected')
+    if (!caps) throw new Error(t('notices:attachments.notConnected'))
     const draft = !!caps.config.attachments?.['conversation-subfolders']
     let remotePath: string
     if (draft) {
@@ -149,7 +150,7 @@ export async function sendFiles(
   const failed = filesOf(draftKey).filter((f) => f.upload && f.upload.state !== 'done')
   if (failed.length) {
     putBack(draftKey, opts.caption)
-    showToast(`${failed[0].name} couldn’t be uploaded. Try it again or remove it, then send.`, 'error')
+    showToast(t('notices:attachments.notUploaded', { name: failed[0].name }), 'error')
     return
   }
   const files = takeAttachments(draftKey)

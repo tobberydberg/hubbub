@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { useEffect, useState } from 'react'
 import { talk, type AiTask } from '@renderer/api/talk'
 import { cleanAiOutput } from '@renderer/lib/ai-output'
@@ -73,9 +74,7 @@ export class TaskFailed extends Error {}
 function answerOf(out: unknown): string {
   const answer = typeof out === 'string' ? cleanAiOutput(out) : ''
   if (!answer) {
-    throw new TaskFailed(
-      'The AI gave no answer. Reasoning models sometimes spend the whole answer on thinking: raise “Maximum output words” in Settings → AI, or try again.'
-    )
+    throw new TaskFailed(t('notices:ai.noAnswer'))
   }
   return answer
 }
@@ -110,8 +109,8 @@ async function queuePosition(accountId: string, id: number): Promise<number | un
 
 /** What a finished task failed with, in words */
 export function taskError(task: AiTask): string {
-  if (task.status === 'STATUS_CANCELLED') return 'Cancelled'
-  return task.userFacingErrorMessage || task.errorMessage || 'The AI couldn’t do it'
+  if (task.status === 'STATUS_CANCELLED') return t('notices:ai.cancelled')
+  return task.userFacingErrorMessage || task.errorMessage || t('notices:ai.failed')
 }
 
 /** Waits for a task to finish (the task, when it worked) */
@@ -142,7 +141,7 @@ export async function waitForTaskDone(accountId: string, id: number, opts: RunOp
       }
     }
     if (Date.now() - started > GIVE_UP) {
-      throw new TaskFailed('The server’s AI is taking too long; try again later')
+      throw new TaskFailed(t('notices:ai.tooLong'))
     }
     await new Promise((r) => setTimeout(r, POLL))
   }
@@ -209,7 +208,7 @@ export async function summarizeChat(
     if (!res.nextOffset) break
     from = res.nextOffset
   }
-  if (!parts.length) throw new TaskFailed('There’s nothing to summarize')
+  if (!parts.length) throw new TaskFailed(t('notices:ai.nothingToSummarize'))
   return parts.join('\n\n')
 }
 
@@ -305,27 +304,31 @@ export function preferredTarget(
 
 // --- Writing help ---------------------------------------------------------------
 
+/** A rewrite whose words are read in the language shown at the time they're shown */
+const rewrite = (type: string, key: 'rephrase' | 'simplify' | 'formalize') => ({
+  type,
+  get label(): string {
+    return t(`notices:ai.rewrite.${key}.label`)
+  },
+  get busy(): string {
+    return t(`notices:ai.rewrite.${key}.busy`)
+  },
+  get done(): string {
+    return t(`notices:ai.rewrite.${key}.done`)
+  }
+})
+
 /** Rewrites Hubbub offers for a draft, when the server has them */
 export const REWRITES: { type: string; label: string; busy: string; done: string }[] = [
-  { type: 'core:text2text:reformulation', label: 'Rephrase', busy: 'Rephrasing', done: 'Rephrased' },
-  {
-    type: 'core:text2text:simplification',
-    label: 'Make it simpler',
-    busy: 'Simplifying',
-    done: 'Made simpler'
-  },
-  {
-    type: 'core:text2text:formalization',
-    label: 'Make it more formal',
-    busy: 'Making it more formal',
-    done: 'Made more formal'
-  }
+  rewrite('core:text2text:reformulation', 'rephrase'),
+  rewrite('core:text2text:simplification', 'simplify'),
+  rewrite('core:text2text:formalization', 'formalize')
 ]
 
 /** The tones a draft can be rewritten in (the server's "Change tone"), or none */
 export async function rewriteTones(accountId: string): Promise<{ name: string; value: string }[]> {
-  const t = (await aiTaskTypes(accountId))['core:text2text:changetone']
-  return t?.inputShape.tone ? (t.inputShapeEnumValues?.tone ?? []) : []
+  const type = (await aiTaskTypes(accountId))['core:text2text:changetone']
+  return type?.inputShape.tone ? (type.inputShapeEnumValues?.tone ?? []) : []
 }
 
 export { errorText as aiErrorText }

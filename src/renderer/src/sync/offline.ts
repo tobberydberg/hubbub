@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import { isConnectionError } from '@renderer/lib/connection'
 import { RetryBook, keepingRetries, shouldRetry } from '@renderer/lib/replay-status'
@@ -147,12 +148,7 @@ async function setQueue(accountId: string, queue: PendingChange[]): Promise<void
     // would lose them, so it's said rather than kept quiet
     if (queue.length && !unkept.has(accountId)) {
       unkept.add(accountId)
-      showToast(
-        'Hubbub couldn’t keep your offline changes on this computer (is the disk full?). They’re sent when you’re back online, as long as Hubbub stays open.',
-        'error',
-        undefined,
-        15_000
-      )
+      showToast(t('notices:offline.notKept'), 'error', undefined, 15_000)
     }
     return
   }
@@ -267,9 +263,7 @@ async function replay(accountId: string, auto: boolean): Promise<void> {
         keepingRetries(
           (change) => {
             const part = replayers.get(change.kind.split('.')[0])
-            return part
-              ? part(accountId, change)
-              : Promise.resolve({ failed: 'Hubbub can’t send this change' })
+            return part ? part(accountId, change) : Promise.resolve({ failed: t('notices:offline.cantSend') })
           },
           retries,
           laneKey(accountId, lane)
@@ -301,7 +295,8 @@ async function replay(accountId: string, auto: boolean): Promise<void> {
     sendingIds.delete(accountId)
     useOffline.setState((s) => ({ sending: { ...s.sending, [accountId]: false } }))
   }
-  for (const h of held) showToast(`${h.label}: not done. ${h.text}`, 'error', undefined, 10_000)
+  for (const h of held)
+    showToast(t('notices:offline.notDone', { label: h.label, text: h.text }), 'error', undefined, 10_000)
   if (problems.length) {
     useOffline.setState((s) => ({
       problems: { ...s.problems, [accountId]: [...(s.problems[accountId] ?? []), ...problems] }
@@ -309,16 +304,14 @@ async function replay(accountId: string, auto: boolean): Promise<void> {
     const one = problems[0]
     showToast(
       problems.length === 1
-        ? `${one.label}: not done. ${one.text}`
-        : `${problems.length} changes made offline couldn’t be made. See them top right.`,
+        ? t('notices:offline.notDone', { label: one.label, text: one.text })
+        : t('notices:offline.notMade', { count: problems.length }),
       'error',
       undefined,
       10_000
     )
   } else if (sent && !pendingChanges(accountId).length) {
-    showToast(
-      `${sent === 1 ? 'The change' : `The ${sent} changes`} you made offline ${sent === 1 ? 'is' : 'are'} done`
-    )
+    showToast(t('notices:offline.done', { count: sent }))
   }
 }
 

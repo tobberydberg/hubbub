@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { create } from 'zustand'
 import { talk, type Activity, type ActivityFilter } from '@renderer/api/talk'
@@ -80,7 +81,7 @@ export function useActivity(accountId: string, filter: string): ActivityList {
       }
       if (!res.ok) {
         setError(
-          res.status === 404 ? 'This server doesn’t have Nextcloud’s Activity app.' : (res.error ?? 'Failed')
+          res.status === 404 ? t('notices:activity.noApp') : (res.error ?? t('notices:activity.failed'))
         )
         return
       }
@@ -90,10 +91,10 @@ export function useActivity(accountId: string, filter: string): ActivityList {
       show(mergeActivities(page, shown.current))
     }
     void refresh()
-    const t = setInterval(() => void refresh(), REFRESH_MS)
+    const timer = setInterval(() => void refresh(), REFRESH_MS)
     return () => {
       alive = false
-      clearInterval(t)
+      clearInterval(timer)
     }
   }, [accountId, filter, pulse])
 

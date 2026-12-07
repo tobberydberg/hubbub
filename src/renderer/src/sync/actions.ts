@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { AccountInfo } from '@shared/ipc'
 import { NotificationLevel, RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
@@ -243,7 +244,7 @@ export async function setUserStatus(accountId: string, status: string): Promise<
       if (a.ownStatus) a.ownStatus = { ...a.ownStatus, ...st }
     })
   } catch (err) {
-    showToast(`Could not set status: ${errorText(err)}`, 'error')
+    showToast(t('notices:status.couldNotSet', { error: errorText(err) }), 'error')
   }
 }
 
@@ -356,7 +357,7 @@ export async function editMessage(
     if (res) applyMessages(chatKey(accountId, token), [res])
     return true
   } catch (err) {
-    showToast(`Could not edit message: ${errorText(err)}`, 'error')
+    showToast(t('notices:chat.couldNotEdit', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -371,11 +372,9 @@ export function confirmDeleteMessage(
   setApp({
     modal: {
       type: 'confirm',
-      title: 'Delete Message',
-      body: group
-        ? `Are you sure you want to delete this message and its ${group.length} files? This cannot be undone.`
-        : 'Are you sure you want to delete this message? This cannot be undone.',
-      confirmLabel: 'Delete',
+      title: t('notices:chat.deleteTitle'),
+      body: group ? t('notices:chat.deleteBodyFiles', { count: group.length }) : t('notices:chat.deleteBody'),
+      confirmLabel: t('common:actions.delete'),
       danger: true,
       onConfirm: async () => {
         try {
@@ -384,7 +383,7 @@ export function confirmDeleteMessage(
             if (res) applyMessages(chatKey(accountId, token), [res])
           }
         } catch (err) {
-          showToast(`Could not delete message: ${errorText(err)}`, 'error')
+          showToast(t('notices:chat.couldNotDelete', { error: errorText(err) }), 'error')
         }
       }
     }
@@ -416,7 +415,7 @@ export async function toggleReaction(
     if (has) await talk(accountId).unreact(token, msg.id, emoji)
     else await talk(accountId).react(token, msg.id, emoji)
   } catch (err) {
-    showToast(`Could not update reaction: ${errorText(err)}`, 'error')
+    showToast(t('notices:chat.couldNotReact', { error: errorText(err) }), 'error')
   }
 }
 
@@ -478,7 +477,7 @@ export async function postFiles(
       } else if (f.upload) {
         // Uploaded already, when it was added
         const { state, path, draft } = f.upload
-        if (state !== 'done' || !path) throw new Error('It isn’t uploaded')
+        if (state !== 'done' || !path) throw new Error(t('notices:chat.notUploaded'))
         if (draft) await api.postAttachment(token, path, f.name, referenceId, meta)
         else await api.shareFile(token, path, referenceId, meta)
       } else if (f.file) {
@@ -508,7 +507,8 @@ export async function postFiles(
     } catch (err) {
       failed.push(f)
       // A cancelled one goes back into the message box, without more ado
-      if (!(err instanceof Cancelled)) showToast(`${f.name} couldn’t be sent: ${errorText(err)}`, 'error')
+      if (!(err instanceof Cancelled))
+        showToast(t('notices:chat.fileNotSent', { name: f.name, error: errorText(err) }), 'error')
     }
   }
   // Servers without captions: the text as a message of its own, after the files
@@ -523,7 +523,11 @@ export async function postFiles(
   }
   const sent = files.length - failed.length
   if (sent && files.some((f) => f.file))
-    showToast(sent === 1 ? `Sent ${files[0].name}` : `Sent ${sent} files`)
+    showToast(
+      sent === 1
+        ? t('notices:chat.sentFile', { name: files[0].name })
+        : t('notices:chat.sentFiles', { count: sent })
+    )
   return { failed, textSent }
 }
 
@@ -544,13 +548,18 @@ export async function setArchived(accountId: string, token: string, archived: bo
     showToast(
       archived
         ? usePrefs.getState().showArchived
-          ? 'Archived'
-          : 'Archived: find it with Cmd+K, or show archived conversations in Settings → Appearance'
-        : 'Back in the list'
+          ? t('notices:conversation.archived')
+          : t('notices:conversation.archivedHint')
+        : t('notices:conversation.unarchived')
     )
   } catch (err) {
     patchRoom(accountId, token, (r) => void (r.isArchived = !archived))
-    showToast(`Could not ${archived ? 'archive' : 'unarchive'} the conversation: ${errorText(err)}`, 'error')
+    showToast(
+      archived
+        ? t('notices:conversation.couldNotArchive', { error: errorText(err) })
+        : t('notices:conversation.couldNotUnarchive', { error: errorText(err) }),
+      'error'
+    )
   }
 }
 
@@ -563,7 +572,7 @@ export async function toggleFavorite(accountId: string, token: string): Promise<
     await talk(accountId).setFavorite(token, next)
   } catch (err) {
     patchRoom(accountId, token, (r) => void (r.isFavorite = !next))
-    showToast(`Could not update favorite: ${errorText(err)}`, 'error')
+    showToast(t('notices:conversation.couldNotFavorite', { error: errorText(err) }), 'error')
   }
 }
 
@@ -588,7 +597,7 @@ export async function setNotificationLevel(
     return true
   } catch (err) {
     if (before !== undefined) patchRoom(accountId, token, (r) => void (r.notificationLevel = before))
-    showToast(`The notifications couldn’t be changed: ${errorText(err)}`, 'error')
+    showToast(t('notices:notifications.couldNotChangeLevel', { error: errorText(err) }), 'error')
     return false
   } finally {
     void getSync(accountId)?.refreshRooms()
@@ -607,9 +616,9 @@ export async function setImportant(accountId: string, token: string, on: boolean
   patchRoom(accountId, token, (r) => void (r.isImportant = on))
   try {
     await talk(accountId).setImportant(token, on)
-    showToast(on ? 'Important: notifies you even on Do not disturb' : 'No longer important')
+    showToast(on ? t('notices:conversation.important') : t('notices:conversation.notImportant'))
   } catch (err) {
-    showToast(`Could not change this: ${errorText(err)}`, 'error')
+    showToast(t('notices:conversation.couldNotChange', { error: errorText(err) }), 'error')
   }
   void getSync(accountId)?.refreshRooms()
 }
@@ -619,9 +628,9 @@ export async function setSensitive(accountId: string, token: string, on: boolean
   patchRoom(accountId, token, (r) => void (r.isSensitive = on))
   try {
     await talk(accountId).setSensitive(token, on)
-    showToast(on ? 'Sensitive: notifications won’t show message text' : 'No longer sensitive')
+    showToast(on ? t('notices:conversation.sensitive') : t('notices:conversation.notSensitive'))
   } catch (err) {
-    showToast(`Could not change this: ${errorText(err)}`, 'error')
+    showToast(t('notices:conversation.couldNotChange', { error: errorText(err) }), 'error')
   }
   void getSync(accountId)?.refreshRooms()
 }
@@ -631,7 +640,7 @@ export async function markUnread(accountId: string, token: string): Promise<void
   try {
     applyReadMarker(accountId, token, await talk(accountId).markUnread(token))
   } catch (err) {
-    showToast(`Could not mark as unread: ${errorText(err)}`, 'error')
+    showToast(t('notices:conversation.couldNotMarkUnread', { error: errorText(err) }), 'error')
   }
 }
 
@@ -642,7 +651,7 @@ export async function markUnreadFrom(accountId: string, token: string, msg: Chat
   try {
     applyReadMarker(accountId, token, await talk(accountId).markRead(token, before ?? msg.id - 1))
   } catch (err) {
-    showToast(`Could not mark as unread: ${errorText(err)}`, 'error')
+    showToast(t('notices:conversation.couldNotMarkUnread', { error: errorText(err) }), 'error')
   }
 }
 
@@ -685,12 +694,12 @@ export function confirmLeaveRoom(accountId: string, token: string): void {
   setApp({
     modal: {
       type: 'confirm',
-      title: `Leave ${room.displayName}`,
+      title: t('notices:conversation.leaveTitle', { name: room.displayName }),
       body:
         room.type === RoomType.OneToOne
-          ? 'The conversation will be removed from your list.'
-          : 'You will need to be added again to rejoin a private channel.',
-      confirmLabel: 'Leave',
+          ? t('notices:conversation.leaveDirect')
+          : t('notices:conversation.leaveChannel'),
+      confirmLabel: t('notices:conversation.leave'),
       danger: true,
       onConfirm: async () => {
         try {
@@ -703,7 +712,7 @@ export function confirmLeaveRoom(accountId: string, token: string): void {
             closeGoneRhs(s, accountId)
           })
         } catch (err) {
-          showToast(`Could not leave: ${errorText(err)}`, 'error')
+          showToast(t('notices:conversation.couldNotLeave', { error: errorText(err) }), 'error')
         }
       }
     }
@@ -825,7 +834,7 @@ export async function createCategory(accountId: string, name: string, moveToken?
       setApp((s) => void s.accounts[accountId]?.tags.push(tag))
       if (moveToken) await moveRoomToCategory(accountId, moveToken, `tag:${tag.id}`)
     } catch (err) {
-      showToast(`Could not create category: ${errorText(err)}`, 'error')
+      showToast(t('notices:conversation.couldNotCreateCategory', { error: errorText(err) }), 'error')
     }
     return
   }
@@ -850,7 +859,7 @@ export async function renameCategory(accountId: string, categoryId: string, name
         if (t) t.name = trimmed
       })
     } catch (err) {
-      showToast(`Could not rename category: ${errorText(err)}`, 'error')
+      showToast(t('notices:conversation.couldNotRenameCategory', { error: errorText(err) }), 'error')
     }
     return
   }
@@ -865,9 +874,9 @@ export function confirmDeleteCategory(accountId: string, cat: SidebarCategory): 
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete ${cat.name}?`,
-      body: 'Channels in this category will move back to Channels and Direct Messages.',
-      confirmLabel: 'Delete',
+      title: t('notices:conversation.deleteCategoryTitle', { name: cat.name }),
+      body: t('notices:conversation.deleteCategoryBody'),
+      confirmLabel: t('common:actions.delete'),
       danger: true,
       onConfirm: async () => {
         if (cat.tagId) {
@@ -880,7 +889,7 @@ export function confirmDeleteCategory(accountId: string, cat: SidebarCategory): 
               for (const r of Object.values(a.rooms)) r.tagIds = r.tagIds?.filter((t) => t !== cat.tagId)
             })
           } catch (err) {
-            showToast(`Could not delete category: ${errorText(err)}`, 'error')
+            showToast(t('notices:conversation.couldNotDeleteCategory', { error: errorText(err) }), 'error')
           }
           return
         }
@@ -920,7 +929,7 @@ export function setMeeting(accountId: string, token: string, meeting: boolean): 
   if (meeting) {
     // Meetings starts collapsed; open it so the conversation doesn't seem to vanish
     prefs.setCollapsed(accountId, 'meetings', false)
-    showToast(`Moved ${room.displayName} to Meetings`)
+    showToast(t('notices:conversation.movedToMeetings', { name: room.displayName }))
   }
 }
 
@@ -949,7 +958,7 @@ export async function moveRoomToCategory(accountId: string, token: string, targe
     try {
       await talk(accountId).assignTags(token, tagIds)
     } catch (err) {
-      showToast(`Could not move conversation: ${errorText(err)}`, 'error')
+      showToast(t('notices:conversation.couldNotMove', { error: errorText(err) }), 'error')
       void getSync(accountId)?.refreshRooms()
     }
     return
@@ -966,7 +975,7 @@ export async function moveRoomToCategory(accountId: string, token: string, targe
 
 export async function jumpToMessage(accountId: string, token: string, messageId: number): Promise<void> {
   if (!account(accountId)?.rooms[token]) {
-    showToast('That conversation is not in your list', 'error')
+    showToast(t('notices:conversation.notInList'), 'error')
     return
   }
   openRoom(accountId, token)
@@ -975,7 +984,7 @@ export async function jumpToMessage(accountId: string, token: string, messageId:
     try {
       applyMessages(key, await talk(accountId).context(token, messageId, 30))
     } catch (err) {
-      showToast(`Could not load message: ${errorText(err)}`, 'error')
+      showToast(t('notices:chat.couldNotLoadMessage', { error: errorText(err) }), 'error')
     }
   }
   setApp({ jumpTo: { chatKey: key, id: messageId } })
@@ -984,11 +993,11 @@ export async function jumpToMessage(accountId: string, token: string, messageId:
   }, 4000)
 }
 
-export async function copyText(text: string, what = 'Copied to clipboard'): Promise<void> {
+export async function copyText(text: string, what = t('notices:chat.copied')): Promise<void> {
   try {
     await navigator.clipboard.writeText(text)
     showToast(what)
   } catch {
-    showToast('Could not access the clipboard', 'error')
+    showToast(t('notices:chat.noClipboard'), 'error')
   }
 }

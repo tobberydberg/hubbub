@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { MailAddress, MailSummary } from '@shared/mail'
 import { RoomType, type ChatMessage } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
@@ -88,7 +89,7 @@ export async function discussInChat(
     if (!token) {
       const room = await api.createRoom({
         roomType: guests.length ? RoomType.Public : RoomType.Group,
-        roomName: opts.name.trim() || latest.subject || 'Mail'
+        roomName: opts.name.trim() || latest.subject || t('common:apps.mail')
       })
       token = room.token
     } else if (guests.length) {
@@ -116,10 +117,10 @@ export async function discussInChat(
       if (!sent.failed.length && opts.pin) await pinFile(accountId, token, name)
     }
     openRoom(accountId, token)
-    if (failed.length) showToast(`Not added: ${failed.join(', ')}`, 'error')
+    if (failed.length) showToast(t('notices:discuss.notAdded', { names: failed.join(', ') }), 'error')
     return token
   } catch (err) {
-    showToast(`The conversation couldn’t be started: ${errorText(err)}`, 'error')
+    showToast(t('notices:deepLink.startFailed', { error: errorText(err) }), 'error')
     return null
   }
 }

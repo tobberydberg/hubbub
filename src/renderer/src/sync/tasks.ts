@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import type { ChatMessage } from '@shared/talk-types'
 import { parseCalendarList, type CalendarInfo, type CalendarShare } from '@renderer/lib/caldav'
@@ -105,13 +106,19 @@ export const editableLists = (a: AccountTasks | undefined): CalendarInfo[] =>
 /** Where a list comes from, in a few words: "Shared by Alice · view only", "Shared with 3 · public link" */
 export function listOrigin(list: CalendarInfo): string {
   if (list.sharedBy)
-    return `Shared by ${list.sharedBy}${list.writable ? ' · can edit' : ' · view only'}${list.publicUrl ? ' · public link' : ''}`
+    return [
+      t('notices:tasks.origin.sharedBy', { name: list.sharedBy }),
+      list.writable ? t('notices:tasks.origin.canEdit') : t('notices:tasks.origin.viewOnly'),
+      ...(list.publicUrl ? [t('notices:tasks.origin.publicLink')] : [])
+    ].join(' · ')
   const parts: string[] = []
   const n = list.shares?.length ?? 0
-  if (n === 1) parts.push(`Shared with ${list.shares![0].name}`)
-  else if (n > 1) parts.push(`Shared with ${n}`)
-  if (list.publicUrl) parts.push(n ? 'public link' : 'Public link')
-  if (!list.writable) parts.push(parts.length ? 'view only' : 'View only')
+  if (n === 1) parts.push(t('notices:tasks.origin.sharedWith', { name: list.shares![0].name }))
+  else if (n > 1) parts.push(t('notices:tasks.origin.sharedWithMany', { n }))
+  if (list.publicUrl)
+    parts.push(n ? t('notices:tasks.origin.publicLink') : t('notices:tasks.origin.publicLinkFirst'))
+  if (!list.writable)
+    parts.push(parts.length ? t('notices:tasks.origin.viewOnly') : t('notices:tasks.origin.viewOnlyFirst'))
   return parts.join(' · ')
 }
 
@@ -124,8 +131,8 @@ function viewOnly(accountId: string, listHref: string): boolean {
   if (!list || list.writable) return false
   showToast(
     list.sharedBy
-      ? `${list.name} is view only: ${list.sharedBy} shared it with you to view, not to change`
-      : `${list.name} is view only`,
+      ? t('notices:tasks.viewOnlyShared', { name: list.name, owner: list.sharedBy })
+      : t('notices:tasks.viewOnly', { name: list.name }),
     'error'
   )
   return true
@@ -351,7 +358,7 @@ async function writeLater(accountId: string, task: Task, edit: TaskEdit): Promis
       target: `task:${task.href}`,
       kind: 'task.put',
       op: 'update',
-      label: `Changed “${next.title}”`,
+      label: t('notices:tasks.labelChanged', { title: next.title }),
       base: task.etag ?? null,
       data: { href: task.href, listHref: task.listHref, body, edits: [edit] } satisfies TaskPut
     },
@@ -376,7 +383,7 @@ async function replayTask(accountId: string, c: PendingChange): Promise<ReplayOu
         (t) => t.href === data.href
       )
       const task = known ?? taskFromIcs(data.body, data.href, data.listHref)
-      if (!task) return { failed: 'The task couldn’t be read' }
+      if (!task) return { failed: t('notices:tasks.readFailed') }
       if (c.op === 'create') {
         const res = await window.hubbub.calendarObject(accountId, {
           method: 'PUT',
@@ -402,16 +409,14 @@ async function replayTask(accountId: string, c: PendingChange): Promise<ReplayOu
         etag: c.base ?? null
       })
       if (res.status === 404) return 'gone'
-      if (res.status === 412)
-        return { conflict: 'It was changed elsewhere while you were offline, so it wasn’t deleted.' }
+      if (res.status === 412) return { conflict: t('notices:tasks.changedNotDeleted') }
       const refused = refusedOrRetry(res.status, undefined, res.retryAfter?.toString())
       if (refused) return refused
-    } else return { failed: 'Hubbub can’t send this change' }
+    } else return { failed: t('notices:events.cantSend') }
   } catch (err) {
     if (shouldRetry(err)) throw err
-    if (err instanceof Changed)
-      return { conflict: 'It was changed elsewhere while you were offline, so your change wasn’t made.' }
-    if (err instanceof Gone) return { conflict: 'It was deleted elsewhere meanwhile.' }
+    if (err instanceof Changed) return { conflict: t('notices:events.changedWhileOffline') }
+    if (err instanceof Gone) return { conflict: t('notices:events.deletedElsewhere') }
     return { failed: errorText(err) }
   }
   clearTimeout(reloadTimer)
@@ -439,15 +444,12 @@ function withPendingTasks(tasks: Task[], pending: PendingChange[]): Task[] {
 /** Says why a change didn't go through, and reads the tasks again when they changed elsewhere */
 function failed(accountId: string, err: unknown): void {
   if (err instanceof Gone) {
-    showToast('The task was deleted elsewhere meanwhile.', 'error')
+    showToast(t('notices:tasks.deletedElsewhere'), 'error')
     void loadTasks(accountId)
   } else if (err instanceof Changed) {
-    showToast(
-      'The task was changed elsewhere meanwhile. Here it is as it is now: make your change again.',
-      'error'
-    )
+    showToast(t('notices:tasks.changedElsewhere'), 'error')
     void loadTasks(accountId)
-  } else showToast(`The task couldn’t be changed: ${errorText(err)}`, 'error')
+  } else showToast(t('notices:tasks.changeFailed', { error: errorText(err) }), 'error')
 }
 
 // Lists
@@ -459,7 +461,7 @@ export async function createList(accountId: string, name: string, color?: string
     await loadTasks(accountId)
     return href
   } catch (err) {
-    showToast(`The list couldn’t be made: ${errorText(err)}`, 'error')
+    showToast(t('notices:tasks.listMakeFailed', { error: errorText(err) }), 'error')
     return null
   }
 }
@@ -470,7 +472,7 @@ export async function renameList(accountId: string, list: CalendarInfo, name: st
     await loadTasks(accountId)
     return true
   } catch (err) {
-    showToast(`The list couldn’t be renamed: ${errorText(err)}`, 'error')
+    showToast(t('notices:tasks.listRenameFailed', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -480,23 +482,23 @@ export async function recolorList(accountId: string, list: CalendarInfo, color: 
     await window.hubbub.setCalendarColor(accountId, list.href, color)
     await loadTasks(accountId)
   } catch (err) {
-    showToast(`The color couldn’t be changed: ${errorText(err)}`, 'error')
+    showToast(t('notices:calendar.colorFailed', { error: errorText(err) }), 'error')
   }
 }
 
 /** Asks, then deletes a list with its tasks. A calendar that also holds events isn't deleted here. */
 export function deleteList(accountId: string, list: CalendarInfo, holdsEvents: boolean): void {
   if (holdsEvents) {
-    showToast(`${list.name} is a calendar with events too: delete it in Calendar, or in Nextcloud`, 'error')
+    showToast(t('notices:tasks.holdsEvents', { name: list.name }), 'error')
     return
   }
   const n = tasksOf(accountId).tasks.filter((t) => t.listHref === list.href).length
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete ${list.name}?`,
-      body: `The list and all its tasks${n ? ` (${n} open)` : ''} are deleted, here, in Nextcloud and on your devices.`,
-      confirmLabel: 'Delete list',
+      title: t('notices:tasks.deleteListTitle', { name: list.name }),
+      body: n ? t('notices:tasks.deleteListBodyOpen', { count: n }) : t('notices:tasks.deleteListBody'),
+      confirmLabel: t('notices:tasks.deleteList'),
       danger: true,
       onConfirm: async () => {
         try {
@@ -506,7 +508,7 @@ export function deleteList(accountId: string, list: CalendarInfo, holdsEvents: b
             showTasksPlace(accountId, { kind: 'view', view: 'all' })
           await loadTasks(accountId)
         } catch (err) {
-          showToast(`The list couldn’t be deleted: ${errorText(err)}`, 'error')
+          showToast(t('notices:tasks.listDeleteFailed', { error: errorText(err) }), 'error')
         }
       }
     }
@@ -522,7 +524,7 @@ export const showListSharing = (accountId: string, href: string | null): void =>
 /** Makes a change to a list's sharing in Nextcloud, then reads the lists again; whether it was made */
 async function changeSharing(accountId: string, what: string, change: () => Promise<void>): Promise<boolean> {
   if (!serverReachable(accountId)) {
-    showToast('You’re offline: sharing can be changed when you’re back online.', 'error')
+    showToast(t('notices:tasks.offlineSharing'), 'error')
     return false
   }
   try {
@@ -530,7 +532,7 @@ async function changeSharing(accountId: string, what: string, change: () => Prom
     await loadTasks(accountId)
     return true
   } catch (err) {
-    showToast(`${what}: ${errorText(err)}`, 'error')
+    showToast(t('notices:tasks.sharingFailed', { what, error: errorText(err) }), 'error')
     await loadTasks(accountId)
     return false
   }
@@ -543,7 +545,7 @@ export const shareList = (
   principal: string,
   name: string
 ): Promise<boolean> =>
-  changeSharing(accountId, `${list.name} couldn’t be shared with ${name}`, () =>
+  changeSharing(accountId, t('notices:tasks.shareFailed', { name: list.name, person: name }), () =>
     window.hubbub.shareCalendar(accountId, list.href, { set: [{ principal, readOnly: true }] })
   )
 
@@ -554,7 +556,7 @@ export const setShareAccess = (
   share: CalendarShare,
   readOnly: boolean
 ): Promise<boolean> =>
-  changeSharing(accountId, 'The access couldn’t be changed', () =>
+  changeSharing(accountId, t('notices:tasks.accessFailed'), () =>
     window.hubbub.shareCalendar(accountId, list.href, { set: [{ principal: share.principal, readOnly }] })
   )
 
@@ -563,7 +565,7 @@ export const setShareAccess = (
  * to subscribe to in a calendar or tasks app (its tasks as an .ics)
  */
 export const publishList = (accountId: string, list: CalendarInfo, publish: boolean): Promise<boolean> =>
-  changeSharing(accountId, publish ? 'No link could be made' : 'The link couldn’t be stopped', () =>
+  changeSharing(accountId, publish ? t('notices:tasks.linkFailed') : t('notices:tasks.unlinkFailed'), () =>
     window.hubbub.publishCalendar(accountId, list.href, publish)
   )
 
@@ -580,13 +582,13 @@ export function leaveList(accountId: string, list: CalendarInfo): void {
   setApp({
     modal: {
       type: 'confirm',
-      title: `Leave ${list.name}?`,
-      body: `It’s no longer in your lists, here, in Nextcloud and on your devices. Its tasks stay with ${list.sharedBy}, who can share it with you again.`,
-      confirmLabel: 'Leave list',
+      title: t('notices:tasks.leaveListTitle', { name: list.name }),
+      body: t('notices:tasks.leaveListBody', { owner: list.sharedBy }),
+      confirmLabel: t('notices:tasks.leaveList'),
       danger: true,
       onConfirm: async () => {
         // Nextcloud ends the share for the person deleting a calendar shared with them
-        const left = await changeSharing(accountId, 'The list couldn’t be left', () =>
+        const left = await changeSharing(accountId, t('notices:tasks.leaveFailed'), () =>
           window.hubbub.deleteCalendar(accountId, list.href)
         )
         const a = tasksOf(accountId)
@@ -599,7 +601,7 @@ export function leaveList(accountId: string, list: CalendarInfo): void {
 
 /** Stops sharing a list with someone */
 export const unshareList = (accountId: string, list: CalendarInfo, share: CalendarShare): Promise<boolean> =>
-  changeSharing(accountId, `Sharing with ${share.name} couldn’t be stopped`, () =>
+  changeSharing(accountId, t('notices:tasks.unshareFailed', { name: share.name }), () =>
     window.hubbub.shareCalendar(accountId, list.href, { remove: [share.principal] })
   )
 
@@ -622,7 +624,7 @@ export async function createTask(
       const href = await window.hubbub.makeTaskList(accountId, 'Tasks')
       await loadTasks(accountId)
       list = writableLists(tasksOf(accountId)).find((l) => l.href === href)
-      if (!list) throw new Error('The task list couldn’t be made')
+      if (!list) throw new Error(t('notices:tasks.defaultListFailed'))
     }
     const uid = newUid()
     const href = `${list.href.replace(/\/?$/, '/')}${uid}.ics`
@@ -646,12 +648,12 @@ export async function createTask(
       target: `task:${href}`,
       kind: 'task.put',
       op: 'create',
-      label: `Added “${task.title}”`,
+      label: t('notices:tasks.labelAdded', { title: task.title }),
       data: { href, listHref: list.href, body, edits: [] } satisfies TaskPut
     })
     return task
   } catch (err) {
-    showToast(`The task couldn’t be added: ${errorText(err)}`, 'error')
+    showToast(t('notices:tasks.addFailed', { error: errorText(err) }), 'error')
     return null
   }
 }
@@ -661,7 +663,7 @@ export async function addTask(accountId: string, draft: TaskDraft, listHref?: st
   const task = await createTask(accountId, draft, listHref)
   if (!task) return false
   const list = tasksOf(accountId).lists.find((l) => l.href === task.listHref)
-  showToast(`Task added to ${list?.name ?? 'Tasks'}`)
+  showToast(t('notices:tasks.addedTo', { name: list?.name ?? t('common:apps.tasks') }))
   return true
 }
 
@@ -714,40 +716,39 @@ export function deleteTask(accountId: string, task: Task): void {
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete “${task.title}”?`,
+      title: t('notices:tasks.deleteTaskTitle', { title: task.title }),
       body: subs.length
-        ? `It's deleted with its ${subs.length === 1 ? 'subtask' : `${subs.length} subtasks`}, here, in Nextcloud and on your devices.`
-        : 'It’s deleted here, in Nextcloud and on your devices.',
-      confirmLabel: 'Delete',
+        ? t('notices:tasks.deleteTaskBodySubtasks', { count: subs.length })
+        : t('notices:tasks.deleteTaskBody'),
+      confirmLabel: t('common:actions.delete'),
       danger: true,
       onConfirm: async () => {
         try {
-          for (const t of [...subs.reverse(), task]) {
+          for (const one of [...subs.reverse(), task]) {
             const later = await nowOrLater(
               accountId,
               serverReachable(accountId),
               async () => {
                 const res = await window.hubbub.calendarObject(accountId, {
                   method: 'DELETE',
-                  href: t.href,
-                  etag: t.etag ?? null
+                  href: one.href,
+                  etag: one.etag ?? null
                 })
                 if (res.status === 412) throw new Changed()
                 if (res.status !== 404 && (res.status < 200 || res.status >= 300))
                   throw new Error(`HTTP ${res.status}`)
               },
               {
-                target: `task:${t.href}`,
+                target: `task:${one.href}`,
                 kind: 'task.delete',
                 op: 'delete',
-                label: `Deleted “${t.title}”`,
-                base: t.etag ?? null,
-                data: { href: t.href }
+                label: t('notices:tasks.labelDeleted', { title: one.title }),
+                base: one.etag ?? null,
+                data: { href: one.href }
               }
             )
-            replaceTask(accountId, t.href, null)
-            if (later && t === task)
-              showToast('Deleted. You’re offline: it’s deleted in Nextcloud when you’re back.')
+            replaceTask(accountId, one.href, null)
+            if (later && one === task) showToast(t('notices:tasks.deletedOffline'))
           }
         } catch (err) {
           failed(accountId, err)
@@ -762,7 +763,7 @@ export async function moveTask(accountId: string, task: Task, listHref: string):
   if (listHref === task.listHref) return
   if (viewOnly(accountId, task.listHref) || viewOnly(accountId, listHref)) return
   if (!serverReachable(accountId)) {
-    showToast('You’re offline: tasks move to another list when you’re back online.', 'error')
+    showToast(t('notices:tasks.offlineMove'), 'error')
     return
   }
   const a = tasksOf(accountId)
@@ -786,7 +787,7 @@ export async function moveTask(accountId: string, task: Task, listHref: string):
     }
     if (a.open === task.href)
       patch(accountId, { open: `${listHref.replace(/\/?$/, '/')}${task.href.split('/').pop()}` })
-    showToast(`Moved to ${list?.name ?? 'the list'}`)
+    showToast(list ? t('notices:events.movedTo', { name: list.name }) : t('notices:tasks.movedToList'))
   } catch (err) {
     failed(accountId, err)
   }
@@ -829,12 +830,12 @@ export async function followUpList(accountId: string, make: boolean): Promise<Ca
 /** A task from a message: its first line as the title, the message and a link back to it */
 export function taskFromMessage(accountId: string, token: string, msg: ChatMessage): Promise<boolean> {
   const text = toPlainText(msg)
-  const first = text.split('\n').find((l) => l.trim()) ?? 'Message'
+  const first = text.split('\n').find((l) => l.trim()) ?? t('notices:followup.message')
   const title = first.length > 80 ? `${first.slice(0, 77)}…` : first
   const room = useApp.getState().accounts[accountId]?.rooms[token]?.displayName
   return addTask(accountId, {
     title,
-    description: `${msg.actorDisplayName}${room ? ` in ${room}` : ''}:\n${text}`,
+    description: `${room ? t('notices:followup.saidIn', { name: msg.actorDisplayName, room }) : t('notices:followup.said', { name: msg.actorDisplayName })}\n${text}`,
     url: messageLink(accountId, token, msg.id)
   })
 }

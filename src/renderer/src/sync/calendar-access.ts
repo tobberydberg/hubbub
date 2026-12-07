@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { isOn } from '@renderer/lib/features'
 import { showToast } from '@renderer/store/app'
 import { usePrefs, type CalendarAccess, type PrefsState } from '@renderer/store/prefs'
@@ -25,10 +26,12 @@ export function allowed(accountId: string, kind: 'answer' | 'change'): boolean {
   if (kind === 'answer' ? mayAnswer(access) : mayChange(access)) return true
   showToast(
     access === 'off'
-      ? `The calendar is turned off in Settings → ${isOn(usePrefs.getState().features, 'calendar') ? 'Calendar' : 'Features'}`
+      ? isOn(usePrefs.getState().features, 'calendar')
+        ? t('notices:calendar.offInCalendar')
+        : t('notices:calendar.offInFeatures')
       : kind === 'answer'
-        ? 'The calendar is view-only in Settings → Calendar'
-        : 'Changing events is turned off in Settings → Calendar',
+        ? t('notices:calendar.viewOnly')
+        : t('notices:calendar.changesOff'),
     'error'
   )
   return false

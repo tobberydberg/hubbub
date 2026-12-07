@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { talk } from '@renderer/api/talk'
 import { notes } from '@renderer/api/notes'
 import { draftOf } from '@renderer/lib/contacts'
@@ -24,11 +25,23 @@ const when = (ms: number): string =>
 function describe(item: DragItem): string {
   switch (item.kind) {
     case 'mail':
-      return `Mail from ${item.from.name ? `${item.from.name} <${item.from.email}>` : item.from.email}, ${when(item.date)}: ${item.subject}`
+      return t('notices:drops.mail', {
+        from: item.from.name ? `${item.from.name} <${item.from.email}>` : item.from.email,
+        when: when(item.date),
+        subject: item.subject
+      })
     case 'message':
-      return `${item.author}${item.room ? ` in ${item.room}` : ''}, ${when(item.timestamp * 1000)}:\n${item.text}`
+      return `${
+        item.room
+          ? t('notices:drops.messageIn', {
+              name: item.author,
+              room: item.room,
+              when: when(item.timestamp * 1000)
+            })
+          : t('notices:drops.message', { name: item.author, when: when(item.timestamp * 1000) })
+      }\n${item.text}`
     case 'file':
-      return `File: ${item.path}`
+      return t('notices:drops.file', { path: item.path })
     case 'person':
       return item.email ? `${item.name} <${item.email}>` : item.name
   }
@@ -55,7 +68,7 @@ export function eventFromDrop(accountId: string, item: DragItem, start: number, 
           item.kind === 'mail'
             ? item.subject
             : item.kind === 'person'
-              ? `Meeting with ${item.name}`
+              ? t('notices:drops.meetingWith', { name: item.name })
               : titleOf(item),
         location: '',
         description: item.kind === 'person' ? '' : describe(item),
@@ -71,7 +84,7 @@ export async function dropInConversation(accountId: string, token: string, item:
   try {
     if (item.kind === 'file') {
       await talk(accountId).shareFile(token, item.path, crypto.randomUUID(), {})
-      showToast(`Shared ${item.name}`)
+      showToast(t('notices:drops.shared', { name: item.name }))
       return
     }
     // An @ in the text mustn't mention anyone there
@@ -84,7 +97,7 @@ export async function dropInConversation(accountId: string, token: string, item:
           : `${item.name}${item.email ? ` (${item.email})` : ''}`
     await sendMessage(accountId, token, text)
   } catch (err) {
-    showToast(`It couldn’t be shared: ${errorText(err)}`, 'error')
+    showToast(t('notices:drops.shareFailed', { error: errorText(err) }), 'error')
   }
 }
 
@@ -93,7 +106,7 @@ export async function dropInNotes(accountId: string, item: DragItem): Promise<vo
   const block = `${describe(item)}${item.kind === 'message' ? `\n${messageLink(item.accountId, item.token, item.id)}` : ''}`
   const open = notesOf(accountId).open
   // The note open is written in together: added to what's written there
-  if (open && appendToLive(accountId, open.id, block)) return showToast('Added to the note')
+  if (open && appendToLive(accountId, open.id, block)) return showToast(t('notices:drops.addedToNote'))
   try {
     const added =
       open &&
@@ -110,14 +123,14 @@ export async function dropInNotes(accountId: string, item: DragItem): Promise<vo
     if (added) {
       await loadNotes(accountId)
       await openNote(accountId, open.id)
-      showToast('Added to the note')
+      showToast(t('notices:drops.addedToNote'))
     } else {
       // Also when the note open can't be changed now (Nextcloud Text holds it while it's open)
       await newNote(accountId, { content: `# ${titleOf(item)}\n\n${block}\n` })
-      if (open && !open.readonly) showToast('The note open couldn’t take it, so it’s a new note')
+      if (open && !open.readonly) showToast(t('notices:drops.newNoteInstead'))
     }
   } catch (err) {
-    showToast(`It couldn’t be added: ${errorText(err)}`, 'error')
+    showToast(t('notices:drops.addFailed', { error: errorText(err) }), 'error')
   }
 }
 

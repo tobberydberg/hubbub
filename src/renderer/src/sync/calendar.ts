@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { loadMsRanges, msEventsIn, refreshMsCalendars } from './ms-calendar'
 import {
   parseCalendarList,
@@ -106,7 +107,7 @@ export async function addMyAddress(
   const added = (already = false): { ok: true } => {
     // The calendars reload in the background: on a big calendar that takes a while
     void refreshCalendars(accountId, true)
-    showToast(`${address} is ${already ? 'already' : 'now'} one of your addresses`)
+    showToast(t(already ? 'notices:calendar.addressAlready' : 'notices:calendar.addressAdded', { address }))
     return { ok: true }
   }
   // Added in Nextcloud's settings meanwhile: nothing to do
@@ -125,9 +126,7 @@ export async function addMyAddress(
   // Nextcloud refuses an address the account already has, or one another account uses, without
   // saying which
   if ((await reloadCalendarAddresses(accountId)).includes(address)) return added(true)
-  return /^HTTP 400$/.test(res.error ?? '')
-    ? { ok: false, error: 'Nextcloud didn’t take that address (another account may use it)' }
-    : res
+  return /^HTTP 400$/.test(res.error ?? '') ? { ok: false, error: t('notices:calendar.addressRefused') } : res
 }
 
 async function reloadCalendarAddresses(accountId: string): Promise<string[]> {
@@ -272,7 +271,7 @@ export function setCalendarColor(accountId: string, href: string, color: string)
     colorWrites.delete(key)
     window.hubbub.setCalendarColor(accountId, href, color).catch((err: unknown) => {
       paint(before)
-      showToast(`The color couldn’t be changed: ${errorText(err)}`, 'error')
+      showToast(t('notices:calendar.colorFailed', { error: errorText(err) }), 'error')
     })
   }, 600)
   colorWrites.set(key, { timer, before })

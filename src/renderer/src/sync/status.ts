@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { talk, TalkError } from '@renderer/api/talk'
 import { chatKey, showToast, useApp } from '@renderer/store/app'
 import type { Room, UserProfile, UserStatus } from '@shared/talk-types'
@@ -82,7 +83,7 @@ export async function saveOwnStatus(
     await refreshOwnStatus(accountId)
     return true
   } catch (err) {
-    showToast(`Your status couldn’t be set: ${errorText(err)}`, 'error')
+    showToast(t('notices:status.notSet', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -129,7 +130,7 @@ export async function clearOwnStatusMessage(accountId: string): Promise<void> {
     await talk(accountId).clearStatusMessage()
     await refreshOwnStatus(accountId)
   } catch (err) {
-    showToast(`Your status couldn’t be cleared: ${errorText(err)}`, 'error')
+    showToast(t('notices:status.notCleared', { error: errorText(err) }), 'error')
   }
 }
 

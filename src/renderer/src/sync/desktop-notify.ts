@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import type { NotifyOptions, NotifyResult } from '@shared/ipc'
 import { showToast } from '@renderer/store/app'
@@ -42,7 +43,7 @@ export async function desktopNotify(opts: NotifyOptions, onClick?: () => void): 
     useNotifyBlocked.setState({ reason: result.reason })
     if (!told) {
       told = true
-      showToast(`A notification couldn’t be shown: ${result.reason}`, 'error')
+      showToast(t('notices:notifications.notShown', { error: result.reason }), 'error')
     }
   }
   return result

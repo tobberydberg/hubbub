@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { notes, titleOf } from '@renderer/api/notes'
 import { MEETING_CATEGORY } from '@renderer/lib/meeting-notes'
 import { mergeText } from '@renderer/lib/text-merge'
@@ -53,8 +54,10 @@ export class SharedNoteFile {
       this.show({
         error:
           res.status === 404
-            ? 'The notes aren’t shared with you any more.'
-            : `The notes couldn’t be opened${res.status ? ` (HTTP ${res.status})` : ''}.`
+            ? t('notices:sharedNote.notShared')
+            : res.status
+              ? t('notices:sharedNote.openFailedHttp', { status: res.status })
+              : t('notices:sharedNote.openFailed')
       })
       return
     }
@@ -119,12 +122,12 @@ export class SharedNoteFile {
     } else if (res.status === 412) await this.mergeTheirs()
     else if (res.status === 423) {
       // Open in Nextcloud Text elsewhere, which holds the file while it's open: tried again in a while
-      this.show({ saving: 'failed', error: 'Open in Nextcloud Text elsewhere: saved here once it’s closed' })
+      this.show({ saving: 'failed', error: t('notices:sharedNote.lockedElsewhere') })
       this.later(30_000)
     } else
       this.show({
         saving: 'failed',
-        error: res.status === 403 ? 'You may only read these notes.' : undefined
+        error: res.status === 403 ? t('notices:sharedNote.readOnly') : undefined
       })
   }
 
@@ -143,7 +146,7 @@ export class SharedNoteFile {
     if (merged !== null) {
       this.typed = merged === res.body ? null : merged
       this.show({ text: merged, saving: this.typed === null ? 'saved' : 'waiting' })
-      showToast('Someone else changed the notes while you wrote. Both changes are kept.')
+      showToast(t('notices:sharedNote.mergedBoth'))
       if (this.typed !== null) this.later(300)
       return
     }
@@ -151,19 +154,13 @@ export class SharedNoteFile {
     this.show({ text: res.body, saving: 'saved' })
     try {
       const copy = await notes(this.accountId).create({
-        title: `${titleOf(mine)} (your version)`,
+        title: t('notices:notes.yourVersion', { title: titleOf(mine) }),
         content: mine,
         category: MEETING_CATEGORY
       })
-      showToast(
-        `Someone else changed the same lines while you wrote. Theirs are shown; yours are kept in Notes as “${copy.title}”.`,
-        'error'
-      )
+      showToast(t('notices:sharedNote.keptAsCopy', { title: copy.title }), 'error')
     } catch {
-      showToast(
-        'Someone else changed the same lines while you wrote, and your version couldn’t be kept.',
-        'error'
-      )
+      showToast(t('notices:sharedNote.copyFailed'), 'error')
     }
   }
 

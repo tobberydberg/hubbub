@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { talk, type OutOfOffice } from '@renderer/api/talk'
 import { newRuleId, type MailRule } from '@renderer/lib/sieve-rules'
 import { showToast, useApp } from '@renderer/store/app'
@@ -94,7 +95,7 @@ async function followSystem(
   message: { subject: string; text: string; firstDay: string; lastDay: string }
 ): Promise<{ id: number; followedBefore: boolean }[]> {
   const accounts = (await nc<NcAccount[]>(accountId, 'GET', '/accounts')).filter((a) => a.sieveEnabled)
-  if (!accounts.length) throw new Error('Nextcloud Mail has no account with mail filters (Sieve) switched on')
+  if (!accounts.length) throw new Error(t('notices:outOfOffice.noSieve'))
   const done: { id: number; followedBefore: boolean }[] = []
   for (const a of accounts) {
     if (absence) await nc(accountId, 'POST', `/out-of-office/${a.id}/follow-system`)
@@ -153,7 +154,8 @@ async function setSieveRule(
     stop: false
   }
   // Runs first, so other rules (moving mail away) don't keep it from replying
-  if (!(await saveMailRules(accountId, [rule, ...rules]))) throw new Error('The mail rule wasn’t saved')
+  if (!(await saveMailRules(accountId, [rule, ...rules])))
+    throw new Error(t('notices:outOfOffice.ruleNotSaved'))
   return rule.id
 }
 
@@ -166,7 +168,7 @@ async function removeSieveRule(accountId: string, id: string): Promise<void> {
       rules.filter((r) => r.id !== id)
     ))
   )
-    throw new Error('The mail rule wasn’t removed')
+    throw new Error(t('notices:outOfOffice.ruleNotRemoved'))
 }
 
 // The status, when the absence has started
@@ -201,7 +203,7 @@ async function blockCalendar(
   const chosen = usePrefs.getState().defaultCalendars[accountId]
   const writable = calendars.filter((c) => c.writable && !c.subscription)
   const target = writable.find((c) => c.href === chosen) ?? writable.find((c) => !c.sharedBy) ?? writable[0]
-  if (!target) throw new Error('You have no calendar to block the days in')
+  if (!target) throw new Error(t('notices:outOfOffice.noCalendar'))
   const uid = `hubbub-ooo-${crypto.randomUUID()}`
   const day = (d: string): string => d.replace(/-/g, '')
   const after = new Date(`${lastDay}T12:00:00`)
@@ -291,7 +293,7 @@ export async function saveOutOfOffice(accountId: string, form: OooForm): Promise
     if ((!form.parts.mail || way !== 'sieve') && before?.sieveRule)
       await removeSieveRule(accountId, before.sieveRule)
   } catch (err) {
-    failed.push(`the mail reply (${errorText(err)})`)
+    failed.push(t('notices:outOfOffice.partMail', { error: errorText(err) }))
   }
 
   // Status: Nextcloud sets it when the absence starts; Hubbub at once when it already has
@@ -305,7 +307,7 @@ export async function saveOutOfOffice(accountId: string, form: OooForm): Promise
     }
     if (form.parts.status && !started && !supported) plan.statusPending = true
   } catch (err) {
-    failed.push(`the status (${errorText(err)})`)
+    failed.push(t('notices:outOfOffice.partStatus', { error: errorText(err) }))
   }
 
   // Calendar: newer servers add the event themselves with the absence
@@ -330,12 +332,16 @@ export async function saveOutOfOffice(accountId: string, form: OooForm): Promise
       })
     }
   } catch (err) {
-    failed.push(`the calendar (${errorText(err)})`)
+    failed.push(t('notices:outOfOffice.partCalendar', { error: errorText(err) }))
   }
 
   setPlan(accountId, plan)
-  if (failed.length) showToast(`Out of office is set, but not ${failed.join(' and ')}`, 'error')
-  else showToast('Out of office is set')
+  if (failed.length)
+    showToast(
+      t('notices:outOfOffice.setButNot', { parts: failed.join(t('notices:outOfOffice.and')) }),
+      'error'
+    )
+  else showToast(t('notices:absence.set'))
   return true
 }
 
@@ -363,7 +369,7 @@ async function undoPlan(accountId: string, plan: OooPlan): Promise<void> {
     await window.hubbub
       .calendarObject(accountId, { method: 'DELETE', href: plan.eventHref, body: '', etag: null })
       .catch((err) => failed.push(errorText(err)))
-  if (failed.length) showToast(`Not everything could be taken back: ${failed[0]}`, 'error')
+  if (failed.length) showToast(t('notices:outOfOffice.notUndone', { error: failed[0] }), 'error')
 }
 
 /**

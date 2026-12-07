@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { MailAddress, MailSummary } from '@shared/mail'
 import { nextcloud, ShareType, type FileShare } from '@renderer/api/nextcloud'
 import { notes } from '@renderer/api/notes'
@@ -106,7 +107,7 @@ export async function createMeetingNote(accountId: string, event: CalendarEvent)
     void linkMeetingNote(accountId, event, note.id, !!calendar?.writable && !calendar.source)
     return note.id
   } catch (err) {
-    showToast(`The meeting notes couldn’t be made: ${errorText(err)}`, 'error')
+    showToast(t('notices:meetings.notesFailed', { error: errorText(err) }), 'error')
     return null
   }
 }
@@ -217,7 +218,7 @@ export async function shareMeetingNotes(
     }
     return true
   } catch (err) {
-    showToast(`The notes couldn’t be shared: ${errorText(err)}`, 'error')
+    showToast(t('notices:meetings.shareFailed', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -329,8 +330,7 @@ async function syncOnce(
   }
   setSharing(accountId, noteId, { on: want, made })
   if (plan.add.length || plan.remove.length) shares = userShares(await api.sharesOf(path).catch(() => shares))
-  if (failed.length)
-    showToast('Not everyone invited could be given the notes. Hubbub tries again next time.', 'error')
+  if (failed.length) showToast(t('notices:meetings.notesNotForEveryone'), 'error')
   const name = (userId: string): string =>
     people.find((i) => i.userId === userId)?.person.name ||
     shares.find((s) => s.share_with === userId)?.share_with_displayname ||

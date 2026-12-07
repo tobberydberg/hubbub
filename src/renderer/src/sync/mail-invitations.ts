@@ -18,6 +18,8 @@ import {
   type MailInvitation
 } from '@renderer/lib/invitations'
 import { organizerDoubt } from '@renderer/lib/mail-trust'
+import { t } from '@renderer/i18n'
+import { dateLocale } from '@renderer/lib/locale'
 import { showToast, useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
@@ -60,16 +62,14 @@ export interface MailInvitationState {
 export async function mailInvitationState(accountId: string): Promise<MailInvitationState> {
   try {
     const accounts = await talk(accountId).mailAccounts()
-    if (!accounts.length) return { available: false, reason: 'You have no account in Nextcloud Mail.' }
+    if (!accounts.length) return { available: false, reason: t('notices:invitations.noAccount') }
     return { available: true }
   } catch (err) {
     const missing = err instanceof TalkError && (err.status === 404 || err.status === 403)
     return {
       available: false,
       ...(missing ? {} : { unreachable: true }),
-      reason: missing
-        ? 'Nextcloud Mail isn’t available on this server.'
-        : 'Nextcloud Mail couldn’t be reached.'
+      reason: missing ? t('notices:invitations.noMail') : t('notices:invitations.unreachable')
     }
   }
 }
@@ -140,7 +140,10 @@ async function findStored(
 
 type Result = 'added' | 'updated' | 'cancelled' | null
 
-/** What happened to an invitation, and why, for the summary and the debug log */
+/**
+ * What happened to an invitation, and why, for the summary and the debug log. The notes of what was left as
+ * it is are in the user's language (applied by hand, the mail's banner says them); the others are log text.
+ */
 interface Outcome {
   result: Result
   note: string
@@ -193,22 +196,30 @@ async function apply(
   doubt: Doubt
 ): Promise<Outcome> {
   const me = meFor(accountId, recipients)
-  if (!me) return { result: null, note: 'your account has no email address' }
+  if (!me) return { result: null, note: t('notices:invitations.note.noAddress') }
   const stored = await findStored(accountId, inv.uid)
   if (inv.method === 'CANCEL') {
-    if (!stored) return { result: null, note: 'cancelled, but not in your calendar' }
+    if (!stored) return { result: null, note: t('notices:invitations.note.cancelledNotThere') }
     const res = await window.hubbub.calendarObject(accountId, { method: 'GET', href: stored.href })
     if (res.status !== 200)
-      return { result: null, note: `cancelled; reading ${nameOf(stored.href)} gave HTTP ${res.status}` }
+      return {
+        result: null,
+        note: t('notices:invitations.note.cancelledUnread', { name: nameOf(stored.href), status: res.status })
+      }
     const refused = refusedChange(res.body, inv.ics, me.emails)
-    if (refused) return { result: null, note: `cancellation ignored: ${refused}` }
-    if (cancellationOf(res.body).cancelled) return { result: null, note: 'already marked cancelled' }
+    if (refused) return { result: null, note: t('notices:invitations.note.cancelIgnored', { why: refused }) }
+    if (cancellationOf(res.body).cancelled)
+      return { result: null, note: t('notices:invitations.note.alreadyCancelled') }
     const have = sequenceOf(res.body)
     // A cancellation older than the meeting in the calendar was overtaken by a newer invitation
     if (inv.sequence < have) {
       return {
         result: null,
-        note: `older than the meeting in ${nameOf(stored.href)} (cancellation version ${inv.sequence}, meeting version ${have}): left as it is`
+        note: t('notices:invitations.note.cancelOlder', {
+          name: nameOf(stored.href),
+          cancellation: inv.sequence,
+          meeting: have
+        })
       }
     }
     const why = await doubt(organizerOf(res.body))
@@ -223,9 +234,12 @@ async function apply(
   }
   if (stored) return update(accountId, stored.href, inv, me, doubt)
   if (inv.end < Date.now())
-    return { result: null, note: `over (ended ${new Date(inv.end).toLocaleString()})` }
+    return {
+      result: null,
+      note: t('notices:invitations.note.over', { when: new Date(inv.end).toLocaleString(dateLocale()) })
+    }
   const calendar = targetCalendar(accountId)
-  if (!calendar) return { result: null, note: 'no calendar to add it to' }
+  if (!calendar) return { result: null, note: t('notices:invitations.note.noCalendar') }
   const folder = calendar.replace(/\/?$/, '/')
   const href = `${folder}${invitationFileName(inv.uid)}`
   // Forwarded to you, or sent to an address your calendar doesn't know: you're added, unanswered
@@ -257,18 +271,29 @@ async function update(
 ): Promise<Outcome> {
   const res = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
   if (res.status !== 200)
-    return { result: null, note: `in ${nameOf(href)}, but reading it gave HTTP ${res.status}` }
+    return {
+      result: null,
+      note: t('notices:invitations.note.unread', { name: nameOf(href), status: res.status })
+    }
   const refused = refusedChange(res.body, inv.ics, me.emails)
-  if (refused) return { result: null, note: `in ${nameOf(href)}; update ignored: ${refused}` }
+  if (refused)
+    return {
+      result: null,
+      note: t('notices:invitations.note.updateIgnored', { name: nameOf(href), why: refused })
+    }
   const have = sequenceOf(res.body)
   const revive = revives(res.body, inv.sequence)
   const newer = inv.sequence > have || revive
   const missing = !includesMe(res.body, me.emails)
   if (!newer && !missing) {
-    const cancelled = cancellationOf(res.body).cancelled ? ', marked cancelled' : ''
     return {
       result: null,
-      note: `already in ${nameOf(href)} and up to date (version ${have}${cancelled}, this mail ${inv.sequence})`
+      note: t(
+        cancellationOf(res.body).cancelled
+          ? 'notices:invitations.note.upToDateCancelled'
+          : 'notices:invitations.note.upToDate',
+        { name: nameOf(href), version: have, mail: inv.sequence }
+      )
     }
   }
   const why = await doubt(organizerOf(res.body))
@@ -329,7 +354,7 @@ export async function applyMailChange(
   recipients: string[]
 ): Promise<{ done: boolean; text: string }> {
   const inv = parseMailInvitation(ics, method)
-  if (!inv) return { done: false, text: 'This isn’t an invitation Hubbub can apply' }
+  if (!inv) return { done: false, text: t('notices:invitations.notApplicable') }
   try {
     const { result, note } = await apply(accountId, inv, recipients, confirmed)
     logMailDebug(accountId, 'info', `“${inv.title}” applied from its mail by hand: ${note}`)
@@ -337,9 +362,11 @@ export async function applyMailChange(
     return result
       ? {
           done: true,
-          text: result === 'cancelled' ? 'Marked cancelled in your calendar' : 'Your calendar is up to date'
+          text: t(
+            result === 'cancelled' ? 'notices:invitations.markedCancelled' : 'notices:invitations.upToDate'
+          )
         }
-      : { done: false, text: `Nothing was changed: ${note}` }
+      : { done: false, text: t('notices:invitations.nothingChanged', { note }) }
   } catch (err) {
     return { done: false, text: err instanceof Error ? err.message : String(err) }
   }
@@ -354,10 +381,10 @@ interface SenderProof {
 
 /** Why the calendar didn't take an event, in words */
 function failure(status: number): string {
-  if (status === 403) return 'you may not add events to the default calendar'
-  if (status === 412) return 'the event was changed elsewhere at the same time'
-  if (status === 507) return 'the calendar is full (no storage left)'
-  if (status === 400 || status === 409) return `the calendar refused the event (HTTP ${status})`
+  if (status === 403) return t('notices:invitations.failure.forbidden')
+  if (status === 412) return t('notices:invitations.failure.changed')
+  if (status === 507) return t('notices:invitations.failure.full')
+  if (status === 400 || status === 409) return t('notices:invitations.failure.refused', { status })
   return `HTTP ${status}`
 }
 
@@ -436,9 +463,7 @@ async function mailMessages(
       return await api.mailMessages(mailboxId, opts)
     } catch (again) {
       if (again instanceof TalkError && notCopied(again.status)) {
-        throw new Error(
-          'Nextcloud Mail is still copying a folder from the mail server; try again in a few minutes'
-        )
+        throw new Error(t('notices:invitations.stillCopying'))
       }
       throw again
     }
@@ -670,7 +695,7 @@ async function runScan(accountId: string): Promise<void> {
       added: added.length,
       changed: updated,
       error: failed.length
-        ? `${failed.length === 1 ? 'An invitation' : `${failed.length} invitations`} couldn’t be added. ${failed[0]}`
+        ? t('notices:invitations.notAdded', { count: failed.length, first: failed[0] })
         : undefined
     })
   } catch (err) {
@@ -687,16 +712,16 @@ async function runScan(accountId: string): Promise<void> {
   if (added.length) {
     showToast(
       added.length === 1
-        ? `Invitation added: ${added[0]}`
-        : `${added.length} invitations added to your calendar`
+        ? t('notices:invitations.added', { name: added[0] })
+        : t('notices:invitations.addedMany', { count: added.length })
     )
   }
   if (held.length) {
     // Said once per mail: it's handled now, and its banner offers to apply it
     showToast(
       held.length === 1
-        ? `A mail changes “${held[0]}”, but Hubbub couldn’t confirm it’s from the organizer. Open the mail to apply it to your calendar.`
-        : `${held.length} mails change meetings in your calendar, but Hubbub couldn’t confirm they’re from the organizers. Open them to apply the changes.`
+        ? t('notices:invitations.heldOne', { name: held[0] })
+        : t('notices:invitations.heldMany', { count: held.length })
     )
   }
   if (changed) void refreshCalendars(accountId, true)

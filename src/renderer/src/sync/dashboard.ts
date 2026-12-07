@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { useEffect, useState } from 'react'
 import { talk, type DashboardItem, type DashboardWidget } from '@renderer/api/talk'
 import { usePrefs } from '@renderer/store/prefs'
@@ -9,7 +10,7 @@ import { usePrefs } from '@renderer/store/prefs'
 const COVERED = new Set(['spreed', 'calendar', 'user_status'])
 const MAX_AGE = 10 * 60_000
 const REFRESH = 5 * 60_000
-const FAILED = 'Couldn’t load this from Nextcloud.'
+const failedText = (): string => t('notices:dashboard.failed')
 
 type WidgetItems = Record<string, { items: DashboardItem[]; empty?: string }>
 
@@ -95,7 +96,7 @@ export function useDashboard(accountId: string): {
           // What was loaded before stays; only cards still loading say it failed
           if (current)
             setItems((was) => ({
-              ...Object.fromEntries(ids.map((id) => [id, { items: [], empty: FAILED }])),
+              ...Object.fromEntries(ids.map((id) => [id, { items: [], empty: failedText() }])),
               ...was
             }))
         })

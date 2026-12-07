@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { isMsHref } from '@renderer/lib/graph-map'
 import { retimeMsEvent } from './ms-calendar'
 import type { CalendarEvent, CalendarInfo, EventPerson } from '@renderer/lib/caldav'
@@ -86,9 +87,7 @@ function templateOf(accountId: string, event: CalendarEvent): EventTemplate {
 export function copyEvent(accountId: string, event: CalendarEvent, cut = false): void {
   useCalendar.setState((s) => void (s.clipboard = { accountId, event, cut }))
   showToast(
-    cut
-      ? `“${event.title}” is cut: right-click another time and choose Paste to move it`
-      : `“${event.title}” is copied: right-click another time and choose Paste`
+    cut ? t('notices:events.cut', { title: event.title }) : t('notices:events.copied', { title: event.title })
   )
 }
 
@@ -167,14 +166,14 @@ export async function rescheduleEvent(
 ): Promise<boolean> {
   if (!allowed(accountId, 'change')) return false
   if (event.recurrenceId) {
-    showToast('Repeating events are moved in the event’s Edit dialog', 'error')
+    showToast(t('notices:events.repeatingMove'), 'error')
     return false
   }
   if (isMsHref(event.href)) return retimeMsEvent(accountId, event, start, end)
   try {
     for (let attempt = 0; ; attempt++) {
       const got = await window.hubbub.calendarObject(accountId, { method: 'GET', href: event.href })
-      if (got.status !== 200) throw new Error(`The event could not be read (HTTP ${got.status})`)
+      if (got.status !== 200) throw new Error(t('notices:events.readFailed', { status: got.status }))
       const res = await window.hubbub.calendarObject(accountId, {
         method: 'PUT',
         href: event.href,
@@ -186,11 +185,15 @@ export async function rescheduleEvent(
       break
     }
     const when = `${formatDate(start, { weekday: 'short' })}${event.allDay ? '' : `, ${formatEventTime({ ...event, start, end })}`}`
-    showToast(event.attendees.length ? `Moved to ${when}; the invited people are told` : `Moved to ${when}`)
+    showToast(
+      event.attendees.length
+        ? t('notices:events.movedToWhenAndTold', { when })
+        : t('notices:events.movedTo', { name: when })
+    )
     void refreshCalendars(accountId, true)
     return true
   } catch (err) {
-    showToast(`The event couldn’t be moved: ${errorText(err)}`, 'error')
+    showToast(t('notices:events.moveFailed', { error: errorText(err) }), 'error')
     return false
   }
 }
@@ -232,7 +235,7 @@ export async function messageParticipants(accountId: string, people: PersonRef[]
     showCalendar(accountId, false)
     await openConversationWith(accountId, people)
   } catch (err) {
-    showToast(`The conversation couldn’t be opened: ${errorText(err)}`, 'error')
+    showToast(t('notices:events.conversationFailed', { error: errorText(err) }), 'error')
   }
 }
 

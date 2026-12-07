@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { RoomType, type Room } from '@shared/talk-types'
 import { talk, TalkError } from '@renderer/api/talk'
 import { requestCall } from '@renderer/calls/call'
@@ -32,11 +33,11 @@ export interface CommandContext {
   setDraft: (text: string) => void
 }
 
-const STATUS: Record<string, [string, string]> = {
-  away: ['away', 'Away'],
-  online: ['online', 'Online'],
-  dnd: ['dnd', 'Do not disturb'],
-  offline: ['invisible', 'Offline']
+const STATUS: Record<string, [string, () => string]> = {
+  away: ['away', () => t('notices:status.away')],
+  online: ['online', () => t('notices:status.online')],
+  dnd: ['dnd', () => t('notices:status.dnd')],
+  offline: ['invisible', () => t('notices:status.offline')]
 }
 
 /** People by user id, with their names from the directory where known */
@@ -47,7 +48,7 @@ async function people(accountId: string, ids: string[]): Promise<PersonRef[]> {
 
 function needsMentions(command: SlashCommand, users: string[]): boolean {
   if (users.length) return false
-  showToast(`Add someone with @ after /${command.name}, e.g. /${command.name} ${command.args}`, 'error')
+  showToast(t('notices:commands.needsMention', { command: command.name, args: command.args }), 'error')
   return true
 }
 
@@ -58,7 +59,7 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
   const room = account?.rooms[token]
   if (command.argsRequired && !args) {
     ctx.setDraft(`/${command.name} `)
-    showToast(`Usage: /${command.name} ${command.args}`)
+    showToast(t('notices:commands.usage', { command: command.name, args: command.args }))
     return
   }
 
@@ -70,16 +71,16 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
       case 'offline': {
         const [status, label] = STATUS[command.name]
         await setUserStatus(accountId, status)
-        showToast(`Your status is now ${label}`)
+        showToast(t('notices:commands.statusNow', { status: label() }))
         break
       }
       case 'status':
         if (args) {
           if (await saveOwnStatus(accountId, null, { icon: null, message: args, clearAt: null }))
-            showToast(`Status message set: ${args}`)
+            showToast(t('notices:commands.statusMessageSet', { message: args }))
         } else {
           await clearOwnStatusMessage(accountId)
-          showToast('Status message cleared')
+          showToast(t('notices:commands.statusMessageCleared'))
         }
         break
       case 'msg': {
@@ -101,14 +102,15 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
         const { users } = splitMentions(args)
         if (needsMentions(command, users)) break
         if (room?.type === RoomType.OneToOne) {
-          showToast(
-            'A direct message can’t take more people. Use /call @someone to call several people.',
-            'error'
-          )
+          showToast(t('notices:commands.directIsTwo'), 'error')
           break
         }
         for (const id of users) await api.addParticipant(token, id)
-        showToast(users.length === 1 ? `Added ${users[0]}` : `Added ${users.length} people`)
+        showToast(
+          users.length === 1
+            ? t('notices:commands.added', { name: users[0] })
+            : t('notices:commands.addedPeople', { count: users.length })
+        )
         break
       }
       case 'kick': {
@@ -117,19 +119,21 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
         const members = await api.participants(token)
         const m = members.find((x) => x.actorType === 'users' && x.actorId === users[0])
         if (!m) {
-          showToast(`${users[0]} is not in this conversation`, 'error')
+          showToast(t('notices:commands.notInConversation', { name: users[0] }), 'error')
           break
         }
         setApp({
           modal: {
             type: 'confirm',
-            title: `Remove ${m.displayName}?`,
-            body: `${m.displayName} will no longer be in ${room?.displayName ?? 'this conversation'}.`,
-            confirmLabel: 'Remove',
+            title: t('notices:commands.removeTitle', { name: m.displayName }),
+            body: room
+              ? t('notices:commands.removeBody', { name: m.displayName, conversation: room.displayName })
+              : t('notices:commands.removeBodyHere', { name: m.displayName }),
+            confirmLabel: t('common:actions.remove'),
             danger: true,
             onConfirm: () =>
               void api.removeAttendee(token, m.attendeeId).then(
-                () => showToast(`Removed ${m.displayName}`),
+                () => showToast(t('notices:commands.removed', { name: m.displayName })),
                 (err) => showToast(errorText(err), 'error')
               )
           }
@@ -148,7 +152,7 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
         }
         const listed = await api.listedRooms(args).catch(() => [])
         if (listed[0]) await joinListedRoom(accountId, listed[0].token)
-        else showToast(`No conversation called “${args}”`, 'error')
+        else showToast(t('notices:commands.noSuchConversation', { name: args }), 'error')
         break
       }
       case 'leave':
@@ -157,12 +161,12 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
       case 'mute':
       case 'unmute':
         if (await setMuted(accountId, token, command.name === 'mute'))
-          showToast(command.name === 'mute' ? 'Notifications muted' : 'Notifications on again')
+          showToast(command.name === 'mute' ? t('notices:commands.muted') : t('notices:commands.unmuted'))
         break
       case 'header':
         await api.setDescription(token, args)
         changeRoom(accountId, token, (r) => void (r.description = args))
-        showToast(args ? 'Description updated' : 'Description removed')
+        showToast(args ? t('notices:commands.descriptionUpdated') : t('notices:commands.descriptionRemoved'))
         break
       case 'rename':
         await api.rename(token, args)
@@ -180,15 +184,15 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
         ctx.send(`\`\`\`\n${args}\n\`\`\``)
         break
       case 'poll':
-        if (!hasFeature(account, 'talk-polls')) throw new Error('This server does not support polls')
+        if (!hasFeature(account, 'talk-polls')) throw new Error(t('notices:commands.noPolls'))
         if (room && (room.type === RoomType.OneToOne || room.type === RoomType.NoteToSelf)) {
-          throw new Error('Polls need a group conversation')
+          throw new Error(t('notices:commands.pollsNeedGroup'))
         }
         setApp({ modal: { type: 'poll', accountId, token, threadId: ctx.threadId, question: args } })
         break
       case 'meeting':
         if (!hasFeature(account, 'schedule-meeting')) {
-          throw new Error('This server cannot schedule meetings')
+          throw new Error(t('notices:commands.noMeetings'))
         }
         if (!allowed(accountId, 'change')) break
         setApp({ modal: { type: 'meeting', accountId, token } })
@@ -209,7 +213,7 @@ export async function runCommand(ctx: CommandContext, command: SlashCommand, arg
 }
 
 function errorText(err: unknown): string {
-  if (err instanceof TalkError && err.status === 403) return 'You aren’t allowed to do that here'
+  if (err instanceof TalkError && err.status === 403) return t('notices:commands.notAllowed')
   return err instanceof Error ? err.message : String(err)
 }
 

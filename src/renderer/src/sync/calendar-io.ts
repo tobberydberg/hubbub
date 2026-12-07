@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { CalendarInfo } from '@renderer/lib/caldav'
 import { invitationFileName } from '@renderer/lib/invitations'
 import type { ImportItem } from '@renderer/lib/ics-import'
@@ -12,9 +13,9 @@ const errorText = (err: unknown): string => (err instanceof Error ? err.message 
 export async function exportCalendar(accountId: string, calendar: CalendarInfo): Promise<void> {
   try {
     const path = await window.hubbub.exportCalendar(accountId, calendar.href, calendar.name)
-    if (path) showToast(`${calendar.name} saved to ${path}`)
+    if (path) showToast(t('notices:calendar.exported', { name: calendar.name, path }))
   } catch (err) {
-    showToast(`${calendar.name} couldn’t be exported: ${errorText(err)}`, 'error')
+    showToast(t('notices:calendar.exportFailed', { name: calendar.name, error: errorText(err) }), 'error')
   }
 }
 

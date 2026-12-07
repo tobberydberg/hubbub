@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import { talk } from '@renderer/api/talk'
 import { draftOf, writeVcard, type Contact } from '@renderer/lib/contacts'
@@ -103,7 +104,7 @@ export async function setVip(
       if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
     }
     if (on && !theirs.length) {
-      if (!books[0]) throw new Error('There is no address book to keep it in')
+      if (!books[0]) throw new Error(t('notices:vip.noBook'))
       const uid = crypto.randomUUID()
       const res = await window.hubbub.saveContact(accountId, {
         method: 'PUT',
@@ -116,9 +117,9 @@ export async function setVip(
     forgetContacts(accountId)
     await refreshVip(accountId)
     void loadAddressBooks(accountId)
-    showToast(on ? `${who.name} is a VIP` : `${who.name} isn’t a VIP any more`)
+    showToast(on ? t('notices:vip.on', { name: who.name }) : t('notices:vip.off', { name: who.name }))
   } catch (err) {
-    showToast(`It couldn’t be changed: ${errorText(err)}`, 'error')
+    showToast(t('notices:vip.changeFailed', { error: errorText(err) }), 'error')
   }
 }
 

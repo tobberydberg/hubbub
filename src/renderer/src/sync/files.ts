@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { talk } from '@renderer/api/talk'
 import { parseEntries, type DavFile } from '@renderer/lib/files'
 import { showToast, useApp } from '@renderer/store/app'
@@ -29,7 +30,7 @@ export async function downloadToComputer(accountId: string, path: string, name: 
     await window.hubbub.downloadFile(accountId, path, name)
   } catch (err) {
     if (/cancelled/.test(errorText(err))) return
-    showToast(`${name} couldn’t be downloaded: ${errorText(err)}`, 'error')
+    showToast(t('notices:files.downloadFailed', { name, error: errorText(err) }), 'error')
   }
 }
 
@@ -37,9 +38,9 @@ export async function downloadToComputer(accountId: string, path: string, name: 
 export async function copyPublicLink(accountId: string, path: string): Promise<void> {
   try {
     const share = await talk(accountId).createPublicLink(`/${path.replace(/^\/+/, '')}`)
-    await copyText(share.url, 'Public link copied: anyone with it can open the file')
+    await copyText(share.url, t('notices:files.publicLinkCopied'))
   } catch (err) {
-    showToast(`No public link could be made: ${errorText(err)}`, 'error')
+    showToast(t('notices:files.publicLinkFailed', { error: errorText(err) }), 'error')
   }
 }
 

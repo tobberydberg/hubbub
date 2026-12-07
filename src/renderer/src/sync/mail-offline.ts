@@ -1,4 +1,5 @@
 import type { MailAccountInfo, MailBody, MailFolder, MailQuery, MailSummary } from '@shared/mail'
+import { t } from '@renderer/i18n'
 import { mailBackend, type MailBackend, type MailBackendKind } from '@renderer/api/mail'
 import { withMicrosoftMail } from '@renderer/api/mail-graph'
 import { msAccountsOf, msShown } from './microsoft'
@@ -96,13 +97,37 @@ function unreached(accountId: string, kind: MailBackendKind): void {
   showingCached(accountId, 'mail', true)
 }
 
-const NOT_KEPT = 'This message isn’t kept on this computer. It opens when you’re back online.'
-
 /** Mail is a change of mail (not a message sent from the Outbox) */
 const isMailChange = (c: PendingChange): boolean => c.kind.startsWith('mail.') && c.kind !== SEND_KIND
 
-const needs = (what: string): NeedsConnection =>
-  new NeedsConnection(`You’re offline: ${what} needs a connection. Try again when you’re back online.`)
+/** What needs a connection, for "You’re offline: … needs a connection" */
+type Doing =
+  | 'readMail'
+  | 'readFolders'
+  | 'readFolder'
+  | 'readConversation'
+  | 'openMessage'
+  | 'makeRoleFolder'
+  | 'undo'
+  | 'copy'
+  | 'label'
+  | 'makeFolder'
+  | 'renameFolder'
+  | 'deleteFolder'
+  | 'markFolderRead'
+  | 'emptyFolder'
+  | 'send'
+  | 'saveDraft'
+  | 'deleteDraft'
+  | 'sendLater'
+  | 'listScheduled'
+  | 'that'
+  | 'snooze'
+  | 'unsnooze'
+  | 'sendReceipt'
+
+const needs = (what: Doing): NeedsConnection =>
+  new NeedsConnection(t('notices:mailOffline.needs', { what: t(`notices:mailOffline.doing.${what}`) }))
 
 const mailChanges = (accountId: string, kind: MailBackendKind): PendingChange[] =>
   pendingChanges(accountId).filter((c) => isMailChange(c) && (c.data as MailChange).backend === kind)
@@ -130,8 +155,6 @@ export interface MailChange {
 
 /** Only what's needed to find a message again (the queue is kept small) */
 const slim = (ms: MailSummary[]): MailSummary[] => ms.map(({ preview: _p, ...m }) => m)
-
-const plural = (n: number, one: string): string => `${n} ${n === 1 ? one : `${one}s`}`
 
 const wrapped = new Map<string, MailBackend>()
 
@@ -164,7 +187,7 @@ function offlineOf(accountId: string, kind: MailBackendKind): MailBackend {
 function withOffline(accountId: string, kind: MailBackendKind, inner: MailBackend): MailBackend {
   /** Reads from the server, kept here; from here when the server can't be reached */
   const read = async <T>(
-    what: string,
+    what: Doing,
     ask: () => Promise<T>,
     keep: (value: T) => Promise<void> | void,
     kept: () => Promise<T | null>
@@ -191,7 +214,7 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
 
   /** Something that only the server can do: it says so when there's no connection */
   const online =
-    <A extends unknown[], R>(what: string, fn: (...args: A) => Promise<R>) =>
+    <A extends unknown[], R>(what: Doing, fn: (...args: A) => Promise<R>) =>
     async (...args: A): Promise<R> => {
       if (!navigator.onLine) throw needs(what)
       try {
@@ -298,7 +321,10 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
         target: mailTarget(going),
         kind: 'mail.move',
         op: 'move',
-        label: `Moved ${plural(going.length, 'message')} to ${to.path.split(to.delimiter).pop() ?? to.path}`,
+        label: t('notices:mailOffline.moved', {
+          count: going.length,
+          folder: to.path.split(to.delimiter).pop() ?? to.path
+        }),
         data: { backend: kind, messages: slim(going), to } satisfies MailChange,
         lane: queueLane(kind)
       })
@@ -309,14 +335,14 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     ...inner,
     accounts: () =>
       read(
-        'Reading mail',
+        'readMail',
         () => inner.accounts(),
         (list) => cachePut(accountId, STATE, `${kind}/accounts`, list),
         () => cacheGet<MailAccountInfo[]>(accountId, STATE, `${kind}/accounts`)
       ),
     folders: (account) =>
       read(
-        'Reading the folders',
+        'readFolders',
         () => inner.folders(account),
         (list) => cachePut(accountId, STATE, `${kind}/folders/${account}`, list),
         async () => {
@@ -346,7 +372,7 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
         }
       }
       return read(
-        'Reading this folder',
+        'readFolder',
         () => inner.list(folder, cursor, query),
         async (r) => {
           const days = offlineDays()
@@ -369,7 +395,7 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     },
     thread: (m) =>
       read(
-        'Reading the conversation',
+        'readConversation',
         () => inner.thread(original(m)),
         () => undefined,
         async () => keptThread(m, (await keptList({ account: m.account, id: m.folder } as MailFolder)) ?? [])
@@ -385,13 +411,14 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
       }
       try {
         return await read(
-          'Opening this message',
+          'openMessage',
           () => inner.body(m, remote),
           (body) => (remote ? undefined : keepBody(accountId, kind, m, body)),
           fromHere
         )
       } catch (err) {
-        if (err instanceof NeedsConnection || isConnectionError(err)) throw new NeedsConnection(NOT_KEPT)
+        if (err instanceof NeedsConnection || isConnectionError(err))
+          throw new NeedsConnection(t('notices:mailOffline.notKept'))
         throw err
       }
     },
@@ -430,7 +457,10 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
       await change(
         ms,
         'mail.move',
-        `Moved ${plural(ms.length, 'message')} to ${to.path.split(to.delimiter).pop() ?? to.path}`,
+        t('notices:mailOffline.moved', {
+          count: ms.length,
+          folder: to.path.split(to.delimiter).pop() ?? to.path
+        }),
         { to },
         () => inner.move(ms, to)
       )
@@ -438,11 +468,13 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     async remove(shown) {
       await moveAgain(shown, null)
       const ms = shown.map(original)
-      await change(ms, 'mail.remove', `Deleted ${plural(ms.length, 'message')}`, {}, () => inner.remove(ms))
+      await change(ms, 'mail.remove', t('notices:mailOffline.deleted', { count: ms.length }), {}, () =>
+        inner.remove(ms)
+      )
     },
     async ensureRole(account, role) {
       try {
-        return await online('Making the folder', () => inner.ensureRole(account, role))()
+        return await online('makeRoleFolder', () => inner.ensureRole(account, role))()
       } catch (err) {
         if (!(err instanceof NeedsConnection)) throw err
         // Offline: the folder as kept, when there is one
@@ -452,58 +484,59 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
         throw err
       }
     },
-    find: online('Undo', inner.find),
-    ...(inner.copy ? { copy: online('Copying', inner.copy) } : {}),
-    setLabel: online('Labelling', (ms, keyword, on) => inner.setLabel(ms.map(original), keyword, on)),
-    createFolder: online('Making a folder', inner.createFolder),
-    renameFolder: online('Renaming a folder', inner.renameFolder),
-    deleteFolder: online('Deleting a folder', inner.deleteFolder),
-    markAllRead: online('Marking a folder read', inner.markAllRead),
-    emptyFolder: online('Emptying a folder', inner.emptyFolder),
+    find: online('undo', inner.find),
+    ...(inner.copy ? { copy: online('copy', inner.copy) } : {}),
+    setLabel: online('label', (ms, keyword, on) => inner.setLabel(ms.map(original), keyword, on)),
+    createFolder: online('makeFolder', inner.createFolder),
+    renameFolder: online('renameFolder', inner.renameFolder),
+    deleteFolder: online('deleteFolder', inner.deleteFolder),
+    markAllRead: online('markFolderRead', inner.markAllRead),
+    emptyFolder: online('emptyFolder', inner.emptyFolder),
     // Offline, sending puts the message in the Outbox (see sendCompose). Only a failure that handed
     // nothing over says "needs a connection": one that got no answer may have gone out, and stays as it is
     async send(mail) {
-      if (!navigator.onLine) throw needs('Sending mail')
+      if (!navigator.onLine) throw needs('send')
       try {
         await inner.send(mail)
         reached(accountId, kind)
       } catch (err) {
         if (sendOutcome(err, kind, isConnectionError) !== 'not-sent') throw err
         unreached(accountId, kind)
-        throw needs('Sending mail')
+        throw needs('send')
       }
     },
-    saveDraft: online('Saving the draft', inner.saveDraft),
-    deleteDraft: online('Deleting the draft', inner.deleteDraft),
+    saveDraft: online('saveDraft', inner.saveDraft),
+    deleteDraft: online('deleteDraft', inner.deleteDraft),
     // A mail server account's messages to send later wait on this computer: they don't need the connection
     // to be put there or listed (they're sent at their time once the server can be reached)
     async schedule(mail, at) {
       if (kind === 'imap') return inner.schedule(mail, at)
-      if (!navigator.onLine) throw needs('Sending later')
+      if (!navigator.onLine) throw needs('sendLater')
       try {
         await inner.schedule(mail, at)
         reached(accountId, kind)
       } catch (err) {
         if (sendOutcome(err, kind, isConnectionError) !== 'not-sent') throw err
         unreached(accountId, kind)
-        throw needs('Sending later')
+        throw needs('sendLater')
       }
     },
-    scheduled:
-      kind === 'imap' ? inner.scheduled : online('Listing the messages to send later', inner.scheduled),
-    scheduledAction: online('That', inner.scheduledAction),
-    snooze: online('Snoozing', inner.snooze),
-    unsnooze: online('Bringing it back', inner.unsnooze),
-    sendReceipt: online('Sending the read receipt', inner.sendReceipt)
+    scheduled: kind === 'imap' ? inner.scheduled : online('listScheduled', inner.scheduled),
+    scheduledAction: online('that', inner.scheduledAction),
+    snooze: online('snooze', inner.snooze),
+    unsnooze: online('unsnooze', inner.unsnooze),
+    sendReceipt: online('sendReceipt', inner.sendReceipt)
   }
 }
 
-function flagLabel(n: number, flags: MailChange['change'] & object): string {
-  const what = plural(n, 'message')
-  if (flags.seen !== undefined) return `Marked ${what} as ${flags.seen ? 'read' : 'unread'}`
-  if (flags.flagged !== undefined) return `${flags.flagged ? 'Starred' : 'Unstarred'} ${what}`
-  if (flags.junk !== undefined) return `Marked ${what} as ${flags.junk ? 'junk' : 'not junk'}`
-  return `Changed ${what}`
+function flagLabel(count: number, flags: MailChange['change'] & object): string {
+  if (flags.seen !== undefined)
+    return t(flags.seen ? 'notices:mailOffline.markedRead' : 'notices:mailOffline.markedUnread', { count })
+  if (flags.flagged !== undefined)
+    return t(flags.flagged ? 'notices:mailOffline.starred' : 'notices:mailOffline.unstarred', { count })
+  if (flags.junk !== undefined)
+    return t(flags.junk ? 'notices:mailOffline.markedJunk' : 'notices:mailOffline.markedNotJunk', { count })
+  return t('notices:mailOffline.changed', { count })
 }
 
 /**
@@ -576,7 +609,7 @@ export async function replayMail(accountId: string, change: PendingChange): Prom
     if (change.kind === 'mail.flags' && data.change) await inner.setFlags(messages, data.change)
     else if (change.kind === 'mail.move' && data.to) await inner.move(messages, data.to)
     else if (change.kind === 'mail.remove') await inner.remove(messages)
-    else return { failed: 'Hubbub can’t send this change' }
+    else return { failed: t('notices:mailOffline.cantSend') }
     reached(accountId, data.backend)
     return 'done'
   } catch (err) {

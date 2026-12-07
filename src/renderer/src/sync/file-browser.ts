@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { media } from '@shared/ipc'
 import { nextcloud, type FileShare } from '@renderer/api/nextcloud'
 import { talk } from '@renderer/api/talk'
@@ -58,7 +59,10 @@ function sharedByYou(shares: FileShare[]): FileRow[] {
   const rows = new Map<string, FileRow>()
   for (const s of shares) {
     const row = rows.get(s.path) ?? { ...shareRow(s, true), sharedWith: [] }
-    const who = s.share_type === 3 ? 'a public link' : s.share_with_displayname || s.share_with || 'someone'
+    const who =
+      s.share_type === 3
+        ? t('notices:files.aPublicLink')
+        : s.share_with_displayname || s.share_with || t('notices:files.someone')
     if (!row.sharedWith!.includes(who)) row.sharedWith!.push(who)
     rows.set(s.path, row)
   }
@@ -126,7 +130,7 @@ const isPicture = (f: FileRow): boolean => !!f.mime && /^image\/(png|jpe?g|gif|w
  */
 export function openFile(accountId: string, f: FileRow): void {
   if (f.folder) return openPlace(accountId, { kind: 'folder', path: f.path })
-  if (!f.fileId) return showToast('This file can’t be opened from here', 'error')
+  if (!f.fileId) return showToast(t('notices:files.cantOpen'), 'error')
   if (isWhiteboard(f)) return openWhiteboard(accountId, { fileId: f.fileId, name: f.name, path: f.path })
   if (isOfficeDocument(f))
     return openOfficeDocument(accountId, { fileId: f.fileId, name: f.name, path: f.path, mime: f.mime })
@@ -146,9 +150,9 @@ const join = (folder: string, name: string): string => `${folder.replace(/\/+$/,
 
 /** A name a file or folder can have in Nextcloud */
 function nameProblem(name: string): string | null {
-  if (!name.trim() || name === '.' || name === '..') return 'Give it a name'
-  if (/[/\\]/.test(name)) return 'A name can’t contain / or \\'
-  if (name.length > 250) return 'That name is too long'
+  if (!name.trim() || name === '.' || name === '..') return t('notices:files.needsName')
+  if (/[/\\]/.test(name)) return t('notices:files.badName')
+  if (name.length > 250) return t('notices:files.nameTooLong')
   return null
 }
 
@@ -170,9 +174,9 @@ export function newFolder(accountId: string): void {
   setApp({
     modal: {
       type: 'ask-name',
-      title: 'New folder',
-      placeholder: 'Folder name',
-      confirmLabel: 'Create',
+      title: t('notices:files.newFolder'),
+      placeholder: t('notices:files.folderName'),
+      confirmLabel: t('common:actions.create'),
       onSubmit: async (name) => {
         const problem = nameProblem(name)
         if (problem) {
@@ -191,9 +195,9 @@ export function renameFile(accountId: string, f: FileRow): void {
   setApp({
     modal: {
       type: 'ask-name',
-      title: `Rename ${f.folder ? 'folder' : 'file'}`,
-      placeholder: 'Name',
-      confirmLabel: 'Rename',
+      title: f.folder ? t('notices:files.renameFolder') : t('notices:files.renameFile'),
+      placeholder: t('notices:files.name'),
+      confirmLabel: t('notices:files.rename'),
       initial: f.name,
       selectTo: dot > 0 ? dot : f.name.length,
       onSubmit: async (name) => {
@@ -214,20 +218,26 @@ export function renameFile(accountId: string, f: FileRow): void {
 /** Moves or copies files into a folder you choose, keeping their names */
 export function moveFiles(accountId: string, files: FileRow[], copy: boolean): void {
   if (!files.length) return
-  const what = files.length === 1 ? files[0].name : `${files.length} items`
+  const one = files.length === 1 ? { name: files[0].name } : null
   setApp({
     modal: {
       type: 'pick-folder',
       accountId,
-      title: `${copy ? 'Copy' : 'Move'} ${what} to…`,
-      confirmLabel: copy ? 'Copy here' : 'Move here',
+      title: copy
+        ? one
+          ? t('notices:files.copyTitle', one)
+          : t('notices:files.copyTitleMany', { count: files.length })
+        : one
+          ? t('notices:files.moveTitle', one)
+          : t('notices:files.moveTitleMany', { count: files.length }),
+      confirmLabel: copy ? t('notices:files.copyHere') : t('notices:files.moveHere'),
       start: currentFolder(accountId) ?? '/',
       onPick: async (folder) => {
         let done = 0
         for (const f of files) {
           // Not into itself
           if (f.folder && (folder === f.path || folder.startsWith(`${f.path}/`))) {
-            showToast(`${f.name} can’t go into itself`, 'error')
+            showToast(t('notices:files.intoItself', { name: f.name }), 'error')
             continue
           }
           if (
@@ -235,7 +245,16 @@ export function moveFiles(accountId: string, files: FileRow[], copy: boolean): v
           )
             done++
         }
-        if (done) showToast(`${copy ? 'Copied' : 'Moved'} ${done === 1 ? files[0].name : `${done} items`}`)
+        if (done)
+          showToast(
+            copy
+              ? done === 1
+                ? t('notices:files.copied', { name: files[0].name })
+                : t('notices:files.copiedMany', { count: done })
+              : done === 1
+                ? t('notices:files.moved', { name: files[0].name })
+                : t('notices:files.movedMany', { count: done })
+          )
         void reloadFiles(accountId)
       }
     }
@@ -244,19 +263,26 @@ export function moveFiles(accountId: string, files: FileRow[], copy: boolean): v
 
 export function deleteFiles(accountId: string, files: FileRow[]): void {
   if (!files.length) return
-  const what = files.length === 1 ? `“${files[0].name}”` : `${files.length} items`
   setApp({
     modal: {
       type: 'confirm',
-      title: `Delete ${what}?`,
-      body: 'It goes to the trash in Nextcloud Files, where it can be restored for a while.',
-      confirmLabel: 'Delete',
+      title:
+        files.length === 1
+          ? t('notices:files.deleteTitle', { name: files[0].name })
+          : t('notices:files.deleteTitleMany', { count: files.length }),
+      body: t('notices:notes.deleteBody'),
+      confirmLabel: t('common:actions.delete'),
       danger: true,
       onConfirm: () =>
         void (async () => {
           let done = 0
           for (const f of files) if (await change(accountId, { kind: 'delete', path: f.path })) done++
-          if (done) showToast(`Deleted ${done === 1 ? files[0].name : `${done} items`}`)
+          if (done)
+            showToast(
+              done === 1
+                ? t('notices:files.deleted', { name: files[0].name })
+                : t('notices:files.deletedMany', { count: done })
+            )
           void reloadFiles(accountId)
         })()
     }
@@ -278,7 +304,7 @@ export async function uploadFiles(accountId: string, files: File[]): Promise<voi
   for (const file of files) {
     // Read whole into memory on the way: very large files are for Nextcloud Files, which uploads in parts
     if (file.size > MAX_UPLOAD) {
-      showToast(`${file.name} is too big to upload from Hubbub: upload it in Nextcloud Files`, 'error')
+      showToast(t('notices:files.tooBig', { name: file.name }), 'error')
       continue
     }
     try {
@@ -297,12 +323,14 @@ export async function uploadFiles(accountId: string, files: File[]): Promise<voi
       if (!res.ok) throw new Error(res.error ?? `HTTP ${res.status}`)
       done++
     } catch (err) {
-      showToast(`${file.name} couldn’t be uploaded: ${errorText(err)}`, 'error')
+      showToast(t('notices:files.uploadFailed', { name: file.name, error: errorText(err) }), 'error')
     }
   }
   if (done)
     showToast(
-      done === 1 ? `${files.length === 1 ? files[0].name : '1 file'} uploaded` : `${done} files uploaded`
+      done === 1 && files.length === 1
+        ? t('notices:files.uploaded', { name: files[0].name })
+        : t('notices:files.uploadedMany', { count: done })
     )
   void reloadFiles(accountId)
 }
@@ -313,14 +341,14 @@ export function shareInConversation(accountId: string, f: FileRow): void {
     modal: {
       type: 'pick-conversation',
       accountId,
-      title: `Share ${f.name}`,
-      placeholder: 'Share in…',
+      title: t('notices:files.shareTitle', { name: f.name }),
+      placeholder: t('notices:files.shareIn'),
       onPick: async (token, name) => {
         try {
           await talk(accountId).shareFile(token, f.path, newReferenceId(), {})
-          showToast(`Shared in ${name}`)
+          showToast(t('notices:files.sharedIn', { name }))
         } catch (err) {
-          showToast(`${f.name} couldn’t be shared: ${errorText(err)}`, 'error')
+          showToast(t('notices:files.shareFailed', { name: f.name, error: errorText(err) }), 'error')
           return false
         }
       }
@@ -337,6 +365,5 @@ export function openSharing(accountId: string, f: FileRow): void {
 }
 
 export function copyFileLink(accountId: string, f: FileRow): void {
-  if (f.fileId)
-    void copyText(fileLink(accountId, f.fileId), 'Link copied: it opens for people who can see the file')
+  if (f.fileId) void copyText(fileLink(accountId, f.fileId), t('notices:files.linkCopied'))
 }

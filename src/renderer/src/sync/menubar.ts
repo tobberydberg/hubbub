@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { MenuBarAction, MenuBarState } from '@shared/ipc'
 import { NotificationLevel } from '@shared/talk-types'
 import type { CalendarEvent } from '@renderer/lib/caldav'
@@ -57,18 +58,24 @@ export function menuBarState(now = Date.now()): MenuBarState {
     const { accountId, e } = first
     const mins = Math.max(0, Math.ceil((e.start - now) / 60_000))
     const going = e.start <= now
-    title = going ? 'Now' : mins <= 60 ? `${mins} min` : clock(e.start)
+    title = going
+      ? t('notices:menubar.now')
+      : mins <= 60
+        ? t('notices:menubar.minutes', { mins })
+        : clock(e.start)
     const unread = e.talkToken ? (s.accounts[accountId]?.rooms[e.talkToken]?.unreadMessages ?? 0) : 0
     next = {
       accountId,
       eventId: e.id,
       when: going
-        ? 'Next up · now'
+        ? t('notices:menubar.nextNow')
         : mins <= 60
-          ? `Next up · in ${mins} min`
-          : `Next up · at ${clock(e.start)}`,
+          ? t('notices:menubar.nextIn', { mins })
+          : t('notices:menubar.nextAt', { time: clock(e.start) }),
       title: e.title,
-      sub: [formatEventTime(e), unread ? `${unread} new in the chat` : ''].filter(Boolean).join(' · '),
+      sub: [formatEventTime(e), unread ? t('notices:menubar.newInChat', { count: unread }) : '']
+        .filter(Boolean)
+        .join(' · '),
       joinable: !!e.talkToken || !!e.onlineMeeting
     }
   }

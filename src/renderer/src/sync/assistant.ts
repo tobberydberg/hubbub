@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { assistant, pendingActions, type ChatSession } from '@renderer/api/assistant'
 import { talk, type AiTask } from '@renderer/api/talk'
 import { cleanAiOutput } from '@renderer/lib/ai-output'
@@ -180,7 +181,7 @@ export async function sendMessage(accountId: string, sessionId: number | null, t
         c.failed = aiErrorText(err)
         c.sending = false
       })
-    } else showToast(`Couldn’t start the conversation: ${aiErrorText(err)}`, 'error')
+    } else showToast(t('notices:assistant.startFailed', { error: aiErrorText(err) }), 'error')
   }
 }
 
@@ -296,7 +297,7 @@ async function followAnswer(accountId: string, sessionId: number, taskId: number
       if (Date.now() - started > GIVE_UP) {
         updateChat(accountId, sessionId, (c) => {
           c.generating = undefined
-          c.failed = 'The server’s AI is taking too long. The answer may still show up later.'
+          c.failed = t('notices:assistant.tooLong')
         })
         return
       }
@@ -341,7 +342,7 @@ export async function renameSession(accountId: string, sessionId: number, title:
       const s = a.sessions?.find((x) => x.id === sessionId)
       if (s) s.title = before
     })
-    showToast(`Couldn’t rename the conversation: ${aiErrorText(err)}`, 'error')
+    showToast(t('notices:assistant.renameFailed', { error: aiErrorText(err) }), 'error')
   }
 }
 
@@ -358,7 +359,7 @@ export async function rememberSession(accountId: string, sessionId: number, on: 
       const s = a.sessions?.find((x) => x.id === sessionId)
       if (s) s.is_remembered = !on
     })
-    showToast(`Couldn’t change that: ${aiErrorText(err)}`, 'error')
+    showToast(t('notices:assistant.changeFailed', { error: aiErrorText(err) }), 'error')
   }
 }
 
@@ -373,7 +374,7 @@ export async function deleteSession(accountId: string, sessionId: number): Promi
         a.page = { kind: 'chat', sessionId: null }
     })
   } catch (err) {
-    showToast(`Couldn’t delete the conversation: ${aiErrorText(err)}`, 'error')
+    showToast(t('notices:assistant.deleteFailed', { error: aiErrorText(err) }), 'error')
   }
 }
 
@@ -440,8 +441,8 @@ async function followRun(accountId: string, id: string, taskId: number): Promise
       page?.kind === 'tool' &&
       page.runId === id
     if (!looking) {
-      const name = assistantOf(accountId)?.types?.[task.type]?.name ?? 'Your AI task'
-      showToast(`“${name}” is done: you’ll find it in the Assistant`)
+      const name = assistantOf(accountId)?.types?.[task.type]?.name ?? t('notices:assistant.yourTask')
+      showToast(t('notices:assistant.taskDone', { name }))
     }
   } catch (err) {
     updateRun(accountId, id, (r) => {
@@ -510,6 +511,6 @@ export async function deleteHistoryTask(accountId: string, taskId: number): Prom
       a.runs = a.runs.filter((r) => r.taskId !== taskId)
     })
   } catch (err) {
-    showToast(`Couldn’t remove it: ${aiErrorText(err)}`, 'error')
+    showToast(t('notices:assistant.removeFailed', { error: aiErrorText(err) }), 'error')
   }
 }
