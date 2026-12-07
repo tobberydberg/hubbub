@@ -49,12 +49,8 @@ describe('allowsPermission', () => {
 
 describe('isOwnPage', () => {
   it('knows the app’s own page, and the development server’s', () => {
-    expect(
-      isOwnPage(
-        'file:///Applications/Hubbub.app/Contents/Resources/app.asar/out/renderer/index.html',
-        undefined
-      )
-    ).toBe(true)
+    expect(isOwnPage('app://hubbub/index.html', undefined)).toBe(true)
+    expect(isOwnPage('app://hubbub/', 'http://localhost:5173')).toBe(true)
     expect(isOwnPage('http://localhost:5173/', 'http://localhost:5173')).toBe(true)
   })
   it('takes nothing else for it', () => {
@@ -64,5 +60,12 @@ describe('isOwnPage', () => {
     expect(isOwnPage(undefined, 'http://localhost:5173')).toBe(false)
     expect(isOwnPage('about:blank', undefined)).toBe(false)
     expect(isOwnPage('not a url', 'http://localhost:5173')).toBe(false)
+    expect(isOwnPage('app://other/index.html', undefined)).toBe(false)
+    expect(isOwnPage('hubbub-media://acc/avatar/user/x', undefined)).toBe(false)
+  })
+  it('no longer takes a file for it, not even the old page of its own', () => {
+    const page = 'file:///Applications/Hubbub.app/Contents/Resources/app.asar/out/renderer/index.html'
+    expect(isOwnPage(page, undefined)).toBe(false)
+    expect(isOwnPage('file:///Users/someone/Downloads/evil.html', undefined)).toBe(false)
   })
 })

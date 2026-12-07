@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { NotifyOptions, NotifyResult } from '@shared/ipc'
 import { showToast } from '@renderer/store/app'
+import { announce } from '@renderer/components/common/a11y'
 
 // Desktop notifications go through the main process, which hears it when the system refuses one. Then
 // Hubbub says so once (and Settings → Notifications shows why) instead of staying silent.
@@ -25,6 +26,8 @@ function listen(): void {
 
 export async function desktopNotify(opts: NotifyOptions, onClick?: () => void): Promise<NotifyResult> {
   listen()
+  // Said aloud too, for screen readers (also when the system shows no notification)
+  announce(opts.body ? `${opts.title}: ${opts.body}` : opts.title)
   const id = crypto.randomUUID()
   if (onClick) {
     handlers.set(id, onClick)

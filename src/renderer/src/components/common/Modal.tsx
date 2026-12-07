@@ -1,6 +1,7 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { firstField, trapTab, useRestoreFocus } from './focus'
 
 interface Props {
   title?: ReactNode
@@ -10,24 +11,71 @@ interface Props {
   size?: 'small' | 'large'
 }
 
+/** The dialogs open now, the newest last: only that one answers Escape */
+const open: symbol[] = []
+
+/**
+ * A dialog: Tab stays inside it, it starts in its first field (or on itself, so a screen reader reads its
+ * title), Escape or a click beside it closes it, and the focus goes back to what opened it. Its title
+ * names it, and its first `.modal-text` describes it.
+ */
 export function Modal({ title, onClose, children, footer, size }: Props) {
+  const ref = useRef<HTMLDivElement>(null)
+  const id = useId()
+  const [me] = useState(() => Symbol('modal'))
+  useRestoreFocus(ref)
+
+  useEffect(() => {
+    open.push(me)
+    const el = ref.current
+    if (el) {
+      // Started in a field already (autoFocus), or a dialog opened from inside this one: leave it
+      if (!el.contains(document.activeElement)) (firstField(el) ?? el).focus({ preventScroll: true })
+      // Named by its title, or by a heading of its own when it draws one; described by its text
+      const heading = title ? null : el.querySelector('h1, h2, h3')
+      if (heading) {
+        heading.id ||= `${id}-title`
+        el.setAttribute('aria-labelledby', heading.id)
+      }
+      const text = el.querySelector('.modal-text')
+      if (text) {
+        text.id ||= `${id}-text`
+        el.setAttribute('aria-describedby', text.id)
+      }
+    }
+    return () => void open.splice(open.indexOf(me), 1)
+    // Once, when it opens
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        onClose()
-      }
+      const el = ref.current
+      if (e.key !== 'Escape' || !el || open[open.length - 1] !== me) return
+      e.stopPropagation()
+      onClose()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, me])
 
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={`modal ${size ?? ''}`} role="dialog" aria-modal="true">
+      <div
+        ref={ref}
+        className={`modal ${size ?? ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? `${id}-title` : undefined}
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          // Not for what is only drawn inside it (a dialog or a menu opened from this one)
+          if (ref.current?.contains(e.target as Node)) trapTab(e, ref.current)
+        }}
+      >
         {title && (
           <div className="modal-header">
-            <h2>{title}</h2>
+            <h2 id={`${id}-title`}>{title}</h2>
             <button className="icon-btn" onClick={onClose} aria-label="Close">
               <X size={20} />
             </button>
@@ -50,8 +98,20 @@ export function Toggle({
   onChange: (v: boolean) => void
   disabled?: boolean
 }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const id = useId()
+  // A switch is named by the setting it sits in: the row's title (Settings), for screen readers
+  useEffect(() => {
+    const el = ref.current
+    if (!el || el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) return
+    const title = el.closest('.setting-row')?.querySelector<HTMLElement>('.sr-title')
+    if (!title) return
+    title.id ||= `${id}-name`
+    el.setAttribute('aria-labelledby', title.id)
+  }, [id])
   return (
     <button
+      ref={ref}
       className={`toggle${on ? ' on' : ''}`}
       role="switch"
       aria-checked={on}

@@ -14723,4 +14723,183 @@ button.tasks-origin.active {
 .kbs-none {
   color: var(--cc-64);
   font-size: 12px;
+
+/* ---- lane appproto: keyboard focus, reduced motion, high contrast and readable secondary text ---- */
+
+/* One focus ring for everything the keyboard reaches. :where() keeps it weaker than any rule of a part
+   that draws its own focus (a text field's border, the message box's frame). The link colour stands out
+   from the page in every theme (3:1 and more; the button colour doesn't on Indigo); on the sidebars and
+   the header the ring takes their text colour. */
+:root {
+  --focus-ring: var(--link-color);
+}
+.global-header,
+.server-rail,
+.sidebar {
+  --focus-ring: var(--sidebar-text);
+}
+:where(:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+/* Rows and items that fill a list: the ring inside them, where the list's edge can't cut it off */
+.sidebar-item:focus-visible,
+.menu-item:focus-visible,
+[role^='menuitem']:focus-visible,
+[role='option']:focus-visible,
+[role='tab']:focus-visible,
+.mail-row:focus-visible,
+.files-row:focus-visible,
+.notes-row:focus-visible,
+.task-row:focus-visible,
+.contacts-row:focus-visible,
+.cal-item:focus-visible,
+.settings-nav button:focus-visible,
+.post:focus-visible {
+  outline-offset: -2px;
+}
+/* A dialog, menu or panel focused as a whole (nothing inside to start on) needs no ring of its own */
+.modal:focus-visible,
+.menu:focus-visible,
+.popover:focus-visible,
+.global-header:focus-visible,
+.server-rail:focus-visible,
+.sidebar:focus-visible,
+main:focus-visible,
+.rhs:focus-visible {
+  outline: none;
+}
+/* Lists you move through with the arrow keys show where you are */
+.post-list:focus-visible,
+.mail-list:focus-visible,
+.files-body:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+/* A message's actions show while the keyboard is on it, not only under the mouse */
+.post:focus-within .post-menu {
+  display: flex;
+}
+/* Fields without a frame of their own: the box around them, or a line under the row, shows the focus */
+.fp-filter:focus-within,
+.smart-picker-search:focus-within {
+  border-color: var(--button-bg);
+  box-shadow: 0 0 0 1px var(--button-bg);
+}
+.mail-compose-row:has(:focus-visible) {
+  box-shadow: inset 0 -2px 0 var(--button-bg);
+}
+
+/* Read by screen readers, not shown */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Less motion, when the system asks for it: nothing slides, fades, pulses or bounces. Spinners keep
+   turning (they say something is under way), slower. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  .spinner,
+  .spin,
+  .dl-ring.spin {
+    animation-duration: 1.6s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* Secondary text readable on the light themes (WCAG AA, 4.5:1): the 56–72% mixes of the text colour
+   are 3.0–4.4:1 on white; these are 4.6:1 and more. Dark themes already are. */
+:root[data-dark='false'] {
+  --cc-56: color-mix(in srgb, var(--center-channel-color) 74%, transparent);
+  --cc-64: color-mix(in srgb, var(--center-channel-color) 77%, transparent);
+  --cc-72: color-mix(in srgb, var(--center-channel-color) 80%, transparent);
+}
+/* And on the sidebars (Sapphire's and Cleura AI's were 3.6–4.2:1) */
+:root {
+  --sb-56: color-mix(in srgb, var(--sidebar-text) 70%, transparent);
+  --sb-64: color-mix(in srgb, var(--sidebar-text) 74%, transparent);
+  --sb-72: color-mix(in srgb, var(--sidebar-text) 78%, transparent);
+}
+
+/* Windows high contrast (forced colours): backgrounds are taken away, so what showed only by its
+   background gets a border, and what is chosen shows in the system's highlight colours */
+@media (forced-colors: active) {
+  :where(:focus-visible),
+  .post-list:focus-visible,
+  .mail-list:focus-visible,
+  .files-body:focus-visible {
+    outline: 2px solid Highlight;
+  }
+  .btn,
+  .cv-btn,
+  .toggle,
+  .modal,
+  .menu,
+  .popover,
+  .toast,
+  .input,
+  .composer,
+  .files-search,
+  .people-input,
+  .fp-filter,
+  .smart-picker-search {
+    border: 1px solid ButtonText;
+  }
+  .toggle.on,
+  .toggle.on::after {
+    forced-color-adjust: none;
+    background: Highlight;
+    border-color: Highlight;
+  }
+  .toggle::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .sidebar-item.active,
+  .server-btn.active,
+  .settings-nav button.active,
+  .mail-row.selected,
+  .mail-row.open,
+  .files-row.selected,
+  .files-tile.selected,
+  .notes-row.active,
+  .task-row.active,
+  .contacts-row.active,
+  .list-row.selected,
+  .thread-item.selected,
+  .switcher-item.selected,
+  .suggestion.selected,
+  .mail-suggestion.active,
+  .theme-card.selected,
+  .radio-card.selected,
+  .cv-btn.active,
+  .icon-btn.active {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* Unread counts and mention badges are coloured dots: outlined */
+  .sidebar-badge,
+  .server-badge,
+  .server-unread-dot,
+  .cal-badge,
+  .hub-badge {
+    border: 1px solid CanvasText;
+  }
 }

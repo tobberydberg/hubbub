@@ -3,7 +3,8 @@
 // 1. Electron fuses: turns off what Hubbub doesn't use, so that no other program can run its own code as
 //    Hubbub (and so use Hubbub's camera, microphone and screen permissions, or its stored passwords):
 //    running as plain Node (ELECTRON_RUN_AS_NODE), NODE_OPTIONS, --inspect, and loading the app from
-//    anywhere but its own, integrity-checked app.asar. The fuses must be flipped before signing, which
+//    anywhere but its own, integrity-checked app.asar. Pages on file:// get no more than a browser gives
+//    them (Hubbub's own page is on app://hubbub/, see src/main/app-protocol.ts). The fuses must be flipped before signing, which
 //    happens below on macOS, so electron-builder's own `electronFuses` (applied after this hook) isn't used.
 //
 // 2. macOS: signs the app with Hubbub's own (self-signed) certificate. Hubbub isn't signed by an Apple
@@ -34,7 +35,8 @@ exports.default = async function afterPack(context) {
     enableNodeOptionsEnvironmentVariable: false,
     enableNodeCliInspectArguments: false,
     enableEmbeddedAsarIntegrityValidation: true,
-    onlyLoadAppFromAsar: true
+    onlyLoadAppFromAsar: true,
+    grantFileProtocolExtraPrivileges: false
   })
   await context.packager.addElectronFuses(context, fuses)
 

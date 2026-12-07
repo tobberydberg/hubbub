@@ -41,6 +41,23 @@ All notable changes to Hubbub are documented here. The format follows
 - **Fewer untested corners**: the automatic checks now measure how much of Hubbub the tests cover, and fail
   when that drops for the parts that send, keep or replay what you wrote.
 
+- **Dialogs work from the keyboard**: a dialog starts in its first field, Tab and Shift+Tab stay inside it,
+  Escape closes it (only the top one when one opened another), and the focus goes back to the button that
+  opened it. Screen readers read its title and text.
+- **Menus work from the keyboard**: a menu opens on its first item; the arrow keys, Home and End move
+  through it, typing the start of an item's name jumps to it, Enter or Space chooses, and Escape or Tab
+  closes it and puts you back where you were. Screen readers know them as menus, with ticks read out.
+- **You can see where the keyboard is**: everything Tab reaches shows the same clear ring, also on the
+  sidebars and in dark themes. With **Reduce motion** on in your system settings, nothing in Hubbub slides,
+  fades or pulses any more (spinners still turn, slower). In Windows' high contrast mode, buttons,
+  switches, chosen rows and the focus stay visible. Grey secondary text in the light themes (times,
+  hints, previews) is a little darker, so it's easy to read.
+- **Moving around by keyboard**: F6 and Shift+F6 go from one part of the window to the next (header,
+  servers, sidebar, the middle, the right panel). The messages of a conversation and the mail list can be
+  reached with Tab and walked with the arrow keys, and a message's actions show while you're on it. Screen
+  readers hear toasts and new-message notifications, and know the sidebar and the switches in Settings by
+  name.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending
@@ -91,6 +108,13 @@ All notable changes to Hubbub are documented here. The format follows
 - **Requests stay inside your Nextcloud**: a request path written with escaped dots (`%2e%2e`), or a file
   upload or new folder with `..` in its path, could reach other addresses on the same server, carrying your
   app password. Hubbub now refuses such paths before anything is sent.
+
+- **Hubbub's window has an address of its own**: it's no longer loaded as a file from the disk (file://),
+  an address every other file on the computer shares, but from Hubbub's own app://hubbub/, which serves
+  Hubbub's files and nothing else. Requests to the app's inner workings are only taken from that page. On
+  the first start after the update, your preferences, drafts and everything else the window keeps are
+  moved over once (your chosen microphone, camera and speaker too), so that start takes a moment longer.
+  Pages opened from files on the computer no longer get more than a web browser would give them.
 
 ### Fixed
 

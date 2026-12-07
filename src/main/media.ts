@@ -1,4 +1,4 @@
-import { protocol } from 'electron'
+import { protocol, type CustomScheme } from 'electron'
 import { getAccount, getCredentials } from './accounts'
 import { accountSession, authHeaders } from './http'
 
@@ -7,13 +7,10 @@ import { accountSession, authHeaders } from './http'
 
 export const MEDIA_SCHEME = 'hubbub-media'
 
-export function registerMediaScheme(): void {
-  protocol.registerSchemesAsPrivileged([
-    {
-      scheme: MEDIA_SCHEME,
-      privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
-    }
-  ])
+/** Registered together with app:// (see app-protocol.ts): Electron takes all schemes in one call */
+export const MEDIA_SCHEME_ENTRY: CustomScheme = {
+  scheme: MEDIA_SCHEME,
+  privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true }
 }
 
 interface CacheEntry {

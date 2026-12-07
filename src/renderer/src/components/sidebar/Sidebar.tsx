@@ -139,7 +139,7 @@ export function Sidebar() {
   const threads = threadsOn && hasFeature(account, 'threads')
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" role="navigation" aria-label="Sidebar">
       <div className="sidebar-header">
         <button
           className="sidebar-header-title"
