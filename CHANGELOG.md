@@ -15,6 +15,12 @@ All notable changes to Hubbub are documented here. The format follows
 - Files are never saved under a name Windows keeps for devices (`CON`, `NUL`, `COM1`…), and the copies of
   attachments opened from a mail are removed when Hubbub quits and when it starts.
 
+### Fixed
+
+- A settings file damaged by a crash or a full disk (your servers, mail settings, trusted certificates…)
+  no longer makes Hubbub start empty and then save over it. Hubbub keeps the version from before each
+  save, uses that when the file can't be read, and moves the damaged file aside instead of replacing it.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
