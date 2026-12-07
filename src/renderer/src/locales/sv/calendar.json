@@ -160,7 +160,7 @@
   },
   "sidebar": {
     "newEvent": "Ny händelse",
-    "viewOnly": "Endast visning: Hubbub ändrar inte den här kalendern (Inställningar → Kalender).",
+    "viewOnly": "Bara visa: Hubbub ändrar inte den här kalendern (Inställningar → Kalender).",
     "openNextcloud": "Öppna Nextcloud Kalender",
     "import": "Importera .ics…",
     "export": "Exportera .ics…",
@@ -344,7 +344,7 @@
     "description": "Beskrivning",
     "attachments": "Bilagor",
     "attachmentsUnread": "Behålls som de är: de kunde inte läsas just nu.",
-    "shareFiles": "Dela filerna med deltagarna (en länk som alla i inbjudan kan öppna, endast visning)",
+    "shareFiles": "Dela filerna med deltagarna (en länk som alla i inbjudan kan öppna, bara för visning)",
     "shareFailed": "{{name}} kunde inte delas med deltagarna: {{error}}",
     "noAddress": "{{name}} har ingen e-postadress i Nextcloud och kan därför inte bjudas in.",
     "dontInvite": "Bjud inte in {{name}}",

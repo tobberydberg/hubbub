@@ -830,7 +830,7 @@
     },
     "meetingNotesAuto": {
       "title": "Skapa mötesanteckningar automatiskt",
-      "sub": "När du öppnar ett mötes hubb skapas dess anteckningar i Anteckningar (kategori Meetings, från mallen ”Meeting notes”) om det inte har några än. Av: hubben har en knapp för dem."
+      "sub": "När du öppnar möteshubben för ett möte skapas mötets anteckningar i Anteckningar (kategori Meetings, från mallen ”Meeting notes”) om det inte har några än. Av: möteshubben har en knapp för dem."
     },
     "meetingNotesEditable": {
       "title": "Låt alla inbjudna redigera anteckningarna",

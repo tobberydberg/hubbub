@@ -156,6 +156,74 @@ How Hubbub writes Swedish:
 | Files                       | Filer                         |                               |
 | Shared with you             | Delat med dig                 |                               |
 
+## Settled while translating
+
+Terms the translation settled on as it went. Those marked ⚑ are choices worth a second look.
+
+| English                               | Swedish                                            | Note                                                         |
+| ------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------ |
+| Meeting hub                           | Möteshubb ("Öppna möteshubben")                    | ⚑ Hubbub's own term                                          |
+| Find channel                          | Hitta kanal                                        | ⚑ "kanal" follows Mattermost; elsewhere it is "konversation" |
+| Browse channels                       | Bläddra bland kanaler                              |                                                              |
+| Public / open conversation            | Öppen kanal; Offentlig länk                        | ⚑ Talk may say "offentlig"                                   |
+| Group conversation                    | Gruppmeddelande                                    |                                                              |
+| Note to self                          | Anteckning till mig själv                          | ⚑ check against Talk's own Swedish name                      |
+| Breakout room                         | Grupprum                                           |                                                              |
+| Pin / Unpin                           | Fäst / Lossa                                       | ⚑ "Lossa"                                                    |
+| Ban / Lift ban                        | Stäng av / Häv avstängning                         |                                                              |
+| Permissions                           | Behörigheter                                       |                                                              |
+| Mute (a conversation's notifications) | Stäng av notiser                                   | Not the microphone                                           |
+| Decline (an incoming call)            | Avvisa                                             | Invitations: Tacka nej                                       |
+| Raise / lower hand                    | Räck upp / Ta ner handen                           |                                                              |
+| Speaker (layout / device)             | Talare / Högtalare                                 |                                                              |
+| Blur background                       | Gör bakgrunden suddig                              |                                                              |
+| Noise suppression                     | Brusreducering                                     |                                                              |
+| Live captions                         | Direkttextning                                     | ⚑ one place says "livetextning"                              |
+| Pop out (own window)                  | Eget fönster                                       |                                                              |
+| Writing help                          | Skrivhjälp                                         |                                                              |
+| Rephrase                              | Formulera om                                       |                                                              |
+| Scheduled / schedule                  | Schemalagd / Schemalägg                            |                                                              |
+| Snoozed / Unsnooze                    | Uppskjutna / Sluta skjuta upp                      |                                                              |
+| Star / Unstar                         | Stjärnmärk / Ta bort stjärna                       |                                                              |
+| Label (mail)                          | Etikett                                            |                                                              |
+| Mailing list / Unsubscribe            | E-postlista / Avsluta prenumeration                |                                                              |
+| Header (of a mail)                    | Rubrikfält                                         |                                                              |
+| Discard (a draft)                     | Släng                                              |                                                              |
+| Delete for good                       | Radera permanent                                   |                                                              |
+| Source (of a message)                 | Källkod                                            |                                                              |
+| Plain text                            | Oformaterad text                                   |                                                              |
+| to mail (verb) / a mail               | mejla / e-postmeddelande                           | ⚑ "mejla" is used as the verb; the noun stays "e-post…"      |
+| Downloads (folder)                    | Hämtade filer                                      | macOS/Windows                                                |
+| Download (button)                     | Ladda ner                                          | ⚑ macOS says "Hämta"                                         |
+| Dismiss                               | Avfärda                                            |                                                              |
+| Clipboard                             | Urklipp                                            |                                                              |
+| Quiet hours                           | Tysta timmar                                       |                                                              |
+| Match system (theme)                  | Följ systemet                                      |                                                              |
+| Menu bar icon / tray                  | Menyradssymbol / systemfältet                      |                                                              |
+| System default (device)               | Systemets standard                                 |                                                              |
+| Live updates                          | Liveuppdateringar                                  |                                                              |
+| Next up                               | Härnäst                                            |                                                              |
+| Action items                          | Åtgärdspunkter                                     |                                                              |
+| Occurrence / repeating event          | Förekomst / återkommande händelse                  |                                                              |
+| Weekday (Mon–Fri)                     | Vardag                                             |                                                              |
+| View only / Can edit                  | Bara visa / Kan redigera                           | A read-only state is "skrivskyddad"                          |
+| Read-only                             | Skrivskyddad                                       |                                                              |
+| Subscription                          | Prenumeration                                      |                                                              |
+| Busy time / Free/busy                 | Upptagen tid / Ledig/upptagen                      |                                                              |
+| Offer times / Hold (times)            | Föreslå tider / Reservera (preliminärt)            |                                                              |
+| Booking page                          | Bokningssida                                       |                                                              |
+| Subtask                               | Deluppgift                                         |                                                              |
+| Untitled task / event                 | Namnlös uppgift / Namnlös händelse                 |                                                              |
+| Start / Due (fields)                  | Startdatum / Förfallodatum                         |                                                              |
+| Suggested contacts                    | Föreslagna kontakter                               |                                                              |
+| Public link / File drop               | Offentlig länk / Filinlämning                      |                                                              |
+| Reshare                               | Dela vidare                                        |                                                              |
+| Expires                               | Upphör                                             |                                                              |
+| Item(s) (files)                       | Objekt                                             |                                                              |
+| Keychain / key server / fingerprint   | Nyckelring / nyckelserver / fingeravtryck          |                                                              |
+| Tenant / client ID (Microsoft)        | Klientorganisation / Program-ID (klient-ID)        | ⚑                                                            |
+| Theme names                           | Denim, Safir, Kvarts, Indigo, Onyx, Cleura AI natt |                                                              |
+
 ## Menus (macOS and Windows)
 
 | English                   | Swedish                         |
