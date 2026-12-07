@@ -713,6 +713,10 @@ function nextcloudBackend(accountId: string): MailBackend {
         to?: { label?: string; email?: string }[]
         cc?: { label?: string; email?: string }[]
         bcc?: { label?: string; email?: string }[]
+        inReplyToMessageId?: string | null
+        smimeSign?: boolean
+        smimeEncrypt?: boolean
+        requestMdn?: boolean
       }>(await nc(accountId, 'GET', `/outbox/${item.id}`))
       await nc(accountId, 'DELETE', `/outbox/${item.id}`)
       return {
@@ -723,6 +727,12 @@ function nextcloudBackend(accountId: string): MailBackend {
         subject: m.subject ?? '',
         text: m.bodyPlain ?? '',
         ...(m.isHtml && m.bodyHtml ? { html: m.bodyHtml } : {}),
+        // What it answers, and how it was to be signed and encrypted, as Nextcloud Mail kept them
+        ...(m.inReplyToMessageId ? { inReplyTo: m.inReplyToMessageId } : {}),
+        ...(m.smimeSign || m.smimeEncrypt
+          ? { security: { protocol: 'smime' as const, sign: !!m.smimeSign, encrypt: !!m.smimeEncrypt } }
+          : {}),
+        ...(m.requestMdn ? { receipt: true } : {}),
         attachments: []
       }
     },

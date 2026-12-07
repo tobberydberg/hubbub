@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { OutgoingMail } from '@shared/mail'
 import {
   formatAddress,
   forwardSubject,
@@ -8,7 +9,8 @@ import {
   parseAddresses,
   quoteText,
   replyRecipients,
-  replySubject
+  replySubject,
+  takenBackExtras
 } from './mail-compose'
 
 describe('parseAddresses', () => {
@@ -106,5 +108,46 @@ describe('listPostAddress', () => {
   it('reads the list’s address', () => {
     expect(listPostAddress('<mailto:dev@lists.example.org>')).toBe('dev@lists.example.org')
     expect(listPostAddress('NO')).toBeUndefined()
+  })
+})
+
+describe('takenBackExtras', () => {
+  const mail = (more: Partial<OutgoingMail> = {}): OutgoingMail => ({
+    from: { email: 'anna@example.com' },
+    to: [{ email: 'ben@example.com' }],
+    cc: [],
+    bcc: [],
+    subject: 'Re: Plan',
+    text: 'Yes',
+    attachments: [],
+    ...more
+  })
+  it('keeps what the message answers, and how it’s signed and encrypted', () => {
+    expect(
+      takenBackExtras(
+        mail({
+          inReplyTo: '<b@example.com>',
+          references: ['<a@example.com>', '<b@example.com>'],
+          security: { protocol: 'pgp', sign: true, encrypt: true },
+          receipt: true
+        })
+      )
+    ).toEqual({
+      inReplyTo: '<b@example.com>',
+      references: ['<a@example.com>', '<b@example.com>'],
+      security: { protocol: 'pgp', sign: true, encrypt: true },
+      securityAuto: false,
+      receipt: true
+    })
+  })
+  it('makes do with what it answers when the references weren’t kept (Nextcloud Mail)', () => {
+    expect(takenBackExtras(mail({ inReplyTo: '<b@example.com>' }))).toEqual({
+      inReplyTo: '<b@example.com>',
+      references: ['<b@example.com>']
+    })
+  })
+  it('adds nothing to a plain new message', () => {
+    expect(takenBackExtras(mail())).toEqual({})
+    expect(takenBackExtras(mail({ security: { protocol: 'pgp', sign: false, encrypt: false } }))).toEqual({})
   })
 })

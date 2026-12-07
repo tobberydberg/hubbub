@@ -1,4 +1,4 @@
-import type { MailAddress, MailIdentity } from '@shared/mail'
+import type { MailAddress, MailIdentity, OutgoingMail, SecurityRequest } from '@shared/mail'
 import { baseSubject } from './mail-threads'
 
 // Writing mail: addresses as typed, who a reply goes to and from which of your addresses, subjects,
@@ -224,4 +224,26 @@ export function mentionsAttachment(text: string): boolean {
 export function listPostAddress(header: string | undefined): string | undefined {
   const m = header ? /<mailto:([^>?]+)/i.exec(header) : null
   return m ? decodeURIComponent(m[1]) : undefined
+}
+
+/**
+ * What a message taken back from Scheduled (to write on) keeps besides its text and recipients: what it
+ * answers (so the answer stays in its conversation), how it's signed and encrypted, and whether it asks
+ * for a read receipt. The security choice counts as made by hand: the defaults don't change it again.
+ */
+export function takenBackExtras(mail: OutgoingMail): {
+  inReplyTo?: string
+  references?: string[]
+  security?: SecurityRequest
+  securityAuto?: false
+  receipt?: true
+} {
+  const references = mail.references?.length ? mail.references : mail.inReplyTo ? [mail.inReplyTo] : []
+  const sec = mail.security
+  return {
+    ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
+    ...(references.length ? { references } : {}),
+    ...(sec && (sec.sign || sec.encrypt) ? { security: { ...sec }, securityAuto: false as const } : {}),
+    ...(mail.receipt ? { receipt: true as const } : {})
+  }
 }

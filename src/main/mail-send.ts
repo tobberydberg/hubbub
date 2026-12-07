@@ -21,6 +21,7 @@ import {
 } from './mail-imap'
 import { cleanOutgoing } from './mail-clean'
 import { blockedUrl, isPrivateAddress } from './mail-hosts'
+import { inlinePictures } from './mail-inline'
 import { autocryptHeader } from './mail-keys'
 import { keptAttachment } from './mail-parse'
 import { graphMessageSource } from './microsoft'
@@ -102,10 +103,16 @@ const mailbox = (a: MailAddress): Mail.Address => ({ name: a.name ?? '', address
  */
 async function options(accountId: string, from: OutgoingMail): Promise<Mail.Options> {
   const mail = cleanOutgoing(from)
-  const attachments = await Promise.all(mail.attachments.map((a) => attachment(accountId, a)))
+  const domain = mail.from.email.split('@')[1] || 'hubbub.local'
+  // Pictures pasted into the text go along as parts of the message the text points at (cid:), which
+  // every mail app shows; left in the text as data: URLs, many show nothing
+  const inline = mail.html ? inlinePictures(mail.html, domain) : { html: '', pictures: [] }
+  const attachments: Mail.Attachment[] = [
+    ...inline.pictures.map((p) => ({ ...p, contentDisposition: 'inline' as const })),
+    ...(await Promise.all(mail.attachments.map((a) => attachment(accountId, a))))
+  ]
   const size = attachments.reduce((n, a) => n + ((a.content as Buffer | undefined)?.length ?? 0), 0)
   if (size > MAX_SIZE) throw new Error('The attachments are too big together (more than 50 MB)')
-  const domain = mail.from.email.split('@')[1] || 'hubbub.local'
   return {
     from: mailbox(mail.from),
     to: mail.to.map(mailbox),
@@ -114,12 +121,10 @@ async function options(accountId: string, from: OutgoingMail): Promise<Mail.Opti
     ...(mail.replyTo ? { replyTo: mail.replyTo } : {}),
     subject: mail.subject,
     text: mail.text,
-    ...(mail.html ? { html: mail.html } : {}),
+    ...(mail.html ? { html: inline.html } : {}),
     ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
     ...(mail.references?.length ? { references: mail.references } : {}),
     attachments,
-    // Pictures pasted into the text go along as parts of the message (cid:), which mail apps show
-    attachDataUrls: true,
     // Chosen by the window for a message it may have to try again; else made here
     messageId: mail.messageId ?? `<${randomUUID()}@${domain}>`,
     date: new Date(),

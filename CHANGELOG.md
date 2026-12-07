@@ -221,6 +221,17 @@ All notable changes to Hubbub are documented here. The format follows
 - When a busy server asks Hubbub to come back later while saving an event or a task, Hubbub now knows
   for how long (the wait is passed on to the part that tries again).
 
+- **A scheduled answer taken back is still an answer**: taking a message out of Scheduled to write on it
+  ("Edit") dropped what it answered and how it was to be signed and encrypted, so sent again it started a
+  new conversation, unprotected. It now keeps its place in the conversation, its signing and encryption,
+  the address it's sent from and its request for a read receipt.
+
+- **Pictures pasted into a message arrive as pictures**: a picture pasted or dropped into the text went
+  out written into the text itself, which Gmail, Outlook and others don't show. It's now sent as a part
+  of the message that the text points to, as mail apps expect, on every way a mail server or Microsoft
+  account sends: at once, later, from the Outbox, signed or encrypted, and in drafts. (Nextcloud Mail
+  does the same itself.)
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
