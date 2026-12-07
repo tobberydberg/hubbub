@@ -23,7 +23,11 @@ import { startFollowUp } from './sync/followup'
 import { startFocus } from './sync/focus'
 import { startVip } from './sync/vip'
 import { App } from './App'
+import { ErrorBoundary } from './components/common/ErrorBoundary'
+import { reportUncaughtErrors } from './lib/report-errors'
 
+// First, so that what goes wrong while starting is in the log too
+reportUncaughtErrors()
 applyTheme(usePrefs.getState().theme)
 void bootstrap()
 startPresence()
@@ -43,6 +47,8 @@ window.hubbub.calls.onHangup(() => void leaveCall().finally(() => window.hubbub.
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary part="Hubbub" whole>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 )

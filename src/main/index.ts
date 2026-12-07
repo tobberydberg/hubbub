@@ -6,13 +6,23 @@ import { forgetMeetingPasswordsOf, registerMeetingPasswordIpc } from './meeting-
 import { mailtoState, setMailtoHandler } from './mailto'
 import { startMailLater } from './mail-later'
 import { openNotificationSettings, showNotification } from './notify'
-import { app, BrowserWindow, ipcMain, powerMonitor, session, shell, type IpcMainInvokeEvent } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  powerMonitor,
+  session,
+  shell,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent
+} from 'electron'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { incomingLinkIn, isHubbubLink, isMailtoLink } from '@shared/deep-link'
 import type {
   CalendarSourceInput,
   DesktopSettings,
+  DiagnosticsOptions,
   EmbedBounds,
   EmbedTheme,
   EmbedWindow,
@@ -163,6 +173,9 @@ import {
   offlineSetLimits,
   offlineUsage
 } from './offline'
+import { containCrashes } from './crash'
+import { exportDiagnostics, openLogFolder } from './diagnostics'
+import { initLog, logFromWindow } from './log'
 import { readJson, writeJson } from './storage'
 import { checkForUpdates, initUpdater, installUpdate } from './updater'
 
@@ -171,6 +184,8 @@ const APP_ID = 'io.github.tobberydberg.hubbub'
 // Development aids: a separate profile directory, and automated screenshots (see CONTRIBUTING.md)
 if (process.env.HUBBUB_USER_DATA) app.setPath('userData', process.env.HUBBUB_USER_DATA)
 if (!app.isPackaged && process.env.HUBBUB_DOWNLOADS) app.setPath('downloads', process.env.HUBBUB_DOWNLOADS)
+// From here on what is printed is kept in the log too, and what nobody caught is written there
+initLog()
 useFakeMediaForTests()
 installRequestTimeouts()
 
@@ -190,6 +205,10 @@ const uploads = new Map<string, AbortController>()
 let quitting = false
 
 registerMediaScheme()
+containCrashes(
+  () => mainWindow,
+  () => quitting
+)
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -347,7 +366,7 @@ async function captureScreenshot(file: string): Promise<void> {
 }
 
 /** Only accept IPC from our own renderer. */
-function trusted(event: IpcMainInvokeEvent): boolean {
+function trusted(event: IpcMainInvokeEvent | IpcMainEvent): boolean {
   return !!mainWindow && event.sender === mainWindow.webContents
 }
 
@@ -746,6 +765,12 @@ function registerIpc(): void {
   handle('calls:chooseScreen', (id: string | null) => chooseScreenSource(id))
   handle('calls:screenAccess', () => screenAccess())
   handle('calls:openScreenSettings', () => openScreenSettings())
+  // What the window reports for the log: one way, nothing comes back
+  ipcMain.on('log:write', (event, level: unknown, text: unknown) => {
+    if (trusted(event)) logFromWindow(level, text)
+  })
+  handle('diagnostics:export', (options: DiagnosticsOptions) => exportDiagnostics(mainWindow, options))
+  handle('diagnostics:openLogs', () => openLogFolder())
   handle('updates:check', () => checkForUpdates())
   handle('updates:install', () => installUpdate())
 }

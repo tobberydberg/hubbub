@@ -251,6 +251,12 @@ const api: HubbubApi = {
       return () => ipcRenderer.removeListener('menuBar:action', listener)
     }
   },
+  diagnostics: {
+    log: (level, text) => ipcRenderer.send('log:write', level, text),
+    export: (options) => invoke('diagnostics:export', options),
+    openLogFolder: () => invoke('diagnostics:openLogs'),
+    testing: !!process.env.HUBBUB_SCREENSHOT_JS
+  },
   certificates: {
     rejected: (url) => invoke('certs:rejected', url),
     trust: (host, fingerprint) => invoke('certs:trust', host, fingerprint),

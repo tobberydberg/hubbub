@@ -6,6 +6,18 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **When something goes wrong, Hubbub no longer goes blank**: a part of the window that fails (the chat,
+  Mail, the calendar, the sidebar, a dialog…) shows "Something went wrong here" with **Reload this part**
+  and **Copy details**, while the rest keeps working. A window that crashes outright is loaded again by
+  itself.
+- **A log, and diagnostics to send along**: Hubbub keeps a small log of what went wrong on this computer
+  (at most 5 MB, in its own folder). Passwords, tokens, cookies, messages and mail are never written to
+  it. **Settings → About → Export diagnostics…** saves one text file with Hubbub's version, your system,
+  the features that are on, your servers' versions and the recent log — without server addresses or your
+  names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
+
 ### Security
 
 - **Open** on a download or a mail attachment now only opens kinds of files that are safe to look at:

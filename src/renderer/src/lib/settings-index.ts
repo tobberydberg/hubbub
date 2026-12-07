@@ -137,7 +137,10 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
   {
     id: 'about',
     label: 'About',
-    sections: [{ id: 'version', title: 'Version and updates' }]
+    sections: [
+      { id: 'version', title: 'Version and updates' },
+      { id: 'diagnostics', title: 'Diagnostics' }
+    ]
   }
 ]
 
@@ -391,7 +394,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
   // About
   e('about', 'version', 'Hubbub', 'version check for updates update download restart'),
-  e('about', 'version', 'Source code', 'github license open source')
+  e('about', 'version', 'Source code', 'github license open source'),
+  e('about', 'diagnostics', 'Export diagnostics', 'problem report bug support crash error log file'),
+  e('about', 'diagnostics', 'Log', 'open log folder logs crash error problem')
 ]
 
 /** Lower case, without accents, with plain quotes: as typed */

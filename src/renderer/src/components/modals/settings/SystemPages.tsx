@@ -8,6 +8,7 @@ import { useSearchProviders } from '@renderer/sync/search'
 import { Toggle } from '../../common/Modal'
 import { FeatureRow, SearchSettings } from '../FeatureSettings'
 import { MailtoSetting } from '../MailKeys'
+import { DiagnosticsSettings } from './Diagnostics'
 import { Row, Section } from './ui'
 
 // Settings → Search, Desktop, Advanced and About.
@@ -195,6 +196,17 @@ export function AboutPage() {
   useEffect(() => {
     void window.hubbub.app.version().then(setVersion)
   }, [])
+  return (
+    <>
+      <AboutVersion version={version} />
+      <Section page="about" id="diagnostics">
+        <DiagnosticsSettings />
+      </Section>
+    </>
+  )
+}
+
+function AboutVersion({ version }: { version: string }) {
   return (
     <Section page="about" id="version">
       <UpdateSection version={version} />

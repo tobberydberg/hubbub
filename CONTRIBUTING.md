@@ -108,7 +108,10 @@ HUBBUB_USER_DATA=/tmp/hubbub-dev HUBBUB_SCREENSHOT=/tmp/shot.png npx electron-vi
 ```
 
 `HUBBUB_SCREENSHOT_JS` runs a snippet of JavaScript in the window before the capture (e.g. to click a
-conversation), and `HUBBUB_SCREENSHOT_DELAY` sets the wait in milliseconds before it runs.
+conversation), and `HUBBUB_SCREENSHOT_DELAY` sets the wait in milliseconds before it runs. While a snippet
+runs, `window.__hubbubTrip('Mail')` makes that part of the window fail as a bug in it would (the names are in
+`App.tsx`), to see it contained, and `HUBBUB_DIAGNOSTICS_FILE=/tmp/diagnostics.txt` saves Settings → About →
+Export diagnostics there without asking.
 
 ## Releasing
 

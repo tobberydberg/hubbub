@@ -351,6 +351,14 @@ export type CalendarSourceTest =
 /** What's kept on this computer for working offline, per kind: how many entries and their bytes */
 export type OfflineUsage = Record<string, { count: number; bytes: number }>
 
+/** What a diagnostics export says besides the basics */
+export interface DiagnosticsOptions {
+  /** With the servers' addresses and the names signed in with; without, they're taken out of the log too */
+  includeAddresses: boolean
+  /** The parts of Hubbub (Settings → Features) and whether each is on */
+  features: Record<string, boolean>
+}
+
 export interface HubbubApi {
   platform: NodeJS.Platform
   /**
@@ -635,6 +643,15 @@ export interface HubbubApi {
     setMenuBar(state: MenuBarState | null): Promise<void>
     /** Something chosen in its menu */
     onMenuBarAction(cb: (action: MenuBarAction) => void): () => void
+  }
+  diagnostics: {
+    /** Writes a line to Hubbub's log on this computer (secrets are taken out there) */
+    log(level: 'info' | 'warn' | 'error', text: string): void
+    /** Asks where to save a diagnostics file and writes it; the path, or null when cancelled */
+    export(options: DiagnosticsOptions): Promise<string | null>
+    openLogFolder(): Promise<void>
+    /** Whether Hubbub runs under its automated checks (see CONTRIBUTING.md) */
+    testing: boolean
   }
   certificates: {
     /** The certificate last rejected for the host of `url`, if any */
