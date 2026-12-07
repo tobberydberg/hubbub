@@ -77,6 +77,8 @@ export class HpbSignaling {
   private nextId = 0
   private pending = new Map<string, { resolve: (m: ServerMessage) => void; reject: (e: Error) => void }>()
   private closing = false
+  /** A reconnect is under way (from its socket opening to the session being back) */
+  private reconnecting = false
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private backoff = 1000
   private room: { roomid: string; sessionid: string } | null = null
@@ -90,8 +92,11 @@ export class HpbSignaling {
 
   /** Connects and authenticates; resolves with our signaling session id. */
   async connect(): Promise<string> {
+    this.stillWanted()
     await this.open()
+    this.stillWanted()
     await this.hello()
+    this.stillWanted()
     return this.sessionId
   }
 
@@ -125,13 +130,12 @@ export class HpbSignaling {
     if (this.closing) return
     this.closing = true
     if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = null
     if (this.ws?.readyState === WebSocket.OPEN) {
       if (this.room) this.send('room', { roomid: '', sessionid: '' })
       await this.request('bye', {}).catch(() => undefined)
     }
-    this.ws?.close()
-    this.ws = null
-    this.failPending(new Error('closed'))
+    this.dropSocket()
   }
 
   private url(): string {
@@ -140,20 +144,37 @@ export class HpbSignaling {
   }
 
   private open(): Promise<void> {
+    // One socket at a time: an earlier one is let go of, and no longer listened to
+    this.dropSocket()
     return new Promise((resolve, reject) => {
       const ws = new WebSocket(this.url())
       this.ws = ws
-      ws.onopen = () => resolve()
-      ws.onerror = () =>
+      const unreachable = (): void =>
         reject(new SignalingError('connection_failed', 'Could not reach the signaling server'))
-      ws.onmessage = (e) => this.receive(JSON.parse(String(e.data)) as ServerMessage)
+      ws.onopen = () => resolve()
+      ws.onerror = unreachable
+      ws.onmessage = (e) => {
+        if (this.ws === ws) this.receive(JSON.parse(String(e.data)) as ServerMessage)
+      }
       ws.onclose = () => {
+        // Closed before it opened; does nothing once it had opened
+        unreachable()
         if (this.ws !== ws) return
         this.ws = null
         this.failPending(new SignalingError('connection_lost', 'Connection to the signaling server lost'))
-        if (!this.closing && this.sessionId) this.scheduleReconnect()
+        // While reconnecting, reconnect() itself tries again
+        if (!this.closing && this.sessionId && !this.reconnecting) this.scheduleReconnect()
       }
     })
+  }
+
+  /** Lets go of the socket without it counting as a lost connection */
+  private dropSocket(): void {
+    const ws = this.ws
+    if (!ws) return
+    this.ws = null
+    ws.close()
+    this.failPending(new SignalingError('connection_lost', 'Connection to the signaling server lost'))
   }
 
   private async hello(): Promise<void> {
@@ -174,33 +195,58 @@ export class HpbSignaling {
     if (hello.server?.features?.length) this.features = hello.server.features
   }
 
+  /** One try at a time: a second failure report for the same lost connection changes nothing */
   private scheduleReconnect(): void {
+    if (this.closing || this.retryTimer) return
     this.on.connection('reconnecting')
-    this.retryTimer = setTimeout(() => void this.reconnect(), this.backoff)
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null
+      void this.reconnect()
+    }, this.backoff)
     this.backoff = Math.min(this.backoff * 2, MAX_BACKOFF)
   }
 
   private async reconnect(): Promise<void> {
+    if (this.closing || this.reconnecting) return
+    this.reconnecting = true
     try {
-      await this.open()
-      try {
-        this.accept(await this.request('hello', { version: this.version, resumeid: this.resumeId }))
-        this.backoff = 1000
-        this.on.connection('connected')
-        return
-      } catch (err) {
-        if (!(err instanceof SignalingError) || err.code !== 'no_such_session') throw err
-      }
-      // The session expired while we were away: start over with fresh credentials
-      this.settings = await this.refreshSettings()
-      await this.hello()
-      if (this.room) await this.request('room', this.room)
+      await this.resume()
+    } catch {
+      this.dropSocket()
+      this.reconnecting = false
+      this.scheduleReconnect()
+      return
+    }
+    this.reconnecting = false
+  }
+
+  /** Throws once close() was called, so a reconnect under way stops instead of joining again */
+  private stillWanted(): void {
+    if (this.closing) throw new SignalingError('closed', 'The connection was closed')
+  }
+
+  private async resume(): Promise<void> {
+    await this.open()
+    this.stillWanted()
+    try {
+      this.accept(await this.request('hello', { version: this.version, resumeid: this.resumeId }))
+      this.stillWanted()
       this.backoff = 1000
       this.on.connection('connected')
-      this.on.reset()
-    } catch {
-      if (!this.closing) this.scheduleReconnect()
+      return
+    } catch (err) {
+      if (!(err instanceof SignalingError) || err.code !== 'no_such_session') throw err
     }
+    // The session expired while we were away: start over with fresh credentials
+    this.settings = await this.refreshSettings()
+    this.stillWanted()
+    await this.hello()
+    this.stillWanted()
+    if (this.room) await this.request('room', this.room)
+    this.stillWanted()
+    this.backoff = 1000
+    this.on.connection('connected')
+    this.on.reset()
   }
 
   private send(type: string, body: unknown, id?: string): void {

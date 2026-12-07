@@ -6,6 +6,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **A call that lost its connection reconnects once, not many times over**: while the signaling server couldn't
+  be reached, every failed try started two new ones, so tries piled up the longer you were offline, and one of
+  them could put you back in the conversation after you had hung up. There's one try at a time now, and hanging
+  up stops it.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
