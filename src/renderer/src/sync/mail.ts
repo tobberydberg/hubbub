@@ -28,6 +28,7 @@ import { parseQuery } from '@renderer/lib/mail-query'
 import { saveTracker } from '@renderer/lib/save-tracker'
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
+import { readStoredList, withStrings } from '@renderer/lib/stored-state'
 import { conversations, mailKey, singles, type Conversation } from '@renderer/lib/mail-threads'
 import { imagesTrusted } from '@renderer/lib/mail-trust'
 import { setApp, showToast, useApp } from '@renderer/store/app'
@@ -1750,7 +1751,8 @@ async function inSent(accountId: string, account: string, messageId: string): Pr
 const RECENT_KEY = 'hubbub-mail-recent'
 export function recentRecipients(): MailAddress[] {
   try {
-    return JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]') as MailAddress[]
+    // Only addresses: anything else kept there would break sending (rememberRecipients)
+    return readStoredList(RECENT_KEY, withStrings('email'))
   } catch {
     return []
   }

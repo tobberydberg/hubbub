@@ -159,6 +159,30 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+describe('the people written to lately', () => {
+  it('are remembered when a message is sent', async () => {
+    write()
+    const sending = mail.sendCompose()
+    await vi.advanceTimersByTimeAsync(5000)
+    await sending
+    expect(mail.recentRecipients().map((a) => a.email)).toEqual(['anna@example.test'])
+  })
+
+  it('don’t keep a message from being sent when what was kept of them isn’t a list of addresses', async () => {
+    for (const kept of ['{"anna":1}', '[{"name":"No address"},null,{"email":"ben@example.test"}]']) {
+      storage.setItem('hubbub-mail-recent', kept)
+      write()
+      const sending = mail.sendCompose()
+      await vi.advanceTimersByTimeAsync(5000)
+      await sending
+      expect(mail.recentRecipients().map((a) => a.email)).toEqual(
+        kept.includes('ben') ? ['anna@example.test', 'ben@example.test'] : ['anna@example.test']
+      )
+    }
+    expect(sends()).toEqual(['send Minutes', 'send Minutes'])
+  })
+})
+
 describe('sending, with time to take it back', () => {
   it('sends once the Undo time is over, once, and keeps nothing behind', async () => {
     write()

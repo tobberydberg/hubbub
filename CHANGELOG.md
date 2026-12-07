@@ -258,6 +258,8 @@ All notable changes to Hubbub are documented here. The format follows
 - **An event made offline is made once, with its changes**: when the server took a new event but its answer
   was lost on the way, the next try said it "was changed elsewhere" and dropped the changes made to it
   since. They're now made on it.
+- **Sending mail doesn't trip over the address suggestions**: when the list of people you wrote to lately
+  was damaged, sending a message could fail. What in it isn't an address is now left out.
 
 ## [0.12.0] - 2026-12-04
 
