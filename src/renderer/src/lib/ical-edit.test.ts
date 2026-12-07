@@ -4,8 +4,10 @@ import { parseEvents } from './caldav'
 import { presetRule } from './repeat'
 import {
   excludeOccurrenceIcs,
+  foldDrafts,
   forwardIcs,
   inviteMoreIcs,
+  keepUnread,
   localTimeZone,
   optionsOf,
   newEventIcs,
@@ -383,5 +385,62 @@ describe('forwarding', () => {
       invited.replace('SUMMARY:Planning', 'SUMMARY:Planning\r\nX-MICROSOFT-DONOTFORWARDMEETING:TRUE')
     )
     expect(event.noForward).toBe(true)
+  })
+})
+
+describe('editing an event whose stored form couldn’t be read (offline)', () => {
+  // A weekly series with a day left out, a file and Outlook's options, as the server has it
+  const stored = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//Test//Test//EN',
+    'BEGIN:VEVENT',
+    'UID:kept-1',
+    'DTSTAMP:20261101T000000Z',
+    'SUMMARY:Design review',
+    `DTSTART;TZID=${localTimeZone()}:20261105T140000`,
+    `DTEND;TZID=${localTimeZone()}:20261105T150000`,
+    'RRULE:FREQ=WEEKLY;BYDAY=TH',
+    `EXDATE;TZID=${localTimeZone()}:20261112T140000`,
+    'ATTACH;FMTTYPE=application/pdf;FILENAME=plan.pdf;X-NC-FILE-ID=42:https://cloud.example.com/f/42',
+    'X-MICROSOFT-DONOTFORWARDMEETING:TRUE',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  ].join('\r\n')
+  // What the dialog has without the stored event: no rule, nothing attached, both options allowed
+  const blind = draft({
+    title: 'Design review, renamed',
+    start: at(26, 14),
+    end: at(26, 15),
+    repeat: null,
+    attachments: [],
+    forwarding: true,
+    proposals: true
+  })
+
+  it('keeps the series, its left-out days, attachments and options', () => {
+    const out = updateEventIcs(stored, keepUnread(blind), null, at(26, 14))
+    expect(out).toContain('SUMMARY:Design review\\, renamed')
+    expect(out).toContain('RRULE:FREQ=WEEKLY;BYDAY=TH')
+    expect(out).toContain('EXDATE;')
+    expect(out).toContain('FILENAME=plan.pdf')
+    expect(out).toContain('X-MICROSOFT-DONOTFORWARDMEETING:TRUE')
+    expect(out).toContain(`DTSTART;TZID=${localTimeZone()}:20261105T140000`)
+  })
+
+  it('would lose them saved as the dialog has it, which is why it isn’t', () => {
+    const out = updateEventIcs(stored, blind, null, at(26, 14))
+    expect(out).not.toContain('RRULE')
+    expect(out).not.toContain('plan.pdf')
+  })
+
+  it('leaves an earlier waiting change’s rule, files and options when folded into it', () => {
+    const rule = presetRule('daily', at(26, 14))
+    const files = [{ name: 'a.pdf', url: 'https://cloud.example.com/f/1' }]
+    const earlier = draft({ repeat: rule, attachments: files, forwarding: false, proposals: true })
+    const folded = foldDrafts(earlier, keepUnread({ ...blind, title: 'Later' }))
+    expect(folded).toMatchObject({ title: 'Later', repeat: rule, attachments: files, forwarding: false })
+    // A later change made with the stored event at hand says it all itself
+    expect(foldDrafts(earlier, blind)).toMatchObject({ repeat: null, attachments: [], forwarding: true })
   })
 })

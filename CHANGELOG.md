@@ -42,6 +42,12 @@ All notable changes to Hubbub are documented here. The format follows
   or day brought back the occurrences you had deleted, and cut the ones you had changed loose from the
   series. Deleted and changed occurrences now move along with it.
 
+- **Editing a repeating event offline keeps it repeating**: saving an event while offline, or pressing
+  Enter in the title before the dialog had finished loading, saved it without its repeating, its
+  left-out days and its attachments, and reset its invitation options. Save now waits for the event to
+  load, and when it can't be read (offline) the dialog says so and leaves those parts as they are, while
+  the title, time, place, description, reminder and guests can still be changed.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

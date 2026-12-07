@@ -5,6 +5,7 @@ import type { Answer, CalendarEvent } from '@renderer/lib/caldav'
 import {
   editDescriptionIcs,
   excludeOccurrenceIcs,
+  foldDrafts,
   inviteMoreIcs,
   newEventIcs,
   newUid,
@@ -208,11 +209,14 @@ export async function saveEvent(accountId: string, req: SaveRequest): Promise<bo
       (earlier, next) => {
         const e = earlier as EventSaveData
         const n = next as EventSaveData
+        // What the later change left as stored (made without the stored event at hand) is as the
+        // earlier one made it
+        const draft = foldDrafts(e.draft, n.draft)
         return e.existing
-          ? { ...n, existing: e.existing }
+          ? { ...n, draft, existing: e.existing }
           : {
               ...e,
-              draft: n.draft,
+              draft,
               organizer: n.organizer,
               calendarHref: n.calendarHref,
               href: movedHref(e.href ?? '', n.calendarHref)

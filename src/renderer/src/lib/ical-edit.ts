@@ -44,6 +44,31 @@ export interface EventDraft {
   attachments?: EventAttachment[]
 }
 
+/**
+ * A draft for an event whose stored form couldn't be read (offline, or the server didn't answer): the
+ * occurrence on screen doesn't carry its repeat rule, left-out days, attachments or invitation options,
+ * so the dialog knows nothing of them, and they're saved as they are rather than as "none"
+ */
+export const keepUnread = (draft: EventDraft): EventDraft => ({
+  ...draft,
+  repeat: 'keep',
+  forwarding: undefined,
+  proposals: undefined,
+  attachments: undefined
+})
+
+/**
+ * A later draft over an earlier one for the same event, both waiting to be sent: what the later one
+ * leaves as stored (see keepUnread) stays as the earlier one made it
+ */
+export const foldDrafts = (earlier: EventDraft, later: EventDraft): EventDraft => ({
+  ...later,
+  repeat: later.repeat === 'keep' ? earlier.repeat : later.repeat,
+  forwarding: later.forwarding ?? earlier.forwarding,
+  proposals: later.proposals ?? earlier.proposals,
+  attachments: later.attachments ?? earlier.attachments
+})
+
 // Outlook's meeting options, as Exchange writes them into invitations (MS-OXCICAL)
 const NO_FORWARD = 'x-microsoft-donotforwardmeeting'
 const NO_COUNTER = 'x-microsoft-disallow-counter'
