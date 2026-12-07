@@ -3,6 +3,8 @@ import type { MenuCommand } from '@shared/ipc'
 import { checkForUpdates } from './updater'
 
 export const ISSUES_URL = 'https://github.com/tobberydberg/hubbub/issues'
+/** The user documentation (docs/, published to GitHub Pages) */
+export const DOCS_URL = 'https://tobberydberg.github.io/hubbub/'
 
 export function buildMenu(getWindow: () => BrowserWindow | null): void {
   const send = (cmd: MenuCommand) => (): void => {
@@ -105,6 +107,13 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
     {
       role: 'help',
       submenu: [
+        { label: 'Hubbub Help', click: () => shell.openExternal(DOCS_URL) },
+        {
+          label: 'Keyboard Shortcuts',
+          accelerator: 'CmdOrCtrl+/',
+          click: send({ type: 'keyboard-shortcuts' })
+        },
+        { type: 'separator' },
         ...(isMac ? [] : [{ label: 'Check for Updates…', click: () => checkForUpdates(true) }]),
         { label: 'Report an Issue…', click: () => shell.openExternal(ISSUES_URL) }
       ]

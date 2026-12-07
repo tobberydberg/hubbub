@@ -1,0 +1,131 @@
+# Mail
+
+Mail in Hubbub reads and sends your mail next to the chat. It works in one of three ways, chosen per server
+in **Settings → Accounts → Mail accounts**:
+
+- **Nextcloud Mail** on your server: Hubbub uses the accounts, addresses and signatures you have there.
+- **Your mail server directly** (IMAP to read, SMTP to send): **Find settings** fills in the servers from
+  your address. See [Accounts](accounts.md#mail-accounts).
+- A **Microsoft 365 or Outlook.com** account (see [Accounts](accounts.md#microsoft-365-and-outlookcom)).
+
+## Reading
+
+- **Folders** with unread counts; make, rename and delete folders, mark one read, and empty Trash and Junk.
+  Folders others share with you are grouped under **Shared**.
+- **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
+- **Choose several**: ⌘-click (Ctrl-click) and Shift-click, then act on all of them from the bar above.
+- **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
+  dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
+- **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked
+  until you show them (or always, for a sender or domain). Hubbub warns about senders your mail server
+  couldn't confirm, names with another address in them, and links that go somewhere else than they say.
+- **Read receipts** go out only when you say so. **Unsubscribe** with one click where the sender offers it.
+- **Attachments** open, save to your computer, or save into your Nextcloud files.
+- **Invitations** in a mail show the meeting with **Add to calendar**, and then **Yes**, **Maybe** and **No**.
+- **VIPs** get a crown, and Mail can show only mail from VIPs.
+- **New mail** shows as a desktop notification (Settings → Notifications).
+
+## Searching
+
+Type in Mail's search, or press <kbd>/</kbd>. You can narrow a search with words like these, and save a
+search you use often:
+
+| Write | To find |
+| --- | --- |
+| `from:anna` | mail from Anna |
+| `to:team@example.com` | mail to an address |
+| `subject:invoice` | words in the subject |
+| `is:unread` | unread mail |
+| `has:attachment` | mail with attachments |
+| `label:work` | mail with a label |
+| `before:2026-11-01`, `after:2026-10-01` | mail before or after a day |
+
+Offline, the search looks through the mail kept on this computer, and says so.
+
+## Writing
+
+- **Formatting** or **plain text** (Settings → Mail → Write in plain text), pictures in the text, and
+  signatures for each sender address.
+- **Addresses** are suggested from your contacts and from everyone you've mailed with.
+- **Drafts** are saved as you write. **Templates** save a message to start from.
+- **Attachments** from your computer or your Nextcloud files. A large file (over 10 MB, or what your mail
+  server takes) can go as a link instead: it's uploaded to "Mail attachments" in your Nextcloud files and
+  shared by a link that ends after 30 days, optionally with a password. Settings → Mail → Large files.
+- **Send later**, and a few seconds to **take a sent message back** (10 seconds unless you change it).
+- A reminder when you mention an attachment but didn't add one.
+- **Offer times**: free times from your calendar written into the mail.
+- Reply, reply all, **reply to list**, forward (with attachments) and forward as an attachment.
+
+## Doing more with a mail
+
+- **Discuss in chat**: take a mail thread to a new conversation with everyone in it (people outside your
+  server are invited as guests).
+- Make a **task** or an **event** from a mail, **share it in a conversation**, or **Follow up on this…** for a
+  day you pick.
+- View the source, print, or save as `.eml`.
+- **Add sender to a mail rule…** (see [Rules](#rules)).
+
+## Keys
+
+Mail has a key for almost everything. Press <kbd>?</kbd> in Mail for the list, or see
+[Keyboard shortcuts](keyboard-shortcuts.md#mail). A few to start with: <kbd>J</kbd>/<kbd>K</kbd> to move,
+<kbd>C</kbd> to write, <kbd>R</kbd> to reply, <kbd>E</kbd> to archive, <kbd>#</kbd> to delete, <kbd>G</kbd>
+then <kbd>I</kbd> for the inbox.
+
+## Signing and encryption
+
+Hubbub signs and encrypts mail with **OpenPGP** or **S/MIME**. Set it up in **Settings → Mail → Signing and
+encryption**.
+
+1. **Add your key or certificate**: drop or choose the files (OpenPGP `.asc .gpg .pgp .key .pub`; S/MIME
+   `.p12 .pfx .pem .crt .cer .der .p7b`). Hubbub tells them apart by their content and asks for a password
+   only when a file has one. Private keys stay on this computer, encrypted with your system's keychain.
+2. **Choose what new messages do**: neither, **signed when you have a key** (the default), or signed and
+   encrypted when every recipient has a key. Each sender address can have its own choice.
+3. **Add other people's keys** the same way, or keep the ones that arrive by mail (Autocrypt) or attached.
+   Optionally, Hubbub can **look up** a recipient's OpenPGP key at their own domain (WKD) and on key servers
+   such as keys.openpgp.org; it's off unless you turn it on, and only the address is sent.
+
+When you write, choose sign, encrypt or both for each message. A message to someone without a key asks
+before it goes out unencrypted. Drafts and the copy in Sent are encrypted for you.
+
+Encrypted mail opens with its attachments. Signatures are checked and shown clearly: who signed, and
+whether it's valid, not vouched for, from another address, or changed. Trust a signer's certificate with one
+click.
+
+**Passphrases**: a key can keep its passphrase, or have it asked the first time it signs or decrypts, then
+remembered until Hubbub quits. **Forget passphrases now** in Settings forgets them at once.
+
+!!! info "S/MIME with Nextcloud Mail"
+    For a Nextcloud Mail account you can choose, per server, **Keys on this computer** (the default) or
+    **Keys on the Nextcloud server**. On the server, Nextcloud Mail decrypts and checks S/MIME mail with
+    its own certificates, so its webmail can read encrypted mail too. Keeping keys on the server is
+    **Beta** in Hubbub 1.0.
+
+Encrypted mail is never kept for [offline](offline.md) reading.
+
+## Rules
+
+**Settings → Mail → Rules** builds mail rules (Sieve) that run on your mail server, also when Hubbub is
+closed.
+
+- **When**: who sent it, who it's to (or Cc), the subject, a mailing list, any header, the text or the size,
+  and today's date; with contains, is, matches, a pattern or not.
+- **Then**: move or copy to a folder, mark as read, star, tag, forward (keeping a copy or not), reply
+  automatically, refuse or delete, and stop or go on.
+
+Rules show as sentences, can be switched on or off and put in order. They're kept through Nextcloud Mail's
+filter server or straight on the mail server (ManageSieve), whichever works. Rules already in your Sieve
+script (written by hand, in Roundcube or in Nextcloud Mail) are shown as Hubbub rules where Hubbub can say
+them; the rest of the script is kept as written.
+
+You can add senders to a rule from a mail's menu (**Add sender to a mail rule…**) and from Contacts.
+
+## Hubbub as your mail app
+
+Turn on **Settings → Desktop → Hubbub as your mail app**, and email links (`mailto:`) in other apps and web
+pages open in Hubbub's composer.
+
+## Not there yet for Microsoft accounts
+
+Sending later, snoozing and read receipts aren't available for Microsoft 365 and Outlook.com mail yet.

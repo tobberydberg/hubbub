@@ -1,0 +1,148 @@
+# Chat
+
+Hubbub's chat is Nextcloud Talk, laid out like Mattermost. Everything you do here is in Talk, so it shows
+the same in Talk on the web and on your phone.
+
+## The sidebar
+
+The sidebar lists your conversations in groups: **Favorites**, your own **categories**, **Channels**,
+**Meetings** and **Direct Messages**, with unread and mention counts.
+
+- **Your own categories**: **Create new category** in the menu under the server's name at the top of the
+  sidebar; drag conversations between categories, sort
+  each one alphabetically or by recent activity, and put the categories in the order you like (drag a
+  category's header, or Move up / Move down in its menu). On Talk 24 and later, categories are kept on the
+  server (Talk's conversation tags), so they're the same everywhere.
+- **Meetings** holds the conversations of calendar meetings, with their time. Running and soon-starting
+  meetings stay visible even when the category is collapsed; past ones tidy themselves away after 30 days
+  (change that in the category's menu). **Mark as meeting** / **Not a meeting** in a conversation's menu
+  moves one in or out.
+- **Group messages**: direct messages with several people are listed under Direct Messages, as in
+  Mattermost.
+- **Archive** a conversation from its menu to put it away. ⌘K still finds it.
+- **Threads** (at the top) lists the threads you follow, with those that have new replies first.
+
+Find any conversation or person on any server with **⌘K** (Ctrl+K). <kbd>Tab</kbd> switches between All,
+Unread and Meetings. Move through your conversations with ⌥↑ / ⌥↓ (Alt+↑ / Alt+↓), and through the unread ones
+with ⌥⇧↑ / ⌥⇧↓ (Alt+Shift+↑ / Alt+Shift+↓).
+
+## Writing messages
+
+Type in the message box and press <kbd>Enter</kbd> to send; <kbd>Shift</kbd>+<kbd>Enter</kbd> makes a new
+line. If you'd rather send with Ctrl/⌘+Enter, turn on **Settings → Chat and calls → Send messages on Ctrl/⌘+Enter**.
+
+- **Formatting**: Markdown, code blocks and tables. ⌘B and ⌘I (Ctrl+B, Ctrl+I) make text bold or italic.
+- **Mentions**: type `@` and a few letters. Mentions show people's names, not their user ids.
+- **Emoji**: type `:` and a couple of letters (`:thu`) for suggestions; a full code such as `:tada:` becomes
+  the emoji. Emoticons like `:-)` turn into 🙂 as you type (<kbd>Backspace</kbd> right after brings the
+  text back; turn this off in Settings → Chat and calls).
+- **Files**: add them with the paperclip, by dragging them in or by pasting. They upload right away and
+  wait in the box until you send. The paperclip also shares files from your Nextcloud, without uploading
+  them again, and offers **New whiteboard**.
+- **Voice messages**: record one with the microphone button.
+- **Polls**: the chart button or `/poll`, with one or several answers and results visible or hidden until
+  it ends.
+- **Smart Picker**: find a file, a conversation, a person or whatever your server's apps offer (Deck cards
+  and more), and put its link in the message.
+- **Offer times**: free times from your calendar, written into the message, optionally held in your
+  calendar.
+- **Send later or silently**: the arrow next to Send schedules the message, or sends it without notifying
+  anyone. "You have scheduled messages here" above the box lists them, to send now, move or delete.
+- **Writing help**: with AI on your server, rephrase, simplify, change the tone or translate your draft.
+
+Press <kbd>↑</kbd> in an empty message box to edit your last message. Drafts are kept, also after a restart.
+
+### Slash commands
+
+Type `/` for the list. Commands Hubbub doesn't know are sent as messages, so Talk bots still get them;
+start with `//` to send a message that begins with `/`.
+
+| Command | What it does |
+| --- | --- |
+| `/away`, `/online`, `/dnd`, `/offline` | Set your status |
+| `/status [message]` | Set your status message, or clear it |
+| `/msg @someone [message]` | Open a direct message, and send a message if you add one |
+| `/call [@someone …]` | Start a call here, or call people |
+| `/invite @someone …`, `/kick @someone` | Add people to this conversation, or remove someone |
+| `/join conversation`, `/leave` | Open a conversation by name, or leave this one |
+| `/mute`, `/unmute` | Mute or unmute notifications for this conversation |
+| `/header text`, `/rename name` | Set the description, or rename this conversation |
+| `/me action` | Send an action in italics, like /me waves |
+| `/poll [question]` | Create a poll |
+| `/meeting` | Schedule a meeting for this conversation in your calendar |
+| `/shrug [message]` | Add ¯\\\_(ツ)\_/¯ to your message |
+| `/code text` | Send text as a code block |
+| `/search terms` | Search messages |
+| `/settings`, `/help` | Open the settings, or show the commands |
+
+## Reading and replying
+
+- **Threads**: replies are collapsed into threads, as in Mattermost; the message shows who replied and how
+  many. The thread opens on the right, and stays open when you switch conversations. You follow threads
+  you start, reply to or are mentioned in; follow or unfollow any other. Turn collapsed threads off in
+  **Settings → Appearance**.
+- **Reactions**, quote replies, **Reply privately** (a direct message with the author), **Forward** to
+  another conversation, **Save to Note to self**, **Save as a note**, **Add as a task** and **Follow up on
+  this…** are in a message's menu.
+- **Mark as unread** from any message (or <kbd>Alt</kbd>/<kbd>⌥</kbd>+click).
+- **Pin** a message for a while or until unpinned. The latest pin shows in a bar at the top.
+- **Remind me later**: a desktop notification when it's time; Upcoming reminders are in the account menu.
+- **Mail these**: choose messages and get a mail with them as a transcript.
+- **Read receipts**: ✓ sent, ✓✓ read by everyone, when the server shares read status.
+- **Typing**: "Alice is typing…" under the message box, both ways with Talk on the web.
+- **Link previews** under messages with a link, fetched by your Nextcloud server (so the site never sees
+  you). Turn them off in Settings → Appearance.
+- **Summaries and translation**: with AI on your server, sum up what you missed (a button in the header, and
+  a bar when there's a lot unread), sum up a thread, or translate a message.
+- **Shared items**: the button in the header lists everything shared in the conversation: pictures, files,
+  voice messages, recordings, polls and more.
+
+The look is yours: Settings → Appearance can put your own messages on the right, as in Teams, and put each
+message in a box.
+
+## Your status and other people
+
+Set **Online, Away, Busy, Do not disturb or Invisible** and a message with an emoji from the menu under your
+picture, with when it clears. Hubbub shows you as away after five minutes without using the computer, unless
+you chose a status yourself. Set your **out of office** from the same menu (see
+[Notifications and focus](notifications.md#out-of-office)).
+
+Click anyone's name or picture for their **profile card**: title, company, contact details, status, local
+time, and when they were last active. **More** on the card opens the **person view**: your mail, direct
+messages, calls, files and meetings with them in one place. Mark someone as a **VIP** with the crown.
+
+## Managing a conversation
+
+The **Info** panel (the header's info button) has the conversation's settings. Everyone can set how it
+notifies them, mark it **Important** (notifies even on Do not disturb) or **Sensitive** (no message text in
+notifications), and turn off ringing for calls in it.
+
+Moderators also get:
+
+- the name, description and picture (upload one, or pick an emoji and a colour);
+- **guests**: let people join with the link, with or without a password;
+- adding people, groups and teams, or guests by email address, from the **Members** panel; making or removing
+  moderators, permissions, removing and banning;
+- the **lobby**, read-only, deleting messages after a while, who may mention @all, who can find the
+  conversation, and **breakout rooms**;
+- the server's **bots**, on or off;
+- **Keep this conversation**: Talk deletes the conversations of meetings some time after the meeting; this
+  keeps one.
+
+## Hubbub links
+
+A Hubbub link is a Nextcloud link with `hubbub` in place of `https`. Clicked in another app (a note, a
+ticket, a mail), it opens Hubbub at that place. **Copy Hubbub link** in a message's or a conversation's menu
+makes one.
+
+| Link | Opens |
+| --- | --- |
+| `hubbub://cloud.example.com` | the server |
+| `hubbub://cloud.example.com/call/{token}` | the conversation |
+| `hubbub://cloud.example.com/call/{token}#message_{id}` | the message in its conversation |
+| `hubbub://cloud.example.com/u/{user}` | your direct message with the person |
+| `hubbub://cloud.example.com/f/{fileId}` | the file |
+| `hubbub://cloud.example.com/apps/calendar/…` | the calendar on that day, at the event |
+
+A link only shows things: Hubbub asks before it joins a conversation you aren't in or starts a new direct
+message, and a link never sends, deletes or calls. A link to a server you haven't added offers to add it.

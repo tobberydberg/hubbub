@@ -1,0 +1,103 @@
+# Accounts
+
+Everything about your accounts is in **Settings → Accounts**: your Nextcloud servers, your mail accounts,
+Microsoft 365 accounts, calendars from elsewhere and your email addresses.
+
+## Several Nextcloud servers
+
+Add as many Nextcloud servers as you like: **Add a server…** in Settings → Accounts, the **+** in the left
+bar, or **File → Add Server…** (see [Getting started](getting-started.md#add-your-server)). Each server has
+its icon in the left bar with its unread and mention counts; switch with ⌘1…9 (Ctrl+1…9). ⌘K finds
+conversations and people on all of them.
+
+**Change…** next to a server sets its name and colour. **Sign out of this server** (in the menu under the
+server's name at the top of the chat's sidebar, or under Change…) removes it from Hubbub and revokes its app password on the server. What Hubbub kept
+for that server on this computer goes with it.
+
+When a server's app password stops working (it was revoked or has expired), Hubbub tells you, marks the
+server, and offers **Sign in again**. Your settings and categories are kept.
+
+With only one server, **Settings → Appearance → Simple bar for one server** hides the server's icon and the
+add button.
+
+## Mail accounts
+
+Each server has one mail account, chosen in **Settings → Accounts → Mail accounts**:
+
+- **Nextcloud Mail**: Hubbub uses the accounts, sender addresses and signatures you have in Nextcloud Mail.
+  Change them there ("Change them in Nextcloud Mail").
+- **Mail server (IMAP)**: Hubbub connects to your mail server itself.
+    1. Type your name and email address, and click **Find settings**. Hubbub asks only your address's own
+       domain for its settings.
+    2. Check the **incoming mail (IMAP)** and **outgoing mail (SMTP)** servers, their security and ports,
+       and your user name and password. Tick **Another password for sending** if your server needs one.
+    3. Leave **Keep a copy of sent mail in Sent** on, unless your mail server does it itself (Gmail does).
+    4. **Test connection**, then **Save**.
+
+    Once saved, **Sender addresses and signatures** lets you add more addresses you send from, each with
+    its signature and a reply-to address.
+
+Mail, invitations from mail, suggested contacts and mail rules all use this account. The password is kept in
+your system's keychain, and is only used for that server and user name.
+
+## Microsoft 365 and Outlook.com
+
+A Microsoft 365 (work or school) or Outlook.com account brings its **mail**, **calendars** and **contacts**
+into Hubbub. Hubbub talks to Microsoft directly, never through your Nextcloud.
+
+!!! info "Beta"
+    Microsoft 365 accounts are **Beta** in Hubbub 1.0. Teams chat, OneDrive and Microsoft To Do aren't
+    supported; for mail, sending later, snoozing and read receipts aren't there yet.
+
+### Adding the account
+
+1. In **Settings → Accounts → Microsoft 365 and Outlook.com**, fill in **Add an account**:
+    - **Application (client) ID**: the ID of an app registered in Microsoft Entra (see below).
+    - **Tenant**: `common` for work, school and personal accounts, `organizations` for work and school
+      accounts only, `consumers` for Outlook.com only, or your organization's ID or domain.
+    - **Show it**: **As its own hub** (a part of its own in the left bar) or **In my server's parts** (its
+      mail, calendars and contacts beside your server's), and which server it's kept with.
+    - **Mail**, **Calendar** and **Contacts**: the parts you want.
+2. Click **Sign in with Microsoft** and sign in in your browser.
+
+The sign-in is kept encrypted on this computer. If Microsoft asks you to sign in again, the account shows
+**Sign in again**.
+
+### Registering the app in Microsoft Entra
+
+Hubbub needs the Application (client) ID of an app registered in your organization's Microsoft Entra (or
+your own, for Outlook.com). Your IT department may already have one for you. To make one:
+
+1. Sign in to the Microsoft Entra admin center (entra.microsoft.com) and open **Applications → App
+   registrations → New registration**.
+2. Name it (for example "Hubbub"). Under **Supported account types**, choose who may use it: your
+   organization only, or any organization and personal Microsoft accounts.
+3. Under **Redirect URI**, choose **Public client/native (mobile & desktop)** and enter `http://localhost`.
+   Click **Register**.
+4. Under **Authentication**, set **Allow public client flows** to **Yes**. No client secret is needed:
+   Hubbub signs in with PKCE.
+5. Under **API permissions**, add these Microsoft Graph **delegated** permissions: `offline_access`,
+   `User.Read`, `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite` and `Contacts.ReadWrite` (only those of
+   the parts you use). An administrator may need to grant consent for the organization.
+6. Copy the **Application (client) ID** from **Overview** into Hubbub.
+
+### What works
+
+- **Mail**: folders, search, conversations, attachments, read and unread, starred, labels, archive, junk,
+  move, copy and delete with Undo, new folders, and writing with signing, encryption and attachments from
+  your files. Sent mail is kept in Sent Items. The last 30 days are kept for offline reading.
+- **Calendar**: each occurrence of repeating events; make, change, move and delete events, and answer
+  invitations (Microsoft tells the people invited). An existing Microsoft event's repeating is kept as it
+  is: change that in Outlook.
+- **Contacts**: shown as "Microsoft contacts", to add, change and delete.
+
+## Calendars from elsewhere
+
+A calendar link (Google, iCloud, Outlook), an iCloud account or another CalDAV server: see
+[Calendar](calendar.md#calendars-from-elsewhere). Links and passwords are kept encrypted on this computer.
+
+## Your email addresses
+
+Invitations sent to these addresses count as yours, so you can answer them. Add an address to your Nextcloud
+account here (Nextcloud asks for your password once; it isn't kept). Aliases you have in Nextcloud Mail can
+be added with one click.

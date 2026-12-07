@@ -1,0 +1,126 @@
+# Getting started
+
+## What you need
+
+- A **Nextcloud server with the Talk app** turned on. Hubbub can't add a server without Talk.
+- Your Nextcloud user name and password, or an app password.
+
+Some parts need more on the server. Hubbub finds out what your server has, and shows only what works there:
+
+| For | The server needs |
+| --- | --- |
+| Calls inside Hubbub | Talk's **High-Performance Backend** (signaling server with a media server). Without it, calls open in your browser. |
+| Mail | The **Mail** app (Nextcloud Mail), or you connect Hubbub [straight to your mail server](accounts.md#mail-accounts) |
+| Notes | The **Notes** app; writing a note together, live, also needs **Text** |
+| Tasks and Calendar | Nextcloud's calendars (the **Calendar** and **Tasks** apps on the web are optional) |
+| Whiteboards | The **Whiteboard** app (drawing together live also needs its collaboration server) |
+| Office documents inside Hubbub | **Nextcloud Office**, **Euro-Office** or **ONLYOFFICE** |
+| Assistant, summaries, translation | An **AI provider** set up on the server, such as Nextcloud Assistant |
+| Instant updates | The **notify_push** app (optional: without it Hubbub asks the server every few seconds) |
+
+Your administrator can read more in [For administrators](admin.md).
+
+## Install Hubbub
+
+Download the installer for your computer. These links always point to the latest version; older versions
+and release notes are on the [Releases page](https://github.com/tobberydberg/hubbub/releases).
+
+| Computer | Download |
+| --- | --- |
+| macOS, Apple Silicon (M1 and later) | [Hubbub-mac-arm64.dmg](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-mac-arm64.dmg) |
+| macOS, Intel | [Hubbub-mac-x64.dmg](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-mac-x64.dmg) |
+| Windows (x64) | [Hubbub-Setup-x64.exe](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-Setup-x64.exe) |
+| Windows (ARM) | [Hubbub-Setup-arm64.exe](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-Setup-arm64.exe) |
+| Linux AppImage | [x86_64](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-linux-x86_64.AppImage) · [arm64](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-linux-arm64.AppImage) |
+| Debian, Ubuntu | [amd64.deb](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-linux-amd64.deb) · [arm64.deb](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-linux-arm64.deb) |
+| Fedora, openSUSE | [x86_64.rpm](https://github.com/tobberydberg/hubbub/releases/latest/download/Hubbub-linux-x86_64.rpm) |
+
+### Opening it the first time
+
+Hubbub has no paid code-signing certificate from Apple or Microsoft, so your computer asks before it runs
+Hubbub the first time. That's expected.
+
+=== "macOS"
+
+    1. Open the `.dmg` and drag Hubbub into **Applications**.
+    2. Open Hubbub. macOS says it can't check it: close that message.
+    3. Go to **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to the
+       message about Hubbub. Confirm once more.
+
+    (Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/Hubbub.app`)
+
+    Hubbub is signed with its own certificate, so macOS keeps permissions such as the camera, the
+    microphone and Screen Recording across updates, and Hubbub only installs updates signed with that same
+    certificate.
+
+=== "Windows"
+
+    Run the installer. When Windows SmartScreen says it protected your PC, choose **More info**, then
+    **Run anyway**.
+
+=== "Linux"
+
+    - **AppImage**: make the file executable (`chmod +x Hubbub-linux-*.AppImage`, or tick "Allow executing
+      file as program" in its properties) and open it.
+    - **.deb / .rpm**: install it with your package manager, for example
+      `sudo apt install ./Hubbub-linux-amd64.deb`.
+
+    Hubbub keeps your passwords in the system keychain: GNOME Keyring or KWallet must be running. If
+    neither is, Settings → Accounts says so (see [Privacy and security](privacy.md#passwords)).
+
+### Updates
+
+Hubbub looks for a new version when it starts and every few hours (or when you click **Settings → About →
+Check for updates**). It downloads it in the background and installs it when you click **Restart now** or
+quit Hubbub.
+
+- **macOS**: keep Hubbub in your Applications folder. Run from the disk image or from Downloads, it can
+  only tell you that a new version is out.
+- **Windows** and the **Linux AppImage**: fully automatic.
+- **Linux .deb and .rpm**: installs on **Restart now**, and asks for your password, like a package manager.
+
+## Add your server
+
+1. Click **Add a server** (or **File → Add Server…**).
+2. Type your Nextcloud's address, for example `https://cloud.example.com`, and optionally a name to show
+   for it. Click **Connect**.
+3. Your browser opens your Nextcloud's sign-in page. Sign in and grant access. Hubbub gets an app password
+   of its own; your Nextcloud password never reaches Hubbub.
+
+If your server doesn't allow the browser sign-in, choose **Sign in with an app password instead**. Make one
+in Nextcloud under **Personal settings → Security → Devices & sessions**, and type your login name and that
+app password.
+
+!!! note "Servers with their own certificate"
+    A server with a self-signed or company-internal certificate works too: Hubbub shows the certificate
+    (who it's issued to and by, how long it's valid, its SHA-256 fingerprint) and asks before trusting
+    exactly that certificate for that server. Check the fingerprint with your administrator if you're
+    unsure. You can take the trust back in **Settings → Advanced → Trusted certificates**.
+
+!!! warning "http instead of https"
+    An address starting with `http://` isn't encrypted, and Hubbub warns you before using it.
+
+You can add as many servers as you like: see [Accounts](accounts.md).
+
+## Finding your way around
+
+- **The left bar** has a button for each part of Hubbub: Chat, Mail, Calendar, Tasks, Notes, Files,
+  Contacts, Calls, the Assistant and more, with what's unread or waiting on them. Drag them into the order
+  you like. With several servers, each server has its icon above them; switch with ⌘1…9 (Ctrl+1…9).
+- **The sidebar** next to it lists the conversations, mail folders, calendars or lists of the part you're
+  in. Hide it for more room with ⌘⇧D (Ctrl+Shift+D); each part remembers its own.
+- **The middle** shows what you opened, and **the side panel** on the right shows threads, members, details
+  and search results.
+- **The top bar** has the search across Hubbub, your notifications, downloads, and the changes waiting to be
+  sent when you've worked offline.
+
+Parts you don't use can be switched off in **Settings → Features**: they then don't show anywhere.
+
+**Shortcuts in the left bar**: a mail folder, a list in Files, a file, a whiteboard, a note, a conversation
+or a web link can have a button of its own. Choose **Add to the left bar** in its menu, or right-click the
+left bar and choose **Add a link…**. A page of your Nextcloud (a Deck board, a table, a form) opens inside
+Hubbub.
+
+**The menu bar icon** (the tray icon on Windows and Linux) shows how long until your next meeting, with
+Join, the rest of today, what's unread and your status. It's on by default on macOS; turn it on elsewhere in
+**Settings → Desktop**.

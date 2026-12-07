@@ -14626,3 +14626,101 @@ button.tasks-origin.active {
 .keychain-warning p {
   margin: 4px 0 0;
 }
+
+/* ---------- Keyboard shortcuts: the overlay (⌘/ or Ctrl+/) (lane docs) ---------- */
+
+.kbs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(62vh, 680px);
+}
+.kbs-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--cc-16);
+  border-radius: var(--radius);
+  color: var(--cc-64);
+}
+.kbs-search:focus-within {
+  border-color: var(--button-bg);
+}
+.kbs-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--center-channel-color);
+  font: inherit;
+  font-size: 14px;
+}
+.kbs-list {
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+.kbs-group h3 {
+  margin: 16px 0 4px;
+  color: var(--cc-64);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.kbs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--cc-08);
+  font-size: 14px;
+}
+.kbs-what {
+  flex: 1;
+  min-width: 0;
+}
+.kbs-when {
+  display: block;
+  color: var(--cc-64);
+  font-size: 12px;
+}
+.kbs-keys {
+  display: flex;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 55%;
+}
+.kbs-way,
+.kbs-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.kbs-way {
+  gap: 6px;
+}
+.kbs kbd {
+  min-width: 22px;
+  padding: 1px 6px;
+  border: 1px solid var(--cc-16);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--cc-04);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: center;
+  white-space: nowrap;
+}
+.kbs-sep,
+.kbs-none {
+  color: var(--cc-64);
+  font-size: 12px;
+}

@@ -49,6 +49,30 @@ npm test
 
 `npm run format` formats the code with Prettier.
 
+## Documentation
+
+The user documentation is Markdown under `docs/`, built with [MkDocs](https://www.mkdocs.org/) and
+[Material for MkDocs](https://squidfunk.github.io/mkdocs-material/) (`mkdocs.yml` lists the pages). To see it
+while you write, in a Python virtual environment outside the repository:
+
+```bash
+python3 -m venv ~/.venvs/hubbub-docs
+~/.venvs/hubbub-docs/bin/pip install -r requirements-docs.txt
+~/.venvs/hubbub-docs/bin/mkdocs serve           # http://127.0.0.1:8000, reloads as you save
+~/.venvs/hubbub-docs/bin/mkdocs build --strict  # what the Docs workflow runs: fails on a broken link
+```
+
+Write as the app does: plain, friendly English, the labels as they appear in Hubbub, and only what Hubbub
+really does. A feature that changes what users see should change its page too.
+
+**Keyboard shortcuts** have one list, `src/renderer/src/lib/keyboard-shortcuts.ts`: the in-app overlay
+(⌘/ or Ctrl+/) shows it, and `docs/keyboard-shortcuts.md` is made from it. When you add or change a key, change
+it there, then run `npm run docs:shortcuts` to write the page afresh (a test fails while the page and the list
+differ). Calendar's, Tasks' and Notes' keys are read from the list in `components/keys/view-keys.ts`.
+
+The site is published to GitHub Pages (https://tobberydberg.github.io/hubbub/) by the **Docs** workflow, which
+only runs when started by hand (Actions → Docs → Run workflow).
+
 ## Architecture
 
 ```

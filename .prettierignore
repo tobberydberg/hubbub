@@ -2,3 +2,5 @@ out
 dist
 node_modules
 package-lock.json
+# Made by npm run docs:shortcuts, and checked by a test: keep it as written
+docs/keyboard-shortcuts.md

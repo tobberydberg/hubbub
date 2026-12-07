@@ -17,6 +17,20 @@ All notable changes to Hubbub are documented here. The format follows
   it. **Settings → About → Export diagnostics…** saves one text file with Hubbub's version, your system,
   the features that are on, your servers' versions and the recent log — without server addresses or your
   names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
+- **Every keyboard shortcut in one place**: ⌘/ (Ctrl+/), or **Help → Keyboard Shortcuts**, shows all of
+  Hubbub's keys, grouped by where they work, with a search ("archive", "new event", "⌘K"), and written as your
+  system writes them (⌘⇧F on a Mac, Ctrl+Shift+F elsewhere). In Calendar, Tasks and Notes, ? shows that
+  part's keys first.
+- **Keys for Calendar, Tasks and Notes**, as Mail has them, while you're not typing. Calendar: T for today,
+  J/K or ←/→ to go back and forth, D, W, M and A for day, week, month and agenda, C for a new event. Tasks: C
+  for a new task, J/K to go through the tasks, X to tick one off (or on), # or Delete to delete it (Hubbub
+  asks), Esc to close its details, [ and ] for the previous and next view or list, and G then A, T, U, I or C
+  for All, Today, Upcoming, Important or Completed. Notes: C for a new note, / to search, J/K for the next and
+  previous note, # or Delete to delete the open one (Hubbub asks).
+- **Help for Hubbub**: **Help → Hubbub Help** opens Hubbub's documentation on the web: getting started
+  (installing, opening it the first time, what your server needs), every part of Hubbub, accounts and
+  Microsoft 365, working offline, every setting, the keyboard shortcuts, privacy, troubleshooting, what's
+  Beta and what's not there yet, and a page for administrators.
 
 ### Security
 
