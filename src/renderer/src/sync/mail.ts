@@ -1513,11 +1513,16 @@ export async function sendCompose(at?: number): Promise<void> {
       error ? 'It wasn’t sent' : 'Taken back'
     )
   const delay = at ? 0 : Math.max(0, usePrefs.getState().mailUndoSend) * 1000
-  useMail.setState((s) => void (s.compose = null))
   // From here until the server has it (or it's back in the composer) it's also kept on this computer:
-  // quitting Hubbub in between doesn't lose it (see resumeUnsent)
+  // quitting Hubbub in between doesn't lose it (see resumeUnsent). It's written before the composer
+  // closes and says "Sending…", so there's no moment in which it's nowhere
   const extra = { answers: c.answers, forwards: c.forwards, replaces: c.replaces }
-  void keepUnsent(c.accountId, c.id, kind, mail, extra, at)
+  updateCompose((x) => void (x.sending = true))
+  await keepUnsent(c.accountId, c.id, kind, mail, extra, at)
+  // Closed, or another message, meanwhile: this one is on its way all the same
+  useMail.setState((s) => {
+    if (s.compose?.id === c.id) s.compose = null
+  })
   let undone = false
   if (delay) {
     await new Promise<void>((resolve) => {
