@@ -242,6 +242,8 @@ All notable changes to Hubbub are documented here. The format follows
   shows about twice as many replies as there are.
 - **A reaction that didn't go through isn't shown**: when the server refuses a reaction, or taking one back,
   the message shows its reactions as they were again.
+- **A task changed offline keeps its changes**: when a task made offline had reached the server on a try
+  whose answer was lost, the changes made to it afterwards were dropped. They're now made on it.
 
 ## [0.12.0] - 2026-12-04
 
