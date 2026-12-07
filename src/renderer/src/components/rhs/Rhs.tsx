@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Bell,
   Phone,
@@ -25,6 +26,7 @@ import {
 import { talk, type MeetingEvent } from '@renderer/api/talk'
 import { belongsTo } from '@renderer/lib/messages'
 import { formatAt } from '@renderer/lib/time'
+import { dateLocale } from '@renderer/lib/locale'
 import {
   chatKey,
   emptyChat,
@@ -81,6 +83,7 @@ function clampWidth(width: number, panel: HTMLElement): number {
 }
 
 export function Rhs() {
+  const { t } = useTranslation(['chat', 'common'])
   const rhs = useApp((s) => s.rhs)
   const account = useApp((s) => (s.rhs ? s.accounts[s.rhs.accountId] : undefined))
   const [expanded, setExpanded] = useState(false)
@@ -95,34 +98,36 @@ export function Rhs() {
   const canSummarizeThreads = useHasAiTask(rhs?.accountId, 'core:text2text:summary')
   if (!rhs || !account) return null
   const thread =
-    rhs.type === 'thread' ? threads.find((t) => t.token === rhs.token && t.rootId === rhs.rootId) : undefined
+    rhs.type === 'thread'
+      ? threads.find((th) => th.token === rhs.token && th.rootId === rhs.rootId)
+      : undefined
 
   const room = 'token' in rhs ? account.rooms[rhs.token] : undefined
   const title =
     rhs.type === 'thread'
-      ? 'Thread'
+      ? t('threads.thread')
       : rhs.type === 'members'
-        ? 'Members'
+        ? t('channel.members')
         : rhs.type === 'info'
-          ? 'Info'
+          ? t('channel.info')
           : rhs.type === 'shared'
-            ? 'Shared items'
+            ? t('channel.sharedItems')
             : rhs.type === 'summary'
               ? rhs.rootId
-                ? 'Thread summary'
-                : 'Summary'
+                ? t('rhs.threadSummary')
+                : t('rhs.summary')
               : rhs.type === 'scheduled'
-                ? 'Scheduled messages'
+                ? t('rhs.scheduled')
                 : rhs.type === 'reminders'
-                  ? 'Upcoming reminders'
+                  ? t('rhs.reminders')
                   : rhs.type === 'event'
-                    ? 'Event'
+                    ? t('rhs.event')
                     : rhs.type === 'person'
                       ? rhs.name
-                      : 'Search Results'
+                      : t('rhs.searchResults')
   const sub =
     rhs.type === 'search'
-      ? `"${rhs.query}" on ${account.info.label}`
+      ? t('rhs.searchSub', { query: rhs.query, server: account.info.label })
       : rhs.type === 'reminders' || rhs.type === 'event' || rhs.type === 'person'
         ? account.info.label
         : [room?.displayName, threadTitle].filter(Boolean).join(' · ')
@@ -134,7 +139,7 @@ export function Rhs() {
     >
       <div
         className={`rhs-resize${dragWidth !== null ? ' dragging' : ''}`}
-        title="Drag to resize · double-click for the default size"
+        title={t('rhs.resize')}
         onDoubleClick={() => usePrefs.getState().set({ rhsWidth: null })}
         onPointerDown={(e) => {
           e.preventDefault()
@@ -168,7 +173,7 @@ export function Rhs() {
         {rhs.type === 'thread' && canSummarizeThreads && (
           <button
             className="icon-btn"
-            title="Summarize this thread with AI"
+            title={t('rhs.summarizeThread')}
             onClick={() =>
               setApp({
                 rhs: { type: 'summary', accountId: account.info.id, token: rhs.token, rootId: rhs.rootId }
@@ -180,12 +185,12 @@ export function Rhs() {
         )}
         <button
           className="icon-btn"
-          title={expanded ? 'Collapse' : 'Expand'}
+          title={expanded ? t('rhs.collapse') : t('rhs.expand')}
           onClick={() => setExpanded(!expanded)}
         >
           {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </button>
-        <button className="icon-btn" title="Close" onClick={closeRhs}>
+        <button className="icon-btn" title={t('common:actions.close')} onClick={closeRhs}>
           <X size={18} />
         </button>
       </div>
@@ -227,7 +232,7 @@ export function Rhs() {
         rhs.type !== 'event' &&
         rhs.type !== 'person' && (
           <div className="empty-state">
-            <p>This conversation is no longer available.</p>
+            <p>{t('rhs.gone')}</p>
           </div>
         )}
     </aside>
@@ -246,6 +251,7 @@ function ThreadPanel({
   /** Newest reply the server knows of; seen once the panel is open */
   lastReplyId: number
 }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const key = chatKey(accountId, room.token)
   const chat = useApp((s) => s.chats[key]) ?? emptyChat()
@@ -282,7 +288,7 @@ function ThreadPanel({
         canEdit={canEdit}
       />
       <div className="reply-count-sep">
-        {replies.length} {replies.length === 1 ? 'reply' : 'replies'}
+        {t('threads.replies', { count: replies.length })}
         {loading && <span className="spinner small" />}
       </div>
     </div>
@@ -310,7 +316,7 @@ function ThreadPanel({
       <Composer
         accountId={accountId}
         token={room.token}
-        placeholder="Reply to thread…"
+        placeholder={t('rhs.replyToThread')}
         thread={{ rootId, native }}
         disabled={room.readOnly === 1}
       />
@@ -323,20 +329,21 @@ const nameOf = (m: Participant): string =>
   m.displayName || (m.actorType === 'emails' ? m.invitedActorId : undefined) || m.actorId
 
 /** Members that aren't one person */
-const KIND: Record<string, string> = {
-  groups: 'Group',
-  circles: 'Team',
-  emails: 'Invited by email'
+const KIND: Record<string, `members.kind.${'group' | 'team' | 'email'}`> = {
+  groups: 'members.kind.group',
+  circles: 'members.kind.team',
+  emails: 'members.kind.email'
 }
 
-const ROLE: Record<number, string> = {
-  [ParticipantType.Owner]: 'Owner',
-  [ParticipantType.Moderator]: 'Moderator',
-  [ParticipantType.GuestModerator]: 'Moderator',
-  [ParticipantType.Guest]: 'Guest'
+const ROLE: Record<number, `members.role.${'owner' | 'moderator' | 'guest'}`> = {
+  [ParticipantType.Owner]: 'members.role.owner',
+  [ParticipantType.Moderator]: 'members.role.moderator',
+  [ParticipantType.GuestModerator]: 'members.role.moderator',
+  [ParticipantType.Guest]: 'members.role.guest'
 }
 
 function MembersPanel({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const [members, setMembers] = useState<Participant[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -403,19 +410,19 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
         >
           {nameOf(m)}
         </span>
-        {KIND[m.actorType] && <span className="member-kind">{KIND[m.actorType]}</span>}
-        {m.actorId === account.user?.id && m.actorType === 'users' ? ' (you)' : ''}
+        {KIND[m.actorType] && <span className="member-kind">{t(KIND[m.actorType])}</span>}
+        {m.actorId === account.user?.id && m.actorType === 'users' ? ` ${t('members.you')}` : ''}
         {m.statusMessage && (
           <div className="role">
             {m.statusIcon} {m.statusMessage}
           </div>
         )}
       </span>
-      {ROLE[m.participantType] && <span className="role">{ROLE[m.participantType]}</span>}
+      {ROLE[m.participantType] && <span className="role">{t(ROLE[m.participantType])}</span>}
       {m.actorType === 'users' && m.actorId !== account.user?.id && (
         <button
           className="icon-btn small"
-          title="Send a direct message"
+          title={t('members.directMessage')}
           onClick={() => void openDirectMessage(accountId, m.actorId)}
         >
           <MessageSquare size={16} />
@@ -432,17 +439,17 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
       <div className="members-search">
         <input
           className="input"
-          placeholder="Search members"
+          placeholder={t('members.search')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
         {moderator && (room.type === RoomType.Group || room.type === RoomType.Public) && (
           <button
             className="btn btn-tertiary small"
-            title="Add people, groups, Teams or guests by email"
+            title={t('members.addTitle')}
             onClick={(e) => setAdding(anchorFrom(e.currentTarget, 'right'))}
           >
-            <UserPlus size={14} /> Add
+            <UserPlus size={14} /> {t('members.add')}
           </button>
         )}
       </div>
@@ -459,32 +466,40 @@ function MembersPanel({ account, room }: { account: AccountState; room: Room }) 
           }}
         />
       )}
-      {online.length > 0 && <div className="rhs-section-title">Online — {online.length}</div>}
+      {online.length > 0 && (
+        <div className="rhs-section-title">{t('members.online', { n: online.length })}</div>
+      )}
       {online.map(row)}
-      {offline.length > 0 && <div className="rhs-section-title">Offline — {offline.length}</div>}
+      {offline.length > 0 && (
+        <div className="rhs-section-title">{t('members.offline', { n: offline.length })}</div>
+      )}
       {offline.map(row)}
     </div>
   )
 }
 
 const LEVELS = [
-  { value: NotificationLevel.Always, label: 'All messages' },
-  { value: NotificationLevel.Mention, label: 'Mentions only' },
-  { value: NotificationLevel.Never, label: 'Never (muted)' }
-]
+  { value: NotificationLevel.Always, labelKey: 'info.level.always' },
+  { value: NotificationLevel.Mention, labelKey: 'info.level.mention' },
+  { value: NotificationLevel.Never, labelKey: 'info.level.never' }
+] as const
 
 function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const link = `${account.info.serverUrl}/index.php/call/${room.token}`
-  const typeLabel =
-    {
-      [RoomType.OneToOne]: 'Direct message',
-      [RoomType.Group]: 'Private channel',
-      [RoomType.Public]: 'Public channel (anyone with the link can join)',
-      [RoomType.Changelog]: 'Changelog',
-      [RoomType.OneToOneFormer]: 'Former direct message',
-      [RoomType.NoteToSelf]: 'Note to self'
-    }[room.type] ?? 'Conversation'
+  const typeLabel = t(
+    (
+      {
+        [RoomType.OneToOne]: 'info.type.oneToOne',
+        [RoomType.Group]: 'info.type.group',
+        [RoomType.Public]: 'info.type.public',
+        [RoomType.Changelog]: 'info.type.changelog',
+        [RoomType.OneToOneFormer]: 'info.type.formerOneToOne',
+        [RoomType.NoteToSelf]: 'info.type.noteToSelf'
+      } as const
+    )[room.type] ?? 'info.type.conversation'
+  )
 
   // A conversation Talk notifies about as it starts out has no level of its own: shown as the one it means
   const level =
@@ -493,18 +508,18 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
   return (
     <div className="rhs-body">
       <div className="info-block" style={{ paddingTop: 20 }}>
-        <div className="label">Type</div>
+        <div className="label">{t('info.typeLabel')}</div>
         <div>{typeLabel}</div>
       </div>
       {room.description && (
         <div className="info-block">
-          <div className="label">Description</div>
+          <div className="label">{t('info.description')}</div>
           <div style={{ whiteSpace: 'pre-wrap' }}>{room.description}</div>
         </div>
       )}
       <div className="info-block">
         <div className="label">
-          <Bell size={12} /> Notifications
+          <Bell size={12} /> {t('info.notifications')}
         </div>
         <select
           className="input"
@@ -513,7 +528,7 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
         >
           {LEVELS.map((l) => (
             <option key={l.value} value={l.value}>
-              {l.label}
+              {t(l.labelKey)}
             </option>
           ))}
         </select>
@@ -525,17 +540,15 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
       {!!room.sipEnabled && room.attendeePin && (
         <div className="info-block">
           <div className="label">
-            <Phone size={12} /> Join by phone
+            <Phone size={12} /> {t('moderation.phone')}
           </div>
           <div className="info-sip">
-            <span>Conversation ID</span>
+            <span>{t('info.conversationId')}</span>
             <b>{room.token}</b>
-            <span>Your PIN</span>
+            <span>{t('info.yourPin')}</span>
             <b>{room.attendeePin}</b>
           </div>
-          <div className="info-muted">
-            Call the dial-in number your administrator gave you, then enter these.
-          </div>
+          <div className="info-muted">{t('info.dialIn')}</div>
         </div>
       )}
       <RetentionInfo account={account} room={room} />
@@ -552,29 +565,29 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
         hasFeature(account, 'breakout-rooms-v1') &&
         !!account.caps?.config.call?.['breakout-rooms'] && <BreakoutSection account={account} room={room} />}
       <div className="info-block">
-        <div className="label">Link</div>
+        <div className="label">{t('info.link')}</div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             className="btn btn-tertiary small"
-            onClick={() => void copyText(link, 'Link copied to clipboard')}
+            onClick={() => void copyText(link, t('post.linkCopied'))}
           >
-            <Copy size={14} /> Copy link
+            <Copy size={14} /> {t('post.copyLink')}
           </button>
           <button
             className="btn btn-tertiary small"
-            title="The link with the meeting's time and how to dial in, to paste into a mail or a chat"
+            title={t('info.copyDetailsTitle')}
             onClick={() => {
               const info = roomMeetingInfo(account.info.id, room.token)
               if (info) copyMeetingInfo(info)
             }}
           >
-            <ClipboardCopy size={14} /> Copy details
+            <ClipboardCopy size={14} /> {t('info.copyDetails')}
           </button>
           <button
             className="btn btn-tertiary small"
             onClick={() => void window.hubbub.app.openExternal(link)}
           >
-            <ExternalLink size={14} /> Open in browser
+            <ExternalLink size={14} /> {t('channel.openInBrowser')}
           </button>
         </div>
       </div>
@@ -585,6 +598,7 @@ function InfoPanel({ account, room }: { account: AccountState; room: Room }) {
 /** This week's events of the conversation (shared ones with the other person in a 1:1), and a way
  *  to add one. */
 function UpcomingMeetings({ account, room }: { account: AccountState; room: Room }) {
+  const { t } = useTranslation('chat')
   const accountId = account.info.id
   const token = room.token
   const [events, setEvents] = useState<MeetingEvent[] | null>(null)
@@ -615,7 +629,7 @@ function UpcomingMeetings({ account, room }: { account: AccountState; room: Room
   return (
     <div className="info-block">
       <div className="label">
-        <CalendarClock size={12} /> Meetings this week
+        <CalendarClock size={12} /> {t('info.meetingsThisWeek')}
       </div>
       {events?.length ? (
         <div className="info-events">
@@ -624,14 +638,18 @@ function UpcomingMeetings({ account, room }: { account: AccountState; room: Room
               <div className="info-event-name">{e.eventName}</div>
               <div className="info-event-time">
                 {formatAt(e.start)} ·{' '}
-                {minutes(e) < 60 ? `${minutes(e)} min` : `${+(minutes(e) / 60).toFixed(1)} h`}
+                {minutes(e) < 60
+                  ? t('booking.minutes', { minutes: minutes(e) })
+                  : t('info.hours', {
+                      hours: (minutes(e) / 60).toLocaleString(dateLocale(), { maximumFractionDigits: 1 })
+                    })}
                 {e.calendars?.[0] && ` · ${e.calendars[0].calendarName}`}
               </div>
             </div>
           ))}
         </div>
       ) : (
-        events && <div className="info-muted">Nothing in your calendars for the next 7 days</div>
+        events && <div className="info-muted">{t('info.noMeetings')}</div>
       )}
       {mayChange(access) && (
         <button
@@ -639,7 +657,7 @@ function UpcomingMeetings({ account, room }: { account: AccountState; room: Room
           style={{ marginTop: 8 }}
           onClick={() => setApp({ modal: { type: 'meeting', accountId, token } })}
         >
-          <CalendarClock size={14} /> Schedule a meeting…
+          <CalendarClock size={14} /> {t('info.scheduleMeeting')}
         </button>
       )}
     </div>
@@ -654,13 +672,13 @@ function parseEntry(e: UnifiedSearchEntry): { token: string; messageId: number }
   return m ? { token: m[1], messageId: Number(m[2]) } : null
 }
 
-const WHEN: { label: string; days: number | null }[] = [
-  { label: 'Any time', days: null },
-  { label: 'Today', days: 0 },
-  { label: 'Last 7 days', days: 7 },
-  { label: 'Last 30 days', days: 30 },
-  { label: 'Last year', days: 365 }
-]
+const WHEN = [
+  { labelKey: 'search.anyTime', days: null },
+  { labelKey: 'search.today', days: 0 },
+  { labelKey: 'search.last7Days', days: 7 },
+  { labelKey: 'search.last30Days', days: 30 },
+  { labelKey: 'search.lastYear', days: 365 }
+] as const
 
 function SearchPanel({
   account,
@@ -669,6 +687,7 @@ function SearchPanel({
   account: AccountState
   rhs: Extract<RhsState, { type: 'search' }>
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const accountId = account.info.id
   const [results, setResults] = useState<UnifiedSearchEntry[] | null>(null)
   const [cursor, setCursor] = useState<number | string | null>(null)
@@ -728,32 +747,42 @@ function SearchPanel({
 
   const filterBar = (
     <div className="search-filters">
-      <select className="input" aria-label="In" value={inRoom} onChange={(e) => setInRoom(e.target.value)}>
-        <option value="">In all conversations</option>
+      <select
+        className="input"
+        aria-label={t('search.in')}
+        value={inRoom}
+        onChange={(e) => setInRoom(e.target.value)}
+      >
+        <option value="">{t('search.inAll')}</option>
         {rooms.map((r) => (
           <option key={r.token} value={r.token}>
-            In {roomTitle(r, account.user?.displayname)}
-          </option>
-        ))}
-      </select>
-      <select className="input" aria-label="From" value={from} onChange={(e) => setFrom(e.target.value)}>
-        <option value="">From anyone</option>
-        <option value="me">From me</option>
-        {people.map((p) => (
-          <option key={p.id} value={p.id}>
-            From {p.name}
+            {t('search.inRoom', { name: roomTitle(r, account.user?.displayname) })}
           </option>
         ))}
       </select>
       <select
         className="input"
-        aria-label="When"
+        aria-label={t('search.from')}
+        value={from}
+        onChange={(e) => setFrom(e.target.value)}
+      >
+        <option value="">{t('search.fromAnyone')}</option>
+        <option value="me">{t('search.fromMe')}</option>
+        {people.map((p) => (
+          <option key={p.id} value={p.id}>
+            {t('search.fromPerson', { name: p.name })}
+          </option>
+        ))}
+      </select>
+      <select
+        className="input"
+        aria-label={t('search.when')}
         value={when}
         onChange={(e) => setWhen(Number(e.target.value))}
       >
         {WHEN.map((w, i) => (
-          <option key={w.label} value={i}>
-            {w.label}
+          <option key={w.labelKey} value={i}>
+            {t(w.labelKey)}
           </option>
         ))}
       </select>
@@ -783,8 +812,8 @@ function SearchPanel({
         {filterBar}
         <div className="empty-state">
           <Search size={40} />
-          <h2>No results for “{rhs.query}”</h2>
-          <p>Check the spelling, try another search or fewer filters.</p>
+          <h2>{t('search.noResults', { query: rhs.query })}</h2>
+          <p>{t('search.noResultsHelp')}</p>
         </div>
       </div>
     )
@@ -813,7 +842,7 @@ function SearchPanel({
           disabled={more}
           onClick={() => void loadMore()}
         >
-          {more ? 'Loading…' : 'More results'}
+          {more ? t('common:status.loading') : t('search.moreResults')}
         </button>
       )}
     </div>

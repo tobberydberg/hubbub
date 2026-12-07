@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Copy, RefreshCw, Sparkles } from 'lucide-react'
 import { toPlainText, belongsTo } from '@renderer/lib/messages'
+import { t } from '@renderer/i18n'
 import { chatKey, useApp } from '@renderer/store/app'
 import { copyText } from '@renderer/sync/actions'
 import { stageText } from '@renderer/lib/ai-tasks'
@@ -21,6 +23,7 @@ export function SummaryPanel({
   fromMessageId?: number
   rootId?: number
 }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [summary, setSummary] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [parts, setParts] = useState(0)
@@ -52,18 +55,18 @@ export function SummaryPanel({
       {summary ? (
         <>
           <div className="summary-note">
-            <Sparkles size={14} /> Written by AI on your Nextcloud server; check anything important.
+            <Sparkles size={14} /> {t('summary.note')}
           </div>
           <MessageText markdown={summary} className="summary-text" />
           <div className="summary-actions">
             <button
               className="btn btn-tertiary small"
-              onClick={() => void copyText(summary, 'Summary copied')}
+              onClick={() => void copyText(summary, t('summary.copied'))}
             >
-              <Copy size={14} /> Copy
+              <Copy size={14} /> {t('common:actions.copy')}
             </button>
             <button className="btn btn-tertiary small" onClick={() => setRun((r) => r + 1)}>
-              <RefreshCw size={14} /> Again
+              <RefreshCw size={14} /> {t('summary.again')}
             </button>
           </div>
         </>
@@ -71,23 +74,21 @@ export function SummaryPanel({
         <div className="empty-state">
           <p>{error}</p>
           <button className="btn btn-tertiary" onClick={() => setRun((r) => r + 1)}>
-            Try again
+            {t('common:actions.tryAgain')}
           </button>
         </div>
       ) : update?.partial ? (
         <>
           <div className="summary-note">
-            <Sparkles size={14} /> Writing{parts ? ` part ${parts + 1}` : ''}…
+            <Sparkles size={14} />{' '}
+            {parts ? t('summary.writingPart', { part: parts + 1 }) : t('summary.writing')}
           </div>
           <MessageText markdown={update.partial} className="summary-text" />
         </>
       ) : (
         <div className="empty-state">
           <div className="spinner" />
-          <p>
-            Summarizing{parts ? ` (part ${parts + 1})` : ''}… This can take a moment, depending on how busy
-            your server’s AI is.
-          </p>
+          <p>{parts ? t('summary.summarizingPart', { part: parts + 1 }) : t('summary.summarizing')}</p>
           {update && <p className="summary-stage">{stageText(update.stage)}</p>}
         </div>
       )}
@@ -103,6 +104,6 @@ function threadText(accountId: string, token: string, rootId: number): string {
   const replies = chat.ids.map((id) => chat.byId[id]).filter((m) => m && belongsTo(m, rootId, chat.byId))
   return [root, ...replies]
     .filter((m) => m && !m.systemMessage)
-    .map((m) => `${m.actorDisplayName || 'Guest'}: ${toPlainText(m)}`)
+    .map((m) => `${m.actorDisplayName || t('chat:guest')}: ${toPlainText(m)}`)
     .join('\n\n')
 }

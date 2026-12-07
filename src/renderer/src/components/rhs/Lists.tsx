@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { AlarmClock, CalendarClock, Send, Trash2 } from 'lucide-react'
 import { talk, type ScheduledMessage, type UpcomingReminder } from '@renderer/api/talk'
 import { formatAt, laterChoices } from '@renderer/lib/time'
@@ -18,6 +19,7 @@ function plain(message: string, params: Record<string, { name: string }> | [] | 
 }
 
 export function ScheduledPanel({ account, token }: { account: AccountState; token: string }) {
+  const { t } = useTranslation(['chat', 'common'])
   const accountId = account.info.id
   const [items, setItems] = useState<ScheduledMessage[] | null>(null)
   const load = useCallback(
@@ -45,14 +47,14 @@ export function ScheduledPanel({ account, token }: { account: AccountState; toke
 
   return (
     <div className="rhs-body">
-      {items === null && <div className="empty-state">Loading…</div>}
-      {items?.length === 0 && <div className="empty-state">No scheduled messages in this conversation</div>}
+      {items === null && <div className="empty-state">{t('common:status.loading')}</div>}
+      {items?.length === 0 && <div className="empty-state">{t('lists.noScheduled')}</div>}
       {items?.map((m) => (
         <div key={m.id} className="rhs-item">
           <div className="rhs-item-meta">
             <CalendarClock size={14} /> {formatAt(m.sendAt)}
-            {m.silent && ' · without notification'}
-            {m.threadTitle && ` · new thread “${m.threadTitle}”`}
+            {m.silent && ` · ${t('lists.withoutNotification')}`}
+            {m.threadTitle && ` · ${t('lists.newThread', { title: m.threadTitle })}`}
           </div>
           <div className="rhs-item-text">{m.message}</div>
           <div className="rhs-item-actions">
@@ -67,35 +69,33 @@ export function ScheduledPanel({ account, token }: { account: AccountState; toke
                     silent: m.silent,
                     threadId: m.threadId
                   })
-                }, 'Sent')
+                }, t('lists.sent'))
               }
             >
-              <Send size={14} /> Send now
+              <Send size={14} /> {t('lists.sendNow')}
             </button>
             <button
               className="btn btn-tertiary small"
               onClick={() =>
                 pickTime(
-                  'Send later',
-                  'Reschedule',
+                  t('composer.sendLater'),
+                  t('lists.reschedule'),
                   m.sendAt,
                   (at) =>
                     void run(
                       () => talk(accountId).reschedule(token, m.id, { message: m.message, sendAt: at }),
-                      `Rescheduled for ${formatAt(at)}`
+                      t('lists.rescheduled', { at: formatAt(at) })
                     )
                 )
               }
             >
-              <CalendarClock size={14} /> Change time
+              <CalendarClock size={14} /> {t('lists.changeTime')}
             </button>
             <button
               className="btn btn-tertiary small danger"
-              onClick={() =>
-                void run(() => talk(accountId).unschedule(token, m.id), 'Scheduled message deleted')
-              }
+              onClick={() => void run(() => talk(accountId).unschedule(token, m.id), t('lists.deleted'))}
             >
-              <Trash2 size={14} /> Delete
+              <Trash2 size={14} /> {t('common:actions.delete')}
             </button>
           </div>
         </div>
@@ -105,6 +105,7 @@ export function ScheduledPanel({ account, token }: { account: AccountState; toke
 }
 
 export function RemindersPanel({ account }: { account: AccountState }) {
+  const { t } = useTranslation(['chat', 'common'])
   const accountId = account.info.id
   const [items, setItems] = useState<UpcomingReminder[] | null>(null)
   const load = useCallback(
@@ -121,12 +122,8 @@ export function RemindersPanel({ account }: { account: AccountState }) {
 
   return (
     <div className="rhs-body">
-      {items === null && <div className="empty-state">Loading…</div>}
-      {items?.length === 0 && (
-        <div className="empty-state">
-          No upcoming reminders. Use “Remind me…” in a message’s menu to set one.
-        </div>
-      )}
+      {items === null && <div className="empty-state">{t('common:status.loading')}</div>}
+      {items?.length === 0 && <div className="empty-state">{t('lists.noReminders')}</div>}
       {items?.map((r) => {
         const room = account.rooms[r.roomToken]
         return (
@@ -146,20 +143,20 @@ export function RemindersPanel({ account }: { account: AccountState }) {
                 className="btn btn-tertiary small"
                 onClick={() =>
                   pickTime(
-                    'Remind me',
-                    'Change',
+                    t('post.remindMe'),
+                    t('common:actions.change'),
                     laterChoices()[3].at,
                     (at) => void talk(accountId).setReminder(r.roomToken, r.messageId, at).then(load)
                   )
                 }
               >
-                <CalendarClock size={14} /> Change
+                <CalendarClock size={14} /> {t('common:actions.change')}
               </button>
               <button
                 className="btn btn-tertiary small"
                 onClick={() => void removeReminder(accountId, r.roomToken, r.messageId).then(load)}
               >
-                <Trash2 size={14} /> Remove
+                <Trash2 size={14} /> {t('common:actions.remove')}
               </button>
             </div>
           </div>

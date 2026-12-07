@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   BarChart3,
   CornerDownRight,
@@ -25,21 +26,22 @@ import { dateLocale } from '@renderer/lib/locale'
 
 const OVERVIEW = 7
 
-const SECTIONS: { type: SharedItemType; title: string }[] = [
-  { type: 'media', title: 'Media' },
-  { type: 'file', title: 'Files' },
-  { type: 'voice', title: 'Voice messages' },
-  { type: 'audio', title: 'Audio' },
-  { type: 'recording', title: 'Recordings' },
-  { type: 'poll', title: 'Polls' },
-  { type: 'location', title: 'Locations' },
-  { type: 'deckcard', title: 'Deck cards' },
-  { type: 'other', title: 'Other' }
-]
+const SECTIONS = [
+  { type: 'media', titleKey: 'shared.media' },
+  { type: 'file', titleKey: 'shared.files' },
+  { type: 'voice', titleKey: 'shared.voice' },
+  { type: 'audio', titleKey: 'shared.audio' },
+  { type: 'recording', titleKey: 'shared.recordings' },
+  { type: 'poll', titleKey: 'shared.polls' },
+  { type: 'location', titleKey: 'shared.locations' },
+  { type: 'deckcard', titleKey: 'shared.deckCards' },
+  { type: 'other', titleKey: 'shared.other' }
+] as const satisfies readonly { type: SharedItemType; titleKey: string }[]
 
 type Items = Partial<Record<SharedItemType, ChatMessage[]>>
 
 export function SharedItemsPanel({ accountId, token }: { accountId: string; token: string }) {
+  const { t } = useTranslation(['chat', 'common'])
   const [items, setItems] = useState<Items | null>(null)
   const [error, setError] = useState<string | null>(null)
   /** Kinds where everything is loaded */
@@ -91,7 +93,7 @@ export function SharedItemsPanel({ accountId, token }: { accountId: string; toke
     return (
       <div className="empty-state">
         <Paperclip size={28} />
-        <p>Nothing has been shared here yet.</p>
+        <p>{t('shared.nothing')}</p>
       </div>
     )
   }
@@ -100,11 +102,11 @@ export function SharedItemsPanel({ accountId, token }: { accountId: string; toke
 
   return (
     <div className="rhs-body shared-items">
-      {sections.map(({ type, title }) => {
+      {sections.map(({ type, titleKey }) => {
         const list = items[type] ?? []
         return (
           <section key={type} className="shared-section">
-            <div className="rhs-section-title">{title}</div>
+            <div className="rhs-section-title">{t(titleKey)}</div>
             {type === 'media' ? (
               <div className="shared-media">
                 {list.map((m) => (
@@ -118,7 +120,7 @@ export function SharedItemsPanel({ accountId, token }: { accountId: string; toke
             )}
             {!complete[type] && (
               <button className="shared-more" disabled={loading === type} onClick={() => void more(type)}>
-                {loading === type ? 'Loading…' : 'Show more'}
+                {loading === type ? t('common:status.loading') : t('shared.showMore')}
               </button>
             )}
           </section>
@@ -139,6 +141,7 @@ const when = (m: ChatMessage): string =>
   })
 
 function MediaTile({ accountId, m, onGo }: { accountId: string; m: ChatMessage; onGo: () => void }) {
+  const { t } = useTranslation('chat')
   const f = fileOf(m)
   if (!f) return null
   const image = f.mimetype?.startsWith('image/')
@@ -146,7 +149,7 @@ function MediaTile({ accountId, m, onGo }: { accountId: string; m: ChatMessage; 
   return (
     <button
       className="shared-tile"
-      title={`${f.name} · ${m.actorDisplayName}, ${when(m)}`}
+      title={t('shared.tileTitle', { name: f.name, author: m.actorDisplayName, date: when(m) })}
       onClick={() =>
         image && preview
           ? setApp({
@@ -191,6 +194,7 @@ function ItemRow({
   m: ChatMessage
   onGo: () => void
 }) {
+  const { t } = useTranslation('chat')
   const f = fileOf(m)
   const o = objectOf(m)
   const name = f?.name ?? o?.name ?? m.message
@@ -201,7 +205,7 @@ function ItemRow({
     <div className="shared-row">
       <button
         className="shared-row-main"
-        title={f?.link ? `Open ${name} in Nextcloud` : 'Show in the conversation'}
+        title={f?.link ? t('attachments.openInNextcloudFile', { name }) : t('shared.showInConversation')}
         onClick={open}
       >
         <span className="file-icon">{ICONS[type] ?? <FileTypeIcon mime={f?.mimetype} />}</span>
@@ -213,13 +217,13 @@ function ItemRow({
       {f && typeof f.path === 'string' && (
         <button
           className="icon-btn small"
-          title={`Download ${name}`}
+          title={t('attachments.downloadFile', { name })}
           onClick={() => void downloadToComputer(accountId, f.path as string, f.name)}
         >
           <Download size={16} />
         </button>
       )}
-      <button className="icon-btn small" title="Show in the conversation" onClick={onGo}>
+      <button className="icon-btn small" title={t('shared.showInConversation')} onClick={onGo}>
         <CornerDownRight size={16} />
       </button>
     </div>
