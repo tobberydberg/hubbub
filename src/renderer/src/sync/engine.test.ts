@@ -1,0 +1,851 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// The per-server sync loop (connecting, refreshing the conversations, backing off, Nextcloud
+// notifications), which conversation is followed, read markers and message notifications, against a
+// stand-in for Talk. Every test starts from fresh modules: the engine keeps its loops in module state.
+
+type Fn = (...args: never[]) => unknown
+
+const h = vi.hoisted(() => {
+  const kept = new Map<string, string>()
+  globalThis.localStorage = {
+    getItem: (k: string) => kept.get(k) ?? null,
+    setItem: (k: string, v: string) => void kept.set(k, v),
+    removeItem: (k: string) => void kept.delete(k),
+    clear: () => kept.clear()
+  } as Storage
+  return {
+    currentUser: vi.fn<(accountId: string) => Promise<unknown>>(),
+    capabilities: vi.fn<(accountId: string) => Promise<unknown>>(),
+    rooms: vi.fn<(accountId: string) => Promise<unknown[]>>(),
+    notifications: vi.fn<(accountId: string, etag?: string) => Promise<unknown>>(),
+    messages: vi.fn<(token: string, query: Record<string, unknown>) => Promise<unknown>>(),
+    context: vi.fn<(token: string, id: number, limit: number) => Promise<unknown>>(),
+    markRead: vi.fn<(token: string, id: number) => Promise<unknown>>(),
+    tags: vi.fn<() => Promise<unknown>>(),
+    notify: vi.fn<(opts: Record<string, unknown>, onClick?: () => void) => Promise<void>>(),
+    cacheGet: vi.fn<() => Promise<unknown>>(),
+    abort: vi.fn<(id: string) => Promise<void>>(),
+    setBadge: vi.fn<(n: number, unread: boolean) => Promise<void>>(),
+    accountsList: vi.fn<() => Promise<unknown[]>>(),
+    actions: {
+      jumpToMessage: vi.fn(),
+      openRoom: vi.fn(),
+      openThread: vi.fn(),
+      selectAccount: vi.fn()
+    },
+    focused: true,
+    listeners: {} as Record<string, (() => void)[]>
+  }
+})
+
+vi.mock('@renderer/api/talk', () => ({
+  talk: (accountId: string) => ({
+    currentUser: () => h.currentUser(accountId),
+    capabilities: () => h.capabilities(accountId),
+    rooms: () => h.rooms(accountId),
+    notifications: (etag?: string) => h.notifications(accountId, etag),
+    messages: (token: string, query: Record<string, unknown>) => h.messages(token, query),
+    context: (token: string, id: number, limit: number) => h.context(token, id, limit),
+    markRead: (token: string, id: number) => h.markRead(token, id),
+    tags: () => h.tags()
+  }),
+  TalkError: class TalkError extends Error {
+    constructor(
+      message: string,
+      readonly status: number,
+      readonly retryAfterMs?: number
+    ) {
+      super(message)
+    }
+  }
+}))
+const noop = (): undefined => undefined
+const later = async (): Promise<undefined> => undefined
+vi.mock('./actions', () => ({
+  closeGoneRhs: noop,
+  jumpToMessage: (...a: unknown[]) => h.actions.jumpToMessage(...a),
+  openRoom: (...a: unknown[]) => h.actions.openRoom(...a),
+  openThread: (...a: unknown[]) => h.actions.openThread(...a),
+  selectAccount: (...a: unknown[]) => h.actions.selectAccount(...a)
+}))
+vi.mock('./desktop-notify', () => ({
+  desktopNotify: (o: Record<string, unknown>, onClick?: () => void) => h.notify(o, onClick)
+}))
+vi.mock('./offline', () => ({ cacheGet: () => h.cacheGet(), cachePut: later, startOffline: noop }))
+vi.mock('./features', () => ({ startFeatureWatch: noop }))
+vi.mock('@renderer/store/downloads', () => ({ startDownloads: noop }))
+vi.mock('./statuses', () => ({ startStatuses: noop }))
+vi.mock('./call-log', () => ({ startCallLog: noop }))
+vi.mock('./status', () => ({ notePresenceInRooms: noop, refreshOwnStatus: later, startHeartbeat: noop }))
+vi.mock('./absence', () => ({ loadOwnAbsence: later }))
+vi.mock('./visited', () => ({ rememberVisited: noop }))
+vi.mock('./threads', () => ({
+  followsThread: async () => false,
+  initThreadBaseline: noop,
+  refreshSubscribedThreads: later,
+  scanRecentConversations: later,
+  unreadThreads: () => []
+}))
+vi.mock('./calendar', () => ({
+  nextcloudCalendarUrl: () => '',
+  openEvent: noop,
+  showCalendar: noop,
+  upcomingEvents: () => []
+}))
+vi.mock('./calendar-access', () => ({ calendarOn: () => true }))
+vi.mock('./push', () => ({ startLivePush: later }))
+vi.mock('./focus', () => ({ focusAllows: () => true }))
+vi.mock('./recordings', () => ({ isRecordingNotice: () => false, onRecordingNotice: later }))
+vi.mock('./deep-link', () => ({ startDeepLinks: noop }))
+vi.mock('./attachments', () => ({ discardGoneDrafts: noop }))
+vi.mock('@renderer/calls/ringing', () => ({ detectIncomingCalls: noop }))
+vi.mock('@renderer/calls/popout-window', () => ({ callWindowFocused: () => false }))
+
+import type { ChatMessage, Room } from '@shared/talk-types'
+import { NotificationLevel, RoomType } from '@shared/talk-types'
+
+let engine: typeof import('./engine')
+let store: typeof import('@renderer/store/app')
+let TalkError: typeof import('@renderer/api/talk').TalkError
+let prefs: typeof import('@renderer/store/prefs').usePrefs
+
+const info = (id = 'acc', label = 'Work'): Record<string, unknown> => ({
+  id,
+  label,
+  serverUrl: `https://${id}.example.com`
+})
+const user = { id: 'alice', displayname: 'Alice' }
+const caps = (features: string[] = []): Record<string, unknown> => ({ features, config: {} })
+const msg = (id: number, extra: Partial<ChatMessage> = {}): ChatMessage =>
+  ({
+    id,
+    token: 'room1',
+    actorType: 'users',
+    actorId: 'bob',
+    actorDisplayName: 'Bob',
+    message: `m${id}`,
+    messageParameters: [],
+    messageType: 'comment',
+    systemMessage: '',
+    timestamp: id,
+    ...extra
+  }) as ChatMessage
+const room = (token: string, extra: Partial<Room> = {}): Room =>
+  ({
+    id: 1,
+    token,
+    type: RoomType.Group,
+    name: token,
+    displayName: `Room ${token}`,
+    unreadMessages: 0,
+    unreadMention: false,
+    unreadMentionDirect: false,
+    lastReadMessage: 0,
+    notificationLevel: NotificationLevel.Default,
+    ...extra
+  }) as Room
+const waiting = (): Promise<never> => new Promise<never>(() => undefined)
+const nothingNew = { messages: [], lastGiven: null, notModified: true, lastCommonRead: null }
+const app = (): ReturnType<typeof store.useApp.getState> => store.useApp.getState()
+const acc = (id = 'acc'): ReturnType<typeof app>['accounts'][string] => app().accounts[id]
+const pollsOf = (token: string): Record<string, unknown>[] =>
+  h.messages.mock.calls
+    .filter(([t, q]) => t === token && q.lookIntoFuture && q.timeout === 30)
+    .map((c) => c[1])
+const flush = async (): Promise<void> => void (await vi.advanceTimersByTimeAsync(0))
+
+/** Adds a server and lets it connect */
+async function connected(id = 'acc', rooms: Room[] = [room('room1')]): Promise<void> {
+  h.rooms.mockResolvedValue(rooms)
+  engine.addAccountState(info(id) as never)
+  await flush()
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers()
+  vi.spyOn(Math, 'random').mockReturnValue(0.5) // no spread on the waits
+  h.focused = true
+  h.listeners = {}
+  for (const f of [
+    h.currentUser,
+    h.capabilities,
+    h.rooms,
+    h.notifications,
+    h.messages,
+    h.context,
+    h.markRead,
+    h.tags,
+    h.notify,
+    h.cacheGet,
+    h.abort,
+    h.setBadge,
+    h.accountsList,
+    ...Object.values(h.actions)
+  ] as ReturnType<typeof vi.fn<Fn>>[])
+    f.mockReset()
+  h.currentUser.mockResolvedValue(user)
+  h.capabilities.mockResolvedValue(caps())
+  h.rooms.mockResolvedValue([])
+  h.notifications.mockResolvedValue({ list: [], etag: 'e0', notModified: false })
+  h.messages.mockImplementation(() => waiting())
+  h.markRead.mockResolvedValue(undefined)
+  h.notify.mockResolvedValue(undefined)
+  h.cacheGet.mockResolvedValue(undefined)
+  h.abort.mockResolvedValue(undefined)
+  const on = (type: string, fn: () => void): void => void (h.listeners[type] ??= []).push(fn)
+  vi.stubGlobal('window', {
+    localStorage,
+    addEventListener: on,
+    hubbub: {
+      abortRequest: h.abort,
+      app: { focusWindow: later, openExternal: later, setBadge: h.setBadge },
+      embed: { close: later },
+      accounts: { list: h.accountsList },
+      updates: { onStatus: noop }
+    }
+  })
+  vi.stubGlobal('document', {
+    hasFocus: () => h.focused,
+    visibilityState: 'visible',
+    addEventListener: on
+  })
+  // Settings are kept in storage: each test starts with the defaults
+  localStorage.clear()
+  vi.resetModules()
+  engine = await import('./engine')
+  store = await import('@renderer/store/app')
+  TalkError = (await import('@renderer/api/talk')).TalkError
+  prefs = (await import('@renderer/store/prefs')).usePrefs
+})
+
+afterEach(() => {
+  for (const id of Object.keys(app().accounts)) engine.removeAccountState(id)
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('connecting to a server', () => {
+  it('shows it online with its conversations once it answered', async () => {
+    expect(h.currentUser).not.toHaveBeenCalled()
+    await connected('acc', [room('room1'), room('room2')])
+    expect(acc()).toMatchObject({ status: 'online', roomsLoaded: true, user, error: undefined })
+    expect(Object.keys(acc().rooms)).toEqual(['room1', 'room2'])
+    expect(app().accountOrder).toEqual(['acc'])
+  })
+
+  it('shows who you are, as last known, while the server doesn’t answer', async () => {
+    h.currentUser.mockReturnValue(waiting())
+    h.cacheGet.mockResolvedValue({ user, caps: caps(['threads']) })
+    engine.addAccountState(info() as never)
+    await flush()
+    expect(acc()).toMatchObject({ status: 'connecting', user, caps: caps(['threads']) })
+  })
+
+  it('is asked less and less often while it can’t be reached, and as usual again once it answers', async () => {
+    h.currentUser.mockRejectedValue(new Error('Network error'))
+    engine.addAccountState(info() as never)
+    await flush()
+    expect(acc()).toMatchObject({ status: 'offline', error: 'Network error', errorStatus: undefined })
+    const tries = (): number => h.currentUser.mock.calls.length
+    // A server in the background: 30 s, then 60 s, then 120 s
+    for (const wait of [30_000, 60_000, 120_000]) {
+      const before = tries()
+      await vi.advanceTimersByTimeAsync(wait - 1)
+      expect(tries()).toBe(before)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(tries()).toBe(before + 1)
+    }
+    h.currentUser.mockResolvedValue(user)
+    await vi.advanceTimersByTimeAsync(240_000)
+    expect(acc().status).toBe('online')
+    // Its conversations every 30 s from then on
+    h.rooms.mockClear()
+    await vi.advanceTimersByTimeAsync(90_000)
+    expect(h.rooms).toHaveBeenCalledTimes(3)
+  })
+
+  it('refreshes the server you look at every 10 s, the others every 30 s', async () => {
+    await connected('acc')
+    await connected('other')
+    store.setApp({ activeAccountId: 'acc' })
+    await vi.advanceTimersByTimeAsync(30_000)
+    h.rooms.mockClear()
+    await vi.advanceTimersByTimeAsync(60_000)
+    const count = (id: string): number => h.rooms.mock.calls.filter(([a]) => a === id).length
+    expect(count('acc')).toBe(6)
+    expect(count('other')).toBe(2)
+  })
+
+  it('waits as long as a busy server asked, whatever else asks for a refresh', async () => {
+    await connected()
+    h.rooms.mockRejectedValueOnce(new TalkError('Service Unavailable', 503, 600_000))
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(acc()).toMatchObject({ status: 'offline', errorStatus: 503 })
+    h.rooms.mockClear()
+    await engine.getSync('acc')?.poke()
+    engine.reconnectAll()
+    engine.wakeAll()
+    await vi.advanceTimersByTimeAsync(600_000 - 30_000 - 1)
+    expect(h.rooms).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(30_001)
+    expect(h.currentUser).toHaveBeenCalledTimes(2)
+    expect(acc().status).toBe('online')
+  })
+
+  it('starts one refresh, however often it is asked for one during it', async () => {
+    await connected()
+    let answer: (rooms: Room[]) => void = noop
+    h.rooms.mockClear().mockReturnValueOnce(new Promise((r) => (answer = r)))
+    const sync = engine.getSync('acc')
+    const pokes = [sync?.poke(), sync?.poke(), sync?.poke()]
+    await flush()
+    expect(h.rooms).toHaveBeenCalledTimes(1)
+    answer([room('room1')])
+    await Promise.all(pokes)
+    expect(h.rooms).toHaveBeenCalledTimes(1)
+    // And one timer for the next one
+    h.rooms.mockClear()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(h.rooms).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells you once that you were signed out, not again at every try', async () => {
+    h.currentUser.mockRejectedValue(new TalkError('Unauthorized', 401))
+    engine.addAccountState(info('acc', 'Work') as never)
+    await flush()
+    expect(acc()).toMatchObject({ status: 'unauthorized', errorStatus: 401 })
+    expect(h.notify).toHaveBeenCalledTimes(1)
+    expect(h.notify.mock.calls[0][0].title).toContain('Work')
+    // It is still tried (a password set again elsewhere), without telling you again
+    await vi.advanceTimersByTimeAsync(20 * 60_000)
+    expect(h.currentUser.mock.calls.length).toBeGreaterThan(3)
+    expect(acc().status).toBe('unauthorized')
+    expect(h.notify).toHaveBeenCalledTimes(1)
+  })
+
+  it('tells you again when you are signed out after signing in again', async () => {
+    h.currentUser.mockRejectedValueOnce(new TalkError('Unauthorized', 401))
+    await connected()
+    expect(h.notify).toHaveBeenCalledTimes(1)
+    await engine.getSync('acc')?.poke()
+    expect(acc().status).toBe('online')
+    h.rooms.mockRejectedValueOnce(new TalkError('Unauthorized', 401))
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(acc().status).toBe('unauthorized')
+    expect(h.notify).toHaveBeenCalledTimes(2)
+  })
+
+  it('closes the conversation that is gone from your list', async () => {
+    prefs.getState().set({ lastRooms: { acc: 'left' } })
+    await connected('acc', [room('room1')])
+    expect(acc().activeToken).toBeNull()
+  })
+
+  it('stops for good when the server is removed', async () => {
+    await connected('acc')
+    await connected('other')
+    store.setApp((s) => {
+      s.activeAccountId = 'acc'
+      s.chats['acc/room1'] = store.emptyChat()
+    })
+    engine.removeAccountState('acc')
+    expect(app().accounts.acc).toBeUndefined()
+    expect(app().chats['acc/room1']).toBeUndefined()
+    expect(app().activeAccountId).toBe('other')
+    h.rooms.mockClear()
+    h.notifications.mockClear()
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    expect(h.rooms.mock.calls.some(([a]) => a === 'acc')).toBe(false)
+    expect(h.notifications.mock.calls.some(([a]) => a === 'acc')).toBe(false)
+  })
+
+  it('tries the servers that can’t be reached again at once when asked, and leaves the others', async () => {
+    await connected('up')
+    h.currentUser.mockImplementation(async (id) => {
+      if (id === 'down') throw new Error('offline')
+      return user
+    })
+    await connected('down')
+    expect(acc('down').status).toBe('offline')
+    h.currentUser.mockClear()
+    h.rooms.mockClear()
+    engine.reconnectAll()
+    await flush()
+    expect(h.currentUser.mock.calls).toEqual([['down']])
+    expect(h.rooms).not.toHaveBeenCalled()
+  })
+})
+
+describe('Nextcloud notifications', () => {
+  const spreed = (id: number, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    notification_id: id,
+    app: 'spreed',
+    object_type: 'chat',
+    object_id: 'room1/1',
+    subject: 'Bob mentioned you',
+    ...extra
+  })
+
+  it('are checked every 4 s, with the ETag of the last answer', async () => {
+    await connected()
+    h.notifications.mockResolvedValueOnce({ list: [], etag: 'e1', notModified: false })
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(h.notifications.mock.calls).toEqual([
+      ['acc', undefined],
+      ['acc', 'e1']
+    ])
+  })
+
+  it('refresh the conversations at once when a new Talk notification comes, not for the ones there before', async () => {
+    await connected()
+    h.notifications.mockResolvedValueOnce({ list: [spreed(5)], etag: 'e1', notModified: false })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(acc().notifications?.map((n) => n.notification_id)).toEqual([5])
+    h.rooms.mockClear()
+    h.notifications.mockResolvedValueOnce({ list: [spreed(5), spreed(6)], etag: 'e2', notModified: false })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.rooms).toHaveBeenCalledTimes(1)
+    // Newest first
+    expect(acc().notifications?.map((n) => n.notification_id)).toEqual([6, 5])
+    // Nothing changed: the list stays, nothing is refreshed
+    h.rooms.mockClear()
+    h.notifications.mockResolvedValueOnce({ list: [], etag: 'e2', notModified: true })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.rooms).not.toHaveBeenCalled()
+    expect(acc().notifications).toHaveLength(2)
+  })
+
+  it('show a “remind me later” reminder, which opens its message', async () => {
+    await connected()
+    await vi.advanceTimersByTimeAsync(4000)
+    h.notifications.mockResolvedValueOnce({
+      list: [spreed(9, { object_type: 'reminder', object_id: 'room1/42', message: 'Lunch?' })],
+      notModified: false
+    })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.notify).toHaveBeenCalledTimes(1)
+    const [shown, onClick] = h.notify.mock.calls[0]
+    expect(shown).toMatchObject({ body: 'Lunch?', tag: 'reminder/9' })
+    onClick?.()
+    expect(h.actions.selectAccount).toHaveBeenCalledWith('acc')
+    expect(h.actions.jumpToMessage).toHaveBeenCalledWith('acc', 'room1', 42)
+  })
+
+  it('don’t show the text of a reminder from a sensitive conversation', async () => {
+    await connected('acc', [room('room1', { isSensitive: true })])
+    await vi.advanceTimersByTimeAsync(4000)
+    h.notifications.mockResolvedValueOnce({
+      list: [spreed(9, { object_type: 'reminder', object_id: 'room1/42', message: 'Salary talk' })],
+      notModified: false
+    })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.notify.mock.calls[0][0].body).toBeUndefined()
+  })
+
+  it('show no reminders that were there before Hubbub started', async () => {
+    h.notifications.mockResolvedValueOnce({
+      list: [spreed(9, { object_type: 'reminder', object_id: 'room1/42' })],
+      notModified: false
+    })
+    await connected()
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+
+  it('are no longer asked for when the server has no notifications app', async () => {
+    await connected()
+    h.notifications.mockRejectedValueOnce(new TalkError('Not Found', 404))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(h.notifications).toHaveBeenCalledTimes(1)
+  })
+
+  it('go on after other failures', async () => {
+    await connected()
+    h.notifications.mockRejectedValueOnce(new TalkError('Bad Gateway', 502))
+    await vi.advanceTimersByTimeAsync(12_000)
+    expect(h.notifications).toHaveBeenCalledTimes(3)
+  })
+
+  it('aren’t asked for while the server can’t be reached', async () => {
+    await connected()
+    store.setApp((s) => void (s.accounts.acc.status = 'offline'))
+    h.currentUser.mockReturnValue(waiting())
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(h.notifications).not.toHaveBeenCalled()
+  })
+
+  it('are checked at once after the computer woke up', async () => {
+    await connected()
+    h.rooms.mockClear()
+    engine.wakeAll()
+    await flush()
+    expect(h.notifications).toHaveBeenCalledTimes(1)
+    expect(h.rooms).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the conversation that is followed', () => {
+  /** A connected server you look at, with room1 open and loaded */
+  async function open(features: string[] = []): Promise<void> {
+    h.capabilities.mockResolvedValue(caps(features))
+    prefs.getState().set({ lastRooms: { acc: 'room1' } })
+    await connected('acc', [room('room1'), room('room2')])
+    store.setApp((s) => {
+      s.activeAccountId = 'acc'
+      for (const token of ['room1', 'room2'])
+        s.chats[store.chatKey('acc', token)] = { ...store.emptyChat(), loaded: true, newestId: 100 }
+    })
+  }
+  const switchTo = (token: string): void => {
+    store.setApp((s) => void (s.accounts.acc.activeToken = token))
+    engine.ensureActivePolling()
+  }
+
+  it('is the open one, and only that one, after switching', async () => {
+    await open()
+    engine.ensureActivePolling()
+    engine.ensureActivePolling()
+    await flush()
+    expect(pollsOf('room1')).toHaveLength(1)
+    const firstRequest = pollsOf('room1')[0].requestId
+    switchTo('room2')
+    await flush()
+    expect(h.abort).toHaveBeenCalledWith(firstRequest)
+    expect(pollsOf('room2')).toHaveLength(1)
+    expect(pollsOf('room1')).toHaveLength(1)
+  })
+
+  it('is loaded first when it isn’t yet, and then followed from its newest message', async () => {
+    await open()
+    store.setApp((s) => void delete s.chats['acc/room1'])
+    h.messages.mockResolvedValueOnce({
+      messages: [msg(120), msg(121)],
+      lastGiven: 120,
+      notModified: false,
+      lastCommonRead: null
+    })
+    engine.ensureActivePolling()
+    await flush()
+    expect(h.messages.mock.calls[0][1]).toMatchObject({ lookIntoFuture: false })
+    expect(pollsOf('room1')).toEqual([expect.objectContaining({ lastKnownMessageId: 121 })])
+  })
+
+  it('isn’t started for a conversation you left while it was loading', async () => {
+    await open()
+    store.setApp((s) => void delete s.chats['acc/room1'])
+    let answer: (v: unknown) => void = noop
+    h.messages.mockReturnValueOnce(new Promise((r) => (answer = r)))
+    engine.ensureActivePolling()
+    await flush()
+    switchTo('room2')
+    answer({ messages: [msg(120)], lastGiven: 120, notModified: false, lastCommonRead: null })
+    await flush()
+    expect(pollsOf('room1')).toHaveLength(0)
+    expect(pollsOf('room2')).toHaveLength(1)
+  })
+
+  it('isn’t started twice when you leave a conversation and come back while it loads', async () => {
+    await open()
+    store.setApp((s) => void delete s.chats['acc/room1'])
+    const answers: ((v: unknown) => void)[] = []
+    h.messages.mockImplementation((_t, q) =>
+      q.lookIntoFuture ? waiting() : new Promise((r) => answers.push(r))
+    )
+    engine.ensureActivePolling()
+    await flush()
+    switchTo('room2')
+    switchTo('room1')
+    await flush()
+    for (const answer of answers)
+      answer({ messages: [msg(120)], lastGiven: 120, notModified: false, lastCommonRead: null })
+    await flush()
+    expect(pollsOf('room1')).toHaveLength(1)
+  })
+
+  it('stops while the server can’t be reached, and starts again when it is back', async () => {
+    await open()
+    engine.ensureActivePolling()
+    await flush()
+    store.setApp((s) => void (s.accounts.acc.status = 'offline'))
+    engine.ensureActivePolling()
+    expect(h.abort).toHaveBeenCalledTimes(1)
+    store.setApp((s) => void (s.accounts.acc.status = 'online'))
+    engine.ensureActivePolling()
+    await flush()
+    expect(pollsOf('room1')).toHaveLength(2)
+  })
+
+  it('starts over after the computer woke up: the request in flight is dead', async () => {
+    await open()
+    engine.ensureActivePolling()
+    await flush()
+    engine.wakeAll()
+    await flush()
+    expect(h.abort).toHaveBeenCalledTimes(1)
+    expect(pollsOf('room1')).toHaveLength(2)
+  })
+
+  it('follows a native thread open beside it by the thread’s id', async () => {
+    await open(['threads'])
+    store.setApp((s) => {
+      s.chats['acc/room1'].byId[50] = msg(50, { isThread: true, threadId: 50 })
+      s.rhs = { type: 'thread', accountId: 'acc', token: 'room1', rootId: 50 }
+    })
+    h.messages.mockImplementation((_t, q) => (q.lookIntoFuture ? waiting() : Promise.resolve(nothingNew)))
+    engine.ensureActivePolling()
+    await flush()
+    const polls = pollsOf('room1')
+    expect(polls).toHaveLength(2)
+    expect(polls.map((q) => q.threadId)).toEqual([undefined, 50])
+    // Closing the thread stops just its poller
+    store.setApp({ rhs: null })
+    engine.ensureActivePolling()
+    expect(h.abort).toHaveBeenCalledTimes(1)
+    expect(h.abort).toHaveBeenCalledWith(polls[1].requestId)
+  })
+
+  it('follows nothing while another view than a conversation shows', async () => {
+    await open()
+    store.setApp((s) => void (s.accounts.acc.view = 'calendar' as never))
+    engine.ensureActivePolling()
+    await flush()
+    expect(pollsOf('room1')).toHaveLength(0)
+  })
+})
+
+describe('marking the open conversation read', () => {
+  async function open(unread = 3): Promise<void> {
+    prefs.getState().set({ lastRooms: { acc: 'room1' } })
+    await connected('acc', [
+      room('room1', { unreadMessages: unread, unreadMention: true, lastReadMessage: 97 })
+    ])
+    store.setApp((s) => {
+      s.activeAccountId = 'acc'
+      s.chats['acc/room1'] = { ...store.emptyChat(), loaded: true, newestId: 100 }
+    })
+  }
+
+  it('marks it read up to its newest message, shortly after it is shown', async () => {
+    await open()
+    engine.scheduleMarkRead()
+    engine.scheduleMarkRead()
+    await vi.advanceTimersByTimeAsync(399)
+    expect(h.markRead).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(h.markRead.mock.calls).toEqual([['room1', 100]])
+    expect(acc().rooms.room1).toMatchObject({ unreadMessages: 0, unreadMention: false, lastReadMessage: 100 })
+  })
+
+  it('leaves it unread while the window is in the background', async () => {
+    await open()
+    h.focused = false
+    engine.scheduleMarkRead()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(h.markRead).not.toHaveBeenCalled()
+    expect(acc().rooms.room1.unreadMessages).toBe(3)
+  })
+
+  it('doesn’t ask the server when nothing is unread', async () => {
+    await open(0)
+    store.setApp((s) => void (s.accounts.acc.rooms.room1.lastReadMessage = 100))
+    engine.scheduleMarkRead()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(h.markRead).not.toHaveBeenCalled()
+  })
+
+  it('leaves a conversation you marked unread as it is until you leave it', async () => {
+    await open()
+    engine.ensureActivePolling()
+    engine.keepUnreadWhileOpen('acc/room1')
+    engine.scheduleMarkRead()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(h.markRead).not.toHaveBeenCalled()
+    // Away and back: read again
+    store.setApp((s) => void (s.accounts.acc.activeToken = 'room2'))
+    engine.ensureActivePolling()
+    store.setApp((s) => void (s.accounts.acc.activeToken = 'room1'))
+    engine.ensureActivePolling()
+    engine.scheduleMarkRead()
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(h.markRead).toHaveBeenCalledWith('room1', 100)
+  })
+
+  it('marks new messages read as they arrive in the open conversation', async () => {
+    await open(0)
+    store.setApp((s) => void (s.accounts.acc.rooms.room1.lastReadMessage = 100))
+    h.messages
+      .mockResolvedValueOnce({
+        messages: [msg(101)],
+        lastGiven: 101,
+        notModified: false,
+        lastCommonRead: null
+      })
+      .mockImplementation(() => waiting())
+    engine.ensureActivePolling()
+    await vi.advanceTimersByTimeAsync(400)
+    expect(h.markRead).toHaveBeenCalledWith('room1', 101)
+  })
+})
+
+describe('notifications of new messages', () => {
+  /** Connected, with `before` as the conversation was; the next refresh brings `after` */
+  async function arrives(after: Partial<Room>, before: Partial<Room> = {}): Promise<void> {
+    await connected('acc', [room('room1', { lastMessage: msg(10), ...before })])
+    h.rooms.mockResolvedValue([room('room1', { unreadMessages: 1, lastMessage: msg(11), ...after })])
+    await engine.getSync('acc')?.poke()
+  }
+
+  it('tell you of a direct message, and open the conversation when clicked', async () => {
+    await arrives({ type: RoomType.OneToOne, displayName: 'Bob' }, { type: RoomType.OneToOne })
+    expect(h.notify).toHaveBeenCalledTimes(1)
+    const [shown, onClick] = h.notify.mock.calls[0]
+    expect(shown).toMatchObject({ title: 'Bob', body: 'm11', tag: 'acc/room1' })
+    onClick?.()
+    expect(h.actions.openRoom).toHaveBeenCalledWith('acc', 'room1')
+  })
+
+  it('tell you who wrote in a channel when it mentions you', async () => {
+    await arrives({ unreadMention: true })
+    expect(h.notify.mock.calls[0][0]).toMatchObject({ title: 'Room room1', body: 'Bob: m11' })
+  })
+
+  it('stay quiet for a message in a channel that doesn’t mention you', async () => {
+    await arrives({})
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+
+  it('stay quiet for your own message', async () => {
+    await arrives({ type: RoomType.OneToOne, lastMessage: msg(11, { actorId: 'alice' }) })
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+
+  it('stay quiet in a muted conversation', async () => {
+    await arrives({ type: RoomType.OneToOne, notificationLevel: NotificationLevel.Never })
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+
+  it('stay quiet for a message you already see', async () => {
+    prefs.getState().set({ lastRooms: { acc: 'room1' } })
+    store.setApp({ activeAccountId: 'acc' })
+    await arrives({ type: RoomType.OneToOne })
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+
+  it('stay quiet for what was there when Hubbub started, and for a message seen before', async () => {
+    h.rooms.mockResolvedValue([
+      room('room1', { type: RoomType.OneToOne, unreadMessages: 4, lastMessage: msg(11) })
+    ])
+    engine.addAccountState(info() as never)
+    await flush()
+    await engine.getSync('acc')?.poke()
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+
+  it('leave the text out for a sensitive conversation', async () => {
+    await arrives({ type: RoomType.OneToOne, isSensitive: true })
+    expect(h.notify.mock.calls[0][0].body).toBe('New message')
+  })
+
+  it('stay quiet when notifications are off', async () => {
+    prefs.getState().set({ notificationsEnabled: false })
+    await arrives({ type: RoomType.OneToOne })
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+})
+
+describe('counting for the badge', () => {
+  it('counts every unread direct message, and a channel with a mention as at least one', () => {
+    expect(engine.roomMentionCount(room('a', { type: RoomType.OneToOne, unreadMessages: 3 }))).toBe(3)
+    expect(engine.roomMentionCount(room('b', { unreadMessages: 5, unreadMention: true }))).toBe(5)
+    expect(engine.roomMentionCount(room('c', { unreadMessages: 0, unreadMention: true }))).toBe(1)
+    expect(engine.roomMentionCount(room('d', { unreadMessages: 5 }))).toBe(0)
+  })
+
+  it('leaves out archived and muted conversations', () => {
+    const dm = { type: RoomType.OneToOne, unreadMessages: 3 }
+    expect(engine.roomMentionCount(room('a', { ...dm, isArchived: true }))).toBe(0)
+    expect(engine.roomMentionCount(room('b', { ...dm, notificationLevel: NotificationLevel.Never }))).toBe(0)
+  })
+
+  it('sums a server’s mentions, and says whether anything else is unread', () => {
+    const a = {
+      rooms: {
+        dm: room('dm', { type: RoomType.OneToOne, unreadMessages: 2 }),
+        ch: room('ch', { unreadMessages: 7 }),
+        muted: room('muted', { unreadMessages: 4, notificationLevel: NotificationLevel.Never })
+      }
+    } as never
+    expect(engine.accountTotals(a)).toEqual({ mentions: 2, unread: true })
+    const quiet = { rooms: { muted: room('muted', { unreadMessages: 4, notificationLevel: 3 }) } } as never
+    expect(engine.accountTotals(quiet)).toEqual({ mentions: 0, unread: false })
+  })
+})
+
+describe('starting up', () => {
+  async function boot(): Promise<void> {
+    h.accountsList.mockResolvedValue([info('acc'), info('other')])
+    await engine.bootstrap()
+    await flush()
+  }
+
+  it('starts every server and opens the one used last', async () => {
+    prefs.getState().set({ lastAccountId: 'other' })
+    await boot()
+    expect(app()).toMatchObject({ initialized: true, activeAccountId: 'other' })
+    expect(app().accountOrder).toEqual(['acc', 'other'])
+    expect(acc('acc').status).toBe('online')
+  })
+
+  it('reconnects at once when the network is back', async () => {
+    h.currentUser.mockRejectedValue(new Error('offline'))
+    await boot()
+    for (const fn of h.listeners.offline) fn()
+    expect(app().networkOnline).toBe(false)
+    h.currentUser.mockClear().mockResolvedValue(user)
+    for (const fn of h.listeners.online) fn()
+    await flush()
+    expect(app().networkOnline).toBe(true)
+    expect(h.currentUser).toHaveBeenCalledTimes(2)
+    expect(acc('acc').status).toBe('online')
+  })
+
+  it('refreshes the server you look at when the window gets the focus', async () => {
+    await boot()
+    h.rooms.mockClear()
+    for (const fn of h.listeners.focus) fn()
+    await flush()
+    expect(h.rooms.mock.calls).toEqual([['acc']])
+  })
+
+  it('asks every server again at once after the computer slept', async () => {
+    await boot()
+    h.rooms.mockClear()
+    // Asleep for ten minutes: the clock jumps, the timers come late
+    vi.setSystemTime(Date.now() + 10 * 60_000)
+    // The server you look at is refreshed at 10 s as usual; the next wake check (15 s) asks both
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(h.rooms).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(h.rooms).toHaveBeenCalledTimes(3)
+  })
+
+  it('follows the open conversation as soon as its server is online', async () => {
+    prefs.getState().set({ lastRooms: { acc: 'room1' } })
+    h.rooms.mockResolvedValue([room('room1')])
+    h.messages.mockImplementation((_t, q) =>
+      q.lookIntoFuture
+        ? waiting()
+        : Promise.resolve({ messages: [msg(5)], lastGiven: 5, notModified: false, lastCommonRead: null })
+    )
+    await boot()
+    expect(pollsOf('room1')).toEqual([expect.objectContaining({ lastKnownMessageId: 5 })])
+  })
+
+  it('shows the unread count on the app’s badge', async () => {
+    h.rooms.mockResolvedValue([room('dm', { type: RoomType.OneToOne, unreadMessages: 2 })])
+    await boot()
+    expect(h.setBadge).toHaveBeenLastCalledWith(4, true)
+  })
+})

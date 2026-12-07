@@ -7,3 +7,4 @@ dist/
 *.tsbuildinfo
 # The documentation site, built by mkdocs build
 site/
+coverage/

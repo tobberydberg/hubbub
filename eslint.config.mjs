@@ -4,12 +4,17 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
 export default tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'node_modules/**'] },
+  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'coverage/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     files: ['scripts/**/*.mjs'],
     languageOptions: { globals: globals.node }
+  },
+  {
+    // Runs inside the app's window (the end-to-end smoke test)
+    files: ['scripts/e2e/*-page.js'],
+    languageOptions: { globals: globals.browser }
   },
   {
     // electron-builder hooks are loaded with require()

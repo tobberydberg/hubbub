@@ -31,6 +31,15 @@ All notable changes to Hubbub are documented here. The format follows
   (installing, opening it the first time, what your server needs), every part of Hubbub, accounts and
   Microsoft 365, working offline, every setting, the keyboard shortcuts, privacy, troubleshooting, what's
   Beta and what's not there yet, and a page for administrators.
+- **What Hubbub keeps on this computer says which version wrote it**: message drafts, files waiting in a
+  message box, note drafts and the index of what's kept for offline use now carry a version, so a later
+  Hubbub can update them safely. Anything there that isn't in the shape expected is left out, instead of
+  breaking the window later.
+- **Every change is tried in a running Hubbub first**: an automatic test now starts Hubbub on Linux, macOS
+  and Windows against a stand-in Nextcloud, signs in, opens a conversation, sends a message and opens
+  Settings, and fails on any error along the way.
+- **Fewer untested corners**: the automatic checks now measure how much of Hubbub the tests cover, and fail
+  when that drops for the parts that send, keep or replay what you wrote.
 
 ### Security
 
@@ -79,6 +88,9 @@ All notable changes to Hubbub are documented here. The format follows
   adding a server does, and needs a tick on "Use this address anyway" before it's checked or saved.
 - On macOS, Hubbub is now built with the hardened runtime, which keeps other programs from attaching to
   it or loading their code into it to borrow its camera, microphone and screen permissions.
+- **Requests stay inside your Nextcloud**: a request path written with escaped dots (`%2e%2e`), or a file
+  upload or new folder with `..` in its path, could reach other addresses on the same server, carrying your
+  app password. Hubbub now refuses such paths before anything is sent.
 
 ### Fixed
 
@@ -245,6 +257,28 @@ All notable changes to Hubbub are documented here. The format follows
   of the message that the text points to, as mail apps expect, on every way a mail server or Microsoft
   account sends: at once, later, from the Outbox, signed or encrypted, and in drafts. (Nextcloud Mail
   does the same itself.)
+- **A scheduled message is sent once**: pressing **Send now** on a scheduled message while Hubbub was busy
+  sending another one could send it a second time, or try it again sooner than it should after a failed try.
+- **"Signed out" is said once**: when a server signs you out (its app password was revoked), Hubbub tells
+  you once, not again every few minutes until you sign in.
+- **Threads count their replies right**: opening a thread (from Threads, or from a notification) no longer
+  shows about twice as many replies as there are.
+- **A reaction that didn't go through isn't shown**: when the server refuses a reaction, or taking one back,
+  the message shows its reactions as they were again.
+- **A task changed offline keeps its changes**: when a task made offline had reached the server on a try
+  whose answer was lost, the changes made to it afterwards were dropped. They're now made on it.
+- **Merged notes stay merged**: after a note written offline was merged with a change made to it elsewhere,
+  the older text in the editor was saved over the merged note, losing the other change.
+- **A note made offline is made once**: when the server took a new note but its answer was lost on the way,
+  the next try made it a second time. Hubbub now finds the note it made and uses it, with what you typed
+  since.
+- **A message is sent once when Send is clicked twice**: clicking **Send** again while Hubbub looked up the
+  keys to sign or encrypt with sent the message twice.
+- **An event made offline is made once, with its changes**: when the server took a new event but its answer
+  was lost on the way, the next try said it "was changed elsewhere" and dropped the changes made to it
+  since. They're now made on it.
+- **Sending mail doesn't trip over the address suggestions**: when the list of people you wrote to lately
+  was damaged, sending a message could fail. What in it isn't an address is now left out.
 
 ## [0.12.0] - 2026-12-04
 

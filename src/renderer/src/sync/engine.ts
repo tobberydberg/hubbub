@@ -74,6 +74,8 @@ class AccountSync {
   private failures = 0
   /** The server asked not to be asked again before then (Retry-After on 429 or 503) */
   private notBefore = 0
+  /** You were told that this server signed you out; not again until you are signed in again */
+  private toldSignedOut = false
   /** The refresh in progress: a poke during it waits for it instead of starting a second one */
   private ticking: Promise<void> | null = null
   /** One loop, however many pushes arrive while a check is under way (see PollLoop) */
@@ -285,6 +287,7 @@ class AccountSync {
       })
       this.failures = 0
       this.notBefore = 0
+      this.toldSignedOut = false
       // A thread (or other panel) of a conversation you left, or that was deleted, closes
       setApp((s) => closeGoneRhs(s, this.accountId))
       // … and files waiting to be sent there
@@ -308,12 +311,9 @@ class AccountSync {
       a.errorStatus = err instanceof TalkError && err.status ? err.status : undefined
     })
     // A revoked app password needs the user; tell them once instead of silently retrying
-    if (
-      unauthorized &&
-      before &&
-      before.status !== 'unauthorized' &&
-      usePrefs.getState().notificationsEnabled
-    ) {
+    if (unauthorized && before && !this.toldSignedOut && usePrefs.getState().notificationsEnabled) {
+      // Each try first shows the server as connecting again, so its status can't tell
+      this.toldSignedOut = true
       void desktopNotify({
         title: `Signed out of ${before.info.label}`,
         body: 'The app password was revoked or has expired. Open Hubbub to sign in again.',
