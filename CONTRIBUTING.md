@@ -117,6 +117,47 @@ runs, `window.__hubbubTrip('Mail')` makes that part of the window fail as a bug 
 Export diagnostics there without asking. `HUBBUB_TEST_RESUME=5000` tells the window after that many
 milliseconds that the computer woke from sleep (`app.onSystemResume`).
 
+## Translations
+
+Hubbub speaks English and Swedish (**Settings → Appearance → Language**). Every string the user sees lives in
+`src/renderer/src/locales/<language>/<namespace>.json`, one namespace per part of Hubbub (`common`, `chat`,
+`calls`, `mail`, `calendar`, `files`, `tasks`, `notes`, `contacts`, `today`, `assistant`, `settings`,
+`modals`, `notices` for code outside the components, and `main` for the main process). English is the source;
+other languages fall back to it.
+
+### Adding a string
+
+1. Add it to `locales/en/<namespace>.json` under a key that says what it is, not what it says
+   (`"composer": { "send": "Send" }`), and the translation under the same key in every other language.
+2. In a component: `const { t } = useTranslation('mail')`, then `t('composer.send')`; another namespace with
+   `t('common:actions.cancel')`. Outside React (`sync/`, `lib/`, stores): `import { t } from '@renderer/i18n'`
+   and call it when the text is shown, never at module load (so a change of language reaches it).
+3. Write whole sentences with variables (`"{{name}} joined"` and `t('x', { name })`), never pieces glued
+   together. Counts use plural forms: `"files_one": "{{count}} file"`, `"files_other": "{{count}} files"` and
+   `t('files', { count })`. Markup inside a sentence uses `<Trans>` with named tags (`"Press <b>Enter</b>"`).
+4. Dates, times and numbers aren't translated by hand: format them with `dateLocale()` from `lib/locale.ts`
+   (`d.toLocaleDateString(dateLocale(), …)`), which follows the language and the region.
+5. The main process (menus, tray, dialogs) uses `mt('menu.quit')` from `src/main/i18n.ts`, over `main.json`.
+
+Keys are typed from the English files, so `npm run typecheck` fails on a key that doesn't exist. `npm test`
+fails when a language lacks a key, has one too many, or differs in its `{{variables}}` or tags, and
+`npm run lint` fails on text written straight into JSX in the parts already translated
+(`i18next/no-literal-string`). Not translated: protocol values, slash commands, key names matched in code,
+class names, test ids, and log messages.
+
+Swedish follows `src/renderer/src/locales/GLOSSARY.md` (the terms, "du", sentence case). Change a term there
+first, then in the files.
+
+### Adding a language
+
+1. Copy `locales/en` to `locales/<code>` and translate every file (keep the keys, `{{variables}}` and tags).
+2. Import the files in `src/renderer/src/i18n/resources.ts` and in `src/main/i18n.ts`.
+3. Add the language to `Language` and `LANGUAGES` in `src/renderer/src/lib/locale.ts` (by its own name), to
+   `FALLBACK_LOCALE` there (the locale for its dates when the system's region doesn't fit), to
+   `systemLanguage()` there and `mainLanguage()` in `src/main/i18n.ts` (to follow the system), to `MainLanguage`
+   in `src/main/i18n.ts`, and to `language` in `DesktopSettings` (`src/shared/ipc.ts`).
+4. Write a glossary for it next to `GLOSSARY.md`, and run `npm test`.
+
 ## Releasing
 
 1. Update `CHANGELOG.md` and bump the version: `npm version 0.2.0 --no-git-tag-version`.

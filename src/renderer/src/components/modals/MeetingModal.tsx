@@ -84,6 +84,8 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
         setCalendars([])
         setError(t('meeting.loadFailed', { error: err instanceof Error ? err.message : String(err) }))
       })
+    // Loaded once per server, not again when the language changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modal.accountId])
 
   const start = Math.floor(new Date(`${date}T${time}`).getTime() / 1000)

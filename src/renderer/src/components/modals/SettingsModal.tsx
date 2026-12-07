@@ -102,7 +102,8 @@ export function SettingsModal({
   const [active, setActive] = useState(0)
   const panel = useRef<HTMLDivElement>(null)
   // Searched in the window's language and in English; again when the language changes
-  const results = useMemo(() => searchSettings(query, isMac), [query, i18n.language])
+  const language = i18n.language
+  const results = useMemo(() => (language ? searchSettings(query, isMac) : []), [query, language])
 
   const go = useCallback((next: SettingsPage, section?: string, title?: string) => {
     setQuery('')
