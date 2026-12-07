@@ -42,6 +42,7 @@ import {
 import { MessageText } from '../channel/MessageText'
 import { useDropTarget } from '../common/drop'
 import { OfflineNotice } from '../common/PendingChanges'
+import { useNotesKeys } from '../keys/view-keys'
 import { dropInNotes } from '@renderer/sync/drops'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { keepYourVersion, liveKey, useLiveNotes } from '@renderer/sync/text-session'
@@ -98,6 +99,7 @@ export function NotesView({ accountId }: { accountId: string }) {
         (!q || n.title.toLowerCase().includes(q) || n.category.toLowerCase().includes(q))
     )
   }, [state, query])
+  useNotesKeys(accountId, list)
 
   // Leaving Notes saves what's typed
   useEffect(() => () => void saveNow(accountId), [accountId])

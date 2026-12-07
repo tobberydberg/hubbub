@@ -26,6 +26,7 @@ import { useFeatureOn } from '@renderer/sync/features'
 import { useCalendarHidden } from '@renderer/sync/ms-calendar'
 import { loadTasks, showTask, useTasks } from '@renderer/sync/tasks'
 import { OfflineNotice } from '../common/PendingChanges'
+import { useCalendarKeys } from '../keys/view-keys'
 import { Linkified } from '../common/Linkified'
 import { EventMenu, SlotMenu, type EventMenuState, type SlotMenuState } from './EventMenu'
 import { calendarAccess, mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
@@ -70,6 +71,7 @@ export function CalendarView({ account }: { account: AccountState }) {
   )
   const [eventMenu, setEventMenu] = useState<EventMenuState | null>(null)
   const [slotMenu, setSlotMenu] = useState<SlotMenuState | null>(null)
+  useCalendarKeys(accountId)
 
   useEffect(() => {
     void loadView(accountId)

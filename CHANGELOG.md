@@ -21,6 +21,12 @@ All notable changes to Hubbub are documented here. The format follows
   Hubbub's keys, grouped by where they work, with a search ("archive", "new event", "⌘K"), and written as your
   system writes them (⌘⇧F on a Mac, Ctrl+Shift+F elsewhere). In Calendar, Tasks and Notes, ? shows that
   part's keys first.
+- **Keys for Calendar, Tasks and Notes**, as Mail has them, while you're not typing. Calendar: T for today,
+  J/K or ←/→ to go back and forth, D, W, M and A for day, week, month and agenda, C for a new event. Tasks: C
+  for a new task, J/K to go through the tasks, X to tick one off (or on), # or Delete to delete it (Hubbub
+  asks), Esc to close its details, [ and ] for the previous and next view or list, and G then A, T, U, I or C
+  for All, Today, Upcoming, Important or Completed. Notes: C for a new note, / to search, J/K for the next and
+  previous note, # or Delete to delete the open one (Hubbub asks).
 
 ### Security
 
