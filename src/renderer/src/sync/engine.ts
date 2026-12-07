@@ -33,6 +33,7 @@ import { callWindowFocused } from '@renderer/calls/popout-window'
 import { closeGoneRhs, jumpToMessage, openRoom, openThread, selectAccount } from './actions'
 import { catchUp, ChatPoller, loadForPolling, loadInitial, loadThread } from './chat'
 import { PollLoop } from './poll-loop'
+import { retryDelay, watchWake } from './backoff'
 import { notePresenceInRooms, refreshOwnStatus, startHeartbeat } from './status'
 import { loadOwnAbsence } from './absence'
 import { rememberVisited } from './visited'
@@ -69,6 +70,10 @@ class AccountSync {
   private timer: ReturnType<typeof setTimeout> | null = null
   private stopped = false
   private threadsRefreshedAt = 0
+  /** Refreshes that failed in a row: each one doubles the wait before the next (see retryDelay) */
+  private failures = 0
+  /** The server asked not to be asked again before then (Retry-After on 429 or 503) */
+  private notBefore = 0
   /** The refresh in progress: a poke during it waits for it instead of starting a second one */
   private ticking: Promise<void> | null = null
   /** One loop, however many pushes arrive while a check is under way (see PollLoop) */
@@ -191,18 +196,31 @@ class AccountSync {
     void this.notificationLoop.now()
   }
 
-  /** Refresh now and restart the timer. */
+  /** Refresh now and restart the timer; not before the time a server asked us to wait until. */
   async poke(): Promise<void> {
     if (this.ticking) return this.ticking
+    if (this.stopped || Date.now() < this.notBefore) return
     if (this.timer) clearTimeout(this.timer)
     await this.tick()
+  }
+
+  /** The computer woke up: what was in flight is stale, so everything is asked for again */
+  wake(): void {
+    void this.poke()
+    void this.notificationLoop.now()
   }
 
   private schedule(): void {
     if (this.stopped) return
     if (this.timer) clearTimeout(this.timer)
     const active = useApp.getState().activeAccountId === this.accountId
-    this.timer = setTimeout(() => void this.tick(), active ? ACTIVE_INTERVAL : BACKGROUND_INTERVAL)
+    const interval = active ? ACTIVE_INTERVAL : BACKGROUND_INTERVAL
+    // A server that can't be reached is asked less and less often; one that said when, not before then
+    const asked = Math.max(this.notBefore - Date.now(), 0)
+    this.timer = setTimeout(
+      () => void this.tick(),
+      retryDelay(interval, this.failures, { retryAfterMs: asked })
+    )
   }
 
   private tick(): Promise<void> {
@@ -265,6 +283,8 @@ class AccountSync {
         a.status = 'online'
         if (a.activeToken && !next[a.activeToken]) a.activeToken = null
       })
+      this.failures = 0
+      this.notBefore = 0
       // A thread (or other panel) of a conversation you left, or that was deleted, closes
       setApp((s) => closeGoneRhs(s, this.accountId))
       // … and files waiting to be sent there
@@ -277,6 +297,9 @@ class AccountSync {
   }
 
   private failed(err: unknown): void {
+    this.failures++
+    const busy = err instanceof TalkError && (err.status === 429 || err.status === 503)
+    this.notBefore = busy && err.retryAfterMs ? Date.now() + err.retryAfterMs : 0
     const unauthorized = err instanceof TalkError && err.status === 401
     const before = useApp.getState().accounts[this.accountId]
     update(this.accountId, (a) => {
@@ -405,7 +428,18 @@ export async function bootstrap(): Promise<void> {
     if (id) void syncs.get(id)?.poke()
     scheduleMarkRead()
   })
-  document.addEventListener('visibilitychange', scheduleMarkRead)
+  document.addEventListener('visibilitychange', () => {
+    // Shown again (the window was hidden or minimized): up to date at once, not at the next round
+    const id = useApp.getState().activeAccountId
+    if (document.visibilityState === 'visible' && id) void syncs.get(id)?.poke()
+    scheduleMarkRead()
+  })
+  // After sleep the long poll in flight is dead and the timers are late: start over right away
+  watchWake(() => {
+    for (const sync of syncs.values()) sync.wake()
+    stopPollers()
+    ensureActivePolling()
+  })
   // Back online: reconnect now rather than at the next try. Going offline shows at once too.
   window.addEventListener('online', () => {
     setApp({ networkOnline: true })

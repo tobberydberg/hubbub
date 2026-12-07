@@ -42,6 +42,10 @@ All notable changes to Hubbub are documented here. The format follows
 - **Retry sends a failed message once, and as you wrote it**: a message that showed "Failed to send" although it
   had reached the server (a timeout) was sent a second time by Retry. Retry now looks for it first, and sends it
   only when it isn't there. A retried message also keeps its thread title and "send without notification".
+- **Gentler on a server that's down, quicker after sleep**: a server that can't be reached is asked again after
+  10, 20, 40 seconds and so on, up to every five minutes ("Try now" still tries at once), instead of every 10
+  seconds forever. And when the computer wakes from sleep, or the window is shown again, Hubbub catches up right
+  away instead of at the next round.
 
 ## [0.12.0] - 2026-12-04
 

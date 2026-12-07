@@ -19,13 +19,16 @@ import type {
   UserProfile,
   UserStatus
 } from '@shared/talk-types'
+import { retryAfterMs } from '@renderer/sync/backoff'
 
 const SPREED = '/ocs/v2.php/apps/spreed/api'
 
 export class TalkError extends Error {
   constructor(
     message: string,
-    readonly status: number
+    readonly status: number,
+    /** How long the server asked us to wait before trying again (Retry-After), in ms */
+    readonly retryAfterMs?: number
   ) {
     super(message)
   }
@@ -56,7 +59,10 @@ async function call<T>(
   opts: CallOptions = {}
 ): Promise<T> {
   const res = await raw<T>(accountId, method, path, opts)
-  if (!res.ok) throw new TalkError(res.error || `HTTP ${res.status}`, res.status)
+  if (!res.ok) {
+    const wait = retryAfterMs(res.headers?.['retry-after'])
+    throw new TalkError(res.error || `HTTP ${res.status}`, res.status, wait)
+  }
   return res.data as T
 }
 
