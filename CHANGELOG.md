@@ -23,7 +23,7 @@ All notable changes to Hubbub are documented here. The format follows
 - **Open** on a download or a mail attachment now only opens kinds of files that are safe to look at:
   documents, pictures, sound, video, archives and plain text. Anything else — programs, scripts,
   installers, shortcuts, disk images, web pages — is shown in its folder (a download) or has to be saved
-  first (an attachment). Before, Hubbub kept a list of kinds *not* to open, which missed many.
+  first (an attachment). Before, Hubbub kept a list of kinds _not_ to open, which missed many.
 - Files are never saved under a name Windows keeps for devices (`CON`, `NUL`, `COM1`…), and the copies of
   attachments opened from a mail are removed when Hubbub quits and when it starts.
 - Hubbub now tells you when this computer has no system keychain to protect its passwords with (Linux
@@ -37,6 +37,8 @@ All notable changes to Hubbub are documented here. The format follows
   longer starts on another profile folder because a program asked it to.
 - Adding a calendar link or a CalDAV server whose address isn't encrypted (http, not https) now warns as
   adding a server does, and needs a tick on "Use this address anyway" before it's checked or saved.
+- On macOS, Hubbub is now built with the hardened runtime, which keeps other programs from attaching to
+  it or loading their code into it to borrow its camera, microphone and screen permissions.
 
 ### Fixed
 

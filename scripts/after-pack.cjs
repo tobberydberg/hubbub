@@ -15,8 +15,11 @@
 //    own signing turned off by mac.identity=null):
 //      HUBBUB_MAC_IDENTITY  the certificate's SHA-1 or name, or "-" to sign ad hoc
 //      HUBBUB_MAC_KEYCHAIN  the keychain holding it
-//    Hardened runtime stays off: it is only needed for Apple's notarization, and without a team ID it
-//    would keep the app from loading its own frameworks.
+//    The hardened runtime is on: no other program can attach a debugger to Hubbub or have it load code
+//    through DYLD_* variables, and so borrow its camera, microphone and screen permissions. Without an
+//    Apple team ID it would also refuse Hubbub's own frameworks ("different Team IDs"), so this build has
+//    its own entitlements (build/entitlements.mac.self-signed.plist), which turn that one check (library
+//    validation) off; a Developer ID build keeps it, with build/entitlements.mac.plist.
 
 const path = require('node:path')
 const { signApp } = require('@electron/osx-sign')
@@ -38,7 +41,7 @@ exports.default = async function afterPack(context) {
   if (!darwin || !process.env.HUBBUB_MAC_SIGN) return
   const app = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`)
   const identity = process.env.HUBBUB_MAC_IDENTITY || '-'
-  const entitlements = path.resolve(__dirname, '../build/entitlements.mac.plist')
+  const entitlements = path.resolve(__dirname, '../build/entitlements.mac.self-signed.plist')
   console.log(`  • signing ${path.basename(app)} with ${identity === '-' ? 'an ad hoc signature' : identity}`)
   await signApp({
     app,
@@ -49,6 +52,6 @@ exports.default = async function afterPack(context) {
     identityValidation: false,
     preAutoEntitlements: false,
     preEmbedProvisioningProfile: false,
-    optionsForFile: () => ({ hardenedRuntime: false, entitlements, timestamp: 'none' })
+    optionsForFile: () => ({ hardenedRuntime: true, entitlements, timestamp: 'none' })
   })
 }
