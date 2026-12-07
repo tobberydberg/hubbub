@@ -1,0 +1,7 @@
+node_modules
+dist
+chart
+test
+scripts
+*.md
+.prettierrc.json
