@@ -14723,6 +14723,7 @@ button.tasks-origin.active {
 .kbs-none {
   color: var(--cc-64);
   font-size: 12px;
+}
 
 /* ---- lane appproto: keyboard focus, reduced motion, high contrast and readable secondary text ---- */
 
