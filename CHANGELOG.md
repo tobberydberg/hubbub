@@ -251,6 +251,9 @@ All notable changes to Hubbub are documented here. The format follows
   since.
 - **A message is sent once when Send is clicked twice**: clicking **Send** again while Hubbub looked up the
   keys to sign or encrypt with sent the message twice.
+- **An event made offline is made once, with its changes**: when the server took a new event but its answer
+  was lost on the way, the next try said it "was changed elsewhere" and dropped the changes made to it
+  since. They're now made on it.
 
 ## [0.12.0] - 2026-12-04
 
