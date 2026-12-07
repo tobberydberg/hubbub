@@ -21,6 +21,8 @@ import { getSync } from '@renderer/sync/engine'
 // participant, all through the media server of the High-Performance Backend.
 
 const OFFER_RETRY = 10_000
+/** An offer of ours the media server hasn't answered by then is made again (it may never have arrived) */
+const ANSWER_TIMEOUT = 15_000
 /** Our media state and name are re-sent to joiners, as media server offers carry no name */
 const STATE_REPEAT = [0, 1000, 2000, 4000, 8000, 16000]
 /** Attendee permissions */
@@ -116,6 +118,9 @@ class CallSession {
   private videoSender: RTCRtpSender | null = null
   private audioSender: RTCRtpSender | null = null
   private statusChannel: RTCDataChannel | null = null
+  /** Our media has to be published again once the signaling connection is back */
+  private publishPending = false
+  private answerTimer: ReturnType<typeof setTimeout> | null = null
   /** Our subscriptions by stream key: session id for cameras, screenKey() for screens */
   private readonly subscribers = new Map<string, PeerLink>()
   /** What we receive from each subscription, as last told to the media server: layer, or -1 for no video */
@@ -241,7 +246,7 @@ class CallSession {
         leave: (ids) => ids.forEach((id) => this.removeRemote(id)),
         participants: (u) => this.onParticipants(u),
         reset: () => void this.renegotiate(),
-        connection: (state) => updateCall((c) => void (c.status = state)),
+        connection: (state) => void this.onConnection(state),
         closed: () => void this.end('You were removed from the call'),
         // A moderator started or stopped breakout rooms: continue the call in the other conversation
         switchTo: (target) => void switchCallTo(this.accountId, target)
@@ -385,6 +390,30 @@ class CallSession {
     this.publisher = link
     this.watchSelf()
     await link.offer(this.nick())
+    this.awaitAnswer(link)
+  }
+
+  /** An offer that got lost on the way (the connection dropped just then) would leave us unheard */
+  private awaitAnswer(link: PeerLink): void {
+    if (this.answerTimer) clearTimeout(this.answerTimer)
+    this.answerTimer = setTimeout(() => {
+      this.answerTimer = null
+      if (this.publisher === link && !this.ended) void this.republish()
+    }, ANSWER_TIMEOUT)
+  }
+
+  private answered(link: PeerLink): void {
+    if (this.publisher !== link || !this.answerTimer) return
+    clearTimeout(this.answerTimer)
+    this.answerTimer = null
+  }
+
+  private async onConnection(state: 'connected' | 'reconnecting'): Promise<void> {
+    updateCall((c) => void (c.status = state))
+    if (state !== 'connected' || !this.publishPending) return
+    // A new session comes with reset(), which publishes again itself
+    await Promise.resolve()
+    if (this.publishPending && !this.ended) await this.republish()
   }
 
   /** Whether we are speaking, for our own tile and for the others */
@@ -397,10 +426,15 @@ class CallSession {
   }
 
   private async republish(): Promise<void> {
+    if (this.answerTimer) clearTimeout(this.answerTimer)
+    this.answerTimer = null
     this.publisher?.close()
     this.publisher = null
     this.videoSender = null
     this.audioSender = null
+    // An offer sent now would go nowhere: it is made when the signaling connection is back
+    this.publishPending = !this.signaling?.connected
+    if (this.publishPending) return
     await this.publish().catch(() => undefined)
   }
 
@@ -563,7 +597,10 @@ class CallSession {
     switch (data.type) {
       case 'answer': {
         const own = data.roomType === 'screen' ? this.screenPublisher : this.publisher
-        if (from === this.selfId && own && data.sid === own.sid) await own.acceptAnswer(String(payload.sdp))
+        if (from === this.selfId && own && data.sid === own.sid) {
+          this.answered(own)
+          await own.acceptAnswer(String(payload.sdp))
+        }
         break
       }
       case 'offer':
@@ -1226,6 +1263,7 @@ class CallSession {
   private async release(endForEveryone: boolean, handingOver: boolean): Promise<void> {
     for (const t of this.timers) clearTimeout(t)
     if (this.membersTimer) clearTimeout(this.membersTimer)
+    if (this.answerTimer) clearTimeout(this.answerTimer)
     for (const id of [...this.offerTimers.keys()]) this.stopOfferRequests(id)
     this.stopScreenShare()
     this.publisher?.close()

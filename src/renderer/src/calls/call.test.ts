@@ -312,3 +312,71 @@ describe('hanging up while the call is still joining', () => {
     expect(microphone().getTracks()[0].readyState).toBe('ended')
   })
 })
+
+/** The offers for our own media that really went out to the signaling server */
+const offersSent = (): number =>
+  h.signalings[0].sent.filter((m) => m.to === 'me' && m.data.type === 'offer' && m.data.roomType === 'video')
+    .length
+
+/** The media connection breaks, as it does when the network goes */
+function fail(link: (typeof h.links)[number]): void {
+  link.pc.connectionState = 'failed'
+  link.pc.onconnectionstatechange?.()
+}
+
+describe('our media after the connection was lost', () => {
+  it('is published again once the signaling connection is back, not into the void', async () => {
+    await startCall('acc', 'room1')
+    const signaling = h.signalings[0]
+    expect(offersSent()).toBe(1)
+    // The network goes: signaling is reconnecting when the media connection gives up
+    signaling.connected = false
+    signaling.on.connection('reconnecting')
+    fail(h.links[0])
+    await tick()
+    expect(h.links[0].closed).toBe(true)
+    expect(h.links).toHaveLength(1)
+    // Back, with the session resumed (no reset)
+    signaling.connected = true
+    signaling.on.connection('connected')
+    await tick()
+    expect(useCall.getState().active?.status).toBe('connected')
+    expect(h.links).toHaveLength(2)
+    expect(offersSent()).toBe(2)
+  })
+
+  it('is published once when the reconnect starts a new session', async () => {
+    await startCall('acc', 'room1')
+    const signaling = h.signalings[0]
+    signaling.connected = false
+    signaling.on.connection('reconnecting')
+    fail(h.links[0])
+    await tick()
+    signaling.connected = true
+    signaling.on.connection('connected')
+    signaling.on.reset()
+    await tick()
+    expect(h.links).toHaveLength(2)
+    expect(offersSent()).toBe(2)
+  })
+
+  it('is offered again when the media server never answered the offer', async () => {
+    vi.useFakeTimers()
+    try {
+      await startCall('acc', 'room1')
+      expect(offersSent()).toBe(1)
+      await vi.advanceTimersByTimeAsync(15_000)
+      expect(offersSent()).toBe(2)
+      expect(h.links[0].closed).toBe(true)
+      // Answered this time: nothing more is offered
+      const offer = h.signalings[0].sent.findLast((m) => m.data.type === 'offer')!
+      h.signalings[0].on.message('me', { type: 'answer', sid: offer.data.sid, payload: { sdp: 'v=0' } })
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(offersSent()).toBe(2)
+      expect(h.links[1].closed).toBe(false)
+    } finally {
+      await leaveCall()
+      vi.useRealTimers()
+    }
+  })
+})

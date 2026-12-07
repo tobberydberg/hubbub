@@ -97,6 +97,11 @@ export class HpbSignaling {
     private readonly on: SignalingHandlers
   ) {}
 
+  /** Whether messages go out right now: false while the connection is lost or being resumed */
+  get connected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN && !!this.sessionId && !this.reconnecting
+  }
+
   /** Connects and authenticates; resolves with our signaling session id. */
   async connect(): Promise<string> {
     this.stillWanted()

@@ -18,6 +18,10 @@ All notable changes to Hubbub are documented here. The format follows
 - **Hanging up while a call is still connecting really hangs up**: joining went on in the background, so you
   ended up in the call with your microphone on and no call on screen, and the computer was kept awake. Joining
   now stops at once, and anything already joined on the server is left again.
+- **Others hear you again after a short network drop**: when your media connection broke while the call was
+  reconnecting, the new one was offered to a connection that wasn't there, so the call said "connected" while
+  nobody could hear or see you. Your microphone and camera are now published again as soon as the connection is
+  back, and once more if the server never answered.
 
 ## [0.12.0] - 2026-12-04
 
