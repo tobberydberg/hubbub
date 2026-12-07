@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { LoaderCircle, MessagesSquare } from 'lucide-react'
 import type { MailSummary } from '@shared/mail'
 import { roomTitle } from '@renderer/lib/rooms'
@@ -19,6 +20,7 @@ export function DiscussInChat() {
 }
 
 function DiscussDialog({ accountId, messages }: { accountId: string; messages: MailSummary[] }) {
+  const { t } = useTranslation(['mail', 'common'])
   const rooms = useApp((s) => s.accounts[accountId]?.rooms)
   const self = useApp((s) => s.accounts[accountId]?.user?.displayname)
   const pins = useApp((s) => hasFeature(s.accounts[accountId], 'pinned-messages'))
@@ -66,42 +68,42 @@ function DiscussDialog({ accountId, messages }: { accountId: string; messages: M
 
   return (
     <Modal
-      title="Discuss in chat"
+      title={t('discuss.title')}
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
             disabled={!ready || busy || !people}
             onClick={() => void start()}
           >
-            <MessagesSquare size={16} /> Start the discussion
+            <MessagesSquare size={16} /> {t('discuss.start')}
           </button>
         </>
       }
     >
       <div className="discuss">
-        <div className="event-scope" role="radiogroup" aria-label="Where">
+        <div className="event-scope" role="radiogroup" aria-label={t('discuss.where')}>
           <button role="radio" aria-checked={mode === 'new'} onClick={() => setMode('new')}>
-            A new conversation
+            {t('discuss.newConversation')}
           </button>
           <button role="radio" aria-checked={mode === 'existing'} onClick={() => setMode('existing')}>
-            One there is
+            {t('discuss.existingConversation')}
           </button>
         </div>
         {mode === 'new' ? (
           <label className="discuss-field">
-            <span>Name</span>
+            <span>{t('discuss.name')}</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
         ) : (
           <div className="discuss-rooms">
             <input
               className="input"
-              placeholder="Find a conversation"
+              placeholder={t('discuss.findConversation')}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -118,13 +120,13 @@ function DiscussDialog({ accountId, messages }: { accountId: string; messages: M
             </div>
           </div>
         )}
-        <div className="discuss-label">People in the mail</div>
+        <div className="discuss-label">{t('discuss.people')}</div>
         {!people ? (
           <p className="hub-empty">
-            <LoaderCircle size={14} className="spin" /> Looking them up…
+            <LoaderCircle size={14} className="spin" /> {t('discuss.lookingUp')}
           </p>
         ) : !people.length ? (
-          <p className="hub-empty">Nobody else is in this mail.</p>
+          <p className="hub-empty">{t('discuss.nobody')}</p>
         ) : (
           people.map((p) => (
             <label key={p.email} className="discuss-person">
@@ -141,24 +143,19 @@ function DiscussDialog({ accountId, messages }: { accountId: string; messages: M
                 }
               />
               <span className="discuss-person-name">{p.name || p.email}</span>
-              <span className="hub-muted">{p.userId ? 'added' : 'invited by mail, as a guest'}</span>
+              <span className="hub-muted">{p.userId ? t('discuss.added') : t('discuss.invitedAsGuest')}</span>
             </label>
           ))
         )}
-        {guests.length > 0 && (
-          <p className="hub-muted">
-            Guests get a mail with the conversation’s link, so the conversation is open to anyone with the
-            link.
-          </p>
-        )}
+        {guests.length > 0 && <p className="hub-muted">{t('discuss.guestsNote')}</p>}
         <label className="discuss-person">
           <input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
-          <span>Share the mail in it, as an .eml file</span>
+          <span>{t('discuss.shareEml')}</span>
         </label>
         {pins && attach && (
           <label className="discuss-person">
             <input type="checkbox" checked={pin} onChange={(e) => setPin(e.target.checked)} />
-            <span>Pin it</span>
+            <span>{t('discuss.pin')}</span>
           </label>
         )}
       </div>

@@ -6,6 +6,7 @@ import type {
   SecurityRequest
 } from '@shared/mail'
 import type { PendingChange } from './offline-queue'
+import { t } from '@renderer/i18n'
 
 // The Outbox: mail sent while offline (or while its server couldn't be reached) waits on this computer
 // and goes, in order with the other changes made offline, once the server can be reached. Each message
@@ -111,15 +112,15 @@ export const outboxOf = (queue: PendingChange[], backend: string): (PendingChang
       c.kind === SEND_KIND && (c.data as OutboxData | null)?.backend === backend
   )
 
-const recipients = (d: Pick<OutboxData, 'to' | 'cc' | 'bcc'>): string => {
-  const all = [...d.to, ...d.cc, ...d.bcc]
-  const first = all[0] ? all[0].name || all[0].email : 'nobody'
-  return all.length > 1 ? `${first} and ${all.length - 1} more` : first
-}
-
 /** For the changes waiting: "Send “Minutes” to Anna" */
-export const outboxLabel = (d: Pick<OutboxData, 'subject' | 'to' | 'cc' | 'bcc'>): string =>
-  `Send “${d.subject.trim() || 'no subject'}” to ${recipients(d)}`
+export const outboxLabel = (d: Pick<OutboxData, 'subject' | 'to' | 'cc' | 'bcc'>): string => {
+  const all = [...d.to, ...d.cc, ...d.bcc]
+  const subject = d.subject.trim() || t('mail:message.noSubjectPlain')
+  const first = all[0] ? all[0].name || all[0].email : t('mail:outbox.label.nobody')
+  return all.length > 1
+    ? t('mail:outbox.label.toMany', { subject, first, count: all.length - 1 })
+    : t('mail:outbox.label.to', { subject, first })
+}
 
 /** A mail server's and Microsoft's changes don't wait for Nextcloud's, nor for each other */
 export const queueLane = (kind: OutboxData['backend']): string | undefined =>
@@ -171,5 +172,9 @@ export const newMessageId = (from: string): string => {
   return `<${crypto.randomUUID()}@${domain}>`
 }
 
-/** Said when a try ended without an answer, and it isn't in Sent */
+/**
+ * Said when a try ended without an answer, and it isn't in Sent. CHECK_SENT is the English text, for
+ * code that hasn't moved to checkSent() yet.
+ */
 export const CHECK_SENT = 'Look in your Sent folder (or ask the recipient) before you send it again'
+export const checkSent = (): string => t('mail:outbox.checkSent')

@@ -28,6 +28,7 @@ import {
   Check,
   Filter
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { MailFolder, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { folderRows, labelKeyword, labelName } from '@renderer/lib/mail-folders'
@@ -60,6 +61,7 @@ import { useFeatureOn } from '@renderer/sync/features'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
 import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 // What can be done with messages: the right-click menu (and the reader's "More"), and the pickers it
 // opens: a folder to move or copy to (type to filter), labels, and when a snoozed message comes back.
@@ -81,13 +83,13 @@ export function snoozeTimes(now = new Date()): { label: string; at: number }[] {
   const later = new Date(now.getTime() + 3 * 3600_000)
   later.setMinutes(0, 0, 0)
   if (later.getDate() === now.getDate() && later.getHours() < 21)
-    out.push({ label: 'Later today', at: later.getTime() })
-  out.push({ label: 'Tomorrow', at: at(1, 8).getTime() })
+    out.push({ label: t('mail:snooze.laterToday'), at: later.getTime() })
+  out.push({ label: t('mail:snooze.tomorrow'), at: at(1, 8).getTime() })
   const toSaturday = (6 - now.getDay() + 7) % 7 || 7
   if (now.getDay() !== 5 && now.getDay() !== 6)
-    out.push({ label: 'This weekend', at: at(toSaturday, 9).getTime() })
+    out.push({ label: t('mail:snooze.weekend'), at: at(toSaturday, 9).getTime() })
   const toMonday = (8 - now.getDay()) % 7 || 7
-  out.push({ label: 'Next week', at: at(toMonday, 8).getTime() })
+  out.push({ label: t('mail:snooze.nextWeek'), at: at(toMonday, 8).getTime() })
   return out
 }
 
@@ -103,27 +105,28 @@ export function SnoozePicker({
   onPick: (at: number) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('mail')
   return (
     <Menu anchor={anchor} onClose={onClose}>
-      {snoozeTimes().map((t) => (
+      {snoozeTimes().map((s) => (
         <MenuItem
-          key={t.label}
+          key={s.label}
           icon={<Clock size={18} />}
-          label={t.label}
-          hint={short(t.at)}
+          label={s.label}
+          hint={short(s.at)}
           onClick={() => {
             onClose()
-            onPick(t.at)
+            onPick(s.at)
           }}
         />
       ))}
       <MenuSeparator />
       <MenuItem
         icon={<Clock size={18} />}
-        label="Choose a time…"
+        label={t('snooze.chooseTime')}
         onClick={() => {
           onClose()
-          pickTime('Snooze until', 'Snooze', Math.floor(Date.now() / 1000) + 86_400, (unix) =>
+          pickTime(t('snooze.until'), t('snooze.snooze'), Math.floor(Date.now() / 1000) + 86_400, (unix) =>
             onPick(unix * 1000)
           )
         }}
@@ -150,6 +153,7 @@ export function FolderPicker({
   onPick: (f: MailFolder) => void
   onClose: () => void
 }) {
+  const { t } = useTranslation('mail')
   const folders = useMail((s) => s.accounts[accountId]?.folders[account] ?? NONE)
   const [filter, setFilter] = useState('')
   const rows = useMemo(() => {
@@ -164,7 +168,7 @@ export function FolderPicker({
       <input
         className="input mail-picker-filter"
         autoFocus
-        placeholder="Type to filter"
+        placeholder={t('picker.filter')}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         onKeyDown={(e) => {
@@ -189,7 +193,7 @@ export function FolderPicker({
             <span>{filter ? r.folder.path : r.name}</span>
           </button>
         ))}
-        {!rows.length && <div className="mail-picker-none">No folder matches</div>}
+        {!rows.length && <div className="mail-picker-none">{t('picker.noFolder')}</div>}
       </div>
     </Popover>
   )
@@ -207,6 +211,7 @@ export function LabelPicker({
   messages: MailSummary[]
   onClose: () => void
 }) {
+  const { t } = useTranslation(['mail', 'common'])
   const backend = useMail((s) => s.accounts[accountId]?.backend)
   const imapLabels = usePrefs((s) => s.mailLabels[accountId] ?? NONE)
   const [name, setName] = useState('')
@@ -234,7 +239,7 @@ export function LabelPicker({
   }
   return (
     <Popover anchor={anchor} onClose={onClose} className="popover menu mail-picker">
-      <div className="menu-title">Labels</div>
+      <div className="menu-title">{t('sidebar.labels')}</div>
       <div className="mail-picker-list">
         {known.map((l) => {
           const all = messages.every((m) => m.labels.includes(l))
@@ -257,12 +262,12 @@ export function LabelPicker({
       <div className="mail-picker-new">
         <input
           className="input"
-          placeholder="New label"
+          placeholder={t('picker.newLabel')}
           value={name}
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && add()}
         />
-        <button className="icon-btn" title="Add" disabled={!name.trim()} onClick={add}>
+        <button className="icon-btn" title={t('common:actions.add')} disabled={!name.trim()} onClick={add}>
           <Plus size={16} />
         </button>
       </div>
@@ -283,8 +288,8 @@ const fromLine = (m: MailSummary): string =>
 export async function createTask(accountId: string, m: MailSummary): Promise<void> {
   const text = await messageText(accountId, m).catch(() => '')
   await addTask(accountId, {
-    title: m.subject || '(no subject)',
-    description: `From ${fromLine(m)}, ${new Date(m.date).toLocaleString(dateLocale())}\n\n${text.slice(0, 2000)}`
+    title: m.subject || t('mail:message.noSubject'),
+    description: `${t('mail:menu.fromAt', { from: fromLine(m), date: new Date(m.date).toLocaleString(dateLocale()) })}\n\n${text.slice(0, 2000)}`
   })
 }
 
@@ -295,9 +300,9 @@ export async function createEvent(accountId: string, m: MailSummary): Promise<vo
       type: 'event-edit',
       accountId,
       template: {
-        title: m.subject || '(no subject)',
+        title: m.subject || t('mail:message.noSubject'),
         location: '',
-        description: `From ${fromLine(m)}\n\n${text.slice(0, 2000)}`,
+        description: `${t('mail:menu.from', { from: fromLine(m) })}\n\n${text.slice(0, 2000)}`,
         reminder: null,
         attendees: []
       }
@@ -310,8 +315,8 @@ export function shareToTalk(accountId: string, m: MailSummary): void {
     modal: {
       type: 'pick-conversation',
       accountId,
-      title: `Share “${m.subject || 'the message'}”`,
-      placeholder: 'Share in…',
+      title: m.subject ? t('mail:menu.shareTitle', { subject: m.subject }) : t('mail:menu.shareTitleMessage'),
+      placeholder: t('mail:menu.shareIn'),
       onPick: async (token, name) => {
         try {
           const text = await messageText(accountId, m).catch(() => '')
@@ -321,11 +326,11 @@ export function shareToTalk(accountId: string, m: MailSummary): void {
           await sendMessage(
             accountId,
             token,
-            `**${safe(m.subject || '(no subject)')}**\nFrom ${safe(fromLine(m))}\n\n${safe(excerpt)}`
+            `**${safe(m.subject || t('mail:message.noSubject'))}**\n${t('mail:menu.from', { from: safe(fromLine(m)) })}\n\n${safe(excerpt)}`
           )
-          showToast(`Shared in ${name}`)
+          showToast(t('mail:menu.sharedIn', { name }))
         } catch (err) {
-          showToast(`It couldn’t be shared: ${errorText(err)}`, 'error')
+          showToast(t('mail:menu.shareFailed', { error: errorText(err) }), 'error')
           return false
         }
       }
@@ -339,16 +344,20 @@ export async function viewSource(accountId: string, m: MailSummary): Promise<voi
     const text = await window.hubbub.mail.source(accountId, backendOf(accountId).source(m))
     useMail.setState((s) => void (s.source = { subject: m.subject, text }))
   } catch (err) {
-    showToast(`The message couldn’t be read: ${errorText(err)}`, 'error')
+    showToast(t('mail:menu.sourceFailed', { error: errorText(err) }), 'error')
   }
 }
 
 export async function saveEml(accountId: string, m: MailSummary): Promise<void> {
   try {
-    await window.hubbub.mail.saveEml(accountId, backendOf(accountId).source(m), m.subject || 'message')
-    showToast('Saved in Downloads')
+    await window.hubbub.mail.saveEml(
+      accountId,
+      backendOf(accountId).source(m),
+      m.subject || t('mail:menu.emlName')
+    )
+    showToast(t('mail:menu.savedInDownloads'))
   } catch (err) {
-    showToast(`It couldn’t be saved: ${errorText(err)}`, 'error')
+    showToast(t('mail:menu.saveFailed', { error: errorText(err) }), 'error')
   }
 }
 
@@ -368,7 +377,7 @@ export async function printMessage(accountId: string, m: MailSummary): Promise<v
   frame.style.border = '0'
   frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <style>body{font:13px/1.5 -apple-system,'Segoe UI',sans-serif;color:#000}h1{font-size:18px}.head{border-bottom:1px solid #999;padding-bottom:8px;margin-bottom:12px}img{max-width:100%}</style></head>
-<body><div class="head"><h1>${esc(m.subject || '(no subject)')}</h1>${line('From', addresses(m.from))}${line('To', addresses(m.to))}${line('Cc', addresses(m.cc))}${line('Date', new Date(m.date).toLocaleString(dateLocale()))}</div>${body.html}</body></html>`
+<body><div class="head"><h1>${esc(m.subject || t('mail:message.noSubject'))}</h1>${line(t('mail:print.from'), addresses(m.from))}${line(t('mail:print.to'), addresses(m.to))}${line(t('mail:print.cc'), addresses(m.cc))}${line(t('mail:print.date'), new Date(m.date).toLocaleString(dateLocale()))}</div>${body.html}</body></html>`
   frame.onload = () => {
     frame.contentWindow?.print()
     setTimeout(() => frame.remove(), 1000)
@@ -393,6 +402,7 @@ export function MessageMenu({
   listAddress?: string
   onClose: () => void
 }) {
+  const { t } = useTranslation('mail')
   const [picker, setPicker] = useState<Picker>(null)
   const tasksOn = useFeatureOn('calendar')
   const followUpOn = useFeatureOn('followup')
@@ -418,7 +428,7 @@ export function MessageMenu({
         accountId={accountId}
         account={first.account}
         anchor={picker.anchor}
-        title={picker.kind === 'move' ? 'Move to' : 'Copy to'}
+        title={picker.kind === 'move' ? t('list.moveToTitle') : t('menu.copyToTitle')}
         exclude={picker.kind === 'move' ? first.folder : undefined}
         onClose={onClose}
         onPick={(f) =>
@@ -445,27 +455,27 @@ export function MessageMenu({
         <>
           <MenuItem
             icon={<Reply size={18} />}
-            label="Reply"
+            label={t('menu.reply')}
             hint="R"
             onClick={run(() => void reply(accountId, first, 'reply'))}
           />
           <MenuItem
             icon={<ReplyAll size={18} />}
-            label="Reply all"
+            label={t('menu.replyAll')}
             hint="A"
             onClick={run(() => void reply(accountId, first, 'all'))}
           />
           {listAddress && (
             <MenuItem
               icon={<MessagesSquare size={18} />}
-              label="Reply to list"
+              label={t('menu.replyList')}
               hint="L"
               onClick={run(() => void reply(accountId, first, 'list'))}
             />
           )}
           <MenuItem
             icon={<Forward size={18} />}
-            label="Forward"
+            label={t('menu.forward')}
             hint="F"
             onClick={run(() => void forward(accountId, messages))}
           />
@@ -473,43 +483,47 @@ export function MessageMenu({
       )}
       <MenuItem
         icon={<Paperclip size={18} />}
-        label={one ? 'Forward as attachment' : `Forward ${messages.length} as attachments`}
+        label={
+          one ? t('menu.forwardAsAttachment') : t('menu.forwardAsAttachments', { count: messages.length })
+        }
         onClick={run(() => void forward(accountId, messages, true))}
       />
       <MenuSeparator />
       <MenuItem
         icon={unread ? <MailOpen size={18} /> : <Mail size={18} />}
-        label={unread ? 'Mark as read' : 'Mark as unread'}
+        label={unread ? t('menu.markRead') : t('menu.markUnread')}
         hint="U"
         onClick={run(() => void setSeen(accountId, messages, unread))}
       />
       <MenuItem
         icon={<Star size={18} />}
-        label={starred ? 'Unstar' : 'Star'}
+        label={starred ? t('list.unstar') : t('list.star')}
         hint="S"
         onClick={run(() => void setStarred(accountId, messages, !starred))}
       />
-      {sameAccount && <MenuItem icon={<Tag size={18} />} label="Labels…" onClick={openPicker('label')} />}
+      {sameAccount && (
+        <MenuItem icon={<Tag size={18} />} label={t('list.labels')} onClick={openPicker('label')} />
+      )}
       {folder?.role === 'snoozed' ? (
         <MenuItem
           icon={<AlarmClockOff size={18} />}
-          label="Unsnooze"
+          label={t('menu.unsnooze')}
           onClick={run(() => void unsnoozeMessages(accountId, messages))}
         />
       ) : (
-        <MenuItem icon={<Clock size={18} />} label="Snooze…" onClick={openPicker('snooze')} />
+        <MenuItem icon={<Clock size={18} />} label={t('list.snooze')} onClick={openPicker('snooze')} />
       )}
       <MenuSeparator />
       {sameAccount && (
-        <MenuItem icon={<FolderInput size={18} />} label="Move to…" onClick={openPicker('move')} />
+        <MenuItem icon={<FolderInput size={18} />} label={t('list.moveTo')} onClick={openPicker('move')} />
       )}
       {sameAccount && backend === 'imap' && (
-        <MenuItem icon={<Copy size={18} />} label="Copy to…" onClick={openPicker('copy')} />
+        <MenuItem icon={<Copy size={18} />} label={t('menu.copyTo')} onClick={openPicker('copy')} />
       )}
       {folder?.role !== 'archive' && (
         <MenuItem
           icon={<Archive size={18} />}
-          label="Archive"
+          label={t('menu.archive')}
           hint="E"
           onClick={run(() => void archive(accountId, messages))}
         />
@@ -517,13 +531,13 @@ export function MessageMenu({
       {folder?.role === 'junk' ? (
         <MenuItem
           icon={<ShieldCheck size={18} />}
-          label="Not junk"
+          label={t('menu.notJunk')}
           onClick={run(() => void setJunk(accountId, messages, false))}
         />
       ) : (
         <MenuItem
           icon={<ShieldAlert size={18} />}
-          label="Report as junk"
+          label={t('menu.reportJunk')}
           hint="!"
           onClick={run(() => void setJunk(accountId, messages, true))}
         />
@@ -531,7 +545,7 @@ export function MessageMenu({
       {senders.length > 0 && (
         <MenuItem
           icon={<Filter size={18} />}
-          label={senders.length === 1 ? 'Add sender to a mail rule…' : 'Add senders to a mail rule…'}
+          label={senders.length === 1 ? t('menu.senderToRule') : t('list.sendersToRule')}
           onClick={run(() => sendersToRule(accountId, messages))}
         />
       )}
@@ -541,30 +555,30 @@ export function MessageMenu({
           {tasksOn && (
             <MenuItem
               icon={<ListTodo size={18} />}
-              label="Create a task"
+              label={t('menu.createTask')}
               onClick={run(() => void createTask(accountId, first))}
             />
           )}
           {tasksOn && (
             <MenuItem
               icon={<CalendarPlus size={18} />}
-              label="Create an event"
+              label={t('menu.createEvent')}
               onClick={run(() => void createEvent(accountId, first))}
             />
           )}
           <MenuItem
             icon={<MessagesSquare size={18} />}
-            label="Share to a conversation…"
+            label={t('menu.shareToConversation')}
             onClick={run(() => shareToTalk(accountId, first))}
           />
           {followUpOn && (
             <MenuItem
               icon={<ListChecks size={18} />}
-              label="Follow up on this…"
+              label={t('menu.followUp')}
               onClick={run(() =>
                 pickTime(
-                  'Follow up on this',
-                  'Add to Follow up',
+                  t('menu.followUpTitle'),
+                  t('menu.followUpAdd'),
                   laterChoices()[3].at,
                   (at) => void followUpOnMail(accountId, first, at * 1000)
                 )
@@ -573,7 +587,7 @@ export function MessageMenu({
           )}
           <MenuItem
             icon={<MessagesSquare size={18} />}
-            label="Discuss in chat…"
+            label={t('menu.discuss')}
             onClick={run(() => {
               // The whole conversation when it's the one open
               const open = useMail.getState().accounts[accountId]?.open?.messages
@@ -584,17 +598,17 @@ export function MessageMenu({
           <MenuSeparator />
           <MenuItem
             icon={<Code size={18} />}
-            label="View source"
+            label={t('menu.viewSource')}
             onClick={run(() => void viewSource(accountId, first))}
           />
           <MenuItem
             icon={<Download size={18} />}
-            label="Download .eml"
+            label={t('menu.downloadEml')}
             onClick={run(() => void saveEml(accountId, first))}
           />
           <MenuItem
             icon={<Printer size={18} />}
-            label="Print…"
+            label={t('menu.print')}
             onClick={run(() => void printMessage(accountId, first))}
           />
         </>
@@ -603,7 +617,7 @@ export function MessageMenu({
       <MenuItem
         icon={<Trash2 size={18} />}
         danger
-        label={folder?.role === 'trash' ? 'Delete for good…' : 'Delete'}
+        label={folder?.role === 'trash' ? t('menu.deleteForGood') : t('menu.delete')}
         hint="#"
         onClick={run(() => void deleteMessages(accountId, messages))}
       />

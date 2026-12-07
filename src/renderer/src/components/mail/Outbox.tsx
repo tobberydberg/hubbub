@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   Inbox,
@@ -25,6 +26,7 @@ import { dropFromOutbox, openOutbox, type OutboxMessage } from '@renderer/sync/m
 import { retryChange, useOffline } from '@renderer/sync/offline'
 import { MailFrame } from './MailFrame'
 import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 // The Outbox in Mail: messages sent while offline (or while their server couldn't be reached), waiting
 // to go in the order they were sent. It shows in the folder list only while something waits. A message
@@ -54,21 +56,24 @@ const when = (ms: number): string =>
   })
 
 const goes = (d: OutboxData): string =>
-  d.sendAt ? `To send ${when(d.sendAt)}` : `Sent ${when(d.queuedAt)}, waiting`
+  d.sendAt
+    ? t('mail:outbox.toSend', { when: when(d.sendAt) })
+    : t('mail:outbox.sentWaiting', { when: when(d.queuedAt) })
 
 /** In the folder list, while something waits */
 export function OutboxFolder({ accountId, place }: { accountId: string; place: MailPlace | null }) {
+  const { t } = useTranslation(['mail', 'common'])
   const items = useOutbox(accountId)
   if (!items.length) return null
   const failed = items.some((c) => c.error)
   return (
     <button
       className={`cal-item outbox-folder${place?.kind === 'outbox' ? ' active' : ''}`}
-      title={failed ? 'Some messages couldn’t be sent' : 'Messages waiting to be sent'}
+      title={failed ? t('outbox.someFailed') : t('outbox.waiting')}
       onClick={() => void openPlace(accountId, { kind: 'outbox' })}
     >
       <Send size={16} />
-      <span className="cal-item-name">Outbox</span>
+      <span className="cal-item-name">{t('outbox.name')}</span>
       <span className={`mail-unread${failed ? ' outbox-failed' : ''}`}>{items.length}</span>
     </button>
   )
@@ -105,9 +110,12 @@ async function edit(accountId: string, c: OutboxItem): Promise<void> {
     if (!now || now.id === before) return
     await dropFromOutbox(accountId, c)
     if (useOpen.getState().id === c.id) useOpen.setState({ id: null })
-    showToast('Taken out of the Outbox to write on. Send it again when it’s ready.')
+    showToast(t('mail:outbox.takenOut'))
   } catch (err) {
-    showToast(`It couldn’t be opened: ${err instanceof Error ? err.message : String(err)}`, 'error')
+    showToast(
+      t('mail:outbox.openFailed', { error: err instanceof Error ? err.message : String(err) }),
+      'error'
+    )
   }
 }
 
@@ -115,9 +123,9 @@ function cancel(accountId: string, c: OutboxItem): void {
   setApp({
     modal: {
       type: 'confirm',
-      title: 'Take it out of the Outbox?',
-      body: `“${c.data.subject || 'no subject'}” won’t be sent.`,
-      confirmLabel: 'Don’t send',
+      title: t('mail:outbox.cancelTitle'),
+      body: t('mail:outbox.cancelBody', { subject: c.data.subject || t('mail:message.noSubjectPlain') }),
+      confirmLabel: t('mail:outbox.dontSend'),
       danger: true,
       onConfirm: () => {
         if (useOpen.getState().id === c.id) useOpen.setState({ id: null })
@@ -128,6 +136,7 @@ function cancel(accountId: string, c: OutboxItem): void {
 }
 
 function Buttons({ accountId, c, busy }: { accountId: string; c: OutboxItem; busy: boolean }) {
+  const { t } = useTranslation(['mail', 'common'])
   return (
     <div className="mail-row-buttons" onClick={(e) => e.stopPropagation()}>
       {c.error && (
@@ -136,14 +145,14 @@ function Buttons({ accountId, c, busy }: { accountId: string; c: OutboxItem; bus
           disabled={busy}
           onClick={() => void retryChange(accountId, c.id)}
         >
-          <RotateCw size={13} /> Try again
+          <RotateCw size={13} /> {t('common:actions.tryAgain')}
         </button>
       )}
       <button className="btn btn-tertiary small" disabled={busy} onClick={() => void edit(accountId, c)}>
-        <PenLine size={13} /> Edit
+        <PenLine size={13} /> {t('common:actions.edit')}
       </button>
       <button className="btn btn-tertiary small" disabled={busy} onClick={() => cancel(accountId, c)}>
-        <Trash2 size={13} /> Don’t send
+        <Trash2 size={13} /> {t('outbox.dontSend')}
       </button>
     </div>
   )
@@ -151,6 +160,7 @@ function Buttons({ accountId, c, busy }: { accountId: string; c: OutboxItem; bus
 
 /** The Outbox's list, where the folder's messages would be */
 export function OutboxList({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['mail', 'common'])
   const items = useOutbox(accountId)
   const open = useOpen((s) => s.id)
   const busy = useOffline((s) => !!s.sending[accountId])
@@ -158,18 +168,15 @@ export function OutboxList({ accountId }: { accountId: string }) {
     <>
       <div className="mail-list-head">
         <div className="mail-list-title">
-          <span className="mail-list-name">Outbox</span>
+          <span className="mail-list-name">{t('outbox.name')}</span>
         </div>
-        <p className="mail-list-note">
-          Sent while the server couldn’t be reached. They go in this order as soon as it can be
-          {busy ? ': sending now…' : '.'}
-        </p>
+        <p className="mail-list-note">{busy ? t('outbox.listNoteSending') : t('outbox.listNote')}</p>
       </div>
       <div className="mail-list">
         {!items.length ? (
           <div className="mail-list-none">
             <Inbox size={36} strokeWidth={1.5} />
-            Nothing waits to be sent
+            {t('outbox.nothingWaits')}
           </div>
         ) : (
           items.map((c) => {
@@ -185,17 +192,19 @@ export function OutboxList({ accountId }: { accountId: string }) {
                 <div className="mail-row-main">
                   <div className="mail-row-top">
                     <span className="mail-row-from">
-                      To: {[...d.to, ...d.cc, ...d.bcc].map(shortName).join(', ') || '(nobody)'}
+                      {t('message.toList', {
+                        names: [...d.to, ...d.cc, ...d.bcc].map(shortName).join(', ') || t('message.nobody')
+                      })}
                     </span>
                     <span className="mail-row-date">{goes(d)}</span>
                   </div>
                   <div className="mail-row-subject">
-                    {d.security?.encrypt && <Lock size={12} />} {d.subject || '(no subject)'}
+                    {d.security?.encrypt && <Lock size={12} />} {d.subject || t('message.noSubject')}
                     {d.attachments.length > 0 && <Paperclip size={12} />}
                   </div>
                   {c.error && (
                     <div className="mail-row-preview error">
-                      <TriangleAlert size={12} /> It couldn’t be sent: {c.error}
+                      <TriangleAlert size={12} /> {t('outbox.couldNotSend', { error: c.error })}
                     </div>
                   )}
                   <Buttons accountId={accountId} c={c} busy={busy} />
@@ -211,6 +220,7 @@ export function OutboxList({ accountId }: { accountId: string }) {
 
 /** A message in the Outbox, read where messages are read */
 export function OutboxReader({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['mail', 'common'])
   const items = useOutbox(accountId)
   const id = useOpen((s) => s.id)
   const busy = useOffline((s) => !!s.sending[accountId])
@@ -235,8 +245,8 @@ export function OutboxReader({ accountId }: { accountId: string }) {
     return (
       <div className="empty-state">
         <Send size={56} strokeWidth={1.5} />
-        <h2>{items.length ? 'No message open' : 'Nothing waits to be sent'}</h2>
-        <p>{items.length ? 'Choose a message on the left to read it.' : 'Everything has been sent.'}</p>
+        <h2>{items.length ? t('outbox.noneOpen') : t('outbox.nothingWaits')}</h2>
+        <p>{items.length ? t('outbox.chooseOne') : t('outbox.allSent')}</p>
       </div>
     )
   }
@@ -247,13 +257,13 @@ export function OutboxReader({ accountId }: { accountId: string }) {
       <header className="mail-reader-head">
         <button
           className="icon-btn mail-reader-back"
-          title="Back"
+          title={t('common:actions.back')}
           onClick={() => useOpen.setState({ id: null })}
         >
           <ArrowLeft size={18} />
         </button>
         <div className="mail-reader-subject">
-          <h2>{d.subject || '(no subject)'}</h2>
+          <h2>{d.subject || t('message.noSubject')}</h2>
         </div>
       </header>
       <div className="mail-reader-scroll">
@@ -265,8 +275,14 @@ export function OutboxReader({ accountId }: { accountId: string }) {
                 {d.from.name && <span className="mail-from-address">{d.from.email}</span>}
               </div>
               <div className="mail-message-to">
-                to {[...d.to, ...d.cc].map(shortName).join(', ') || '(nobody)'}
-                {d.bcc.length ? `, bcc ${d.bcc.map(shortName).join(', ')}` : ''}
+                {d.bcc.length
+                  ? t('message.toBcc', {
+                      names: [...d.to, ...d.cc].map(shortName).join(', ') || t('message.nobody'),
+                      bcc: d.bcc.map(shortName).join(', ')
+                    })
+                  : t('message.to', {
+                      names: [...d.to, ...d.cc].map(shortName).join(', ') || t('message.nobody')
+                    })}
               </div>
             </div>
             <span className="mail-message-date">{goes(d)}</span>
@@ -274,14 +290,14 @@ export function OutboxReader({ accountId }: { accountId: string }) {
           <div className={`mail-banner${c.error ? ' error' : ''}`}>
             {c.error ? <TriangleAlert size={15} /> : <Send size={15} />}
             <span>
-              {c.error
-                ? `It couldn’t be sent: ${c.error}`
-                : 'In the Outbox: it goes as soon as the server can be reached.'}
+              {c.error ? t('outbox.couldNotSend', { error: c.error }) : t('outbox.inOutbox')}
               {d.security && (d.security.sign || d.security.encrypt) && (
                 <>
                   {' '}
-                  <ShieldCheck size={13} /> {d.security.encrypt ? 'Encrypted' : 'Signed'}
-                  {d.backend === 'nextcloud' ? ' by Nextcloud Mail as it sends it.' : ' when you sent it.'}
+                  <ShieldCheck size={13} />{' '}
+                  {d.backend === 'nextcloud'
+                    ? t(d.security.encrypt ? 'outbox.encryptedByNextcloud' : 'outbox.signedByNextcloud')
+                    : t(d.security.encrypt ? 'outbox.encryptedWhenSent' : 'outbox.signedWhenSent')}
                 </>
               )}
             </span>
@@ -293,7 +309,7 @@ export function OutboxReader({ accountId }: { accountId: string }) {
             </div>
           ) : m.error ? (
             <div className="mail-banner error">
-              <span>It couldn’t be read: {m.error}</span>
+              <span>{t('outbox.couldNotRead', { error: m.error })}</span>
             </div>
           ) : (
             <>
@@ -301,7 +317,7 @@ export function OutboxReader({ accountId }: { accountId: string }) {
               {d.attachments.length > 0 && (
                 <div className="mail-attachments">
                   <div className="mail-attachments-head">
-                    {d.attachments.length === 1 ? '1 attachment' : `${d.attachments.length} attachments`}
+                    {t('message.attachments', { count: d.attachments.length })}
                   </div>
                   <div className="mail-attachment-list">
                     {d.attachments.map((a, i) => (

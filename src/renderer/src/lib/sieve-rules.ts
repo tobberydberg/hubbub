@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { escapeString, parseScript, stringList, type MailFilter } from './sieve'
 
 // Hubbub's mail rules: a Sieve builder richer than Nextcloud Mail's filters. The rules are kept in their
@@ -203,92 +204,85 @@ export function missingExtensions(rule: MailRule, offered: string[] | null): str
 
 /** What's wrong with a rule before it can be saved, or null */
 export function ruleProblem(r: MailRule): string | null {
-  if (!r.name.trim()) return 'Give the rule a name'
+  if (!r.name.trim()) return t('mail:rules.problem.name')
   for (const c of r.conditions) {
-    if (c.field === 'header' && !/^[A-Za-z0-9-]+$/.test(c.header ?? ''))
-      return 'Name the header (letters, digits and -)'
+    if (c.field === 'header' && !/^[A-Za-z0-9-]+$/.test(c.header ?? '')) return t('mail:rules.problem.header')
     if (c.field === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(c.values[0] ?? ''))
-      return 'A date is a day, such as 2026-12-24'
+      return t('mail:rules.problem.date')
     if (c.field === 'size' && !/^\d+\s*[KMG]?B?$/i.test(c.values[0] ?? ''))
-      return 'A size is a number with K, M or G, such as 5M'
+      return t('mail:rules.problem.size')
     if (c.op !== 'exists' && c.field !== 'size' && !c.values.some((v) => v.trim()))
-      return 'Every condition needs a value'
+      return t('mail:rules.problem.value')
   }
-  if (!r.actions.length && !r.stop) return 'Add what the rule does'
+  if (!r.actions.length && !r.stop) return t('mail:rules.problem.actions')
   for (const a of r.actions) {
-    if ((a.type === 'move' || a.type === 'copy') && !a.folder.trim()) return 'Choose the folder'
-    if (a.type === 'tag' && !keyword(a.tag)) return 'Name the tag'
-    if (a.type === 'forward' && !/^[^@\s]+@[^@\s]+$/.test(a.to.trim()))
-      return 'The forwarding address isn’t an email address'
-    if (a.type === 'reply' && !a.text.trim()) return 'Write the reply'
-    if (a.type === 'reject' && !a.text.trim()) return 'Write why mail is refused'
+    if ((a.type === 'move' || a.type === 'copy') && !a.folder.trim()) return t('mail:rules.problem.folder')
+    if (a.type === 'tag' && !keyword(a.tag)) return t('mail:rules.problem.tag')
+    if (a.type === 'forward' && !/^[^@\s]+@[^@\s]+$/.test(a.to.trim())) return t('mail:rules.problem.forward')
+    if (a.type === 'reply' && !a.text.trim()) return t('mail:rules.problem.reply')
+    if (a.type === 'reject' && !a.text.trim()) return t('mail:rules.problem.reject')
   }
   return null
 }
 
-const FIELD_NAMES: Record<RuleField, string> = {
-  from: 'From',
-  to: 'To',
-  tocc: 'To or Cc',
-  subject: 'Subject',
-  list: 'Mailing list',
-  header: 'Header',
-  body: 'Text',
-  size: 'Size',
-  date: 'Today'
-}
-const OP_NAMES: Record<RuleOp, string> = {
-  contains: 'contains',
-  is: 'is',
-  matches: 'matches',
-  regex: 'matches the pattern',
-  exists: 'exists',
-  over: 'over',
-  under: 'under'
-}
-
+/** A rule in words, such as: From is “anna@example.com” → move to Projects, stop */
 export function describeRule(r: MailRule): string {
+  const or = ` ${t('mail:rules.describe.or')} `
   const conds = r.conditions.map((c) => {
-    const field = c.field === 'header' ? (c.header ?? 'Header') : FIELD_NAMES[c.field]
-    const op = `${c.not ? 'not ' : ''}${OP_NAMES[c.op]}`
-    if (c.op === 'exists') return `${field} ${c.not ? 'is missing' : 'exists'}`
-    if (c.field === 'size') return `${field} ${op} ${c.values[0] ?? ''}`
-    if (c.field === 'date')
-      return `${c.not ? 'not ' : ''}${c.op === 'under' ? 'until' : 'from'} ${c.values[0] ?? ''}`
+    const field =
+      c.field === 'header'
+        ? (c.header ?? t('mail:rules.describe.field.header'))
+        : t(`mail:rules.describe.field.${c.field}`)
+    const op = c.not ? t(`mail:rules.describe.notOp.${c.op}`) : t(`mail:rules.describe.op.${c.op}`)
+    if (c.op === 'exists')
+      return c.not ? t('mail:rules.describe.missing', { field }) : t('mail:rules.describe.exists', { field })
+    if (c.field === 'size')
+      return t('mail:rules.describe.condition', { field, op, values: c.values[0] ?? '' })
+    if (c.field === 'date') {
+      const date = c.values[0] ?? ''
+      if (c.op === 'under')
+        return c.not ? t('mail:rules.describe.notUntil', { date }) : t('mail:rules.describe.until', { date })
+      return c.not ? t('mail:rules.describe.notFrom', { date }) : t('mail:rules.describe.from', { date })
+    }
     const vals = c.values.filter(Boolean)
+    const quote = (value: string): string => t('mail:rules.describe.quoted', { value })
     const shown =
       vals.length > 3
-        ? [...vals.slice(0, 3).map((v) => `“${v}”`), `${vals.length - 3} more`]
-        : vals.map((v) => `“${v}”`)
-    return `${field} ${op} ${shown.join(' or ')}`
+        ? [...vals.slice(0, 3).map(quote), t('mail:rules.describe.more', { count: vals.length - 3 })]
+        : vals.map(quote)
+    return t('mail:rules.describe.condition', { field, op, values: shown.join(or) })
   })
   const acts = r.actions.map((a) => {
     switch (a.type) {
       case 'move':
-        return `move to ${a.folder}`
+        return t('mail:rules.describe.move', { folder: a.folder })
       case 'copy':
-        return `copy to ${a.folder}`
+        return t('mail:rules.describe.copy', { folder: a.folder })
       case 'read':
-        return 'mark as read'
+        return t('mail:rules.describe.read')
       case 'flag':
-        return 'star'
+        return t('mail:rules.describe.flag')
       case 'tag':
-        return `tag “${a.tag}”`
+        return t('mail:rules.describe.tag', { tag: a.tag })
       case 'forward':
-        return `forward to ${a.to}${a.keepCopy ? '' : ' (not kept)'}`
+        return a.keepCopy
+          ? t('mail:rules.describe.forward', { to: a.to })
+          : t('mail:rules.describe.forwardNotKept', { to: a.to })
       case 'reply':
-        return 'reply automatically'
+        return t('mail:rules.describe.reply')
       case 'reject':
-        return 'refuse'
+        return t('mail:rules.describe.reject')
       case 'discard':
-        return 'delete'
+        return t('mail:rules.describe.discard')
       case 'keep':
-        return 'keep in the inbox'
+        return t('mail:rules.describe.keep')
     }
   })
-  if (r.stop) acts.push('stop')
-  const when = conds.length ? conds.join(r.match === 'any' ? ' or ' : ' and ') : 'All mail'
-  return `${when} → ${acts.join(', ') || 'nothing'}`
+  if (r.stop) acts.push(t('mail:rules.describe.stop'))
+  const when = conds.length
+    ? conds.join(r.match === 'any' ? or : ` ${t('mail:rules.describe.and')} `)
+    : t('mail:rules.describe.allMail')
+  return `${when} → ${acts.join(', ') || t('mail:rules.describe.nothing')}`
 }
 
 export const newRuleId = (): string => Math.random().toString(36).slice(2, 10)

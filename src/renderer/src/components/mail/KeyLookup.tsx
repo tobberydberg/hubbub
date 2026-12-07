@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { KeyRound } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { KeyLookupResult } from '@shared/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { Modal } from '../common/Modal'
 import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 // Looking up people's public OpenPGP keys online (Settings → Mail: off, at their own domain (WKD), or
 // also on key servers). What's found is only shown: you check the fingerprint and keep it, or not. Only the
@@ -13,7 +15,7 @@ import { dateLocale } from '@renderer/lib/locale'
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 const fp = (s: string): string => s.replace(/(.{4})/g, '$1 ').trim()
 const day = (ms: number | null): string =>
-  ms ? new Date(ms).toLocaleDateString(dateLocale(), { dateStyle: 'medium' }) : 'never'
+  ms ? new Date(ms).toLocaleDateString(dateLocale(), { dateStyle: 'medium' }) : t('mail:keyLookup.never')
 
 /** Where keys are looked for, as chosen in Settings → Mail */
 export function lookupSources(): string[] {
@@ -25,6 +27,7 @@ export function lookupSources(): string[] {
 
 /** Looks for keys of these addresses and shows what's found, to keep or not */
 export function KeyLookupResults({ emails, onKept }: { emails: string[]; onKept?: () => void }) {
+  const { t } = useTranslation(['mail', 'common'])
   const [results, setResults] = useState<Record<string, KeyLookupResult | { error: string } | null>>({})
   const [kept, setKept] = useState<string[]>([])
   const key = emails.join(',')
@@ -44,10 +47,7 @@ export function KeyLookupResults({ emails, onKept }: { emails: string[]; onKept?
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key])
 
-  if (!lookupSources().length)
-    return (
-      <p className="imap-note">Looking up keys online is off (Settings → Mail → Signing and encryption).</p>
-    )
+  if (!lookupSources().length) return <p className="imap-note">{t('keyLookup.off')}</p>
   return (
     <div className="key-lookup">
       {emails.map((email) => {
@@ -60,25 +60,29 @@ export function KeyLookupResults({ emails, onKept }: { emails: string[]; onKept?
             ) : 'error' in r ? (
               <p className="imap-note error">{r.error}</p>
             ) : !r.found.length ? (
-              <p className="imap-note">No key found{r.errors.length ? ` (${r.errors.join('; ')})` : ''}.</p>
+              <p className="imap-note">
+                {r.errors.length
+                  ? t('keyLookup.noneFoundBecause', { errors: r.errors.join('; ') })
+                  : t('keyLookup.noneFound')}
+              </p>
             ) : (
               r.found.map((k) => (
                 <div key={k.fingerprint} className="mail-key">
                   <div className="mail-key-title">
-                    <KeyRound size={15} /> <b>OpenPGP key</b>
-                    <span className="mail-key-chip">from {k.source}</span>
+                    <KeyRound size={15} /> <b>{t('keyLookup.openpgpKey')}</b>
+                    <span className="mail-key-chip">{t('keyLookup.from', { source: k.source })}</span>
                   </div>
                   <div className="mail-key-sub">
                     {k.name && `${k.name} · `}
                     {k.emails.join(', ')}
                     <br />
-                    Made {day(k.created)} · valid until {day(k.expires)}
+                    {t('keyLookup.dates', { created: day(k.created), expires: day(k.expires) })}
                     <br />
-                    Fingerprint {fp(k.fingerprint)}
+                    {t('keyLookup.fingerprint', { fingerprint: fp(k.fingerprint) })}
                   </div>
                   <div className="mail-key-actions">
                     {kept.includes(k.fingerprint) ? (
-                      <span className="imap-status ok">Kept</span>
+                      <span className="imap-status ok">{t('keyLookup.kept')}</span>
                     ) : (
                       <button
                         className="btn btn-primary small"
@@ -89,10 +93,10 @@ export function KeyLookupResults({ emails, onKept }: { emails: string[]; onKept?
                           })
                         }
                       >
-                        Keep this key
+                        {t('keyLookup.keep')}
                       </button>
                     )}
-                    <span className="mail-key-ask">Check the fingerprint with them if you can.</span>
+                    <span className="mail-key-ask">{t('keyLookup.checkFingerprint')}</span>
                   </div>
                 </div>
               ))
@@ -106,22 +110,21 @@ export function KeyLookupResults({ emails, onKept }: { emails: string[]; onKept?
 
 /** The dialog Mail opens before sending, for recipients without a key */
 export function KeyLookupDialog() {
+  const { t } = useTranslation(['mail', 'common'])
   const lookup = useMail((s) => s.lookup)
   if (!lookup) return null
   const close = (): void => useMail.setState((s) => void (s.lookup = null))
   return (
     <Modal
-      title="Keys found online"
+      title={t('keyLookup.dialogTitle')}
       onClose={close}
       footer={
         <button className="btn btn-primary" onClick={close}>
-          Done
+          {t('common:actions.done')}
         </button>
       }
     >
-      <p className="modal-text">
-        Some recipients have no key here. These were found for them; keep the right ones, then send again.
-      </p>
+      <p className="modal-text">{t('keyLookup.dialogText')}</p>
       <KeyLookupResults emails={lookup.emails} />
     </Modal>
   )

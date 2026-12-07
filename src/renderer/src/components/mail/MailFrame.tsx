@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { deceptiveLink } from '@renderer/lib/mail-trust'
 import { setApp } from '@renderer/store/app'
 
@@ -38,6 +39,7 @@ export function MailFrame({
   /** A mailto: link clicked */
   onLink?: (href: string) => void
 }) {
+  const { t } = useTranslation(['mail', 'common'])
   const frame = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(80)
 
@@ -56,7 +58,7 @@ export function MailFrame({
       for (const a of doc.querySelectorAll('a[href]')) {
         if (deceptiveLink(a.textContent ?? '', a.getAttribute('href') ?? '')) {
           a.classList.add('hubbub-deceptive')
-          a.setAttribute('title', `This link goes to ${a.getAttribute('href')}`)
+          a.setAttribute('title', t('frame.linkGoesTo', { href: a.getAttribute('href') }))
         }
       }
       doc.addEventListener('click', (e) => {
@@ -73,9 +75,9 @@ export function MailFrame({
           setApp({
             modal: {
               type: 'confirm',
-              title: 'Open this link?',
-              body: `The link says “${(a.textContent ?? '').trim()}”, but it goes to ${href}. Open it only if you trust it.`,
-              confirmLabel: 'Open',
+              title: t('frame.openTitle'),
+              body: t('frame.openBody', { text: (a.textContent ?? '').trim(), href }),
+              confirmLabel: t('common:actions.open'),
               danger: true,
               onConfirm: () => void window.hubbub.app.openExternal(href)
             }
@@ -88,13 +90,13 @@ export function MailFrame({
       el.removeEventListener('load', ready)
       observer?.disconnect()
     }
-  }, [html, onLink])
+  }, [html, onLink, t])
 
   return (
     <iframe
       ref={frame}
       className={`mail-frame${plain ? ' plain' : ''}`}
-      title="Message"
+      title={t('frame.title')}
       sandbox="allow-same-origin"
       srcDoc={frameDoc(html, plain)}
       style={{ height }}

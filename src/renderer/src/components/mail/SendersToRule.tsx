@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { describeRule } from '@renderer/lib/sieve-rules'
 import { setApp, type ModalState } from '@renderer/store/app'
 import { updateContacts } from '@renderer/store/contacts'
@@ -13,6 +14,7 @@ import { Modal } from '../common/Modal'
 const close = (): void => setApp({ modal: null })
 
 export function SendersToRuleModal({ modal }: { modal: Extract<ModalState, { type: 'senders-to-rule' }> }) {
+  const { t } = useTranslation(['mail', 'common'])
   const { accountId, addresses } = modal
   const state = useMailRules((s) => s.accounts[accountId])
   const [choice, setChoice] = useState<string>('new')
@@ -42,31 +44,34 @@ export function SendersToRuleModal({ modal }: { modal: Extract<ModalState, { typ
     })
     close()
   }
-  const what = addresses.length === 1 ? addresses[0] : `${addresses.length} senders`
 
   return (
     <Modal
-      title={`Add ${what} to a mail rule`}
+      title={
+        addresses.length === 1
+          ? t('sendersToRule.titleOne', { address: addresses[0] })
+          : t('sendersToRule.titleMany', { count: addresses.length })
+      }
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
             disabled={!ready || busy || (choice === 'new' && !name.trim())}
             onClick={() => void save()}
           >
-            {busy ? 'Saving…' : 'Add'}
+            {busy ? t('common:status.saving') : t('common:actions.add')}
           </button>
         </>
       }
     >
       {addresses.length > 1 && <p className="str-who">{addresses.join(', ')}</p>}
-      {state?.status === 'loading' && <p className="imap-note">Reading your mail rules…</p>}
+      {state?.status === 'loading' && <p className="imap-note">{t('sendersToRule.reading')}</p>}
       {state?.status === 'error' && (
-        <p className="imap-note error">{state.error} The mail rules are set up in Settings → Mail.</p>
+        <p className="imap-note error">{t('sendersToRule.error', { error: state.error })}</p>
       )}
       {ready && (
         <div className="str-list">
@@ -76,7 +81,7 @@ export function SendersToRuleModal({ modal }: { modal: Extract<ModalState, { typ
               <span>
                 <span className="str-name">
                   {r.name}
-                  {!r.enabled && ' (off)'}
+                  {!r.enabled && ` ${t('sendersToRule.off')}`}
                 </span>
                 <span className="str-what">{describeRule(r)}</span>
               </span>
@@ -85,12 +90,12 @@ export function SendersToRuleModal({ modal }: { modal: Extract<ModalState, { typ
           <label className={`str-rule${choice === 'new' ? ' on' : ''}`}>
             <input type="radio" name="rule" checked={choice === 'new'} onChange={() => setChoice('new')} />
             <span className="str-new">
-              <span className="str-name">A new rule</span>
+              <span className="str-name">{t('sendersToRule.newRule')}</span>
               {choice === 'new' && (
                 <>
                   <input
                     className="input"
-                    placeholder="Rule name"
+                    placeholder={t('sendersToRule.ruleName')}
                     value={name}
                     autoFocus
                     onChange={(e) => setName(e.target.value)}
@@ -98,7 +103,7 @@ export function SendersToRuleModal({ modal }: { modal: Extract<ModalState, { typ
                   <input
                     className="input"
                     list="str-folders"
-                    placeholder="Move their mail to this folder (optional)"
+                    placeholder={t('sendersToRule.moveTo')}
                     value={folder}
                     onChange={(e) => setFolder(e.target.value)}
                   />
@@ -111,10 +116,7 @@ export function SendersToRuleModal({ modal }: { modal: Extract<ModalState, { typ
               )}
             </span>
           </label>
-          <p className="imap-note">
-            The {addresses.length === 1 ? 'address goes' : 'addresses go'} into the rule’s “From is”
-            condition. Change what the rule does in Settings → Mail.
-          </p>
+          <p className="imap-note">{t('sendersToRule.note', { count: addresses.length })}</p>
         </div>
       )}
     </Modal>

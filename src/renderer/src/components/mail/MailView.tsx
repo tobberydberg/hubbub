@@ -22,6 +22,7 @@ import {
   Trash2,
   X
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { MailFolderRole, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { shortName } from '@renderer/lib/mail-compose'
@@ -104,6 +105,7 @@ const typing = (el: EventTarget | null): boolean => {
 const GO: Record<string, MailFolderRole> = { i: 'inbox', s: 'sent', d: 'drafts', a: 'archive', t: 'trash' }
 
 export function MailView({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('mail')
   const state = useMail((s) => s.accounts[accountId])
   const compose = useMail((s) => s.compose)
   const source = useMail((s) => s.source)
@@ -273,7 +275,7 @@ export function MailView({ accountId }: { accountId: string }) {
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {source && (
         <Modal
-          title={`Source of “${source.subject || 'the message'}”`}
+          title={source.subject ? t('view.sourceOf', { subject: source.subject }) : t('view.sourceOfMessage')}
           size="large"
           onClose={() => useMail.setState((s) => void (s.source = null))}
         >
@@ -288,6 +290,7 @@ export function MailView({ accountId }: { accountId: string }) {
 
 /** Dragging the edge between the list and the reader */
 function ListResizer() {
+  const { t } = useTranslation('mail')
   const start = (e: MouseEvent): void => {
     e.preventDefault()
     const pane = (e.currentTarget as HTMLElement).previousElementSibling as HTMLElement | null
@@ -305,32 +308,30 @@ function ListResizer() {
     document.addEventListener('mousemove', move)
     document.addEventListener('mouseup', up)
   }
-  return <div className="mail-resizer" onMouseDown={start} title="Drag to change the width" />
+  return <div className="mail-resizer" onMouseDown={start} title={t('view.dragWidth')} />
 }
 
 function MailSetup({ accountId, error }: { accountId: string; error?: string }) {
+  const { t } = useTranslation(['mail', 'common'])
   const kind = sourceOf(accountId)
   return (
     <div className="empty-state mail-setup">
       <Mail size={56} strokeWidth={1.5} />
-      <h2>Mail</h2>
-      <p>
-        Read and write your mail in Hubbub, through Nextcloud Mail on your server or straight from your mail
-        server (IMAP and SMTP). Choose which in Settings → Accounts.
-      </p>
+      <h2>{t('common:apps.mail')}</h2>
+      <p>{t('setup.text')}</p>
       {error && <p className="error">{error}</p>}
       <div className="mail-setup-actions">
         <button
           className="btn btn-primary"
           onClick={() => setApp({ modal: { type: 'settings', tab: 'accounts', section: 'mail-accounts' } })}
         >
-          <Settings size={16} /> Set up mail
+          <Settings size={16} /> {t('setup.setUp')}
         </button>
         <button className="btn btn-tertiary" onClick={() => void loadMail(accountId)}>
-          <RefreshCw size={16} /> Try again
+          <RefreshCw size={16} /> {t('common:actions.tryAgain')}
         </button>
       </div>
-      <p className="mail-setup-note">Now: {kind === 'imap' ? 'your mail server (IMAP)' : 'Nextcloud Mail'}</p>
+      <p className="mail-setup-note">{kind === 'imap' ? t('setup.nowImap') : t('setup.nowNextcloud')}</p>
     </div>
   )
 }
@@ -338,6 +339,7 @@ function MailSetup({ accountId, error }: { accountId: string; error?: string }) 
 const SENT_ROLES = new Set(['sent', 'drafts'])
 
 function MailList({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['mail', 'common'])
   const state = useMail((s) => s.accounts[accountId])
   const grouped = usePrefs((s) => s.mailConversations)
   const [query, setQuery] = useState(state?.query ?? '')
@@ -389,9 +391,9 @@ function MailList({ accountId }: { accountId: string }) {
     setApp({
       modal: {
         type: 'ask-name',
-        title: 'Save this search',
-        placeholder: 'Name',
-        confirmLabel: 'Save',
+        title: t('list.saveSearchTitle'),
+        placeholder: t('list.saveSearchName'),
+        confirmLabel: t('common:actions.save'),
         initial: q,
         onSubmit: async (n) => {
           if (!n.trim()) return false
@@ -413,13 +415,13 @@ function MailList({ accountId }: { accountId: string }) {
     <>
       <div className="mail-list-head">
         <div className="mail-list-title">
-          <span className="mail-list-name">{state?.query ? 'Search' : name}</span>
-          {state?.query && <span className="mail-list-in">in {name}</span>}
+          <span className="mail-list-name">{state?.query ? t('common:actions.search') : name}</span>
+          {state?.query && <span className="mail-list-in">{t('list.inFolder', { name })}</span>}
           <span className="mail-list-actions">
             {!!vips?.emails.length && (
               <button
                 className={`icon-btn${vipOnly ? ' active' : ''}`}
-                title={vipOnly ? 'Show all mail' : 'Only mail from VIPs (of what’s shown here)'}
+                title={vipOnly ? t('list.showAll') : t('list.vipOnly')}
                 aria-pressed={vipOnly}
                 onClick={() => setVipOnly(!vipOnly)}
               >
@@ -428,7 +430,7 @@ function MailList({ accountId }: { accountId: string }) {
             )}
             <button
               className="icon-btn"
-              title="Look for new mail"
+              title={t('list.refresh')}
               onClick={() => void refreshMail(accountId)}
               disabled={list?.loading}
             >
@@ -436,7 +438,7 @@ function MailList({ accountId }: { accountId: string }) {
             </button>
             <button
               className="icon-btn"
-              title="More"
+              title={t('list.more')}
               onClick={(e) => moreMenu.open(anchorFrom(e.currentTarget, 'right'), true)}
             >
               <MoreHorizontal size={16} />
@@ -452,7 +454,7 @@ function MailList({ accountId }: { accountId: string }) {
         >
           <Search size={14} />
           <input
-            placeholder={`Search ${name || 'mail'}  (from: subject: is:unread …)`}
+            placeholder={name ? t('list.searchIn', { name }) : t('list.searchMail')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -466,7 +468,7 @@ function MailList({ accountId }: { accountId: string }) {
           {query && (
             <button
               type="button"
-              title="Clear"
+              title={t('list.clear')}
               onClick={() => {
                 setQuery('')
                 void searchMail(accountId, '')
@@ -479,10 +481,12 @@ function MailList({ accountId }: { accountId: string }) {
       </div>
       {many && (
         <div className="mail-selection">
-          <span className="mail-selection-count">{state?.selected.length} selected</span>
+          <span className="mail-selection-count">
+            {t('list.selected', { count: state?.selected.length ?? 0 })}
+          </span>
           <button
             className="icon-btn"
-            title="Mark as read or unread (U)"
+            title={t('list.markReadUnread')}
             onClick={() =>
               void setSeen(
                 accountId,
@@ -495,31 +499,35 @@ function MailList({ accountId }: { accountId: string }) {
           </button>
           <button
             className="icon-btn"
-            title="Star (S)"
+            title={t('list.starKey')}
             onClick={() => void setStarred(accountId, ms(), !ms().every((m) => m.flagged))}
           >
             <Star size={16} />
           </button>
-          <button className="icon-btn" title="Archive (E)" onClick={() => void archive(accountId, ms())}>
+          <button
+            className="icon-btn"
+            title={t('list.archiveKey')}
+            onClick={() => void archive(accountId, ms())}
+          >
             <Archive size={16} />
           </button>
           <button
             className="icon-btn"
-            title="Move to…"
+            title={t('list.moveTo')}
             onClick={(e) => setPicker({ kind: 'move', anchor: anchorFrom(e.currentTarget) })}
           >
             <FolderInput size={16} />
           </button>
           <button
             className="icon-btn"
-            title="Labels…"
+            title={t('list.labels')}
             onClick={(e) => setPicker({ kind: 'label', anchor: anchorFrom(e.currentTarget) })}
           >
             <Tag size={16} />
           </button>
           <button
             className="icon-btn"
-            title="Snooze…"
+            title={t('list.snooze')}
             onClick={(e) => setPicker({ kind: 'snooze', anchor: anchorFrom(e.currentTarget) })}
           >
             <Clock size={16} />
@@ -527,7 +535,7 @@ function MailList({ accountId }: { accountId: string }) {
           {ruleSenders(accountId, ms()).length > 0 && (
             <button
               className="icon-btn"
-              title="Add senders to a mail rule…"
+              title={t('list.sendersToRule')}
               onClick={() => sendersToRule(accountId, ms())}
             >
               <Filter size={16} />
@@ -535,14 +543,14 @@ function MailList({ accountId }: { accountId: string }) {
           )}
           <button
             className="icon-btn"
-            title="Delete (#)"
+            title={t('list.deleteKey')}
             onClick={() => void deleteMessages(accountId, ms())}
           >
             <Trash2 size={16} />
           </button>
           <button
             className="icon-btn"
-            title="Clear the selection (Esc)"
+            title={t('list.clearSelection')}
             onClick={() => clearSelection(accountId)}
           >
             <X size={16} />
@@ -560,13 +568,13 @@ function MailList({ accountId }: { accountId: string }) {
         ) : !rows.length ? (
           <div className="mail-list-none">
             <Inbox size={36} strokeWidth={1.5} />
-            {state?.query ? 'Nothing matches the search' : 'No messages here'}
+            {state?.query ? t('list.noMatch') : t('list.empty')}
           </div>
         ) : (
           rows.map((c) => {
             const top = c.messages[0]
             const people = toRecipients
-              ? `To: ${[...top.to, ...top.cc].map(shortName).join(', ')}`
+              ? t('message.toList', { names: [...top.to, ...top.cc].map(shortName).join(', ') })
               : [...new Map(c.messages.map((m) => [m.from[0]?.email ?? '', shortName(m.from[0])])).values()]
                   .reverse()
                   .slice(0, 3)
@@ -612,29 +620,29 @@ function MailList({ accountId }: { accountId: string }) {
                       (e.nativeEvent as globalThis.MouseEvent).shiftKey ? 'range' : 'toggle'
                     )
                   }
-                  title="Select"
+                  title={t('list.select')}
                 />
                 <div className="mail-row-main">
                   <div className="mail-row-top">
                     <span className="mail-row-from">
-                      {top.draft && <span className="mail-draft-tag">Draft</span>}
-                      {people || '(nobody)'}
+                      {top.draft && <span className="mail-draft-tag">{t('list.draft')}</span>}
+                      {people || t('message.nobody')}
                     </span>
                     <VipBadge accountId={accountId} email={top.from[0]?.email} />
                     {c.messages.length > 1 && <span className="mail-row-count">{c.messages.length}</span>}
                     {top.encrypted && (
-                      <span title="Encrypted">
+                      <span title={t('list.encrypted')}>
                         <Lock size={12} className="mail-row-icon" />
                       </span>
                     )}
                     {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
                     {top.answered && <Send size={12} className="mail-row-icon" />}
                     <span className="mail-row-date" title={new Date(top.date).toLocaleString(dateLocale())}>
-                      {snoozedUntil ? `Back ${when(snoozedUntil)}` : when(top.date)}
+                      {snoozedUntil ? t('list.back', { when: when(snoozedUntil) }) : when(top.date)}
                     </span>
                   </div>
                   <div className="mail-row-subject">
-                    {top.subject || '(no subject)'}
+                    {top.subject || t('message.noSubject')}
                     {[...new Set(c.messages.flatMap((m) => m.labels))].slice(0, 3).map((l) => (
                       <span key={l} className="mail-label">
                         {ncTagNames.get(l) ?? labelName(l)}
@@ -645,7 +653,7 @@ function MailList({ accountId }: { accountId: string }) {
                 </div>
                 <button
                   className={`mail-row-star${c.flagged ? ' on' : ''}`}
-                  title={c.flagged ? 'Unstar' : 'Star'}
+                  title={c.flagged ? t('list.unstar') : t('list.star')}
                   onClick={(e) => {
                     e.stopPropagation()
                     void setStarred(accountId, c.messages, !c.flagged)
@@ -676,7 +684,7 @@ function MailList({ accountId }: { accountId: string }) {
           accountId={accountId}
           account={ms()[0].account}
           anchor={picker.anchor}
-          title="Move to"
+          title={t('list.moveToTitle')}
           exclude={ms()[0].folder}
           onClose={() => setPicker(null)}
           onPick={(f) => void moveMessages(accountId, ms(), f)}
@@ -701,7 +709,7 @@ function MailList({ accountId }: { accountId: string }) {
         <Menu anchor={moreMenu.state.anchor} onClose={moreMenu.close}>
           <MenuItem
             icon={<CheckSquare size={18} />}
-            label="Select all"
+            label={t('list.selectAll')}
             hint="⌘A"
             onClick={() => {
               moreMenu.close()
@@ -710,7 +718,7 @@ function MailList({ accountId }: { accountId: string }) {
           />
           <MenuItem
             icon={<Mail size={18} />}
-            label="Group into conversations"
+            label={t('list.group')}
             checked={grouped}
             onClick={() => {
               moreMenu.close()
@@ -720,7 +728,7 @@ function MailList({ accountId }: { accountId: string }) {
           {!!state?.query && (
             <MenuItem
               icon={<BookmarkPlus size={18} />}
-              label="Save this search…"
+              label={t('list.saveSearch')}
               onClick={() => {
                 moreMenu.close()
                 saveSearch()
@@ -734,17 +742,18 @@ function MailList({ accountId }: { accountId: string }) {
 }
 
 function ScheduledList({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('mail')
   const items = useMail((s) => s.accounts[accountId]?.scheduled)
   return (
     <>
       <div className="mail-list-head">
         <div className="mail-list-title">
-          <span className="mail-list-name">Scheduled</span>
+          <span className="mail-list-name">{t('sidebar.scheduled')}</span>
         </div>
         <p className="mail-list-note">
           {useMail.getState().accounts[accountId]?.backend === 'imap'
-            ? 'Messages wait on this computer and are sent at their time while Hubbub runs.'
-            : 'Messages wait in Nextcloud Mail and are sent at their time, also while Hubbub is closed.'}
+            ? t('scheduled.noteImap')
+            : t('scheduled.noteNextcloud')}
         </p>
       </div>
       <div className="mail-list">
@@ -755,27 +764,33 @@ function ScheduledList({ accountId }: { accountId: string }) {
         ) : !items.length ? (
           <div className="mail-list-none">
             <Clock size={36} strokeWidth={1.5} />
-            Nothing waits to be sent
+            {t('outbox.nothingWaits')}
           </div>
         ) : (
           items.map((s) => (
             <div key={s.id} className="mail-row scheduled">
               <div className="mail-row-main">
                 <div className="mail-row-top">
-                  <span className="mail-row-from">To: {s.to.map(shortName).join(', ') || '(nobody)'}</span>
+                  <span className="mail-row-from">
+                    {t('message.toList', { names: s.to.map(shortName).join(', ') || t('message.nobody') })}
+                  </span>
                   <span className="mail-row-date">
-                    {s.sendAt ? new Date(s.sendAt).toLocaleString(dateLocale()) : 'Not scheduled'}
+                    {s.sendAt ? new Date(s.sendAt).toLocaleString(dateLocale()) : t('scheduled.notScheduled')}
                   </span>
                 </div>
-                <div className="mail-row-subject">{s.subject || '(no subject)'}</div>
+                <div className="mail-row-subject">{s.subject || t('message.noSubject')}</div>
                 {s.error && <div className="mail-row-preview error">{s.error}</div>}
                 {!s.error && s.waiting && (
                   <div className="mail-row-preview error">
-                    Not sent yet: {s.waiting}. Hubbub tries again
                     {s.retryAt
-                      ? ` at ${new Date(s.retryAt).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
-                      : ' soon'}
-                    .
+                      ? t('scheduled.notSentAt', {
+                          why: s.waiting,
+                          time: new Date(s.retryAt).toLocaleTimeString(dateLocale(), {
+                            hour: '2-digit',
+                            minute: '2-digit'
+                          })
+                        })
+                      : t('scheduled.notSentSoon', { why: s.waiting })}
                   </div>
                 )}
                 <div className="mail-row-buttons">
@@ -783,13 +798,13 @@ function ScheduledList({ accountId }: { accountId: string }) {
                     className="btn btn-tertiary small"
                     onClick={() => void scheduledAction(accountId, s.id, 'send')}
                   >
-                    Send now
+                    {t('scheduled.sendNow')}
                   </button>
                   <button
                     className="btn btn-tertiary small"
                     onClick={() => void scheduledAction(accountId, s.id, 'cancel')}
                   >
-                    Edit (don’t send)
+                    {t('scheduled.edit')}
                   </button>
                 </div>
               </div>
@@ -801,35 +816,37 @@ function ScheduledList({ accountId }: { accountId: string }) {
   )
 }
 
-const SHORTCUTS: [string, string][] = [
-  ['J / K, ↓ / ↑', 'Next / previous conversation'],
-  ['Shift + ↓ / ↑', 'Select more'],
-  ['C', 'Write a new message'],
-  ['R / A / F', 'Reply / reply all / forward'],
-  ['L', 'Reply to the mailing list'],
-  ['E / # / !', 'Archive / delete / report as junk'],
-  ['S / U', 'Star / mark as unread'],
-  ['X', 'Select or deselect'],
-  ['⌘/Ctrl + A', 'Select all loaded'],
-  ['Z', 'Undo the last move or delete'],
-  ['/', 'Search'],
-  ['G then I, S, D, A, T', 'Go to Inbox, Sent, Drafts, Archive, Trash'],
-  ['⌘/Ctrl + Enter', 'Send (while writing)'],
-  ['⌘/Ctrl + Shift + D', 'Show or hide the folders (the sidebar)'],
-  ['Esc', 'Clear the selection']
-]
+/** The keys (as shown), and what they do (by key in mail.json: keys.*) */
+const SHORTCUTS = [
+  ['J / K, ↓ / ↑', 'next'],
+  ['Shift + ↓ / ↑', 'selectMore'],
+  ['C', 'compose'],
+  ['R / A / F', 'reply'],
+  ['L', 'replyList'],
+  ['E / # / !', 'archive'],
+  ['S / U', 'star'],
+  ['X', 'select'],
+  ['⌘/Ctrl + A', 'selectAll'],
+  ['Z', 'undo'],
+  ['/', 'search'],
+  [null, 'goTo'],
+  ['⌘/Ctrl + Enter', 'send'],
+  ['⌘/Ctrl + Shift + D', 'sidebar'],
+  ['Esc', 'clear']
+] as const
 
 function ShortcutHelp({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation('mail')
   return (
-    <Modal title="Mail’s keys" onClose={onClose}>
+    <Modal title={t('keys.title')} onClose={onClose}>
       <table className="mail-keys">
         <tbody>
           {SHORTCUTS.map(([k, v]) => (
-            <tr key={k}>
+            <tr key={v}>
               <td>
-                <kbd>{k}</kbd>
+                <kbd>{k ?? t('keys.goToKeys')}</kbd>
               </td>
-              <td>{v}</td>
+              <td>{t(`keys.${v}`)}</td>
             </tr>
           ))}
         </tbody>
