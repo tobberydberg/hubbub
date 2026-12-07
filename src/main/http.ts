@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { app, net, session, type Session } from 'electron'
 import { cleanEtag } from '@shared/etag'
+import { retryAfterSeconds } from '@shared/retry-after'
 import type { OcsRequest, OcsResponse, QueryValue } from '@shared/ipc'
 import { withCertificateTrust } from './certificates'
 import { IDLE_TIMEOUT, stallWatch, timed, withTimeout } from './fetch-timeout'
@@ -409,6 +410,8 @@ export interface DavObject {
   status: number
   body: string
   etag: string | null
+  /** Seconds the server asks to wait before trying again (Retry-After on 429 or 503), when it says */
+  retryAfter?: number
 }
 
 /**
@@ -454,7 +457,8 @@ export async function davObject(
   // The ETag a GET reports can be altered on the way (Apache's compression appends -gzip, which the
   // next If-Match then never matches): for writing back, take the one the calendar itself keeps
   if (req.method === 'GET' && res.status === 200) etag = (await davEtag(creds, url)) ?? etag
-  return { status: res.status, body, etag }
+  const retryAfter = retryAfterSeconds(res.headers.get('retry-after'))
+  return { status: res.status, body, etag, ...(retryAfter !== undefined ? { retryAfter } : {}) }
 }
 
 /** An event's ETag as its calendar keeps it (PROPFIND getetag) */

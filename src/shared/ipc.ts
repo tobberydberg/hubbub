@@ -629,7 +629,13 @@ export interface HubbubApi {
       etag?: string | null
       destination?: string
     }
-  ): Promise<{ status: number; body: string; etag: string | null }>
+  ): Promise<{
+    status: number
+    body: string
+    etag: string | null
+    /** Seconds the server asks to wait before trying again (its Retry-After), when it says */
+    retryAfter?: number
+  }>
   /** Another user's calendar addresses (mailto:…), for invitations */
   calendarAddresses(accountId: string, userId: string): Promise<string[]>
   app: {
