@@ -23,6 +23,11 @@ All notable changes to Hubbub are documented here. The format follows
 - **Menus work from the keyboard**: a menu opens on its first item; the arrow keys, Home and End move
   through it, typing the start of an item's name jumps to it, Enter or Space chooses, and Escape or Tab
   closes it and puts you back where you were. Screen readers know them as menus, with ticks read out.
+- **You can see where the keyboard is**: everything Tab reaches shows the same clear ring, also on the
+  sidebars and in dark themes. With **Reduce motion** on in your system settings, nothing in Hubbub slides,
+  fades or pulses any more (spinners still turn, slower). In Windows' high contrast mode, buttons,
+  switches, chosen rows and the focus stay visible. Grey secondary text in the light themes (times,
+  hints, previews) is a little darker, so it's easy to read.
 
 ### Security
 
