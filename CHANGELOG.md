@@ -17,6 +17,10 @@ All notable changes to Hubbub are documented here. The format follows
   it. **Settings → About → Export diagnostics…** saves one text file with Hubbub's version, your system,
   the features that are on, your servers' versions and the recent log — without server addresses or your
   names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
+- **Every keyboard shortcut in one place**: ⌘/ (Ctrl+/), or **Help → Keyboard Shortcuts**, shows all of
+  Hubbub's keys, grouped by where they work, with a search ("archive", "new event", "⌘K"), and written as your
+  system writes them (⌘⇧F on a Mac, Ctrl+Shift+F elsewhere). In Calendar, Tasks and Notes, ? shows that
+  part's keys first.
 
 ### Security
 

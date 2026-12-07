@@ -105,6 +105,12 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
     {
       role: 'help',
       submenu: [
+        {
+          label: 'Keyboard Shortcuts',
+          accelerator: 'CmdOrCtrl+/',
+          click: send({ type: 'keyboard-shortcuts' })
+        },
+        { type: 'separator' },
         ...(isMac ? [] : [{ label: 'Check for Updates…', click: () => checkForUpdates(true) }]),
         { label: 'Report an Issue…', click: () => shell.openExternal(ISSUES_URL) }
       ]

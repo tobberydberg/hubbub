@@ -104,6 +104,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
+    "docs:shortcuts": "vitest run src/renderer/src/lib/shortcuts-markdown.test.ts --update",
     "mock-server": "node scripts/mock-server.mjs",
     "icons": "electron scripts/render-icon.mjs",
     "dist": "npm run build && electron-builder",
