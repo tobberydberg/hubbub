@@ -1,1 +1,136 @@
-{}
+{
+  "untitled": "Untitled task",
+  "views": {
+    "all": "All",
+    "today": "Today",
+    "upcoming": "Upcoming",
+    "important": "Important",
+    "completed": "Completed"
+  },
+  "when": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday"
+  },
+  "sidebar": {
+    "newTask": "New task",
+    "lists": "Lists",
+    "myLists": "My lists",
+    "newList": "New list",
+    "sharedWithMe": "Shared with me",
+    "openInNextcloud": "Open Tasks in Nextcloud",
+    "listTooltip": "{{name}}: {{origin}}",
+    "listActions": "List actions",
+    "shared": "Shared",
+    "publicLink": "Public link",
+    "viewOnly": "View only",
+    "colorOf": "Color of {{name}}",
+    "namePlaceholder": "Name",
+    "renameTitle": "Rename {{name}}",
+    "renameConfirm": "Rename",
+    "menu": {
+      "rename": "Rename…",
+      "whoShared": "Who shared it…",
+      "sharing": "Sharing…",
+      "color": "Color…",
+      "leave": "Leave list…",
+      "delete": "Delete…"
+    }
+  },
+  "view": {
+    "listFallback": "List",
+    "whoSharedIt": "Who shared it, and what you may do",
+    "whoItsSharedWith": "Who it’s shared with",
+    "share": "Share",
+    "sortBy": "Sort by",
+    "sorts": {
+      "due": "Due date",
+      "priority": "Priority",
+      "manual": "My order"
+    },
+    "viewOnlySharedBy": "{{name}} shared this list with you to view: you can’t add, tick off or change its tasks.",
+    "viewOnly": "This list is view only: you can’t add, tick off or change its tasks.",
+    "addPlaceholder": "Add a task – e.g. “Call Erik tomorrow !”",
+    "addPlaceholderToList": "Add a task to {{list}} – e.g. “Call Erik tomorrow !”",
+    "nothingFinished": "Nothing finished yet",
+    "nothingToDo": "Nothing to do here",
+    "completedToggle": "Completed · {{n}}"
+  },
+  "row": {
+    "viewOnly": "View only",
+    "viewOnlySharedBy": "View only, shared by {{name}}",
+    "markDone": "Done: {{title}}",
+    "markNotDone": "Not done: {{title}}",
+    "starts": "Starts {{when}}",
+    "subtasks": "{{done}}/{{total}} subtasks",
+    "priorityFlag": {
+      "high": "high priority",
+      "medium": "medium priority"
+    }
+  },
+  "details": {
+    "label": "Task details",
+    "done": "Done",
+    "notDone": "Not done",
+    "title": "Title",
+    "viewOnlySharedBy": "View only: {{name}} shared {{list}} with you to view, not to change.",
+    "viewOnly": "View only: this task can’t be changed.",
+    "subtaskOf": "Subtask of {{title}}",
+    "list": "List",
+    "start": "Start",
+    "due": "Due",
+    "noStart": "No start",
+    "noDue": "No due",
+    "day": "{{label}}: day",
+    "time": "{{label}}: time",
+    "priority": "Priority",
+    "priorities": {
+      "none": "None",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "percentDone": "Done",
+    "tags": "Tags",
+    "tagsPlaceholder": "Separated by commas",
+    "notes": "Notes",
+    "notesPlaceholder": "Add notes",
+    "whatItsAbout": "What it’s about",
+    "subtasks": "Subtasks",
+    "addSubtask": "Add a subtask",
+    "delete": "Delete",
+    "deleteWithSubtasks": "Delete with subtasks"
+  },
+  "sharing": {
+    "title": "Sharing",
+    "searchPlaceholder": "Share with people, groups or teams…",
+    "peopleGroupsTeams": "People, groups and teams",
+    "notShared": "Not shared with anyone yet. Those you share it with see it in Nextcloud Tasks, on their phone and in Hubbub.",
+    "share": "Share",
+    "access": "What they may do",
+    "viewOnly": "View only",
+    "canEdit": "Can edit",
+    "stopWith": "Stop sharing with {{name}}",
+    "stopConfirmTitle": "Stop sharing with {{name}}?",
+    "stopBodyUser": "{{name}} can’t see {{list}} any more.",
+    "stopBodyGroup": "The people in {{name}} can’t see {{list}} any more (unless it’s shared with them another way).",
+    "stopConfirm": "Stop sharing",
+    "owner": "Owner",
+    "sharedToEdit": "{{name}} shared this list with you to edit: you can add, tick off and change its tasks.",
+    "sharedToView": "{{name}} shared this list with you to view: you can see its tasks, but not change them.",
+    "onlyOwnerChanges": "Only {{name}} can change who it’s shared with.",
+    "leave": "Leave list",
+    "publicLink": "Public link",
+    "makeLink": "Make a link",
+    "linkMadeCopied": "Link made and copied: anyone with it can see the tasks",
+    "linkCopied": "Link copied: anyone with it can see the tasks",
+    "noLink": "No link. A link lets anyone who has it see the tasks, without an account, and subscribe to the list in their calendar or tasks app. They can’t change anything.",
+    "subscriptionLink": "Subscription link",
+    "anyoneCanSee": "Anyone with it can see the tasks",
+    "copyLink": "Copy the link",
+    "deleteLink": "Delete the link",
+    "deleteConfirmTitle": "Delete the public link?",
+    "deleteConfirmBody": "Anyone who has the link can’t see {{list}} any more, and subscriptions to it stop.",
+    "deleteConfirm": "Delete link"
+  }
+}

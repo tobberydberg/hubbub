@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   CalendarDays,
   CheckCircle2,
@@ -41,17 +42,19 @@ import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 // who shared them in their tooltip, to recolor or leave), marked when shared, public or view only. The
 // owner isn't written beside the name: the sidebar is too narrow for both.
 
-export const TASK_VIEWS: { view: TaskView; name: string; icon: typeof ListTodo }[] = [
-  { view: 'all', name: 'All', icon: ListTodo },
-  { view: 'today', name: 'Today', icon: Sun },
-  { view: 'upcoming', name: 'Upcoming', icon: CalendarDays },
-  { view: 'important', name: 'Important', icon: Flag },
-  { view: 'completed', name: 'Completed', icon: CheckCircle2 }
+/** The views, with the key of their name (in tasks.json) */
+export const TASK_VIEWS: { view: TaskView; nameKey: `views.${TaskView}`; icon: typeof ListTodo }[] = [
+  { view: 'all', nameKey: 'views.all', icon: ListTodo },
+  { view: 'today', nameKey: 'views.today', icon: Sun },
+  { view: 'upcoming', nameKey: 'views.upcoming', icon: CalendarDays },
+  { view: 'important', nameKey: 'views.important', icon: Flag },
+  { view: 'completed', nameKey: 'views.completed', icon: CheckCircle2 }
 ]
 
 const same = (a: TasksPlace | undefined, b: TasksPlace): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 export function TasksSidebar({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['tasks', 'common'])
   const label = useApp((s) => s.accounts[accountId]?.info.label)
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const state = useTasks((s) => s.accounts[accountId])
@@ -67,9 +70,9 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
     setApp({
       modal: {
         type: 'ask-name',
-        title: 'New list',
-        placeholder: 'Name',
-        confirmLabel: 'Create',
+        title: t('sidebar.newList'),
+        placeholder: t('sidebar.namePlaceholder'),
+        confirmLabel: t('common:actions.create'),
         onSubmit: async (name) => {
           const color = CALENDAR_COLORS[(state?.lists.length ?? 0) % CALENDAR_COLORS.length]
           const href = await createList(accountId, name, color)
@@ -82,9 +85,9 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
     setApp({
       modal: {
         type: 'ask-name',
-        title: `Rename ${list.name}`,
-        placeholder: 'Name',
-        confirmLabel: 'Rename',
+        title: t('sidebar.renameTitle', { name: list.name }),
+        placeholder: t('sidebar.namePlaceholder'),
+        confirmLabel: t('sidebar.renameConfirm'),
         initial: list.name,
         onSubmit: (name) => renameList(accountId, list, name)
       }
@@ -102,7 +105,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
       <div key={l.href} className="cal-item-row task-list-row">
         <button
           className={`cal-item${same(place, p) ? ' active' : ''}`}
-          title={origin ? `${l.name}: ${origin}` : undefined}
+          title={origin ? t('sidebar.listTooltip', { name: l.name, origin }) : undefined}
           onClick={() => showTasksPlace(accountId, p)}
           onContextMenu={(e) => {
             if (!actions) return
@@ -113,16 +116,16 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           <span className="task-list-dot" style={{ background: l.color }} />
           <span className="cal-item-name">{l.name}</span>
           <span className="task-list-badges">
-            {!!l.shares?.length && <Users size={13} aria-label="Shared" />}
-            {l.publicUrl && <Globe size={13} aria-label="Public link" />}
-            {!l.writable && <Eye size={13} aria-label="View only" />}
+            {!!l.shares?.length && <Users size={13} aria-label={t('sidebar.shared')} />}
+            {l.publicUrl && <Globe size={13} aria-label={t('sidebar.publicLink')} />}
+            {!l.writable && <Eye size={13} aria-label={t('sidebar.viewOnly')} />}
           </span>
           <span className="cal-item-count">{tasks.filter((t) => t.listHref === l.href).length || ''}</span>
         </button>
         {actions && (
           <button
             className="cal-item-edit"
-            title="List actions"
+            title={t('sidebar.listActions')}
             onClick={(e) => setMenu({ anchor: anchorFrom(e.currentTarget), list: l })}
           >
             <MoreHorizontal size={14} />
@@ -139,11 +142,11 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
       </div>
       <div className="sidebar-scroll cal-side ws-side">
         <button className="cal-new" onClick={() => window.dispatchEvent(new Event('hubbub:new-task'))}>
-          <Plus size={16} /> New task
+          <Plus size={16} /> {t('sidebar.newTask')}
         </button>
         <div className="cal-section">
-          <div className="cal-section-title">Tasks</div>
-          {TASK_VIEWS.map(({ view, name, icon: Icon }) => {
+          <div className="cal-section-title">{t('common:apps.tasks')}</div>
+          {TASK_VIEWS.map(({ view, nameKey, icon: Icon }) => {
             const p: TasksPlace = { kind: 'view', view }
             return (
               <button
@@ -152,23 +155,23 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
                 onClick={() => showTasksPlace(accountId, p)}
               >
                 <Icon size={16} />
-                <span className="cal-item-name">{name}</span>
+                <span className="cal-item-name">{t(nameKey)}</span>
                 {state && <span className="cal-item-count">{count(view) || ''}</span>}
               </button>
             )
           })}
         </div>
         <div className="cal-section">
-          <div className="cal-section-title">{shared.length ? 'My lists' : 'Lists'}</div>
+          <div className="cal-section-title">{shared.length ? t('sidebar.myLists') : t('sidebar.lists')}</div>
           {own.map(listItem)}
           <button className="cal-item" onClick={newList}>
             <Plus size={16} />
-            <span className="cal-item-name">New list</span>
+            <span className="cal-item-name">{t('sidebar.newList')}</span>
           </button>
         </div>
         {shared.length > 0 && (
           <div className="cal-section">
-            <div className="cal-section-title">Shared with me</div>
+            <div className="cal-section-title">{t('sidebar.sharedWithMe')}</div>
             {shared.map(listItem)}
           </div>
         )}
@@ -179,7 +182,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
             void window.hubbub.app.openNextcloud(accountId, `${serverUrl.replace(/\/+$/, '')}/apps/tasks/`)
           }
         >
-          <ExternalLink size={13} /> Open Tasks in Nextcloud
+          <ExternalLink size={13} /> {t('sidebar.openInNextcloud')}
         </button>
       </div>
       {menu && (
@@ -187,7 +190,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           {!menu.list.sharedBy && (
             <MenuItem
               icon={<Pencil size={18} />}
-              label="Rename…"
+              label={t('sidebar.menu.rename')}
               onClick={() => {
                 setMenu(null)
                 rename(menu.list)
@@ -196,7 +199,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           )}
           <MenuItem
             icon={<Users size={18} />}
-            label={menu.list.sharedBy ? 'Who shared it…' : 'Sharing…'}
+            label={menu.list.sharedBy ? t('sidebar.menu.whoShared') : t('sidebar.menu.sharing')}
             onClick={() => {
               setMenu(null)
               showTasksPlace(accountId, { kind: 'list', href: menu.list.href })
@@ -205,7 +208,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           />
           <MenuItem
             icon={<Palette size={18} />}
-            label="Color…"
+            label={t('sidebar.menu.color')}
             onClick={() => {
               setMenu(null)
               setColoring({ anchor: menu.anchor, list: menu.list })
@@ -214,7 +217,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           {menu.list.sharedBy ? (
             <MenuItem
               icon={<LogOut size={18} />}
-              label="Leave list…"
+              label={t('sidebar.menu.leave')}
               danger
               onClick={() => {
                 setMenu(null)
@@ -224,7 +227,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           ) : (
             <MenuItem
               icon={<Trash2 size={18} />}
-              label="Delete…"
+              label={t('sidebar.menu.delete')}
               danger
               onClick={() => {
                 setMenu(null)
@@ -242,7 +245,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
           onClose={() => setColoring(null)}
           className="popover cal-color-menu"
         >
-          <div className="smart-picker-title">Color of {coloring.list.name}</div>
+          <div className="smart-picker-title">{t('sidebar.colorOf', { name: coloring.list.name })}</div>
           <ColorPicker
             colors={CALENDAR_COLORS}
             value={coloring.list.color}
