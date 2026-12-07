@@ -122,6 +122,13 @@ export const liveKey = (accountId: string, fileId: number): string => `${account
 
 const open = new Map<string, TextSession>()
 
+/**
+ * How long to wait before sending again after the server answered a push with an error `failures` times
+ * in a row: 1 s, 2 s, 4 s, … up to half a minute (not five times a second for as long as it lasts)
+ */
+export const pushRetryWait = (failures: number): number =>
+  Math.min(30_000, 1000 * 2 ** Math.max(0, Math.min(failures, 10) - 1))
+
 /** The session open for a file, if any */
 export const liveSession = (accountId: string, fileId: number): TextSession | undefined =>
   open.get(liveKey(accountId, fileId))
@@ -153,6 +160,8 @@ export class TextSession {
   /** The note as last saved (or read), to merge with a change made to the file outside Text */
   private savedMarkdown: string | null = null
   private pushing: Promise<void> | null = null
+  /** Pushes the server answered with an error, in a row */
+  private pushFailures = 0
   private polling: ReturnType<typeof setTimeout> | undefined
   private pushTimer: ReturnType<typeof setTimeout> | undefined
   private saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -535,8 +544,12 @@ export class TextSession {
       }
       if (!res.ok || !res.data) {
         if (res.status === 403 && /read-only/i.test(res.error ?? '')) return this.show({ readOnly: true })
+        this.pushFailures++
+        // Where the writer is goes with the next one that gets through
+        if (awareness) this.awarenessChanged = true
         return this.lost(res)
       }
+      this.pushFailures = 0
       if (update) Y.applyUpdate(this.remote, update, SERVER)
       this.pushedUpTo = Math.max(this.pushedUpTo, upTo)
       this.received(res.data)
@@ -558,7 +571,9 @@ export class TextSession {
     } finally {
       this.pushing = null
     }
-    if (this.written > this.pushedUpTo || this.awarenessChanged) this.pushSoon(200)
+    // More was written meanwhile: sent next. After an error, later each time it's tried
+    if (this.written > this.pushedUpTo || this.awarenessChanged)
+      this.pushSoon(this.pushFailures ? pushRetryWait(this.pushFailures) : 200)
   }
 
   private saveSoon(): void {

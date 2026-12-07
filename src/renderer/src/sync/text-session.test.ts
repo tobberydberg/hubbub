@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import * as Y from 'yjs'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OcsRequest, OcsResponse } from '@shared/ipc'
 import { applyMarkdown, encode, initialState } from '@renderer/lib/collab/ydoc'
 import type { PendingChange, ReplayOutcome } from '@renderer/lib/offline-queue'
@@ -64,7 +64,7 @@ async function text(req: OcsRequest): Promise<OcsResponse<Record<string, unknown
 
 Object.assign(window, { hubbub: { ocs: text } })
 
-await import('./text-session')
+const { TextSession, pushRetryWait } = await import('./text-session')
 
 /** The note's document as kept on this computer, with a line written offline that the server doesn't have */
 function keptWithOfflineLine(): unknown {
@@ -104,5 +104,31 @@ describe('what was written offline in a note that isn’t open any more', () => 
   it('stays with the changes waiting when the server doesn’t take it for now', async () => {
     pushStatus = 500
     await expect(replayers.text('acc', change)).rejects.toMatchObject({ name: 'RetryLater' })
+  })
+})
+
+describe('sending again after the server answered with an error (K8)', () => {
+  afterEach(() => vi.useRealTimers())
+
+  it('waits longer each time, up to half a minute', () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 20].map(pushRetryWait)).toEqual([
+      1000, 2000, 4000, 8000, 16_000, 30_000, 30_000, 30_000
+    ])
+  })
+
+  it('doesn’t ask the server five times a second while it keeps failing, and is quick again once it’s back', async () => {
+    vi.useFakeTimers()
+    pushStatus = 500
+    const session = new TextSession('acc', 5, { headless: true })
+    await session.start()
+    await vi.advanceTimersByTimeAsync(10_000)
+    // At once, then after 1, 2 and 4 seconds (it was every 200 ms: about fifty times)
+    expect(of('/push').length).toBeGreaterThanOrEqual(3)
+    expect(of('/push').length).toBeLessThanOrEqual(5)
+    expect(session.view.sent).toBe(false)
+    pushStatus = 200
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(session.view.sent).toBe(true)
+    await session.close()
   })
 })

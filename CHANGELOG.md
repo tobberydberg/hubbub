@@ -57,6 +57,10 @@ All notable changes to Hubbub are documented here. The format follows
   together was sent to the others' editors when you came back, but not saved into the note itself until
   someone wrote in it again. It's saved now, also when the note isn't open any more.
 
+- **A note written together doesn't hammer a struggling server**: when the server answered with an error
+  while you wrote, Hubbub tried again five times a second for as long as it lasted. It now waits a
+  little longer after each try, up to half a minute, and is back to normal as soon as one gets through.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
