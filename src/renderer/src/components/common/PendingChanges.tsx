@@ -10,13 +10,14 @@ import {
   useShowingCached
 } from '@renderer/sync/offline'
 import { anchorFrom, Popover, type Anchor } from './Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Working offline, said quietly: a button top right while changes made offline wait to be sent (or
 // couldn't be made), with the list of them; and a line in Mail, Calendar, Tasks and Notes while they
 // show what's kept on this computer.
 
 const time = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 
 export function PendingChangesButton() {
   const queues = useOffline((s) => s.queues)

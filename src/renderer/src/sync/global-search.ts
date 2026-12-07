@@ -20,6 +20,7 @@ import { openMailMessage } from './person'
 import { entryUrl, searchIn, searchProviders } from './search'
 import { loadTasks, openTask, showTasksPlace, tasksOf, tasksShown } from './tasks'
 import type { Task } from '@renderer/lib/tasks'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The search at the top of the window: each part it covers is asked at once, and shows its results as
 // they come (see components/GlobalSearch.tsx). Everything is asked of the server (or the mail server);
@@ -95,7 +96,7 @@ async function searchImapMail(accountId: string, term: string): Promise<SearchHi
     .map((m) => ({
       key: `mail:${m.account}/${m.folder}/${m.id}`,
       title: m.subject || '(no subject)',
-      sub: [m.from[0]?.name || m.from[0]?.email, new Date(m.date).toLocaleDateString()]
+      sub: [m.from[0]?.name || m.from[0]?.email, new Date(m.date).toLocaleDateString(dateLocale())]
         .filter(Boolean)
         .join(' – '),
       open: () => void openMailMessage(accountId, m, m.from[0]?.email ?? '')

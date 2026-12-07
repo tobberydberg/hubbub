@@ -1,5 +1,6 @@
 import { ShieldAlert } from 'lucide-react'
 import type { CertificateInfo } from '@shared/ipc'
+import { dateLocale } from '@renderer/lib/locale'
 
 /** Chromium errors that trusting the certificate can resolve. */
 export function isCertificateError(message: string | undefined | null): boolean {
@@ -28,7 +29,8 @@ function commonName(dn: string): string {
 }
 
 export function CertificateDetails({ cert }: { cert: CertificateInfo }) {
-  const date = (ts: number): string => new Date(ts * 1000).toLocaleDateString([], { dateStyle: 'medium' })
+  const date = (ts: number): string =>
+    new Date(ts * 1000).toLocaleDateString(dateLocale(), { dateStyle: 'medium' })
   return (
     <div className="cert-details">
       <div className="cert-warning">

@@ -14,6 +14,7 @@ import {
 import { usePeopleSearch } from '@renderer/sync/people'
 import { Avatar } from '../common/Avatar'
 import { Modal } from '../common/Modal'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Out of office in one step: the days you're away, a short message shown like a status, a longer one
 // for people who write to you, and who to contact instead; and, ticked, a mail auto-reply, Do not
@@ -22,7 +23,7 @@ import { Modal } from '../common/Modal'
 const close = (): void => setApp({ modal: null })
 
 const shortDay = (day: string): string =>
-  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, {
+  new Date(`${day}T12:00:00`).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short'

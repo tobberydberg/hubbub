@@ -73,6 +73,7 @@ import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
 import { MailReader } from './MailReader'
 import { MAIL_DRAG } from './MailSidebar'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Mail: the messages of the folder (or search) on the left, newest first and grouped into conversations,
 // and the conversation open on the right. Click to open, Cmd/Ctrl-click and Shift-click to select more;
@@ -83,9 +84,9 @@ const when = (ms: number): string => {
   const d = new Date(ms)
   const now = new Date()
   if (d.toDateString() === now.toDateString())
-    return d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-  if (now.getTime() - ms < 6 * 86_400_000) return d.toLocaleDateString(undefined, { weekday: 'short' })
-  return d.toLocaleDateString(undefined, {
+    return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+  if (now.getTime() - ms < 6 * 86_400_000) return d.toLocaleDateString(dateLocale(), { weekday: 'short' })
+  return d.toLocaleDateString(dateLocale(), {
     day: 'numeric',
     month: 'short',
     year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric'
@@ -628,7 +629,7 @@ function MailList({ accountId }: { accountId: string }) {
                     )}
                     {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
                     {top.answered && <Send size={12} className="mail-row-icon" />}
-                    <span className="mail-row-date" title={new Date(top.date).toLocaleString()}>
+                    <span className="mail-row-date" title={new Date(top.date).toLocaleString(dateLocale())}>
                       {snoozedUntil ? `Back ${when(snoozedUntil)}` : when(top.date)}
                     </span>
                   </div>
@@ -763,7 +764,7 @@ function ScheduledList({ accountId }: { accountId: string }) {
                 <div className="mail-row-top">
                   <span className="mail-row-from">To: {s.to.map(shortName).join(', ') || '(nobody)'}</span>
                   <span className="mail-row-date">
-                    {s.sendAt ? new Date(s.sendAt).toLocaleString() : 'Not scheduled'}
+                    {s.sendAt ? new Date(s.sendAt).toLocaleString(dateLocale()) : 'Not scheduled'}
                   </span>
                 </div>
                 <div className="mail-row-subject">{s.subject || '(no subject)'}</div>
@@ -772,7 +773,7 @@ function ScheduledList({ accountId }: { accountId: string }) {
                   <div className="mail-row-preview error">
                     Not sent yet: {s.waiting}. Hubbub tries again
                     {s.retryAt
-                      ? ` at ${new Date(s.retryAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+                      ? ` at ${new Date(s.retryAt).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
                       : ' soon'}
                     .
                   </div>

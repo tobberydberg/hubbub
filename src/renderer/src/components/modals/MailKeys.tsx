@@ -14,6 +14,7 @@ import {
   SecurityOptions,
   useNcServers
 } from './MailKeysMore'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Settings → Mail → Signing and encryption: your OpenPGP keys and S/MIME certificates (to sign your mail and
 // read mail encrypted for you) and other people's (to encrypt to them and check their signatures). Files
@@ -25,7 +26,7 @@ const ACCEPT = '.asc,.gpg,.pgp,.key,.pub,.crt,.cer,.pem,.der,.p12,.pfx,.p7b,.p7c
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 const fp = (s: string): string => (s.length > 24 ? s.slice(-16) : s).replace(/(.{4})/g, '$1 ').trim()
 const day = (ms: number | null): string =>
-  ms ? new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'never'
+  ms ? new Date(ms).toLocaleDateString(dateLocale(), { dateStyle: 'medium' }) : 'never'
 const KIND = { pgp: 'OpenPGP key', smime: 'S/MIME certificate' }
 
 /** Your addresses on every server with mail: the sender addresses keys can be for */

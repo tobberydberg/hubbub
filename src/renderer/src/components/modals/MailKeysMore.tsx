@@ -10,6 +10,7 @@ import { forgetMail } from '@renderer/sync/mail'
 import { withPassphrases } from '@renderer/sync/passphrase'
 import { KeyLookupResults } from '../mail/KeyLookup'
 import { Toggle } from '../common/Modal'
+import { dateLocale } from '@renderer/lib/locale'
 
 // More of Settings → Mail → Signing and encryption: what new messages do by default, passphrases, looking
 // up other people's keys online, and S/MIME done by Nextcloud Mail on the server.
@@ -458,7 +459,7 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
                   {c.emailAddress}
                   {c.hasKey ? ' · with its private key' : ' · certificate only'}
                   {c.info?.notAfter
-                    ? ` · until ${new Date(c.info.notAfter * 1000).toLocaleDateString()}`
+                    ? ` · until ${new Date(c.info.notAfter * 1000).toLocaleDateString(dateLocale())}`
                     : ''}
                 </span>
                 <button

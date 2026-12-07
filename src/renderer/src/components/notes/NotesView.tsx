@@ -49,6 +49,7 @@ import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from '../comm
 import { CollabEditor, CollabPeople, collabSaving, hasContent, useTextSession } from './CollabEditor'
 import { RawMarkdown } from './RawMarkdown'
 import { TextEditor, useTextEditor } from './TextEditor'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Hubbub's
 // own editor (Markdown formats as you type, and others with the note, here or in Nextcloud Text, write
@@ -78,8 +79,8 @@ const when = (unix: number): string => {
   const d = new Date(unix * 1000)
   const today = new Date()
   return d.toDateString() === today.toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString(undefined, {
+    ? d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(dateLocale(), {
         day: 'numeric',
         month: 'short',
         year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric'

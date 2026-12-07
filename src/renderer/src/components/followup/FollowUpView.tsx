@@ -28,6 +28,7 @@ import {
 import { pickTime } from '@renderer/sync/messaging'
 import { dropInFollowUp } from '@renderer/sync/drops'
 import { useDropTarget } from '../common/drop'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Follow up: what you said you'd come back to, by when: overdue, today, this week, later, without a date.
 // Each can be done, moved to later or opened where it is; new ones go into the task list "Follow up".
@@ -50,10 +51,10 @@ export function whenLabel(item: { due: number | null; allDay?: boolean }): strin
   const sameDay = d.toDateString() === today.toDateString()
   const day = sameDay
     ? 'Today'
-    : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+    : d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
   return item.allDay
     ? day
-    : `${day}, ${d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    : `${day}, ${d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
 }
 
 export function FollowUpRow({ accountId, item }: { accountId: string; item: FollowEntry }) {

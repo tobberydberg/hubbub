@@ -14,6 +14,7 @@ import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './commo
 import { GlobalSearch } from './GlobalSearch'
 import { SidebarToggleButton } from './sidebar/SidebarToggle'
 import logoUrl from '../assets/logo.svg'
+import { dateLocale } from '@renderer/lib/locale'
 
 export function GlobalHeader() {
   const account = useActiveAccount()
@@ -183,7 +184,7 @@ export function GlobalHeader() {
 /** "Wed 3 Dec" for a yyyy-mm-dd day */
 function shortDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short'

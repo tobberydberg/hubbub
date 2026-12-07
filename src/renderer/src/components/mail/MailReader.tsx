@@ -75,6 +75,7 @@ import { askPassphrase } from '@renderer/sync/passphrase'
 import { anchorFrom, useMenuState } from '../common/Menu'
 import { MessageMenu } from './MailMenus'
 import { MailFrame } from './MailFrame'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The conversation open: its subject and what can be done with it, then its messages, oldest first: the
 // newest and the unread ones in full, the others as a line to open. Above a message's text, Mail says
@@ -84,7 +85,7 @@ import { MailFrame } from './MailFrame'
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 const fullDate = (ms: number): string =>
-  new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  new Date(ms).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })
 
 export function MailReader({ accountId }: { accountId: string }) {
   const open = useMail((s) => s.accounts[accountId]?.open)

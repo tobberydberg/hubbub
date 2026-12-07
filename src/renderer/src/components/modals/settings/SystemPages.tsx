@@ -11,6 +11,7 @@ import { MailtoSetting } from '../MailKeys'
 import { DiagnosticsSettings } from './Diagnostics'
 import { KeychainWarning } from './KeychainWarning'
 import { Row, Section } from './ui'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Settings → Search, Desktop, Advanced and About.
 
@@ -180,7 +181,11 @@ function TrustedCertificates() {
     <>
       {!list.length && <p className="help">None.</p>}
       {list.map((c) => (
-        <Row key={c.host} title={c.host} sub={`Trusted ${new Date(c.trustedAt * 1000).toLocaleDateString()}`}>
+        <Row
+          key={c.host}
+          title={c.host}
+          sub={`Trusted ${new Date(c.trustedAt * 1000).toLocaleDateString(dateLocale())}`}
+        >
           <button
             className="btn btn-tertiary small"
             onClick={() => void window.hubbub.certificates.remove(c.host).then(setList)}

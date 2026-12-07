@@ -1,4 +1,5 @@
 // Your status as Nextcloud keeps it (online, away, …, with a message such as "🏡 Working remotely"
+import { dateLocale } from '@renderer/lib/locale'
 // that can clear itself), and how other people's status and last activity read.
 
 export type StatusType = 'online' | 'away' | 'busy' | 'dnd' | 'invisible'
@@ -65,7 +66,7 @@ export function clearAtFor(choice: ClearAfter, now = new Date(), custom?: number
   return null
 }
 
-const time = (d: Date): string => d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+const time = (d: Date): string => d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
 const dayDiff = (a: Date, b: Date): number =>
   Math.round(
     (new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime() -
@@ -81,11 +82,11 @@ export function formatUntil(clearAt: number, now = new Date()): string {
   if (d.getHours() === 0 && d.getMinutes() === 0) {
     if (days === 1) return 'until the end of today'
     const before = new Date(d.getTime() - 1000)
-    return `until the end of ${before.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`
+    return `until the end of ${before.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}`
   }
   if (days === 0) return `until ${time(d)}`
   if (days === 1) return `until tomorrow ${time(d)}`
-  return `until ${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })} ${time(d)}`
+  return `until ${d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })} ${time(d)}`
 }
 
 /** "Online now", or how long ago someone was last active (ms) */
@@ -99,8 +100,8 @@ export function formatLastSeen(at: number, now = new Date()): string {
   const days = dayDiff(now, d)
   if (days === 0) return `Active today at ${time(d)}`
   if (days === 1) return `Active yesterday at ${time(d)}`
-  if (days < 7) return `Active ${d.toLocaleDateString(undefined, { weekday: 'long' })}`
-  return `Active ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined })}`
+  if (days < 7) return `Active ${d.toLocaleDateString(dateLocale(), { weekday: 'long' })}`
+  return `Active ${d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined })}`
 }
 
 export const STATUS_LABEL: Record<string, string> = {

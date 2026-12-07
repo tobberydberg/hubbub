@@ -8,7 +8,8 @@ import {
   addDays,
   formatEventTime,
   formatTime,
-  isoWeek,
+  isWeekend,
+  weekNumberOf,
   isSameDay,
   layoutDay,
   onDay,
@@ -36,6 +37,7 @@ import {
   refreshCalendars,
   setCalendarDate
 } from '@renderer/sync/calendar'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The calendar of one server: day, week, month or agenda, from the user's Nextcloud calendars.
 
@@ -98,7 +100,7 @@ export function CalendarView({ account }: { account: AccountState }) {
     const tasks = taskData.tasks.filter((t) => !hidden?.includes(t.listHref))
     return [...shown, ...tasksAsEvents(tasks)]
   }, [data?.view, hidden, taskData])
-  const shownDays = view === 'week' && !weekends ? days.slice(0, 5) : days
+  const shownDays = view === 'week' && !weekends ? days.filter((d) => !isWeekend(d)) : days
 
   const setView = (v: CalendarViewKind): void => usePrefs.getState().set({ calendarView: v })
   const menus: MenuProps = {
@@ -296,8 +298,8 @@ function TimeGrid({
     <div className="cal-time">
       <div className="cal-days" style={columns}>
         {weeks ? (
-          <span className="cal-weeknum" title={`Week ${isoWeek(days[0])}`}>
-            W{isoWeek(days[0])}
+          <span className="cal-weeknum" title={`Week ${weekNumberOf(days[0])}`}>
+            W{weekNumberOf(days[0])}
           </span>
         ) : (
           <span />
@@ -312,7 +314,7 @@ function TimeGrid({
               setCalendarDate(accountId, d)
             }}
           >
-            <span>{new Date(d).toLocaleDateString(undefined, { weekday: 'short' })}</span>
+            <span>{new Date(d).toLocaleDateString(dateLocale(), { weekday: 'short' })}</span>
             <b>{new Date(d).getDate()}</b>
           </button>
         ))}
@@ -469,7 +471,7 @@ function MonthGrid({
       <div className="cal-month-head">
         {weeks && <span className="cal-weeknum">W</span>}
         {days.slice(0, 7).map((d) => (
-          <span key={d}>{new Date(d).toLocaleDateString(undefined, { weekday: 'short' })}</span>
+          <span key={d}>{new Date(d).toLocaleDateString(dateLocale(), { weekday: 'short' })}</span>
         ))}
       </div>
       <div className="cal-month-grid">
@@ -481,7 +483,7 @@ function MonthGrid({
             <Fragment key={d}>
               {weeks && i % 7 === 0 && (
                 <button className="cal-month-week" title="Show this week" onClick={() => showWeek(d)}>
-                  {isoWeek(d)}
+                  {weekNumberOf(d)}
                 </button>
               )}
               <div
@@ -544,7 +546,7 @@ function Agenda({ accountId, days, events, calendars, selected, cutId, onEventMe
           <h3 className={isSameDay(g.day, now) ? 'today' : ''}>
             {isSameDay(g.day, now)
               ? 'Today'
-              : new Date(g.day).toLocaleDateString(undefined, {
+              : new Date(g.day).toLocaleDateString(dateLocale(), {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long'

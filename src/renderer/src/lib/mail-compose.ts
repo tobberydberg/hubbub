@@ -1,5 +1,6 @@
 import type { MailAddress, MailIdentity, OutgoingMail, SecurityRequest } from '@shared/mail'
 import { baseSubject } from './mail-threads'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Writing mail: addresses as typed, who a reply goes to and from which of your addresses, subjects,
 // quoting, and the reminder for an attachment the text mentions but that isn't there.
@@ -142,7 +143,7 @@ export const textToHtml = (text: string): string =>
 
 /** "On 3 March 2026 at 10:00, Anna wrote:" */
 export function quoteHeader(from: MailAddress | undefined, date: number): string {
-  const when = new Date(date).toLocaleString(undefined, { dateStyle: 'long', timeStyle: 'short' })
+  const when = new Date(date).toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short' })
   return `On ${when}, ${shortName(from) || 'someone'} wrote:`
 }
 
@@ -165,7 +166,7 @@ export function forwardHeader(msg: {
   return [
     '---------- Forwarded message ----------',
     `From: ${msg.from.map(formatAddress).join(', ')}`,
-    `Date: ${new Date(msg.date).toLocaleString(undefined, { dateStyle: 'full', timeStyle: 'short' })}`,
+    `Date: ${new Date(msg.date).toLocaleString(dateLocale(), { dateStyle: 'full', timeStyle: 'short' })}`,
     `Subject: ${msg.subject}`,
     `To: ${msg.to.map(formatAddress).join(', ')}`,
     ...(msg.cc.length ? [`Cc: ${msg.cc.map(formatAddress).join(', ')}`] : [])

@@ -12,6 +12,7 @@ import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { removeSource, saveSource } from '@renderer/sync/external'
 import { ColorPicker } from '../common/ColorPicker'
 import { Modal, Toggle } from '../common/Modal'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Adding a calendar from elsewhere to a server's calendar, or changing one: a calendar link, an iCloud
 // account or another CalDAV server, checked before it's saved, and optionally its busy time copied
@@ -413,7 +414,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
           {status.error
             ? `Last check failed: ${status.error}`
             : status.checkedAt
-              ? `Checked ${new Date(status.checkedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}: ${status.calendars ?? 0} events`
+              ? `Checked ${new Date(status.checkedAt).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}: ${status.calendars ?? 0} events`
               : 'Not checked yet'}
           {status.busy &&
             (status.busy.error

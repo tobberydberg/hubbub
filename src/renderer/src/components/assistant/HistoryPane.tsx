@@ -3,6 +3,7 @@ import type { AiTask } from '@renderer/api/talk'
 import type { TaskType } from '@renderer/lib/ai-tasks'
 import { useAssistant } from '@renderer/store/assistant'
 import { deleteHistoryTask, loadHistory, openHistoryTask } from '@renderer/sync/assistant'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Earlier tool results, as your Nextcloud server keeps them (it clears old ones after a while).
 
@@ -69,7 +70,7 @@ export function HistoryPane({ accountId }: { accountId: string }) {
                       {STATUS[t.status] && <span className="ai-history-status">{STATUS[t.status]}</span>}
                       <span className="ai-history-when">
                         {t.lastUpdated
-                          ? new Date(t.lastUpdated * 1000).toLocaleString([], {
+                          ? new Date(t.lastUpdated * 1000).toLocaleString(dateLocale(), {
                               dateStyle: 'medium',
                               timeStyle: 'short'
                             })

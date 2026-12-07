@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { dateLocale } from './locale'
 import { choiceHint, formatAt, fromLocalInput, laterChoices, toLocalInput } from './time'
 
 describe('laterChoices', () => {
@@ -24,7 +25,7 @@ describe('choiceHint', () => {
     const now = new Date(2025, 10, 26, 14, 0)
     const hints = Object.fromEntries(laterChoices(now).map((c) => [c.label, choiceHint(c, now)]))
     const time = (h: number): string =>
-      new Date(2025, 10, 26, h).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+      new Date(2025, 10, 26, h).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
     expect(hints['In 1 hour']).toBe(time(15))
     expect(hints['Tomorrow at 9:00']).toBeUndefined()
     expect(hints['Monday at 9:00']).toBeTruthy()

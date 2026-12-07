@@ -13,13 +13,14 @@ import { calendarOn } from './calendar-access'
 import { featureOn } from './features'
 import { showMail } from './mail'
 import { openMeetingHub } from './meeting-hub'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The menu bar icon (macOS; the tray on Windows and Linux): the next meeting with how long until it
 // starts, Join and its hub, the rest of today, what's unread in the chat and in Mail, and your status.
 // The window works out what it shows and tells it again when that changes, at least every half minute.
 
 const clock = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 
 const endOfToday = (now: number): number => {
   const d = new Date(now)

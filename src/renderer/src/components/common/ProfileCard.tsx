@@ -25,6 +25,7 @@ import { writeTo } from '@renderer/sync/mail'
 import { Avatar } from './Avatar'
 import { VipToggle } from './VipStar'
 import { Popover } from './Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Someone's profile card, like Mattermost's: opened from their name or picture. It shows what they
 // share in their Nextcloud profile (title, company, how to reach them), their status, their local
@@ -328,7 +329,7 @@ function contactText(id: string, title: string, target: string): string {
 
 function localTimeIn(timeZone: string, now: Date): string | null {
   try {
-    return now.toLocaleTimeString(undefined, { timeZone, hour: 'numeric', minute: '2-digit' })
+    return now.toLocaleTimeString(dateLocale(), { timeZone, hour: 'numeric', minute: '2-digit' })
   } catch {
     return null
   }

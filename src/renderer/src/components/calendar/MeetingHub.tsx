@@ -78,12 +78,13 @@ import { ANSWER_LABEL, dedupe } from './EventPanel'
 import { GuestPassword } from '../calls/MeetingPassword'
 import { canModerate } from '@renderer/sync/moderation'
 import { RoomType } from '@shared/talk-types'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The meeting hub: one meeting on a page of its own, with its notes, the mail and chat about it, its
 // files and who's coming; after it, how the call went and the notes to share. The event panel opens it.
 
 const time = (ms: number): string =>
-  new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 
 const minutes = (ms: number): string => {
   const m = Math.round(ms / 60_000)
@@ -777,7 +778,7 @@ function shortWhen(ms: number): string {
   if (d.toDateString() === today.toDateString()) return time(ms)
   const yesterday = new Date(today.getTime() - 86_400_000)
   if (d.toDateString() === yesterday.toDateString()) return 'Yesterday'
-  return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  return d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
 const NO_IDS: number[] = []
@@ -1117,7 +1118,7 @@ function ShareNotesDialog({
     .map((p) => ({ email: p.email!, ...(p.name ? { name: p.name } : {}) }))
   const canChat = !!event.talkToken && inRoom
   const canMail = mailOn && recipients.length > 0
-  const day = new Date(event.start).toLocaleDateString(undefined, {
+  const day = new Date(event.start).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short'

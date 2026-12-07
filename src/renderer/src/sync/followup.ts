@@ -20,6 +20,7 @@ import { removeReminder } from './messaging'
 import { openNote } from './notes'
 import { openMailMessage } from './person'
 import { addTask, followUpList, loadTasks, setTaskDone, setTaskDue, useTasks } from './tasks'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The Follow up list, gathered from where things are: mail you starred or snoozed, chat reminders, the tasks
 // in your list "Follow up" (made the first time something goes into it), invitations not answered, and your
@@ -378,7 +379,7 @@ export function followUpOnMail(accountId: string, m: MailSummary, at: number): P
   const from = m.from[0]?.name || m.from[0]?.email || ''
   return addFollowUpTask(accountId, {
     title: `Mail: ${m.subject || '(no subject)'}`,
-    description: `From ${from}, ${new Date(m.date).toLocaleString()}`,
+    description: `From ${from}, ${new Date(m.date).toLocaleString(dateLocale())}`,
     ...(m.messageId ? { url: `mid:${encodeURIComponent(m.messageId.replace(/^<|>$/g, ''))}` } : {}),
     dueDay: dayOf(at)
   })

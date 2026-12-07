@@ -9,6 +9,7 @@ import { usePrefs } from '@renderer/store/prefs'
 import { attachNextcloudFiles } from '@renderer/store/attachments'
 import { FileTypeIcon } from '../channel/Attachments'
 import { Modal } from '../common/Modal'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Sharing files that are already in Nextcloud into a conversation, as Talk on the web does with
 // "Share from Files": nothing is downloaded or uploaded again, the conversation gets a share of
@@ -222,5 +223,9 @@ export function FilesPickerModal({
 
 const modified = (f: DavFile): string =>
   f.modified
-    ? new Date(f.modified).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+    ? new Date(f.modified).toLocaleDateString(dateLocale(), {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      })
     : ''

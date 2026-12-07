@@ -17,6 +17,7 @@ import { setApp } from '@renderer/store/app'
 import { jumpToMessage } from '@renderer/sync/actions'
 import { downloadToComputer, openInNextcloud } from '@renderer/sync/files'
 import { FileTypeIcon } from '../channel/Attachments'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Everything shared in a conversation, like Talk's "Shared items": pictures and videos, files,
 // voice messages, polls, locations, Deck cards and recordings, newest first, each kind with more on
@@ -131,7 +132,7 @@ const fileOf = (m: ChatMessage): RichObjectParameter | undefined => params(m).fi
 const objectOf = (m: ChatMessage): RichObjectParameter | undefined => params(m).object
 
 const when = (m: ChatMessage): string =>
-  new Date(m.timestamp * 1000).toLocaleDateString(undefined, {
+  new Date(m.timestamp * 1000).toLocaleDateString(dateLocale(), {
     day: 'numeric',
     month: 'short',
     year: 'numeric'

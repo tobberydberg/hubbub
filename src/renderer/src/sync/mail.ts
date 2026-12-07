@@ -65,6 +65,7 @@ import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './m
 import { offlineLimits } from '@renderer/lib/mail-offline'
 import { isConnectionError } from '@renderer/lib/connection'
 import { NeedsConnection, registerReplay, replayPending } from './offline'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
 // server (as chosen in Settings → Mail). Changes show at once and are taken back when the server refuses
@@ -798,7 +799,7 @@ export async function snoozeMessages(accountId: string, ms: MailSummary[], until
   drop(accountId, ms)
   try {
     await backendOf(accountId).snooze(ms, until)
-    const when = new Date(until).toLocaleString(undefined, {
+    const when = new Date(until).toLocaleString(dateLocale(), {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
@@ -1604,7 +1605,7 @@ export async function sendCompose(at?: number): Promise<void> {
     if (c.replaces) await backend.remove([c.replaces]).catch(() => undefined)
     showToast(
       at
-        ? `It will be sent ${new Date(at).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+        ? `It will be sent ${new Date(at).toLocaleString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
         : 'Sent'
     )
     if (c.answers) void backend.setFlags([c.answers], { answered: true }).catch(() => undefined)

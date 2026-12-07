@@ -1,5 +1,6 @@
 import { escapeHtml } from './mail-compose'
 import { formatBytes } from './messages'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Large files sent as links in mail: the block the text gets, and the links' passwords.
 
@@ -21,7 +22,7 @@ export function linkPassword(): string {
 }
 
 const until = (ms: number): string =>
-  new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  new Date(ms).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' })
 
 /** The link as it goes into the text: name, size, until when, and that it's password protected */
 export function linkBlock(link: LinkedFile): { html: string; text: string } {

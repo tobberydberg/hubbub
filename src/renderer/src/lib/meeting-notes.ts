@@ -2,6 +2,7 @@ import ICAL from 'ical.js'
 import type { EventPerson } from './caldav'
 import { escapeHtml } from './mail-compose'
 import { fold, type Person } from './people'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Meeting notes: a note in Nextcloud Notes for one meeting (one occurrence of a repeating one), made
 // from the template "Meeting notes" (Agenda, Notes, Action items). The event remembers its notes in an
@@ -38,7 +39,7 @@ export function meetingNoteTemplate(e: {
   end: number
   allDay?: boolean
 }): string {
-  const when = new Date(e.start).toLocaleDateString(undefined, {
+  const when = new Date(e.start).toLocaleDateString(dateLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -46,9 +47,9 @@ export function meetingNoteTemplate(e: {
   })
   const time = e.allDay
     ? ''
-    : `, ${new Date(e.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}–${new Date(
+    : `, ${new Date(e.start).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}–${new Date(
         e.end
-      ).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+      ).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
   return [
     `# ${meetingNoteTitle(e)}`,
     '',

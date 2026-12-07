@@ -12,6 +12,7 @@ import { Toggle } from '../../common/Modal'
 import { ShortcutIcon } from '../../sidebar/ShortcutIcons'
 import { ChatLayoutSettings } from '../ChatLayoutSettings'
 import { FocusSettings } from '../FocusSettings'
+import { LanguageSection } from './LanguageSection'
 import { More, Row, Section } from './ui'
 
 // Settings → Appearance, Notifications, and Chat and calls.
@@ -25,6 +26,7 @@ export function AppearancePage() {
   ]
   return (
     <>
+      <LanguageSection />
       <Section page="appearance" id="theme">
         <div className="theme-grid">
           {themeOptions.map((o) => {

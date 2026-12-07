@@ -1,5 +1,6 @@
 import type { ChatMessage, RichObjectParameter } from '@shared/talk-types'
 import { mentionText, type DraftMention } from './draft-mentions'
+import { dateLocale } from '@renderer/lib/locale'
 
 /** System messages that only carry an update to another message and must not be displayed. */
 export const UPDATE_SYSTEM_MESSAGES = new Set([
@@ -221,7 +222,7 @@ export function isSameDay(a: number, b: number): boolean {
 }
 
 export function formatTime(ts: number): string {
-  return new Date(ts * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return new Date(ts * 1000).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
 }
 
 export function formatDateSeparator(ts: number, now = new Date()): string {
@@ -233,7 +234,7 @@ export function formatDateSeparator(ts: number, now = new Date()): string {
   if (diffDays === 1) return 'Yesterday'
   const opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }
   if (d.getFullYear() !== now.getFullYear()) opts.year = 'numeric'
-  return d.toLocaleDateString([], opts)
+  return d.toLocaleDateString(dateLocale(), opts)
 }
 
 export function formatRelative(ts: number, now = Date.now()): string {
@@ -245,7 +246,7 @@ export function formatRelative(ts: number, now = Date.now()): string {
 }
 
 export function formatFullDate(ts: number): string {
-  return new Date(ts * 1000).toLocaleString([], { dateStyle: 'full', timeStyle: 'short' })
+  return new Date(ts * 1000).toLocaleString(dateLocale(), { dateStyle: 'full', timeStyle: 'short' })
 }
 
 export function formatBytes(size: number | string | undefined): string {

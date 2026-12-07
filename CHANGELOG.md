@@ -18,6 +18,11 @@ All notable changes to Hubbub are documented here. The format follows
   the features that are on, your servers' versions and the recent log — without server addresses or your
   names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
 
+- **Hubbub in Swedish**: **Settings → Appearance → Language** puts Hubbub in English or Swedish at once,
+  without a restart; "Use system language" (the default) is Swedish when your computer's is. Dates, times
+  and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
+  in Swedish, and in English on a Swedish computer.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

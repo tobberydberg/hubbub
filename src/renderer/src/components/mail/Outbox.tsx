@@ -24,6 +24,7 @@ import { sourceOf } from '@renderer/sync/mail-invitations'
 import { dropFromOutbox, openOutbox, type OutboxMessage } from '@renderer/sync/mail-outbox'
 import { retryChange, useOffline } from '@renderer/sync/offline'
 import { MailFrame } from './MailFrame'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The Outbox in Mail: messages sent while offline (or while their server couldn't be reached), waiting
 // to go in the order they were sent. It shows in the folder list only while something waits. A message
@@ -44,7 +45,7 @@ export function useOutbox(accountId: string): OutboxItem[] {
 const useOpen = create<{ id: string | null }>(() => ({ id: null }))
 
 const when = (ms: number): string =>
-  new Date(ms).toLocaleString(undefined, {
+  new Date(ms).toLocaleString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

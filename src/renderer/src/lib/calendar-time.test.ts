@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from './caldav'
-import { addDays, isoWeek, layoutDay, onDay, startOfWeek, stepDate, viewRange } from './calendar-time'
+import {
+  addDays,
+  isWeekend,
+  isoWeek,
+  layoutDay,
+  onDay,
+  startOfWeek,
+  stepDate,
+  viewRange,
+  weekNumberOf
+} from './calendar-time'
+import { setLocale } from './locale'
 
 const at = (d: number, h: number, m = 0): number => new Date(2026, 10, d, h, m).getTime()
 const ev = (id: string, start: number, end: number, allDay = false): CalendarEvent => ({
@@ -21,6 +32,28 @@ describe('weeks and ranges', () => {
     // Tuesday 24 and Sunday 29 November 2026 are both in the week of Monday 23
     expect(startOfWeek(at(24, 15))).toBe(at(23, 0))
     expect(startOfWeek(at(29, 23))).toBe(at(23, 0))
+  })
+
+  it('starts weeks on Sunday where the language does', () => {
+    // en-US: Sunday 22 to Saturday 28 November 2026
+    expect(startOfWeek(at(24, 15), 0)).toBe(at(22, 0))
+    expect(startOfWeek(at(22, 0), 0)).toBe(at(22, 0))
+    expect(startOfWeek(at(29, 1), 0)).toBe(at(29, 0))
+    setLocale('en', 'en-US')
+    try {
+      expect(viewRange('week', at(24, 9)).days[0]).toBe(at(22, 0))
+      // The row from Sunday 22 counts as ISO week 48, the week of Monday 23
+      expect(weekNumberOf(at(22, 0))).toBe(48)
+    } finally {
+      setLocale('en', 'en-GB')
+    }
+    expect(weekNumberOf(at(23, 0))).toBe(48)
+  })
+
+  it('knows the weekend', () => {
+    expect(isWeekend(at(28, 12))).toBe(true)
+    expect(isWeekend(at(29, 12))).toBe(true)
+    expect(isWeekend(at(30, 12))).toBe(false)
   })
 
   it('fetches whole weeks, and six weeks for a month', () => {

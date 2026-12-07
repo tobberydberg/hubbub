@@ -52,6 +52,7 @@ import { SharePanel } from './SharePanel'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { UploadProgressList } from '../common/UploadProgress'
 import { Menu, MenuItem, MenuSeparator, type Anchor } from '../common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Files: a folder of yours, or a list across your files (Recent, Favorites, the shares, Whiteboards, a
 // search), as a list or a grid of pictures. Double-click opens; right-click or ⋯ for the rest. Files
@@ -79,8 +80,8 @@ const formatDate = (ms: number | undefined): string => {
   const d = new Date(ms)
   const today = new Date()
   return d.toDateString() === today.toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString(undefined, {
+    ? d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(dateLocale(), {
         day: 'numeric',
         month: 'short',
         year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric'

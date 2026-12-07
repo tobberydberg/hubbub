@@ -2,12 +2,13 @@ import type { MailSummary } from '@shared/mail'
 import type { ChatMessage } from '@shared/talk-types'
 import { escapeHtml } from './mail-compose'
 import { toPlainText } from './messages'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Between mail and chat: what a conversation started from a mail begins with, and chat messages as lines of a
 // mail's transcript.
 
 const when = (ms: number): string =>
-  new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  new Date(ms).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })
 
 /** What the conversation starts with: the mail's sender, date, subject and beginning */
 export function mailSummary(m: MailSummary, text: string): string {
@@ -32,7 +33,7 @@ export function mailSummary(m: MailSummary, text: string): string {
 
 /** One chat message as a line of a mail: when, who, and the text (a file as its link) */
 export function transcriptLine(m: ChatMessage): { time: string; name: string; text: string; html: string } {
-  const time = new Date(m.timestamp * 1000).toLocaleString(undefined, {
+  const time = new Date(m.timestamp * 1000).toLocaleString(dateLocale(), {
     dateStyle: 'short',
     timeStyle: 'short'
   })

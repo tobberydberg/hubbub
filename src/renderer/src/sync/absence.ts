@@ -1,5 +1,6 @@
 import { talk, TalkError, type CurrentAbsence, type OutOfOffice } from '@renderer/api/talk'
 import { setApp, showToast, useApp } from '@renderer/store/app'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Out of office (Nextcloud 28+): your absence with a message and someone to contact instead, which
 // Nextcloud shows to people who message you; and other people's, on their card and in your direct
@@ -93,5 +94,5 @@ export function absenceOf(accountId: string, userId: string): Promise<CurrentAbs
 /** "until Wed 3 Dec" for an absence's end (unix seconds; the last second of the last day) */
 export function absenceUntil(endDate: number): string {
   const d = new Date(endDate * 1000)
-  return `until ${d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`
+  return `until ${d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}`
 }

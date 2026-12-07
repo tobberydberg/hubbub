@@ -4,6 +4,7 @@ import { formatBytes } from '@renderer/lib/messages'
 import { showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { clearOfflineMail } from '@renderer/sync/mail-offline'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Settings → Mail → Offline: how much mail is kept on this computer to read offline (texts, and attachments up to
 // 2 MB; never encrypted mail, never Junk and Trash), how much room it takes, and clearing it. The Outbox
@@ -100,7 +101,7 @@ export function OfflineMailSettings() {
             {!usage
               ? 'Counting…'
               : usage.mail
-                ? `${formatBytes(usage.mail)} of mail: ${usage.messages.toLocaleString()} ${usage.messages === 1 ? 'message' : 'messages'}${usage.files ? ` and ${usage.files.toLocaleString()} ${usage.files === 1 ? 'attachment' : 'attachments'}` : ''}.`
+                ? `${formatBytes(usage.mail)} of mail: ${usage.messages.toLocaleString(dateLocale())} ${usage.messages === 1 ? 'message' : 'messages'}${usage.files ? ` and ${usage.files.toLocaleString(dateLocale())} ${usage.files === 1 ? 'attachment' : 'attachments'}` : ''}.`
                 : 'No mail is kept.'}
             {usage?.other
               ? ` Calendars, tasks and notes, and what waits to be sent: ${formatBytes(usage.other)}.`

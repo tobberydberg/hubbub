@@ -23,6 +23,7 @@ import {
   showingCached,
   type PendingChange
 } from './offline'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Notes in Hubbub, kept in Nextcloud Notes: reading them, writing (saved by itself a moment after you
 // stop typing), new notes, favorites, categories and deleting. A note changed elsewhere while you wrote
@@ -598,7 +599,7 @@ export async function saveMessageAsNote(
   accountId: string,
   message: { text: string; author: string; timestamp: number; room: string }
 ): Promise<void> {
-  const when = new Date(message.timestamp * 1000).toLocaleString(undefined, {
+  const when = new Date(message.timestamp * 1000).toLocaleString(dateLocale(), {
     dateStyle: 'medium',
     timeStyle: 'short'
   })

@@ -1,4 +1,5 @@
 import type { Room } from '@shared/talk-types'
+import { dateLocale } from '@renderer/lib/locale'
 
 /** Conversation created by the Calendar app for an event (Talk 21+); objectId is "start#end". */
 export const OBJECT_TYPE_EVENT = 'event'
@@ -69,14 +70,17 @@ export function formatEventTime(r: Room, now = Date.now() / 1000): string | null
   const t = eventTime(r)
   if (!t) return null
   if (t.start <= now && now < t.end) return 'Now'
-  const time = new Date(t.start * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const time = new Date(t.start * 1000).toLocaleTimeString(dateLocale(), {
+    hour: 'numeric',
+    minute: '2-digit'
+  })
   const diff = dayDiff(t.start, now)
   if (diff === 0) return `Today ${time}`
   if (diff === 1) return `Tomorrow ${time}`
   if (diff === -1) return 'Yesterday'
   const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
   if (new Date(t.start * 1000).getFullYear() !== new Date(now * 1000).getFullYear()) opts.year = 'numeric'
-  return new Date(t.start * 1000).toLocaleDateString([], opts)
+  return new Date(t.start * 1000).toLocaleDateString(dateLocale(), opts)
 }
 
 /** Full label for headers and tooltips, e.g. "Tuesday 25 November, 14:00 – 15:00". */
@@ -85,10 +89,10 @@ export function formatEventRange(r: Room): string | null {
   if (!t) return null
   const start = new Date(t.start * 1000)
   const end = new Date(t.end * 1000)
-  const day = start.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })
-  const hm = (d: Date): string => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  const day = start.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
+  const hm = (d: Date): string => d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
   const sameDay = start.toDateString() === end.toDateString()
   return sameDay
     ? `${day}, ${hm(start)} – ${hm(end)}`
-    : `${day}, ${hm(start)} – ${end.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${hm(end)}`
+    : `${day}, ${hm(start)} – ${end.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })} ${hm(end)}`
 }

@@ -19,6 +19,7 @@ import {
 const REACHABLE_BEFORE = [
   // Display
   'theme',
+  'language',
   'collapsedThreads',
   'linkPreviews',
   'chatLayout',

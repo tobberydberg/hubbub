@@ -6,6 +6,7 @@ import { showToast } from '@renderer/store/app'
 import { useDownloads } from '@renderer/store/downloads'
 import { downloadToComputer } from '@renderer/sync/files'
 import { anchorFrom, Popover, type Anchor } from './common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Downloads, top right as in Mattermost: a button (with how far the downloads under way are) that shows
 // the recent downloads, to follow, cancel, open, show in their folder or download again.
@@ -113,8 +114,8 @@ const when = (ms: number | undefined): string => {
   if (!ms) return ''
   const d = new Date(ms)
   return d.toDateString() === new Date().toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    ? d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }
 
 function DownloadRow({ d }: { d: DownloadItem }) {

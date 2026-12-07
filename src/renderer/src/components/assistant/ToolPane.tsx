@@ -7,6 +7,7 @@ import { openPage, runTool, stopRun } from '@renderer/sync/assistant'
 import { MessageText } from '../channel/MessageText'
 import { FileField, type PickedFile } from './FileField'
 import { TaskOutput } from './TaskOutput'
+import { dateLocale } from '@renderer/lib/locale'
 
 // One of the server's AI tools (summarize, generate an image, transcribe, …): a form made from what
 // the task takes, its other options under "More options" (with the OpenAI integration: the model and
@@ -184,7 +185,7 @@ function RunResult({
       <div className="ai-result-head">
         Result
         <span className="ai-result-when">
-          {new Date(run.at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+          {new Date(run.at).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })}
         </span>
       </div>
       {run.status === 'failed' ? (

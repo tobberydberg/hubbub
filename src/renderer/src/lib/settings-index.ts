@@ -56,6 +56,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     id: 'appearance',
     label: 'Appearance',
     sections: [
+      { id: 'language', title: 'Language' },
       { id: 'theme', title: 'Theme' },
       { id: 'conversations', title: 'Conversations' },
       { id: 'left-bar', title: 'Left bar' },
@@ -237,6 +238,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ),
 
   // Appearance
+  e('appearance', 'language', 'Language', 'språk svenska swedish english locale translation dates times', [
+    'language'
+  ]),
   e('appearance', 'theme', 'Theme', 'dark light mode colour color match system', ['theme']),
   e('appearance', 'conversations', 'Message layout', 'teams style right left own messages', ['chatLayout']),
   e('appearance', 'conversations', 'Boxes around messages', 'bubbles colours colors box', [

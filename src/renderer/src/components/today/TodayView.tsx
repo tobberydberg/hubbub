@@ -71,6 +71,7 @@ import { openNotification } from '@renderer/sync/notifications'
 import { useThreads } from '@renderer/sync/threads'
 import { RoomIcon } from '../sidebar/Sidebar'
 import { Avatar } from '../common/Avatar'
+import { dateLocale } from '@renderer/lib/locale'
 
 // "Today" for one server: your day at a glance. Meetings still to come today and tomorrow's first
 // ones, what's waiting for you in the chat (mentions, direct messages, followed threads), invitations
@@ -186,7 +187,7 @@ export function TodayView({ account }: { account: AccountState }) {
                 {greeting(new Date(now).getHours())}, {first}
               </h1>
               <p className="today-date">
-                {new Date(now).toLocaleDateString(undefined, {
+                {new Date(now).toLocaleDateString(dateLocale(), {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long'
@@ -356,12 +357,12 @@ const dueText = (t: Task, now: number): { text: string; late: boolean } | null =
     return {
       text: t.dueAllDay
         ? 'Today'
-        : `Today ${new Date(t.due).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`,
+        : `Today ${new Date(t.due).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`,
       late
     }
   if (days === 1) return { text: 'Tomorrow', late }
   if (days === -1) return { text: 'Yesterday', late }
-  return { text: new Date(t.due).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }), late }
+  return { text: new Date(t.due).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' }), late }
 }
 
 /** The files you changed lately (Nextcloud Files' Recent), to open or share a link to */
@@ -872,7 +873,7 @@ function NextUp({
     ? 'Now'
     : mins < 60
       ? `In ${mins} min`
-      : `At ${new Date(e.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+      : `At ${new Date(e.start).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
   const facts = [
     formatEventTime(e),
     people.length > 1 ? `${people.length} invited, ${yes} yes` : '',
@@ -929,7 +930,7 @@ function InvitationRow({ accountId, e }: { accountId: string; e: CalendarEvent }
       <span className="today-row-text" onClick={() => openEvent(accountId, e)}>
         <span className="today-row-title">{e.title}</span>
         <span className="today-row-sub">
-          {new Date(e.start).toLocaleDateString(undefined, {
+          {new Date(e.start).toLocaleDateString(dateLocale(), {
             weekday: 'short',
             day: 'numeric',
             month: 'short'
@@ -967,7 +968,7 @@ function preview(r: Room): string {
 
 function shortDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, {
+  return new Date(y, m - 1, d).toLocaleDateString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short'
@@ -978,7 +979,7 @@ function shortDay(day: string): string {
 function timeLabel(e: CalendarEvent, now: number): string {
   if (e.allDay || e.end - e.start >= 20 * 3_600_000) return 'All day'
   if (e.start < dayStart(now)) return 'Now'
-  return new Date(e.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+  return new Date(e.start).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 const NO_FOLLOW: FollowEntry[] = []

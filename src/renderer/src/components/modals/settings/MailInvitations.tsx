@@ -18,6 +18,7 @@ import { copyText } from '@renderer/sync/actions'
 import { talk, type MailAccount, type MailMailbox } from '@renderer/api/talk'
 import { Toggle } from '../../common/Modal'
 import { GoTo, Row } from './ui'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Settings → Mail → Invitations: per server, whether meeting invitations in the mail are added to the
 // calendar, and which folders are looked through. They're read from the server's mail account as set up in
@@ -302,7 +303,7 @@ function CheckNow({
     setBusy(false)
   }
   const time = check
-    ? new Date(check.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+    ? new Date(check.at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
     : ''
   const found = !check
     ? ''
@@ -369,7 +370,7 @@ function MailDebug({ accountId, busy, onRun }: { accountId: string; busy: boolea
         ) : (
           entries.map((e, i) => (
             <div key={`${e.at}-${i}`} className={`mail-debug-entry${e.level === 'error' ? ' error' : ''}`}>
-              <span className="mail-debug-time">{new Date(e.at).toLocaleTimeString()}</span>
+              <span className="mail-debug-time">{new Date(e.at).toLocaleTimeString(dateLocale())}</span>
               <span>{e.text}</span>
             </div>
           ))

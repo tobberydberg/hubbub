@@ -17,6 +17,7 @@ import { openRoom } from '@renderer/sync/actions'
 import { loadCallLog, markCallsSeen, useCallLog } from '@renderer/sync/call-log'
 import { Avatar } from '../common/Avatar'
 import { openProfileCard } from '../common/ProfileCard'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Calls: the calls you made, took and missed in your conversations, newest first and by day, with who,
 // when and for how long. Call back, or open the conversation.
@@ -148,7 +149,7 @@ function CallRow({ accountId, c, selfName }: { accountId: string; c: CallEntry; 
       ? roomTitle(room, selfName)
       : 'Call'
   const title = oneToOne || !room ? who : roomTitle(room, selfName)
-  const time = new Date(c.startedAt * 1000).toLocaleTimeString(undefined, {
+  const time = new Date(c.startedAt * 1000).toLocaleTimeString(dateLocale(), {
     hour: '2-digit',
     minute: '2-digit'
   })
@@ -186,7 +187,7 @@ function CallRow({ accountId, c, selfName }: { accountId: string; c: CallEntry; 
         <span className="call-row-title">{title}</span>
         <span className="call-row-sub">{detail}</span>
       </span>
-      <span className="call-row-time" title={new Date(c.startedAt * 1000).toLocaleString()}>
+      <span className="call-row-time" title={new Date(c.startedAt * 1000).toLocaleString(dateLocale())}>
         {time}
       </span>
       {room && (

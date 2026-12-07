@@ -6,6 +6,7 @@ import type { MailLink } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { copyText } from '@renderer/sync/actions'
 import { LINK_FOLDER, uploadAsLink } from '@renderer/sync/mail-links'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Files too large to attach well: each offered as a link (uploaded to Nextcloud, with progress), or attached
 // anyway when the mail can still take it. Links already in the text are listed with their end and password.
@@ -148,7 +149,7 @@ export function LinkChips({ links, encrypted }: { links: MailLink[]; encrypted: 
           <span className="mail-chip-size">
             {formatBytes(l.size)}
             {l.expires
-              ? ` · until ${new Date(l.expires).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`
+              ? ` · until ${new Date(l.expires).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}`
               : ''}
           </span>
           {l.password && (

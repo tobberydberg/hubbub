@@ -22,6 +22,7 @@ import {
   runNotificationAction
 } from '@renderer/sync/notifications'
 import { anchorFrom, Popover, type Anchor } from './common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The bell in the header: everything Nextcloud notifies you about on the server you're looking at,
 // newest first, with the notification's own buttons ("Accept", "View message") and dismissing.
@@ -39,10 +40,9 @@ const APP_ICONS: Record<string, ReactNode> = {
   updatenotification: <ShieldAlert size={18} />
 }
 
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-
 function ago(iso: string | undefined, now: number): string {
   if (!iso) return ''
+  const relative = new Intl.RelativeTimeFormat(dateLocale(), { numeric: 'auto' })
   const t = new Date(iso).getTime()
   if (Number.isNaN(t)) return ''
   const minutes = Math.round((t - now) / 60_000)
@@ -52,7 +52,7 @@ function ago(iso: string | undefined, now: number): string {
   if (hours > -24) return relative.format(hours, 'hour')
   const days = Math.round(hours / 24)
   if (days > -7) return relative.format(days, 'day')
-  return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+  return new Date(t).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }
 
 export function NotificationCenter() {

@@ -59,6 +59,7 @@ import {
   searchServerPeople,
   useEveryone
 } from '@renderer/sync/server-people'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Contacts: everyone (the people in your address books and on the server, as one list), with search; the
 // one chosen on the right, with what you can do with them, or the form for writing a contact.
@@ -381,7 +382,7 @@ function formatBirthday(b: string): string {
   const noYear = b.startsWith('--')
   const d = new Date(noYear ? `2000-${b.slice(2)}` : b)
   if (Number.isNaN(d.getTime())) return b
-  return d.toLocaleDateString(undefined, {
+  return d.toLocaleDateString(dateLocale(), {
     day: 'numeric',
     month: 'long',
     year: noYear ? undefined : 'numeric'
@@ -769,8 +770,8 @@ function Suggestions({ accountId }: { accountId: string }) {
             </div>
             <p className="suggest-why">
               Sent you {chosen.count} {chosen.count === 1 ? 'mail' : 'mails'} in the last 6 months, the latest
-              on {new Date(chosen.last).toLocaleDateString(undefined, { dateStyle: 'medium' })}. Not in your
-              contacts yet.
+              on {new Date(chosen.last).toLocaleDateString(dateLocale(), { dateStyle: 'medium' })}. Not in
+              your contacts yet.
             </p>
             <div className="pc-actions contact-actions">
               <button className="ev-btn" onClick={() => addSuggestion(accountId, chosen)}>

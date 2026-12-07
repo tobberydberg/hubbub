@@ -9,6 +9,7 @@ import { messageLink, sendMessage } from './actions'
 import { addFollowUpTask } from './followup'
 import { loadNotes, newNote, openNote } from './notes'
 import { appendToLive } from './text-session'
+import { dateLocale } from '@renderer/lib/locale'
 
 // What happens when something is dropped on another part: a mail or message becomes an event at that time,
 // a share in a conversation, a note or a Follow up task; a file is shared or attached; a person is saved as
@@ -17,7 +18,7 @@ import { appendToLive } from './text-session'
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
 const when = (ms: number): string =>
-  new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+  new Date(ms).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })
 
 /** What a dragged thing says, as text for an event, a task or a note */
 function describe(item: DragItem): string {

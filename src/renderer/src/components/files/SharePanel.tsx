@@ -30,6 +30,7 @@ import { setApp, showToast } from '@renderer/store/app'
 import { updateFiles, type FileRow } from '@renderer/store/files'
 import { copyText } from '@renderer/sync/actions'
 import { reloadFiles } from '@renderer/sync/file-browser'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Who a file or folder is shared with, and changing that: share with people, groups, teams,
 // conversations or email addresses, make public links, choose what each may do (view, edit, file drop,
@@ -340,7 +341,7 @@ function ShareRow({
           <span className="share-row-name">{name}</span>
           <span className="share-row-sub">
             {shareKind(share.share_type)}
-            {expires && ` · until ${new Date(`${expires}T00:00`).toLocaleDateString()}`}
+            {expires && ` · until ${new Date(`${expires}T00:00`).toLocaleDateString(dateLocale())}`}
             {linkLike && share.password && ' · password'}
             {share.uid_owner !== share.uid_file_owner &&
               share.displayname_owner &&

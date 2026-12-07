@@ -1,4 +1,5 @@
 // Choices like "In 1 hour" or "Tomorrow at 9:00" for reminders and scheduled messages.
+import { dateLocale } from '@renderer/lib/locale'
 
 export interface TimeChoice {
   label: string
@@ -40,12 +41,12 @@ export function choiceHint(c: TimeChoice, now = new Date()): string | undefined 
 /** "Today 14:35", "Tomorrow 9:00", "Mon 24 Nov, 9:00" */
 export function formatAt(unix: number, now = new Date()): string {
   const d = new Date(unix * 1000)
-  const time = d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const time = d.toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
   const day = (x: Date): number => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
   const diff = Math.round((day(d) - day(now)) / 86_400_000)
   if (diff === 0) return `Today ${time}`
   if (diff === 1) return `Tomorrow ${time}`
-  const date = d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })
+  const date = d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
   return `${date}, ${time}`
 }
 

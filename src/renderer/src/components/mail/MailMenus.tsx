@@ -59,6 +59,7 @@ import { addTask } from '@renderer/sync/tasks'
 import { useFeatureOn } from '@renderer/sync/features'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // What can be done with messages: the right-click menu (and the reader's "More"), and the pickers it
 // opens: a folder to move or copy to (type to filter), labels, and when a snoozed message comes back.
@@ -91,7 +92,7 @@ export function snoozeTimes(now = new Date()): { label: string; at: number }[] {
 }
 
 const short = (at: number): string =>
-  new Date(at).toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+  new Date(at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
 export function SnoozePicker({
   anchor,
@@ -283,7 +284,7 @@ export async function createTask(accountId: string, m: MailSummary): Promise<voi
   const text = await messageText(accountId, m).catch(() => '')
   await addTask(accountId, {
     title: m.subject || '(no subject)',
-    description: `From ${fromLine(m)}, ${new Date(m.date).toLocaleString()}\n\n${text.slice(0, 2000)}`
+    description: `From ${fromLine(m)}, ${new Date(m.date).toLocaleString(dateLocale())}\n\n${text.slice(0, 2000)}`
   })
 }
 
@@ -367,7 +368,7 @@ export async function printMessage(accountId: string, m: MailSummary): Promise<v
   frame.style.border = '0'
   frame.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
 <style>body{font:13px/1.5 -apple-system,'Segoe UI',sans-serif;color:#000}h1{font-size:18px}.head{border-bottom:1px solid #999;padding-bottom:8px;margin-bottom:12px}img{max-width:100%}</style></head>
-<body><div class="head"><h1>${esc(m.subject || '(no subject)')}</h1>${line('From', addresses(m.from))}${line('To', addresses(m.to))}${line('Cc', addresses(m.cc))}${line('Date', new Date(m.date).toLocaleString())}</div>${body.html}</body></html>`
+<body><div class="head"><h1>${esc(m.subject || '(no subject)')}</h1>${line('From', addresses(m.from))}${line('To', addresses(m.to))}${line('Cc', addresses(m.cc))}${line('Date', new Date(m.date).toLocaleString(dateLocale()))}</div>${body.html}</body></html>`
   frame.onload = () => {
     frame.contentWindow?.print()
     setTimeout(() => frame.remove(), 1000)

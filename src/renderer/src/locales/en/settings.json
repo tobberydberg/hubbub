@@ -1,1 +1,7 @@
-{}
+{
+  "language": {
+    "title": "Language",
+    "sub": "Dates and times follow it too",
+    "system": "Use system language ({{language}})"
+  }
+}

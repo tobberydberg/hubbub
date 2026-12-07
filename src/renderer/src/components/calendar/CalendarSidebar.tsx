@@ -18,7 +18,7 @@ import {
   formatDate,
   formatEventTime,
   formatTime,
-  isoWeek,
+  weekNumberOf,
   isSameDay,
   startOfDay,
   startOfMonth,
@@ -47,6 +47,7 @@ import { anchorFrom, Popover, type Anchor } from '../common/Menu'
 import { CALENDAR_COLORS } from './CalendarSourceDialog'
 import { useMsShown } from '@renderer/sync/microsoft'
 import { useMicrosoft } from '@renderer/store/microsoft'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
 
@@ -125,7 +126,7 @@ function MiniMonth({ accountId }: { accountId: string }) {
   return (
     <div className="mini-month">
       <div className="mini-month-head">
-        <span>{new Date(month).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+        <span>{new Date(month).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })}</span>
         <button className="mini-btn" title="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
           <ChevronLeft size={14} />
         </button>
@@ -141,7 +142,7 @@ function MiniMonth({ accountId }: { accountId: string }) {
         )}
         {days.slice(0, 7).map((d) => (
           <span key={`h${d}`} className="wd">
-            {new Date(d).toLocaleDateString(undefined, { weekday: 'narrow' })}
+            {new Date(d).toLocaleDateString(dateLocale(), { weekday: 'narrow' })}
           </span>
         ))}
         {days.map((d, i) => {
@@ -151,10 +152,10 @@ function MiniMonth({ accountId }: { accountId: string }) {
               {weeks && i % 7 === 0 && (
                 <button
                   className="wk"
-                  title={`Week ${isoWeek(d)}`}
+                  title={`Week ${weekNumberOf(d)}`}
                   onClick={() => setCalendarDate(accountId, d)}
                 >
-                  {isoWeek(d)}
+                  {weekNumberOf(d)}
                 </button>
               )}
               <button

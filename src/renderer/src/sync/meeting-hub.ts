@@ -32,6 +32,7 @@ import { useMail } from '@renderer/store/mail'
 import { loadNotes, noteFilePath } from './notes'
 import { loadDirectory } from './people'
 import { userByAddress } from './person'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The meeting hub: one meeting (one occurrence of a repeating one) with everything around it, its
 // notes, the mail and chat about it, its files and people, and after it the call and sharing the notes.
@@ -186,7 +187,7 @@ export async function shareMeetingNotes(
       const made = await talk(accountId).createPublicLink(await noteFilePath(accountId, noteId))
       link = made.url
     }
-    const day = new Date(event.start).toLocaleDateString(undefined, {
+    const day = new Date(event.start).toLocaleDateString(dateLocale(), {
       weekday: 'short',
       day: 'numeric',
       month: 'short'

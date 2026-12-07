@@ -44,6 +44,7 @@ import { forwardMode } from '@renderer/sync/event-forward'
 import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sync/meeting-info'
 import type { PersonRef } from '@renderer/sync/actions'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The calendar's right-click menus: on an event, what can be done with it (answer, open, move to
 // another calendar, cut, copy, duplicate, forward the invitation, reach the invited people, delete);
@@ -334,7 +335,7 @@ export function SlotMenu({
   }
   const when = allDay
     ? formatDate(start, { weekday: 'short' })
-    : `${formatDate(start, { weekday: 'short' })}, ${new Date(start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    : `${formatDate(start, { weekday: 'short' })}, ${new Date(start).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
   if (!changes) return null
   return (
     <Menu anchor={state.anchor} onClose={onClose}>

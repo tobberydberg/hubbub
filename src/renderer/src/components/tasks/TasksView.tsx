@@ -48,6 +48,7 @@ import { openLink } from '@renderer/sync/notifications'
 import { TASK_VIEWS } from './TasksSidebar'
 import { ListSharing } from './ListSharing'
 import { OfflineNotice } from '../common/PendingChanges'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Tasks: the tasks of a view or list, with subtasks under their task, sorted by due date, priority or by
 // hand (dragged into place), a line to add one ("Call Erik tomorrow !"), and the details of the one chosen
@@ -75,7 +76,7 @@ export function whenText(at: number, allDay: boolean | undefined, now: number): 
         ? 'Tomorrow'
         : days === -1
           ? 'Yesterday'
-          : new Date(at).toLocaleDateString(undefined, {
+          : new Date(at).toLocaleDateString(dateLocale(), {
               weekday: 'short',
               day: 'numeric',
               month: 'short',
@@ -83,7 +84,7 @@ export function whenText(at: number, allDay: boolean | undefined, now: number): 
             })
   return allDay
     ? date
-    : `${date} ${new Date(at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
+    : `${date} ${new Date(at).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}`
 }
 
 export function TasksView({ accountId }: { accountId: string }) {

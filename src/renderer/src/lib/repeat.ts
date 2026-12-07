@@ -1,4 +1,5 @@
 // Repeat rules (iCalendar RRULE) as the event dialog edits them: every N days, weeks, months or
+import { dateLocale } from '@renderer/lib/locale'
 // years; on chosen weekdays, days of the month, or "the second Tuesday"; in chosen months; ending
 // never, after a number of times or on a date. Rules this can't express are kept as they are.
 
@@ -229,7 +230,7 @@ const ordinal = (n: number): string => {
   return `${n}${s}`
 }
 export const monthName = (m: number): string =>
-  new Date(2000, m - 1, 1).toLocaleDateString(undefined, { month: 'long' })
+  new Date(2000, m - 1, 1).toLocaleDateString(dateLocale(), { month: 'long' })
 
 /** The rule in words: "Every 2 weeks on Monday and Wednesday, until 31 Dec 2026" */
 export function describeRule(rule: RepeatRule, start: number): string {
@@ -256,7 +257,7 @@ export function describeRule(rule: RepeatRule, start: number): string {
   }
   if (rule.end === 'count') text += `, ${rule.count} ${rule.count === 1 ? 'time' : 'times'}`
   if (rule.end === 'until' && rule.until !== null) {
-    text += `, until ${new Date(rule.until).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`
+    text += `, until ${new Date(rule.until).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })}`
   }
   return text
 }

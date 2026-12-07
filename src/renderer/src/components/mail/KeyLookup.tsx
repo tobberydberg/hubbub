@@ -4,6 +4,7 @@ import type { KeyLookupResult } from '@shared/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { Modal } from '../common/Modal'
+import { dateLocale } from '@renderer/lib/locale'
 
 // Looking up people's public OpenPGP keys online (Settings → Mail: off, at their own domain (WKD), or
 // also on key servers). What's found is only shown: you check the fingerprint and keep it, or not. Only the
@@ -12,7 +13,7 @@ import { Modal } from '../common/Modal'
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 const fp = (s: string): string => s.replace(/(.{4})/g, '$1 ').trim()
 const day = (ms: number | null): string =>
-  ms ? new Date(ms).toLocaleDateString(undefined, { dateStyle: 'medium' }) : 'never'
+  ms ? new Date(ms).toLocaleDateString(dateLocale(), { dateStyle: 'medium' }) : 'never'
 
 /** Where keys are looked for, as chosen in Settings → Mail */
 export function lookupSources(): string[] {

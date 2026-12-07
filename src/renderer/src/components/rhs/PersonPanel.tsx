@@ -41,6 +41,7 @@ import {
 import { loadPersonCard, type PersonCard } from '@renderer/sync/status'
 import { Avatar } from '../common/Avatar'
 import { VipToggle } from '../common/VipStar'
+import { dateLocale } from '@renderer/lib/locale'
 
 // The person view, beside whatever shows: who someone is (their status, or that they're away), what you
 // can do (message, mail, call, invite to a meeting), and what you have with them: mail, your direct
@@ -51,8 +52,8 @@ const when = (ms: number): string => {
   const d = new Date(ms)
   const today = new Date()
   return d.toDateString() === today.toDateString()
-    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString(undefined, {
+    ? d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString(dateLocale(), {
         day: 'numeric',
         month: 'short',
         year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric'
@@ -60,7 +61,7 @@ const when = (ms: number): string => {
 }
 
 const meetingTime = (e: CalendarEvent): string =>
-  new Date(e.start).toLocaleString(undefined, {
+  new Date(e.start).toLocaleString(dateLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
