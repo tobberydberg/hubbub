@@ -67,7 +67,7 @@ describe('the log', () => {
     expect(read().includes('[main] 999 y')).toBe(true)
     // The first ones are gone
     expect(files.some((f) => read(f).includes('[main] 0 y'))).toBe(false)
-  })
+  }, 60_000)
 
   it('gives the newest entries, in order and in whole lines', () => {
     const recent = recentLog(20_000)

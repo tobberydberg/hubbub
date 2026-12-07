@@ -341,7 +341,15 @@ export interface CalendarSourceInput {
   username?: string
   password?: string
   busy: BusyBlocking | null
+  /**
+   * The user said to go on with an address that isn't encrypted (http, not https); without it such an
+   * address is refused
+   */
+  allowUnencrypted?: boolean
 }
+
+/** Whether an address as typed (a calendar link, a CalDAV server) isn't encrypted: http, not https */
+export const isUnencryptedAddress = (typed: string | undefined): boolean => /^\s*http:\/\//i.test(typed ?? '')
 
 export type CalendarSourceTest =
   | { ok: true; kind: 'link'; text: string }

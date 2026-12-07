@@ -9,6 +9,7 @@ import type {
 } from '@shared/ipc'
 import { withCertificateTrust } from './certificates'
 import { userAgent } from './http'
+import { requireEncrypted } from './server-url'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
 
 // Calendars from elsewhere that Hubbub reads itself, so private calendars never pass through your
@@ -124,13 +125,19 @@ function resolve(input: CalendarSourceInput, stored?: Stored): Stored {
   if (input.kind === 'link') {
     if (input.url?.trim()) {
       const url = linkUrl(input.url)
+      // The link is the secret: not over http unless the user said so
+      requireEncrypted(url, input.allowUnencrypted)
       next.link = encryptSecret(url.href)
       next.where = url.host
     }
     if (!next.link) throw new Error('Paste the calendar’s link')
   } else {
     if (input.kind === 'icloud') next.server = ICLOUD
-    else if (input.url?.trim()) next.server = serverUrl(input.url)
+    else if (input.url?.trim()) {
+      next.server = serverUrl(input.url)
+      // The password goes with every request: not over http unless the user said so
+      requireEncrypted(next.server, input.allowUnencrypted)
+    }
     if (!next.server) throw new Error('Enter the CalDAV server')
     next.where = new URL(next.server).host
     if (input.username !== undefined) next.username = input.username.trim()

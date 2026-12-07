@@ -35,6 +35,8 @@ All notable changes to Hubbub are documented here. The format follows
   for (your location, notifications, USB and other devices, reading the clipboard…) is refused. Requests
   to the app's inner workings are only taken from the window's own page, and an installed Hubbub no
   longer starts on another profile folder because a program asked it to.
+- Adding a calendar link or a CalDAV server whose address isn't encrypted (http, not https) now warns as
+  adding a server does, and needs a tick on "Use this address anyway" before it's checked or saved.
 
 ### Fixed
 
