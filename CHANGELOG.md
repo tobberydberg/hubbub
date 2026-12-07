@@ -240,6 +240,8 @@ All notable changes to Hubbub are documented here. The format follows
   you once, not again every few minutes until you sign in.
 - **Threads count their replies right**: opening a thread (from Threads, or from a notification) no longer
   shows about twice as many replies as there are.
+- **A reaction that didn't go through isn't shown**: when the server refuses a reaction, or taking one back,
+  the message shows its reactions as they were again.
 
 ## [0.12.0] - 2026-12-04
 

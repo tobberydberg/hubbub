@@ -398,24 +398,29 @@ export async function toggleReaction(
   emoji: string
 ): Promise<void> {
   const key = chatKey(accountId, token)
-  const has = msg.reactionsSelf?.includes(emoji)
+  const has = !!msg.reactionsSelf?.includes(emoji)
+  /** Shows your reaction given (or taken back), unless it's shown so already */
+  const show = (mine: boolean): void =>
+    setApp((s) => {
+      const m = s.chats[key]?.byId[msg.id]
+      if (!m || !!m.reactionsSelf?.includes(emoji) === mine) return
+      const r = { ...reactions(m) }
+      r[emoji] = (r[emoji] ?? 0) + (mine ? 1 : -1)
+      if (r[emoji] <= 0) delete r[emoji]
+      m.reactions = r
+      m.reactionsSelf = mine
+        ? [...(m.reactionsSelf ?? []), emoji]
+        : (m.reactionsSelf ?? []).filter((e) => e !== emoji)
+    })
   // Optimistic update
-  setApp((s) => {
-    const m = s.chats[key]?.byId[msg.id]
-    if (!m) return
-    const r = { ...reactions(m) }
-    r[emoji] = (r[emoji] ?? 0) + (has ? -1 : 1)
-    if (r[emoji] <= 0) delete r[emoji]
-    m.reactions = r
-    m.reactionsSelf = has
-      ? (m.reactionsSelf ?? []).filter((e) => e !== emoji)
-      : [...(m.reactionsSelf ?? []), emoji]
-  })
+  show(!has)
   if (!has) usePrefs.getState().rememberEmoji(emoji)
   try {
     if (has) await talk(accountId).unreact(token, msg.id, emoji)
     else await talk(accountId).react(token, msg.id, emoji)
   } catch (err) {
+    // Not taken: shown as it was
+    show(has)
     showToast(`Could not update reaction: ${errorText(err)}`, 'error')
   }
 }
