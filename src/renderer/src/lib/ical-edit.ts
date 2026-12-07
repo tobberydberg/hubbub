@@ -96,8 +96,10 @@ const DAY = 86_400_000
 /** How a time is written: a date (all-day), in UTC, without a zone (the reader's own), or in a named zone */
 type Form = { kind: 'date' } | { kind: 'utc' } | { kind: 'floating' } | { kind: 'zone'; tzid: string }
 
-function formOf(prop: ICAL.Property): Form {
-  const t = prop.getFirstValue() as ICAL.Time
+const formOf = (prop: ICAL.Property): Form => formOfValue(prop, prop.getFirstValue() as ICAL.Time)
+
+/** The form of one of a property's values (the days left out of a series can be several in one) */
+function formOfValue(prop: ICAL.Property, t: ICAL.Time): Form {
   if (t.isDate) return { kind: 'date' }
   const tzid = prop.getParameter('tzid')
   if (typeof tzid === 'string' && tzid) return { kind: 'zone', tzid }
@@ -332,6 +334,57 @@ function writeTime(vevent: ICAL.Component, name: string, form: Form, wall: numbe
   return prop
 }
 
+/**
+ * A series moved: what hangs on its occurrences moves with it, by the same stretch of the clock. The
+ * occurrences left out (EXDATE) and those changed (RECURRENCE-ID, with their own times) are named by the
+ * start they would have had; left where they were they'd name nothing, the deleted ones would be back
+ * and the changed ones would lose their changes. They're written like the series' new start.
+ */
+function shiftExceptions(
+  calendar: ICAL.Component,
+  master: ICAL.Component,
+  stored: StoredTimes,
+  times: NewTimes
+): void {
+  const moved = times.startWall - stored.startWall
+  /** An occurrence's start, by the clock the series had, moved, as the series is written now */
+  const shift = (prop: ICAL.Property, t: ICAL.Time): ICAL.Time => {
+    const own = formOfValue(prop, t)
+    const wall =
+      own.kind === 'date' || sameForm(own, stored.form)
+        ? wallOf(t)
+        : wallAt(calendar, stored.form, instantOf(calendar, own, wallOf(t)))
+    const next = wall + moved
+    return timeFrom(times.form.kind === 'date' ? Math.floor(next / DAY) * DAY : next, times.form)
+  }
+  const setZone = (prop: ICAL.Property): void => {
+    if (times.form.kind === 'zone') prop.setParameter('tzid', times.form.tzid)
+    else prop.removeParameter('tzid')
+  }
+  for (const old of master.getAllProperties('exdate')) {
+    const values = (old.getValues() as ICAL.Time[]).map((t) => shift(old, t))
+    master.removeProperty(old)
+    const exdate = new ICAL.Property('exdate', master)
+    exdate.setValues(values)
+    setZone(exdate)
+    master.addProperty(exdate)
+  }
+  for (const v of calendar.getAllSubcomponents('vevent')) {
+    const id = v.getFirstProperty('recurrence-id')
+    if (v === master || !id) continue
+    id.setValue(shift(id, id.getFirstValue() as ICAL.Time))
+    setZone(id)
+    // Its own times keep their form, and how far they were from the series'
+    for (const name of ['dtstart', 'dtend']) {
+      const prop = v.getFirstProperty(name)
+      if (!prop) continue
+      const form = formOf(prop)
+      const by = form.kind === 'date' ? days(moved) * DAY : moved
+      prop.setValue(timeFrom(wallOf(prop.getFirstValue() as ICAL.Time) + by, form))
+    }
+  }
+}
+
 /** Writes an event's new times, in their form; an end takes the place of a stored length */
 function writeTimes(vevent: ICAL.Component, times: NewTimes): void {
   writeTime(vevent, 'dtstart', times.form, times.startWall)
@@ -516,6 +569,8 @@ export function updateEventIcs(
   const times = newTimes(calendar, stored, draft, series ? occurrenceStart : undefined)
   apply(master, draft, organizer)
   if (times.changed) writeTimes(master, times)
+  if (series && stored && (times.startWall !== stored.startWall || !sameForm(times.form, stored.form)))
+    shiftExceptions(calendar, master, stored, times)
   // Imported meetings you organize are kept from inviting everyone (SCHEDULE-AGENT=CLIENT); editing
   // one is when the invitees should hear from you again
   for (const v of parseStoredEvents(calendar)) {

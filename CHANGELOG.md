@@ -38,6 +38,10 @@ All notable changes to Hubbub are documented here. The format follows
   elsewhere to stop earlier that day. The end stays as it's stored unless you change the date, and a rule
   you didn't touch is left exactly as it was.
 
+- **Moving a series keeps what you did to single occurrences**: moving a repeating event to another time
+  or day brought back the occurrences you had deleted, and cut the ones you had changed loose from the
+  series. Deleted and changed occurrences now move along with it.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

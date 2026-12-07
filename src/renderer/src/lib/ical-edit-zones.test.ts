@@ -308,3 +308,74 @@ describe('a series that ends on a day (K4)', () => {
     expect(lines(out, 'RRULE')).toEqual(lines(stored, 'RRULE'))
   })
 })
+
+describe('moving a series with occurrences left out or changed (K5)', () => {
+  const override = `
+UID:series-1
+DTSTAMP:20260101T000000Z
+SUMMARY:Standup with guests
+RECURRENCE-ID;TZID=Europe/Stockholm:20260119T100000
+DTSTART;TZID=Europe/Stockholm:20260119T100000
+DTEND;TZID=Europe/Stockholm:20260119T110000`
+  // The 12th left out as other calendars write it, the 26th as Hubbub wrote it before (in UTC), and one
+  // in summer time
+  const series = `${WEEKLY}
+EXDATE;TZID=Europe/Stockholm:20260112T100000
+EXDATE:20260126T090000Z
+EXDATE:20260406T080000Z`
+  const shown = utc('2026-01-05T09:00:00Z')
+  const HALF_HOUR = 1_800_000
+
+  for (const withZone of [false, true]) {
+    it(`keeps them left out and changed when it moves to another time and day (${withZone ? 'with' : 'without'} VTIMEZONE)`, () => {
+      const stored = ics([series, override], withZone)
+      const before = occurrences(stored, 13)
+      expect(before.slice(0, 3)).toEqual([
+        '2026-01-05T09:00:00.000Z',
+        '2026-01-19T09:00:00.000Z',
+        '2026-02-02T09:00:00.000Z'
+      ])
+      expect(before).not.toContain('2026-04-06T08:00:00.000Z')
+      // To Tuesdays at 11:30: a day and an hour and a half later
+      const move = 25.5 * 3_600_000
+      const draft = draftOf(stored, shown + move, shown + move + HALF_HOUR)
+      const repeat = draft.repeat
+      if (!repeat || repeat === 'keep') throw new Error('no rule')
+      const out = updateEventIcs(stored, { ...draft, repeat: { ...repeat, byDay: ['TU'] } }, null, shown)
+      expect(lines(out, 'DTSTART')[0]).toBe('DTSTART;TZID=Europe/Stockholm:20260106T113000')
+      expect(lines(out, 'EXDATE').sort()).toEqual([
+        'EXDATE;TZID=Europe/Stockholm:20260113T113000',
+        'EXDATE;TZID=Europe/Stockholm:20260127T113000',
+        'EXDATE;TZID=Europe/Stockholm:20260407T113000'
+      ])
+      expect(lines(out, 'RECURRENCE-ID')).toEqual(['RECURRENCE-ID;TZID=Europe/Stockholm:20260120T113000'])
+      // The changed occurrence keeps its own length and moves with the rest
+      expect(lines(out, 'DTSTART')[1]).toBe('DTSTART;TZID=Europe/Stockholm:20260120T113000')
+      expect(lines(out, 'DTEND')[1]).toBe('DTEND;TZID=Europe/Stockholm:20260120T123000')
+      const after = occurrences(out, 13)
+      expect(after).toEqual(before.map((t) => new Date(utc(t) + move).toISOString()))
+      expect(after).not.toContain('2026-01-13T10:30:00.000Z')
+      expect(after).not.toContain('2026-04-07T09:30:00.000Z')
+    })
+  }
+
+  it('leaves them alone when the series isn’t moved', () => {
+    const stored = ics([series, override])
+    const out = updateEventIcs(stored, draftOf(stored, shown, shown + HALF_HOUR), null, shown)
+    expect(lines(out, 'EXDATE')).toEqual(lines(stored, 'EXDATE'))
+    expect(lines(out, 'RECURRENCE-ID')).toEqual(lines(stored, 'RECURRENCE-ID'))
+  })
+
+  it('shifts the days left out of an all-day series', () => {
+    const stored = ics([
+      'UID:days\nDTSTAMP:20260101T000000Z\nSUMMARY:Review\nDTSTART;VALUE=DATE:20260302\nDTEND;VALUE=DATE:20260303\nRRULE:FREQ=WEEKLY;BYDAY=MO\nEXDATE;VALUE=DATE:20260309,20260323'
+    ])
+    const at = new Date(2026, 2, 2).getTime()
+    const draft = draftOf(stored, new Date(2026, 2, 4).getTime(), new Date(2026, 2, 5).getTime(), {
+      allDay: true
+    })
+    const out = updateEventIcs(stored, draft, null, at)
+    expect(lines(out, 'DTSTART')).toEqual(['DTSTART;VALUE=DATE:20260304'])
+    expect(lines(out, 'EXDATE')).toEqual(['EXDATE;VALUE=DATE:20260311,20260325'])
+  })
+})
