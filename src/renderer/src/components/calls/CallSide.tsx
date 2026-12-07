@@ -256,7 +256,13 @@ function Chat({ accountId, token }: { accountId: string; token: string }) {
   if (!account || !room) return <div className="empty-state">This conversation isn’t available.</div>
   return (
     <div className="cv-chat">
-      {!chat.loaded ? (
+      {chat.error && !messages.length ? (
+        <div className="empty-state">
+          <h2>Could not load messages</h2>
+          <p>{chat.error}</p>
+          <p>Hubbub keeps trying.</p>
+        </div>
+      ) : !chat.loaded ? (
         <div className="empty-state">
           <div className="spinner" />
         </div>

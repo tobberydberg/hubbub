@@ -58,6 +58,10 @@ interface ServerMessage {
 }
 
 const MAX_BACKOFF = 16_000
+/** How long the server gets to answer a request, before the connection counts as dead */
+const REQUEST_TIMEOUT = 15_000
+/** Saying goodbye isn't worth waiting for: the session ends on the server by itself too */
+const BYE_TIMEOUT = 2_000
 
 export class SignalingError extends Error {
   constructor(
@@ -75,8 +79,13 @@ export class HpbSignaling {
   private resumeId = ''
   private version = '2.0'
   private nextId = 0
-  private pending = new Map<string, { resolve: (m: ServerMessage) => void; reject: (e: Error) => void }>()
+  private pending = new Map<
+    string,
+    { resolve: (m: ServerMessage) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }
+  >()
   private closing = false
+  /** A reconnect is under way (from its socket opening to the session being back) */
+  private reconnecting = false
   private retryTimer: ReturnType<typeof setTimeout> | null = null
   private backoff = 1000
   private room: { roomid: string; sessionid: string } | null = null
@@ -88,10 +97,18 @@ export class HpbSignaling {
     private readonly on: SignalingHandlers
   ) {}
 
+  /** Whether messages go out right now: false while the connection is lost or being resumed */
+  get connected(): boolean {
+    return this.ws?.readyState === WebSocket.OPEN && !!this.sessionId && !this.reconnecting
+  }
+
   /** Connects and authenticates; resolves with our signaling session id. */
   async connect(): Promise<string> {
+    this.stillWanted()
     await this.open()
+    this.stillWanted()
     await this.hello()
+    this.stillWanted()
     return this.sessionId
   }
 
@@ -125,13 +142,12 @@ export class HpbSignaling {
     if (this.closing) return
     this.closing = true
     if (this.retryTimer) clearTimeout(this.retryTimer)
+    this.retryTimer = null
     if (this.ws?.readyState === WebSocket.OPEN) {
       if (this.room) this.send('room', { roomid: '', sessionid: '' })
-      await this.request('bye', {}).catch(() => undefined)
+      await this.request('bye', {}, BYE_TIMEOUT).catch(() => undefined)
     }
-    this.ws?.close()
-    this.ws = null
-    this.failPending(new Error('closed'))
+    this.dropSocket()
   }
 
   private url(): string {
@@ -140,20 +156,43 @@ export class HpbSignaling {
   }
 
   private open(): Promise<void> {
+    // One socket at a time: an earlier one is let go of, and no longer listened to
+    this.dropSocket()
     return new Promise((resolve, reject) => {
       const ws = new WebSocket(this.url())
       this.ws = ws
-      ws.onopen = () => resolve()
-      ws.onerror = () =>
+      const unreachable = (): void =>
         reject(new SignalingError('connection_failed', 'Could not reach the signaling server'))
-      ws.onmessage = (e) => this.receive(JSON.parse(String(e.data)) as ServerMessage)
+      ws.onopen = () => resolve()
+      ws.onerror = unreachable
+      ws.onmessage = (e) => {
+        if (this.ws !== ws) return
+        // One message that can't be read or handled doesn't take the connection's handler down
+        try {
+          this.receive(JSON.parse(String(e.data)) as ServerMessage)
+        } catch (err) {
+          console.warn('Signaling message not handled', err)
+        }
+      }
       ws.onclose = () => {
+        // Closed before it opened; does nothing once it had opened
+        unreachable()
         if (this.ws !== ws) return
         this.ws = null
         this.failPending(new SignalingError('connection_lost', 'Connection to the signaling server lost'))
-        if (!this.closing && this.sessionId) this.scheduleReconnect()
+        // While reconnecting, reconnect() itself tries again
+        if (!this.closing && this.sessionId && !this.reconnecting) this.scheduleReconnect()
       }
     })
+  }
+
+  /** Lets go of the socket without it counting as a lost connection */
+  private dropSocket(): void {
+    const ws = this.ws
+    if (!ws) return
+    this.ws = null
+    ws.close()
+    this.failPending(new SignalingError('connection_lost', 'Connection to the signaling server lost'))
   }
 
   private async hello(): Promise<void> {
@@ -174,33 +213,58 @@ export class HpbSignaling {
     if (hello.server?.features?.length) this.features = hello.server.features
   }
 
+  /** One try at a time: a second failure report for the same lost connection changes nothing */
   private scheduleReconnect(): void {
+    if (this.closing || this.retryTimer) return
     this.on.connection('reconnecting')
-    this.retryTimer = setTimeout(() => void this.reconnect(), this.backoff)
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null
+      void this.reconnect()
+    }, this.backoff)
     this.backoff = Math.min(this.backoff * 2, MAX_BACKOFF)
   }
 
   private async reconnect(): Promise<void> {
+    if (this.closing || this.reconnecting) return
+    this.reconnecting = true
     try {
-      await this.open()
-      try {
-        this.accept(await this.request('hello', { version: this.version, resumeid: this.resumeId }))
-        this.backoff = 1000
-        this.on.connection('connected')
-        return
-      } catch (err) {
-        if (!(err instanceof SignalingError) || err.code !== 'no_such_session') throw err
-      }
-      // The session expired while we were away: start over with fresh credentials
-      this.settings = await this.refreshSettings()
-      await this.hello()
-      if (this.room) await this.request('room', this.room)
+      await this.resume()
+    } catch {
+      this.dropSocket()
+      this.reconnecting = false
+      this.scheduleReconnect()
+      return
+    }
+    this.reconnecting = false
+  }
+
+  /** Throws once close() was called, so a reconnect under way stops instead of joining again */
+  private stillWanted(): void {
+    if (this.closing) throw new SignalingError('closed', 'The connection was closed')
+  }
+
+  private async resume(): Promise<void> {
+    await this.open()
+    this.stillWanted()
+    try {
+      this.accept(await this.request('hello', { version: this.version, resumeid: this.resumeId }))
+      this.stillWanted()
       this.backoff = 1000
       this.on.connection('connected')
-      this.on.reset()
-    } catch {
-      if (!this.closing) this.scheduleReconnect()
+      return
+    } catch (err) {
+      if (!(err instanceof SignalingError) || err.code !== 'no_such_session') throw err
     }
+    // The session expired while we were away: start over with fresh credentials
+    this.settings = await this.refreshSettings()
+    this.stillWanted()
+    await this.hello()
+    this.stillWanted()
+    if (this.room) await this.request('room', this.room)
+    this.stillWanted()
+    this.backoff = 1000
+    this.on.connection('connected')
+    this.on.reset()
   }
 
   private send(type: string, body: unknown, id?: string): void {
@@ -208,20 +272,31 @@ export class HpbSignaling {
     this.ws.send(JSON.stringify({ ...(id ? { id } : {}), type, [type]: body }))
   }
 
-  private request(type: string, body: unknown): Promise<ServerMessage> {
+  /**
+   * A request the server answers. A socket can look open long after the network is gone (sleep, a
+   * dropped Wi-Fi), so no answer in time fails the request instead of leaving it waiting forever.
+   */
+  private request(type: string, body: unknown, timeoutMs = REQUEST_TIMEOUT): Promise<ServerMessage> {
     const id = String(++this.nextId)
     return new Promise((resolve, reject) => {
       if (this.ws?.readyState !== WebSocket.OPEN) {
         reject(new SignalingError('connection_lost', 'Not connected to the signaling server'))
         return
       }
-      this.pending.set(id, { resolve, reject })
+      const timer = setTimeout(() => {
+        this.pending.delete(id)
+        reject(new SignalingError('timeout', 'The signaling server did not answer'))
+      }, timeoutMs)
+      this.pending.set(id, { resolve, reject, timer })
       this.send(type, body, id)
     })
   }
 
   private failPending(err: Error): void {
-    for (const p of this.pending.values()) p.reject(err)
+    for (const p of this.pending.values()) {
+      clearTimeout(p.timer)
+      p.reject(err)
+    }
     this.pending.clear()
   }
 
@@ -229,6 +304,7 @@ export class HpbSignaling {
     const waiting = msg.id ? this.pending.get(msg.id) : undefined
     if (waiting) {
       this.pending.delete(msg.id!)
+      clearTimeout(waiting.timer)
       if (msg.type === 'error') {
         const e = msg.error as { code: string; message: string }
         // Joining a room we are already in is fine (e.g. after a reconnect)

@@ -21,6 +21,10 @@ import { getSync } from '@renderer/sync/engine'
 // participant, all through the media server of the High-Performance Backend.
 
 const OFFER_RETRY = 10_000
+/** An offer of ours the media server hasn't answered by then is made again (it may never have arrived) */
+const ANSWER_TIMEOUT = 15_000
+/** A screen share that hasn't reached the media server by then never will */
+const SCREEN_CONNECT_TIMEOUT = 20_000
 /** Our media state and name are re-sent to joiners, as media server offers carry no name */
 const STATE_REPEAT = [0, 1000, 2000, 4000, 8000, 16000]
 /** Attendee permissions */
@@ -62,6 +66,14 @@ export interface CallHandover {
 export class CallUnsupported extends Error {}
 
 class Cancelled extends Error {}
+
+/**
+ * For what runs on its own (an incoming message, a device going away): a failure is logged, as there
+ * is nobody to hand it to, instead of surfacing as an unhandled rejection.
+ */
+function quietly(work: Promise<unknown>, what: string): void {
+  work.catch((err) => console.warn(`${what} failed`, err))
+}
 
 function confirm(opts: { title: string; body: string; confirmLabel: string }): Promise<boolean> {
   return new Promise((resolve) => {
@@ -116,6 +128,14 @@ class CallSession {
   private videoSender: RTCRtpSender | null = null
   private audioSender: RTCRtpSender | null = null
   private statusChannel: RTCDataChannel | null = null
+  /** Our media has to be published again once the signaling connection is back */
+  private publishPending = false
+  private devicesWatched = false
+  /** Changes to the camera run one after the other: a second click waits for the first to finish */
+  private cameraQueue: Promise<void> = Promise.resolve()
+  /** Tracks whose device went away and is being replaced, so that is done once */
+  private readonly replacing = new WeakSet<MediaStreamTrack>()
+  private answerTimer: ReturnType<typeof setTimeout> | null = null
   /** Our subscriptions by stream key: session id for cameras, screenKey() for screens */
   private readonly subscribers = new Map<string, PeerLink>()
   /** What we receive from each subscription, as last told to the media server: layer, or -1 for no video */
@@ -170,21 +190,51 @@ class CallSession {
     return { muted: !!a?.muted || !this.microphone, videoOn: !!a?.videoOn }
   }
 
+  /**
+   * Joins the call. Hanging up while this is under way stops it at its next step, and what it did
+   * after the hang-up (a microphone opened, a session or the call joined on the server) is undone.
+   */
   async start(silent: boolean): Promise<void> {
+    try {
+      await this.join(silent)
+    } catch (err) {
+      if (!this.ended) throw err
+      await this.undoStart()
+      throw new Cancelled()
+    }
+  }
+
+  /** Throws once the call was left, so joining stops instead of going on without anyone knowing */
+  private stillWanted(): void {
+    if (this.ended) throw new Cancelled()
+  }
+
+  private async join(silent: boolean): Promise<void> {
     const room = this.account.rooms[this.token]
     const handover = this.handover
-    this.microphone = handover ? handover.microphone : await this.openMicrophone(room)
-    for (const t of this.microphone?.getAudioTracks() ?? []) t.enabled = !handover?.muted
-    this.canPublishVideo =
-      !(room.permissions && !(room.permissions & PUBLISH_VIDEO)) &&
-      (await navigator.mediaDevices.enumerateDevices()).some((d) => d.kind === 'videoinput')
-    if (handover?.camera && this.canPublishVideo) {
+    // Handed-over media is ours from the start, so leaving at any point releases it
+    if (handover) {
+      this.microphone = handover.microphone
       this.camera = handover.camera
       this.blur = handover.blur
+    } else {
+      this.microphone = await this.openMicrophone(room)
+      this.stillWanted()
+    }
+    for (const t of this.microphone?.getAudioTracks() ?? []) t.enabled = !handover?.muted
+    this.watchDevices()
+    const devices = await navigator.mediaDevices.enumerateDevices()
+    this.stillWanted()
+    this.canPublishVideo =
+      !(room.permissions && !(room.permissions & PUBLISH_VIDEO)) &&
+      devices.some((d) => d.kind === 'videoinput')
+    if (this.camera && this.canPublishVideo) {
       streams.set(SELF, new MediaStream([this.outgoingVideo!]))
     } else {
-      handover?.blur?.stop()
-      handover?.camera?.stop()
+      this.blur?.stop()
+      this.camera?.stop()
+      this.blur = null
+      this.camera = null
     }
     updateCall((c) => {
       c.videoOn = !!this.camera
@@ -195,6 +245,7 @@ class CallSession {
     })
 
     this.settings = await this.api.signalingSettings(this.token)
+    this.stillWanted()
     if (this.settings.signalingMode !== 'external' || !this.settings.server) {
       throw new CallUnsupported(
         'This server has no High-Performance Backend; calls in Hubbub need one for now'
@@ -206,36 +257,144 @@ class CallSession {
       this.settings,
       () => this.api.signalingSettings(this.token),
       {
-        message: (from, data) => void this.onMessage(from, data),
+        message: (from, data) => quietly(this.onMessage(from, data), `Call message “${data.type}”`),
         join: (sessions) => this.onJoin(sessions),
         leave: (ids) => ids.forEach((id) => this.removeRemote(id)),
         participants: (u) => this.onParticipants(u),
-        reset: () => void this.renegotiate(),
-        connection: (state) => updateCall((c) => void (c.status = state)),
-        closed: () => void this.end('You were removed from the call'),
+        reset: () => quietly(this.renegotiate(), 'Renegotiating the call'),
+        connection: (state) => quietly(this.onConnection(state), 'Call connection'),
+        closed: () => quietly(this.end('You were removed from the call'), 'Ending the call'),
         // A moderator started or stopped breakout rooms: continue the call in the other conversation
-        switchTo: (target) => void switchCallTo(this.accountId, target)
+        switchTo: (target) => quietly(switchCallTo(this.accountId, target), 'Moving the call')
       }
     )
     await this.signaling.connect()
+    this.stillWanted()
     if (!this.signaling.features.includes('mcu')) {
       throw new CallUnsupported('This server has no media server; calls in Hubbub need one for now')
     }
 
     // Our presence in the conversation (for typing) has to be gone first, see presence.ts
     await presenceYielded(this.accountId)
+    this.stillWanted()
     this.ncSession = await this.joinSession()
+    this.stillWanted()
     await this.signaling.joinRoom(this.token, this.ncSession)
+    this.stillWanted()
 
     const consent = await this.recordingConsent(room)
+    this.stillWanted()
     const flags =
       InCall.InCall | (this.microphone ? InCall.Audio : 0) | (this.canPublishVideo ? InCall.Video : 0)
     await this.api.joinCall(this.token, { flags, silent, ...(consent ? { recordingConsent: true } : {}) })
+    // Joined on the server, wanted or not: leaving (or undoing the start) leaves it there too
     this.joined = true
+    this.stillWanted()
     updateCall((c) => void (c.status = 'connected'))
     void window.hubbub.calls.setActive(true)
     await this.publish()
+    this.stillWanted()
     if (handover?.screen) await this.shareStream(handover.screen)
+  }
+
+  /**
+   * The call was left while it was still joining: leave() released what there was then, this
+   * releases what came after it.
+   */
+  private async undoStart(): Promise<void> {
+    // Not handed over to the next call meanwhile (handOver() takes them from us)
+    for (const t of this.microphone?.getTracks() ?? []) t.stop()
+    this.blur?.stop()
+    this.camera?.stop()
+    this.publisher?.close()
+    let left!: () => void
+    holdPresence(this.accountId, new Promise<void>((resolve) => (left = resolve)))
+    try {
+      await this.disconnect(false)
+    } finally {
+      left()
+    }
+  }
+
+  // --- Devices that go away ----------------------------------------------------
+
+  /**
+   * An unplugged microphone or camera ends its track (and changes the list of devices, which is
+   * checked too, as not every device says so): the call goes on with the system's, or without.
+   */
+  private watchDevices(): void {
+    const microphone = this.microphone?.getAudioTracks()[0]
+    if (microphone)
+      microphone.onended = () => quietly(this.microphoneLost(microphone), 'Replacing the microphone')
+    const camera = this.camera
+    if (camera) camera.onended = () => quietly(this.cameraLost(camera), 'Replacing the camera')
+    if (this.devicesWatched || this.ended) return
+    this.devicesWatched = true
+    navigator.mediaDevices.addEventListener('devicechange', this.onDeviceChange)
+  }
+
+  private readonly onDeviceChange = (): void => {
+    const microphone = this.microphone?.getAudioTracks()[0]
+    if (microphone?.readyState === 'ended')
+      quietly(this.microphoneLost(microphone), 'Replacing the microphone')
+    if (this.camera?.readyState === 'ended') quietly(this.cameraLost(this.camera), 'Replacing the camera')
+  }
+
+  private async microphoneLost(track: MediaStreamTrack): Promise<void> {
+    const lost = this.microphone
+    if (this.ended || !lost || lost.getAudioTracks()[0] !== track || this.replacing.has(track)) return
+    this.replacing.add(track)
+    // The chosen one is gone, so this opens the system's
+    const stream = await openMicrophoneStream(usePrefs.getState().microphoneId).catch(() => null)
+    const usable = stream?.getAudioTracks()[0]?.readyState === 'live'
+    if (this.ended || this.microphone !== lost || !stream || !usable) {
+      stream?.getTracks().forEach((t) => t.stop())
+      if (!this.ended && this.microphone === lost) await this.dropMicrophone()
+      return
+    }
+    await this.useMicrophone(stream)
+    showToast('Your microphone was disconnected. The call goes on with another one.')
+  }
+
+  /** No microphone any more: the call says so, to us and to the others, instead of sending silence */
+  private async dropMicrophone(): Promise<void> {
+    for (const t of this.microphone?.getTracks() ?? []) t.stop()
+    this.microphone = null
+    this.detectors.get(SELF)?.stop()
+    this.detectors.delete(SELF)
+    await this.audioSender?.replaceTrack(null).catch(() => undefined)
+    updateCall((c) => {
+      c.listenOnly = true
+      c.speaking = false
+    })
+    for (const id of this.remotes) this.sendTo(id, 'mute', { name: 'audio' })
+    this.sendStatus('audioOff')
+    showToast(
+      'Your microphone was disconnected, and there is no other one. The others can’t hear you.',
+      'error'
+    )
+  }
+
+  private cameraLost(track: MediaStreamTrack): Promise<void> {
+    return this.cameraChange(() => this.replaceCamera(track))
+  }
+
+  private async replaceCamera(track: MediaStreamTrack): Promise<void> {
+    if (this.ended || this.camera !== track || this.replacing.has(track)) return
+    this.replacing.add(track)
+    const next = await openCameraTrack(usePrefs.getState().cameraId).catch(() => null)
+    if (this.ended || this.camera !== track) {
+      next?.stop()
+      return
+    }
+    if (next && next.readyState === 'live') {
+      await this.useCamera(next)
+      showToast('Your camera was disconnected. The call goes on with another one.')
+      return
+    }
+    next?.stop()
+    await this.videoOff()
+    showToast('Your camera was disconnected, so it’s off now.', 'error')
   }
 
   private async openMicrophone(room: Room): Promise<MediaStream | null> {
@@ -328,6 +487,30 @@ class CallSession {
     this.publisher = link
     this.watchSelf()
     await link.offer(this.nick())
+    this.awaitAnswer(link)
+  }
+
+  /** An offer that got lost on the way (the connection dropped just then) would leave us unheard */
+  private awaitAnswer(link: PeerLink): void {
+    if (this.answerTimer) clearTimeout(this.answerTimer)
+    this.answerTimer = setTimeout(() => {
+      this.answerTimer = null
+      if (this.publisher === link && !this.ended) void this.republish()
+    }, ANSWER_TIMEOUT)
+  }
+
+  private answered(link: PeerLink): void {
+    if (this.publisher !== link || !this.answerTimer) return
+    clearTimeout(this.answerTimer)
+    this.answerTimer = null
+  }
+
+  private async onConnection(state: 'connected' | 'reconnecting'): Promise<void> {
+    updateCall((c) => void (c.status = state))
+    if (state !== 'connected' || !this.publishPending) return
+    // A new session comes with reset(), which publishes again itself
+    await Promise.resolve()
+    if (this.publishPending && !this.ended) await this.republish()
   }
 
   /** Whether we are speaking, for our own tile and for the others */
@@ -340,10 +523,15 @@ class CallSession {
   }
 
   private async republish(): Promise<void> {
+    if (this.answerTimer) clearTimeout(this.answerTimer)
+    this.answerTimer = null
     this.publisher?.close()
     this.publisher = null
     this.videoSender = null
     this.audioSender = null
+    // An offer sent now would go nowhere: it is made when the signaling connection is back
+    this.publishPending = !this.signaling?.connected
+    if (this.publishPending) return
     await this.publish().catch(() => undefined)
   }
 
@@ -493,7 +681,10 @@ class CallSession {
   /** The media server changed under us (new signaling session): connect everything again. */
   private async renegotiate(): Promise<void> {
     for (const key of [...this.subscribers.keys()]) this.dropSubscription(key)
-    if (this.screen) this.stopScreenShare()
+    if (this.screen) {
+      this.stopScreenShare()
+      showToast('Your screen is no longer shared: the connection was lost. You can share it again.', 'error')
+    }
     for (const id of this.offerTimers.keys()) this.stopOfferRequests(id)
     await this.republish()
     for (const id of this.remotes) this.requestOffer(id)
@@ -506,7 +697,10 @@ class CallSession {
     switch (data.type) {
       case 'answer': {
         const own = data.roomType === 'screen' ? this.screenPublisher : this.publisher
-        if (from === this.selfId && own && data.sid === own.sid) await own.acceptAnswer(String(payload.sdp))
+        if (from === this.selfId && own && data.sid === own.sid) {
+          await own.acceptAnswer(String(payload.sdp))
+          this.answered(own)
+        }
         break
       }
       case 'offer':
@@ -692,7 +886,7 @@ class CallSession {
     incall?: number
   }): void {
     if (update.all && update.incall === 0) {
-      void this.end('The call was ended for everyone')
+      quietly(this.end('The call was ended for everyone'), 'Ending the call')
       return
     }
     const list = update.changed ?? update.users ?? []
@@ -929,28 +1123,46 @@ class CallSession {
     showReaction(SELF, 'You', emoji)
   }
 
-  async setVideo(on: boolean): Promise<void> {
+  private cameraChange(change: () => Promise<void>): Promise<void> {
+    const done = this.cameraQueue.then(change)
+    this.cameraQueue = done.catch(() => undefined)
+    return done
+  }
+
+  setVideo(on: boolean): Promise<void> {
+    return this.cameraChange(() => this.applyVideo(on))
+  }
+
+  private async applyVideo(on: boolean): Promise<void> {
     if (!this.canPublishVideo || on === this.state.videoOn) return
-    if (on) {
-      const track = await this.openCamera()
-      if (!track || this.ended) {
-        track?.stop()
-        return
-      }
-      this.camera = track
-      if (usePrefs.getState().backgroundBlur) await this.updateBlur(false)
-      if (this.camera !== track) return
-      streams.set(SELF, new MediaStream([this.outgoingVideo!]))
-      await this.videoSender?.replaceTrack(this.outgoingVideo)
-    } else {
-      await this.videoSender?.replaceTrack(null)
-      this.blur?.stop()
-      this.blur = null
-      // Stopping the track turns the camera light off
-      this.camera?.stop()
-      this.camera = null
-      streams.delete(SELF)
+    if (!on) return this.videoOff()
+    const track = await this.openCamera()
+    if (!track || this.ended) {
+      track?.stop()
+      return
     }
+    this.camera = track
+    this.watchDevices()
+    if (usePrefs.getState().backgroundBlur) await this.updateBlur(false)
+    if (this.camera !== track) return
+    streams.set(SELF, new MediaStream([this.outgoingVideo!]))
+    await this.videoSender?.replaceTrack(this.outgoingVideo)
+    this.videoChanged(true)
+  }
+
+  private async videoOff(): Promise<void> {
+    await this.videoSender?.replaceTrack(null)
+    this.blur?.stop()
+    this.blur = null
+    // Stopping the track turns the camera light off
+    this.camera?.stop()
+    this.camera = null
+    streams.delete(SELF)
+    this.videoChanged(false)
+  }
+
+  /** Our camera went on or off: our own tile and the others are told */
+  private videoChanged(on: boolean): void {
     updateCall((c) => void (c.videoOn = on))
     bumpStream(SELF)
     for (const id of this.remotes) this.sendTo(id, on ? 'unmute' : 'mute', { name: 'video' })
@@ -972,40 +1184,58 @@ class CallSession {
       stream.getTracks().forEach((t) => t.stop())
       return
     }
+    await this.useMicrophone(stream)
+  }
+
+  /** Goes on with this microphone instead of the one so far (or of none) */
+  private async useMicrophone(stream: MediaStream): Promise<void> {
     const track = stream.getAudioTracks()[0]
     const muted = !!useCall.getState().active?.muted
     track.enabled = !muted
     const previous = this.microphone
     this.microphone = stream
+    this.watchDevices()
     // Without a microphone so far there is nothing to replace: publish again, with audio
     if (this.audioSender) await this.audioSender.replaceTrack(track)
     else await this.republish()
     previous?.getTracks().forEach((t) => t.stop())
     this.watchSelf()
     updateCall((c) => void (c.listenOnly = false))
-    if (!previous)
+    if (!previous) {
       for (const id of this.remotes) this.sendTo(id, muted ? 'mute' : 'unmute', { name: 'audio' })
+      this.sendStatus(muted ? 'audioOff' : 'audioOn')
+    }
   }
 
   /** Switches to another camera during the call; with the camera off, it is used next time. */
-  async switchCamera(): Promise<void> {
+  switchCamera(): Promise<void> {
+    return this.cameraChange(() => this.changeCamera())
+  }
+
+  private async changeCamera(): Promise<void> {
     if (!this.camera || this.ended) return
     const track = await this.openCamera()
     if (!track || this.ended || !this.camera) {
       track?.stop()
       return
     }
+    await this.useCamera(track)
+  }
+
+  /** Goes on with this camera instead of the one that is on */
+  private async useCamera(track: MediaStreamTrack): Promise<void> {
     const previous = this.camera
     const previousBlur = this.blur
     this.camera = track
     this.blur = null
+    this.watchDevices()
     if (usePrefs.getState().backgroundBlur) await this.updateBlur(false)
     if (this.camera !== track) return
     streams.set(SELF, new MediaStream([this.outgoingVideo!]))
     await this.videoSender?.replaceTrack(this.outgoingVideo)
     bumpStream(SELF)
     previousBlur?.stop()
-    previous.stop()
+    previous?.stop()
   }
 
   /** Plays the call through another speaker (the preference is already set). */
@@ -1087,18 +1317,33 @@ class CallSession {
     link.pc.addTrack(track, stream)
     let announced = false
     link.pc.onconnectionstatechange = () => {
+      if (this.screenPublisher !== link) return
       // Others can't know a screen is shared: ask the media server to offer it to each of them
-      if (link.pc.connectionState === 'connected' && !announced && this.screenPublisher === link) {
+      if (link.pc.connectionState === 'connected' && !announced) {
         announced = true
         for (const id of this.remotes) this.offerScreenTo(id)
+      } else if (link.pc.connectionState === 'failed') {
+        this.screenShareLost(link)
       }
     }
+    const connecting = setTimeout(() => {
+      this.timers.delete(connecting)
+      if (!announced) this.screenShareLost(link)
+    }, SCREEN_CONNECT_TIMEOUT)
+    this.timers.add(connecting)
     this.screenPublisher = link
     updateCall((c) => {
       c.sharing = true
       c.selfStreamVersion++
     })
     await link.offer(this.nick())
+  }
+
+  /** Nobody sees the screen any more (or ever did): sharing stops, rather than only looking shared */
+  private screenShareLost(link: PeerLink): void {
+    if (this.screenPublisher !== link || this.ended) return
+    this.stopScreenShare()
+    showToast('Your screen is no longer shared: the connection was lost. You can share it again.', 'error')
   }
 
   private offerScreenTo(sessionId: string): void {
@@ -1168,7 +1413,9 @@ class CallSession {
 
   private async release(endForEveryone: boolean, handingOver: boolean): Promise<void> {
     for (const t of this.timers) clearTimeout(t)
+    if (this.devicesWatched) navigator.mediaDevices.removeEventListener('devicechange', this.onDeviceChange)
     if (this.membersTimer) clearTimeout(this.membersTimer)
+    if (this.answerTimer) clearTimeout(this.answerTimer)
     for (const id of [...this.offerTimers.keys()]) this.stopOfferRequests(id)
     this.stopScreenShare()
     this.publisher?.close()
@@ -1188,9 +1435,20 @@ class CallSession {
       void window.hubbub.calls.setActive(false)
     }
 
-    if (this.joined) await this.api.leaveCall(this.token, endForEveryone).catch(() => undefined)
+    await this.disconnect(endForEveryone)
+  }
+
+  /** Leaves the call, the signaling server and the conversation session, as far as each was joined */
+  private async disconnect(endForEveryone: boolean): Promise<void> {
+    if (this.joined) {
+      this.joined = false
+      await this.api.leaveCall(this.token, endForEveryone).catch(() => undefined)
+    }
     await this.signaling?.close().catch(() => undefined)
-    if (this.ncSession) await this.api.leaveSession(this.token).catch(() => undefined)
+    if (this.ncSession) {
+      this.ncSession = ''
+      await this.api.leaveSession(this.token).catch(() => undefined)
+    }
   }
 }
 

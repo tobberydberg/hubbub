@@ -31,7 +31,9 @@ import { isGroupMessage } from '@renderer/lib/rooms'
 import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
 import { closeGoneRhs, jumpToMessage, openRoom, openThread, selectAccount } from './actions'
-import { catchUp, ChatPoller, loadInitial, loadThread } from './chat'
+import { catchUp, ChatPoller, loadForPolling, loadInitial, loadThread } from './chat'
+import { PollLoop } from './poll-loop'
+import { retryDelay, watchWake } from './backoff'
 import { notePresenceInRooms, refreshOwnStatus, startHeartbeat } from './status'
 import { loadOwnAbsence } from './absence'
 import { rememberVisited } from './visited'
@@ -68,9 +70,14 @@ class AccountSync {
   private timer: ReturnType<typeof setTimeout> | null = null
   private stopped = false
   private threadsRefreshedAt = 0
+  /** Refreshes that failed in a row: each one doubles the wait before the next (see retryDelay) */
+  private failures = 0
+  /** The server asked not to be asked again before then (Retry-After on 429 or 503) */
+  private notBefore = 0
   /** The refresh in progress: a poke during it waits for it instead of starting a second one */
   private ticking: Promise<void> | null = null
-  private notificationTimer: ReturnType<typeof setTimeout> | null = null
+  /** One loop, however many pushes arrive while a check is under way (see PollLoop) */
+  private readonly notificationLoop = new PollLoop(() => this.checkNotifications(), NOTIFICATIONS_INTERVAL)
   private notificationsEtag: string | undefined
   /** Highest notification id seen; null until the first check */
   private lastNotificationId: number | null = null
@@ -79,18 +86,13 @@ class AccountSync {
 
   async start(): Promise<void> {
     await this.tick()
-    this.scheduleNotifications()
+    this.notificationLoop.start()
   }
 
   stop(): void {
     this.stopped = true
     if (this.timer) clearTimeout(this.timer)
-    if (this.notificationTimer) clearTimeout(this.notificationTimer)
-  }
-
-  private scheduleNotifications(): void {
-    if (this.stopped) return
-    this.notificationTimer = setTimeout(() => void this.checkNotifications(), NOTIFICATIONS_INTERVAL)
+    this.notificationLoop.stop()
   }
 
   /** Talk's "remind me later" arrives as a Nextcloud notification for a message */
@@ -157,7 +159,8 @@ class AccountSync {
     )
   }
 
-  private async checkNotifications(): Promise<void> {
+  /** False when the server has no notifications to ask for */
+  private async checkNotifications(): Promise<boolean> {
     try {
       if (useApp.getState().accounts[this.accountId]?.status === 'online') {
         const res = await talk(this.accountId).notifications(this.notificationsEtag)
@@ -183,29 +186,41 @@ class AccountSync {
       }
     } catch (err) {
       // Without the notifications app the regular refresh still runs
-      if (err instanceof TalkError && err.status === 404) return
+      if (err instanceof TalkError && err.status === 404) return false
     }
-    this.scheduleNotifications()
+    return true
   }
 
   /** Checks notifications now (the push server said there's a new one) */
   checkNotificationsNow(): void {
-    if (this.notificationTimer) clearTimeout(this.notificationTimer)
-    void this.checkNotifications()
+    void this.notificationLoop.now()
   }
 
-  /** Refresh now and restart the timer. */
+  /** Refresh now and restart the timer; not before the time a server asked us to wait until. */
   async poke(): Promise<void> {
     if (this.ticking) return this.ticking
+    if (this.stopped || Date.now() < this.notBefore) return
     if (this.timer) clearTimeout(this.timer)
     await this.tick()
+  }
+
+  /** The computer woke up: what was in flight is stale, so everything is asked for again */
+  wake(): void {
+    void this.poke()
+    void this.notificationLoop.now()
   }
 
   private schedule(): void {
     if (this.stopped) return
     if (this.timer) clearTimeout(this.timer)
     const active = useApp.getState().activeAccountId === this.accountId
-    this.timer = setTimeout(() => void this.tick(), active ? ACTIVE_INTERVAL : BACKGROUND_INTERVAL)
+    const interval = active ? ACTIVE_INTERVAL : BACKGROUND_INTERVAL
+    // A server that can't be reached is asked less and less often; one that said when, not before then
+    const asked = Math.max(this.notBefore - Date.now(), 0)
+    this.timer = setTimeout(
+      () => void this.tick(),
+      retryDelay(interval, this.failures, { retryAfterMs: asked })
+    )
   }
 
   private tick(): Promise<void> {
@@ -268,6 +283,8 @@ class AccountSync {
         a.status = 'online'
         if (a.activeToken && !next[a.activeToken]) a.activeToken = null
       })
+      this.failures = 0
+      this.notBefore = 0
       // A thread (or other panel) of a conversation you left, or that was deleted, closes
       setApp((s) => closeGoneRhs(s, this.accountId))
       // … and files waiting to be sent there
@@ -280,6 +297,9 @@ class AccountSync {
   }
 
   private failed(err: unknown): void {
+    this.failures++
+    const busy = err instanceof TalkError && (err.status === 429 || err.status === 503)
+    this.notBefore = busy && err.retryAfterMs ? Date.now() + err.retryAfterMs : 0
     const unauthorized = err instanceof TalkError && err.status === 401
     const before = useApp.getState().accounts[this.accountId]
     update(this.accountId, (a) => {
@@ -408,7 +428,18 @@ export async function bootstrap(): Promise<void> {
     if (id) void syncs.get(id)?.poke()
     scheduleMarkRead()
   })
-  document.addEventListener('visibilitychange', scheduleMarkRead)
+  document.addEventListener('visibilitychange', () => {
+    // Shown again (the window was hidden or minimized): up to date at once, not at the next round
+    const id = useApp.getState().activeAccountId
+    if (document.visibilityState === 'visible' && id) void syncs.get(id)?.poke()
+    scheduleMarkRead()
+  })
+  // After sleep the long poll in flight is dead and the timers are late: start over right away
+  watchWake(() => {
+    for (const sync of syncs.values()) sync.wake()
+    stopPollers()
+    ensureActivePolling()
+  })
   // Back online: reconnect now rather than at the next try. Going offline shows at once too.
   window.addEventListener('online', () => {
     setApp({ networkOnline: true })
@@ -523,6 +554,8 @@ let callKey: string | null = null
 /** Key of the conversation/thread being polled (or loading); null when idle */
 let roomKey: string | null = null
 let threadKey: string | null = null
+/** Counts what was asked to be polled, so a load from before switching away and back starts nothing */
+const pollRound = { room: 0, thread: 0, call: 0 }
 
 function stopPollers(): void {
   roomPoller?.stop()
@@ -550,13 +583,16 @@ export function ensureActivePolling(): void {
     roomPoller = null
     roomKey = key
     if (token && key) {
-      const begin = (): void => {
-        if (roomKey !== key) return // switched away while history was loading
+      const round = ++pollRound.room
+      const wanted = (): boolean => roomKey === key && pollRound.room === round
+      const begin = (loaded: boolean): void => {
+        if (!loaded || !wanted() || roomPoller) return // switched away while history was loading
         roomPoller = new ChatPoller(accountId, token, undefined, () => scheduleMarkRead()).start()
         scheduleMarkRead()
       }
-      if (!s.chats[key]?.loaded) void loadInitial(accountId, token).then(begin)
-      else begin()
+      // A first load that fails is tried again, for as long as this conversation is the one open
+      if (!s.chats[key]?.loaded) void loadForPolling(accountId, token, wanted).then(begin)
+      else begin(true)
     }
   }
 
@@ -577,14 +613,14 @@ export function ensureActivePolling(): void {
     threadKey = wantThread
     if (wantThread && rhs) {
       const want = wantThread
+      const round = ++pollRound.thread
+      const wanted = (): boolean => threadKey === want && pollRound.thread === round
       const { token: tToken, rootId } = rhs
       const loaded = native
-        ? loadThread(accountId, tToken, rootId)
-        : s.chats[chatKey(accountId, tToken)]?.loaded
-          ? Promise.resolve()
-          : loadInitial(accountId, tToken)
-      void loaded.then(() => {
-        if (threadKey !== want) return
+        ? loadThread(accountId, tToken, rootId).then(() => true)
+        : loadForPolling(accountId, tToken, wanted)
+      void loaded.then((ok) => {
+        if (!ok || !wanted() || threadPoller) return
         threadPoller = new ChatPoller(accountId, tToken, native ? rootId : undefined, () => undefined).start()
       })
     }
@@ -602,9 +638,10 @@ export function ensureActivePolling(): void {
     callKey = want
     if (want && call) {
       const { accountId: cAccount, token: cToken } = call
-      const loaded = s.chats[want]?.loaded ? Promise.resolve() : loadInitial(cAccount, cToken)
-      void loaded.then(() => {
-        if (callKey !== want) return
+      const round = ++pollRound.call
+      const wanted = (): boolean => callKey === want && pollRound.call === round
+      void loadForPolling(cAccount, cToken, wanted).then((ok) => {
+        if (!ok || !wanted() || callPoller) return
         callPoller = new ChatPoller(cAccount, cToken, undefined, () =>
           markCallChatRead(cAccount, cToken)
         ).start()

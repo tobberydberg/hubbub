@@ -121,14 +121,15 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
               : 'A moderator will let you in. You can wait here; the conversation opens by itself.'}
           </p>
         </div>
-      ) : !chat.loaded ? (
-        <div className="empty-state">
-          <div className="spinner" />
-        </div>
       ) : chat.error && !messages.length ? (
         <div className="empty-state">
           <h2>Could not load messages</h2>
           <p>{chat.error}</p>
+          <p>Hubbub keeps trying.</p>
+        </div>
+      ) : !chat.loaded ? (
+        <div className="empty-state">
+          <div className="spinner" />
         </div>
       ) : (
         <MessageList

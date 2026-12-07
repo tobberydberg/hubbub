@@ -61,6 +61,46 @@ All notable changes to Hubbub are documented here. The format follows
   while you wrote, Hubbub tried again five times a second for as long as it lasted. It now waits a
   little longer after each try, up to half a minute, and is back to normal as soon as one gets through.
 
+- **A call that lost its connection reconnects once, not many times over**: while the signaling server couldn't
+  be reached, every failed try started two new ones, so tries piled up the longer you were offline, and one of
+  them could put you back in the conversation after you had hung up. There's one try at a time now, and hanging
+  up stops it.
+- **Hanging up no longer waits on a dead connection**: when the network had gone without the app noticing (after
+  sleep, or a dropped Wi-Fi), hanging up waited forever for the signaling server's goodbye, and the next call
+  stayed on "connecting". Goodbye now waits two seconds at most, and a server that doesn't answer while you join
+  says so instead of connecting forever.
+- **Hanging up while a call is still connecting really hangs up**: joining went on in the background, so you
+  ended up in the call with your microphone on and no call on screen, and the computer was kept awake. Joining
+  now stops at once, and anything already joined on the server is left again.
+- **Others hear you again after a short network drop**: when your media connection broke while the call was
+  reconnecting, the new one was offered to a connection that wasn't there, so the call said "connected" while
+  nobody could hear or see you. Your microphone and camera are now published again as soon as the connection is
+  back, and once more if the server never answered.
+- **Unplugging your microphone or camera during a call**: the call goes on with another microphone or camera
+  when there is one, and says so. When there isn't, it shows "No microphone" or turns the camera off, for you
+  and for the others, instead of looking as if you could still be heard and seen.
+- **A screen share that lost its connection stops, and tells you**: before, the call kept showing "sharing"
+  while nobody saw your screen. You can share it again right away.
+- **Double-clicking the camera button** no longer starts the camera twice, which could leave its light on after
+  the call.
+- **Call messages that can't be handled are skipped quietly**: one unreadable message from the signaling server,
+  or one that fails to apply, is logged and the call goes on, instead of raising an error behind the scenes.
+- **Checking for notifications no longer speeds up by itself**: on servers with live push, a push that arrived
+  during a check started a second check loop that never ended, and each such collision added another, so the app
+  asked the server more and more often the longer it ran. It's one loop now.
+- **A conversation that couldn't be loaded is loaded again, not filled from its beginning**: when the first load
+  of a conversation failed (a timeout, a moment offline), Hubbub treated it as loaded and empty, and then asked
+  the server for everything since its first message: its oldest messages arrived a hundred at a time while the
+  newest were missing. Now it says "Could not load messages", keeps trying, and only follows a conversation from
+  where its loaded messages end.
+- **Retry sends a failed message once, and as you wrote it**: a message that showed "Failed to send" although it
+  had reached the server (a timeout) was sent a second time by Retry. Retry now looks for it first, and sends it
+  only when it isn't there. A retried message also keeps its thread title and "send without notification".
+- **Gentler on a server that's down, quicker after sleep**: a server that can't be reached is asked again after
+  10, 20, 40 seconds and so on, up to every five minutes ("Try now" still tries at once), instead of every 10
+  seconds forever. And when the computer wakes from sleep, or the window is shown again, Hubbub catches up right
+  away instead of at the next round.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
