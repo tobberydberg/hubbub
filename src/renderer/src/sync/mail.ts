@@ -19,6 +19,7 @@ import {
   replyRecipients,
   replyReferences,
   replySubject,
+  takenBackExtras,
   shortName,
   textToHtml
 } from '@renderer/lib/mail-compose'
@@ -1760,6 +1761,10 @@ export async function scheduledAction(
   try {
     const mail = await backendOf(accountId).scheduledAction(item, action)
     if (mail) {
+      // From the address it was to be sent from
+      const identityId = account(accountId, item.account)?.identities.find(
+        (i) => i.email.toLowerCase() === mail.from.email.toLowerCase()
+      )?.id
       await newMessage(accountId, {
         account: item.account,
         to: mail.to,
@@ -1769,7 +1774,10 @@ export async function scheduledAction(
         startHtml: mail.html ?? textToHtml(mail.text),
         text: mail.text,
         plain: !mail.html,
-        attachments: mail.attachments.map((a) => ({ ...a, uid: crypto.randomUUID() }))
+        attachments: mail.attachments.map((a) => ({ ...a, uid: crypto.randomUUID() })),
+        // Still an answer in its conversation, signed and encrypted as it was to be sent
+        ...takenBackExtras(mail),
+        ...(identityId ? { identityId } : {})
       })
     } else showToast('Sent')
   } catch (err) {
