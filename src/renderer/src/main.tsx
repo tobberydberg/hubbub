@@ -42,6 +42,10 @@ startMenuBar()
 startFollowUp()
 startVip()
 startFocus()
+// The computer woke up or was unlocked: noted for now (syncing again hooks on here)
+window.hubbub.app.onSystemResume((reason) =>
+  window.hubbub.diagnostics.log('info', `Told that the computer is back (${reason})`)
+)
 // Leave the call properly when the app quits
 window.hubbub.calls.onHangup(() => void leaveCall().finally(() => window.hubbub.calls.setActive(false)))
 

@@ -31,6 +31,7 @@ import type {
   MenuBarState,
   NotifyOptions,
   OcsRequest,
+  SystemResumeReason,
   UploadRequest,
   UploadResult
 } from '@shared/ipc'
@@ -817,6 +818,17 @@ app.whenReady().then(() => {
   initDownloads(() => mainWindow)
   startMailLater(() => mainWindow)
   initTaskProgress(() => mainWindow)
+  // The computer woke up, or was unlocked: the window is told, to catch up (app.onSystemResume)
+  const resumed = (reason: SystemResumeReason) => (): void => {
+    console.log(`System ${reason === 'resume' ? 'woke from sleep' : 'was unlocked'}`)
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('system:resume', reason)
+  }
+  powerMonitor.on('resume', resumed('resume'))
+  powerMonitor.on('unlock-screen', resumed('unlock'))
+  // For the automated checks, which can't put the computer to sleep
+  if (!app.isPackaged && process.env.HUBBUB_TEST_RESUME) {
+    setTimeout(resumed('resume'), Number(process.env.HUBBUB_TEST_RESUME) || 3000)
+  }
 
   app.on('activate', () => {
     if (mainWindow) mainWindow.show()

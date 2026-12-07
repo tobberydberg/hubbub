@@ -114,7 +114,8 @@ HUBBUB_USER_DATA=/tmp/hubbub-dev HUBBUB_SCREENSHOT=/tmp/shot.png npx electron-vi
 conversation), and `HUBBUB_SCREENSHOT_DELAY` sets the wait in milliseconds before it runs. While a snippet
 runs, `window.__hubbubTrip('Mail')` makes that part of the window fail as a bug in it would (the names are in
 `App.tsx`), to see it contained, and `HUBBUB_DIAGNOSTICS_FILE=/tmp/diagnostics.txt` saves Settings → About →
-Export diagnostics there without asking.
+Export diagnostics there without asking. `HUBBUB_TEST_RESUME=5000` tells the window after that many
+milliseconds that the computer woke from sleep (`app.onSystemResume`).
 
 ## Releasing
 

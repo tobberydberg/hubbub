@@ -368,6 +368,9 @@ export type OfflineUsage = Record<string, { count: number; bytes: number }>
  */
 export type SecretProtection = 'keychain' | 'weak' | 'none'
 
+/** Why the window is told the computer is back: it woke from sleep, or its screen was unlocked */
+export type SystemResumeReason = 'resume' | 'unlock'
+
 /** What a diagnostics export says besides the basics */
 export interface DiagnosticsOptions {
   /** With the servers' addresses and the names signed in with; without, they're taken out of the log too */
@@ -666,6 +669,11 @@ export interface HubbubApi {
     setMenuBar(state: MenuBarState | null): Promise<void>
     /** Something chosen in its menu */
     onMenuBarAction(cb: (action: MenuBarAction) => void): () => void
+    /**
+     * Called when the computer wakes from sleep ('resume') or its screen is unlocked ('unlock'): connections
+     * made before are likely dead, and what's shown may be old. Both may come for one waking up.
+     */
+    onSystemResume(cb: (reason: SystemResumeReason) => void): () => void
   }
   diagnostics: {
     /** Writes a line to Hubbub's log on this computer (secrets are taken out there) */
