@@ -244,6 +244,8 @@ All notable changes to Hubbub are documented here. The format follows
   the message shows its reactions as they were again.
 - **A task changed offline keeps its changes**: when a task made offline had reached the server on a try
   whose answer was lost, the changes made to it afterwards were dropped. They're now made on it.
+- **Merged notes stay merged**: after a note written offline was merged with a change made to it elsewhere,
+  the older text in the editor was saved over the merged note, losing the other change.
 
 ## [0.12.0] - 2026-12-04
 

@@ -695,6 +695,8 @@ async function replayCreate(accountId: string, data: NoteChangeData): Promise<Re
 async function replaySave(accountId: string, id: number, base: string): Promise<ReplayOutcome> {
   const typed = typedOffline(accountId, id)
   if (!typed) return 'done'
+  /** What was written, before it's merged with a change made elsewhere */
+  const wrote = typed.content
   const note = notesOf(accountId).notes?.find((x) => x.id === id)
   const saveText = (content: string, etag: string): Promise<Note> =>
     notes(accountId).update(id, { content, title: titleOf(content), category: note?.category }, etag)
@@ -744,7 +746,8 @@ async function replaySave(accountId: string, id: number, base: string): Promise<
     showToast(`“${latest.title}” was changed elsewhere while you were offline. Both changes are kept.`)
   }
   const now = editing.get(accountId)
-  if (now?.id === id && now.content !== typed.content) now.base = saved.etag
+  // Typed on while this was saved: that's saved next (what was merged is saved, and isn't typed on)
+  if (now?.id === id && now.content !== wrote) now.base = saved.etag
   else forgetTyped(accountId, id)
   void cachePut(accountId, BUCKET, noteKey(id), { ...saved, content: typed.content })
   updateNotes(accountId, (n) => {
