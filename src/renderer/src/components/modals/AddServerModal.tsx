@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ExternalLink } from 'lucide-react'
 import type { CertificateInfo } from '@shared/ipc'
 import { setApp } from '@renderer/store/app'
@@ -15,6 +16,7 @@ const cleanError = (err: unknown): string =>
 
 /** Adds a server, or signs in again to one whose app password was revoked (`serverUrl` given). */
 export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; serverUrl?: string }) {
+  const { t } = useTranslation(['modals', 'common'])
   const reauth = !!serverUrl
   const [step, setStep] = useState<Step>('form')
   const [url, setUrl] = useState(serverUrl ?? '')
@@ -50,7 +52,7 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
 
   const connect = async (): Promise<void> => {
     setError(null)
-    if (!url.trim()) return setError('Please enter the address of your Nextcloud server.')
+    if (!url.trim()) return setError(t('addServer.noUrl'))
     setBusy(true)
     try {
       const start = await window.hubbub.accounts.startLogin(url)
@@ -97,26 +99,23 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
 
   if (step === 'waiting') {
     return (
-      <Modal title="Sign in to Nextcloud" onClose={onClose} size="small">
+      <Modal title={t('addServer.waitingTitle')} onClose={onClose} size="small">
         <div className="waiting">
           <div className="spinner" />
           <div>
-            <b>Complete the login in your browser.</b>
-            <p style={{ marginTop: 8 }}>
-              Hubbub opened your Nextcloud login page. After you grant access, you will be signed in here
-              automatically.
-            </p>
+            <b>{t('addServer.waitingHead')}</b>
+            <p style={{ marginTop: 8 }}>{t('addServer.waitingText')}</p>
           </div>
           <button
             className="btn-link"
             onClick={() => flow.current && void window.hubbub.app.openExternal(flow.current.loginUrl)}
           >
-            <ExternalLink size={14} /> Open the login page again
+            <ExternalLink size={14} /> {t('addServer.openAgain')}
           </button>
         </div>
         <div className="modal-footer" style={{ padding: '8px 0 0' }}>
           <button className="btn btn-tertiary" onClick={cancelWaiting}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
         </div>
       </Modal>
@@ -126,35 +125,31 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
   const manual = step === 'manual'
   return (
     <Modal
-      title={reauth ? 'Sign in again' : 'Add Server'}
+      title={reauth ? t('addServer.reauthTitle') : t('addServer.title')}
       onClose={onClose}
       size="small"
       footer={
         <>
           <button className="btn btn-tertiary" onClick={onClose}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
             disabled={busy || !url.trim() || (manual && (!loginName.trim() || !appPassword.trim()))}
             onClick={() => void (manual ? connectManual() : connect())}
           >
-            {busy ? 'Connecting…' : manual ? 'Sign in' : 'Connect'}
+            {busy ? t('addServer.connecting') : manual ? t('addServer.signIn') : t('addServer.connect')}
           </button>
         </>
       }
     >
-      <p>
-        {reauth
-          ? 'Your app password for this server was revoked or has expired. Sign in again to reconnect; your settings and categories are kept.'
-          : 'Connect Hubbub to a Nextcloud server with Talk. You can add as many servers as you like.'}
-      </p>
+      <p>{reauth ? t('addServer.reauthIntro') : t('addServer.intro')}</p>
       {error && <div className="error-box">{error}</div>}
       {cert && (
         <div className="field">
           <CertificateDetails cert={cert} />
           <button className="btn btn-danger" style={{ marginTop: 12 }} onClick={() => void trustAndRetry()}>
-            Trust this certificate and continue
+            {t('addServer.trust')}
           </button>
         </div>
       )}
@@ -165,7 +160,7 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
         }}
       >
         <div className="field">
-          <label htmlFor="server-url">Server URL</label>
+          <label htmlFor="server-url">{t('addServer.url')}</label>
           <input
             id="server-url"
             className="input"
@@ -175,21 +170,16 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
             readOnly={reauth}
             autoFocus={!reauth}
           />
-          <div className="help">The address you use to open Nextcloud in your browser.</div>
-          {/^\s*http:\/\//i.test(url) && (
-            <div className="help warn">
-              This address isn’t encrypted (http, not https): your password and messages can be read on the
-              network. Use it only for a server on your own computer or a network you trust.
-            </div>
-          )}
+          <div className="help">{t('addServer.urlHelp')}</div>
+          {/^\s*http:\/\//i.test(url) && <div className="help warn">{t('addServer.http')}</div>}
         </div>
         {!reauth && (
           <div className="field">
-            <label htmlFor="server-label">Server display name (optional)</label>
+            <label htmlFor="server-label">{t('addServer.label')}</label>
             <input
               id="server-label"
               className="input"
-              placeholder="e.g. Work"
+              placeholder={t('addServer.labelPlaceholder')}
               value={label}
               onChange={(e) => setLabel(e.target.value)}
             />
@@ -198,7 +188,7 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
         {manual && (
           <>
             <div className="field">
-              <label htmlFor="login">Login name</label>
+              <label htmlFor="login">{t('addServer.loginName')}</label>
               <input
                 id="login"
                 className="input"
@@ -207,7 +197,7 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
               />
             </div>
             <div className="field">
-              <label htmlFor="apppw">App password</label>
+              <label htmlFor="apppw">{t('addServer.appPassword')}</label>
               <input
                 id="apppw"
                 className="input"
@@ -215,16 +205,14 @@ export function AddServerModal({ onClose, serverUrl }: { onClose: () => void; se
                 value={appPassword}
                 onChange={(e) => setAppPassword(e.target.value)}
               />
-              <div className="help">
-                Create one in Nextcloud under Personal settings → Security → Devices &amp; sessions.
-              </div>
+              <div className="help">{t('addServer.appPasswordHelp')}</div>
             </div>
           </>
         )}
         <button type="submit" hidden />
       </form>
       <button className="btn-link" onClick={() => setStep(manual ? 'form' : 'manual')}>
-        {manual ? 'Sign in with the browser instead' : 'Sign in with an app password instead'}
+        {manual ? t('addServer.useBrowser') : t('addServer.useAppPassword')}
       </button>
     </Modal>
   )

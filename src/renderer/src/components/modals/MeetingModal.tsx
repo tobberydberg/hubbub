@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { talk } from '@renderer/api/talk'
 import { parseCalendars, type Calendar } from '@renderer/lib/calendars'
+import { dateLocale } from '@renderer/lib/locale'
 import { formatAt } from '@renderer/lib/time'
 import { passwordProblem, withAskForPassword, withInvitePassword } from '@renderer/lib/meeting-password'
 import { setApp, showToast, useApp, type ModalState } from '@renderer/store/app'
@@ -16,15 +18,10 @@ import { PasswordField } from '../calls/MeetingPassword'
 const close = (): void => setApp({ modal: null })
 const DURATIONS = [15, 30, 45, 60, 90, 120]
 
-/** Talk's reasons for refusing a meeting */
-const ERRORS: Record<string, string> = {
-  calendar: 'That calendar was not found. Pick another one.',
-  email:
-    'Your account has no email address. Add one in your Nextcloud personal settings, the invitations are sent from it.',
-  start: 'The meeting has to start in the future.',
-  end: 'The meeting has to end after it starts.',
-  conversation: 'Meetings can’t be scheduled for this conversation.'
-}
+/** Talk's reasons for refusing a meeting, explained in modals:meeting.errors.<reason> */
+const ERRORS = ['calendar', 'email', 'start', 'end', 'conversation'] as const
+const isTalkError = (message: string): message is (typeof ERRORS)[number] =>
+  (ERRORS as readonly string[]).includes(message)
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -35,6 +32,7 @@ function nextFullHour(): Date {
 }
 
 export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'meeting' }> }) {
+  const { t } = useTranslation(['modals', 'common'])
   const room = useApp((s) => s.accounts[modal.accountId]?.rooms[modal.token])
   const start0 = nextFullHour()
   const [title, setTitle] = useState(room?.displayName ?? '')
@@ -84,7 +82,7 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
       })
       .catch((err) => {
         setCalendars([])
-        setError(`Could not load your calendars: ${err instanceof Error ? err.message : String(err)}`)
+        setError(t('meeting.loadFailed', { error: err instanceof Error ? err.message : String(err) }))
       })
   }, [modal.accountId])
 
@@ -100,7 +98,7 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
         await setGuestPassword(modal.accountId, modal.token, password, passwordInInvite).catch(
           (err: unknown) => {
             throw new Error(
-              `The password wasn’t accepted: ${err instanceof Error ? err.message : String(err)}`
+              t('meeting.passwordRefused', { error: err instanceof Error ? err.message : String(err) })
             )
           }
         )
@@ -120,91 +118,90 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
         attendeeIds: everyone ? null : []
       })
       const name = calendars?.find((c) => c.uri === calendar)?.name ?? calendar
-      showToast(`Meeting scheduled for ${formatAt(start)} in ${name}`)
+      showToast(t('meeting.scheduled', { when: formatAt(start), calendar: name }))
       close()
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
-      setError(ERRORS[message] ?? message)
+      setError(isTalkError(message) ? t(`meeting.errors.${message}`) : message)
       setBusy(false)
     }
   }
 
   return (
     <Modal
-      title="Schedule a meeting"
+      title={t('meeting.title')}
       onClose={close}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button className="btn btn-primary" disabled={!valid || busy} onClick={() => void save()}>
-            Schedule
+            {t('meeting.schedule')}
           </button>
         </>
       }
     >
       {error && <div className="error-box">{error}</div>}
-      <label className="field-label">Title</label>
+      <label className="field-label">{t('meeting.titleField')}</label>
       <input className="input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
       <div className="meeting-when">
         <div>
-          <label className="field-label">Date</label>
+          <label className="field-label">{t('meeting.date')}</label>
           <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
         <div>
-          <label className="field-label">Start</label>
+          <label className="field-label">{t('meeting.start')}</label>
           <input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         </div>
         <div>
-          <label className="field-label">Length</label>
+          <label className="field-label">{t('meeting.length')}</label>
           <select className="input" value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>
             {DURATIONS.map((m) => (
               <option key={m} value={m}>
-                {m < 60 ? `${m} minutes` : m === 60 ? '1 hour' : `${m / 60} hours`}
+                {m < 60
+                  ? t('meeting.minutes', { count: m })
+                  : t('meeting.hours', { count: m / 60, hours: (m / 60).toLocaleString(dateLocale()) })}
               </option>
             ))}
           </select>
         </div>
       </div>
-      <label className="field-label">Calendar</label>
+      <label className="field-label">{t('meeting.calendar')}</label>
       <select
         className="input"
         value={calendar}
         disabled={!calendars?.length}
         onChange={(e) => setCalendar(e.target.value)}
       >
-        {calendars === null && <option>Loading…</option>}
-        {calendars?.length === 0 && <option>No calendar you can add events to</option>}
+        {calendars === null && <option>{t('common:status.loading')}</option>}
+        {calendars?.length === 0 && <option>{t('meeting.noCalendar')}</option>}
         {calendars?.map((c) => (
           <option key={c.uri} value={c.uri}>
             {c.name}
           </option>
         ))}
       </select>
-      <label className="field-label">Invite</label>
+      <label className="field-label">{t('meeting.invite')}</label>
       <div className="meeting-invite">
         <label>
-          <input type="radio" checked={everyone} onChange={() => setEveryone(true)} /> Everyone in the
-          conversation
+          <input type="radio" checked={everyone} onChange={() => setEveryone(true)} /> {t('meeting.everyone')}
         </label>
         <label>
-          <input type="radio" checked={!everyone} onChange={() => setEveryone(false)} /> Only me
+          <input type="radio" checked={!everyone} onChange={() => setEveryone(false)} /> {t('meeting.onlyMe')}
         </label>
       </div>
       {guestsPossible && (
         <>
-          <label className="field-label">Password for guests</label>
+          <label className="field-label">{t('meeting.guestPassword')}</label>
           <PasswordField
             accountId={modal.accountId}
             value={password}
             onChange={setPassword}
-            placeholder={room?.hasPassword ? 'Leave empty to keep the current one' : 'Optional'}
+            placeholder={room?.hasPassword ? t('meeting.keepPassword') : t('meeting.optional')}
           />
           <p className="help">
-            {room?.type === RoomType.Public
-              ? 'Guests without an account join by the conversation’s link with this password.'
-              : 'With a password, guests without an account can join by the conversation’s link too.'}
+            {room?.type === RoomType.Public ? t('meeting.guestsPublic') : t('meeting.guestsGroup')}
           </p>
           {passwordIssue && <p className="error-text">{passwordIssue}</p>}
           {password && (
@@ -214,19 +211,19 @@ export function MeetingModal({ modal }: { modal: Extract<ModalState, { type: 'me
                 checked={passwordInInvite}
                 onChange={(e) => setPasswordInInvite(e.target.checked)}
               />
-              Include the password in the invitation
+              {t('meeting.passwordInInvite')}
             </label>
           )}
         </>
       )}
-      <label className="field-label">Description</label>
+      <label className="field-label">{t('meeting.description')}</label>
       <textarea
         className="input"
         rows={3}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
       />
-      <p className="help">The event links to this conversation, so everyone can join the call from it.</p>
+      <p className="help">{t('meeting.linkHelp')}</p>
     </Modal>
   )
 }

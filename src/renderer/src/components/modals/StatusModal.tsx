@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Circle, Clock, EyeOff, MinusCircle, Smile, X } from 'lucide-react'
 import { talk } from '@renderer/api/talk'
+import { t as translate } from '@renderer/i18n'
 import {
   CLEAR_AFTER,
   clearAfterOf,
@@ -21,21 +23,28 @@ import { Modal } from '../common/Modal'
 // Your status, as Nextcloud's own status dialog sets it: online, away, busy, do not disturb or
 // invisible, and a message with an emoji ("🏡 Working remotely") that can clear itself.
 
+// The values are Nextcloud's; each label is asked for when shown (modals:status.choices.<value>), so it's
+// in the language of the window.
+const choice = (value: 'online' | 'away' | 'busy' | 'dnd' | 'invisible', icon: React.ReactNode) => ({
+  value,
+  icon,
+  get label(): string {
+    return translate(`modals:status.choices.${value}`)
+  }
+})
+
 export const STATUS_CHOICES = [
-  {
-    value: 'online',
-    label: 'Online',
-    icon: <Circle size={16} fill="var(--online-indicator)" stroke="none" />
-  },
-  { value: 'away', label: 'Away', icon: <Clock size={16} color="var(--away-indicator)" /> },
-  { value: 'busy', label: 'Busy', icon: <Circle size={16} fill="var(--dnd-indicator)" stroke="none" /> },
-  { value: 'dnd', label: 'Do not disturb', icon: <MinusCircle size={16} color="var(--dnd-indicator)" /> },
-  { value: 'invisible', label: 'Invisible', icon: <EyeOff size={16} /> }
+  choice('online', <Circle size={16} fill="var(--online-indicator)" stroke="none" />),
+  choice('away', <Clock size={16} color="var(--away-indicator)" />),
+  choice('busy', <Circle size={16} fill="var(--dnd-indicator)" stroke="none" />),
+  choice('dnd', <MinusCircle size={16} color="var(--dnd-indicator)" />),
+  choice('invisible', <EyeOff size={16} />)
 ]
 
 const close = (): void => setApp({ modal: null })
 
 export function StatusModal({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['modals', 'common'])
   const own = useApp((s) => s.accounts[accountId]?.ownStatus)
   const canBeBusy = useApp((s) => s.accounts[accountId]?.canBeBusy)
   const [status, setStatus] = useState(
@@ -99,7 +108,7 @@ export function StatusModal({ accountId }: { accountId: string }) {
 
   return (
     <Modal
-      title="Set your status"
+      title={t('status.title')}
       onClose={close}
       footer={
         <>
@@ -114,23 +123,23 @@ export function StatusModal({ accountId }: { accountId: string }) {
                 close()
               }}
             >
-              Clear status message
+              {t('status.clearMessage')}
             </button>
           )}
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
             disabled={saving || (hasMessage && customInvalid)}
             onClick={() => void save()}
           >
-            Set status
+            {t('status.set')}
           </button>
         </>
       }
     >
-      <div className="status-types" role="radiogroup" aria-label="Status">
+      <div className="status-types" role="radiogroup" aria-label={t('status.status')}>
         {statusChoices.map((c) => (
           <button
             key={c.value}
@@ -145,18 +154,18 @@ export function StatusModal({ accountId }: { accountId: string }) {
         ))}
       </div>
 
-      <label className="field-label">Status message</label>
+      <label className="field-label">{t('status.message')}</label>
       <div className="status-input">
         <button
           className="status-emoji"
-          title="Choose an emoji"
+          title={t('status.emoji')}
           onClick={(e) => setEmoji(anchorFrom(e.currentTarget))}
         >
           {icon || <Smile size={18} />}
         </button>
         <input
           className="input"
-          placeholder="What’s your status?"
+          placeholder={t('status.placeholder')}
           maxLength={80}
           value={message}
           autoFocus
@@ -169,7 +178,7 @@ export function StatusModal({ accountId }: { accountId: string }) {
         {(message || icon) && (
           <button
             className="icon-btn small status-input-clear"
-            title="Clear the message"
+            title={t('status.clearInput')}
             onClick={() => {
               setMessage('')
               setIcon(null)
@@ -197,7 +206,7 @@ export function StatusModal({ accountId }: { accountId: string }) {
         ))}
       </div>
 
-      <label className="field-label">Clear status message after</label>
+      <label className="field-label">{t('status.clearAfter')}</label>
       <div className="status-clear-row">
         <select
           className="input"
@@ -228,10 +237,10 @@ export function StatusModal({ accountId }: { accountId: string }) {
       {hasMessage && (
         <p className="help">
           {customInvalid
-            ? 'Choose a time in the future.'
+            ? t('status.future')
             : clearAt
-              ? `Shown ${formatUntil(clearAt)}.`
-              : 'The message stays until you clear it.'}
+              ? t('status.shownUntil', { until: formatUntil(clearAt) })
+              : t('status.stays')}
         </p>
       )}
 

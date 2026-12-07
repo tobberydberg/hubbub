@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import { setApp, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
@@ -30,6 +31,7 @@ const shortDay = (day: string): string =>
   })
 
 export function OutOfOfficeModal({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['modals', 'common'])
   const own = useApp((s) => s.accounts[accountId]?.ownAbsence)
   const supported = useApp((s) => s.accounts[accountId]?.absenceSupported !== false)
   const selfId = useApp((s) => s.accounts[accountId]?.info.userId)
@@ -113,7 +115,7 @@ export function OutOfOfficeModal({ accountId }: { accountId: string }) {
 
   return (
     <Modal
-      title="Out of office"
+      title={t('outOfOffice.title')}
       onClose={close}
       footer={
         <>
@@ -128,18 +130,22 @@ export function OutOfOfficeModal({ accountId }: { accountId: string }) {
                 if (ok) close()
               }}
             >
-              End now
+              {t('outOfOffice.endNow')}
             </button>
           )}
           <button className="btn btn-tertiary" onClick={close}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
             disabled={!valid || saving || !loaded}
             onClick={() => void save()}
           >
-            {saving ? 'Saving…' : active ? 'Save changes' : 'Set out of office'}
+            {saving
+              ? t('common:status.saving')
+              : active
+                ? t('outOfOffice.saveChanges')
+                : t('outOfOffice.set')}
           </button>
         </>
       }
@@ -147,31 +153,30 @@ export function OutOfOfficeModal({ accountId }: { accountId: string }) {
       {own ? (
         <p className="ooo-now">
           {absentToday(own)
-            ? `You’re out of office until ${shortDay(own.lastDay)}.`
-            : `You’ll be out of office from ${shortDay(own.firstDay)} to ${shortDay(own.lastDay)}.`}
+            ? t('outOfOffice.nowAway', { last: shortDay(own.lastDay) })
+            : t('outOfOffice.willBeAway', { first: shortDay(own.firstDay), last: shortDay(own.lastDay) })}
           {plan && (
             <>
               {' '}
-              Hubbub also set{' '}
-              {[
-                (plan.ncMail || plan.sieveRule) && 'the mail reply',
-                (plan.statusSet || plan.statusPending) && 'your status',
-                plan.eventHref && 'the calendar'
-              ]
-                .filter(Boolean)
-                .join(', ') || 'nothing more'}
-              .
+              {t('outOfOffice.alsoSet', {
+                what:
+                  [
+                    (plan.ncMail || plan.sieveRule) && t('outOfOffice.setMail'),
+                    (plan.statusSet || plan.statusPending) && t('outOfOffice.setStatus'),
+                    plan.eventHref && t('outOfOffice.setCalendar')
+                  ]
+                    .filter(Boolean)
+                    .join(', ') || t('outOfOffice.setNothing')
+              })}
             </>
           )}
         </p>
       ) : (
-        <p className="help ooo-intro">
-          While you’re away, people who write to you in Talk see your message, and who to contact instead.
-        </p>
+        <p className="help ooo-intro">{t('outOfOffice.intro')}</p>
       )}
       <div className="ooo-days">
         <label>
-          <span className="field-label">First day</span>
+          <span className="field-label">{t('outOfOffice.firstDay')}</span>
           <input
             className="input"
             type="date"
@@ -183,7 +188,7 @@ export function OutOfOfficeModal({ accountId }: { accountId: string }) {
           />
         </label>
         <label>
-          <span className="field-label">Last day</span>
+          <span className="field-label">{t('outOfOffice.lastDay')}</span>
           <input
             className="input"
             type="date"
@@ -194,32 +199,36 @@ export function OutOfOfficeModal({ accountId }: { accountId: string }) {
         </label>
       </div>
 
-      <label className="field-label">Short message</label>
+      <label className="field-label">{t('outOfOffice.shortMessage')}</label>
       <input
         className="input"
-        placeholder="For example: On vacation"
+        placeholder={t('outOfOffice.shortPlaceholder')}
         maxLength={100}
         value={status}
         onChange={(e) => setStatus(e.target.value)}
       />
 
-      <label className="field-label">Message</label>
+      <label className="field-label">{t('outOfOffice.message')}</label>
       <textarea
         className="input"
         rows={4}
-        placeholder="For example: I’m away until 3 December. For anything urgent, contact Carol."
+        placeholder={t('outOfOffice.messagePlaceholder')}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
       />
 
       {supported && (
         <>
-          <label className="field-label">Contact instead (optional)</label>
+          <label className="field-label">{t('outOfOffice.replacement')}</label>
           {replacement ? (
             <div className="ooo-replacement">
               <Avatar accountId={accountId} userId={replacement.id} name={replacement.name} size={24} />
               <span>{replacement.name}</span>
-              <button className="icon-btn small" title="Remove" onClick={() => setReplacement(null)}>
+              <button
+                className="icon-btn small"
+                title={t('common:actions.remove')}
+                onClick={() => setReplacement(null)}
+              >
                 <X size={15} />
               </button>
             </div>
@@ -227,7 +236,7 @@ export function OutOfOfficeModal({ accountId }: { accountId: string }) {
             <div className="guest-picker">
               <input
                 className="input"
-                placeholder="Search for a colleague"
+                placeholder={t('outOfOffice.searchColleague')}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -254,35 +263,22 @@ export function OutOfOfficeModal({ accountId }: { accountId: string }) {
         </>
       )}
 
-      <div className="field-label">While you’re away</div>
+      <div className="field-label">{t('outOfOffice.whileAway')}</div>
       <div className="ooo-parts">
         {mailWay &&
           tick(
             'mail',
-            'Reply to mail automatically',
-            mailWay === 'nextcloud'
-              ? 'With the message above, by Nextcloud Mail, on these days only.'
-              : 'With the message above, by a rule on your mail server, on these days only.'
+            t('outOfOffice.mailReply'),
+            mailWay === 'nextcloud' ? t('outOfOffice.mailReplyNextcloud') : t('outOfOffice.mailReplySieve')
           )}
         {tick(
           'status',
-          'Do not disturb, with the short message',
-          supported
-            ? 'Nextcloud sets it on the first day and takes it back after the last; Hubbub sets it at once when you’re away already.'
-            : 'Hubbub sets it on the first day (while it runs) and takes it back after the last.'
+          t('outOfOffice.dnd'),
+          supported ? t('outOfOffice.dndNextcloud') : t('outOfOffice.dndHubbub')
         )}
         {supported
-          ? tick(
-              'calendar',
-              'The days blocked in your calendar',
-              'Nextcloud adds an all-day event to your default calendar.',
-              true
-            )
-          : tick(
-              'calendar',
-              'Block the days in your calendar',
-              'An all-day busy event in your default calendar.'
-            )}
+          ? tick('calendar', t('outOfOffice.calendarBlocked'), t('outOfOffice.calendarBlockedSub'), true)
+          : tick('calendar', t('outOfOffice.calendarBlock'), t('outOfOffice.calendarBlockSub'))}
       </div>
     </Modal>
   )
