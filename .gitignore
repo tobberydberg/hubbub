@@ -5,3 +5,5 @@ dist/
 .DS_Store
 .env
 *.tsbuildinfo
+# The documentation site, built by mkdocs build
+site/

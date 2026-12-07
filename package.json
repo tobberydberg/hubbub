@@ -2,7 +2,7 @@
   "name": "hubbub-desktop",
   "productName": "Hubbub",
   "version": "0.12.0",
-  "description": "A Mattermost-style desktop client for Nextcloud Talk with multi-server support",
+  "description": "A Mattermost-style desktop app for Nextcloud: chat, calls, mail, calendar, tasks, notes and files",
   "main": "./out/main/index.js",
   "desktopName": "io.github.tobberydberg.hubbub.desktop",
   "author": "Tobias Rydberg",

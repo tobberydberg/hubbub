@@ -27,6 +27,10 @@ All notable changes to Hubbub are documented here. The format follows
   asks), Esc to close its details, [ and ] for the previous and next view or list, and G then A, T, U, I or C
   for All, Today, Upcoming, Important or Completed. Notes: C for a new note, / to search, J/K for the next and
   previous note, # or Delete to delete the open one (Hubbub asks).
+- **Help for Hubbub**: **Help → Hubbub Help** opens Hubbub's documentation on the web: getting started
+  (installing, opening it the first time, what your server needs), every part of Hubbub, accounts and
+  Microsoft 365, working offline, every setting, the keyboard shortcuts, privacy, troubleshooting, what's
+  Beta and what's not there yet, and a page for administrators.
 
 ### Security
 
