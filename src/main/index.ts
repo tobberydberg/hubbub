@@ -174,6 +174,8 @@ import {
   offlineUsage
 } from './offline'
 import { containCrashes } from './crash'
+import { profileOverride } from './dev-env'
+import { installPermissionHandlers } from './permissions'
 import { exportDiagnostics, openLogFolder } from './diagnostics'
 import { initLog, logFromWindow } from './log'
 import { readJson, secretProtection, writeJson } from './storage'
@@ -182,7 +184,9 @@ import { checkForUpdates, initUpdater, installUpdate } from './updater'
 const APP_ID = 'io.github.tobberydberg.hubbub'
 
 // Development aids: a separate profile directory, and automated screenshots (see CONTRIBUTING.md)
-if (process.env.HUBBUB_USER_DATA) app.setPath('userData', process.env.HUBBUB_USER_DATA)
+// (an installed Hubbub only takes another profile with HUBBUB_DEV=1; see dev-env.ts)
+const profile = profileOverride(process.env, app.isPackaged)
+if (profile) app.setPath('userData', profile)
 if (!app.isPackaged && process.env.HUBBUB_DOWNLOADS) app.setPath('downloads', process.env.HUBBUB_DOWNLOADS)
 // From here on what is printed is kept in the log too, and what nobody caught is written there
 initLog()
@@ -205,6 +209,12 @@ const uploads = new Map<string, AbortController>()
 let quitting = false
 
 registerMediaScheme()
+// Camera, microphone, screen, clipboard …: only what Hubbub uses, and only for its own windows
+installPermissionHandlers(
+  (contents) =>
+    (!!mainWindow && !mainWindow.isDestroyed() && contents === mainWindow.webContents) ||
+    (!!callWindow && !callWindow.isDestroyed() && contents === callWindow.webContents)
+)
 containCrashes(
   () => mainWindow,
   () => quitting
@@ -372,9 +382,11 @@ const KEYCHAIN_NAMES = {
   none: 'NOT protected: no system keychain, stored unencrypted'
 } as const
 
-/** Only accept IPC from our own renderer. */
+/** Only accept IPC from our own renderer, */
 function trusted(event: IpcMainInvokeEvent | IpcMainEvent): boolean {
-  return !!mainWindow && event.sender === mainWindow.webContents
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return false
+  // … and from the window's own page, not from a frame inside it (a mail's content, a preview)
+  return !!event.senderFrame && event.senderFrame === mainWindow.webContents.mainFrame
 }
 
 function handle<A extends unknown[], R>(channel: string, fn: (...args: A) => R | Promise<R>): void {

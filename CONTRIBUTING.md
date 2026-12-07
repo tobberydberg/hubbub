@@ -26,6 +26,9 @@ To keep your development data separate from an installed Hubbub, set a separate 
 HUBBUB_USER_DATA=/tmp/hubbub-dev npm run dev
 ```
 
+An installed (packaged) Hubbub ignores `HUBBUB_USER_DATA`, so that no other program can start it on a profile
+of its own making; to test a packaged build on a separate profile, say so with `HUBBUB_DEV=1` as well.
+
 Files downloaded from the chat go to your Downloads folder; `HUBBUB_DOWNLOADS=/tmp/hubbub-downloads` sends them
 elsewhere (development builds only).
 

@@ -30,6 +30,11 @@ All notable changes to Hubbub are documented here. The format follows
   without GNOME Keyring or KWallet running, mostly): Settings → Accounts and Advanced say so, with what to
   do. Before, they were quietly stored unprotected. In that state, private keys for signed and encrypted
   mail are only kept locked with their passphrase.
+- Hubbub's windows now only get what Hubbub uses from your computer — camera and microphone for calls,
+  sharing the screen, choosing the speaker, copying, full screen — and everything else a page could ask
+  for (your location, notifications, USB and other devices, reading the clipboard…) is refused. Requests
+  to the app's inner workings are only taken from the window's own page, and an installed Hubbub no
+  longer starts on another profile folder because a program asked it to.
 
 ### Fixed
 
