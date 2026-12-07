@@ -339,6 +339,11 @@ export interface OutgoingMail {
   text: string
   inReplyTo?: string
   references?: string[]
+  /**
+   * Its Message-ID, with its <>: chosen once when it's sent, so that trying again sends the same message
+   * (mail servers and apps know a second copy by it) and it can be looked for in Sent
+   */
+  messageId?: string
   attachments: OutgoingAttachment[]
   /** Ask for a read receipt (Disposition-Notification-To) */
   receipt?: boolean

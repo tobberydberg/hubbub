@@ -3,8 +3,8 @@ import { net, type BrowserWindow } from 'electron'
 import type { OutgoingMail, ScheduledMail } from '@shared/mail'
 import { getImapSettings } from './imap'
 import { ensureFolder, folderFor, imapEnvelopes, imapFind, imapMove, imapSetFlags } from './mail-imap'
-import { onSendProgress, sendMail, settle } from './mail-send'
-import { retryDelay, sendFailure } from './mail-send-errors'
+import { onSendProgress, sendMail, sentAlready, settle } from './mail-send'
+import { MAYBE_SENT, retryDelay, SendError, sendFailure } from './mail-send-errors'
 import { showNotification } from './notify'
 import { setTaskProgress } from './task-progress'
 import { readJson, writeJson } from './storage'
@@ -29,6 +29,8 @@ interface StoredScheduled extends ScheduledMail {
   attempts?: number
   /** The user was told that it's late */
   told?: boolean
+  /** Being handed to the server since then (ms): still there after a restart, Hubbub quit in the middle */
+  sending?: number
 }
 
 /** After this long past its time, the user is told once that a message still waits for the server */
@@ -80,6 +82,9 @@ const loadScheduled = (): StoredScheduled[] => readJson<StoredScheduled[]>(SCHED
 export async function schedule(accountId: string, mail: OutgoingMail, sendAt: number): Promise<void> {
   if (!getImapSettings(accountId)?.smtp) throw new Error('Sending mail isn’t set up')
   const settled = await settle(accountId, mail)
+  // Its Message-ID from now on: every try sends the same message, and it can be looked for in Sent
+  const domain = settled.from.email.split('@')[1] || 'hubbub.local'
+  if (!settled.messageId) settled.messageId = `<${randomUUID()}@${domain}>`
   const stored: StoredScheduled = {
     id: randomUUID(),
     accountId,
@@ -108,7 +113,7 @@ export async function schedule(accountId: string, mail: OutgoingMail, sendAt: nu
 export function scheduledOf(accountId: string): ScheduledMail[] {
   return loadScheduled()
     .filter((s) => s.accountId === accountId)
-    .map(({ mail: _, attempts: _a, told: _t, ...rest }) => rest)
+    .map(({ mail: _, attempts: _a, told: _t, sending: _s, ...rest }) => rest)
     .sort((a, b) => a.sendAt - b.sendAt)
 }
 
@@ -126,7 +131,24 @@ async function sendOne(s: StoredScheduled): Promise<void> {
   if (inFlight.has(s.id)) throw new Error(BEING_SENT)
   inFlight.add(s.id)
   try {
-    await sendMail(s.accountId, outgoing(s))
+    // Hubbub quit while it was being handed over last time: it may have gone out then
+    if (s.sending) {
+      update(s.id, (x) => ({ ...x, sending: undefined }))
+      if (!(await sentAlready(s.accountId, s.mail.messageId)))
+        throw new SendError(
+          `Hubbub quit while this message was being sent: ${MAYBE_SENT}. Look in your Sent folder before you send it again`,
+          'maybe-sent'
+        )
+    } else {
+      update(s.id, (x) => ({ ...x, sending: Date.now() }))
+      try {
+        await sendMail(s.accountId, outgoing(s))
+      } catch (err) {
+        // Lost just as it was handed over: in Sent means it went out
+        if (sendFailure(err) !== 'maybe-sent' || !(await sentAlready(s.accountId, s.mail.messageId)))
+          throw err
+      }
+    }
     writeJson(
       SCHEDULED,
       loadScheduled().filter((x) => x.id !== s.id)
@@ -142,12 +164,20 @@ async function sendOne(s: StoredScheduled): Promise<void> {
         ? {
             ...x,
             error: undefined,
+            sending: undefined,
             waiting: why,
             attempts,
             retryAt: Date.now() + retryDelay(attempts),
             ...(late ? { told: true } : {})
           }
-        : { ...x, error: why, waiting: undefined, retryAt: undefined, attempts: undefined }
+        : {
+            ...x,
+            error: why,
+            sending: undefined,
+            waiting: undefined,
+            retryAt: undefined,
+            attempts: undefined
+          }
     )
     if (!again) tell(s, `“${s.subject || 'No subject'}” couldn’t be sent`, `${why}. It waits in Scheduled.`)
     else if (late)

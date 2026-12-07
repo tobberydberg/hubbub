@@ -18,10 +18,12 @@ vi.mock('./notify', () => ({
 }))
 vi.mock('./task-progress', () => ({ setTaskProgress: () => undefined }))
 
+const inSent = new Set<string>()
 const sendMail = vi.fn<(accountId: string, mail: OutgoingMail) => Promise<string>>()
 vi.mock('./mail-send', () => ({
   sendMail: (accountId: string, mail: OutgoingMail) => sendMail(accountId, mail),
-  settle: (_accountId: string, mail: OutgoingMail) => Promise.resolve(mail),
+  settle: (_accountId: string, mail: OutgoingMail) => Promise.resolve({ ...mail }),
+  sentAlready: (_accountId: string, messageId?: string) => Promise.resolve(inSent.has(messageId ?? '')),
   onSendProgress: () => undefined
 }))
 
@@ -53,6 +55,7 @@ describe('a message to send later', () => {
     files.clear()
     sendMail.mockReset()
     told.mockClear()
+    inSent.clear()
     online.now = true
     vi.useRealTimers()
   })
@@ -161,6 +164,52 @@ describe('a message to send later', () => {
     sendMail.mockResolvedValueOnce('<id@example.com>')
     await sendDue()
     expect(sendMail).toHaveBeenCalledTimes(1)
+    expect(scheduledOf('a')).toEqual([])
+  })
+
+  it('keeps one Message-ID for every try', async () => {
+    await schedule('a', mail, Date.now() - 1000)
+    sendMail.mockRejectedValueOnce(new SendError('The server for sending wasn’t found', 'not-sent'))
+    await sendDue()
+    sendMail.mockResolvedValueOnce('<id@example.com>')
+    await scheduledAction(scheduledOf('a')[0].id, 'send')
+    const ids = sendMail.mock.calls.map((c) => c[1].messageId)
+    expect(ids[0]).toMatch(/^<[\w-]+@example\.com>$/)
+    expect(ids[1]).toBe(ids[0])
+  })
+
+  it('isn’t sent again by itself when the server went quiet just as it had the message', async () => {
+    await schedule('a', mail, Date.now() - 1000)
+    sendMail.mockRejectedValueOnce(new SendError('Lost: it may have been sent already', 'maybe-sent'))
+    await sendDue()
+    const stopped = scheduledOf('a')[0]
+    expect(stopped.error).toMatch(/may have been sent already/)
+    expect(told).toHaveBeenCalledTimes(1)
+    await sendDue()
+    expect(sendMail).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts as sent when it’s in Sent after such a try', async () => {
+    await schedule('a', mail, Date.now() - 1000)
+    sendMail.mockImplementationOnce((_a, m) => {
+      inSent.add(m.messageId ?? '')
+      return Promise.reject(new SendError('Lost: it may have been sent already', 'maybe-sent'))
+    })
+    await sendDue()
+    expect(scheduledOf('a')).toEqual([])
+    expect(told).not.toHaveBeenCalled()
+  })
+
+  it('isn’t sent again by itself after Hubbub quit in the middle of sending it', async () => {
+    await schedule('a', mail, Date.now() - 1000)
+    const list = files.get('mail-scheduled.json') as object[]
+    files.set('mail-scheduled.json', [{ ...list[0], sending: Date.now() - 5000 }])
+    await sendDue()
+    expect(sendMail).not.toHaveBeenCalled()
+    expect(scheduledOf('a')[0].error).toMatch(/quit while this message was being sent/)
+    // The user looked, and sends it: now it goes
+    sendMail.mockResolvedValueOnce('<id@example.com>')
+    await scheduledAction(scheduledOf('a')[0].id, 'send')
     expect(scheduledOf('a')).toEqual([])
   })
 })

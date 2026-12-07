@@ -123,6 +123,7 @@ export const toOutgoing = (mail: Sending): OutgoingMail => ({
   subject: mail.subject,
   ...(mail.html ? { html: mail.html } : {}),
   text: mail.text,
+  ...(mail.messageId ? { messageId: mail.messageId } : {}),
   ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
   ...(mail.references ? { references: mail.references } : {}),
   attachments: mail.attachments,

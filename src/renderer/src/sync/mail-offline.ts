@@ -24,7 +24,7 @@ import {
   withPending,
   type KeptList
 } from '@renderer/lib/mail-offline'
-import { SEND_KIND } from '@renderer/lib/mail-outbox'
+import { SEND_KIND, sendOutcome } from '@renderer/lib/mail-outbox'
 import { mailKey } from '@renderer/lib/mail-threads'
 import { addChange, changeId, type ReplayOutcome } from '@renderer/lib/offline-queue'
 import { useApp } from '@renderer/store/app'
@@ -458,13 +458,35 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     deleteFolder: online('Deleting a folder', inner.deleteFolder),
     markAllRead: online('Marking a folder read', inner.markAllRead),
     emptyFolder: online('Emptying a folder', inner.emptyFolder),
-    // Offline, sending puts the message in the Outbox (see sendCompose)
-    send: online('Sending mail', inner.send),
+    // Offline, sending puts the message in the Outbox (see sendCompose). Only a failure that handed
+    // nothing over says "needs a connection": one that got no answer may have gone out, and stays as it is
+    async send(mail) {
+      if (!navigator.onLine) throw needs('Sending mail')
+      try {
+        await inner.send(mail)
+        reached(accountId, kind)
+      } catch (err) {
+        if (sendOutcome(err, kind, isConnectionError) !== 'not-sent') throw err
+        unreached(accountId, kind)
+        throw needs('Sending mail')
+      }
+    },
     saveDraft: online('Saving the draft', inner.saveDraft),
     deleteDraft: online('Deleting the draft', inner.deleteDraft),
     // A mail server account's messages to send later wait on this computer: they don't need the connection
     // to be put there or listed (they're sent at their time once the server can be reached)
-    schedule: kind === 'imap' ? inner.schedule : online('Sending later', inner.schedule),
+    async schedule(mail, at) {
+      if (kind === 'imap') return inner.schedule(mail, at)
+      if (!navigator.onLine) throw needs('Sending later')
+      try {
+        await inner.schedule(mail, at)
+        reached(accountId, kind)
+      } catch (err) {
+        if (sendOutcome(err, kind, isConnectionError) !== 'not-sent') throw err
+        unreached(accountId, kind)
+        throw needs('Sending later')
+      }
+    },
     scheduled:
       kind === 'imap' ? inner.scheduled : online('Listing the messages to send later', inner.scheduled),
     scheduledAction: online('That', inner.scheduledAction),

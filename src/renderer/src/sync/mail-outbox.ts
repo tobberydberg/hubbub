@@ -8,10 +8,12 @@ import {
 } from '@renderer/api/mail'
 import { isConnectionError } from '@renderer/lib/connection'
 import {
+  CHECK_SENT,
   outboxLabel,
   queueLane,
   readSending,
   SEND_KIND,
+  sendOutcome,
   storeSending,
   type OutboxData,
   type StoredSending
@@ -106,6 +108,7 @@ export async function putInOutbox(
     ...(extra.forwards?.length ? { forwards: extra.forwards.map((m) => slim(m) as MailSummary) } : {}),
     ...(extra.replaces ? { replaces: slim(extra.replaces) } : {}),
     ...(kind === 'imap' && mail.draft ? { draft: mail.draft } : {}),
+    ...(mail.messageId ? { messageId: mail.messageId } : {}),
     ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
     ...(mail.references?.length ? { references: mail.references } : {}),
     ...(mail.receipt ? { receipt: true } : {})
@@ -147,12 +150,21 @@ export async function replayOutbox(accountId: string, change: PendingChange): Pr
       await cacheRemove(accountId, OUTBOX, d.id)
     }
   } catch (err) {
-    if (isConnectionError(err)) throw err
     const text = errorText(err)
+    const outcome = sendOutcome(err, d.backend, isConnectionError)
+    // Nothing was handed over: it stays, and goes when the server can be reached
+    if (outcome === 'not-sent') throw err
     // Nextcloud Mail has it, and tries again itself
-    if (/waits in Nextcloud Mail’s outbox/.test(text)) {
+    if (outcome === 'with-server') {
       await cacheRemove(accountId, OUTBOX, d.id)
       return { failed: text }
+    }
+    // The try ended without an answer: the server may have it. It isn't tried again by itself (that
+    // could send it twice); it stays with the reason, for the user to look in Sent and decide. (A mail
+    // server's Sent is looked at in the main process before it says so.)
+    if (outcome === 'maybe-sent') {
+      const said = /may have been sent already/.test(text) ? '' : ': it may have been sent already'
+      return { held: `${text.replace(/[.:]\s*$/, '')}${said}. ${CHECK_SENT}.` }
     }
     return { held: text }
   }

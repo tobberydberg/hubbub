@@ -51,6 +51,9 @@ function attachment(a: unknown): OutgoingAttachment | null {
   }
 }
 
+/** A Message-ID as Hubbub makes them: nothing that could add a header line */
+const MESSAGE_ID = /^<[\w.+-]{1,120}@[\w.-]{1,190}>$/
+
 /** A message from the window with every text a text, every list a list, and nothing else */
 export function cleanOutgoing(mail: OutgoingMail): OutgoingMail {
   const m = (mail ?? {}) as unknown as Record<string, unknown>
@@ -69,6 +72,7 @@ export function cleanOutgoing(mail: OutgoingMail): OutgoingMail {
     text: str(m.text),
     ...(typeof m.inReplyTo === 'string' && m.inReplyTo ? { inReplyTo: m.inReplyTo } : {}),
     ...(references.length ? { references } : {}),
+    ...(typeof m.messageId === 'string' && MESSAGE_ID.test(m.messageId) ? { messageId: m.messageId } : {}),
     attachments: (Array.isArray(m.attachments) ? m.attachments : [])
       .map(attachment)
       .filter((a): a is OutgoingAttachment => !!a),

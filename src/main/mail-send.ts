@@ -10,14 +10,22 @@ import type { MailAddress, MailSource, OutgoingAttachment, OutgoingMail, SmtpSet
 import { getAccount, getCredentials } from './accounts'
 import { accountSession, authHeaders, buildUrl, ocsRequest } from './http'
 import { describeImapError, smtpCredentials, getImapSettings } from './imap'
-import { ensureFolder, imapAppend, imapRemove, imapSetFlags, imapSource } from './mail-imap'
+import {
+  ensureFolder,
+  folderFor,
+  imapAppend,
+  imapFind,
+  imapRemove,
+  imapSetFlags,
+  imapSource
+} from './mail-imap'
 import { cleanOutgoing } from './mail-clean'
 import { blockedUrl, isPrivateAddress } from './mail-hosts'
 import { autocryptHeader } from './mail-keys'
 import { keptAttachment } from './mail-parse'
 import { graphMessageSource } from './microsoft'
 import { encryptDraft, protectMessage } from './mail-protect'
-import { MAYBE_SENT, SendError, smtpFailure } from './mail-send-errors'
+import { MAYBE_SENT, SendError, sendFailure, smtpFailure } from './mail-send-errors'
 
 // Sending mail from a mail server account: the message is put together here (with its attachments,
 // pictures in the text and reply headers), sent by SMTP, and a copy kept in Sent. Drafts go to Drafts
@@ -112,7 +120,8 @@ async function options(accountId: string, from: OutgoingMail): Promise<Mail.Opti
     attachments,
     // Pictures pasted into the text go along as parts of the message (cid:), which mail apps show
     attachDataUrls: true,
-    messageId: `<${randomUUID()}@${domain}>`,
+    // Chosen by the window for a message it may have to try again; else made here
+    messageId: mail.messageId ?? `<${randomUUID()}@${domain}>`,
     date: new Date(),
     disableFileAccess: true,
     disableUrlAccess: true,
@@ -337,8 +346,38 @@ export async function deliverPrepared(
  */
 export async function sendMail(accountId: string, mail: OutgoingMail): Promise<string> {
   const prepared = await prepareMail(accountId, mail)
-  await deliverPrepared(accountId, prepared)
+  let left = prepared.deliveries
+  try {
+    await deliverPrepared(accountId, prepared, (rest) => (left = rest))
+  } catch (err) {
+    // Encrypted with Bcc, it goes out in parts: when some went and the rest didn't, sending it all
+    // again would give the first ones a second copy, so it isn't tried again without the user
+    if (left.length < prepared.deliveries.length && sendFailure(err) !== 'maybe-sent') {
+      const names = (list: PreparedMail['deliveries']): string => list.flatMap((d) => d.to).join(', ')
+      const got = prepared.deliveries.slice(0, prepared.deliveries.length - left.length)
+      throw new SendError(
+        `It went to ${names(got)}, but not to ${names(left)} (${err instanceof Error ? err.message : String(err)}): for some of them ${MAYBE_SENT}`,
+        'maybe-sent'
+      )
+    }
+    throw err
+  }
   return prepared.messageId
+}
+
+/**
+ * Whether a message is in Sent already, by its Message-ID: the copy is put there only once the server
+ * took the message (by Hubbub, or by the server itself), so one found there went out. Not found says
+ * nothing.
+ */
+export async function sentAlready(accountId: string, messageId: string | undefined): Promise<boolean> {
+  if (!messageId) return false
+  try {
+    const sent = await folderFor(accountId, 'sent')
+    return !!sent && (await imapFind(accountId, sent.path, [messageId])).length > 0
+  } catch {
+    return false
+  }
 }
 
 /**

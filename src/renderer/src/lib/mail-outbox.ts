@@ -43,6 +43,8 @@ export interface OutboxData {
   replaces?: MailSummary
   /** Where it was saved as a draft while written (a mail server's Drafts), deleted once it's sent */
   draft?: unknown
+  /** Its Message-ID, the same for every try: to look for it in Sent when a try ended without an answer */
+  messageId?: string
   /** Kept to write on it again */
   inReplyTo?: string
   references?: string[]
@@ -122,3 +124,52 @@ export const outboxLabel = (d: Pick<OutboxData, 'subject' | 'to' | 'cc' | 'bcc'>
 /** A mail server's and Microsoft's changes don't wait for Nextcloud's, nor for each other */
 export const queueLane = (kind: OutboxData['backend']): string | undefined =>
   kind === 'imap' ? 'mail-server' : kind === 'graph' ? 'microsoft' : undefined
+
+// Sending can fail in ways that mean different things for the message, and only one of them may put it
+// (back) in the Outbox to be tried again by itself: when nothing was handed over. A try that ended without
+// an answer just as the server had the message may have gone out; trying again by itself could deliver it
+// twice, so then Sent is looked at, and else the user is asked.
+
+/**
+ * How sending failed: `not-sent` nothing was handed over (it can wait and go later); `maybe-sent` the
+ * server may have it; `with-server` the server has it and goes on trying itself (Nextcloud Mail's own
+ * outbox); `refused` it said no
+ */
+export type SendOutcome = 'not-sent' | 'maybe-sent' | 'with-server' | 'refused'
+
+/** As the main process says it for a mail server (see main/mail-send-errors.ts) */
+const MAYBE_SENT = /may have been sent already/
+const WITH_SERVER = /waits in Nextcloud Mail’s outbox/
+/** A request that was made, and whose answer never came or came from something in between */
+const NO_ANSWER =
+  /ERR_TIMED_OUT|ERR_CONNECTION_(RESET|CLOSED|ABORTED)|ERR_EMPTY_RESPONSE|ERR_NETWORK_CHANGED|ERR_NETWORK_IO_SUSPENDED|ERR_HTTP2|^aborted$|\babort(ed)?\b.*\btime|timed? ?out|\bHTTP (502|504)\b/i
+
+/**
+ * What a failed send means. `isConnectionError` says whether an error is for want of a connection at all.
+ * A mail server's errors say themselves when the message may have gone out; requests to Nextcloud Mail and
+ * Microsoft are told apart here: one that never reached the server, or one that got no answer.
+ */
+export function sendOutcome(
+  err: unknown,
+  backend: OutboxData['backend'],
+  isConnectionError: (err: unknown) => boolean
+): SendOutcome {
+  const e = err as { message?: unknown; status?: unknown } | null
+  const text = typeof e?.message === 'string' ? e.message : typeof err === 'string' ? err : ''
+  const message = text.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
+  if (WITH_SERVER.test(message)) return 'with-server'
+  if (MAYBE_SENT.test(message)) return 'maybe-sent'
+  if (backend !== 'imap') {
+    if (e?.status === 502 || e?.status === 504 || NO_ANSWER.test(message)) return 'maybe-sent'
+  }
+  return isConnectionError(err) ? 'not-sent' : 'refused'
+}
+
+/** A Message-ID for a message about to be sent: the same for every try of it */
+export const newMessageId = (from: string): string => {
+  const domain = /^[\w.-]{1,190}$/.test(from.split('@')[1] ?? '') ? from.split('@')[1] : 'hubbub.local'
+  return `<${crypto.randomUUID()}@${domain}>`
+}
+
+/** Said when a try ended without an answer, and it isn't in Sent */
+export const CHECK_SENT = 'Look in your Sent folder (or ask the recipient) before you send it again'

@@ -51,6 +51,16 @@ All notable changes to Hubbub are documented here. The format follows
   refuses stops with the reason and a notification, and waits for you (Send now, or Edit). Messages an
   older version left stopped this way go out too.
 
+- **No more mail sent twice after a shaky connection**: when the connection dropped just as a message had
+  been handed to the server (a timeout, or a "bad gateway" from something in between), Hubbub put it in
+  the Outbox and sent it again, though the first one had often gone out. It now waits in the Outbox only
+  when nothing was handed over. When it can't tell, it looks in Sent; if the message isn't there, it asks
+  you: the message comes back to the composer (or stays in the Outbox or Scheduled) saying it may have
+  been sent already, and nothing is sent again until you say so. Every try of a message carries the same
+  Message-ID, so mail servers and apps know a second copy. A message Nextcloud Mail keeps in its own
+  outbox is left to it (it's in Scheduled) and no longer queued a second time in Hubbub, and one that was
+  being sent when Hubbub quit isn't sent again without asking.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

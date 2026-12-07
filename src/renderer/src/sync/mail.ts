@@ -57,6 +57,7 @@ import {
   replayMail
 } from './mail-offline'
 import { putInOutbox } from './mail-outbox'
+import { CHECK_SENT, newMessageId, sendOutcome } from '@renderer/lib/mail-outbox'
 import { offlineLimits } from '@renderer/lib/mail-offline'
 import { isConnectionError } from '@renderer/lib/connection'
 import { NeedsConnection, registerReplay } from './offline'
@@ -1270,6 +1271,8 @@ export async function editDraft(accountId: string, m: MailSummary): Promise<void
 export function changeCompose(fn: (c: Compose) => void): void {
   updateCompose((c) => {
     fn(c)
+    // Another message now than the one a send was tried with
+    c.messageId = undefined
     if (c.saved !== 'saving') c.saved = 'changed'
   })
 }
@@ -1454,6 +1457,9 @@ export async function sendCompose(at?: number): Promise<void> {
     updateCompose((x) => void (x.error = 'Add someone to send it to'))
     return
   }
+  // One Message-ID for every try of this message: a second try sends the same message, not another
+  const messageId = c.messageId ?? newMessageId(mail.from.email)
+  mail.messageId = messageId
   const backend = backendOf(c.accountId)
   const kind = sourceOf(c.accountId)
   // Offline it goes to the Outbox. Nextcloud Mail checks the certificates itself when it sends it
@@ -1463,6 +1469,7 @@ export async function sendCompose(at?: number): Promise<void> {
     useMail.setState((s) => {
       s.compose = {
         ...c,
+        messageId,
         startHtml: mail.html ?? c.startHtml,
         text: mail.text,
         sending: false,
@@ -1523,9 +1530,28 @@ export async function sendCompose(at?: number): Promise<void> {
     try {
       await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
     } catch (err) {
-      if (!(err instanceof NeedsConnection || isConnectionError(err)) || (at && kind === 'imap')) throw err
-      await outbox()
-      return
+      if (at && kind === 'imap') throw err
+      const outcome = err instanceof NeedsConnection ? 'not-sent' : sendOutcome(err, kind, isConnectionError)
+      // Queued to go later only when nothing was handed over: anything else could send it twice
+      if (outcome === 'not-sent') {
+        await outbox()
+        return
+      }
+      if (outcome === 'with-server') {
+        // Nextcloud Mail has it in its own outbox and goes on trying: it's found in Scheduled
+        showToast(errorText(err), 'error')
+        rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
+        void refreshMail(c.accountId)
+        return
+      }
+      if (outcome !== 'maybe-sent') throw err
+      // The server may have it: in Sent means it went out; else the user looks before sending it again
+      if (!(await inSent(c.accountId, mail.account, messageId))) {
+        const why = errorText(err).replace(/[.:]\s*$/, '')
+        const said = /may have been sent already/.test(why) ? '' : ': it may have been sent already'
+        restore(`The server didn’t confirm it. ${why}${said}. ${CHECK_SENT}.`)
+        return
+      }
     }
     if (c.replaces) await backend.remove([c.replaces]).catch(() => undefined)
     showToast(
@@ -1540,6 +1566,17 @@ export async function sendCompose(at?: number): Promise<void> {
     void refreshMail(c.accountId)
   } catch (err) {
     restore(`It wasn’t sent: ${errorText(err)}`)
+  }
+}
+
+/** Whether a message with this Message-ID is in the account's Sent folder (as far as can be told) */
+async function inSent(accountId: string, account: string, messageId: string): Promise<boolean> {
+  const sent = roleFolder(accountId, account, 'sent')
+  if (!sent) return false
+  try {
+    return (await backendOf(accountId).find(sent, [messageId])).length > 0
+  } catch {
+    return false
   }
 }
 
