@@ -23,6 +23,8 @@ import { getSync } from '@renderer/sync/engine'
 const OFFER_RETRY = 10_000
 /** An offer of ours the media server hasn't answered by then is made again (it may never have arrived) */
 const ANSWER_TIMEOUT = 15_000
+/** A screen share that hasn't reached the media server by then never will */
+const SCREEN_CONNECT_TIMEOUT = 20_000
 /** Our media state and name are re-sent to joiners, as media server offers carry no name */
 const STATE_REPEAT = [0, 1000, 2000, 4000, 8000, 16000]
 /** Attendee permissions */
@@ -663,7 +665,10 @@ class CallSession {
   /** The media server changed under us (new signaling session): connect everything again. */
   private async renegotiate(): Promise<void> {
     for (const key of [...this.subscribers.keys()]) this.dropSubscription(key)
-    if (this.screen) this.stopScreenShare()
+    if (this.screen) {
+      this.stopScreenShare()
+      showToast('Your screen is no longer shared: the connection was lost. You can share it again.', 'error')
+    }
     for (const id of this.offerTimers.keys()) this.stopOfferRequests(id)
     await this.republish()
     for (const id of this.remotes) this.requestOffer(id)
@@ -1282,18 +1287,33 @@ class CallSession {
     link.pc.addTrack(track, stream)
     let announced = false
     link.pc.onconnectionstatechange = () => {
+      if (this.screenPublisher !== link) return
       // Others can't know a screen is shared: ask the media server to offer it to each of them
-      if (link.pc.connectionState === 'connected' && !announced && this.screenPublisher === link) {
+      if (link.pc.connectionState === 'connected' && !announced) {
         announced = true
         for (const id of this.remotes) this.offerScreenTo(id)
+      } else if (link.pc.connectionState === 'failed') {
+        this.screenShareLost(link)
       }
     }
+    const connecting = setTimeout(() => {
+      this.timers.delete(connecting)
+      if (!announced) this.screenShareLost(link)
+    }, SCREEN_CONNECT_TIMEOUT)
+    this.timers.add(connecting)
     this.screenPublisher = link
     updateCall((c) => {
       c.sharing = true
       c.selfStreamVersion++
     })
     await link.offer(this.nick())
+  }
+
+  /** Nobody sees the screen any more (or ever did): sharing stops, rather than only looking shared */
+  private screenShareLost(link: PeerLink): void {
+    if (this.screenPublisher !== link || this.ended) return
+    this.stopScreenShare()
+    showToast('Your screen is no longer shared: the connection was lost. You can share it again.', 'error')
   }
 
   private offerScreenTo(sessionId: string): void {

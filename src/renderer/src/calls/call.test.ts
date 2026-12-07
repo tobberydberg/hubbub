@@ -167,7 +167,7 @@ vi.mock('./peer', () => ({
 
 import { useApp } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
-import { leaveCall, setVideo, startCall } from './call'
+import { leaveCall, setVideo, shareScreen, startCall } from './call'
 
 const setActive = vi.fn(async (_active: boolean) => undefined)
 const tick = async (): Promise<void> => {
@@ -197,6 +197,7 @@ beforeEach(async () => {
   vi.stubGlobal('navigator', {
     mediaDevices: {
       enumerateDevices: async () => [{ kind: 'audioinput' }, { kind: 'videoinput' }],
+      getDisplayMedia: async () => new FakeStream([new FakeTrack('video')]),
       addEventListener: () => undefined,
       removeEventListener: () => undefined
     }
@@ -476,5 +477,54 @@ describe('a microphone or camera that is unplugged during the call', () => {
     await tick()
     expect(h.microphones).toHaveLength(2)
     expect(h.links[0].pc.replaced).toEqual([microphone(1).getTracks()[0]])
+  })
+})
+
+describe('a screen share whose connection fails', () => {
+  const unshared = (): number => h.signalings[0].sent.filter((m) => m.data.type === 'unshareScreen').length
+
+  it('stops sharing, and says so, instead of only looking shared', async () => {
+    await startCall('acc', 'room1')
+    await shareScreen('screen:1')
+    const link = h.links[1]
+    expect(link.roomType).toBe('screen')
+    expect(useCall.getState().active?.sharing).toBe(true)
+    link.pc.connectionState = 'connected'
+    link.pc.onconnectionstatechange?.()
+    fail(link)
+    expect(useCall.getState().active?.sharing).toBe(false)
+    expect(link.closed).toBe(true)
+    expect(unshared()).toBeGreaterThan(0)
+    expect(useApp.getState().toast?.text).toMatch(/no longer shared/)
+  })
+
+  it('stops sharing when the share never connects', async () => {
+    vi.useFakeTimers()
+    try {
+      await startCall('acc', 'room1')
+      await shareScreen('screen:1')
+      await vi.advanceTimersByTimeAsync(19_999)
+      expect(useCall.getState().active?.sharing).toBe(true)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(useCall.getState().active?.sharing).toBe(false)
+    } finally {
+      await leaveCall()
+      vi.useRealTimers()
+    }
+  })
+
+  it('goes on sharing once it connected', async () => {
+    vi.useFakeTimers()
+    try {
+      await startCall('acc', 'room1')
+      await shareScreen('screen:1')
+      h.links[1].pc.connectionState = 'connected'
+      h.links[1].pc.onconnectionstatechange?.()
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(useCall.getState().active?.sharing).toBe(true)
+    } finally {
+      await leaveCall()
+      vi.useRealTimers()
+    }
   })
 })

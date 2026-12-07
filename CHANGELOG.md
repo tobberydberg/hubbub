@@ -25,6 +25,8 @@ All notable changes to Hubbub are documented here. The format follows
 - **Unplugging your microphone or camera during a call**: the call goes on with another microphone or camera
   when there is one, and says so. When there isn't, it shows "No microphone" or turns the camera off, for you
   and for the others, instead of looking as if you could still be heard and seen.
+- **A screen share that lost its connection stops, and tells you**: before, the call kept showing "sharing"
+  while nobody saw your screen. You can share it again right away.
 
 ## [0.12.0] - 2026-12-04
 
