@@ -172,9 +172,5 @@ export const newMessageId = (from: string): string => {
   return `<${crypto.randomUUID()}@${domain}>`
 }
 
-/**
- * Said when a try ended without an answer, and it isn't in Sent. CHECK_SENT is the English text, for
- * code that hasn't moved to checkSent() yet.
- */
-export const CHECK_SENT = 'Look in your Sent folder (or ask the recipient) before you send it again'
+/** Said when a try ended without an answer, and it isn't in Sent */
 export const checkSent = (): string => t('mail:outbox.checkSent')

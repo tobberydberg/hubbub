@@ -1,3 +1,4 @@
+import { t as translate } from '@renderer/i18n'
 import { useEffect, useState } from 'react'
 import {
   Archive,
@@ -722,15 +723,14 @@ function Invitation({
     setBusy(false)
     if (!done || !trashesInvitation(usePrefs.getState().mailInviteTrash, a)) return
     // The answer's toast, said again with the move and its Undo (offline, both are done when back)
-    // (The answer's toast says "You're offline" in English as long as sync/calendar-edit.ts does)
-    const [said, offline] = (useApp.getState().toast?.text ?? t('invite.answered')).split('. You’re offline')
+    const text = useApp.getState().toast?.text ?? t('invite.answered')
+    const note = translate('notices:events.offlineNote')
+    const said = done.queued && text.endsWith(note) ? text.slice(0, -note.length) : text
     const answered = said.replace(/\.$/, '')
     await trashAnsweredInvitation(
       accountId,
       m,
-      offline !== undefined
-        ? t('invite.trashedOffline', { said: answered })
-        : t('invite.trashed', { said: answered })
+      done.queued ? t('invite.trashedOffline', { said: answered }) : t('invite.trashed', { said: answered })
     )
   }
   return (

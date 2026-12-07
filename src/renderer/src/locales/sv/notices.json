@@ -124,7 +124,6 @@
     "noSubject": "(inget ämne)"
   },
   "outbox": {
-    "checkSent": "Titta i mappen Skickat (eller fråga mottagaren) innan du skickar det igen",
     "nextcloudFiles": "Filer från ditt Nextcloud kan inte bifogas medan det inte går att nå. Bifoga dem från den här datorn i stället, eller skicka när du är online igen.",
     "tooLarge": "Meddelandet är för stort för att vänta i Utkorgen. Skicka det när du är online igen.",
     "notKeptAnyMore": "Meddelandet finns inte längre sparat på den här datorn.",

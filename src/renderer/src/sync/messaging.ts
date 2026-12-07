@@ -19,7 +19,7 @@ export async function remindMe(
     await talk(accountId).setReminder(token, messageId, at)
     showToast(
       t('notices:messaging.reminderSet', {
-        when: formatAt(at).replace(/^(Today|Tomorrow)/, (d) => d.toLowerCase())
+        when: formatAt(at, undefined, true)
       })
     )
   } catch (err) {

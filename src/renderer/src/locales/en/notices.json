@@ -124,7 +124,6 @@
     "noSubject": "(no subject)"
   },
   "outbox": {
-    "checkSent": "Look in your Sent folder (or ask the recipient) before you send it again",
     "nextcloudFiles": "Files from your Nextcloud can’t be attached while it can’t be reached. Attach them from this computer instead, or send it when you’re back online.",
     "tooLarge": "It’s too large to wait in the Outbox. Send it when you’re back online.",
     "notKeptAnyMore": "The message isn’t kept on this computer any more.",

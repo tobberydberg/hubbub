@@ -60,7 +60,7 @@ import {
   replayMail
 } from './mail-offline'
 import { putInOutbox } from './mail-outbox'
-import { newMessageId, sendOutcome } from '@renderer/lib/mail-outbox'
+import { newMessageId, sendOutcome, checkSent } from '@renderer/lib/mail-outbox'
 import { onRestart } from '@renderer/lib/mail-unsent'
 import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
 import { offlineLimits } from '@renderer/lib/mail-offline'
@@ -1612,7 +1612,7 @@ export async function sendCompose(at?: number): Promise<void> {
         restore(
           t(said ? 'notices:mail.notConfirmed' : 'notices:mail.notConfirmedMaybeSent', {
             why,
-            check: t('notices:outbox.checkSent')
+            check: checkSent()
           })
         )
         return
@@ -1710,7 +1710,7 @@ async function resumeUnsent(accountId: string): Promise<void> {
     } else if (how === 'ask') {
       if (mail.messageId && (await inSent(accountId, mail.account, mail.messageId)))
         dropUnsent(accountId, u.id)
-      else again(t('notices:mail.quitWhileSending', { check: t('notices:outbox.checkSent') }))
+      else again(t('notices:mail.quitWhileSending', { check: checkSent() }))
     } else again()
   }
 }

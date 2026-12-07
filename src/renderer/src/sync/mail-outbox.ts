@@ -16,7 +16,8 @@ import {
   sendOutcome,
   storeSending,
   type OutboxData,
-  type StoredSending
+  type StoredSending,
+  checkSent
 } from '@renderer/lib/mail-outbox'
 import { withoutChange, type PendingChange, type ReplayOutcome } from '@renderer/lib/offline-queue'
 import type { ComposeAttachment } from '@renderer/store/mail'
@@ -169,7 +170,7 @@ export async function replayOutbox(accountId: string, change: PendingChange): Pr
       return {
         held: t(said ? 'notices:outbox.held' : 'notices:outbox.heldMaybeSent', {
           why,
-          check: t('notices:outbox.checkSent')
+          check: checkSent()
         })
       }
     }
