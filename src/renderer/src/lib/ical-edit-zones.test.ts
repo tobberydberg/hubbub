@@ -7,7 +7,8 @@ vi.hoisted(() => {
   process.env.TZ = 'America/New_York'
 })
 
-const { parseStored, repeatOf, retimeEventIcs, updateEventIcs } = await import('./ical-edit')
+const { excludeOccurrenceIcs, parseStored, repeatOf, retimeEventIcs, updateEventIcs } =
+  await import('./ical-edit')
 type EventDraft = import('./ical-edit').EventDraft
 
 const STOCKHOLM = `BEGIN:VTIMEZONE
@@ -236,5 +237,50 @@ describe('a series in another time zone than the computer’s (K2)', () => {
     )
     expect(lines(moved, 'DTSTART')).toEqual(['DTSTART;VALUE=DATE:20260303'])
     expect(lines(moved, 'DTEND')).toEqual(['DTEND;VALUE=DATE:20260305'])
+  })
+})
+
+describe('deleting one occurrence (K3)', () => {
+  it('takes its changed copy away too, and leaves it out of the series', () => {
+    const override = `
+UID:series-1
+DTSTAMP:20260101T000000Z
+SUMMARY:Standup, moved
+RECURRENCE-ID;TZID=Europe/Stockholm:20260112T100000
+DTSTART;TZID=Europe/Stockholm:20260112T140000
+DTEND;TZID=Europe/Stockholm:20260112T143000`
+    for (const withZone of [false, true]) {
+      const stored = ics([WEEKLY, override], withZone)
+      expect(occurrences(stored, 3)[1]).toBe('2026-01-12T13:00:00.000Z')
+      // As the server names the occurrence when it expands the series: in UTC
+      const out = excludeOccurrenceIcs(stored, '2026-01-12T09:00:00Z')
+      expect(out).not.toContain('RECURRENCE-ID')
+      expect(out).not.toContain('Standup, moved')
+      expect(lines(out, 'EXDATE')).toEqual(['EXDATE;TZID=Europe/Stockholm:20260112T100000'])
+      expect(occurrences(out, 3)).toEqual([
+        '2026-01-05T09:00:00.000Z',
+        '2026-01-19T09:00:00.000Z',
+        '2026-01-26T09:00:00.000Z'
+      ])
+    }
+  })
+
+  it('finds a changed copy stored in UTC, and one of an all-day series', () => {
+    const inUtc = `
+UID:series-1
+DTSTAMP:20260101T000000Z
+SUMMARY:Standup, moved
+RECURRENCE-ID:20260112T090000Z
+DTSTART:20260112T130000Z
+DTEND:20260112T133000Z`
+    expect(excludeOccurrenceIcs(ics([WEEKLY, inUtc]), '2026-01-12T09:00:00Z')).not.toContain('RECURRENCE-ID')
+
+    const days = ics([
+      'UID:days\nDTSTAMP:20260101T000000Z\nSUMMARY:Review\nDTSTART;VALUE=DATE:20260302\nDTEND;VALUE=DATE:20260303\nRRULE:FREQ=WEEKLY;BYDAY=MO',
+      'UID:days\nDTSTAMP:20260101T000000Z\nSUMMARY:Review, long\nRECURRENCE-ID;VALUE=DATE:20260309\nDTSTART;VALUE=DATE:20260309\nDTEND;VALUE=DATE:20260311'
+    ])
+    const out = excludeOccurrenceIcs(days, '2026-03-09')
+    expect(out).not.toContain('RECURRENCE-ID')
+    expect(lines(out, 'EXDATE')).toEqual(['EXDATE;VALUE=DATE:20260309'])
   })
 })

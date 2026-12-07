@@ -569,11 +569,21 @@ function inZone(calendar: ICAL.Component, tzid: string, at: Date): ICAL.Time | n
   return timeFrom(wallAt(calendar, form, at.getTime()), form)
 }
 
-/** Whether a stored exception is for this occurrence: written like the series, or in UTC */
-function sameOccurrence(own: ICAL.Property, id: ICAL.Property, utc: string): boolean {
+/**
+ * Whether a stored exception is for this occurrence (named by its start as the server reports it):
+ * however it's written, in the series' zone, another, or UTC; an all-day one by its day
+ */
+function sameOccurrence(
+  calendar: ICAL.Component,
+  own: ICAL.Property,
+  id: ICAL.Property,
+  utc: string
+): boolean {
   if (own.toICALString() === id.toICALString()) return true
   const value = own.getFirstValue() as ICAL.Time
-  return value.zone === ICAL.Timezone.utcTimezone && value.toString() === utc
+  const wanted = ICAL.Time.fromString(utc, id)
+  if (value.isDate || wanted.isDate) return wallOf(value) === Math.floor(wallOf(wanted) / DAY) * DAY
+  return momentOf(calendar, own) === wanted.toJSDate().getTime()
 }
 
 /**
@@ -589,7 +599,7 @@ export function setAnswerIcs(ics: string, myEmails: string[], answer: Answer, re
     const id = occurrenceId(calendar, master, recurrenceId)
     let instance = vevents.find((v) => {
       const own = v.getFirstProperty('recurrence-id')
-      return !!own && sameOccurrence(own, id, recurrenceId)
+      return !!own && sameOccurrence(calendar, own, id, recurrenceId)
     })
     if (!instance) instance = exceptionFor(calendar, master, id)
     vevents = [instance]
@@ -638,17 +648,24 @@ function exceptionFor(calendar: ICAL.Component, master: ICAL.Component, id: ICAL
   return instance
 }
 
-/** Leaves out one occurrence of a repeating event */
+/**
+ * Leaves out one occurrence of a repeating event, named by its start as the server reported it (a date
+ * for all-day series, else UTC). An occurrence that was changed has a copy of its own (RECURRENCE-ID),
+ * written in the series' zone as a rule: that goes too, or it would stay as an event with no place in
+ * the series.
+ */
 export function excludeOccurrenceIcs(ics: string, recurrenceId: string): string {
   const { calendar, master } = parseStored(ics)
+  const id = occurrenceId(calendar, master, recurrenceId)
   for (const v of calendar.getAllSubcomponents('vevent')) {
-    if (v !== master && v.getFirstPropertyValue('recurrence-id')?.toString() === recurrenceId) {
-      calendar.removeSubcomponent(v)
-    }
+    const own = v.getFirstProperty('recurrence-id')
+    if (v !== master && own && sameOccurrence(calendar, own, id, recurrenceId)) calendar.removeSubcomponent(v)
   }
-  // The occurrence's start as the server reported it: a date for all-day series, else UTC
+  // Left out as the series' own start is written (in its zone), which every calendar matches
   const exdate = new ICAL.Property('exdate', master)
-  exdate.setValue(ICAL.Time.fromString(recurrenceId, exdate))
+  exdate.setValue(id.getFirstValue() as ICAL.Time)
+  const tzid = id.getParameter('tzid')
+  if (typeof tzid === 'string') exdate.setParameter('tzid', tzid)
   master.addProperty(exdate)
   master.updatePropertyWithValue('sequence', Number(master.getFirstPropertyValue('sequence') ?? 0) + 1)
   return calendar.toString()

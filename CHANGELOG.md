@@ -29,6 +29,10 @@ All notable changes to Hubbub are documented here. The format follows
   now left exactly as stored, and times you did change stay in the event's own zone, so a series keeps
   its hour through summer time wherever you are.
 
+- **Deleting one occurrence that had been changed really deletes it**: "delete this event only" on an
+  occurrence of a series that had its own time, title or answer left that changed copy behind in the
+  calendar's file. It's now taken away with the occurrence.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
