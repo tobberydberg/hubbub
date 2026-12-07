@@ -1,3 +1,5 @@
+import { t } from '@renderer/i18n'
+
 // The Follow up list: what you said you'd come back to, from wherever it is (starred and snoozed mail, chat
 // reminders, tasks in the list "Follow up", invitations not answered, your action items in meeting notes),
 // grouped by when: overdue, today, this week, later, and without a date.
@@ -19,13 +21,14 @@ export interface FollowItem {
 
 export type FollowGroup = 'overdue' | 'today' | 'week' | 'later' | 'none'
 
-export const GROUP_LABEL: Record<FollowGroup, string> = {
-  overdue: 'Overdue',
-  today: 'Today',
-  week: 'This week',
-  later: 'Later',
-  none: 'No date'
-}
+/** The groups' names, translated when shown */
+export const GROUP_LABEL = {
+  overdue: 'today:followUp.groups.overdue',
+  today: 'today:followUp.groups.today',
+  week: 'today:followUp.groups.week',
+  later: 'today:followUp.groups.later',
+  none: 'today:followUp.groups.none'
+} as const satisfies Record<FollowGroup, string>
 
 const startOfDay = (ms: number): number => {
   const d = new Date(ms)
@@ -64,7 +67,7 @@ export function groupFollowUps<T extends FollowItem>(
   return order
     .map((group) => ({
       group,
-      label: GROUP_LABEL[group],
+      label: t(GROUP_LABEL[group]),
       items: by
         .get(group)!
         .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || a.title.localeCompare(b.title))

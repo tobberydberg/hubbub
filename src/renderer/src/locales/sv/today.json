@@ -1,1 +1,156 @@
-{}
+{
+  "today": {
+    "greeting": {
+      "night": "God natt, {{name}}",
+      "morning": "God morgon, {{name}}",
+      "afternoon": "God eftermiddag, {{name}}",
+      "evening": "God kväll, {{name}}"
+    },
+    "away": {
+      "until": "Frånvarande till {{day}}",
+      "from": "Frånvarande från {{day}}"
+    },
+    "setStatus": "Ange en status",
+    "meetings": {
+      "title": "Möten",
+      "openCalendar": "Öppna kalendern",
+      "loading": "Läser in din kalender…",
+      "noMore": "Inga fler möten idag.",
+      "tomorrow": "Imorgon",
+      "allDay": "Heldag",
+      "now": "Nu",
+      "notesReady": "anteckningar klara",
+      "noNotes": "inga anteckningar än",
+      "startNotes": "Skapa anteckningar",
+      "startNotesHint": "Skapa mötets anteckningar (från mallen för mötesanteckningar) och öppna dess mötesnav",
+      "openHub": "Öppna navet",
+      "openHubHint": "Mötets anteckningar, e-post, chatt, filer och personer på en sida",
+      "join": "Gå med"
+    },
+    "next": {
+      "label": "Härnäst · {{when}}",
+      "now": "Nu",
+      "inMinutes_one": "Om {{count}} min",
+      "inMinutes_other": "Om {{count}} min",
+      "at": "Kl. {{time}}",
+      "invited_one": "{{count}} inbjuden, {{yes}} ja",
+      "invited_other": "{{count}} inbjudna, {{yes}} ja",
+      "files_one": "{{count}} fil",
+      "files_other": "{{count}} filer",
+      "newInChat_one": "{{count}} nytt i chatten",
+      "newInChat_other": "{{count}} nya i chatten",
+      "joinCall": "Gå med i samtal",
+      "openHub": "Öppna mötesnavet"
+    },
+    "waiting": {
+      "title": "Väntar på dig",
+      "nothing": "Inget väntar på dig.",
+      "otherUnread_one": "{{count}} konversation har nya meddelanden.",
+      "otherUnread_other": "{{count}} konversationer har nya meddelanden.",
+      "threads_one": "{{count}} tråd har nya svar",
+      "threads_other": "{{count}} trådar har nya svar",
+      "andMore_one": "Och {{count}} konversation till med nya meddelanden.",
+      "andMore_other": "Och {{count}} konversationer till med nya meddelanden."
+    },
+    "invitations": {
+      "titleCount": "Inbjudningar · {{n}}",
+      "yes": "Ja",
+      "maybe": "Kanske",
+      "no": "Nej"
+    },
+    "notifications": {
+      "title": "Notiser",
+      "none": "Inga andra notiser."
+    },
+    "due": {
+      "today": "Idag",
+      "todayAt": "Idag {{time}}",
+      "tomorrow": "Imorgon",
+      "yesterday": "Igår"
+    },
+    "recentFiles": {
+      "title": "Senaste filer",
+      "openInNextcloud": "Öppna i Nextcloud",
+      "copyLink": "Kopiera länk",
+      "linkCopied": "Länken har kopierats",
+      "publicLink": "Skapa en offentlig länk och kopiera den"
+    },
+    "ago": {
+      "justNow": "nyss",
+      "minutes_one": "för {{count}} min sedan",
+      "minutes_other": "för {{count}} min sedan",
+      "hours_one": "för {{count}} tim sedan",
+      "hours_other": "för {{count}} tim sedan",
+      "yesterday": "igår",
+      "days_one": "för {{count}} dag sedan",
+      "days_other": "för {{count}} dagar sedan"
+    },
+    "tasks": {
+      "title": "Dagens uppgifter",
+      "titleCount": "Dagens uppgifter · {{n}}",
+      "listFor": "Nya uppgifter hamnar i",
+      "nothingDue": "Inget förfaller idag. Snyggt.",
+      "done": "Klar: {{title}}",
+      "showFewer": "Visa färre",
+      "showAll": "Visa alla {{n}}",
+      "allTasks": "Alla uppgifter",
+      "addTo": "Lägg till en uppgift för idag i {{list}}",
+      "add": "Lägg till en uppgift för idag"
+    },
+    "widgets": {
+      "more": "Mer",
+      "empty": "Inget här.",
+      "fromDashboard": "Från din översikt i Nextcloud",
+      "choose": "Välj vad Idag visar från Nextcloud…"
+    },
+    "card": {
+      "move": "Flytta kortet",
+      "earlier": "Flytta uppåt",
+      "later": "Flytta nedåt",
+      "usualOrder": "Standardordning",
+      "dragHint": "Eller dra ett kort i rubriken och släpp det på ett annat."
+    },
+    "followUp": {
+      "title": "Följ upp",
+      "titleCount": "Följ upp · {{n}}",
+      "nothing": "Inget är försenat eller förfaller idag.",
+      "andMore_one": "Och {{count}} till i Följ upp.",
+      "andMore_other": "Och {{count}} till i Följ upp."
+    }
+  },
+  "activity": {
+    "subtitle": "Vad som hänt med dina filer, delningar, kalendrar, kommentarer med mera",
+    "all": "Alla",
+    "emptyTitle": "Inget här än",
+    "empty": "Ändringar i dina filer, delningar, kalendrar med mera visas här.",
+    "showOlder": "Visa äldre"
+  },
+  "followUp": {
+    "title": "Följ upp",
+    "subtitle": "Stjärnmärkt och uppskjuten e-post, påminnelser, dina uppgifter i ”Follow up”, inbjudningar och åtgärdspunkter",
+    "lookAgain": "Uppdatera",
+    "addPlaceholder": "Lägg till något att följa upp",
+    "when": "När",
+    "gathering": "Samlar ihop det som är öppet…",
+    "empty": "Inget att följa upp. Stjärnmärk ett e-postmeddelande, ställ in en påminnelse på ett meddelande eller använd ”Följ upp det här…”.",
+    "answer": "Svara",
+    "later": "Senare…",
+    "remindMe": "Påminn mig",
+    "move": "Flytta",
+    "today": "Idag",
+    "dayTime": "{{day}}, {{time}}",
+    "due": {
+      "none": "Inget datum",
+      "today": "Idag",
+      "tomorrow": "Imorgon",
+      "week": "Om en vecka"
+    },
+    "groups": {
+      "overdue": "Försenat",
+      "today": "Idag",
+      "week": "Den här veckan",
+      "later": "Senare",
+      "none": "Inget datum"
+    }
+  }
+}

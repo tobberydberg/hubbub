@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Activity as ActivityIcon,
   AtSign,
@@ -47,6 +48,7 @@ const ICONS: Record<string, ReactNode> = {
 const FIRST = ['all', 'by', 'self']
 
 export function ActivityView({ account }: { account: AccountState }) {
+  const { t } = useTranslation(['today', 'common'])
   const accountId = account.info.id
   const [filter, setFilter] = useState('all')
   const filters = useActivityFilters(accountId)
@@ -72,16 +74,16 @@ export function ActivityView({ account }: { account: AccountState }) {
       <header className="channel-header">
         <div className="ch-main">
           <div className="ch-title-row">
-            <span className="ch-title">Activity</span>
+            <span className="ch-title">{t('common:apps.activity')}</span>
           </div>
-          <div className="ch-meta">What happened to your files, shares, calendars, comments and more</div>
+          <div className="ch-meta">{t('activity.subtitle')}</div>
         </div>
       </header>
       {tabs.length > 0 && (
         <div className="threads-tabs activity-tabs">
           {tabs.map((f) => (
             <button key={f.id} className={filter === f.id ? 'active' : ''} onClick={() => setFilter(f.id)}>
-              {f.id === 'all' ? 'All' : f.name}
+              {f.id === 'all' ? t('activity.all') : f.name}
             </button>
           ))}
         </div>
@@ -99,8 +101,8 @@ export function ActivityView({ account }: { account: AccountState }) {
         ) : !list.items.length ? (
           <div className="empty-state">
             <ActivityIcon size={48} />
-            <h2>Nothing here yet</h2>
-            <p>Changes to your files, shares, calendars and more show up here.</p>
+            <h2>{t('activity.emptyTitle')}</h2>
+            <p>{t('activity.empty')}</p>
           </div>
         ) : (
           days.map((day) => (
@@ -115,7 +117,7 @@ export function ActivityView({ account }: { account: AccountState }) {
         {list.more && !list.error && (
           <div className="activity-more">
             <button className="btn btn-tertiary small" disabled={list.loading} onClick={list.loadMore}>
-              {list.loading ? 'Loading…' : 'Show older'}
+              {list.loading ? t('common:status.loading') : t('activity.showOlder')}
             </button>
           </div>
         )}

@@ -1,1 +1,156 @@
-{}
+{
+  "today": {
+    "greeting": {
+      "night": "Good night, {{name}}",
+      "morning": "Good morning, {{name}}",
+      "afternoon": "Good afternoon, {{name}}",
+      "evening": "Good evening, {{name}}"
+    },
+    "away": {
+      "until": "Out of office until {{day}}",
+      "from": "Out of office from {{day}}"
+    },
+    "setStatus": "Set a status",
+    "meetings": {
+      "title": "Meetings",
+      "openCalendar": "Open calendar",
+      "loading": "Loading your calendar…",
+      "noMore": "No more meetings today.",
+      "tomorrow": "Tomorrow",
+      "allDay": "All day",
+      "now": "Now",
+      "notesReady": "notes ready",
+      "noNotes": "no notes yet",
+      "startNotes": "Start notes",
+      "startNotesHint": "Make the meeting’s notes (from the template “Meeting notes”) and open its hub",
+      "openHub": "Open hub",
+      "openHubHint": "The meeting’s notes, mail, chat, files and people on one page",
+      "join": "Join"
+    },
+    "next": {
+      "label": "Next up · {{when}}",
+      "now": "Now",
+      "inMinutes_one": "In {{count}} min",
+      "inMinutes_other": "In {{count}} min",
+      "at": "At {{time}}",
+      "invited_one": "{{count}} invited, {{yes}} yes",
+      "invited_other": "{{count}} invited, {{yes}} yes",
+      "files_one": "{{count}} file",
+      "files_other": "{{count}} files",
+      "newInChat_one": "{{count}} new in the chat",
+      "newInChat_other": "{{count}} new in the chat",
+      "joinCall": "Join call",
+      "openHub": "Open meeting hub"
+    },
+    "waiting": {
+      "title": "Waiting for you",
+      "nothing": "Nothing waiting for you.",
+      "otherUnread_one": "{{count}} conversation has new messages.",
+      "otherUnread_other": "{{count}} conversations have new messages.",
+      "threads_one": "{{count}} thread has new replies",
+      "threads_other": "{{count}} threads have new replies",
+      "andMore_one": "And {{count}} more conversation with new messages.",
+      "andMore_other": "And {{count}} more conversations with new messages."
+    },
+    "invitations": {
+      "titleCount": "Invitations · {{n}}",
+      "yes": "Yes",
+      "maybe": "Maybe",
+      "no": "No"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "none": "No other notifications."
+    },
+    "due": {
+      "today": "Today",
+      "todayAt": "Today {{time}}",
+      "tomorrow": "Tomorrow",
+      "yesterday": "Yesterday"
+    },
+    "recentFiles": {
+      "title": "Recent files",
+      "openInNextcloud": "Open in Nextcloud",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "publicLink": "Create a public link and copy it"
+    },
+    "ago": {
+      "justNow": "just now",
+      "minutes_one": "{{count}} min ago",
+      "minutes_other": "{{count}} min ago",
+      "hours_one": "{{count}} h ago",
+      "hours_other": "{{count}} h ago",
+      "yesterday": "yesterday",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    },
+    "tasks": {
+      "title": "Tasks due",
+      "titleCount": "Tasks due · {{n}}",
+      "listFor": "New tasks go into",
+      "nothingDue": "Nothing due today. Nice.",
+      "done": "Done: {{title}}",
+      "showFewer": "Show fewer",
+      "showAll": "Show all {{n}}",
+      "allTasks": "All tasks",
+      "addTo": "Add a task for today to {{list}}",
+      "add": "Add a task for today"
+    },
+    "widgets": {
+      "more": "More",
+      "empty": "Nothing here.",
+      "fromDashboard": "From your Nextcloud dashboard",
+      "choose": "Choose what Today shows from Nextcloud…"
+    },
+    "card": {
+      "move": "Move this card",
+      "earlier": "Move earlier",
+      "later": "Move later",
+      "usualOrder": "Usual order",
+      "dragHint": "Or drag a card by its title onto another one."
+    },
+    "followUp": {
+      "title": "Follow up",
+      "titleCount": "Follow up · {{n}}",
+      "nothing": "Nothing overdue or due today.",
+      "andMore_one": "And {{count}} more in Follow up.",
+      "andMore_other": "And {{count}} more in Follow up."
+    }
+  },
+  "activity": {
+    "subtitle": "What happened to your files, shares, calendars, comments and more",
+    "all": "All",
+    "emptyTitle": "Nothing here yet",
+    "empty": "Changes to your files, shares, calendars and more show up here.",
+    "showOlder": "Show older"
+  },
+  "followUp": {
+    "title": "Follow up",
+    "subtitle": "Starred and snoozed mail, reminders, your “Follow up” tasks, invitations and action items",
+    "lookAgain": "Look again",
+    "addPlaceholder": "Add something to follow up on",
+    "when": "When",
+    "gathering": "Gathering what’s open…",
+    "empty": "Nothing to follow up on. Star a mail, set a reminder on a message, or use “Follow up on this…”.",
+    "answer": "Answer it",
+    "later": "Later…",
+    "remindMe": "Remind me",
+    "move": "Move",
+    "today": "Today",
+    "dayTime": "{{day}}, {{time}}",
+    "due": {
+      "none": "No date",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "In a week"
+    },
+    "groups": {
+      "overdue": "Overdue",
+      "today": "Today",
+      "week": "This week",
+      "later": "Later",
+      "none": "No date"
+    }
+  }
+}
