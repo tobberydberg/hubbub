@@ -32,6 +32,7 @@ import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
 import { closeGoneRhs, jumpToMessage, openRoom, openThread, selectAccount } from './actions'
 import { catchUp, ChatPoller, loadInitial, loadThread } from './chat'
+import { PollLoop } from './poll-loop'
 import { notePresenceInRooms, refreshOwnStatus, startHeartbeat } from './status'
 import { loadOwnAbsence } from './absence'
 import { rememberVisited } from './visited'
@@ -70,7 +71,8 @@ class AccountSync {
   private threadsRefreshedAt = 0
   /** The refresh in progress: a poke during it waits for it instead of starting a second one */
   private ticking: Promise<void> | null = null
-  private notificationTimer: ReturnType<typeof setTimeout> | null = null
+  /** One loop, however many pushes arrive while a check is under way (see PollLoop) */
+  private readonly notificationLoop = new PollLoop(() => this.checkNotifications(), NOTIFICATIONS_INTERVAL)
   private notificationsEtag: string | undefined
   /** Highest notification id seen; null until the first check */
   private lastNotificationId: number | null = null
@@ -79,18 +81,13 @@ class AccountSync {
 
   async start(): Promise<void> {
     await this.tick()
-    this.scheduleNotifications()
+    this.notificationLoop.start()
   }
 
   stop(): void {
     this.stopped = true
     if (this.timer) clearTimeout(this.timer)
-    if (this.notificationTimer) clearTimeout(this.notificationTimer)
-  }
-
-  private scheduleNotifications(): void {
-    if (this.stopped) return
-    this.notificationTimer = setTimeout(() => void this.checkNotifications(), NOTIFICATIONS_INTERVAL)
+    this.notificationLoop.stop()
   }
 
   /** Talk's "remind me later" arrives as a Nextcloud notification for a message */
@@ -157,7 +154,8 @@ class AccountSync {
     )
   }
 
-  private async checkNotifications(): Promise<void> {
+  /** False when the server has no notifications to ask for */
+  private async checkNotifications(): Promise<boolean> {
     try {
       if (useApp.getState().accounts[this.accountId]?.status === 'online') {
         const res = await talk(this.accountId).notifications(this.notificationsEtag)
@@ -183,15 +181,14 @@ class AccountSync {
       }
     } catch (err) {
       // Without the notifications app the regular refresh still runs
-      if (err instanceof TalkError && err.status === 404) return
+      if (err instanceof TalkError && err.status === 404) return false
     }
-    this.scheduleNotifications()
+    return true
   }
 
   /** Checks notifications now (the push server said there's a new one) */
   checkNotificationsNow(): void {
-    if (this.notificationTimer) clearTimeout(this.notificationTimer)
-    void this.checkNotifications()
+    void this.notificationLoop.now()
   }
 
   /** Refresh now and restart the timer. */

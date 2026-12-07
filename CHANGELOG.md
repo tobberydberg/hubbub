@@ -31,6 +31,9 @@ All notable changes to Hubbub are documented here. The format follows
   the call.
 - **Call messages that can't be handled are skipped quietly**: one unreadable message from the signaling server,
   or one that fails to apply, is logged and the call goes on, instead of raising an error behind the scenes.
+- **Checking for notifications no longer speeds up by itself**: on servers with live push, a push that arrived
+  during a check started a second check loop that never ended, and each such collision added another, so the app
+  asked the server more and more often the longer it ran. It's one loop now.
 
 ## [0.12.0] - 2026-12-04
 
