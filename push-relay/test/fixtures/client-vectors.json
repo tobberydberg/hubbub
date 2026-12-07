@@ -1,0 +1,493 @@
+{
+  "_comment": "Test vectors for the Hubbub phone apps (CLIENT.md). Keys are throwaway test keys. Made by scripts/make-vectors.ts; checked by test/vectors.test.ts.",
+  "crypto": {
+    "deviceKey": "RSA 2048, public key as SPKI PEM with 64-character lines (451 characters with the final newline)",
+    "encryption": "RSA-OAEP with SHA-1 and MGF1-SHA-1 (PHP openssl_public_encrypt OPENSSL_PKCS1_OAEP_PADDING)",
+    "signature": "RSASSA-PKCS1-v1_5 with SHA-512 over the encrypted bytes, by the user key the server returned",
+    "legacyEncryption": "Servers before Nextcloud 35 may use PKCS#1 v1.5 padding: try OAEP first, then PKCS#1 v1.5"
+  },
+  "registration": {
+    "pushToken": "apns:sandbox:4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4:15b13a6c7e87f4e55e0d8d617b6f9d553fed5492f33c60fce78d8778d8fcb553",
+    "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+    "devicePublicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA8315VFweIgobRYqm0yeO\nNX4U4+lVM4JU3AdniSDTrwZAQshNVrvQUg+Fv6fuFYrn8zOw2EwnL3CGFGbTO+LC\noGbQGqxA3+53l6X/AvRdU/Ka81mV81yDe+5MtxB442Hs+Vp70tCpjTKZ+T1EdxNl\nUvnPRUJ4/zM4ZCNmlmjr/itH5dfUyrXgdefcB2ux4a+AoVwsu2f6VBlW/omqAUHQ\nkr6H37U4+2RzNuXXdV2O/tqsiCd9sI7C3Ap5ArYiMH1tlr2GH0Y74WNdupjxrqzX\njLZOruoBBY4OxxN6Q5/VQOFTPE42DyjzUnU4zdyu6AuUAUNVaixFIWH+iC6lEQ0O\nlwIDAQAB\n-----END PUBLIC KEY-----\n",
+    "devicePrivateKey": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDzfXlUXB4iChtF\niqbTJ441fhTj6VUzglTcB2eJINOvBkBCyE1Wu9BSD4W/p+4ViufzM7DYTCcvcIYU\nZtM74sKgZtAarEDf7neXpf8C9F1T8przWZXzXIN77ky3EHjjYez5WnvS0KmNMpn5\nPUR3E2VS+c9FQnj/MzhkI2aWaOv+K0fl19TKteB159wHa7Hhr4ChXCy7Z/pUGVb+\niaoBQdCSvofftTj7ZHM25dd1XY7+2qyIJ32wjsLcCnkCtiIwfW2WvYYfRjvhY126\nmPGurNeMtk6u6gEFjg7HE3pDn9VA4VM8TjYPKPNSdTjN3K7oC5QBQ1VqLEUhYf6I\nLqURDQ6XAgMBAAECggEAdFm2Ywnbuk9TBdGB8y+ZJFWZvOiwNntmenetUVkW3jFh\n/qeBUVtQ6g2Rz2n6+l9UhCHktQ76wJAH+fLCqICsmQJYGg7Kt1bX3ebL60kC2cz5\nnyRlY5OHHu7ZyLZ91cXi+6pxteTQyHBwJCnTMAVcKyDFGybu85+xqCREbsY3Us3E\nI1XUH1jloLWkfdAMi+DfEefO8Cp3t+OGkxyIiP9rdPfp7Meh4AHUBuzUjNvyT3/u\nJvgCO374qFtfSKyvI1JDhoyi3yNGPGA9Nvy6EYgBYVtvydaanJkIuj9k6miCCuzo\nu74SuYMwvjz8RbfzZulI1jD4bHtMx49NPNKHhiZtcQKBgQD6P2H0v8oZsA+jlD/l\ny1yopalLD+a+qk0UK6VuVNZTRqsfOr0JBhEtvclBsrV8kM32x5B333a/My/vBcYE\nnjSeMujDheKbZwWqdutAJdCJhn9km3/ldmuTz6stMQ2yFPclr47SKNn8+1g1DTIq\nG8Ibq9Vr2mxXC8IlRionzCCoUQKBgQD5FlN7Geiy7IyVVY3dcUZhxaY2UGhlPZBr\nTJoy1zGhRTsLUUTs1/oOu97oZmXhfjicRdv0E+1+KmV5M3u2+udfyacTt7Yv9A2q\ngeyrkbJbhpgVrlcoyb7TPd8cA6cfO1+SdsvaSaOFuj6xpjgr4DLk08cRVuwREJNv\n6z3u/BR2ZwKBgQDYUioPNCs0AWnDcce6kQzMDEhHxrskXnq60O/0bAnJevE50cDP\nKBt5evGahS01PMeOZ/yOYvF3Xnw1FrySCWBa0I89VWMKCwhuztWVYhrehxFgmrr4\nVGGyKHZEXn8ETfNG9Hd1XDLz6SHa2kle9Rfaa7PVw76bkGKHbhvKwz4HwQKBgE3S\nx+piQe4FMjdGL7jMN208z52Qqc1X2tNrb5IK4hq9AqGalqpZIGuSDycVNyeoxA8v\nVHWB9GXC4Ulo6HJXGgs3edgTQfzhh5OKXGOOdedauhGsEtdPkSt23UpnacO8TTP5\nod9luo2Bjyz5/frXZY9RC5VDTyZVw3roSMVuRQZpAoGACRoMNxJcbEfTATD1f+BB\nCdX8Tz2Z/zocGqkY3ZBYa/NxggK9cTvOdeMb/5yNhfQv+n+LDI9l9hzIB0xpUVLV\nSizw32+jmE7wwlGU1j02BSfVgPNhosmnZfh5787z691gCr9HsAg3elYHjurc/oWN\n4HF3okRNoQam4zR8moHkWoE=\n-----END PRIVATE KEY-----\n",
+    "serverAnswer": {
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyzl8sthLojhBGwmXdNue\nMaD2ejf2K5OGHBwKycCRfKs7lOv4O/O5PaPK8ha2hRGYYQDODUbuC4FcrMXpUWwT\nnd5n4c9DtbGTw65duFzY5jvNADernpZfch0ZJ3Y21rorzLXIDbDQsJAaz7E9wfSl\nAJjciD3kGlxovYi7qpSuypdmnsPmbIcY3cE56vNoip43HQZjug7pFRoNSW4BCYPq\nUd/JtifKfdeucPGyOXOgh8CHvE9/OhPpsbdemvVBIsRNIautbJTo8ZHR/v3/1aVj\nNiQmKoWP4/wxYChV7ImiVU90x/Qxf5Xddsu1xUWiXf9g2k8PdxJEysWGBgHZZW6H\nbwIDAQAB\n-----END PUBLIC KEY-----\n",
+      "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+      "signature": "REatYQ3DYz09lS3sVBsVwSq0VrlglRWsnxDOfw6UdNG9lDdIJu7gF8/4JA4bGSJrUEhUTki/da34NvGisUScJi3NsXlActLMMPK2lqZIgN47pZfg7kWr96INL5tP+g5NIBNme1/WIc8fPv9WkFwq7S6x6tXwmDZfBXbjpV8QVldgK9pXjiilhOJTZlYLpGzk6+ewhdQho5f+u4VokT3DQp66r1o64nErwQoUGkjOgNrDDHlEflsVHBPY/+xE0YXu9JyrvNYN+keWul9HrhDtHh2eQv4mr8ISdzbTTdixd/eIj8RhmWAjyeYJKqQ4SzBwnzG1bjCWMOZqZ1/G/GiLIA=="
+    },
+    "proxyRequest": {
+      "method": "POST",
+      "path": "/devices",
+      "contentType": "application/x-www-form-urlencoded",
+      "fields": {
+        "pushToken": "apns:sandbox:4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4:15b13a6c7e87f4e55e0d8d617b6f9d553fed5492f33c60fce78d8778d8fcb553",
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "deviceIdentifierSignature": "REatYQ3DYz09lS3sVBsVwSq0VrlglRWsnxDOfw6UdNG9lDdIJu7gF8/4JA4bGSJrUEhUTki/da34NvGisUScJi3NsXlActLMMPK2lqZIgN47pZfg7kWr96INL5tP+g5NIBNme1/WIc8fPv9WkFwq7S6x6tXwmDZfBXbjpV8QVldgK9pXjiilhOJTZlYLpGzk6+ewhdQho5f+u4VokT3DQp66r1o64nErwQoUGkjOgNrDDHlEflsVHBPY/+xE0YXu9JyrvNYN+keWul9HrhDtHh2eQv4mr8ISdzbTTdixd/eIj8RhmWAjyeYJKqQ4SzBwnzG1bjCWMOZqZ1/G/GiLIA==",
+        "userPublicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyzl8sthLojhBGwmXdNue\nMaD2ejf2K5OGHBwKycCRfKs7lOv4O/O5PaPK8ha2hRGYYQDODUbuC4FcrMXpUWwT\nnd5n4c9DtbGTw65duFzY5jvNADernpZfch0ZJ3Y21rorzLXIDbDQsJAaz7E9wfSl\nAJjciD3kGlxovYi7qpSuypdmnsPmbIcY3cE56vNoip43HQZjug7pFRoNSW4BCYPq\nUd/JtifKfdeucPGyOXOgh8CHvE9/OhPpsbdemvVBIsRNIautbJTo8ZHR/v3/1aVj\nNiQmKoWP4/wxYChV7ImiVU90x/Qxf5Xddsu1xUWiXf9g2k8PdxJEysWGBgHZZW6H\nbwIDAQAB\n-----END PUBLIC KEY-----\n"
+      }
+    }
+  },
+  "pushes": [
+    {
+      "scenario": "occ notification:test-push --talk",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "m9GT7eSQ9jLvl4P+Wb1zSrl3Lr9ZHBPNru/iJLUZapx1/GTLwlOCok9+kZmeygfQ5rbb2cG/sT5Y+EdBt6EOUkDuvS8Zfx/RyzPB/9b59ryPCZgTDIjC5/ysSKr0VNOZnd2F2mWrobo28WLoRf0j9WP8re1w9UoZ0rd161zRRE6uXLQEsDajQpQuvSnxkgcvrz9K+IZYn/VNbLdue4mhdNCqPGaG5A4VKh2JWV1UpnCZ7noqVkf4KQx6xU+auzrsEtEB0ngM35mE95N/GKx/wJMBtZpJUFjmqK7spg5HRrA/Yle7QVT5l5c/0KDb9MtJ0HPxuKMlllhqCvPQA0oz0A==",
+        "signature": "fuPhCtxWS2jGk9erQySPyqCB52MZlqrn8RPlNDFbx+fcOXn3Nk9dU4ep6lG0lCf35fyMYNghPMjj1lGloQzC6C6qddMGVc1BekS0NYoRU2bReT4Etqv/pA4uvRpEZTTNDA6Ie6fP42wxeTcaSJwFHXOmXsp47B00kKi8+3sVPyaN0gCLVsxYsUEdI/ibMrFg5qxw6L5TbsAvsqKOEcxjSjZilaOtAqSQAi1CvTcL7Qhnj1fA/sPD3iM8P1L/FTegufW/QtS0pUfrZEOw47hQgsksN6hUijueV396sVBJtO0/c5TqP7QaWd0VCYYrg02AVUvwGxn5jeK0FHFgUG68Dg==",
+        "priority": "high",
+        "type": "alert"
+      },
+      "apns": {
+        "token": "4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub",
+          "apns-push-type": "alert",
+          "apns-priority": "10",
+          "apns-expiration": "1800086400"
+        },
+        "payload": {
+          "aps": {
+            "alert": {
+              "body": "New notification"
+            },
+            "sound": "default",
+            "mutable-content": 1
+          },
+          "subject": "m9GT7eSQ9jLvl4P+Wb1zSrl3Lr9ZHBPNru/iJLUZapx1/GTLwlOCok9+kZmeygfQ5rbb2cG/sT5Y+EdBt6EOUkDuvS8Zfx/RyzPB/9b59ryPCZgTDIjC5/ysSKr0VNOZnd2F2mWrobo28WLoRf0j9WP8re1w9UoZ0rd161zRRE6uXLQEsDajQpQuvSnxkgcvrz9K+IZYn/VNbLdue4mhdNCqPGaG5A4VKh2JWV1UpnCZ7noqVkf4KQx6xU+auzrsEtEB0ngM35mE95N/GKx/wJMBtZpJUFjmqK7spg5HRrA/Yle7QVT5l5c/0KDb9MtJ0HPxuKMlllhqCvPQA0oz0A==",
+          "signature": "fuPhCtxWS2jGk9erQySPyqCB52MZlqrn8RPlNDFbx+fcOXn3Nk9dU4ep6lG0lCf35fyMYNghPMjj1lGloQzC6C6qddMGVc1BekS0NYoRU2bReT4Etqv/pA4uvRpEZTTNDA6Ie6fP42wxeTcaSJwFHXOmXsp47B00kKi8+3sVPyaN0gCLVsxYsUEdI/ibMrFg5qxw6L5TbsAvsqKOEcxjSjZilaOtAqSQAi1CvTcL7Qhnj1fA/sPD3iM8P1L/FTegufW/QtS0pUfrZEOw47hQgsksN6hUijueV396sVBJtO0/c5TqP7QaWd0VCYYrg02AVUvwGxn5jeK0FHFgUG68Dg=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "m9GT7eSQ9jLvl4P+Wb1zSrl3Lr9ZHBPNru/iJLUZapx1/GTLwlOCok9+kZmeygfQ5rbb2cG/sT5Y+EdBt6EOUkDuvS8Zfx/RyzPB/9b59ryPCZgTDIjC5/ysSKr0VNOZnd2F2mWrobo28WLoRf0j9WP8re1w9UoZ0rd161zRRE6uXLQEsDajQpQuvSnxkgcvrz9K+IZYn/VNbLdue4mhdNCqPGaG5A4VKh2JWV1UpnCZ7noqVkf4KQx6xU+auzrsEtEB0ngM35mE95N/GKx/wJMBtZpJUFjmqK7spg5HRrA/Yle7QVT5l5c/0KDb9MtJ0HPxuKMlllhqCvPQA0oz0A==",
+            "signature": "fuPhCtxWS2jGk9erQySPyqCB52MZlqrn8RPlNDFbx+fcOXn3Nk9dU4ep6lG0lCf35fyMYNghPMjj1lGloQzC6C6qddMGVc1BekS0NYoRU2bReT4Etqv/pA4uvRpEZTTNDA6Ie6fP42wxeTcaSJwFHXOmXsp47B00kKi8+3sVPyaN0gCLVsxYsUEdI/ibMrFg5qxw6L5TbsAvsqKOEcxjSjZilaOtAqSQAi1CvTcL7Qhnj1fA/sPD3iM8P1L/FTegufW/QtS0pUfrZEOw47hQgsksN6hUijueV396sVBJtO0/c5TqP7QaWd0VCYYrg02AVUvwGxn5jeK0FHFgUG68Dg=="
+          },
+          "android": {
+            "priority": "high",
+            "ttl": "86400s"
+          }
+        }
+      },
+      "decrypted": {
+        "nid": 809,
+        "app": "admin_notification_talk",
+        "subject": "Testing push notifications",
+        "type": "admin_notifications",
+        "id": "6b16d192"
+      }
+    },
+    {
+      "scenario": "bob sends a chat message",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "nKJjJ79K0l4Gk998Rr879/LcprdDp3QEJs7wOYRAiBb8+wtgKWLI/lMwzKg/5VOgMoS4gJUbq3D3pYMtToj6s61xrfSj7iwPGBzFhcnRgpOVliVM0Vg0uimaouI6YxZyhGq3hoIFhhm9sgIg0qzgWuKXkdlZwW3CAOWuROFoLHWIfsLyGHFUECxWnAMUaiimPgWFVZoUMj/JXSJCji/tG1jSLiDvOJy0bdz3eqLDSRubb18YwxRCQHTG9J/Kikd4sKNYgnC8Ums8bNRPRGqTW3+SIVfVbG2A7NI+rh4l4CkxvqsRlUafKnojfHc273LgFEU5CqKd3LXGDOR0cQu5gA==",
+        "signature": "k1HlSPo8UnNRVAenjg2tWu5sguF/rQPYy/iDc/P1f4jU4FakrdwYAlSKKioN0Tq9/EO0zpYWJMjwE5MZ8su8TDNCrNiM1qz8NCHst9ci60cp+AfHwijG/BY0S5YvJ+HcmV7LP1pGnIWM/g6nuaNWyL8L8gNk2KixlsDF5kCsJDYUGAFbBqpiFe82YTbMXNdjT4vK0tWRbCPQJxdL5vQypltppUBxwDq2ubTXhNZppvqMcYYCyig7H/lVWsnFivucF9/CbBlhCaZv1wS9majMESz5yWDfG08HhDHIKdSxj173Y2zXCIkRNZmxKU3KKunK6rmexCGI9UztroxE54/Jsg==",
+        "priority": "high",
+        "type": "alert"
+      },
+      "apns": {
+        "token": "4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub",
+          "apns-push-type": "alert",
+          "apns-priority": "10",
+          "apns-expiration": "1800086400"
+        },
+        "payload": {
+          "aps": {
+            "alert": {
+              "body": "New notification"
+            },
+            "sound": "default",
+            "mutable-content": 1
+          },
+          "subject": "nKJjJ79K0l4Gk998Rr879/LcprdDp3QEJs7wOYRAiBb8+wtgKWLI/lMwzKg/5VOgMoS4gJUbq3D3pYMtToj6s61xrfSj7iwPGBzFhcnRgpOVliVM0Vg0uimaouI6YxZyhGq3hoIFhhm9sgIg0qzgWuKXkdlZwW3CAOWuROFoLHWIfsLyGHFUECxWnAMUaiimPgWFVZoUMj/JXSJCji/tG1jSLiDvOJy0bdz3eqLDSRubb18YwxRCQHTG9J/Kikd4sKNYgnC8Ums8bNRPRGqTW3+SIVfVbG2A7NI+rh4l4CkxvqsRlUafKnojfHc273LgFEU5CqKd3LXGDOR0cQu5gA==",
+          "signature": "k1HlSPo8UnNRVAenjg2tWu5sguF/rQPYy/iDc/P1f4jU4FakrdwYAlSKKioN0Tq9/EO0zpYWJMjwE5MZ8su8TDNCrNiM1qz8NCHst9ci60cp+AfHwijG/BY0S5YvJ+HcmV7LP1pGnIWM/g6nuaNWyL8L8gNk2KixlsDF5kCsJDYUGAFbBqpiFe82YTbMXNdjT4vK0tWRbCPQJxdL5vQypltppUBxwDq2ubTXhNZppvqMcYYCyig7H/lVWsnFivucF9/CbBlhCaZv1wS9majMESz5yWDfG08HhDHIKdSxj173Y2zXCIkRNZmxKU3KKunK6rmexCGI9UztroxE54/Jsg=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "nKJjJ79K0l4Gk998Rr879/LcprdDp3QEJs7wOYRAiBb8+wtgKWLI/lMwzKg/5VOgMoS4gJUbq3D3pYMtToj6s61xrfSj7iwPGBzFhcnRgpOVliVM0Vg0uimaouI6YxZyhGq3hoIFhhm9sgIg0qzgWuKXkdlZwW3CAOWuROFoLHWIfsLyGHFUECxWnAMUaiimPgWFVZoUMj/JXSJCji/tG1jSLiDvOJy0bdz3eqLDSRubb18YwxRCQHTG9J/Kikd4sKNYgnC8Ums8bNRPRGqTW3+SIVfVbG2A7NI+rh4l4CkxvqsRlUafKnojfHc273LgFEU5CqKd3LXGDOR0cQu5gA==",
+            "signature": "k1HlSPo8UnNRVAenjg2tWu5sguF/rQPYy/iDc/P1f4jU4FakrdwYAlSKKioN0Tq9/EO0zpYWJMjwE5MZ8su8TDNCrNiM1qz8NCHst9ci60cp+AfHwijG/BY0S5YvJ+HcmV7LP1pGnIWM/g6nuaNWyL8L8gNk2KixlsDF5kCsJDYUGAFbBqpiFe82YTbMXNdjT4vK0tWRbCPQJxdL5vQypltppUBxwDq2ubTXhNZppvqMcYYCyig7H/lVWsnFivucF9/CbBlhCaZv1wS9majMESz5yWDfG08HhDHIKdSxj173Y2zXCIkRNZmxKU3KKunK6rmexCGI9UztroxE54/Jsg=="
+          },
+          "android": {
+            "priority": "high",
+            "ttl": "86400s"
+          }
+        }
+      },
+      "decrypted": {
+        "nid": 810,
+        "app": "spreed",
+        "subject": "Bob Test\nrelay: test message for push",
+        "type": "chat",
+        "id": "ujh9u97q",
+        "link": "http://127.0.0.1:8090/call/ujh9u97q#message_1080"
+      }
+    },
+    {
+      "scenario": "alice dismisses the chat notification",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "n3wJKj5PA2sQaSsNBFX/kVPalKRYxid7us/MRZHp3XgoZazh8X+p8Q8OhUhFAxTZ3YOV6KoSFZFSrjyagFsfO51B7lXMTEqfTa82entEvrpenPqFL1Dce+MdfjXfWjn8khbWpGajh9gNKMnrGNuIUfPK3McBYusNOe7ZDLw16FrDXvkLGMNHlVoEIkl2Y/Nisa8DBnYcZ5YFf1Fo3yHcMn0FILQZ/3pAZdX6HaS5Zvvyy9hFvONibbOJw0uaHL57JP/IABeZSqa99Qx6oVylM+6bSA0Z6JYNl8bMu2IzPm2CNleLmSI+XqtQ28c2mRNiJXvQiYNjqOcAaDBEtsj+vA==",
+        "signature": "VzUaNGXLxniR4gTOl5hI5HswxghLBhkG4YczsYObREPNPW+WpzW4Kg1ZB1h8Rx4pSWA8RhRhj3txPv4FVyKf5S8JuswL7pON1kQUjIHZF5pYkGPOrAPC7NYqSWYoDiFVMoptSxuARk8x8iY9+XSnF+Wb82x6afzNWHIuLAbsOKfsCBXPyb7xvKDE/dQ9gWZAZCksqK8xIfR8u3fPYiKEgaLKK9gc+N5L4ABBjJ9Z38klz3dY11j8u/rDbpGbcURHSu0fuZM0b3grVX6b2KpMyxDUZKAqCYnc9pfIk87suUOGnnU11/lUSzf8uGcKxGQ5wg6zGwujSrJtqX4h7GnL8w==",
+        "priority": "normal",
+        "type": "background"
+      },
+      "apns": {
+        "token": "4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub",
+          "apns-push-type": "background",
+          "apns-priority": "5",
+          "apns-expiration": "1800003600"
+        },
+        "payload": {
+          "aps": {
+            "content-available": 1
+          },
+          "subject": "n3wJKj5PA2sQaSsNBFX/kVPalKRYxid7us/MRZHp3XgoZazh8X+p8Q8OhUhFAxTZ3YOV6KoSFZFSrjyagFsfO51B7lXMTEqfTa82entEvrpenPqFL1Dce+MdfjXfWjn8khbWpGajh9gNKMnrGNuIUfPK3McBYusNOe7ZDLw16FrDXvkLGMNHlVoEIkl2Y/Nisa8DBnYcZ5YFf1Fo3yHcMn0FILQZ/3pAZdX6HaS5Zvvyy9hFvONibbOJw0uaHL57JP/IABeZSqa99Qx6oVylM+6bSA0Z6JYNl8bMu2IzPm2CNleLmSI+XqtQ28c2mRNiJXvQiYNjqOcAaDBEtsj+vA==",
+          "signature": "VzUaNGXLxniR4gTOl5hI5HswxghLBhkG4YczsYObREPNPW+WpzW4Kg1ZB1h8Rx4pSWA8RhRhj3txPv4FVyKf5S8JuswL7pON1kQUjIHZF5pYkGPOrAPC7NYqSWYoDiFVMoptSxuARk8x8iY9+XSnF+Wb82x6afzNWHIuLAbsOKfsCBXPyb7xvKDE/dQ9gWZAZCksqK8xIfR8u3fPYiKEgaLKK9gc+N5L4ABBjJ9Z38klz3dY11j8u/rDbpGbcURHSu0fuZM0b3grVX6b2KpMyxDUZKAqCYnc9pfIk87suUOGnnU11/lUSzf8uGcKxGQ5wg6zGwujSrJtqX4h7GnL8w=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "n3wJKj5PA2sQaSsNBFX/kVPalKRYxid7us/MRZHp3XgoZazh8X+p8Q8OhUhFAxTZ3YOV6KoSFZFSrjyagFsfO51B7lXMTEqfTa82entEvrpenPqFL1Dce+MdfjXfWjn8khbWpGajh9gNKMnrGNuIUfPK3McBYusNOe7ZDLw16FrDXvkLGMNHlVoEIkl2Y/Nisa8DBnYcZ5YFf1Fo3yHcMn0FILQZ/3pAZdX6HaS5Zvvyy9hFvONibbOJw0uaHL57JP/IABeZSqa99Qx6oVylM+6bSA0Z6JYNl8bMu2IzPm2CNleLmSI+XqtQ28c2mRNiJXvQiYNjqOcAaDBEtsj+vA==",
+            "signature": "VzUaNGXLxniR4gTOl5hI5HswxghLBhkG4YczsYObREPNPW+WpzW4Kg1ZB1h8Rx4pSWA8RhRhj3txPv4FVyKf5S8JuswL7pON1kQUjIHZF5pYkGPOrAPC7NYqSWYoDiFVMoptSxuARk8x8iY9+XSnF+Wb82x6afzNWHIuLAbsOKfsCBXPyb7xvKDE/dQ9gWZAZCksqK8xIfR8u3fPYiKEgaLKK9gc+N5L4ABBjJ9Z38klz3dY11j8u/rDbpGbcURHSu0fuZM0b3grVX6b2KpMyxDUZKAqCYnc9pfIk87suUOGnnU11/lUSzf8uGcKxGQ5wg6zGwujSrJtqX4h7GnL8w=="
+          },
+          "android": {
+            "priority": "normal",
+            "ttl": "3600s"
+          }
+        }
+      },
+      "decrypted": {
+        "nid": 810,
+        "delete": true
+      }
+    },
+    {
+      "scenario": "alice dismisses the test notification",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "lPMI4urbyo6vuZ2+nxkQ0m+eM2sxpwIqFiK+fDv3cxYzOO69GFbn0fADmlUmbRTDyX3yqOvv48Gkn1FlW6i7WA0pfFphQA9Tg46LWMWHb9xG0PP5DJ8IEIggTx4ST+Zpw8YtVjZ+qgthHcERYV3hCHKjdy2GtRDEP2f1hX6ZYt/oMtS6MpibOlReEDMC3z15m+i0IngJEHH10Lt2qG8RK2FXws8tquDs4lfVuoERNsWjnEGCuuenw9m8ehvVBkKeAj7kAQ0hkR6Bm9mnJOn3CE3GyejY/lh8HKlXPppCn2gddTmr/F9Y5CGy73rCZ0Ii1VDbbxL7j6on6V5XbSNE1A==",
+        "signature": "ga4mP6FejqxOOiIrHvxx52M0lFapLTVX/l/p6KXIB4kv8hj2SN39bEOvTXi8NX3/b4ws3/bOWcNiWGicSO9krGF7YI9FwJ3sih7Q3O8ulZyDDlFWfc4aNJ/oueExAz/vsd0vye987b76A+EF8IjJLMAqVpgeZ4qOsbSlHzF1DFIRkiwa5Fq4OUcJodSHYTOUls0V0vVVtDDXzDkZREFCLKDohHS1DWhR4MjwpR/yy0ZbpWPTJMlU5BqGJ9fY20JbXSNWwvrEW1/kqvYSpQuZmtRlnjCFEzHQc+aBQIqDXq3Ftp6toG3xU7Xx69QTuXzge1+JhSYVw02io541Zd69Yg==",
+        "priority": "normal",
+        "type": "background"
+      },
+      "apns": {
+        "token": "4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub",
+          "apns-push-type": "background",
+          "apns-priority": "5",
+          "apns-expiration": "1800003600"
+        },
+        "payload": {
+          "aps": {
+            "content-available": 1
+          },
+          "subject": "lPMI4urbyo6vuZ2+nxkQ0m+eM2sxpwIqFiK+fDv3cxYzOO69GFbn0fADmlUmbRTDyX3yqOvv48Gkn1FlW6i7WA0pfFphQA9Tg46LWMWHb9xG0PP5DJ8IEIggTx4ST+Zpw8YtVjZ+qgthHcERYV3hCHKjdy2GtRDEP2f1hX6ZYt/oMtS6MpibOlReEDMC3z15m+i0IngJEHH10Lt2qG8RK2FXws8tquDs4lfVuoERNsWjnEGCuuenw9m8ehvVBkKeAj7kAQ0hkR6Bm9mnJOn3CE3GyejY/lh8HKlXPppCn2gddTmr/F9Y5CGy73rCZ0Ii1VDbbxL7j6on6V5XbSNE1A==",
+          "signature": "ga4mP6FejqxOOiIrHvxx52M0lFapLTVX/l/p6KXIB4kv8hj2SN39bEOvTXi8NX3/b4ws3/bOWcNiWGicSO9krGF7YI9FwJ3sih7Q3O8ulZyDDlFWfc4aNJ/oueExAz/vsd0vye987b76A+EF8IjJLMAqVpgeZ4qOsbSlHzF1DFIRkiwa5Fq4OUcJodSHYTOUls0V0vVVtDDXzDkZREFCLKDohHS1DWhR4MjwpR/yy0ZbpWPTJMlU5BqGJ9fY20JbXSNWwvrEW1/kqvYSpQuZmtRlnjCFEzHQc+aBQIqDXq3Ftp6toG3xU7Xx69QTuXzge1+JhSYVw02io541Zd69Yg=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "lPMI4urbyo6vuZ2+nxkQ0m+eM2sxpwIqFiK+fDv3cxYzOO69GFbn0fADmlUmbRTDyX3yqOvv48Gkn1FlW6i7WA0pfFphQA9Tg46LWMWHb9xG0PP5DJ8IEIggTx4ST+Zpw8YtVjZ+qgthHcERYV3hCHKjdy2GtRDEP2f1hX6ZYt/oMtS6MpibOlReEDMC3z15m+i0IngJEHH10Lt2qG8RK2FXws8tquDs4lfVuoERNsWjnEGCuuenw9m8ehvVBkKeAj7kAQ0hkR6Bm9mnJOn3CE3GyejY/lh8HKlXPppCn2gddTmr/F9Y5CGy73rCZ0Ii1VDbbxL7j6on6V5XbSNE1A==",
+            "signature": "ga4mP6FejqxOOiIrHvxx52M0lFapLTVX/l/p6KXIB4kv8hj2SN39bEOvTXi8NX3/b4ws3/bOWcNiWGicSO9krGF7YI9FwJ3sih7Q3O8ulZyDDlFWfc4aNJ/oueExAz/vsd0vye987b76A+EF8IjJLMAqVpgeZ4qOsbSlHzF1DFIRkiwa5Fq4OUcJodSHYTOUls0V0vVVtDDXzDkZREFCLKDohHS1DWhR4MjwpR/yy0ZbpWPTJMlU5BqGJ9fY20JbXSNWwvrEW1/kqvYSpQuZmtRlnjCFEzHQc+aBQIqDXq3Ftp6toG3xU7Xx69QTuXzge1+JhSYVw02io541Zd69Yg=="
+          },
+          "android": {
+            "priority": "normal",
+            "ttl": "3600s"
+          }
+        }
+      },
+      "decrypted": {
+        "nid": 809,
+        "delete": true
+      }
+    },
+    {
+      "scenario": "bob starts a call (plus a delete of an older call notification)",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "6v2p+fWr/qKnoz+62oeuZjprcFoEzMm/ipMEqBXQCDgn5pmbFoo1IpASQGq/VDOL2LArBJ2Z9d6D3hRw/Y+lPATCVKXOliK1TvQVJCVtr8eKdNNt5b7vLks+h806CnKw4+PuT4otbMnW5XvI4S3TOoGPkmaKUAj6zvSkbQ1xG+Af8CuuWk+PuUQsWm7Po1Ym+KAvrhKYDybjF3z/GYwTreQaW7sG5MX9xskcGvZomG/vjJAcEM6QAqSBH2bUAMHrvlf7sQ3c6KW4J+sbNPlBLmy4cIe+o+Dyq2Flh+sKNwXuCH0i2j+ddBuwgiHqYj0Zq4jsoXLR+dNCy7Kq08eRQw==",
+        "signature": "X+nvG5HCjT2EoGfApX8dzl8NebDlOn2+zWNZVisweq1PYbHPHE1WNyAP2lDL2dbILF4hPSZQZLbxdnntqhozgS6UiBl3O+IQ+KAYU79Ydsdbjt25mQCyG1m3wgq5qVtHh/Cnpa7xgvA0e8tGeMNPEUMJjNGuS8EDf9m+lBoy34sj4zfIq16AAI0UpJU7Ky1kVqXT0HvzsMvPQwUmpNgnxcrqwvjF1CQ1yPh87/VRfujOG5Wjre0t3RiApcu4PT47VuDSF4a6G33sxkWjuQRTUvFQt00lxm5bMjl6N9a0vL9R7R+4wEOfJzkdNAD+gTYB1Z/KO6thfB6nfKcxoTMdyA==",
+        "priority": "high",
+        "type": "voip"
+      },
+      "apns": {
+        "token": "15b13a6c7e87f4e55e0d8d617b6f9d553fed5492f33c60fce78d8778d8fcb553",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub.voip",
+          "apns-push-type": "voip",
+          "apns-priority": "10",
+          "apns-expiration": "1800000030"
+        },
+        "payload": {
+          "aps": {},
+          "subject": "6v2p+fWr/qKnoz+62oeuZjprcFoEzMm/ipMEqBXQCDgn5pmbFoo1IpASQGq/VDOL2LArBJ2Z9d6D3hRw/Y+lPATCVKXOliK1TvQVJCVtr8eKdNNt5b7vLks+h806CnKw4+PuT4otbMnW5XvI4S3TOoGPkmaKUAj6zvSkbQ1xG+Af8CuuWk+PuUQsWm7Po1Ym+KAvrhKYDybjF3z/GYwTreQaW7sG5MX9xskcGvZomG/vjJAcEM6QAqSBH2bUAMHrvlf7sQ3c6KW4J+sbNPlBLmy4cIe+o+Dyq2Flh+sKNwXuCH0i2j+ddBuwgiHqYj0Zq4jsoXLR+dNCy7Kq08eRQw==",
+          "signature": "X+nvG5HCjT2EoGfApX8dzl8NebDlOn2+zWNZVisweq1PYbHPHE1WNyAP2lDL2dbILF4hPSZQZLbxdnntqhozgS6UiBl3O+IQ+KAYU79Ydsdbjt25mQCyG1m3wgq5qVtHh/Cnpa7xgvA0e8tGeMNPEUMJjNGuS8EDf9m+lBoy34sj4zfIq16AAI0UpJU7Ky1kVqXT0HvzsMvPQwUmpNgnxcrqwvjF1CQ1yPh87/VRfujOG5Wjre0t3RiApcu4PT47VuDSF4a6G33sxkWjuQRTUvFQt00lxm5bMjl6N9a0vL9R7R+4wEOfJzkdNAD+gTYB1Z/KO6thfB6nfKcxoTMdyA=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "6v2p+fWr/qKnoz+62oeuZjprcFoEzMm/ipMEqBXQCDgn5pmbFoo1IpASQGq/VDOL2LArBJ2Z9d6D3hRw/Y+lPATCVKXOliK1TvQVJCVtr8eKdNNt5b7vLks+h806CnKw4+PuT4otbMnW5XvI4S3TOoGPkmaKUAj6zvSkbQ1xG+Af8CuuWk+PuUQsWm7Po1Ym+KAvrhKYDybjF3z/GYwTreQaW7sG5MX9xskcGvZomG/vjJAcEM6QAqSBH2bUAMHrvlf7sQ3c6KW4J+sbNPlBLmy4cIe+o+Dyq2Flh+sKNwXuCH0i2j+ddBuwgiHqYj0Zq4jsoXLR+dNCy7Kq08eRQw==",
+            "signature": "X+nvG5HCjT2EoGfApX8dzl8NebDlOn2+zWNZVisweq1PYbHPHE1WNyAP2lDL2dbILF4hPSZQZLbxdnntqhozgS6UiBl3O+IQ+KAYU79Ydsdbjt25mQCyG1m3wgq5qVtHh/Cnpa7xgvA0e8tGeMNPEUMJjNGuS8EDf9m+lBoy34sj4zfIq16AAI0UpJU7Ky1kVqXT0HvzsMvPQwUmpNgnxcrqwvjF1CQ1yPh87/VRfujOG5Wjre0t3RiApcu4PT47VuDSF4a6G33sxkWjuQRTUvFQt00lxm5bMjl6N9a0vL9R7R+4wEOfJzkdNAD+gTYB1Z/KO6thfB6nfKcxoTMdyA=="
+          },
+          "android": {
+            "priority": "high",
+            "ttl": "30s"
+          }
+        }
+      },
+      "decrypted": {
+        "nid": 811,
+        "app": "spreed",
+        "subject": "Bob Test would like to talk with you",
+        "type": "call",
+        "id": "ujh9u97q",
+        "link": "http://127.0.0.1:8090/call/ujh9u97q"
+      }
+    },
+    {
+      "scenario": "bob starts a call (plus a delete of an older call notification)",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "JlFs3hs+UNNw3Mj1ilborLW+GfIJODHhCUozhwhIU2gq3K0zkoNKL9ubYIs0w1JM1xmTNEL83k4aZGxEe8RTWJryKwtFidBFgfsBF6JM+CJBX2/7ochcFEmncqS/hg+zHRtQ7v1zTUwrh//RieRMaR3vsmy3gmAgeVmO7tEDqX9IDavNTibdOb6ICTstL5Kyi5U40N6nqqzEUL5rVXsOcGGbLYbl1Sae2h0NKw37DvyFcfCe92OzwvDiLLWww9fnlo74LBJczLXli36C+/vR8IV9iNPGO44Hth0VainZNODLRtq/kBGjJ2IOh4zvkKeh7mioDwRdBnfvP/rR164g4Q==",
+        "signature": "H0pHXKF8m2paNfW3nXbnFoPtbR7pQQ8ev1jE+aW8z0kTPB2888ov5/HbMkcVD4jI/JmcGK5jWPhN5ZmGrld1PCYJ8TPC0b4FVDH7vCsoPKeEz2mXzcShNbiueD1tri4VfJruMd/dhuhOBhC0unfXIgn7WhbkjZLKr3tMLv6Gw0ktPcbuFvM0BAhY5dP86I6o4mkdhzAOPIqncGkRPx+yw47pzEqQNZ0FtTejyUzWP5kN6x+/3rj8uyL82nDvK9rdB+neTb8sbDsTXG2hSADo9I1xZS1bpUU78mI8VPsKQXQ1aNilh34U7rM5lWA+Xhz1Y0J6MztJ78Xx1TrkT46Y2A==",
+        "priority": "normal",
+        "type": "background"
+      },
+      "apns": {
+        "token": "4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub",
+          "apns-push-type": "background",
+          "apns-priority": "5",
+          "apns-expiration": "1800003600"
+        },
+        "payload": {
+          "aps": {
+            "content-available": 1
+          },
+          "subject": "JlFs3hs+UNNw3Mj1ilborLW+GfIJODHhCUozhwhIU2gq3K0zkoNKL9ubYIs0w1JM1xmTNEL83k4aZGxEe8RTWJryKwtFidBFgfsBF6JM+CJBX2/7ochcFEmncqS/hg+zHRtQ7v1zTUwrh//RieRMaR3vsmy3gmAgeVmO7tEDqX9IDavNTibdOb6ICTstL5Kyi5U40N6nqqzEUL5rVXsOcGGbLYbl1Sae2h0NKw37DvyFcfCe92OzwvDiLLWww9fnlo74LBJczLXli36C+/vR8IV9iNPGO44Hth0VainZNODLRtq/kBGjJ2IOh4zvkKeh7mioDwRdBnfvP/rR164g4Q==",
+          "signature": "H0pHXKF8m2paNfW3nXbnFoPtbR7pQQ8ev1jE+aW8z0kTPB2888ov5/HbMkcVD4jI/JmcGK5jWPhN5ZmGrld1PCYJ8TPC0b4FVDH7vCsoPKeEz2mXzcShNbiueD1tri4VfJruMd/dhuhOBhC0unfXIgn7WhbkjZLKr3tMLv6Gw0ktPcbuFvM0BAhY5dP86I6o4mkdhzAOPIqncGkRPx+yw47pzEqQNZ0FtTejyUzWP5kN6x+/3rj8uyL82nDvK9rdB+neTb8sbDsTXG2hSADo9I1xZS1bpUU78mI8VPsKQXQ1aNilh34U7rM5lWA+Xhz1Y0J6MztJ78Xx1TrkT46Y2A=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "JlFs3hs+UNNw3Mj1ilborLW+GfIJODHhCUozhwhIU2gq3K0zkoNKL9ubYIs0w1JM1xmTNEL83k4aZGxEe8RTWJryKwtFidBFgfsBF6JM+CJBX2/7ochcFEmncqS/hg+zHRtQ7v1zTUwrh//RieRMaR3vsmy3gmAgeVmO7tEDqX9IDavNTibdOb6ICTstL5Kyi5U40N6nqqzEUL5rVXsOcGGbLYbl1Sae2h0NKw37DvyFcfCe92OzwvDiLLWww9fnlo74LBJczLXli36C+/vR8IV9iNPGO44Hth0VainZNODLRtq/kBGjJ2IOh4zvkKeh7mioDwRdBnfvP/rR164g4Q==",
+            "signature": "H0pHXKF8m2paNfW3nXbnFoPtbR7pQQ8ev1jE+aW8z0kTPB2888ov5/HbMkcVD4jI/JmcGK5jWPhN5ZmGrld1PCYJ8TPC0b4FVDH7vCsoPKeEz2mXzcShNbiueD1tri4VfJruMd/dhuhOBhC0unfXIgn7WhbkjZLKr3tMLv6Gw0ktPcbuFvM0BAhY5dP86I6o4mkdhzAOPIqncGkRPx+yw47pzEqQNZ0FtTejyUzWP5kN6x+/3rj8uyL82nDvK9rdB+neTb8sbDsTXG2hSADo9I1xZS1bpUU78mI8VPsKQXQ1aNilh34U7rM5lWA+Xhz1Y0J6MztJ78Xx1TrkT46Y2A=="
+          },
+          "android": {
+            "priority": "normal",
+            "ttl": "3600s"
+          }
+        }
+      },
+      "decrypted": {
+        "nid": 635,
+        "delete": true
+      }
+    },
+    {
+      "scenario": "bob sends message 1",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "qns7qFLCGVmIqrJKpFAbYE0eMXTS509JUj7dcIoh32oPZZ6wvj/fpssPbSDWvdtw1nTzNnkG4EOj6L6UswAZ9MshOCHUkKCR9z8LreQOuQWDM6XvE0oVsT6pGzJ4M9r7bwXqyZ5MMOhS1RDQ7cp0D/VY1ou+RijL4i3+1KDNvzU171FNhfPpnXyS4ihoSKXrc8PUv+E/IV/aPCYSGSgheW+3XEQwa/4xTJQG26KN/Fq1JIrIyZaZFDQuHIS5YhgpFYxmfQfqnYi+zTda4JBbfTySqc9bz6TbDKe33KiaujbLskuUyS2UElxDCO1EEnUbzdcBcBydLcC95joMvsqaKg==",
+        "signature": "lmyhcpQxtiudrqTu20+nWvgZaOl875yn+lqrk3Yp52ms3RZovQIvDz0vY26PSvvA9JXr2q0gwgwpvDPStl5F5Fesmc65GwHxk4mh66QXz7Lxby5v4Z5KTky6tex8p4CxlMzmmCsC7fzCW9Sqayu7hJnJDjCr5oFMmQE6WBUH6gQzi4hfgzzRN4NdvV3SuBSlCAUDlH0bf508VzMUw7N1x8Z4XsEanqthCJDRqan1rv1Fw1Jy1o/F+32Di2MSuKlJzpaBaPplI6gdbVYx5A3PuOR6LROlq8JF6LQxYxqJCMkrFU6tRXokYHLOBlNc08E1XGn+5hq8xjFV3p+8TEfsYA==",
+        "priority": "high",
+        "type": "alert"
+      },
+      "apns": {
+        "token": "4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub",
+          "apns-push-type": "alert",
+          "apns-priority": "10",
+          "apns-expiration": "1800086400"
+        },
+        "payload": {
+          "aps": {
+            "alert": {
+              "body": "New notification"
+            },
+            "sound": "default",
+            "mutable-content": 1
+          },
+          "subject": "qns7qFLCGVmIqrJKpFAbYE0eMXTS509JUj7dcIoh32oPZZ6wvj/fpssPbSDWvdtw1nTzNnkG4EOj6L6UswAZ9MshOCHUkKCR9z8LreQOuQWDM6XvE0oVsT6pGzJ4M9r7bwXqyZ5MMOhS1RDQ7cp0D/VY1ou+RijL4i3+1KDNvzU171FNhfPpnXyS4ihoSKXrc8PUv+E/IV/aPCYSGSgheW+3XEQwa/4xTJQG26KN/Fq1JIrIyZaZFDQuHIS5YhgpFYxmfQfqnYi+zTda4JBbfTySqc9bz6TbDKe33KiaujbLskuUyS2UElxDCO1EEnUbzdcBcBydLcC95joMvsqaKg==",
+          "signature": "lmyhcpQxtiudrqTu20+nWvgZaOl875yn+lqrk3Yp52ms3RZovQIvDz0vY26PSvvA9JXr2q0gwgwpvDPStl5F5Fesmc65GwHxk4mh66QXz7Lxby5v4Z5KTky6tex8p4CxlMzmmCsC7fzCW9Sqayu7hJnJDjCr5oFMmQE6WBUH6gQzi4hfgzzRN4NdvV3SuBSlCAUDlH0bf508VzMUw7N1x8Z4XsEanqthCJDRqan1rv1Fw1Jy1o/F+32Di2MSuKlJzpaBaPplI6gdbVYx5A3PuOR6LROlq8JF6LQxYxqJCMkrFU6tRXokYHLOBlNc08E1XGn+5hq8xjFV3p+8TEfsYA=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "qns7qFLCGVmIqrJKpFAbYE0eMXTS509JUj7dcIoh32oPZZ6wvj/fpssPbSDWvdtw1nTzNnkG4EOj6L6UswAZ9MshOCHUkKCR9z8LreQOuQWDM6XvE0oVsT6pGzJ4M9r7bwXqyZ5MMOhS1RDQ7cp0D/VY1ou+RijL4i3+1KDNvzU171FNhfPpnXyS4ihoSKXrc8PUv+E/IV/aPCYSGSgheW+3XEQwa/4xTJQG26KN/Fq1JIrIyZaZFDQuHIS5YhgpFYxmfQfqnYi+zTda4JBbfTySqc9bz6TbDKe33KiaujbLskuUyS2UElxDCO1EEnUbzdcBcBydLcC95joMvsqaKg==",
+            "signature": "lmyhcpQxtiudrqTu20+nWvgZaOl875yn+lqrk3Yp52ms3RZovQIvDz0vY26PSvvA9JXr2q0gwgwpvDPStl5F5Fesmc65GwHxk4mh66QXz7Lxby5v4Z5KTky6tex8p4CxlMzmmCsC7fzCW9Sqayu7hJnJDjCr5oFMmQE6WBUH6gQzi4hfgzzRN4NdvV3SuBSlCAUDlH0bf508VzMUw7N1x8Z4XsEanqthCJDRqan1rv1Fw1Jy1o/F+32Di2MSuKlJzpaBaPplI6gdbVYx5A3PuOR6LROlq8JF6LQxYxqJCMkrFU6tRXokYHLOBlNc08E1XGn+5hq8xjFV3p+8TEfsYA=="
+          },
+          "android": {
+            "priority": "high",
+            "ttl": "86400s"
+          }
+        }
+      },
+      "decrypted": {
+        "nid": 812,
+        "app": "spreed",
+        "subject": "Bob Test\nrelay: test message 1",
+        "type": "chat",
+        "id": "ujh9u97q",
+        "link": "http://127.0.0.1:8090/call/ujh9u97q#message_1084"
+      }
+    },
+    {
+      "scenario": "bob sends message 2",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "NRGjbFe/fSv3pk/Dwxf2EYl08CU/Nl3kdKTXUsD/0H8iUUWfPMRz8DQ55InrwwCd8ea0D+FBTA9UGUb1bXoQqNgJfcNkhhq9qsTl3eUTgwwJwxZ856qCSbDvAI8vQhLMo3fgdMCJqc/pKbOJVwT8nu+Bc1bE7mThPoZSVQ0YxwZqoNq6V4S9oSM1e+WyqyhUb5D5eKGQUmVao2zY2QzEINZRK6auV5yvuyP0pJhxUwzioYiQGQ3YzgjGUPX0+ksiyDegcNOiHKS/+sOQVC57qtF5HTamR+H+c58TCh3Gn0hfFuNrnGpMR+nbCLTcPEOhC/mrccg/GKr46IbOZqA90g==",
+        "signature": "bPgwSFCQSTCCzgxaykpaWIh55QWUT4d3XCDx+LWfU5CLVjReevjJSVg+86bO6Gno1ftTA/kws3a8jVmznqWKPSTvsze2PzbACJOq1YP6jU0Z4w+e897YIFap3+PXoRDHv88/Fe8H931FBXgMO53z9QvYAd7miswwjjn6DN0QsNZRe7a4yUtGcFvvDAKTQ5oW3w+P9JwFmQ663/oKt10PNyzPsgMlPfW/lA2uWv3AeE3sYzlmBPAyGXNqlOv3pHL7HwPBQ5aYRuXM50bjcpO9Yvb9W9cMmNzu2o5WlW/ouKsGFYM0lhyHPlWR9s8oe/xdCg0HccxBwuMvUwz8qu5v6Q==",
+        "priority": "high",
+        "type": "alert"
+      },
+      "apns": {
+        "token": "4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub",
+          "apns-push-type": "alert",
+          "apns-priority": "10",
+          "apns-expiration": "1800086400"
+        },
+        "payload": {
+          "aps": {
+            "alert": {
+              "body": "New notification"
+            },
+            "sound": "default",
+            "mutable-content": 1
+          },
+          "subject": "NRGjbFe/fSv3pk/Dwxf2EYl08CU/Nl3kdKTXUsD/0H8iUUWfPMRz8DQ55InrwwCd8ea0D+FBTA9UGUb1bXoQqNgJfcNkhhq9qsTl3eUTgwwJwxZ856qCSbDvAI8vQhLMo3fgdMCJqc/pKbOJVwT8nu+Bc1bE7mThPoZSVQ0YxwZqoNq6V4S9oSM1e+WyqyhUb5D5eKGQUmVao2zY2QzEINZRK6auV5yvuyP0pJhxUwzioYiQGQ3YzgjGUPX0+ksiyDegcNOiHKS/+sOQVC57qtF5HTamR+H+c58TCh3Gn0hfFuNrnGpMR+nbCLTcPEOhC/mrccg/GKr46IbOZqA90g==",
+          "signature": "bPgwSFCQSTCCzgxaykpaWIh55QWUT4d3XCDx+LWfU5CLVjReevjJSVg+86bO6Gno1ftTA/kws3a8jVmznqWKPSTvsze2PzbACJOq1YP6jU0Z4w+e897YIFap3+PXoRDHv88/Fe8H931FBXgMO53z9QvYAd7miswwjjn6DN0QsNZRe7a4yUtGcFvvDAKTQ5oW3w+P9JwFmQ663/oKt10PNyzPsgMlPfW/lA2uWv3AeE3sYzlmBPAyGXNqlOv3pHL7HwPBQ5aYRuXM50bjcpO9Yvb9W9cMmNzu2o5WlW/ouKsGFYM0lhyHPlWR9s8oe/xdCg0HccxBwuMvUwz8qu5v6Q=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "NRGjbFe/fSv3pk/Dwxf2EYl08CU/Nl3kdKTXUsD/0H8iUUWfPMRz8DQ55InrwwCd8ea0D+FBTA9UGUb1bXoQqNgJfcNkhhq9qsTl3eUTgwwJwxZ856qCSbDvAI8vQhLMo3fgdMCJqc/pKbOJVwT8nu+Bc1bE7mThPoZSVQ0YxwZqoNq6V4S9oSM1e+WyqyhUb5D5eKGQUmVao2zY2QzEINZRK6auV5yvuyP0pJhxUwzioYiQGQ3YzgjGUPX0+ksiyDegcNOiHKS/+sOQVC57qtF5HTamR+H+c58TCh3Gn0hfFuNrnGpMR+nbCLTcPEOhC/mrccg/GKr46IbOZqA90g==",
+            "signature": "bPgwSFCQSTCCzgxaykpaWIh55QWUT4d3XCDx+LWfU5CLVjReevjJSVg+86bO6Gno1ftTA/kws3a8jVmznqWKPSTvsze2PzbACJOq1YP6jU0Z4w+e897YIFap3+PXoRDHv88/Fe8H931FBXgMO53z9QvYAd7miswwjjn6DN0QsNZRe7a4yUtGcFvvDAKTQ5oW3w+P9JwFmQ663/oKt10PNyzPsgMlPfW/lA2uWv3AeE3sYzlmBPAyGXNqlOv3pHL7HwPBQ5aYRuXM50bjcpO9Yvb9W9cMmNzu2o5WlW/ouKsGFYM0lhyHPlWR9s8oe/xdCg0HccxBwuMvUwz8qu5v6Q=="
+          },
+          "android": {
+            "priority": "high",
+            "ttl": "86400s"
+          }
+        }
+      },
+      "decrypted": {
+        "nid": 813,
+        "app": "spreed",
+        "subject": "Bob Test\nrelay: test message 2",
+        "type": "chat",
+        "id": "ujh9u97q",
+        "link": "http://127.0.0.1:8090/call/ujh9u97q#message_1085"
+      }
+    },
+    {
+      "scenario": "alice reads the chat (both notifications deleted at once)",
+      "fromServer": {
+        "deviceIdentifier": "Ww58AaetzWMZeShwq75fvJ4PWcCdg5/fcPfMlDUaqNWqvYK0KzRjsqoAqUC/vzceiDD6Y2mOGUpP/RuoNo0ebQ==",
+        "pushTokenHash": "0b6c925521f767087a6fbd4cfdf83e74f855bb49fa2d64326673522a6b077e0db964f9dd66176c80a08a68a861ace93e377e844d2d7ab9f2b81b5448101e0841",
+        "subject": "fpfrcTyioCipEGUgZZUPhBBCsycqt0jZIb91TNkL76/O5vGz5KUsx3I0Daaq4HclfCL7l2e988wVHXEbKmLtVXSk2+HaJAC62444xT/oP2YU1yZW5RutZJ3iWn/izwcAEFJvbvbs9REANYNVGVw194MKlk4ZTXbo6ZqS6IB6stpYLNTYUTOggfmKM09ejalrNN2vp10p26n0zyuwZNj2KdJStoeY1VWW8mZy44TMqIcbngXzggh3dL2uwjhISgHBhjkgKcVGqhNpEg2HTlpv9iCbocwLvZZzOn99gCSKFbORI+NShBZhvGmIfHzHisZCSU8yfOLLfQ0+P6jcoHxLOw==",
+        "signature": "EaMzwSIK37P5cdcJUVFcZxfD3FnPYEtDALB+SlIJzb7Jzhyaqs4idrP2xbyEgxJSpfwBrmvcceQo7NHi9eUsy0CWihKAIPGZZmAPp1cbF7JIyuM0gJVMmvV0LTV0eyUU9B1LH1XBNXO7rAXngKFmJASvEUal4J/vvls0qeGyw7ApdNL7/mDgLoQtF1huT/F+vfRfx7AEWcz5uaPMYsnVlPpBg3Vx40ZGTB7IquQVF0k0ltK9lldFKh5WGomhjKejP+S+uM/zXDy0QPVMes9eB2h8dOncRbnFb/Oj9fzBcCIEbLCVXPKgR8RMJ5+xfpHAPtf0RY4MixFdFOK4juRlVg==",
+        "priority": "normal",
+        "type": "background"
+      },
+      "apns": {
+        "token": "4faa20b74f374428c9c184aa7e8e0ba282cb30e843da297077dbd95d4905c3a4",
+        "headers": {
+          "apns-topic": "io.github.tobberydberg.hubbub",
+          "apns-push-type": "background",
+          "apns-priority": "5",
+          "apns-expiration": "1800003600"
+        },
+        "payload": {
+          "aps": {
+            "content-available": 1
+          },
+          "subject": "fpfrcTyioCipEGUgZZUPhBBCsycqt0jZIb91TNkL76/O5vGz5KUsx3I0Daaq4HclfCL7l2e988wVHXEbKmLtVXSk2+HaJAC62444xT/oP2YU1yZW5RutZJ3iWn/izwcAEFJvbvbs9REANYNVGVw194MKlk4ZTXbo6ZqS6IB6stpYLNTYUTOggfmKM09ejalrNN2vp10p26n0zyuwZNj2KdJStoeY1VWW8mZy44TMqIcbngXzggh3dL2uwjhISgHBhjkgKcVGqhNpEg2HTlpv9iCbocwLvZZzOn99gCSKFbORI+NShBZhvGmIfHzHisZCSU8yfOLLfQ0+P6jcoHxLOw==",
+          "signature": "EaMzwSIK37P5cdcJUVFcZxfD3FnPYEtDALB+SlIJzb7Jzhyaqs4idrP2xbyEgxJSpfwBrmvcceQo7NHi9eUsy0CWihKAIPGZZmAPp1cbF7JIyuM0gJVMmvV0LTV0eyUU9B1LH1XBNXO7rAXngKFmJASvEUal4J/vvls0qeGyw7ApdNL7/mDgLoQtF1huT/F+vfRfx7AEWcz5uaPMYsnVlPpBg3Vx40ZGTB7IquQVF0k0ltK9lldFKh5WGomhjKejP+S+uM/zXDy0QPVMes9eB2h8dOncRbnFb/Oj9fzBcCIEbLCVXPKgR8RMJ5+xfpHAPtf0RY4MixFdFOK4juRlVg=="
+        }
+      },
+      "fcm": {
+        "message": {
+          "token": "FCM_TOKEN",
+          "data": {
+            "subject": "fpfrcTyioCipEGUgZZUPhBBCsycqt0jZIb91TNkL76/O5vGz5KUsx3I0Daaq4HclfCL7l2e988wVHXEbKmLtVXSk2+HaJAC62444xT/oP2YU1yZW5RutZJ3iWn/izwcAEFJvbvbs9REANYNVGVw194MKlk4ZTXbo6ZqS6IB6stpYLNTYUTOggfmKM09ejalrNN2vp10p26n0zyuwZNj2KdJStoeY1VWW8mZy44TMqIcbngXzggh3dL2uwjhISgHBhjkgKcVGqhNpEg2HTlpv9iCbocwLvZZzOn99gCSKFbORI+NShBZhvGmIfHzHisZCSU8yfOLLfQ0+P6jcoHxLOw==",
+            "signature": "EaMzwSIK37P5cdcJUVFcZxfD3FnPYEtDALB+SlIJzb7Jzhyaqs4idrP2xbyEgxJSpfwBrmvcceQo7NHi9eUsy0CWihKAIPGZZmAPp1cbF7JIyuM0gJVMmvV0LTV0eyUU9B1LH1XBNXO7rAXngKFmJASvEUal4J/vvls0qeGyw7ApdNL7/mDgLoQtF1huT/F+vfRfx7AEWcz5uaPMYsnVlPpBg3Vx40ZGTB7IquQVF0k0ltK9lldFKh5WGomhjKejP+S+uM/zXDy0QPVMes9eB2h8dOncRbnFb/Oj9fzBcCIEbLCVXPKgR8RMJ5+xfpHAPtf0RY4MixFdFOK4juRlVg=="
+          },
+          "android": {
+            "priority": "normal",
+            "ttl": "3600s"
+          }
+        }
+      },
+      "decrypted": {
+        "nids": [812, 813],
+        "delete-multiple": true
+      }
+    }
+  ],
+  "deleteAll": {
+    "userPublicKey": "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2GB+fjG0i1HPvy7U0KuM\nLMevAKOkEKLKwkGL+5RlFOSw4gn+DRVMI204SuS2IGclzxL1jV3BxYyBBjbK/JGd\nE1Q9hkW55Km6IJ1CMyiAcwxDVfS4utte+BH6jDhz4FKxR+j7007tLdLEwxyb3oij\nwqeJgi4YqGD15vMUhUaUMEyiTbKz2t4Izt+3zzYZvEuuWcPiNlIlZBtIclH8qUZK\nh091oMfHEy1Vz14r99Izutb2Vo/py923+m+2Tb2QmytxJ4mtN6jzJncnlqn6x1qH\nzXRvcLjEq3Xto7124A8e9Jm4XNTkdHzQTenMAlxN4eW6kU6ZRbcqrog8kSxD3iuN\n+wIDAQAB\n-----END PUBLIC KEY-----\n",
+    "devicePrivateKey": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQCje/qwDQO+AIPD\n6tu5S0aELxewhJMsphowe22YzNWxCiTIMlfzlmnF425u82JMdyUrUK27sIPATxpY\nzX9eESI4UmTFh/evZ/5OqXj+bLBdMcPkLkMkZZlQu+oVCqqOW9eN90kIbjhWM579\nb3P9AwEG5+GiagOZEzBglIVo8QlQnzAJLAwsuD8s+cL0nYwiM83cyw22HeC+rFYC\nuzAa8FKFwmgbXCR0e0ZtD4jUnKTw9X5mbAD3cv0JtX3KfzDUmlIQ2fvPCd538bOl\nBTevtP9MvP6nUht7ZgfoLqgW+DvfqngaFTKQNjlYTomciq9rqCIBpDeF+5An7wzh\n1zTRiakxAgMBAAECggEATBX2XRshg7svl+3lJv6eqgRUzSVWbbA8fhXjsvqZ9ZRX\n/AhaIJb/UUcA7Yg+VoIY/WjGApUrLERkabHyNjBZMcc++SPHpY4LsEZ1dkvVZPo1\nRiw1uWnDiex7DCHzsN+TmZHeHptVguDxfNfzLmzIfJNM0s7uL77bhAd7c5TClg9R\n0qBqrU0y2bOCVX52SWleOINeIQzkw1pYPGr7bGL9oPXAvy0UDaXyEEW8h2GMl/M3\nJ5LV2HPZ3kIMN/dafv8/uPn20xf89x3QQ/n0vGmVnB/aUyjQNR8q/y73XdtW5j/k\n+ozSBCity3VYY/aCyKf/lN5ILOX6BGbmdJRhnPtDNQKBgQDQPNATzrd+002xI3qq\na/ZKtQlbBaBTjtePZVfBsIt+8YsM7RiKL8nMux0XYPDaBeezmkO92+mu150GRZvf\nfbcLkx5PHcr0RJTseX8bfiYaIRpD+Mrua6BopW2YopA6ityLY3f4by8Min8y8jKX\nM227xS+HA7QBrE0vwT5BUjoiBwKBgQDI+14MlI8/0XKxkGbGnqqxmH9CvOMPXwZo\neHtYQ0/ReQLCN0Eu9seNRCHsy/3gxzd2n8qD7PLL5jSL4XwnRz688SiYKYV77img\neIvNmMzC0/tfxFDG3fBGcx/Qin/ixE0LsFRRuxQrA9ozWCi3oTHlJFfosPYGq3/M\nD1v5ImytBwKBgBYUbKe9An3jH9jJf0c0vV+8hGpvVUmm2rpsr3ptIs1qBSlwtmpo\nmMgpivMgp0km2SOVFtu5xrRwTkkM9nMjHFaQ2eTfrtZpszTDyTN8E8QvgF52seXH\n6bFO4SkPC6X5dVseR+lCuMVmpggb4DtiC5+eT+TMArkusNyAa/53HozfAoGAZNbK\nH2HCZfC+rRyYlHszhZvP7jo7apDw9CXPLT/Ion8mxS9YAypKgTR4GQlYvhj2WQxf\nXcXbJDbCkpR16Hc0oTQWfBIJKV8bf6o76tIJmo8lhq1HIiBk19QXWFjFRY/cYEr+\nY2uL+PEb37sR4uB72k5b1SJErqAJpObn7J47DK0CgYAZGrHWz9UGk3x+OBwaIw7f\neOYeTUfEsdQhEMrAx5LBr9QWkQ49+x2Tl9xnlWmNrkOYGL5922I04LpQz4MwkzpE\nrtX/mDkKBYjpKKY3/uPAVrhG23KWGQh6adMFvXU0kdeKUAUS2wkRIchn8uINx+kV\nzM/fhIIEtS8jMEofV+0FvQ==\n-----END PRIVATE KEY-----\n",
+    "fromServer": {
+      "deviceIdentifier": "di1/mlGUSQZvV7AhvX0KotHMPyvod/Slqsb+eS7mqaH90Su0/GPW07Q27la/vkuSzzYwhBiV+Tm/eDnpKS3qTQ==",
+      "pushTokenHash": "278eb3b3b820ddad22d55d91d0ba087c2e417e6795e512fb0f2eafa86dece7c1dd9a17ae4c14ffcfdf766c416204cff8e5025ed05179264a2cd92ccb863d142c",
+      "subject": "mmpvlnsnes9I6x5JBZbrj3U8dsIqRQb/K/A64dI8jugxl/DuC5/uM7afVNjh68hLs1dqu9LcMF3CcwGvu+ul7GNrBbjxVwdUCIKTbE0yCJ50H4koVdU0COIcAMrKGHscEbMDpo37WDAt6cs5dPqMWOI1KPT+8/EYnXhvwz7x54jBcTYveMrgXO/4UWYJYHlI69FuSW/So5Q8zxtT32OftqCYU/2cIr1F7Emd/HAC6XEjT1dsbPwwRjfl9H9Z/wHjZUFBYj0JzD/+uJ6AXzOO6+UZA59f8N0FB1n4ajdCrD2PSLdNdf1Bj/AjsfHpwwApSHe/OhxLol8OjvyQtPWSFw==",
+      "signature": "bDy2n1xZpPqf0AMxrHgpnmq1tneSduBEuoKR0gqAYuffuL/z+E1f1icueYqTzbQxEGHJ/8zxSUhJxsZxGQWQ47iKIh4H3kZi702gS4H2/LpTngowxVQX3KIqleBg3s7Wy7jYBcYRmeHkW1mg9iz6dqA01C8mS0jP1Hp9/IU57xm4KEABEDBJ+ZoCPK5xuan8lsigNZIvuupVlkxC8XXq57y5M8Xwyo7xnRtSWEIoUTxGhKHtW4Kjpqaw+sfN7dC6PuO5c2SO+tsJaFqemXRSoqkMCu2KVIIPN8hg0jsCH2mwMukTGMEG59W3W+GAnsCUK08NWtIoNOEqgcBHOw2ncg==",
+      "priority": "normal",
+      "type": "background"
+    },
+    "apns": {
+      "token": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "headers": {
+        "apns-topic": "io.github.tobberydberg.hubbub",
+        "apns-push-type": "background",
+        "apns-priority": "5",
+        "apns-expiration": "1800003600"
+      },
+      "payload": {
+        "aps": {
+          "content-available": 1
+        },
+        "subject": "mmpvlnsnes9I6x5JBZbrj3U8dsIqRQb/K/A64dI8jugxl/DuC5/uM7afVNjh68hLs1dqu9LcMF3CcwGvu+ul7GNrBbjxVwdUCIKTbE0yCJ50H4koVdU0COIcAMrKGHscEbMDpo37WDAt6cs5dPqMWOI1KPT+8/EYnXhvwz7x54jBcTYveMrgXO/4UWYJYHlI69FuSW/So5Q8zxtT32OftqCYU/2cIr1F7Emd/HAC6XEjT1dsbPwwRjfl9H9Z/wHjZUFBYj0JzD/+uJ6AXzOO6+UZA59f8N0FB1n4ajdCrD2PSLdNdf1Bj/AjsfHpwwApSHe/OhxLol8OjvyQtPWSFw==",
+        "signature": "bDy2n1xZpPqf0AMxrHgpnmq1tneSduBEuoKR0gqAYuffuL/z+E1f1icueYqTzbQxEGHJ/8zxSUhJxsZxGQWQ47iKIh4H3kZi702gS4H2/LpTngowxVQX3KIqleBg3s7Wy7jYBcYRmeHkW1mg9iz6dqA01C8mS0jP1Hp9/IU57xm4KEABEDBJ+ZoCPK5xuan8lsigNZIvuupVlkxC8XXq57y5M8Xwyo7xnRtSWEIoUTxGhKHtW4Kjpqaw+sfN7dC6PuO5c2SO+tsJaFqemXRSoqkMCu2KVIIPN8hg0jsCH2mwMukTGMEG59W3W+GAnsCUK08NWtIoNOEqgcBHOw2ncg=="
+      }
+    },
+    "decrypted": {
+      "delete-all": true
+    }
+  }
+}

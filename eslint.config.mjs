@@ -5,12 +5,18 @@ import globals from 'globals'
 import i18next from 'eslint-plugin-i18next'
 
 export default tseslint.config(
-  { ignores: ['out/**', 'dist/**', 'node_modules/**'] },
+  // push-relay/ is its own project with its own lint setup
+  { ignores: ['out/**', 'dist/**', 'node_modules/**', 'coverage/**', 'push-relay/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
     files: ['scripts/**/*.mjs'],
     languageOptions: { globals: globals.node }
+  },
+  {
+    // Runs inside the app's window (the end-to-end smoke test)
+    files: ['scripts/e2e/*-page.js'],
+    languageOptions: { globals: globals.browser }
   },
   {
     // electron-builder hooks are loaded with require()
@@ -42,15 +48,19 @@ export default tseslint.config(
           },
           words: {
             exclude: [
-              '[^\\p{L}]*',
+              // (RegExps with the u flag; a string pattern gets none, and \\p{…} would mean something else)
+              /^[^\p{L}]*$/u,
               '[A-Z_-]+',
               '[a-z][a-zA-Z0-9_./:#-]*',
               '/[\\w./-]*',
-              '\\p{Emoji}+',
-              // Names of protocols, and examples
+              /^\p{Emoji}+$/u,
+              // Names of products and protocols, keys, and examples
+              'Hubbub|Microsoft|GitHub|Nextcloud( Mail| Talk)?',
               'OpenPGP|S/MIME|SSL/TLS|STARTTLS',
-              '[\\w.+-]+@example\\.com',
-              'X-[A-Za-z-]+'
+              '(⌘|Ctrl\\+|Alt\\+|Shift\\+)+[A-Z0-9]',
+              '[\\w.+-]+@(example|icloud)\\.com',
+              'X-[A-Za-z-]+',
+              '\\d+[KMG]'
             ]
           },
           callees: {

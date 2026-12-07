@@ -1,0 +1,76 @@
+# Calendar
+
+![The calendar week with a meeting open](screenshots/calendar-dark.png)
+
+Calendar shows your Nextcloud calendars, with the same calendars, colours and sharing as Nextcloud
+Calendar, by **day**, **week**, **month** or as an **agenda** for the next two weeks. Changes made elsewhere
+show up within half a minute (at once with live updates on the server).
+
+## Moving around
+
+Use **Today** and the arrows at the top, or the small month in the sidebar. Click a day's heading to see
+that day. With the keyboard:
+
+| Key | Does |
+| --- | --- |
+| <kbd>T</kbd> | Go to today |
+| <kbd>J</kbd> or <kbd>→</kbd> / <kbd>K</kbd> or <kbd>←</kbd> | Next / previous day, week or month |
+| <kbd>D</kbd>, <kbd>W</kbd>, <kbd>M</kbd>, <kbd>A</kbd> | Day, week, month, agenda |
+| <kbd>C</kbd> | New event |
+| <kbd>?</kbd> | All the keys |
+
+In the sidebar you can hide calendars, change a calendar's colour (it changes in Nextcloud too), import and
+export `.ics` files, and see the invitations you haven't answered. Week numbers, weekends in the week view
+and tasks with a due date can be shown (Settings → Calendar).
+
+## Events
+
+- **New event**, click a free time in the day or week view, press <kbd>C</kbd>, or drop a mail, a message, a
+  file or a person on a time.
+- Set the title, the time or all day, how it **repeats** (every few days, weeks, months or years, on chosen
+  days, ending never, after a number of times or on a date), the calendar, the place, a reminder and a
+  description.
+- **Invite** people of your server or anyone by email address; Nextcloud sends the invitations, updates and
+  cancellations. **Find a time** shows when everyone is busy, with a button for the next time all are free.
+  **Book a room** when your server has rooms.
+- **Add a Talk conversation** makes the meeting's conversation, with a [password for guests](calls.md#meeting-passwords-and-guests)
+  if you like.
+- **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
+- **Right-click** an event to answer it, edit it, move it to another calendar, cut, copy or duplicate it,
+  email or message the people invited, copy its details, forward the invitation, open it in Nextcloud
+  Calendar, or delete it (one occurrence or the whole series). Right-click a free time to paste.
+
+An event you change keeps its own time zone, so a series keeps its hour through summer time wherever you
+are.
+
+## Invitations
+
+Answer with **Yes**, **Maybe** or **No** in the event, the sidebar, Today or the mail it came in; the
+organizer is told. A repeating invitation can be answered for every occurrence or just one. Unanswered
+invitations are counted on the Calendar button.
+
+**Invitations from mail**: Hubbub can add meeting invitations that arrive by mail (from Teams, Outlook,
+Google and others) to your calendar, and follow their updates and cancellations, while the mails stay
+unread. Turn it on in **Settings → Mail → Invitations**, and choose which folders it looks in. An update or
+cancellation changes your calendar by itself only when it really comes from the meeting's organizer;
+otherwise the mail says so and offers **Apply to calendar**.
+
+## Calendars from elsewhere
+
+Add a calendar link (Google's secret address, an iCloud public calendar, an Outlook published calendar), an
+iCloud account or another CalDAV server from the calendar's sidebar or **Settings → Accounts → Calendars
+from elsewhere**. Hubbub reads them on your computer, so private calendars never go through Nextcloud.
+They're read-only. Optionally, the busy times from such a calendar are copied into a Nextcloud calendar of
+your choice (only the time and "Busy"), so colleagues see when you're busy.
+
+A Microsoft 365 account's calendars show here too (see [Accounts](accounts.md#microsoft-365-and-outlookcom)).
+
+## What Hubbub may change
+
+**Settings → Calendar → What Hubbub may do** sets, per server, whether Hubbub may **view and change** your
+calendars (the default), **view and answer invitations**, only **view**, or not show the calendar at all.
+
+## Offline
+
+Your calendars are kept from a month back to three months ahead, and what you change offline is sent when
+you're back. See [Working offline](offline.md).

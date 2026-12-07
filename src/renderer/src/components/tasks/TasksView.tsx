@@ -51,6 +51,7 @@ import { ListSharing } from './ListSharing'
 import { OfflineNotice } from '../common/PendingChanges'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
+import { useTasksKeys } from '../keys/view-keys'
 
 // Tasks: the tasks of a view or list, with subtasks under their task, sorted by due date, priority or by
 // hand (dragged into place), a line to add one ("Call Erik tomorrow !"), and the details of the one chosen
@@ -133,6 +134,7 @@ export function TasksView({ accountId }: { accountId: string }) {
     () => taskTree(place.kind === 'view' && place.view === 'completed' ? shown : sortTasksBy(shown, sort)),
     [shown, sort, place]
   )
+  useTasksKeys(accountId, tree)
   const doneHere = place.kind === 'list' ? (state?.done ?? []).filter((t) => t.listHref === place.href) : []
   const openTaskNow = all.find((t) => t.href === state?.open)
   const lists = editableLists(state)

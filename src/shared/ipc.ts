@@ -189,6 +189,7 @@ export type MenuCommand =
   | { type: 'focus-search' }
   | { type: 'new-conversation' }
   | { type: 'toggle-sidebar' }
+  | { type: 'keyboard-shortcuts' }
 
 /** A screen or window that can be shared in a call */
 export interface ScreenSource {

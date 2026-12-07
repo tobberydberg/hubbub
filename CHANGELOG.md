@@ -17,6 +17,53 @@ All notable changes to Hubbub are documented here. The format follows
   it. **Settings → About → Export diagnostics…** saves one text file with Hubbub's version, your system,
   the features that are on, your servers' versions and the recent log — without server addresses or your
   names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
+- **Every keyboard shortcut in one place**: ⌘/ (Ctrl+/), or **Help → Keyboard Shortcuts**, shows all of
+  Hubbub's keys, grouped by where they work, with a search ("archive", "new event", "⌘K"), and written as your
+  system writes them (⌘⇧F on a Mac, Ctrl+Shift+F elsewhere). In Calendar, Tasks and Notes, ? shows that
+  part's keys first.
+- **Keys for Calendar, Tasks and Notes**, as Mail has them, while you're not typing. Calendar: T for today,
+  J/K or ←/→ to go back and forth, D, W, M and A for day, week, month and agenda, C for a new event. Tasks: C
+  for a new task, J/K to go through the tasks, X to tick one off (or on), # or Delete to delete it (Hubbub
+  asks), Esc to close its details, [ and ] for the previous and next view or list, and G then A, T, U, I or C
+  for All, Today, Upcoming, Important or Completed. Notes: C for a new note, / to search, J/K for the next and
+  previous note, # or Delete to delete the open one (Hubbub asks).
+- **Help for Hubbub**: **Help → Hubbub Help** opens Hubbub's documentation on the web: getting started
+  (installing, opening it the first time, what your server needs), every part of Hubbub, accounts and
+  Microsoft 365, working offline, every setting, the keyboard shortcuts, privacy, troubleshooting, what's
+  Beta and what's not there yet, and a page for administrators.
+- **What Hubbub keeps on this computer says which version wrote it**: message drafts, files waiting in a
+  message box, note drafts and the index of what's kept for offline use now carry a version, so a later
+  Hubbub can update them safely. Anything there that isn't in the shape expected is left out, instead of
+  breaking the window later.
+- **Every change is tried in a running Hubbub first**: an automatic test now starts Hubbub on Linux, macOS
+  and Windows against a stand-in Nextcloud, signs in, opens a conversation, sends a message and opens
+  Settings, and fails on any error along the way.
+- **Fewer untested corners**: the automatic checks now measure how much of Hubbub the tests cover, and fail
+  when that drops for the parts that send, keep or replay what you wrote.
+
+- **Dialogs work from the keyboard**: a dialog starts in its first field, Tab and Shift+Tab stay inside it,
+  Escape closes it (only the top one when one opened another), and the focus goes back to the button that
+  opened it. Screen readers read its title and text.
+- **Menus work from the keyboard**: a menu opens on its first item; the arrow keys, Home and End move
+  through it, typing the start of an item's name jumps to it, Enter or Space chooses, and Escape or Tab
+  closes it and puts you back where you were. Screen readers know them as menus, with ticks read out.
+- **You can see where the keyboard is**: everything Tab reaches shows the same clear ring, also on the
+  sidebars and in dark themes. With **Reduce motion** on in your system settings, nothing in Hubbub slides,
+  fades or pulses any more (spinners still turn, slower). In Windows' high contrast mode, buttons,
+  switches, chosen rows and the focus stay visible. Grey secondary text in the light themes (times,
+  hints, previews) is a little darker, so it's easy to read.
+- **Moving around by keyboard**: F6 and Shift+F6 go from one part of the window to the next (header,
+  servers, sidebar, the middle, the right panel). The messages of a conversation and the mail list can be
+  reached with Tab and walked with the arrow keys, and a message's actions show while you're on it. Screen
+  readers hear toasts and new-message notifications, and know the sidebar and the switches in Settings by
+  name.
+
+- **A push relay for the phone apps** (`push-relay/`): the service that passes your Nextcloud server's
+  notifications on to Apple and Google, so the Hubbub apps for iPhone and Android can show messages and
+  ring for calls while they are closed. Notifications stay encrypted for your phone all the way: the
+  relay, Apple and Google never see what they say. It comes as a container image and a Helm chart for
+  any Kubernetes cluster, with a guide for running it and one for the phone apps. The connection to
+  Apple and Google is ready but switched to a test mode until Hubbub's developer accounts exist.
 
 - **Hubbub in Swedish**: **Settings → Appearance → Language** puts Hubbub in English or Swedish at once,
   without a restart; "Use system language" (the default) is Swedish when your computer's is. Dates, times
@@ -70,6 +117,16 @@ All notable changes to Hubbub are documented here. The format follows
   adding a server does, and needs a tick on "Use this address anyway" before it's checked or saved.
 - On macOS, Hubbub is now built with the hardened runtime, which keeps other programs from attaching to
   it or loading their code into it to borrow its camera, microphone and screen permissions.
+- **Requests stay inside your Nextcloud**: a request path written with escaped dots (`%2e%2e`), or a file
+  upload or new folder with `..` in its path, could reach other addresses on the same server, carrying your
+  app password. Hubbub now refuses such paths before anything is sent.
+
+- **Hubbub's window has an address of its own**: it's no longer loaded as a file from the disk (file://),
+  an address every other file on the computer shares, but from Hubbub's own app://hubbub/, which serves
+  Hubbub's files and nothing else. Requests to the app's inner workings are only taken from that page. On
+  the first start after the update, your preferences, drafts and everything else the window keeps are
+  moved over once (your chosen microphone, camera and speaker too), so that start takes a moment longer.
+  Pages opened from files on the computer no longer get more than a web browser would give them.
 
 ### Fixed
 
@@ -236,6 +293,28 @@ All notable changes to Hubbub are documented here. The format follows
   of the message that the text points to, as mail apps expect, on every way a mail server or Microsoft
   account sends: at once, later, from the Outbox, signed or encrypted, and in drafts. (Nextcloud Mail
   does the same itself.)
+- **A scheduled message is sent once**: pressing **Send now** on a scheduled message while Hubbub was busy
+  sending another one could send it a second time, or try it again sooner than it should after a failed try.
+- **"Signed out" is said once**: when a server signs you out (its app password was revoked), Hubbub tells
+  you once, not again every few minutes until you sign in.
+- **Threads count their replies right**: opening a thread (from Threads, or from a notification) no longer
+  shows about twice as many replies as there are.
+- **A reaction that didn't go through isn't shown**: when the server refuses a reaction, or taking one back,
+  the message shows its reactions as they were again.
+- **A task changed offline keeps its changes**: when a task made offline had reached the server on a try
+  whose answer was lost, the changes made to it afterwards were dropped. They're now made on it.
+- **Merged notes stay merged**: after a note written offline was merged with a change made to it elsewhere,
+  the older text in the editor was saved over the merged note, losing the other change.
+- **A note made offline is made once**: when the server took a new note but its answer was lost on the way,
+  the next try made it a second time. Hubbub now finds the note it made and uses it, with what you typed
+  since.
+- **A message is sent once when Send is clicked twice**: clicking **Send** again while Hubbub looked up the
+  keys to sign or encrypt with sent the message twice.
+- **An event made offline is made once, with its changes**: when the server took a new event but its answer
+  was lost on the way, the next try said it "was changed elsewhere" and dropped the changes made to it
+  since. They're now made on it.
+- **Sending mail doesn't trip over the address suggestions**: when the list of people you wrote to lately
+  was damaged, sending a message could fail. What in it isn't an address is now left out.
 
 ## [0.12.0] - 2026-12-04
 

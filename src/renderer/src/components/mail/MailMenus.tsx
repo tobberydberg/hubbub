@@ -163,7 +163,7 @@ export function FolderPicker({
     )
   }, [folders, filter, exclude])
   return (
-    <Popover anchor={anchor} onClose={onClose} className="popover menu mail-picker">
+    <Popover anchor={anchor} onClose={onClose} className="popover menu mail-picker" role="menu">
       <div className="menu-title">{title}</div>
       <input
         className="input mail-picker-filter"
@@ -238,7 +238,7 @@ export function LabelPicker({
     void setLabel(accountId, messages, existing ?? (backend === 'imap' ? labelKeyword(n) : n), true)
   }
   return (
-    <Popover anchor={anchor} onClose={onClose} className="popover menu mail-picker">
+    <Popover anchor={anchor} onClose={onClose} className="popover menu mail-picker" role="menu">
       <div className="menu-title">{t('sidebar.labels')}</div>
       <div className="mail-picker-list">
         {known.map((l) => {

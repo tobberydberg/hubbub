@@ -268,7 +268,14 @@ async function sendSave(accountId: string, data: EventSaveData): Promise<void> {
       void refreshCalendars(accountId, true).then(() => followMove(href, data.calendarHref))
     }
   } else if (data.uid && data.href) {
-    await write(accountId, data.href, newEventIcs(draft, data.uid, organizer), null)
+    try {
+      await write(accountId, data.href, newEventIcs(draft, data.uid, organizer), null)
+    } catch (err) {
+      // There already (the path is the event's own): a try before made it, and its answer was lost on the
+      // way. What was changed since goes on it
+      if (!(err instanceof Conflict)) throw err
+      await change(accountId, data.href, (ics) => updateEventIcs(ics, draft, organizer))
+    }
   }
 }
 

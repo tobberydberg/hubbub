@@ -1,0 +1,444 @@
+{
+  "overlay": {
+    "title": "Keyboard shortcuts",
+    "search": "Search shortcuts",
+    "noMatch": "No shortcut matches “{{query}}”.",
+    "or": "or",
+    "then": "then"
+  },
+  "areas": {
+    "general": "Everywhere",
+    "find": "Finding and searching",
+    "chat": "Chat",
+    "composer": "The message box",
+    "calls": "Calls",
+    "mail": "Mail",
+    "mail-compose": "Writing mail",
+    "calendar": "Calendar",
+    "tasks": "Tasks",
+    "notes": "Notes",
+    "note-editor": "Writing a note",
+    "files": "Files",
+    "viewer": "Pictures"
+  },
+  "items": {
+    "general": {
+      "find": {
+        "description": "Find a conversation or person on any server"
+      },
+      "search": {
+        "description": "Search across Hubbub"
+      },
+      "server": {
+        "description": "Switch to the first to ninth server"
+      },
+      "previous": {
+        "description": "Previous conversation"
+      },
+      "next": {
+        "description": "Next conversation"
+      },
+      "previous-unread": {
+        "description": "Previous unread conversation"
+      },
+      "next-unread": {
+        "description": "Next unread conversation"
+      },
+      "new-message": {
+        "description": "New direct message"
+      },
+      "add-server": {
+        "description": "Add a server"
+      },
+      "sidebar": {
+        "description": "Show or hide the sidebar"
+      },
+      "settings": {
+        "description": "Settings"
+      },
+      "shortcuts": {
+        "description": "Show these keyboard shortcuts"
+      },
+      "area-keys": {
+        "description": "Show the keys of the part you’re in",
+        "when": "In Mail, Calendar, Tasks and Notes"
+      },
+      "select-draft": {
+        "description": "Select what you’re writing in the message box",
+        "when": "Outside a text field"
+      },
+      "zoom-in": {
+        "description": "Make everything larger"
+      },
+      "zoom-out": {
+        "description": "Make everything smaller"
+      },
+      "zoom-reset": {
+        "description": "Usual size"
+      },
+      "full-screen": {
+        "description": "Full screen"
+      },
+      "close": {
+        "description": "Close a dialog or menu"
+      }
+    },
+    "find": {
+      "choose": {
+        "description": "Choose a conversation, a result or a setting"
+      },
+      "open": {
+        "description": "Open what’s chosen"
+      },
+      "filters": {
+        "description": "Switch between All, Unread and Meetings",
+        "when": "In Find a conversation"
+      },
+      "messages": {
+        "description": "Search messages, with filters in the side panel",
+        "when": "In the search at the top, with no result chosen"
+      },
+      "clear": {
+        "description": "Clear the search"
+      }
+    },
+    "chat": {
+      "close-panel": {
+        "description": "Close the side panel (thread, members, info, search)",
+        "when": "When you’re not typing"
+      },
+      "mark-unread": {
+        "description": "Mark a message as unread, from there on"
+      },
+      "stop-choosing": {
+        "description": "Stop choosing messages to mail",
+        "when": "While choosing messages for “Mail these”"
+      },
+      "save-edit": {
+        "description": "Save a message you’re editing"
+      },
+      "cancel-edit": {
+        "description": "Stop editing a message"
+      }
+    },
+    "composer": {
+      "send": {
+        "description": "Send",
+        "when": "Unless “Send messages on Ctrl/⌘+Enter” is on"
+      },
+      "newline": {
+        "description": "New line",
+        "when": "Unless “Send messages on Ctrl/⌘+Enter” is on"
+      },
+      "send-mod": {
+        "description": "Send",
+        "when": "With “Send messages on Ctrl/⌘+Enter” on (Settings → Chat and calls)"
+      },
+      "edit-last": {
+        "description": "Edit your last message",
+        "when": "In an empty message box"
+      },
+      "bold": {
+        "description": "Bold"
+      },
+      "italic": {
+        "description": "Italic"
+      },
+      "suggest-choose": {
+        "description": "Choose a suggestion",
+        "when": "While /commands, @mentions or :emoji: are suggested"
+      },
+      "suggest-pick": {
+        "description": "Take the suggestion",
+        "when": "While /commands, @mentions or :emoji: are suggested"
+      },
+      "suggest-close": {
+        "description": "Close the suggestions"
+      },
+      "undo-emoji": {
+        "description": "Turn an emoji back into the emoticon you typed",
+        "when": "Right after it changed"
+      },
+      "cancel-reply": {
+        "description": "Stop quoting the message you reply to"
+      }
+    },
+    "calls": {
+      "push-to-talk": {
+        "description": "Hold to talk while you’re muted",
+        "when": "With “Push to talk” on (Settings → Chat and calls), when you’re not typing"
+      },
+      "full-screen": {
+        "description": "Full screen for a shared screen, and back"
+      },
+      "leave-full-screen": {
+        "description": "Leave full screen"
+      }
+    },
+    "mail": {
+      "next": {
+        "description": "Next conversation"
+      },
+      "previous": {
+        "description": "Previous conversation"
+      },
+      "select-more": {
+        "description": "Choose more conversations"
+      },
+      "select": {
+        "description": "Choose the open conversation, or not"
+      },
+      "select-all": {
+        "description": "Choose all that are loaded"
+      },
+      "clear-selection": {
+        "description": "Choose none"
+      },
+      "new": {
+        "description": "Write a new message"
+      },
+      "reply": {
+        "description": "Reply"
+      },
+      "reply-all": {
+        "description": "Reply all"
+      },
+      "reply-list": {
+        "description": "Reply to the mailing list"
+      },
+      "forward": {
+        "description": "Forward"
+      },
+      "archive": {
+        "description": "Archive"
+      },
+      "delete": {
+        "description": "Delete"
+      },
+      "junk": {
+        "description": "Report as junk"
+      },
+      "star": {
+        "description": "Star, or take the star away"
+      },
+      "read": {
+        "description": "Mark as read or unread"
+      },
+      "undo": {
+        "description": "Undo the last move, archive or delete"
+      },
+      "search": {
+        "description": "Search mail"
+      },
+      "go-inbox": {
+        "description": "Go to Inbox"
+      },
+      "go-sent": {
+        "description": "Go to Sent"
+      },
+      "go-drafts": {
+        "description": "Go to Drafts"
+      },
+      "go-archive": {
+        "description": "Go to Archive"
+      },
+      "go-trash": {
+        "description": "Go to Trash"
+      },
+      "help": {
+        "description": "Mail’s keys"
+      }
+    },
+    "mail-compose": {
+      "send": {
+        "description": "Send"
+      },
+      "close": {
+        "description": "Close the message (asks whether to keep it as a draft)"
+      },
+      "add-address": {
+        "description": "Add the address typed or suggested",
+        "when": "In To, Cc or Bcc"
+      },
+      "choose-address": {
+        "description": "Choose a suggested address",
+        "when": "In To, Cc or Bcc"
+      },
+      "remove-address": {
+        "description": "Take the last address away",
+        "when": "In an empty To, Cc or Bcc"
+      }
+    },
+    "calendar": {
+      "today": {
+        "description": "Go to today"
+      },
+      "next": {
+        "description": "Next day, week or month"
+      },
+      "previous": {
+        "description": "Previous day, week or month"
+      },
+      "day": {
+        "description": "Day view"
+      },
+      "week": {
+        "description": "Week view"
+      },
+      "month": {
+        "description": "Month view"
+      },
+      "agenda": {
+        "description": "Agenda"
+      },
+      "new": {
+        "description": "New event",
+        "when": "When Hubbub may change your calendars (Settings → Calendar)"
+      }
+    },
+    "tasks": {
+      "new": {
+        "description": "New task"
+      },
+      "next": {
+        "description": "Next task"
+      },
+      "previous": {
+        "description": "Previous task"
+      },
+      "done": {
+        "description": "Tick the task off, or on again"
+      },
+      "delete": {
+        "description": "Delete the task (asks first)"
+      },
+      "close": {
+        "description": "Close the task’s details"
+      },
+      "next-list": {
+        "description": "Next view or list in the sidebar"
+      },
+      "previous-list": {
+        "description": "Previous view or list in the sidebar"
+      },
+      "go-all": {
+        "description": "Go to All"
+      },
+      "go-today": {
+        "description": "Go to Today"
+      },
+      "go-upcoming": {
+        "description": "Go to Upcoming"
+      },
+      "go-important": {
+        "description": "Go to Important"
+      },
+      "go-completed": {
+        "description": "Go to Completed"
+      }
+    },
+    "notes": {
+      "new": {
+        "description": "New note"
+      },
+      "search": {
+        "description": "Search notes"
+      },
+      "next": {
+        "description": "Open the next note"
+      },
+      "previous": {
+        "description": "Open the previous note"
+      },
+      "delete": {
+        "description": "Delete the open note (asks first)"
+      }
+    },
+    "note-editor": {
+      "bold": {
+        "description": "Bold"
+      },
+      "italic": {
+        "description": "Italic"
+      },
+      "underline": {
+        "description": "Underline"
+      },
+      "strike": {
+        "description": "Strikethrough"
+      },
+      "code": {
+        "description": "Code"
+      },
+      "highlight": {
+        "description": "Highlight"
+      },
+      "heading": {
+        "description": "Heading 1 to 6"
+      },
+      "bullets": {
+        "description": "Bulleted list"
+      },
+      "numbers": {
+        "description": "Numbered list"
+      },
+      "todo": {
+        "description": "To-do list"
+      },
+      "quote": {
+        "description": "Quote"
+      },
+      "code-block": {
+        "description": "Code block"
+      },
+      "line-break": {
+        "description": "Line break"
+      },
+      "indent": {
+        "description": "Indent or outdent a list item; next or previous cell in a table"
+      },
+      "undo": {
+        "description": "Undo"
+      },
+      "redo": {
+        "description": "Redo"
+      }
+    },
+    "files": {
+      "open": {
+        "description": "Open the chosen file",
+        "when": "With one file chosen"
+      },
+      "delete": {
+        "description": "Delete the chosen files (to the trash in Nextcloud)"
+      },
+      "clear-search": {
+        "description": "Clear the search",
+        "when": "In the search"
+      }
+    },
+    "viewer": {
+      "zoom-in": {
+        "description": "Zoom in"
+      },
+      "zoom-out": {
+        "description": "Zoom out"
+      },
+      "zoom-wheel": {
+        "description": "Zoom in or out"
+      },
+      "fit": {
+        "description": "Fit the window"
+      },
+      "actual": {
+        "description": "Actual size"
+      },
+      "toggle": {
+        "description": "Switch between fitted and actual size"
+      },
+      "close": {
+        "description": "Close the picture"
+      }
+    }
+  }
+}

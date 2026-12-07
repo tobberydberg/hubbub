@@ -280,6 +280,7 @@ export function MailView({ accountId }: { accountId: string }) {
           onClose={() => useMail.setState((s) => void (s.source = null))}
         >
           <pre className="mail-source">
+            {/* eslint-disable-next-line i18next/no-literal-string -- the message's own text, cut short */}
             {source.text.length > 2_000_000 ? `${source.text.slice(0, 2_000_000)}\n…` : source.text}
           </pre>
         </Modal>
@@ -559,7 +560,14 @@ function MailList({ accountId }: { accountId: string }) {
       )}
       <OfflineNotice accountId={accountId} part="mail" ownServer={sourceOf(accountId) === 'imap'} />
       {list?.kept && <KeptSearchNote />}
-      <div className="mail-list" onScroll={scroll} role="listbox" aria-multiselectable="true">
+      <div
+        className="mail-list"
+        onScroll={scroll}
+        role="listbox"
+        aria-multiselectable="true"
+        tabIndex={0}
+        aria-activedescendant={state?.open ? `mail-row-${encodeURIComponent(state.open.key)}` : undefined}
+      >
         {list?.error && <div className="mail-list-error">{list.error}</div>}
         {!list || (list.loading && !list.messages.length) ? (
           <div className="empty-state">
@@ -584,6 +592,7 @@ function MailList({ accountId }: { accountId: string }) {
             return (
               <div
                 key={c.key}
+                id={`mail-row-${encodeURIComponent(c.key)}`}
                 role="option"
                 aria-selected={selected.has(c.key)}
                 className={`mail-row${c.unread ? ' unread' : ''}${selected.has(c.key) ? ' selected' : ''}${isOpen ? ' open' : ''}`}

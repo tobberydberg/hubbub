@@ -109,6 +109,8 @@ interface NoteChangeData {
   id: number
   /** A note made offline, as listed */
   note?: Note
+  /** A note made offline: what was sent to make it, when (ms), should its answer not come back */
+  sent?: { content: string; category: string; at: number }
   change?: { category?: string; favorite?: boolean }
 }
 
@@ -606,7 +608,7 @@ export async function saveMessageAsNote(
 async function replayNote(accountId: string, c: PendingChange): Promise<ReplayOutcome> {
   const data = c.data as NoteChangeData
   try {
-    if (c.kind === 'note.create') return await replayCreate(accountId, data)
+    if (c.kind === 'note.create') return await replayCreate(accountId, data, c.id)
     if (c.kind === 'note.save') return await replaySave(accountId, data.id, c.base ?? '')
     if (c.kind === 'note.meta' && data.change) await notes(accountId).update(data.id, data.change)
     else if (c.kind === 'note.delete') await notes(accountId).remove(data.id)
@@ -642,15 +644,30 @@ function typedOffline(accountId: string, id: number): { content: string; base: s
 }
 
 /** A note made offline, made in Nextcloud: it takes the id Nextcloud gives it, here and in what waits */
-async function replayCreate(accountId: string, data: NoteChangeData): Promise<ReplayOutcome> {
+async function replayCreate(
+  accountId: string,
+  data: NoteChangeData,
+  changeId: string
+): Promise<ReplayOutcome> {
   const tempId = data.id
   const typed = typedOffline(accountId, tempId)
   const content = typed?.content ?? ''
-  const made = await notes(accountId).create({
-    title: content ? titleOf(content) : (data.note?.title ?? t('notices:notes.newNote')),
-    content,
-    category: data.note?.category ?? ''
-  })
+  const category = data.note?.category ?? ''
+  const title = content ? titleOf(content) : (data.note?.title ?? t('notices:notes.newNote'))
+  // A try before may have made it with its answer lost on the way: then that note is it, not made twice
+  let found = data.sent ? await madeBefore(accountId, data.sent) : null
+  // … with the text as it was then: what was typed since goes on it
+  if (found && found.content !== content)
+    found = await notes(accountId).update(found.id, { content, title, category }, found.etag)
+  const made =
+    found ??
+    (await (async () => {
+      const sent = { content, category, at: Date.now() }
+      await editQueue(accountId, (queue) =>
+        queue.map((q) => (q.id === changeId ? { ...q, data: { ...(q.data as NoteChangeData), sent } } : q))
+      )
+      return notes(accountId).create({ title, content, category })
+    })())
   if (data.note?.favorite)
     await notes(accountId)
       .update(made.id, { favorite: true })
@@ -680,6 +697,21 @@ async function replayCreate(accountId: string, data: NoteChangeData): Promise<Re
   return 'done'
 }
 
+/** The note an earlier try made from what it sent, if it did: the same text, made since */
+async function madeBefore(
+  accountId: string,
+  sent: NonNullable<NoteChangeData['sent']>
+): Promise<Note | null> {
+  const list = await notes(accountId).listWithText()
+  // A minute's leeway for the server's clock
+  const since = Math.floor(sent.at / 1000) - 60
+  return (
+    list.find(
+      (n) => n.content === sent.content && (n.category ?? '') === sent.category && n.modified >= since
+    ) ?? null
+  )
+}
+
 /**
  * Saves what was written offline over the version it was written on. Changed elsewhere meanwhile: the
  * changes are merged when they're to different lines, else what was written is kept as a copy.
@@ -687,6 +719,8 @@ async function replayCreate(accountId: string, data: NoteChangeData): Promise<Re
 async function replaySave(accountId: string, id: number, base: string): Promise<ReplayOutcome> {
   const typed = typedOffline(accountId, id)
   if (!typed) return 'done'
+  /** What was written, before it's merged with a change made elsewhere */
+  const wrote = typed.content
   const note = notesOf(accountId).notes?.find((x) => x.id === id)
   const saveText = (content: string, etag: string): Promise<Note> =>
     notes(accountId).update(id, { content, title: titleOf(content), category: note?.category }, etag)
@@ -730,7 +764,8 @@ async function replaySave(accountId: string, id: number, base: string): Promise<
     showToast(t('notices:notes.offlineMergedBoth', { name: latest.title }))
   }
   const now = editing.get(accountId)
-  if (now?.id === id && now.content !== typed.content) now.base = saved.etag
+  // Typed on while this was saved: that's saved next (what was merged is saved, and isn't typed on)
+  if (now?.id === id && now.content !== wrote) now.base = saved.etag
   else forgetTyped(accountId, id)
   void cachePut(accountId, BUCKET, noteKey(id), { ...saved, content: typed.content })
   updateNotes(accountId, (n) => {

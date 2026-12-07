@@ -42,6 +42,8 @@
     "zoom": "Zooma",
     "bringAllToFront": "Lägg alla överst",
     "help": "Hjälp",
+    "hubbubHelp": "Hjälp för Hubbub",
+    "keyboardShortcuts": "Kortkommandon",
     "reportIssue": "Rapportera ett problem…"
   },
   "context": {

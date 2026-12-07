@@ -1,0 +1,38 @@
+image:
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+relay:
+  basePath: /hubbub
+  allowedServers: [cloud.example.com, 203.0.113.0/24]
+  trustedProxies: [10.0.0.0/8]
+  subscriptionKeys:
+    existingSecret: relay-subscription-keys
+apns:
+  mode: live
+  keyId: ABC123DEFG
+  teamId: TEAM123456
+  environments: [production, sandbox]
+  existingSecret: apns-key
+fcm:
+  mode: live
+  existingSecret: fcm-service-account
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  hosts:
+    - host: push.example.com
+      paths: [{ path: /hubbub, pathType: Prefix }]
+  tls:
+    - secretName: push-relay-tls
+      hosts: [push.example.com]
+autoscaling:
+  enabled: true
+serviceMonitor:
+  enabled: true
+  labels: { release: prometheus }
+networkPolicy:
+  pushServices:
+    - cidr: 17.0.0.0/8
+    - cidr: 0.0.0.0/0
+      except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16]

@@ -42,6 +42,8 @@
     "zoom": "Zoom",
     "bringAllToFront": "Bring All to Front",
     "help": "Help",
+    "hubbubHelp": "Hubbub Help",
+    "keyboardShortcuts": "Keyboard Shortcuts",
     "reportIssue": "Report an Issue…"
   },
   "context": {

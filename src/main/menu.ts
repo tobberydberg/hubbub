@@ -4,6 +4,8 @@ import { mt, onLanguageChange } from './i18n'
 import { checkForUpdates } from './updater'
 
 export const ISSUES_URL = 'https://github.com/tobberydberg/hubbub/issues'
+/** The user documentation (docs/, published to GitHub Pages) */
+export const DOCS_URL = 'https://tobberydberg.github.io/hubbub/'
 
 let rebuildOnLanguageChange: (() => void) | null = null
 
@@ -146,6 +148,13 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
       role: 'help',
       label: mt('menu.help'),
       submenu: [
+        { label: mt('menu.hubbubHelp'), click: () => shell.openExternal(DOCS_URL) },
+        {
+          label: mt('menu.keyboardShortcuts'),
+          accelerator: 'CmdOrCtrl+/',
+          click: send({ type: 'keyboard-shortcuts' })
+        },
+        { type: 'separator' },
         ...(isMac ? [] : [{ label: mt('menu.checkForUpdates'), click: () => checkForUpdates(true) }]),
         { label: mt('menu.reportIssue'), click: () => shell.openExternal(ISSUES_URL) }
       ]

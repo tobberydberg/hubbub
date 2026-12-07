@@ -391,13 +391,17 @@ async function replayTask(accountId: string, c: PendingChange): Promise<ReplayOu
           body: data.body,
           etag: null
         })
-        // There already: sent before
-        if (res.status === 412) return 'done'
-        // Not taken for now (busy, maintenance): kept and tried again; refused: dropped
-        const refused = refusedOrRetry(res.status, undefined, res.retryAfter?.toString())
-        if (refused) return refused
-        const made = taskFromIcs(data.body, data.href, data.listHref, res.etag ?? undefined)
-        if (made) replaceTask(accountId, data.href, made)
+        // There already: sent before. Changes made to it offline since then are made on it as it is now
+        if (res.status === 412) {
+          if (!data.edits?.length) return 'done'
+          await putTask(accountId, task, data.edits, undefined, null)
+        } else {
+          // Not taken for now (busy, maintenance): kept and tried again; refused: dropped
+          const refused = refusedOrRetry(res.status, undefined, res.retryAfter?.toString())
+          if (refused) return refused
+          const made = taskFromIcs(data.body, data.href, data.listHref, res.etag ?? undefined)
+          if (made) replaceTask(accountId, data.href, made)
+        }
       } else if (c.base) await putTask(accountId, task, data.edits, data.body, c.base, data.body)
       // Without the version it was read at: made again on the task as it is now
       else await putTask(accountId, task, data.edits, undefined, null)

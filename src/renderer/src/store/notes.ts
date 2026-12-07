@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import type { Note } from '@renderer/api/notes'
+import { readStoredMap, withStrings } from '@renderer/lib/stored-state'
 
 // What Notes shows for each server: the notes (without their text), which ones (all, favorites, a
 // category), and the note open with its text.
@@ -43,7 +44,7 @@ export interface NoteDraft {
 
 function readDrafts(): Record<string, NoteDraft> {
   try {
-    return JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? '{}') as Record<string, NoteDraft>
+    return readStoredMap(DRAFTS_KEY, withStrings('content', 'etag'))
   } catch {
     return {}
   }

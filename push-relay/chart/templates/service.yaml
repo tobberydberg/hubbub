@@ -1,0 +1,39 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "relay.fullname" . }}
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+    {{- include "relay.selectorLabels" . | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "relay.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ .Values.service.port }}
+      targetPort: http
+      protocol: TCP
+---
+# The admin port (health, readiness, metrics) has its own Service, for Prometheus only
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "relay.fullname" . }}-admin
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+    {{- include "relay.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/service: admin
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "relay.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: admin
+      port: {{ .Values.adminPort }}
+      targetPort: admin
+      protocol: TCP

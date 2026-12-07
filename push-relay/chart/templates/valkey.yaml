@@ -1,0 +1,213 @@
+{{- if eq .Values.store.type "valkey" }}
+{{- $name := include "relay.valkeyName" . }}
+{{- if not .Values.valkey.auth.existingSecret }}
+{{- /* Keep the generated password across upgrades */}}
+{{- $existing := lookup "v1" "Secret" .Release.Namespace $name }}
+{{- $password := "" }}
+{{- if and $existing $existing.data }}
+{{- $password = index $existing.data .Values.valkey.auth.passwordKey | default "" | b64dec }}
+{{- end }}
+{{- if not $password }}
+{{- $password = randAlphaNum 40 }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+    {{- include "relay.valkeySelectorLabels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+type: Opaque
+data:
+  {{ .Values.valkey.auth.passwordKey }}: {{ $password | b64enc | quote }}
+---
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+    {{- include "relay.valkeySelectorLabels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    {{- include "relay.valkeySelectorLabels" . | nindent 4 }}
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+      protocol: TCP
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+    {{- include "relay.valkeySelectorLabels" . | nindent 4 }}
+spec:
+  serviceName: {{ $name }}
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "relay.valkeySelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "relay.labels" . | nindent 8 }}
+        {{- include "relay.valkeySelectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: valkey
+          image: {{ include "relay.valkeyImage" . | quote }}
+          imagePullPolicy: {{ .Values.valkey.image.pullPolicy }}
+          command: [sh, -c]
+          # The password comes from the mounted Secret, so it isn't in the pod spec or the process list
+          args:
+            - >-
+              exec valkey-server
+              --port 6379
+              --dir /data
+              --appendonly yes
+              --appendfsync everysec
+              --save ''
+              --maxmemory {{ .Values.valkey.maxmemory }}
+              --maxmemory-policy noeviction
+              --protected-mode no
+              --include /secrets/valkey.conf
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          readinessProbe:
+            exec:
+              command: [sh, -c, 'REDISCLI_AUTH="$(cat /password/password)" valkey-cli ping | grep -q PONG']
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.valkey.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: secrets
+              mountPath: /secrets
+              readOnly: true
+            - name: password
+              mountPath: /password
+              readOnly: true
+      initContainers:
+        # Writes "requirepass <password>" into a config file in memory, from the Secret
+        - name: config
+          image: {{ include "relay.valkeyImage" . | quote }}
+          imagePullPolicy: {{ .Values.valkey.image.pullPolicy }}
+          command: [sh, -c, 'printf "requirepass \"%s\"\n" "$(cat /password/password)" > /secrets/valkey.conf']
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 32Mi }
+          volumeMounts:
+            - name: secrets
+              mountPath: /secrets
+            - name: password
+              mountPath: /password
+              readOnly: true
+      volumes:
+        - name: secrets
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Mi
+        - name: password
+          secret:
+            secretName: {{ include "relay.valkeySecretName" . }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.valkey.auth.passwordKey }}
+                path: password
+        {{- if not .Values.valkey.persistence.enabled }}
+        - name: data
+          emptyDir: {}
+        {{- end }}
+      {{- with .Values.valkey.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.valkey.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.valkey.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  {{- if .Values.valkey.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+        labels:
+          {{- include "relay.valkeySelectorLabels" . | nindent 10 }}
+      spec:
+        accessModes:
+          {{- toYaml .Values.valkey.persistence.accessModes | nindent 10 }}
+        {{- with .Values.valkey.persistence.storageClass }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ .Values.valkey.persistence.size }}
+  {{- end }}
+{{- if .Values.networkPolicy.enabled }}
+---
+# Only the relay talks to Valkey; Valkey talks to nobody
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "relay.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "relay.valkeySelectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "relay.selectorLabels" . | nindent 14 }}
+      ports:
+        - port: redis
+          protocol: TCP
+  egress: []
+{{- end }}
+{{- end }}

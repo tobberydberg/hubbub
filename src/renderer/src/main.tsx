@@ -26,6 +26,7 @@ import { startVip } from './sync/vip'
 import { App } from './App'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { reportUncaughtErrors } from './lib/report-errors'
+import { installKeyboardAccess } from './components/common/a11y'
 
 // First, so that what goes wrong while starting is in the log too
 reportUncaughtErrors()
@@ -48,6 +49,8 @@ startMenuBar()
 startFollowUp()
 startVip()
 startFocus()
+// F6 between the parts of the window, and toasts said aloud for screen readers
+installKeyboardAccess()
 // The computer woke up or was unlocked: everything is asked for again right away
 window.hubbub.app.onSystemResume((reason) => {
   window.hubbub.diagnostics.log('info', `Told that the computer is back (${reason})`)

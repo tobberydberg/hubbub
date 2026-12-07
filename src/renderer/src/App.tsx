@@ -39,6 +39,7 @@ import { AssistantView } from './components/assistant/AssistantView'
 import { SidebarResizer, useSidebarWidth } from './components/sidebar/SidebarResizer'
 import { SidebarReveal, toggleSidebar, useSidebarHidden } from './components/sidebar/SidebarToggle'
 import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './components/Workspace'
+import { KeyboardShortcuts } from './components/keys/KeyboardShortcuts'
 
 const isMac = window.hubbub.platform === 'darwin'
 /** Views that are a page of the server, kept open (hidden) while the call fills the window */
@@ -459,6 +460,7 @@ export function App() {
         <ModalHost />
       </ErrorBoundary>
       <Toast />
+      <KeyboardShortcuts />
       <ErrorBoundary part="Incoming calls" label={t('parts.incomingCalls')} quiet>
         <IncomingCalls />
       </ErrorBoundary>

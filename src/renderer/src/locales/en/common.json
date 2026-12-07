@@ -58,7 +58,7 @@
     "pickConversationHint": "Choose a channel or direct message from the sidebar, or press {{key}} to jump to one.",
     "welcome": {
       "title": "Welcome to Hubbub",
-      "text": "A desktop client for Nextcloud Talk. Connect one or more Nextcloud servers to get started.",
+      "text": "A desktop client for Nextcloud. Connect one or more Nextcloud servers to get started.",
       "addServer": "Add a server"
     },
     "update": {
@@ -319,7 +319,8 @@
       "copyMeetingDetails": "Copy meeting details",
       "close": "Close conversation",
       "leave": "Leave channel"
-    }
+    },
+    "label": "Sidebar"
   },
   "focus": {
     "inCall": "In a call",

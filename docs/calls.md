@@ -1,0 +1,85 @@
+# Calls and meetings
+
+![A call with the People panel open](screenshots/call-dark.png)
+
+## Before you start
+
+Calls inside Hubbub need Talk's **High-Performance Backend** on your server (a signaling server with a media
+server). Without it, and for end-to-end encrypted calls and calls in conversations on other servers, the
+call opens in your browser instead, and Hubbub says why. Ask your administrator if you're not sure; see
+[For administrators](admin.md#calls).
+
+On macOS, Hubbub asks for the camera and microphone the first time, and for **Screen Recording** the first
+time you share your screen.
+
+## Starting and joining
+
+- **Start or join** a call from the conversation's header. The **+** menu's **Start a call** calls one or
+  more people right away.
+- **Call options** come first: pick your camera, microphone and speaker, see yourself (with blur if you
+  like), watch the microphone's level and play a test sound; start muted or with the camera on; and choose
+  how the call shows: **in the sidebar**, **in the window** or **in its own window**. **Don't ring anyone**
+  starts a silent call. Turn the options off in **Settings → Chat and calls**.
+- **Incoming calls** ring within seconds, with **Join** and **Decline**. Turn ringing off in **Settings →
+  Notifications**, or for one conversation in its Info panel.
+- Meetings in your calendar have **Join call** in the event, in Today, in the menu bar icon and in the chat
+  sidebar shortly before they start. Teams, Zoom, Google Meet and Webex meetings get a button that opens them.
+
+## During a call
+
+- **Microphone and camera**: the arrows next to their buttons switch the microphone, speaker or camera, and
+  blur your background (worked out on your own computer). **Push to talk**: while muted, hold
+  <kbd>Space</kbd> to talk (Settings → Chat and calls).
+- **Share your screen**: the whole screen or a single window, picked with live previews.
+- **Raise your hand** and send **reactions**.
+- **Grid or speaker view**. Hide the row of people for a larger shared screen, or go **full screen**
+  (double-click a shared screen; <kbd>Esc</kbd> leaves it).
+- **Pop the call out** into its own window and keep chatting in the main one. Closing that window puts the
+  call back in the sidebar; it doesn't hang up.
+- **The side panel** shows who is in the call (raised hands first) and the conversation's chat.
+- **The People panel** also lists who was invited but isn't there yet, with their answers, so you can ring
+  them. Add people to a running call, or ring members who aren't in it.
+- **The info button** at the top copies the meeting's link, or all its details (what, when, the link and how
+  to dial in) to paste into a mail.
+- **Whiteboard**: puts one of the conversation's whiteboards on the stage, or a new one, for everyone in the
+  call who uses Hubbub to draw on together. Anyone can take it off the stage again.
+- **Recording** (moderators, with a recording server on Nextcloud) and **live captions** (with Nextcloud's
+  live transcription), when your server has them. When a recording is ready, Hubbub tells you and offers to
+  share it in the chat.
+- **Moderators** can mute someone (right-click their tile or their name in the People panel). Others can
+  ask to become a moderator from the People panel.
+
+If your network drops for a moment, the call reconnects by itself. If you unplug your microphone or
+camera, the call goes on with another one when there is one, and says so.
+
+## The Calls list
+
+**Calls** in the left bar lists the calls you made, took and missed, by day, with who, when and how long.
+Call back from there, or open the conversation. The button counts the calls you missed since you last
+looked.
+
+## The meeting hub
+
+Every meeting can have a page of its own: **Open meeting hub** in the event, or in Today. It shows:
+
+- the title, time, calendar, organizer, how long until it starts, with **Edit** and **Join call**;
+- **meeting notes**, kept in Nextcloud Notes (category Meetings, from the template "Meeting notes": Agenda,
+  Notes, Action items), saved as you type and found again for each occurrence of a repeating meeting.
+  With Text on your server, everyone invited can write in them together, live (Settings → Calendar → "Let
+  everyone invited edit the notes");
+- the **mail** about the meeting, the meeting's **chat** with a box to write in, its **files**, and the
+  **people** invited with their answers;
+- after the meeting: who joined the call, your open action items, and **Share the notes** in the meeting's
+  chat or by mail to everyone invited.
+
+Turn on **Settings → Calendar → Create meeting notes automatically** to have notes made for every meeting.
+
+## Meeting passwords and guests
+
+A new event with a Talk conversation, and a meeting scheduled from a conversation, can have a **password for
+guests**: typed, or made up with **Generate**. With a password, guests without an account join by the link.
+
+Moderators can change, remove or add the password later, from the event's details, the meeting hub, the
+conversation's Info panel and the call's meeting details. Hubbub keeps the passwords it sets, encrypted with
+your system's keychain, so you can see them again. "Include the password in the invitation" puts it in the
+invitation people get.

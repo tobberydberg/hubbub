@@ -58,7 +58,7 @@
     "pickConversationHint": "Välj en kanal eller ett direktmeddelande i sidofältet, eller tryck på {{key}} för att hoppa till en.",
     "welcome": {
       "title": "Välkommen till Hubbub",
-      "text": "En skrivbordsklient för Nextcloud Talk. Anslut en eller flera Nextcloud-servrar för att komma igång.",
+      "text": "En skrivbordsklient för Nextcloud. Anslut en eller flera Nextcloud-servrar för att komma igång.",
       "addServer": "Lägg till en server"
     },
     "update": {
@@ -319,7 +319,8 @@
       "copyMeetingDetails": "Kopiera mötesinformation",
       "close": "Stäng konversationen",
       "leave": "Lämna kanalen"
-    }
+    },
+    "label": "Sidofält"
   },
   "focus": {
     "inCall": "I ett samtal",

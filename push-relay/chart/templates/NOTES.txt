@@ -1,0 +1,35 @@
+The Hubbub push relay is installed as {{ include "relay.fullname" . }} in {{ .Release.Namespace }}.
+
+{{- if eq .Values.apns.mode "fake" }}
+
+  NOTE: apns.mode is "fake": pushes for iPhones are accepted and only logged, nothing reaches Apple.
+  Set apns.mode=live with the APNs key once the Apple Developer account exists (README.md).
+{{- end }}
+{{- if eq .Values.store.type "memory" }}
+
+  NOTE: store.type is "memory": registrations are lost whenever the pod restarts.
+{{- end }}
+{{- if and (not .Values.relay.allowedServers) (not .Values.relay.subscriptionKeys.existingSecret) }}
+
+  This is an OPEN relay: any Nextcloud server can send it notifications (for devices registered with
+  it). Restrict it with relay.allowedServers if only known servers should use it.
+{{- end }}
+
+The URL the Hubbub apps are built with (their proxyServer) is the public HTTPS address of this relay
+{{- if .Values.ingress.enabled }}
+{{- range .Values.ingress.hosts }}
+  https://{{ .host }}{{ $.Values.relay.basePath }}/
+{{- end }}
+{{- else if .Values.httpRoute.enabled }}
+{{- range .Values.httpRoute.hostnames }}
+  https://{{ . }}{{ $.Values.relay.basePath }}/
+{{- end }}
+{{- else }}
+  (no Ingress or HTTPRoute is enabled; expose the Service {{ include "relay.fullname" . }} port {{ .Values.service.port }} over HTTPS)
+{{- end }}
+Nextcloud only accepts https:// proxy URLs (and the URL must end with "/" when it has no path).
+
+Try it from inside the cluster:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "relay.fullname" . }}-admin {{ .Values.adminPort }}
+  curl http://127.0.0.1:{{ .Values.adminPort }}/readyz
+  curl http://127.0.0.1:{{ .Values.adminPort }}/metrics
