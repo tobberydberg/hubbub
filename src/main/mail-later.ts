@@ -104,7 +104,14 @@ const outgoing = (s: StoredScheduled): OutgoingMail => ({
   attachments: s.mail.attachments.map((a) => ({ ...a, data: new Uint8Array(Buffer.from(a.data, 'base64')) }))
 })
 
+/** The ones being handed to the server right now: none is sent twice, or taken back meanwhile */
+const inFlight = new Set<string>()
+
+const BEING_SENT = 'It’s being sent right now'
+
 async function sendOne(s: StoredScheduled): Promise<void> {
+  if (inFlight.has(s.id)) throw new Error(BEING_SENT)
+  inFlight.add(s.id)
   try {
     await sendMail(s.accountId, outgoing(s))
     writeJson(
@@ -120,6 +127,7 @@ async function sendOne(s: StoredScheduled): Promise<void> {
     )
     throw err
   } finally {
+    inFlight.delete(s.id)
     changed(s.accountId)
   }
 }
@@ -132,6 +140,8 @@ export async function scheduledAction(id: string, action: 'send' | 'cancel'): Pr
     await sendOne(s)
     return null
   }
+  // Too late to take back: it would go out and come back to be written on as well
+  if (inFlight.has(id)) throw new Error(BEING_SENT)
   writeJson(
     SCHEDULED,
     loadScheduled().filter((x) => x.id !== id)
@@ -143,6 +153,8 @@ export async function scheduledAction(id: string, action: 'send' | 'cancel'): Pr
 async function sendDue(): Promise<void> {
   // Ones that failed wait for the user (send now, or take back)
   for (const s of loadScheduled().filter((x) => x.sendAt <= Date.now() && !x.error)) {
+    // Sent by hand meanwhile ("Send now"), or taken back
+    if (inFlight.has(s.id) || !loadScheduled().some((x) => x.id === s.id)) continue
     await sendOne(s).catch((err) => console.warn('[mail] scheduled', err))
   }
 }

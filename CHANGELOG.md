@@ -40,6 +40,10 @@ All notable changes to Hubbub are documented here. The format follows
   the folder's unread number (and the badge) until the next refresh, and marking them unread added as
   many. Each message now counts once.
 
+- **A message to send later goes out once**: pressing "Send now" just as its time came (or twice) could
+  send it twice, and taking it back at that moment gave you the message to write on although it went out.
+  One that's being sent now says so instead.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
