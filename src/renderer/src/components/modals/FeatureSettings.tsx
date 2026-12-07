@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react'
-import { FEATURES, isOn, type FeatureId } from '@renderer/lib/features'
+import { useTranslation } from 'react-i18next'
+import {
+  FEATURES,
+  featureDescription,
+  featureName,
+  featureNeeds,
+  isOn,
+  type FeatureId
+} from '@renderer/lib/features'
 import { SEARCH_PARTS, type SearchPart } from '@renderer/lib/search-parts'
 import { toolTypes } from '@renderer/lib/ai-tasks'
 import { useApp } from '@renderer/store/app'
@@ -43,6 +51,7 @@ function useMissingOn(id: FeatureId): string[] {
 }
 
 export function FeatureRow({ id }: { id: FeatureId }) {
+  const { t } = useTranslation('settings')
   const feature = FEATURES.find((f) => f.id === id)!
   const on = usePrefs((s) => isOn(s.features, id))
   const set = usePrefs((s) => s.set)
@@ -50,11 +59,11 @@ export function FeatureRow({ id }: { id: FeatureId }) {
   return (
     <div className="setting-row">
       <div className="sr-label">
-        <div className="sr-title">{feature.name}</div>
-        <div className="sr-sub">{feature.description}</div>
+        <div className="sr-title">{featureName(id)}</div>
+        <div className="sr-sub">{featureDescription(id)}</div>
         {on && missing.length > 0 && (
           <div className="sr-sub feature-missing">
-            Not on {missing.join(', ')}: the server doesn’t have {feature.needs}.
+            {t('featureSettings.missing', { servers: missing.join(', '), needs: featureNeeds(feature) })}
           </div>
         )}
       </div>
@@ -64,12 +73,10 @@ export function FeatureRow({ id }: { id: FeatureId }) {
 }
 
 export function FeatureSettings() {
+  const { t } = useTranslation('settings')
   return (
     <>
-      <p className="settings-intro">
-        Choose what Hubbub shows besides the chat and calls. A part that’s off doesn’t show anywhere and does
-        nothing in the background. This is for all servers.
-      </p>
+      <p className="settings-intro">{t('featureSettings.intro')}</p>
       {FEATURES.filter((f) => f.id !== 'menubar').map((f) => (
         <FeatureRow key={f.id} id={f.id} />
       ))}
@@ -79,6 +86,7 @@ export function FeatureSettings() {
 
 /** What the search at the top of the window covers: the parts that are on, unless left out here */
 export function SearchSettings() {
+  const { t } = useTranslation(['settings', 'common'])
   const features = usePrefs((s) => s.features)
   const chosen = usePrefs((s) => s.searchParts)
   const set = usePrefs((s) => s.set)
@@ -88,7 +96,9 @@ export function SearchSettings() {
       {parts.map((p) => (
         <div key={p.id} className="setting-row">
           <div className="sr-label">
-            <div className="sr-title">{p.id === 'messages' ? 'Conversations and messages' : p.name}</div>
+            <div className="sr-title">
+              {p.id === 'messages' ? t('featureSettings.searchMessages') : t(`common:apps.${p.id}`)}
+            </div>
           </div>
           <Toggle
             on={chosen[p.id] !== false}

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { isOn } from '@renderer/lib/features'
 import { useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
@@ -12,30 +13,11 @@ import { GoTo, More, Row, Section } from './ui'
 // calendar looks, and meetings. Calendars from elsewhere and your addresses are in Accounts; invitations
 // that come by mail in Mail.
 
-const ACCESS: { value: CalendarAccess; label: string; sub: string }[] = [
-  {
-    value: 'full',
-    label: 'View and change',
-    sub: 'Create, change, move and delete events, and answer invitations'
-  },
-  {
-    value: 'answer',
-    label: 'View and answer invitations',
-    sub: 'Yes, Maybe and No to invitations; events aren’t created, changed or deleted'
-  },
-  {
-    value: 'view',
-    label: 'View only',
-    sub: 'Hubbub doesn’t change anything in your calendars (and adds no invitations from mail or busy time)'
-  },
-  {
-    value: 'off',
-    label: 'Off',
-    sub: 'No calendar in Hubbub: no calendar view, meetings in Today, next-meeting strip or invitations'
-  }
-]
+/** The choices, in order; their names and what they mean are calendar.access.<value>.label and .sub */
+const ACCESS: CalendarAccess[] = ['full', 'answer', 'view', 'off']
 
 export function CalendarPage() {
+  const { t } = useTranslation('settings')
   const prefs = usePrefs()
   const tasksOn = isOn(prefs.features, 'tasks')
   return (
@@ -44,52 +26,50 @@ export function CalendarPage() {
         <CalendarUse />
         <DefaultCalendars />
         <p className="help settings-see">
-          Calendars from Google, iCloud and others are added in{' '}
-          <GoTo page="accounts" section="other-calendars">
-            Accounts
-          </GoTo>
-          ; invitations that come by mail in{' '}
-          <GoTo page="mail" section="invitations">
-            Mail
-          </GoTo>
-          .
+          <Trans
+            t={t}
+            i18nKey="calendar.seeElsewhere"
+            components={{
+              accounts: (
+                <GoTo page="accounts" section="other-calendars">
+                  {null}
+                </GoTo>
+              ),
+              mail: (
+                <GoTo page="mail" section="invitations">
+                  {null}
+                </GoTo>
+              )
+            }}
+          />
         </p>
       </Section>
       <Section page="calendar" id="view">
-        <Row title="Show week numbers" sub="In the small month, and in the week and month views">
+        <Row title={t('calendar.weekNumbers.title')} sub={t('calendar.weekNumbers.sub')}>
           <Toggle on={prefs.calendarWeekNumbers} onChange={(v) => prefs.set({ calendarWeekNumbers: v })} />
         </Row>
-        <Row title="Show weekends in the week view" sub="Monday to Sunday instead of Monday to Friday">
+        <Row title={t('calendar.weekends.title')} sub={t('calendar.weekends.sub')}>
           <Toggle on={prefs.calendarWeekends} onChange={(v) => prefs.set({ calendarWeekends: v })} />
         </Row>
         {tasksOn && (
-          <Row title="Show tasks with a due date" sub="On their day, or at their time; they open in Tasks">
+          <Row title={t('calendar.tasks.title')} sub={t('calendar.tasks.sub')}>
             <Toggle on={prefs.calendarTasks} onChange={(v) => prefs.set({ calendarTasks: v })} />
           </Row>
         )}
         <More>
-          <Row title="Count unanswered invitations" sub="On the calendar switch under the server">
+          <Row title={t('calendar.invitationBadge.title')} sub={t('calendar.invitationBadge.sub')}>
             <Toggle on={prefs.invitationBadge} onChange={(v) => prefs.set({ invitationBadge: v })} />
           </Row>
         </More>
       </Section>
       <Section page="calendar" id="meetings">
-        <Row
-          title="Next meeting in the chat sidebar"
-          sub="From 10 minutes before a meeting with a call until it ends, with Join"
-        >
+        <Row title={t('calendar.meetingStrip.title')} sub={t('calendar.meetingStrip.sub')}>
           <Toggle on={prefs.meetingStrip} onChange={(v) => prefs.set({ meetingStrip: v })} />
         </Row>
-        <Row
-          title="Create meeting notes automatically"
-          sub="Opening a meeting’s hub makes its notes in Notes (category Meetings, from the template “Meeting notes”) when it has none yet. Off: the hub has a button for them."
-        >
+        <Row title={t('calendar.meetingNotesAuto.title')} sub={t('calendar.meetingNotesAuto.sub')}>
           <Toggle on={prefs.meetingNotesAuto} onChange={(v) => prefs.set({ meetingNotesAuto: v })} />
         </Row>
-        <Row
-          title="Let everyone invited edit the notes"
-          sub="New notes of meetings you organize are shared with each person invited who is on your server, to edit in Hubbub or Nextcloud. People invited by mail get a view-only link when you share the notes. Each meeting’s hub can turn it off."
-        >
+        <Row title={t('calendar.meetingNotesEditable.title')} sub={t('calendar.meetingNotesEditable.sub')}>
           <Toggle on={prefs.meetingNotesEditable} onChange={(v) => prefs.set({ meetingNotesEditable: v })} />
         </Row>
       </Section>
@@ -99,6 +79,7 @@ export function CalendarPage() {
 
 /** What Hubbub does with each server's calendars, from hiding them to everything */
 function CalendarUse() {
+  const { t } = useTranslation('settings')
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const chosen = usePrefs((s) => s.calendarAccess)
@@ -106,17 +87,20 @@ function CalendarUse() {
     <>
       {order.map((id) => {
         const value = chosen[id] ?? 'full'
-        const label = order.length > 1 ? `Calendar on ${accounts[id]?.info.label ?? id}` : 'Calendar'
+        const label =
+          order.length > 1
+            ? t('calendar.access.titleOn', { server: accounts[id]?.info.label ?? id })
+            : t('calendar.access.title')
         return (
-          <Row key={id} title={label} sub={ACCESS.find((a) => a.value === value)?.sub}>
+          <Row key={id} title={label} sub={t(`calendar.access.${value}.sub`)}>
             <select
               className="setting-select"
               value={value}
               onChange={(e) => setCalendarAccess(id, e.target.value as CalendarAccess)}
             >
               {ACCESS.map((a) => (
-                <option key={a.value} value={a.value}>
-                  {a.label}
+                <option key={a} value={a}>
+                  {t(`calendar.access.${a}.label`)}
                 </option>
               ))}
             </select>
@@ -129,6 +113,7 @@ function CalendarUse() {
 
 /** Per server: the calendar new events go into */
 function DefaultCalendars() {
+  const { t } = useTranslation(['settings', 'common'])
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const calendars = useCalendar((s) => s.accounts)
@@ -147,7 +132,7 @@ function DefaultCalendars() {
         return (
           <Row
             key={id}
-            title="Default calendar for new events"
+            title={t('calendar.defaultCalendar')}
             sub={shown.length > 1 ? accounts[id]?.info.label : undefined}
           >
             <select
@@ -158,7 +143,7 @@ function DefaultCalendars() {
                 usePrefs.getState().set({ defaultCalendars: { ...chosen, [id]: e.target.value } })
               }}
             >
-              {!writable.length && <option value="">Loading…</option>}
+              {!writable.length && <option value="">{t('common:status.loading')}</option>}
               {writable.map((c) => (
                 <option key={c.href} value={c.href}>
                   {c.name}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Cloud, Lock, Plus, Trash2, Upload, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import type { MailKeyView } from '@shared/mail'
 import { serverCopy, type ServerCopy } from '@renderer/lib/smime-server'
 import { useApp } from '@renderer/store/app'
@@ -31,35 +32,27 @@ function Row({ title, sub, children }: { title: string; sub?: string; children: 
 
 /** New messages, passphrases: the settings above the keys */
 export function SecurityOptions({ onForgot }: { onForgot: () => void }) {
+  const { t } = useTranslation(['settings', 'common'])
   const auto = usePrefs((s) => s.mailSecurityAuto)
   const keep = usePrefs((s) => s.mailKeepPassphrase)
   const [forgot, setForgot] = useState(false)
   return (
     <>
-      <Row
-        title="New messages"
-        sub="For addresses without their own choice below. Encrypting needs a key for every recipient; without, the message is only signed."
-      >
+      <Row title={t('mailKeysMore.newMessages.title')} sub={t('mailKeysMore.newMessages.sub')}>
         <select
           className="setting-select"
           value={auto}
           onChange={(e) => usePrefs.getState().set({ mailSecurityAuto: e.target.value as typeof auto })}
         >
-          <option value="none">Neither signed nor encrypted</option>
-          <option value="sign">Signed when you have a key</option>
-          <option value="sign-encrypt">Signed, and encrypted when everyone has a key</option>
+          <option value="none">{t('mailKeysMore.newMessages.none')}</option>
+          <option value="sign">{t('mailKeysMore.newMessages.sign')}</option>
+          <option value="sign-encrypt">{t('mailKeysMore.newMessages.signEncrypt')}</option>
         </select>
       </Row>
-      <Row
-        title="Keep passphrases on keys you add"
-        sub="Off: a key’s passphrase is asked for once, when it’s added, and the key is kept unlocked under your system’s keychain. On: it stays protected, and its passphrase is asked for when it’s first used, then remembered until Hubbub quits."
-      >
+      <Row title={t('mailKeysMore.keepPassphrase.title')} sub={t('mailKeysMore.keepPassphrase.sub')}>
         <Toggle on={keep} onChange={(v) => usePrefs.getState().set({ mailKeepPassphrase: v })} />
       </Row>
-      <Row
-        title="Passphrases given"
-        sub="Forget the passphrases given since Hubbub started: they’re asked for again."
-      >
+      <Row title={t('mailKeysMore.passphrasesGiven.title')} sub={t('mailKeysMore.passphrasesGiven.sub')}>
         <button
           className="btn btn-tertiary"
           onClick={() =>
@@ -70,7 +63,9 @@ export function SecurityOptions({ onForgot }: { onForgot: () => void }) {
             })
           }
         >
-          {forgot ? 'Forgotten' : 'Forget passphrases now'}
+          {forgot
+            ? t('mailKeysMore.passphrasesGiven.forgotten')
+            : t('mailKeysMore.passphrasesGiven.forgetNow')}
         </button>
       </Row>
     </>
@@ -79,6 +74,7 @@ export function SecurityOptions({ onForgot }: { onForgot: () => void }) {
 
 /** A private key's passphrase: kept (asked for when used), or not (unlocked under the keychain) */
 export function KeyProtection({ k, onChanged }: { k: MailKeyView; onChanged: () => void }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [open, setOpen] = useState(false)
   const [pass, setPass] = useState('')
   const [again, setAgain] = useState('')
@@ -86,7 +82,7 @@ export function KeyProtection({ k, onChanged }: { k: MailKeyView; onChanged: () 
   if (!k.hasPrivate) return null
   const keep = !k.protected
   const save = async (): Promise<void> => {
-    if (keep && pass !== again) return setError('The passphrases aren’t the same')
+    if (keep && pass !== again) return setError(t('mailKeysMore.protection.mismatch'))
     try {
       await window.hubbub.mailKeys.setProtection(k.id, pass, keep)
       setOpen(false)
@@ -101,7 +97,7 @@ export function KeyProtection({ k, onChanged }: { k: MailKeyView; onChanged: () 
     return (
       <button className="link-btn" onClick={() => setOpen(true)}>
         <Lock size={12} />{' '}
-        {k.protected ? 'Stop asking for the passphrase…' : 'Ask for a passphrase when used…'}
+        {k.protected ? t('mailKeysMore.protection.stopAskingMenu') : t('mailKeysMore.protection.askWhenUsed')}
       </button>
     )
   return (
@@ -110,7 +106,9 @@ export function KeyProtection({ k, onChanged }: { k: MailKeyView; onChanged: () 
         className="input"
         type="password"
         autoFocus
-        placeholder={keep ? 'New passphrase' : 'Its passphrase'}
+        placeholder={
+          keep ? t('mailKeysMore.protection.newPassphrase') : t('mailKeysMore.protection.itsPassphrase')
+        }
         value={pass}
         onChange={(e) => {
           setPass(e.target.value)
@@ -121,7 +119,7 @@ export function KeyProtection({ k, onChanged }: { k: MailKeyView; onChanged: () 
         <input
           className="input"
           type="password"
-          placeholder="Again"
+          placeholder={t('mailKeysMore.protection.again')}
           value={again}
           onChange={(e) => {
             setAgain(e.target.value)
@@ -130,10 +128,10 @@ export function KeyProtection({ k, onChanged }: { k: MailKeyView; onChanged: () 
         />
       )}
       <button className="btn btn-primary small" disabled={!pass} onClick={() => void save()}>
-        {keep ? 'Protect' : 'Stop asking'}
+        {keep ? t('mailKeysMore.protection.protect') : t('mailKeysMore.protection.stopAsking')}
       </button>
       <button className="btn btn-tertiary small" onClick={() => setOpen(false)}>
-        Cancel
+        {t('common:actions.cancel')}
       </button>
       {error && <span className="imap-note error">{error}</span>}
     </div>
@@ -142,6 +140,7 @@ export function KeyProtection({ k, onChanged }: { k: MailKeyView; onChanged: () 
 
 /** Looking up other people's keys online: off, WKD, or also key servers (keys.openpgp.org and your own) */
 export function LookupSettings() {
+  const { t } = useTranslation(['settings', 'common'])
   const mode = usePrefs((s) => s.mailKeyLookup)
   const servers = usePrefs((s) => s.mailKeyServers)
   const [server, setServer] = useState('')
@@ -158,30 +157,27 @@ export function LookupSettings() {
       setServer('')
       setError('')
     } catch {
-      setError('A key server is an https:// address (VKS, like keys.openpgp.org) or hkps://host (HKP)')
+      setError(t('mailKeysMore.lookup.badServer'))
     }
   }
   return (
     <>
-      <Row
-        title="Look up other people’s keys"
-        sub="When you encrypt to someone without a key, Hubbub can ask for their OpenPGP key: at their own domain (WKD), and on key servers. Only the address is sent, but the server you ask learns that you write to that address. What’s found is shown to you before it’s kept."
-      >
+      <Row title={t('mailKeysMore.lookup.title')} sub={t('mailKeysMore.lookup.sub')}>
         <select
           className="setting-select"
           value={mode}
           onChange={(e) => usePrefs.getState().set({ mailKeyLookup: e.target.value as typeof mode })}
         >
-          <option value="off">Off</option>
-          <option value="wkd">At their domain (WKD)</option>
-          <option value="all">At their domain and on key servers</option>
+          <option value="off">{t('mailKeysMore.lookup.off')}</option>
+          <option value="wkd">{t('mailKeysMore.lookup.wkd')}</option>
+          <option value="all">{t('mailKeysMore.lookup.all')}</option>
         </select>
       </Row>
       {mode === 'all' && (
         <div className="mail-key-servers">
           <div className="shortcut-row">
             <span className="shortcut-row-name">keys.openpgp.org</span>
-            <span className="imap-note">built in</span>
+            <span className="imap-note">{t('mailKeysMore.lookup.builtIn')}</span>
           </div>
           {servers.map((s) => (
             <div key={s} className="shortcut-row">
@@ -190,14 +186,14 @@ export function LookupSettings() {
                 className="link-btn danger"
                 onClick={() => usePrefs.getState().set({ mailKeyServers: servers.filter((x) => x !== s) })}
               >
-                <X size={12} /> Remove
+                <X size={12} /> {t('common:actions.remove')}
               </button>
             </div>
           ))}
           <div className="mail-key-password">
             <input
               className="input"
-              placeholder="https://keys.example.org or hkps://keyserver.example"
+              placeholder={t('mailKeysMore.lookup.serverPlaceholder')}
               value={server}
               onChange={(e) => {
                 setServer(e.target.value)
@@ -206,7 +202,7 @@ export function LookupSettings() {
               onKeyDown={(e) => e.key === 'Enter' && add()}
             />
             <button className="btn btn-tertiary small" disabled={!server.trim()} onClick={add}>
-              <Plus size={13} /> Add
+              <Plus size={13} /> {t('common:actions.add')}
             </button>
           </div>
           {error && <p className="imap-note error">{error}</p>}
@@ -223,12 +219,12 @@ export function LookupSettings() {
           >
             <input
               className="input"
-              placeholder="Look up a key: someone@example.com"
+              placeholder={t('mailKeysMore.lookup.emailPlaceholder')}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
             <button className="btn btn-tertiary small" disabled={!email.trim()}>
-              Look up
+              {t('mailKeysMore.lookup.lookUp')}
             </button>
           </form>
           {asking && <KeyLookupResults key={asking} emails={[asking]} />}
@@ -353,6 +349,7 @@ export function useNcServers(): { id: string; label: string }[] {
  * certificates: added from files or from here, given to your addresses, removed
  */
 export function NcSmime({ accountId, label, many }: { accountId: string; label: string; many: boolean }) {
+  const { t } = useTranslation(['settings', 'common'])
   const where = usePrefs((s) => s.mailSmimeWhere[accountId] ?? 'local')
   const [certs, setCerts] = useState<NcCertificate[] | null>(null)
   const [ids, setIds] = useState<NcIdentity[]>([])
@@ -415,7 +412,7 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
     })
     setNeedsPassword(r.needsPassword)
     if (r.uploaded.length) {
-      setNotice(`Added to Nextcloud Mail: ${r.uploaded.map((u) => u.email).join(', ')}`)
+      setNotice(t('mailKeysMore.smime.added', { list: r.uploaded.map((u) => u.email).join(', ') }))
       setFiles([])
       setPassword('')
       smimeChanged(accountId, 'list')
@@ -427,29 +424,25 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
   return (
     <div className="mail-key-identity nc-smime">
       <Row
-        title={`S/MIME with Nextcloud Mail${many ? ` · ${label}` : ''}`}
-        sub={
-          where === 'server'
-            ? 'Nextcloud Mail signs, encrypts and opens S/MIME mail with certificates kept on the server, so its webmail can read encrypted mail too. Their private keys live on the server, encrypted by Nextcloud.'
-            : 'S/MIME mail is opened here, with your certificates on this computer (their private keys never leave it). Nextcloud Mail can’t send messages made here, so signing and encrypting what you send still uses a certificate in Nextcloud Mail.'
-        }
+        title={many ? t('mailKeysMore.smime.titleOn', { server: label }) : t('mailKeysMore.smime.title')}
+        sub={where === 'server' ? t('mailKeysMore.smime.subServer') : t('mailKeysMore.smime.subLocal')}
       >
         <select
           className="setting-select"
           value={where}
           onChange={(e) => setWhere(e.target.value as 'local' | 'server')}
         >
-          <option value="local">Keys on this computer</option>
-          <option value="server">Keys on the Nextcloud server</option>
+          <option value="local">{t('mailKeysMore.smime.local')}</option>
+          <option value="server">{t('mailKeysMore.smime.server')}</option>
         </select>
       </Row>
       {(where === 'server' || (certs?.length ?? 0) > 0) && (
         <>
-          <div className="sr-sub">Certificates in Nextcloud Mail</div>
+          <div className="sr-sub">{t('mailKeysMore.smime.certificates')}</div>
           {certs === null ? (
             <div className="spinner small" />
           ) : !certs.length ? (
-            <p className="imap-note">None yet.</p>
+            <p className="imap-note">{t('mailKeys.noneYet')}</p>
           ) : (
             certs.map((c) => (
               <div key={c.id} className="shortcut-row">
@@ -457,9 +450,11 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
                 <span className="shortcut-row-name">
                   {c.info?.commonName ? `${c.info.commonName} · ` : ''}
                   {c.emailAddress}
-                  {c.hasKey ? ' · with its private key' : ' · certificate only'}
+                  {` · ${c.hasKey ? t('mailKeysMore.smime.withKey') : t('mailKeysMore.smime.certOnly')}`}
                   {c.info?.notAfter
-                    ? ` · until ${new Date(c.info.notAfter * 1000).toLocaleDateString(dateLocale())}`
+                    ? ` · ${t('mailKeysMore.smime.until', {
+                        date: new Date(c.info.notAfter * 1000).toLocaleDateString(dateLocale())
+                      })}`
                     : ''}
                 </span>
                 <button
@@ -474,7 +469,7 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
                     )
                   }
                 >
-                  <Trash2 size={12} /> Remove
+                  <Trash2 size={12} /> {t('common:actions.remove')}
                 </button>
               </div>
             ))
@@ -483,13 +478,13 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
             <div className="nc-smime-assign">
               {ids.map((who) => (
                 <label key={`${who.account}/${who.alias ?? ''}`} className="mail-key-defaults">
-                  <span>{who.email} signs with</span>
+                  <span>{t('mailKeysMore.smime.signsWith', { email: who.email })}</span>
                   <select
                     className="setting-select"
                     value={who.certificate ?? ''}
                     onChange={(e) => void assign(who, e.target.value ? Number(e.target.value) : null)}
                   >
-                    <option value="">No certificate</option>
+                    <option value="">{t('mailKeysMore.smime.noCertificate')}</option>
                     {certs
                       .filter((c) => c.hasKey && c.emailAddress.toLowerCase() === who.email.toLowerCase())
                       .map((c) => (
@@ -504,7 +499,7 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
           )}
           <div className="mail-key-actions">
             <button className="btn btn-tertiary small" onClick={() => input.current?.click()}>
-              <Upload size={13} /> Add a certificate to Nextcloud Mail…
+              <Upload size={13} /> {t('mailKeysMore.smime.add')}
             </button>
             <input
               ref={input}
@@ -532,12 +527,12 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
                 className="input"
                 type="password"
                 autoFocus
-                placeholder="Password of the file (read here, never sent)"
+                placeholder={t('mailKeysMore.smime.passwordPlaceholder')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
               <button className="btn btn-primary small" disabled={!password}>
-                Unlock and add
+                {t('mailKeys.unlockAdd')}
               </button>
             </form>
           )}
@@ -574,6 +569,7 @@ function ServerCopyButton({
   server: { id: string; label: string }
   many: boolean
 }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [state, setState] = useState<ServerCopy | null>(null)
   const [sure, setSure] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -614,8 +610,8 @@ function ServerCopyButton({
             await assignCertificate(server.id, who, added)
         for (const id of state.ids) await nc(server.id, 'DELETE', `/smime/certificates/${id}`)
         forgetMail(server.id)
-        setNote(`Replaced in Nextcloud Mail on ${server.label}`)
-      } else setNote(`Copied to Nextcloud Mail on ${server.label}`)
+        setNote(t('mailKeysMore.copy.replaced', { server: server.label }))
+      } else setNote(t('mailKeysMore.copy.copied', { server: server.label }))
       smimeChanged(server.id, 'key')
       await check()
     } catch (err) {
@@ -628,21 +624,21 @@ function ServerCopyButton({
   if (!state) return null
   if (state.state === 'there')
     return (
-      <span className="mail-key-ask" title={`Nextcloud Mail on ${server.label} has this certificate`}>
-        <Cloud size={12} /> On the server{where}
+      <span className="mail-key-ask" title={t('mailKeysMore.copy.hasIt', { server: server.label })}>
+        <Cloud size={12} /> {t('mailKeysMore.copy.onServer')}
+        {where}
         {note && ` · ${note}`}
       </span>
     )
   if (state.state === 'older' && sure)
     return (
       <span className="mail-key-ask">
-        Replace the older certificate in Nextcloud Mail{where}? The addresses signing with it will sign with
-        this one, and the older one is removed from the server.{' '}
+        {t('mailKeysMore.copy.replaceAsk', { where })}{' '}
         <button className="link-btn" disabled={busy} onClick={() => void copy()}>
-          Replace
+          {t('mailKeysMore.copy.replace')}
         </button>{' '}
         <button className="link-btn" disabled={busy} onClick={() => setSure(false)}>
-          Cancel
+          {t('common:actions.cancel')}
         </button>
       </span>
     )
@@ -653,7 +649,8 @@ function ServerCopyButton({
         disabled={busy}
         onClick={() => (state.state === 'older' ? setSure(true) : void copy())}
       >
-        <Cloud size={12} /> {state.state === 'older' ? 'Replace on the server' : 'Copy to Nextcloud Mail'}
+        <Cloud size={12} />{' '}
+        {state.state === 'older' ? t('mailKeysMore.copy.replaceOnServer') : t('mailKeysMore.copy.copyTo')}
         {where}
       </button>
       {note && <span className="mail-key-ask">{note}</span>}

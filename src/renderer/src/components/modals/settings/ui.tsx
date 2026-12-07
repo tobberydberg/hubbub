@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { pageInfo, type SettingsPage } from '@renderer/lib/settings-index'
 
 // The parts every Settings page is made of: a setting's row, a section with its heading (the names are in
@@ -29,7 +30,9 @@ export function Section({
   intro?: ReactNode
   children: ReactNode
 }) {
-  const title = pageInfo(page).sections.find((s) => s.id === id)?.title ?? id
+  const { t } = useTranslation('settings')
+  const key = pageInfo(page).sections.find((s) => s.id === id)?.title
+  const title = key ? t(key) : id
   return (
     <section className="settings-section" data-section={id}>
       <h3 className="settings-subhead">{title}</h3>
@@ -40,10 +43,11 @@ export function Section({
 }
 
 /** Settings few people change, folded away; a search for one of them opens it */
-export function More({ children, label = 'More options' }: { children: ReactNode; label?: string }) {
+export function More({ children, label }: { children: ReactNode; label?: string }) {
+  const { t } = useTranslation('settings')
   return (
     <details className="settings-more">
-      <summary>{label}</summary>
+      <summary>{label ?? t('ui.moreOptions')}</summary>
       <div className="settings-more-body">{children}</div>
     </details>
   )

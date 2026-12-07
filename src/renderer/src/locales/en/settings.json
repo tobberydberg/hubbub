@@ -1,7 +1,1027 @@
 {
+  "nav": {
+    "accounts": "Accounts",
+    "features": "Features",
+    "appearance": "Appearance",
+    "notifications": "Notifications",
+    "chat": "Chat and calls",
+    "mail": "Mail",
+    "calendar": "Calendar",
+    "search": "Search",
+    "ai": "AI",
+    "desktop": "Desktop",
+    "advanced": "Advanced",
+    "about": "About"
+  },
+  "sections": {
+    "accounts": {
+      "servers": "Servers",
+      "mail-accounts": "Mail accounts",
+      "microsoft": "Microsoft 365 and Outlook.com",
+      "other-calendars": "Calendars from elsewhere",
+      "addresses": "Your email addresses"
+    },
+    "features": {
+      "parts": "Parts of Hubbub"
+    },
+    "appearance": {
+      "language": "Language",
+      "theme": "Theme",
+      "conversations": "Conversations",
+      "left-bar": "Left bar",
+      "conversation-list": "Conversation list"
+    },
+    "notifications": {
+      "out-of-office": "When you’re away",
+      "desktop": "What notifies you",
+      "focus": "Focus time"
+    },
+    "chat": {
+      "writing": "Writing messages",
+      "calls": "Calls",
+      "devices": "Audio and video"
+    },
+    "mail": {
+      "reading": "Reading",
+      "writing": "Writing",
+      "large-files": "Large files",
+      "invitations": "Invitations",
+      "rules": "Rules",
+      "suggestions": "Suggested contacts",
+      "offline": "Offline",
+      "security": "Signing and encryption"
+    },
+    "calendar": {
+      "access": "What Hubbub may do",
+      "view": "View",
+      "meetings": "Meetings"
+    },
+    "search": {
+      "find-channel": "Find channel",
+      "top-search": "Search at the top"
+    },
+    "ai": {
+      "server-ai": "Your server’s AI"
+    },
+    "desktop": {
+      "startup": "Startup",
+      "menubar": "Menu bar",
+      "mail-app": "Mail app",
+      "spelling": "Spelling"
+    },
+    "advanced": {
+      "live-updates": "Connection",
+      "certificates": "Trusted certificates"
+    },
+    "about": {
+      "version": "Version and updates",
+      "diagnostics": "Diagnostics"
+    }
+  },
+  "find": {
+    "placeholder": "Search settings",
+    "clear": "Clear",
+    "noResults": "No settings match “{{query}}”.",
+    "results": "Settings found"
+  },
+  "ui": {
+    "moreOptions": "More options"
+  },
+  "accounts": {
+    "change": "Change…",
+    "servers": {
+      "add": "Add a server…",
+      "status": {
+        "online": "Connected",
+        "connecting": "Connecting…",
+        "offline": "Can’t be reached",
+        "unauthorized": "Needs you to sign in again"
+      }
+    },
+    "mail": {
+      "intro": "The mail account Hubbub uses for each server: Nextcloud Mail on your server, or your mail server itself (IMAP to read and SMTP to send). Mail, invitations from mail, suggested contacts and mail rules all use it, so it’s set up once, here.",
+      "account": "Mail account",
+      "accountOn": "Mail account · {{server}}",
+      "accountSub": "Where Hubbub reads and sends your mail",
+      "nextcloudUnavailable": "Nextcloud Mail (not available)",
+      "imap": "Mail server (IMAP)",
+      "seeMail": "Invitations, rules and suggested contacts from this mail are in <go>Mail</go>.",
+      "nextcloudNote": "Mail uses your accounts, sender addresses and signatures in Nextcloud Mail.",
+      "nextcloudChange": "Change them in Nextcloud Mail"
+    },
+    "imap": {
+      "notFound": "No settings were found for this address. Enter them yourself.",
+      "found": "Settings found (from {{via}}). Enter your password and save.",
+      "couldNotConnect": "Couldn’t connect",
+      "sendingFails": "Reading works, but sending doesn’t: {{error}}",
+      "sendingCannotConnect": "Reading works, but sending doesn’t: couldn’t connect",
+      "connectedBoth": "Connected. Hubbub can read and send your mail.",
+      "connectedRead": "Connected. Hubbub can read your mail; add the server for outgoing mail to send.",
+      "saved": "Saved.",
+      "name": "Your name",
+      "namePlaceholder": "As people see it",
+      "email": "Email address",
+      "findTitle": "Look up the servers for this address (asks only the address’s own domain)",
+      "finding": "Looking…",
+      "find": "Find settings",
+      "incoming": "Incoming mail (IMAP)",
+      "outgoing": "Outgoing mail (SMTP)",
+      "server": "Server",
+      "security": "Security",
+      "securityNone": "None (unencrypted)",
+      "port": "Port",
+      "username": "User name",
+      "usernameSame": "The same as for incoming mail",
+      "password": "Password",
+      "passwordSaved": "Saved; type to change",
+      "passwordAgain": "Type it again for this server",
+      "ownPassword": "Another password for sending",
+      "sendingPassword": "Password for sending",
+      "saveSent": "Keep a copy of sent mail in Sent (turn off when the server does it itself, as Gmail does)",
+      "unencrypted": "Your password and mail go over the network unencrypted. Use this only for a server on your own computer or network.",
+      "testing": "Connecting…",
+      "test": "Test connection",
+      "note": "For invitations and suggested contacts Hubbub only reads, so mails stay unread; in Mail, what you do (reading, moving, deleting, sending) happens on the server, as in any mail app. The passwords are kept in your system’s keychain."
+    },
+    "otherCalendars": {
+      "intro": "Your Google, iCloud or Outlook calendar beside your Nextcloud calendars, read by Hubbub on this computer: they never go through Nextcloud. Optionally, their busy time is copied into a Nextcloud calendar, without details.",
+      "link": "Calendar link",
+      "where": "{{kind}} · {{where}}",
+      "whereBusy": "{{kind}} · {{where}} · busy time to Nextcloud",
+      "checkFailed": "Couldn’t be checked",
+      "busyFailed": "Busy time failed",
+      "none": "None yet.",
+      "add": "Add a calendar…"
+    },
+    "addresses": {
+      "intro": "Invitations to these are yours, and you can edit the meetings you organize from them. Hubbub also counts your aliases in Nextcloud Mail, but Nextcloud only emails answers and meeting changes from your account’s addresses: add an alias to your account for that.",
+      "alias": "Nextcloud Mail alias",
+      "addToAccount": "Add to account",
+      "placeholder": "another.address@example.com"
+    }
+  },
+  "microsoft": {
+    "intro": "Read and write your Microsoft mail, calendars and contacts in Hubbub. You sign in with Microsoft in your browser; Hubbub keeps the sign-in encrypted on this computer and talks to Microsoft directly, not through your Nextcloud.",
+    "signInAgain": "Sign in again",
+    "remove": "Remove this account from Hubbub",
+    "signedOut": "Signed out: sign in again to see this account.",
+    "missingScopes": "Sign in again to allow the parts you turned on.",
+    "showIt": "Show it",
+    "mode": {
+      "hub": "As its own hub",
+      "hubSub": "An entry of its own in the left bar, like a server, with its Mail, Calendar and Contacts.",
+      "integrated": "In my server’s parts",
+      "integratedSub": "Its mail as another account in Mail, its calendars in Calendar, and “Microsoft contacts” in Contacts."
+    },
+    "keptWith": "Kept with",
+    "keptWithSub": "Where what’s read is kept, to work offline",
+    "inPartsOf": "In the parts of",
+    "add": "Add an account",
+    "clientId": "Application (client) ID",
+    "clientIdBuiltIn": "Leave empty to use Hubbub’s own.",
+    "clientIdOwn": "From your app registration in Microsoft Entra (see below).",
+    "tenant": "Tenant",
+    "tenantSub": "“common” for work, school and personal accounts; or your organization’s ID or domain.",
+    "waiting": "Waiting for you to sign in in the browser…",
+    "signIn": "Sign in with Microsoft",
+    "help": {
+      "title": "How to get an Application (client) ID",
+      "step1": "Sign in to the Microsoft Entra admin center (entra.microsoft.com) and open Applications → App registrations → New registration.",
+      "step2": "Name it (for example “Hubbub”). Under Supported account types choose who may use it: your organization only, or any organization and personal Microsoft accounts.",
+      "step3": "Under Redirect URI choose “Public client/native (mobile & desktop)” and enter <code>http://localhost</code>. Register.",
+      "step4": "Under Authentication, set “Allow public client flows” to Yes. No client secret is needed: Hubbub signs in with PKCE.",
+      "step5": "Under API permissions add Microsoft Graph delegated permissions: offline_access, User.Read, Mail.ReadWrite, Mail.Send, Calendars.ReadWrite and Contacts.ReadWrite (only those of the parts you use). An admin may need to grant consent for the organization.",
+      "step6": "Copy the Application (client) ID from Overview into the field above.",
+      "tenant": "The tenant is “common” for an app open to all accounts, “organizations” for work and school accounts only, “consumers” for Outlook.com only, or your directory’s ID for one organization."
+    }
+  },
+  "keychain": {
+    "title": "Passwords on this computer are not protected by the system keychain",
+    "weak": "No keyring is running on this system, so the passwords Hubbub keeps (for your servers, mail and calendars) are only scrambled, in a way anyone who can read your files can undo.",
+    "unavailable": "Hubbub couldn’t use your system’s keychain, so the passwords it keeps (for your servers, mail and calendars) are stored where anyone who can read your files can read them.",
+    "fixLinux": "Install and unlock GNOME Keyring or KWallet, restart Hubbub, then remove and add your servers again to store their passwords protected.",
+    "fixOther": "Once the keychain works again, restart Hubbub, then remove and add your servers again to store their passwords protected.",
+    "privateKeys": "Private keys for signed and encrypted mail are only kept locked with their passphrase meanwhile."
+  },
+  "featureSettings": {
+    "intro": "Choose what Hubbub shows besides the chat and calls. A part that’s off doesn’t show anywhere and does nothing in the background. This is for all servers.",
+    "missing": "Not on {{servers}}: the server doesn’t have {{needs}}.",
+    "searchMessages": "Conversations and messages"
+  },
+  "features": {
+    "today": {
+      "name": "Today",
+      "description": "Your day at a glance: meetings, mentions, tasks and recent files"
+    },
+    "threads": {
+      "name": "Threads",
+      "description": "The threads you follow, in one place; off, replies count as unread in their conversation"
+    },
+    "activity": {
+      "name": "Activity",
+      "description": "What happened in Nextcloud: files, shares, calendars, comments"
+    },
+    "followup": {
+      "name": "Follow up",
+      "description": "What you said you’d come back to, in one list: starred and snoozed mail, reminders, the “Follow up” task list, invitations and your action items"
+    },
+    "mail": {
+      "name": "Mail",
+      "description": "Read, write and organize your mail, through Nextcloud Mail or your mail server (Settings → Accounts)"
+    },
+    "calls": {
+      "name": "Calls",
+      "description": "The calls you made, took and missed, with when and for how long"
+    },
+    "calendar": {
+      "name": "Calendar",
+      "description": "Your calendars, meetings and invitations; how much Hubbub may change is in Calendar"
+    },
+    "contacts": {
+      "name": "Contacts",
+      "description": "Your address books: find, call, message and edit people"
+    },
+    "files": {
+      "name": "Files",
+      "description": "Your Nextcloud files: browse, open, upload, share and organize"
+    },
+    "notes": {
+      "name": "Notes",
+      "description": "Your notes in Markdown, kept in Nextcloud Notes"
+    },
+    "tasks": {
+      "name": "Tasks",
+      "description": "Your to-dos in task lists, as in Nextcloud Tasks: subtasks, dates, priorities and tags; what’s due shows in Today"
+    },
+    "whiteboard": {
+      "name": "Whiteboard",
+      "description": "Draw together: open whiteboards in Hubbub and in calls"
+    },
+    "menubar": {
+      "name": "Menu bar icon",
+      "description": "The next meeting with Join and its hub, the rest of today, unread chat and mail, and your status: in the macOS menu bar, or the tray on Windows and Linux"
+    },
+    "assistant": {
+      "name": "Assistant (AI)",
+      "description": "The server’s AI: the Assistant, summaries and writing help"
+    }
+  },
+  "featureNeeds": {
+    "mail": "Nextcloud Mail or a mail server",
+    "notes": "Notes",
+    "whiteboard": "Whiteboard",
+    "assistant": "an AI provider"
+  },
+  "appearance": {
+    "collapsedThreads": {
+      "title": "Collapsed reply threads",
+      "sub": "Show replies only in the thread panel, with a reply count under the original message"
+    },
+    "linkPreviews": {
+      "title": "Show link previews",
+      "sub": "A preview under messages with a link: the page's title, description and picture, as your Nextcloud server fetches it."
+    },
+    "railLarge": {
+      "title": "Larger buttons",
+      "sub": "Bigger buttons for Chat, Calendar, Contacts, Files, Notes and the Assistant"
+    },
+    "railLabels": {
+      "title": "Names under the buttons",
+      "sub": "Each button with its name, such as “Chat” and “Files”"
+    },
+    "railSimple": {
+      "title": "Simple bar for one server",
+      "subOne": "Leave out the server’s icon and the button to add a server; its unread and mention badges go on Chat. Add a server from the menu (File → Add Server…).",
+      "subMany": "Only with a single server: with more, the server icons are how to switch between them."
+    },
+    "railOrder": {
+      "title": "Order of the buttons",
+      "sub": "Drag the buttons in the left bar into the order you like.",
+      "reset": "Usual order"
+    },
+    "shortcuts": {
+      "title": "Shortcuts",
+      "titleServer": "Shortcuts · {{server}}",
+      "sub": "Folders, files, whiteboards, notes, conversations and pages in the left bar: add them with “Add to the left bar” in their menu, or a link here. Right-click one in the bar to change it.",
+      "add": "Add a link…"
+    },
+    "conversationListIntro": "Custom categories are stored on the server when it supports conversation tags (Talk 24+), and locally on this computer otherwise. Drag conversations between categories to organize them.",
+    "showArchived": {
+      "title": "Show archived conversations",
+      "sub": "List archived conversations in an Archived category"
+    }
+  },
   "language": {
     "title": "Language",
     "sub": "Dates and times follow it too",
     "system": "Use system language ({{language}})"
+  },
+  "themes": {
+    "denim": "Denim",
+    "sapphire": "Sapphire",
+    "quartz": "Quartz",
+    "indigo": "Indigo",
+    "onyx": "Onyx",
+    "cleura": "Cleura",
+    "cleura-ai": "Cleura AI",
+    "cleura-ai-night": "Cleura AI Night",
+    "system": "Match system"
+  },
+  "chatLayout": {
+    "layout": {
+      "title": "Message layout",
+      "sub": "Standard shows everyone on the left. Teams style puts your own messages on the right.",
+      "standard": "Standard",
+      "teams": "Teams style"
+    },
+    "bubbles": {
+      "title": "Boxes around messages",
+      "sub": "Each message in a rounded box, your own in a colour of their own.",
+      "colours": "Box colours",
+      "sampleOther": "Hi!",
+      "sampleOwn": "Hello"
+    }
+  },
+  "bubbles": {
+    "blue": "Blue",
+    "neutral": "Neutral",
+    "accent": "Accent",
+    "purple": "Purple",
+    "green": "Green",
+    "contrast": "High contrast"
+  },
+  "notifications": {
+    "desktopIntro": "Per-conversation levels (all messages, mentions only, muted) are set from the conversation’s Info panel and are synced with Nextcloud.",
+    "desktop": {
+      "title": "Desktop notifications",
+      "sub": "Show a notification for direct messages and mentions"
+    },
+    "sound": {
+      "title": "Notification sound",
+      "sub": "Play the system sound with notifications"
+    },
+    "ringForCalls": {
+      "title": "Ring for incoming calls",
+      "sub": "Rings and shows a notification when a call starts. Not while you are on Do not disturb."
+    },
+    "mailNotify": {
+      "title": "Notify me of new mail",
+      "sub": "A desktop notification for new messages in your inbox."
+    },
+    "eventReminders": {
+      "title": "Event reminders",
+      "sub": "Nextcloud’s reminders for your events as desktop notifications (they stay in the notification center either way)"
+    },
+    "outOfOffice": {
+      "title": "Out of office",
+      "sub": "Your absence, a mail auto-reply, Do not disturb and your calendar, in one step.",
+      "set": "Set from {{from}} to {{to}}: “{{status}}”.",
+      "changeButton": "Change…",
+      "setButton": "Set…"
+    },
+    "test": {
+      "title": "Test",
+      "sub": "Send a test notification to check your system settings",
+      "send": "Send test",
+      "body": "Notifications are working 🎉",
+      "sent": "Sent. If nothing showed up, check that Focus or Do Not Disturb is off, and the notification style for Hubbub in the system settings.",
+      "openSettings": "Open notification settings"
+    }
+  },
+  "focus": {
+    "intro": "During focus time only your VIPs (<crown /> on their profile, in the person view or their contact) and calls notify you. When it ends, one notification sums up what came meanwhile.",
+    "now": "It’s focus time now: {{reason}}.",
+    "busy": {
+      "title": "In meetings",
+      "sub": "While a meeting in your calendar blocks the time (not all-day or free ones)"
+    },
+    "calls": "In calls",
+    "dnd": {
+      "title": "With Do not disturb",
+      "sub": "Your status on any server"
+    },
+    "quiet": {
+      "title": "Quiet hours",
+      "sub": "Every day, from–to (it may run over midnight)",
+      "from": "From",
+      "to": "To"
+    },
+    "mentions": {
+      "title": "Mentions get through",
+      "sub": "Off: only VIPs and calls"
+    },
+    "summary": {
+      "title": "Sum up when it ends",
+      "sub": "“While you were focused: 5 messages in 2 conversations and 1 mail”"
+    }
+  },
+  "chat": {
+    "sendOnCtrlEnter": {
+      "title": "Send messages on Ctrl/⌘+Enter",
+      "sub": "When on, Enter inserts a new line and Ctrl/⌘+Enter sends"
+    },
+    "convertEmoticons": {
+      "title": "Turn emoticons into emoji",
+      "sub": ":-) becomes 🙂 and :tada: becomes 🎉 as you type. Backspace right after brings the text back."
+    },
+    "callSetup": {
+      "title": "Show call options before a call",
+      "sub": "Pick devices, check your camera and sound, and choose how the call shows, before starting or joining."
+    },
+    "callStartView": {
+      "title": "Show calls",
+      "sub": "Where a call shows when it starts",
+      "sidebar": "In the sidebar",
+      "expanded": "In the window",
+      "popout": "In its own window"
+    },
+    "shareRecordings": {
+      "title": "Share recordings in the chat",
+      "sub": "When a call you recorded is ready (and its transcript or summary), post it in the conversation right away. Otherwise Hubbub notifies you and asks."
+    },
+    "devicesUnnamed": "Device names show up after your first call.",
+    "systemDefault": "System default",
+    "microphone": "Microphone",
+    "camera": "Camera",
+    "speaker": "Speaker",
+    "testSpeaker": "Test",
+    "backgroundBlur": {
+      "title": "Blur my background",
+      "sub": "Others see you sharp and your surroundings blurred. Done on this computer; also in the call controls."
+    },
+    "noiseSuppression": {
+      "title": "Noise suppression",
+      "sub": "Filters out steady background noise from your microphone. Turn it off for music. From the next call on."
+    },
+    "pushToTalk": {
+      "title": "Push to talk",
+      "sub": "While you’re muted in a call, hold Space to talk"
+    }
+  },
+  "mail": {
+    "intro": {
+      "accounts": "Your mail accounts (Nextcloud Mail, or your own mail server) are set up in <go>Accounts</go>; what you set here is for all of them.",
+      "mailOff": "Mail itself is off in <go>Features</go>, so only what works without it shows."
+    },
+    "rulesIntro": "Sort mail on the mail server as it arrives (Sieve): move, copy, mark, star or tag it, forward it, reply automatically, or delete it, by who sent it, who it’s to, the subject, a mailing list, any header, its text or size.",
+    "suggestions": {
+      "title": "Suggested contacts from mail",
+      "sub": "In Contacts: people who send you mail and aren’t in your contacts, the most mails first. Only who sent each mail is read, on this computer."
+    },
+    "titleOnServer": "{{title}} · {{server}}"
+  },
+  "mailPrefs": {
+    "markRead": {
+      "title": "Mark messages read when opened",
+      "sub": "Off: they stay unread until you mark them (U)."
+    },
+    "conversations": {
+      "title": "Group messages into conversations",
+      "sub": "Replies are shown with the messages they answer."
+    },
+    "pictures": {
+      "title": "Pictures from the internet",
+      "sub": "Pictures in mail are loaded only when you ask, or always for these senders and domains (never for junk).",
+      "everyoneAt": "Everyone at {{domain}}",
+      "none": "No senders yet: choose “Always from …” under a message."
+    },
+    "plainText": {
+      "title": "Write in plain text",
+      "sub": "New messages start without formatting."
+    },
+    "undoSend": {
+      "title": "Time to take back a sent message",
+      "sub": "Sending waits this long, with Undo, before the message goes.",
+      "none": "None",
+      "seconds_one": "{{count}} second",
+      "seconds_other": "{{count}} seconds"
+    },
+    "templates": {
+      "title": "Templates",
+      "sub": "Messages you send often: insert one while writing (Templates), or save the message you write as one.",
+      "none": "No templates yet.",
+      "rename": "Rename"
+    },
+    "receipts": {
+      "more": "Read receipts",
+      "ask": {
+        "title": "Ask for read receipts",
+        "sub": "New messages ask the recipients’ mail apps to confirm when they’re opened. Many never do."
+      },
+      "whenAsked": {
+        "title": "When a message asks for a read receipt",
+        "sub": "Nothing is ever sent without asking you.",
+        "askMe": "Ask me",
+        "never": "Never send one"
+      }
+    },
+    "largeFiles": {
+      "title": "Large files as links",
+      "sub": "Files larger than this are offered as a link instead (uploaded to Mail attachments in your files). A mail server that takes less makes it smaller.",
+      "size": "{{size}} MB",
+      "more": "The links",
+      "days": {
+        "title": "Links to large files work for",
+        "sub": "Then the link stops working; the file stays in your files.",
+        "count_one": "{{count}} day",
+        "count_other": "{{count}} days",
+        "noEnd": "No end"
+      },
+      "password": {
+        "title": "Protect links to large files with a password",
+        "sub": "Each link gets its own password, which you tell the recipients another way (it isn’t put in the mail)."
+      }
+    },
+    "inviteTrash": {
+      "title": "After answering an invitation in a mail",
+      "sub": "Yes, Maybe or No on the invitation in the mail. The mail goes to Trash (with Undo), not away for good.",
+      "keep": "Keep the mail",
+      "accepted": "Move it to Trash after accepting",
+      "answered": "Move it to Trash after any answer"
+    },
+    "identities": {
+      "title": "Sender addresses and signatures",
+      "sub": "The addresses you can send from with this mail server (the server must allow them), each with its own signature.",
+      "yourAddress": "Your address (set above)",
+      "withSignature": "{{who}} · signature",
+      "name": "Name",
+      "email": "Email address",
+      "replyTo": "Replies go to (optional)",
+      "replyToPlaceholder": "Leave empty for this address",
+      "signature": "Signature (text, or HTML pasted from a signature generator)",
+      "add": "Add an address"
+    }
+  },
+  "invitations": {
+    "title": "Invitations from mail",
+    "sub": "Meeting invitations in your inbox, and in other folders you choose (from Microsoft Teams, Outlook, Google and others), are added to your default calendar, so you can see and answer them. The mails stay unread. Checked every few minutes while Hubbub runs.",
+    "readFrom": "Read from <from/>, the mail account in <go>Accounts</go>.",
+    "nextcloudMail": "Nextcloud Mail",
+    "yourServer": "your mail server",
+    "yourServerNotSetUp": "your mail server (not set up yet)",
+    "yourServerAddress": "your mail server ({{address}})",
+    "userAtHost": "{{user}} at {{host}}",
+    "inbox": "Inbox",
+    "looksIn": "Looks in {{folders}}",
+    "chooseFolders": "Choose folders…",
+    "loadingFolders": "Loading folders…",
+    "connecting": "Connecting…",
+    "couldNotConnect": "Couldn’t connect",
+    "check": {
+      "now": "Check now",
+      "checking": "Checking…",
+      "newInvitations_one": "{{count}} new invitation",
+      "newInvitations_other": "{{count}} new invitations",
+      "updated_one": "{{count}} updated",
+      "updated_other": "{{count}} updated",
+      "nothingNew": "nothing new",
+      "lastChecked": "Last checked {{time}}: {{found}}",
+      "lastFailed": "Last check at {{time}} failed: {{error}}",
+      "showDebug": "Show debug",
+      "hideDebug": "Hide debug"
+    },
+    "debug": {
+      "intro": "What the checks did in the last hour, newest first.",
+      "copied": "Debug log copied",
+      "lookAgain": "Look at all mail again",
+      "lookAgainTitle": "Forget which mails were handled and check all mail of the last 30 days again. Invitations already in the calendar are recognised and not added twice.",
+      "clear": "Clear",
+      "empty": "Nothing yet. Press Check now."
+    }
+  },
+  "mailFilters": {
+    "title": "Mail rules",
+    "onServer": "On your mail server",
+    "throughNextcloud": "Through Nextcloud Mail, or on the mail server",
+    "show": "Show rules",
+    "keptThrough": "Kept through",
+    "via": {
+      "auto": "Nextcloud Mail if it has a filter server, else the mail server",
+      "nextcloud": "Nextcloud Mail (its Sieve script editor)",
+      "imap": "The mail server directly (ManageSieve)"
+    },
+    "reading": "Reading the rules…",
+    "readFrom": "Read from {{where}}",
+    "fromScript_one": "{{count}} rule was read from the Sieve script as it was written (by hand, in Nextcloud Mail or another app). It becomes a Hubbub rule when the rules are saved; what Hubbub can’t show stays as text below, and runs first.",
+    "fromScript_other": "{{count}} rules were read from the Sieve script as it was written (by hand, in Nextcloud Mail or another app). They become Hubbub rules when the rules are saved; what Hubbub can’t show stays as text below, and runs first.",
+    "saveNow": "Save now",
+    "savedAsHubbub": "Saved as Hubbub rules",
+    "none": "No rules yet.",
+    "unsupported": "The mail server doesn’t support {{extensions}}",
+    "earlier": "Earlier",
+    "later": "Later",
+    "deleteAsk": "Delete?",
+    "ruleSaved": "Rule saved",
+    "ruleDeleted": "Rule deleted",
+    "ruleAdded": "Rule added",
+    "saved": "Saved",
+    "newRule": "New rule",
+    "server": {
+      "label": "Filter server (ManageSieve):",
+      "placeholder": "Same as the mail server"
+    },
+    "own": {
+      "titleRunsFirst": "The rest of the Sieve script (it runs before the rules above)",
+      "title": "The rest of the Sieve script",
+      "writeSome": "Write some",
+      "nothing": "Nothing else: only the rules above.",
+      "checked": "The mail server checks it before saving."
+    }
+  },
+  "offlineMail": {
+    "keep": {
+      "title": "Keep mail for offline reading",
+      "sub": "The messages of every folder but Junk and Trash, with attachments up to 2 MB, so you can read and search them without a connection. Encrypted mail is never kept.",
+      "lastDays_one": "The last day",
+      "lastDays_other": "The last {{count}} days",
+      "all": "All mail",
+      "off": "Off"
+    },
+    "kept": {
+      "title": "Kept on this computer",
+      "counting": "Counting…",
+      "mail": "{{size}} of mail: {{messages}}.",
+      "mailAndFiles": "{{size}} of mail: {{messages}} and {{files}}.",
+      "messages_one": "{{n}} message",
+      "messages_other": "{{n}} messages",
+      "attachments_one": "{{n}} attachment",
+      "attachments_other": "{{n}} attachments",
+      "none": "No mail is kept.",
+      "other": "Calendars, tasks and notes, and what waits to be sent: {{size}}."
+    },
+    "clear": "Clear",
+    "clearData": "Clear offline data",
+    "clearHelp": "The messages and attachments kept on this computer go. Mail sent offline (the Outbox) and changes waiting to be sent stay. Mail is kept again as you read it, and in the background.",
+    "cleared": "The mail kept offline is cleared"
+  },
+  "mailKeys": {
+    "intro": "OpenPGP keys and S/MIME certificates sign your mail (so people know it’s from you) and open mail encrypted for you; other people’s let you encrypt to them and check their signatures. They’re kept on this computer, the private parts encrypted with your system’s keychain, and never leave it (unless you put an S/MIME certificate in Nextcloud Mail below).",
+    "kind": {
+      "pgp": "OpenPGP key",
+      "smime": "S/MIME certificate"
+    },
+    "never": "never",
+    "status": {
+      "valid": "Valid",
+      "expired": "Expired",
+      "notYet": "Not valid yet"
+    },
+    "chip": {
+      "signs": "Signs",
+      "decrypts": "Decrypts",
+      "encrypts": "Encrypts",
+      "foundOnline": "Found online",
+      "fromMessage": "From a message",
+      "passphraseGiven": "Passphrase given",
+      "asksPassphrase": "Asks for its passphrase"
+    },
+    "validRange": "Valid {{from}} to {{to}}",
+    "issuedBy": "issued by {{issuer}}",
+    "fingerprint": "Fingerprint …{{fingerprint}}",
+    "savedIn": "Saved in Downloads: {{file}}",
+    "savePublicKey": "Save public key",
+    "saveCertificate": "Save certificate",
+    "removeAsk": "Remove it?",
+    "removeAskPrivate": "Remove it (its private part is deleted from this computer)?",
+    "keep": "Keep",
+    "noKey": "No key or certificate for this address yet. Add one below.",
+    "newMessages": "New messages:",
+    "sign": "Sign",
+    "encryptAll": "Encrypt when there are keys for everyone",
+    "hidden_one": "{{count}} of your keys is for an address that isn’t one of your sender addresses now.",
+    "hidden_other": "{{count}} of your keys are for an address that isn’t one of your sender addresses now.",
+    "reading": "Reading…",
+    "drop": "Choose files, or drop them here",
+    "fileTypes": "OpenPGP: .asc .gpg .pgp .key .pub · S/MIME: .p12 .pfx .pem .crt .cer .der .p7b",
+    "added_one": "Added 1 key: {{list}}",
+    "added_other": "Added {{count}} keys: {{list}}",
+    "passwordPlaceholder": "Password or passphrase of the file",
+    "unlockAdd": "Unlock and add",
+    "help": {
+      "summary": "Which files can I use, and what happens to them?",
+      "smime": "<b>S/MIME:</b> a PKCS#12 file (.p12 or .pfx) holds the certificate and its private key in one file. You can also choose a certificate (.crt .cer .pem .der) together with its separate private key (.key .pem); they’re matched up for you. Certificate bundles (.p7b .p7c) add other people’s certificates.",
+      "pgp": "<b>OpenPGP:</b> ASCII-armored (.asc) or binary (.gpg .pgp) key files, for one key or a whole keyring. A key protected by a passphrase asks for it once, and is kept without it, encrypted with your system’s keychain, unless “{{setting}}” is on.",
+      "private": "A key with a <b>private part</b> must be for one of your sender addresses. Other people’s public keys and certificates can be for any address.",
+      "rsa": "S/MIME signing and encryption need RSA certificates; other certificates can still check signatures."
+    },
+    "others": {
+      "title": "Other people’s keys",
+      "sub": "Public keys and certificates of the people you write to. A certificate in a signed message, or a key a message offers (Autocrypt), can be kept with one click when you open it."
+    },
+    "noneYet": "None yet.",
+    "mailto": {
+      "title": "Hubbub as your mail app",
+      "on": "Email links (mailto:) from other apps and web pages open in Hubbub’s Mail. Turn off to give them back to the system’s mail app.",
+      "off": "Open email links (mailto:) from other apps and web pages in Hubbub’s Mail.",
+      "devBuild": "Only the installed Hubbub can be your mail app (this is a development build).",
+      "refused": "The system didn’t allow it; choose Hubbub in your system’s mail settings."
+    }
+  },
+  "mailKeysMore": {
+    "newMessages": {
+      "title": "New messages",
+      "sub": "For addresses without their own choice below. Encrypting needs a key for every recipient; without, the message is only signed.",
+      "none": "Neither signed nor encrypted",
+      "sign": "Signed when you have a key",
+      "signEncrypt": "Signed, and encrypted when everyone has a key"
+    },
+    "keepPassphrase": {
+      "title": "Keep passphrases on keys you add",
+      "sub": "Off: a key’s passphrase is asked for once, when it’s added, and the key is kept unlocked under your system’s keychain. On: it stays protected, and its passphrase is asked for when it’s first used, then remembered until Hubbub quits."
+    },
+    "passphrasesGiven": {
+      "title": "Passphrases given",
+      "sub": "Forget the passphrases given since Hubbub started: they’re asked for again.",
+      "forgotten": "Forgotten",
+      "forgetNow": "Forget passphrases now"
+    },
+    "protection": {
+      "mismatch": "The passphrases aren’t the same",
+      "stopAskingMenu": "Stop asking for the passphrase…",
+      "askWhenUsed": "Ask for a passphrase when used…",
+      "newPassphrase": "New passphrase",
+      "itsPassphrase": "Its passphrase",
+      "again": "Again",
+      "protect": "Protect",
+      "stopAsking": "Stop asking"
+    },
+    "lookup": {
+      "title": "Look up other people’s keys",
+      "sub": "When you encrypt to someone without a key, Hubbub can ask for their OpenPGP key: at their own domain (WKD), and on key servers. Only the address is sent, but the server you ask learns that you write to that address. What’s found is shown to you before it’s kept.",
+      "off": "Off",
+      "wkd": "At their domain (WKD)",
+      "all": "At their domain and on key servers",
+      "builtIn": "built in",
+      "badServer": "A key server is an https:// address (VKS, like keys.openpgp.org) or hkps://host (HKP)",
+      "serverPlaceholder": "https://keys.example.org or hkps://keyserver.example",
+      "emailPlaceholder": "Look up a key: someone@example.com",
+      "lookUp": "Look up"
+    },
+    "smime": {
+      "title": "S/MIME with Nextcloud Mail",
+      "titleOn": "S/MIME with Nextcloud Mail · {{server}}",
+      "subServer": "Nextcloud Mail signs, encrypts and opens S/MIME mail with certificates kept on the server, so its webmail can read encrypted mail too. Their private keys live on the server, encrypted by Nextcloud.",
+      "subLocal": "S/MIME mail is opened here, with your certificates on this computer (their private keys never leave it). Nextcloud Mail can’t send messages made here, so signing and encrypting what you send still uses a certificate in Nextcloud Mail.",
+      "local": "Keys on this computer",
+      "server": "Keys on the Nextcloud server",
+      "certificates": "Certificates in Nextcloud Mail",
+      "withKey": "with its private key",
+      "certOnly": "certificate only",
+      "until": "until {{date}}",
+      "signsWith": "{{email}} signs with",
+      "noCertificate": "No certificate",
+      "add": "Add a certificate to Nextcloud Mail…",
+      "passwordPlaceholder": "Password of the file (read here, never sent)",
+      "added": "Added to Nextcloud Mail: {{list}}"
+    },
+    "copy": {
+      "replaced": "Replaced in Nextcloud Mail on {{server}}",
+      "copied": "Copied to Nextcloud Mail on {{server}}",
+      "hasIt": "Nextcloud Mail on {{server}} has this certificate",
+      "onServer": "On the server",
+      "replaceAsk": "Replace the older certificate in Nextcloud Mail{{where}}? The addresses signing with it will sign with this one, and the older one is removed from the server.",
+      "replace": "Replace",
+      "replaceOnServer": "Replace on the server",
+      "copyTo": "Copy to Nextcloud Mail"
+    }
+  },
+  "calendar": {
+    "access": {
+      "title": "Calendar",
+      "titleOn": "Calendar on {{server}}",
+      "full": {
+        "label": "View and change",
+        "sub": "Create, change, move and delete events, and answer invitations"
+      },
+      "answer": {
+        "label": "View and answer invitations",
+        "sub": "Yes, Maybe and No to invitations; events aren’t created, changed or deleted"
+      },
+      "view": {
+        "label": "View only",
+        "sub": "Hubbub doesn’t change anything in your calendars (and adds no invitations from mail or busy time)"
+      },
+      "off": {
+        "label": "Off",
+        "sub": "No calendar in Hubbub: no calendar view, meetings in Today, next-meeting strip or invitations"
+      }
+    },
+    "defaultCalendar": "Default calendar for new events",
+    "seeElsewhere": "Calendars from Google, iCloud and others are added in <accounts>Accounts</accounts>; invitations that come by mail in <mail>Mail</mail>.",
+    "weekNumbers": {
+      "title": "Show week numbers",
+      "sub": "In the small month, and in the week and month views"
+    },
+    "weekends": {
+      "title": "Show weekends in the week view",
+      "sub": "Monday to Sunday instead of Monday to Friday"
+    },
+    "tasks": {
+      "title": "Show tasks with a due date",
+      "sub": "On their day, or at their time; they open in Tasks"
+    },
+    "invitationBadge": {
+      "title": "Count unanswered invitations",
+      "sub": "On the calendar switch under the server"
+    },
+    "meetingStrip": {
+      "title": "Next meeting in the chat sidebar",
+      "sub": "From 10 minutes before a meeting with a call until it ends, with Join"
+    },
+    "meetingNotesAuto": {
+      "title": "Create meeting notes automatically",
+      "sub": "Opening a meeting’s hub makes its notes in Notes (category Meetings, from the template “Meeting notes”) when it has none yet. Off: the hub has a button for them."
+    },
+    "meetingNotesEditable": {
+      "title": "Let everyone invited edit the notes",
+      "sub": "New notes of meetings you organize are shared with each person invited who is on your server, to edit in Hubbub or Nextcloud. People invited by mail get a view-only link when you share the notes. Each meeting’s hub can turn it off."
+    }
+  },
+  "searchPage": {
+    "findChannelIntro": "Find channel ({{key}}, or the button above the conversations) jumps to a conversation or person. It can find more, from your Nextcloud’s search.",
+    "topSearchIntro": "What the search at the top of the window looks through as you type. Parts that are off in Features aren’t searched.",
+    "switcher": {
+      "title": "Find channel also finds",
+      "sub": "Besides conversations and people. Results come from your Nextcloud’s search, on the server you’re on.",
+      "asking": "Asking the server…"
+    }
+  },
+  "ai": {
+    "connect": "Connect to a server to see what its AI can do.",
+    "checkAgain": "Check again",
+    "checkAgainTitle": "Ask the server again",
+    "asking": "Asking the server…",
+    "none": "This server has no AI set up. An administrator can add one, such as Nextcloud Assistant with a local model, or the OpenAI and LocalAI integration with any OpenAI-compatible service.",
+    "noModelChoice": "Your server’s AI doesn’t let you choose a model: the administrator chooses it for each kind of task.",
+    "canDo": {
+      "title": "What it can do",
+      "withChat_one": "Chat with AI (Nextcloud Assistant {{version}}), and {{count}} tool: {{tools}}.",
+      "withChat_other": "Chat with AI (Nextcloud Assistant {{version}}), and {{count}} tools: {{tools}}.",
+      "noChat_one": "No chat (that needs Nextcloud Assistant on the server). {{count}} tool: {{tools}}.",
+      "noChat_other": "No chat (that needs Nextcloud Assistant on the server). {{count}} tools: {{tools}}."
+    },
+    "help": {
+      "model": "Used for writing help, translations, thread summaries and Ask AI, wherever the task offers it. The summary of unread messages is made by Talk, with the server’s default.",
+      "maxTokens": "How long an answer may be, up to the limit your administrator set. Raise it when answers come back empty or cut off: reasoning models spend part of it on thinking."
+    },
+    "serverDefault": "Server’s default",
+    "serverDefaultIs": "Server’s default ({{value}})"
+  },
+  "desktop": {
+    "openAtLogin": {
+      "title": "Start Hubbub when you log in",
+      "sub": "Opens in the background so you get notifications right away"
+    },
+    "runInBackground": {
+      "title": "Keep running in the background",
+      "sub": "Closing the window keeps Hubbub in the notification area, so you still get notifications. Quit from the tray icon."
+    },
+    "spellcheck": {
+      "title": "Check spelling",
+      "subMac": "Uses the macOS spell checker and its languages",
+      "subOther": "Uses the languages of your system. On Linux, dictionaries are downloaded from Google when first needed."
+    }
+  },
+  "advanced": {
+    "certificatesIntro": "When a server uses a self-signed or company-internal certificate, Hubbub asks before trusting it. The ones you trusted:",
+    "certificatesNone": "None.",
+    "trustedOn": "Trusted {{date}}",
+    "liveUpdates": {
+      "title": "Live updates",
+      "sub": "With Nextcloud’s push server (notify_push), new notifications and calendar and task changes arrive at once; otherwise Hubbub checks every few seconds.",
+      "connected": "connected",
+      "unavailable": "not available",
+      "serverConnected": "{{server}}: connected",
+      "serverUnavailable": "{{server}}: not available"
+    }
+  },
+  "about": {
+    "version": "Version {{version}}",
+    "source": {
+      "title": "Source code",
+      "sub": "Hubbub is open source under the Apache License 2.0"
+    },
+    "independent": "Hubbub is an independent project and is not affiliated with Nextcloud GmbH or Mattermost, Inc.",
+    "update": {
+      "whatsNew": "What’s new in {{version}}",
+      "check": "Check for updates",
+      "checking": "Checking for updates…",
+      "checkingShort": "Checking…",
+      "latest": "You have the latest version.",
+      "available": "Version {{version}} is available.",
+      "download": "Download",
+      "downloadingVersion": "Downloading version {{version}}…",
+      "ready": "Version {{version}} is ready to install.",
+      "restart": "Restart now",
+      "failed": "Checking for updates failed: {{message}}"
+    },
+    "name": "Hubbub"
+  },
+  "diagnostics": {
+    "saved": "Diagnostics saved",
+    "saveFailed": "The diagnostics couldn’t be saved: {{error}}",
+    "export": {
+      "title": "Export diagnostics",
+      "sub": "Saves a text file to send along when you report a problem: Hubbub’s version, your system, which features are on, your servers’ versions, and the recent log. It never holds passwords, messages or mail, and nothing is sent anywhere: you decide who gets the file.",
+      "button": "Export diagnostics…"
+    },
+    "includeAddresses": "Include server addresses and the names you sign in with",
+    "log": {
+      "title": "Log",
+      "sub": "Hubbub keeps a small log of what went wrong on this computer (at most 5 MB). Passwords and what you write are never logged.",
+      "open": "Open log folder"
+    }
+  },
+  "index": {
+    "featureWords": "part on off turn",
+    "servers": "nextcloud add server sign out colour color name url",
+    "mailAccount": "imap smtp mail server incoming outgoing password port nextcloud mail find settings",
+    "senders": "signature alias identity from reply-to replies",
+    "microsoft": "outlook exchange office graph entra azure client id tenant hotmail",
+    "otherCalendars": "google icloud caldav ics ical link subscribe busy time outlook",
+    "addresses": "alias invitations organizer my addresses",
+    "language": "språk svenska swedish english locale translation dates times",
+    "theme": "dark light mode colour color match system",
+    "chatLayout": "teams style right left own messages",
+    "chatBubbles": "bubbles colours colors box",
+    "collapsedThreads": "threads replies crt",
+    "linkPreviews": "url preview unfurl",
+    "railLarge": "rail big size",
+    "railLabels": "rail labels text",
+    "railSimple": "rail server icon",
+    "railShortcuts": "rail links folders pin",
+    "railOrder": "rail drag reset usual order",
+    "showArchived": "archive sidebar categories",
+    "outOfOffice": "vacation holiday absence auto-reply away",
+    "desktopNotifications": "messages mentions direct alerts",
+    "notifySound": "sound audio silent",
+    "mailNotify": "mail inbox email",
+    "eventReminders": "calendar alarm reminder",
+    "ringForCalls": "call ringtone ring",
+    "testNotification": "test notification check",
+    "focusTime": "vip do not disturb dnd quiet",
+    "focusBusy": "focus busy calendar",
+    "focusCalls": "focus",
+    "focusDnd": "focus dnd status",
+    "focusQuiet": "focus night evening",
+    "focusMentions": "focus vip",
+    "focusSummary": "focus summary",
+    "sendOnCtrlEnter": "enter new line send cmd",
+    "convertEmoticons": "smileys emoji :-)",
+    "callSetup": "preview devices check",
+    "callStartView": "sidebar window pop out popout",
+    "shareRecordings": "recording transcript summary",
+    "microphone": "mic input audio device",
+    "camera": "video webcam device",
+    "speaker": "output headphones audio device",
+    "backgroundBlur": "background blur camera",
+    "noiseSuppression": "microphone noise filter",
+    "pushToTalk": "space mute",
+    "mailMarkRead": "unread read",
+    "mailConversations": "threads threading",
+    "mailTrustedImages": "images remote content trusted senders tracking",
+    "mailPlainText": "html formatting",
+    "mailUndoSend": "undo send delay",
+    "mailTemplates": "canned responses",
+    "mailReceiptDefault": "mdn receipt",
+    "mailReceipts": "mdn receipt",
+    "mailLinkLimit": "attachments size share link",
+    "mailLinkDays": "expire days attachments",
+    "mailLinkPassword": "password attachments share",
+    "mailInvitations": "imip meeting teams outlook google calendar folders check",
+    "mailInviteTrash": "trash delete invitation",
+    "mailRules": "filters sieve managesieve sort move vacation",
+    "contactSuggestions": "contacts address book senders",
+    "mailOfflineKeep": "offline days cache storage",
+    "mailOfflineData": "clear offline data storage space",
+    "mailSecurity": "openpgp pgp gpg s/mime smime keys certificates encrypt sign",
+    "mailSecurityAuto": "sign encrypt default pgp smime",
+    "mailKeepPassphrase": "passphrase password key",
+    "passphrasesGiven": "forget passphrase",
+    "mailSmimeWhere": "smime certificate server",
+    "mailKeyLookup": "wkd key server keyserver openpgp",
+    "calendarAccess": "view only change answer off access permissions",
+    "defaultCalendars": "new event calendar",
+    "weekNumbers": "week number iso",
+    "weekends": "saturday sunday",
+    "calendarTasks": "tasks todo due",
+    "invitationBadge": "badge invitations",
+    "meetingStrip": "join meeting strip",
+    "meetingNotesAuto": "notes meeting hub",
+    "meetingNotesEditable": "meeting notes share edit",
+    "switcherSearch": "cmd+k ctrl+k ⌘k quick switcher jump conversations files",
+    "searchParts": "search messages mail files events contacts notes tasks",
+    "aiOptions": "assistant model openai tokens answer length llm",
+    "openAtLogin": "login startup autostart boot",
+    "runInBackground": "tray close window background",
+    "menubar": "tray menubar status icon next meeting",
+    "mailto": "mailto default email app links",
+    "spellcheck": "spell checker spellcheck dictionary",
+    "liveUpdates": "push notify_push server",
+    "certificates": "self-signed tls ssl certificate security",
+    "version": "version check for updates update download restart",
+    "sourceCode": "github license open source",
+    "exportDiagnostics": "problem report bug support crash error log file",
+    "log": "open log folder logs crash error problem"
   }
 }

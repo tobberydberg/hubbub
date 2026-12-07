@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react'
 import { Download, FileKey, KeyRound, ShieldCheck, Trash2, Upload } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import type { MailIdentity, MailKeyView, MailProtocol, SecurityRequest } from '@shared/mail'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
@@ -15,6 +16,7 @@ import {
   useNcServers
 } from './MailKeysMore'
 import { dateLocale } from '@renderer/lib/locale'
+import { t } from '@renderer/i18n'
 
 // Settings → Mail → Signing and encryption: your OpenPGP keys and S/MIME certificates (to sign your mail and
 // read mail encrypted for you) and other people's (to encrypt to them and check their signatures). Files
@@ -26,8 +28,7 @@ const ACCEPT = '.asc,.gpg,.pgp,.key,.pub,.crt,.cer,.pem,.der,.p12,.pfx,.p7b,.p7c
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 const fp = (s: string): string => (s.length > 24 ? s.slice(-16) : s).replace(/(.{4})/g, '$1 ').trim()
 const day = (ms: number | null): string =>
-  ms ? new Date(ms).toLocaleDateString(dateLocale(), { dateStyle: 'medium' }) : 'never'
-const KIND = { pgp: 'OpenPGP key', smime: 'S/MIME certificate' }
+  ms ? new Date(ms).toLocaleDateString(dateLocale(), { dateStyle: 'medium' }) : t('settings:mailKeys.never')
 
 /** Your addresses on every server with mail: the sender addresses keys can be for */
 async function myIdentities(order: string[]): Promise<MailIdentity[]> {
@@ -53,34 +54,47 @@ function KeyRow({
   onRemoved: () => void
   servers?: { id: string; label: string }[]
 }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [sure, setSure] = useState(false)
   const [error, setError] = useState('')
   return (
     <div className="mail-key">
       <div className="mail-key-title">
         {k.hasPrivate ? <KeyRound size={15} /> : <ShieldCheck size={15} />}
-        <b>{KIND[k.kind]}</b>
+        <b>{t(`mailKeys.kind.${k.kind}`)}</b>
         <span className={`mail-key-chip ${k.status === 'valid' ? 'ok' : 'bad'}`}>
-          {k.status === 'valid' ? 'Valid' : k.status === 'expired' ? 'Expired' : 'Not valid yet'}
+          {k.status === 'valid'
+            ? t('mailKeys.status.valid')
+            : k.status === 'expired'
+              ? t('mailKeys.status.expired')
+              : t('mailKeys.status.notYet')}
         </span>
-        {k.hasPrivate && k.canSign && <span className="mail-key-chip">Signs</span>}
-        {k.canEncrypt && <span className="mail-key-chip">{k.hasPrivate ? 'Decrypts' : 'Encrypts'}</span>}
+        {k.hasPrivate && k.canSign && <span className="mail-key-chip">{t('mailKeys.chip.signs')}</span>}
+        {k.canEncrypt && (
+          <span className="mail-key-chip">
+            {k.hasPrivate ? t('mailKeys.chip.decrypts') : t('mailKeys.chip.encrypts')}
+          </span>
+        )}
         {k.fromMessage && (
-          <span className="mail-key-chip">{k.found ? 'Found online' : 'From a message'}</span>
+          <span className="mail-key-chip">
+            {k.found ? t('mailKeys.chip.foundOnline') : t('mailKeys.chip.fromMessage')}
+          </span>
         )}
         {k.protected && (
-          <span className="mail-key-chip">{k.unlocked ? 'Passphrase given' : 'Asks for its passphrase'}</span>
+          <span className="mail-key-chip">
+            {k.unlocked ? t('mailKeys.chip.passphraseGiven') : t('mailKeys.chip.asksPassphrase')}
+          </span>
         )}
       </div>
       <div className="mail-key-sub">
         {k.name && `${k.name} · `}
         {k.emails.join(', ')}
         <br />
-        Valid {day(k.notBefore)} to {day(k.notAfter)}
-        {k.issuer ? ` · issued by ${k.issuer}` : ''}
+        {t('mailKeys.validRange', { from: day(k.notBefore), to: day(k.notAfter) })}
+        {k.issuer ? ` · ${t('mailKeys.issuedBy', { issuer: k.issuer })}` : ''}
         {k.algorithm ? ` · ${k.algorithm}` : ''}
         <br />
-        <span title={k.fingerprint}>Fingerprint …{fp(k.fingerprint)}</span>
+        <span title={k.fingerprint}>{t('mailKeys.fingerprint', { fingerprint: fp(k.fingerprint) })}</span>
       </div>
       {k.limitations.map((l) => (
         <p key={l} className="imap-note error">
@@ -92,33 +106,34 @@ function KeyRow({
           className="link-btn"
           onClick={() =>
             void window.hubbub.mailKeys.exportPublic(k.id).then(
-              (path) => setError(`Saved in Downloads: ${path.split(/[\\/]/).pop()}`),
+              (path) => setError(t('mailKeys.savedIn', { file: path.split(/[\\/]/).pop() })),
               (err) => setError(errorText(err))
             )
           }
         >
-          <Download size={12} /> {k.kind === 'pgp' ? 'Save public key' : 'Save certificate'}
+          <Download size={12} />{' '}
+          {k.kind === 'pgp' ? t('mailKeys.savePublicKey') : t('mailKeys.saveCertificate')}
         </button>
         <KeyProtection k={k} onChanged={onRemoved} />
         <CopyToServer k={k} servers={servers} />
         {sure ? (
           <>
             <span className="mail-key-ask">
-              Remove it{k.hasPrivate ? ' (its private part is deleted from this computer)' : ''}?
+              {k.hasPrivate ? t('mailKeys.removeAskPrivate') : t('mailKeys.removeAsk')}
             </span>
             <button
               className="link-btn danger"
               onClick={() => void window.hubbub.mailKeys.remove(k.id).then(onRemoved)}
             >
-              Remove
+              {t('common:actions.remove')}
             </button>
             <button className="link-btn" onClick={() => setSure(false)}>
-              Keep
+              {t('mailKeys.keep')}
             </button>
           </>
         ) : (
           <button className="link-btn danger" onClick={() => setSure(true)}>
-            <Trash2 size={12} /> Remove
+            <Trash2 size={12} /> {t('common:actions.remove')}
           </button>
         )}
         {error && <span className="mail-key-ask">{error}</span>}
@@ -128,6 +143,7 @@ function KeyRow({
 }
 
 export function MailKeys() {
+  const { t } = useTranslation(['settings', 'common'])
   const order = useApp((s) => s.accountOrder)
   const defaults = usePrefs((s) => s.mailSecurityDefaults)
   const [keys, setKeys] = useState<MailKeyView[] | null>(null)
@@ -167,7 +183,10 @@ export function MailKeys() {
       setNeedsPassword(r.needsPassword)
       if (r.imported.length) {
         setDone(
-          `Added ${r.imported.length === 1 ? '1 key' : `${r.imported.length} keys`}: ${r.imported.map((i) => i.emails[0] ?? i.name).join(', ')}`
+          t('mailKeys.added', {
+            count: r.imported.length,
+            list: r.imported.map((i) => i.emails[0] ?? i.name).join(', ')
+          })
         )
         reload()
       }
@@ -208,12 +227,7 @@ export function MailKeys() {
 
   return (
     <div className="mail-keys">
-      <p className="settings-intro">
-        OpenPGP keys and S/MIME certificates sign your mail (so people know it’s from you) and open mail
-        encrypted for you; other people’s let you encrypt to them and check their signatures. They’re kept on
-        this computer, the private parts encrypted with your system’s keychain, and never leave it (unless you
-        put an S/MIME certificate in Nextcloud Mail below).
-      </p>
+      <p className="settings-intro">{t('mailKeys.intro')}</p>
       <SecurityOptions onForgot={reload} />
       {identities.map((i) => {
         const mineKeys = own.filter((k) => k.emails.includes(i.email.toLowerCase()))
@@ -225,13 +239,13 @@ export function MailKeys() {
               <b>{i.name || i.email}</b> <span className="mail-key-sub">&lt;{i.email}&gt;</span>
             </div>
             {mineKeys.length === 0 ? (
-              <p className="imap-note">No key or certificate for this address yet. Add one below.</p>
+              <p className="imap-note">{t('mailKeys.noKey')}</p>
             ) : (
               mineKeys.map((k) => <KeyRow key={k.id} k={k} onRemoved={reload} servers={ncServers} />)
             )}
             {kinds.length > 0 && (
               <div className="mail-key-defaults">
-                <span>New messages:</span>
+                <span>{t('mailKeys.newMessages')}</span>
                 {kinds.length > 1 && (
                   <select
                     className="setting-select"
@@ -247,26 +261,21 @@ export function MailKeys() {
                     on={!!d?.sign}
                     onChange={(v) => setDefault(i.email, { sign: v, protocol: d?.protocol ?? kinds[0] })}
                   />{' '}
-                  Sign
+                  {t('mailKeys.sign')}
                 </label>
                 <label>
                   <Toggle
                     on={!!d?.encrypt}
                     onChange={(v) => setDefault(i.email, { encrypt: v, protocol: d?.protocol ?? kinds[0] })}
                   />{' '}
-                  Encrypt when there are keys for everyone
+                  {t('mailKeys.encryptAll')}
                 </label>
               </div>
             )}
           </div>
         )
       })}
-      {hidden.length > 0 && (
-        <p className="imap-note">
-          {hidden.length === 1 ? '1 of your keys is' : `${hidden.length} of your keys are`} for an address
-          that isn’t one of your sender addresses now.
-        </p>
-      )}
+      {hidden.length > 0 && <p className="imap-note">{t('mailKeys.hidden', { count: hidden.length })}</p>}
 
       <div
         className={`mail-key-drop${over ? ' over' : ''}`}
@@ -281,8 +290,8 @@ export function MailKeys() {
         tabIndex={0}
       >
         <Upload size={20} />
-        <b>{busy ? 'Reading…' : 'Choose files, or drop them here'}</b>
-        <span>OpenPGP: .asc .gpg .pgp .key .pub · S/MIME: .p12 .pfx .pem .crt .cer .der .p7b</span>
+        <b>{busy ? t('mailKeys.reading') : t('mailKeys.drop')}</b>
+        <span>{t('mailKeys.fileTypes')}</span>
         <input
           ref={input}
           type="file"
@@ -316,12 +325,12 @@ export function MailKeys() {
             className="input"
             type="password"
             autoFocus
-            placeholder="Password or passphrase of the file"
+            placeholder={t('mailKeys.passwordPlaceholder')}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
           <button className="btn btn-primary small" disabled={busy || !password}>
-            Unlock and add
+            {t('mailKeys.unlockAdd')}
           </button>
         </form>
       )}
@@ -332,27 +341,23 @@ export function MailKeys() {
         </p>
       ))}
       <details className="mail-key-help">
-        <summary>Which files can I use, and what happens to them?</summary>
+        <summary>{t('mailKeys.help.summary')}</summary>
         <ul>
           <li>
-            <b>S/MIME:</b> a PKCS#12 file (.p12 or .pfx) holds the certificate and its private key in one
-            file. You can also choose a certificate (.crt .cer .pem .der) together with its separate private
-            key (.key .pem); they’re matched up for you. Certificate bundles (.p7b .p7c) add other people’s
-            certificates.
+            <Trans t={t} i18nKey="mailKeys.help.smime" components={{ b: <b /> }} />
           </li>
           <li>
-            <b>OpenPGP:</b> ASCII-armored (.asc) or binary (.gpg .pgp) key files, for one key or a whole
-            keyring. A key protected by a passphrase asks for it once, and is kept without it, encrypted with
-            your system’s keychain, unless “Keep passphrases on keys you add” is on.
+            <Trans
+              t={t}
+              i18nKey="mailKeys.help.pgp"
+              values={{ setting: t('mailKeysMore.keepPassphrase.title') }}
+              components={{ b: <b /> }}
+            />
           </li>
           <li>
-            A key with a <b>private part</b> must be for one of your sender addresses. Other people’s public
-            keys and certificates can be for any address.
+            <Trans t={t} i18nKey="mailKeys.help.private" components={{ b: <b /> }} />
           </li>
-          <li>
-            S/MIME signing and encryption need RSA certificates; other certificates can still check
-            signatures.
-          </li>
+          <li>{t('mailKeys.help.rsa')}</li>
         </ul>
       </details>
 
@@ -361,12 +366,9 @@ export function MailKeys() {
       ))}
 
       <div className="mail-key-others">
-        <div className="sr-title">Other people’s keys</div>
-        <div className="sr-sub">
-          Public keys and certificates of the people you write to. A certificate in a signed message, or a key
-          a message offers (Autocrypt), can be kept with one click when you open it.
-        </div>
-        {keys && !others.length && <p className="imap-note">None yet.</p>}
+        <div className="sr-title">{t('mailKeys.others.title')}</div>
+        <div className="sr-sub">{t('mailKeys.others.sub')}</div>
+        {keys && !others.length && <p className="imap-note">{t('mailKeys.noneYet')}</p>}
         {others.map((k) => (
           <KeyRow key={k.id} k={k} onRemoved={reload} />
         ))}
@@ -378,6 +380,7 @@ export function MailKeys() {
 
 /** Settings → Desktop: Hubbub as the system's app for email links */
 export function MailtoSetting() {
+  const { t } = useTranslation(['settings', 'common'])
   const [state, setState] = useState<{ isDefault: boolean; possible: boolean } | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -387,13 +390,13 @@ export function MailtoSetting() {
   return (
     <div className="setting-row">
       <div className="sr-label">
-        <div className="sr-title">Hubbub as your mail app</div>
+        <div className="sr-title">{t('mailKeys.mailto.title')}</div>
         <div className="sr-sub">
           {state.possible
             ? state.isDefault
-              ? 'Email links (mailto:) from other apps and web pages open in Hubbub’s Mail. Turn off to give them back to the system’s mail app.'
-              : 'Open email links (mailto:) from other apps and web pages in Hubbub’s Mail.'
-            : 'Only the installed Hubbub can be your mail app (this is a development build).'}
+              ? t('mailKeys.mailto.on')
+              : t('mailKeys.mailto.off')
+            : t('mailKeys.mailto.devBuild')}
           {error && <span className="imap-note error"> {error}</span>}
         </div>
       </div>
@@ -404,11 +407,7 @@ export function MailtoSetting() {
           void window.hubbub.mailtoHandler.set(v).then(
             (s) => {
               setState(s)
-              setError(
-                v && !s.isDefault
-                  ? 'The system didn’t allow it; choose Hubbub in your system’s mail settings.'
-                  : ''
-              )
+              setError(v && !s.isDefault ? t('mailKeys.mailto.refused') : '')
             },
             (err) => setError(errorText(err))
           )

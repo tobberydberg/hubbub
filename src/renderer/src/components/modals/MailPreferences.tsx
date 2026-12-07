@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { MailIdentity } from '@shared/mail'
 import type { InviteTrash } from '@renderer/lib/invitations'
@@ -19,40 +20,40 @@ const NONE: never[] = []
 
 /** Reading: marking read, conversations, and the senders whose pictures are loaded */
 export function MailReading() {
+  const { t } = useTranslation(['settings', 'common'])
   const p = usePrefs()
   return (
     <>
-      <Row title="Mark messages read when opened" sub="Off: they stay unread until you mark them (U).">
+      <Row title={t('mailPrefs.markRead.title')} sub={t('mailPrefs.markRead.sub')}>
         <Toggle
           on={p.mailMarkRead === 'open'}
           onChange={(v) => p.set({ mailMarkRead: v ? 'open' : 'manual' })}
         />
       </Row>
-      <Row title="Group messages into conversations" sub="Replies are shown with the messages they answer.">
+      <Row title={t('mailPrefs.conversations.title')} sub={t('mailPrefs.conversations.sub')}>
         <Toggle on={p.mailConversations} onChange={(v) => p.set({ mailConversations: v })} />
       </Row>
-      <Row
-        title="Pictures from the internet"
-        sub="Pictures in mail are loaded only when you ask, or always for these senders and domains (never for junk)."
-      >
+      <Row title={t('mailPrefs.pictures.title')} sub={t('mailPrefs.pictures.sub')}>
         <span />
       </Row>
       {p.mailTrustedImages.length ? (
         <div className="mail-prefs-list">
-          {p.mailTrustedImages.map((t) => (
-            <div key={t} className="shortcut-row">
-              <span className="shortcut-row-name">{t.startsWith('@') ? `Everyone at ${t.slice(1)}` : t}</span>
+          {p.mailTrustedImages.map((who) => (
+            <div key={who} className="shortcut-row">
+              <span className="shortcut-row-name">
+                {who.startsWith('@') ? t('mailPrefs.pictures.everyoneAt', { domain: who.slice(1) }) : who}
+              </span>
               <button
                 className="link-btn danger"
-                onClick={() => p.set({ mailTrustedImages: p.mailTrustedImages.filter((x) => x !== t) })}
+                onClick={() => p.set({ mailTrustedImages: p.mailTrustedImages.filter((x) => x !== who) })}
               >
-                Remove
+                {t('common:actions.remove')}
               </button>
             </div>
           ))}
         </div>
       ) : (
-        <p className="imap-note">No senders yet: choose “Always from …” under a message.</p>
+        <p className="imap-note">{t('mailPrefs.pictures.none')}</p>
       )}
     </>
   )
@@ -60,50 +61,46 @@ export function MailReading() {
 
 /** Writing: plain text, taking back, templates; read receipts under More */
 export function MailWriting() {
+  const { t } = useTranslation(['settings', 'common'])
   const p = usePrefs()
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null)
   return (
     <>
-      <Row title="Write in plain text" sub="New messages start without formatting.">
+      <Row title={t('mailPrefs.plainText.title')} sub={t('mailPrefs.plainText.sub')}>
         <Toggle on={p.mailPlainText} onChange={(v) => p.set({ mailPlainText: v })} />
       </Row>
-      <Row
-        title="Time to take back a sent message"
-        sub="Sending waits this long, with Undo, before the message goes."
-      >
+      <Row title={t('mailPrefs.undoSend.title')} sub={t('mailPrefs.undoSend.sub')}>
         <select
           className="setting-select"
           value={p.mailUndoSend}
           onChange={(e) => p.set({ mailUndoSend: Number(e.target.value) })}
         >
-          <option value={0}>None</option>
-          <option value={5}>5 seconds</option>
-          <option value={10}>10 seconds</option>
-          <option value={20}>20 seconds</option>
-          <option value={30}>30 seconds</option>
+          <option value={0}>{t('mailPrefs.undoSend.none')}</option>
+          {[5, 10, 20, 30].map((s) => (
+            <option key={s} value={s}>
+              {t('mailPrefs.undoSend.seconds', { count: s })}
+            </option>
+          ))}
         </select>
       </Row>
-      <Row
-        title="Templates"
-        sub="Messages you send often: insert one while writing (Templates), or save the message you write as one."
-      >
+      <Row title={t('mailPrefs.templates.title')} sub={t('mailPrefs.templates.sub')}>
         <span />
       </Row>
       {p.mailTemplates.length ? (
         <div className="mail-prefs-list">
-          {p.mailTemplates.map((t) =>
-            renaming?.id === t.id ? (
-              <div key={t.id} className="shortcut-row">
+          {p.mailTemplates.map((tpl) =>
+            renaming?.id === tpl.id ? (
+              <div key={tpl.id} className="shortcut-row">
                 <input
                   className="input"
                   autoFocus
                   value={renaming.name}
-                  onChange={(e) => setRenaming({ id: t.id, name: e.target.value })}
+                  onChange={(e) => setRenaming({ id: tpl.id, name: e.target.value })}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && renaming.name.trim()) {
                       p.set({
                         mailTemplates: p.mailTemplates.map((x) =>
-                          x.id === t.id ? { ...x, name: renaming.name.trim() } : x
+                          x.id === tpl.id ? { ...x, name: renaming.name.trim() } : x
                         )
                       })
                       setRenaming(null)
@@ -114,43 +111,40 @@ export function MailWriting() {
                   }}
                 />
                 <button className="link-btn" onClick={() => setRenaming(null)}>
-                  Cancel
+                  {t('common:actions.cancel')}
                 </button>
               </div>
             ) : (
-              <div key={t.id} className="shortcut-row">
-                <span className="shortcut-row-name">{t.name}</span>
-                <button className="link-btn" onClick={() => setRenaming({ id: t.id, name: t.name })}>
-                  Rename
+              <div key={tpl.id} className="shortcut-row">
+                <span className="shortcut-row-name">{tpl.name}</span>
+                <button className="link-btn" onClick={() => setRenaming({ id: tpl.id, name: tpl.name })}>
+                  {t('mailPrefs.templates.rename')}
                 </button>
                 <button
                   className="link-btn danger"
-                  onClick={() => p.set({ mailTemplates: p.mailTemplates.filter((x) => x.id !== t.id) })}
+                  onClick={() => p.set({ mailTemplates: p.mailTemplates.filter((x) => x.id !== tpl.id) })}
                 >
-                  Remove
+                  {t('common:actions.remove')}
                 </button>
               </div>
             )
           )}
         </div>
       ) : (
-        <p className="imap-note">No templates yet.</p>
+        <p className="imap-note">{t('mailPrefs.templates.none')}</p>
       )}
-      <More label="Read receipts">
-        <Row
-          title="Ask for read receipts"
-          sub="New messages ask the recipients’ mail apps to confirm when they’re opened. Many never do."
-        >
+      <More label={t('mailPrefs.receipts.more')}>
+        <Row title={t('mailPrefs.receipts.ask.title')} sub={t('mailPrefs.receipts.ask.sub')}>
           <Toggle on={p.mailReceiptDefault} onChange={(v) => p.set({ mailReceiptDefault: v })} />
         </Row>
-        <Row title="When a message asks for a read receipt" sub="Nothing is ever sent without asking you.">
+        <Row title={t('mailPrefs.receipts.whenAsked.title')} sub={t('mailPrefs.receipts.whenAsked.sub')}>
           <select
             className="setting-select"
             value={p.mailReceipts}
             onChange={(e) => p.set({ mailReceipts: e.target.value as 'ask' | 'never' })}
           >
-            <option value="ask">Ask me</option>
-            <option value="never">Never send one</option>
+            <option value="ask">{t('mailPrefs.receipts.whenAsked.askMe')}</option>
+            <option value="never">{t('mailPrefs.receipts.whenAsked.never')}</option>
           </select>
         </Row>
       </More>
@@ -160,46 +154,39 @@ export function MailWriting() {
 
 /** Large files: sent as links to Nextcloud above a size; how long and whether with a password under More */
 export function MailLargeFiles() {
+  const { t } = useTranslation(['settings', 'common'])
   const p = usePrefs()
   return (
     <>
-      <Row
-        title="Large files as links"
-        sub="Files larger than this are offered as a link instead (uploaded to Mail attachments in your files). A mail server that takes less makes it smaller."
-      >
+      <Row title={t('mailPrefs.largeFiles.title')} sub={t('mailPrefs.largeFiles.sub')}>
         <select
           className="setting-select"
           value={p.mailLinkLimitMb}
           onChange={(e) => p.set({ mailLinkLimitMb: Number(e.target.value) })}
         >
-          <option value={5}>5 MB</option>
-          <option value={10}>10 MB</option>
-          <option value={15}>15 MB</option>
-          <option value={20}>20 MB</option>
-          <option value={25}>25 MB</option>
+          {[5, 10, 15, 20, 25].map((mb) => (
+            <option key={mb} value={mb}>
+              {t('mailPrefs.largeFiles.size', { size: mb })}
+            </option>
+          ))}
         </select>
       </Row>
-      <More label="The links">
-        <Row
-          title="Links to large files work for"
-          sub="Then the link stops working; the file stays in your files."
-        >
+      <More label={t('mailPrefs.largeFiles.more')}>
+        <Row title={t('mailPrefs.largeFiles.days.title')} sub={t('mailPrefs.largeFiles.days.sub')}>
           <select
             className="setting-select"
             value={p.mailLinkDays}
             onChange={(e) => p.set({ mailLinkDays: Number(e.target.value) })}
           >
-            <option value={7}>7 days</option>
-            <option value={14}>14 days</option>
-            <option value={30}>30 days</option>
-            <option value={90}>90 days</option>
-            <option value={0}>No end</option>
+            {[7, 14, 30, 90].map((d) => (
+              <option key={d} value={d}>
+                {t('mailPrefs.largeFiles.days.count', { count: d })}
+              </option>
+            ))}
+            <option value={0}>{t('mailPrefs.largeFiles.days.noEnd')}</option>
           </select>
         </Row>
-        <Row
-          title="Protect links to large files with a password"
-          sub="Each link gets its own password, which you tell the recipients another way (it isn’t put in the mail)."
-        >
+        <Row title={t('mailPrefs.largeFiles.password.title')} sub={t('mailPrefs.largeFiles.password.sub')}>
           <Toggle on={p.mailLinkPassword} onChange={(v) => p.set({ mailLinkPassword: v })} />
         </Row>
       </More>
@@ -209,20 +196,18 @@ export function MailLargeFiles() {
 
 /** What happens to an invitation's mail once it's answered from the mail */
 export function InvitationTrashRow() {
+  const { t } = useTranslation(['settings', 'common'])
   const value = usePrefs((s) => s.mailInviteTrash)
   return (
-    <Row
-      title="After answering an invitation in a mail"
-      sub="Yes, Maybe or No on the invitation in the mail. The mail goes to Trash (with Undo), not away for good."
-    >
+    <Row title={t('mailPrefs.inviteTrash.title')} sub={t('mailPrefs.inviteTrash.sub')}>
       <select
         className="setting-select"
         value={value}
         onChange={(e) => usePrefs.getState().set({ mailInviteTrash: e.target.value as InviteTrash })}
       >
-        <option value="off">Keep the mail</option>
-        <option value="accepted">Move it to Trash after accepting</option>
-        <option value="answered">Move it to Trash after any answer</option>
+        <option value="off">{t('mailPrefs.inviteTrash.keep')}</option>
+        <option value="accepted">{t('mailPrefs.inviteTrash.accepted')}</option>
+        <option value="answered">{t('mailPrefs.inviteTrash.answered')}</option>
       </select>
     </Row>
   )
@@ -243,6 +228,7 @@ export function MailIdentities({
   email: string
   name: string
 }) {
+  const { t } = useTranslation(['settings', 'common'])
   const stored = usePrefs((s) => s.mailIdentities[accountId] ?? NONE)
   const [editing, setEditing] = useState<MailIdentity | null>(null)
   const own = stored.find((i) => i.id === 'account')
@@ -278,27 +264,26 @@ export function MailIdentities({
     setEditing(null)
   }
   const valid = editing && (editing.id === 'account' || (isEmail(editing.email) && !!editing.name.trim()))
+  /** "Name <address>", or the address, and whether it has a signature */
+  const describe = (i: MailIdentity): string => {
+    const who = i.name ? `${i.name} <${i.email || '…'}>` : i.email || t('mailPrefs.identities.yourAddress')
+    return i.signature ? t('mailPrefs.identities.withSignature', { who }) : who
+  }
 
   return (
     <div className="mail-identities">
-      <div className="sr-title">Sender addresses and signatures</div>
-      <div className="sr-sub">
-        The addresses you can send from with this mail server (the server must allow them), each with its own
-        signature.
-      </div>
+      <div className="sr-title">{t('mailPrefs.identities.title')}</div>
+      <div className="sr-sub">{t('mailPrefs.identities.sub')}</div>
       {list.map((i) =>
         editing?.id === i.id ? null : (
           <div key={i.id} className="shortcut-row">
-            <span className="shortcut-row-name">
-              {i.name ? `${i.name} <${i.email || '…'}>` : i.email || 'Your address (set above)'}
-              {i.signature ? ' · signature' : ''}
-            </span>
+            <span className="shortcut-row-name">{describe(i)}</span>
             <button className="link-btn" onClick={() => setEditing({ ...i })}>
-              <Pencil size={12} /> Change
+              <Pencil size={12} /> {t('common:actions.change')}
             </button>
             {i.id !== 'account' && (
               <button className="link-btn danger" onClick={() => save(stored.filter((x) => x.id !== i.id))}>
-                <Trash2 size={12} /> Remove
+                <Trash2 size={12} /> {t('common:actions.remove')}
               </button>
             )}
           </div>
@@ -309,7 +294,7 @@ export function MailIdentities({
           {editing.id !== 'account' && (
             <div className="imap-grid">
               <label className="imap-wide">
-                <span>Name</span>
+                <span>{t('mailPrefs.identities.name')}</span>
                 <input
                   className="input"
                   value={editing.name}
@@ -317,7 +302,7 @@ export function MailIdentities({
                 />
               </label>
               <label className="imap-wide">
-                <span>Email address</span>
+                <span>{t('mailPrefs.identities.email')}</span>
                 <input
                   className="input"
                   value={editing.email}
@@ -327,16 +312,16 @@ export function MailIdentities({
             </div>
           )}
           <label className="mail-identity-field">
-            <span>Replies go to (optional)</span>
+            <span>{t('mailPrefs.identities.replyTo')}</span>
             <input
               className="input"
-              placeholder="Leave empty for this address"
+              placeholder={t('mailPrefs.identities.replyToPlaceholder')}
               value={editing.replyTo ?? ''}
               onChange={(e) => setEditing({ ...editing, replyTo: e.target.value.trim() || undefined })}
             />
           </label>
           <label className="mail-identity-field">
-            <span>Signature (text, or HTML pasted from a signature generator)</span>
+            <span>{t('mailPrefs.identities.signature')}</span>
             <textarea
               className="input mail-signature-input"
               rows={4}
@@ -346,17 +331,17 @@ export function MailIdentities({
           </label>
           <div className="imap-actions">
             <button className="btn btn-tertiary small" onClick={() => setEditing(null)}>
-              <X size={13} /> Cancel
+              <X size={13} /> {t('common:actions.cancel')}
             </button>
             <button className="btn btn-primary small" disabled={!valid} onClick={commit}>
-              Save
+              {t('common:actions.save')}
             </button>
           </div>
         </div>
       )}
       {!editing && (
         <button className="btn btn-tertiary small" onClick={() => setEditing(blank())}>
-          <Plus size={13} /> Add an address
+          <Plus size={13} /> {t('mailPrefs.identities.add')}
         </button>
       )}
     </div>

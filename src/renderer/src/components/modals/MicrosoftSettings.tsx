@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LogIn, Trash2 } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import type { MsAccountInfo, MsMode, MsPart } from '@shared/microsoft'
 import { useApp } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
@@ -10,24 +11,11 @@ import { Toggle } from '../common/Modal'
 // as its own hub in the left bar, or in one of your servers' Mail, Calendar and Contacts. Signing in needs
 // an app registration in Microsoft Entra (its Application ID), which this page explains.
 
-const PARTS: { id: MsPart; label: string }[] = [
-  { id: 'mail', label: 'Mail' },
-  { id: 'calendar', label: 'Calendar' },
-  { id: 'contacts', label: 'Contacts' }
-]
+// Their names are common:apps.<id>
+const PARTS: MsPart[] = ['mail', 'calendar', 'contacts']
 
-const MODES: { id: MsMode; label: string; sub: string }[] = [
-  {
-    id: 'hub',
-    label: 'As its own hub',
-    sub: 'An entry of its own in the left bar, like a server, with its Mail, Calendar and Contacts.'
-  },
-  {
-    id: 'integrated',
-    label: 'In my server’s parts',
-    sub: 'Its mail as another account in Mail, its calendars in Calendar, and “Microsoft contacts” in Contacts.'
-  }
-]
+// Their names are microsoft.mode.<id> and microsoft.mode.<id>Sub
+const MODES: MsMode[] = ['hub', 'integrated']
 
 function Row({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
@@ -56,6 +44,7 @@ function ServerSelect({ value, onChange }: { value: string; onChange: (id: strin
 }
 
 export function MicrosoftSettings() {
+  const { t } = useTranslation(['settings', 'common'])
   const accounts = useMicrosoft((s) => s.accounts)
   const servers = useApp((s) => s.accountOrder)
   const [builtIn, setBuiltIn] = useState('')
@@ -111,11 +100,7 @@ export function MicrosoftSettings() {
 
   return (
     <div className="ms-settings">
-      <p className="ms-intro">
-        Read and write your Microsoft mail, calendars and contacts in Hubbub. You sign in with Microsoft in
-        your browser; Hubbub keeps the sign-in encrypted on this computer and talks to Microsoft directly, not
-        through your Nextcloud.
-      </p>
+      <p className="ms-intro">{t('microsoft.intro')}</p>
 
       {accounts.map((a) => (
         <div key={a.id} className="ms-account">
@@ -127,59 +112,53 @@ export function MicrosoftSettings() {
             </div>
             {(a.needsSignIn || a.missingScopes) && (
               <button className="btn btn-primary" disabled={busy} onClick={() => void signIn(a)}>
-                <LogIn size={15} /> Sign in again
+                <LogIn size={15} /> {t('microsoft.signInAgain')}
               </button>
             )}
             <button
               className="icon-btn"
-              title="Remove this account from Hubbub"
+              title={t('microsoft.remove')}
               onClick={() => void window.hubbub.microsoft.remove(a.id).then(setAccounts)}
             >
               <Trash2 size={16} />
             </button>
           </div>
-          {a.needsSignIn && <p className="ms-note error">Signed out: sign in again to see this account.</p>}
-          {a.missingScopes && !a.needsSignIn && (
-            <p className="ms-note">Sign in again to allow the parts you turned on.</p>
-          )}
-          <Row title="Show it">
+          {a.needsSignIn && <p className="ms-note error">{t('microsoft.signedOut')}</p>}
+          {a.missingScopes && !a.needsSignIn && <p className="ms-note">{t('microsoft.missingScopes')}</p>}
+          <Row title={t('microsoft.showIt')}>
             <select
               className="setting-select"
               value={a.mode}
               onChange={(e) => void update(a.id, { mode: e.target.value as MsMode })}
             >
               {MODES.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
+                <option key={m} value={m}>
+                  {t(`microsoft.mode.${m}`)}
                 </option>
               ))}
             </select>
           </Row>
           <Row
-            title={a.mode === 'hub' ? 'Kept with' : 'In the parts of'}
-            sub={a.mode === 'hub' ? 'Where what’s read is kept, to work offline' : undefined}
+            title={a.mode === 'hub' ? t('microsoft.keptWith') : t('microsoft.inPartsOf')}
+            sub={a.mode === 'hub' ? t('microsoft.keptWithSub') : undefined}
           >
             <ServerSelect value={a.serverId} onChange={(id) => void update(a.id, { serverId: id })} />
           </Row>
           {PARTS.map((p) => (
-            <Row key={p.id} title={p.label}>
+            <Row key={p} title={t(`common:apps.${p}`)}>
               <Toggle
-                on={a.parts[p.id]}
-                onChange={(v) => void update(a.id, { parts: { ...a.parts, [p.id]: v } })}
+                on={a.parts[p]}
+                onChange={(v) => void update(a.id, { parts: { ...a.parts, [p]: v } })}
               />
             </Row>
           ))}
         </div>
       ))}
 
-      <h4 className="settings-minorhead">Add an account</h4>
+      <h4 className="settings-minorhead">{t('microsoft.add')}</h4>
       <Row
-        title="Application (client) ID"
-        sub={
-          builtIn
-            ? 'Leave empty to use Hubbub’s own.'
-            : 'From your app registration in Microsoft Entra (see below).'
-        }
+        title={t('microsoft.clientId')}
+        sub={builtIn ? t('microsoft.clientIdBuiltIn') : t('microsoft.clientIdOwn')}
       >
         <input
           className="input ms-input"
@@ -189,10 +168,7 @@ export function MicrosoftSettings() {
           onChange={(e) => setClientId(e.target.value.trim())}
         />
       </Row>
-      <Row
-        title="Tenant"
-        sub="“common” for work, school and personal accounts; or your organization’s ID or domain."
-      >
+      <Row title={t('microsoft.tenant')} sub={t('microsoft.tenantSub')}>
         <input
           className="input ms-input"
           value={tenant}
@@ -200,28 +176,28 @@ export function MicrosoftSettings() {
           onChange={(e) => setTenant(e.target.value.trim())}
         />
       </Row>
-      <Row title="Show it">
+      <Row title={t('microsoft.showIt')}>
         <select className="setting-select" value={mode} onChange={(e) => setMode(e.target.value as MsMode)}>
           {MODES.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
+            <option key={m} value={m}>
+              {t(`microsoft.mode.${m}`)}
             </option>
           ))}
         </select>
       </Row>
-      <p className="ms-note">{MODES.find((m) => m.id === mode)?.sub}</p>
-      <Row title={mode === 'hub' ? 'Kept with' : 'In the parts of'}>
+      <p className="ms-note">{t(`microsoft.mode.${mode}Sub`)}</p>
+      <Row title={mode === 'hub' ? t('microsoft.keptWith') : t('microsoft.inPartsOf')}>
         <ServerSelect value={server} onChange={setServerId} />
       </Row>
       <div className="ms-parts">
         {PARTS.map((p) => (
-          <label key={p.id} className="ms-part">
+          <label key={p} className="ms-part">
             <input
               type="checkbox"
-              checked={parts[p.id]}
-              onChange={(e) => setParts({ ...parts, [p.id]: e.target.checked })}
+              checked={parts[p]}
+              onChange={(e) => setParts({ ...parts, [p]: e.target.checked })}
             />{' '}
-            {p.label}
+            {t(`common:apps.${p}`)}
           </label>
         ))}
       </div>
@@ -231,46 +207,29 @@ export function MicrosoftSettings() {
           disabled={busy || !server || !(clientId || builtIn) || !Object.values(parts).some(Boolean)}
           onClick={() => void signIn()}
         >
-          <LogIn size={15} /> {busy ? 'Waiting for you to sign in in the browser…' : 'Sign in with Microsoft'}
+          <LogIn size={15} /> {busy ? t('microsoft.waiting') : t('microsoft.signIn')}
         </button>
         {busy && (
           <button className="btn btn-tertiary" onClick={() => void window.hubbub.microsoft.cancelSignIn()}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
         )}
       </div>
       {error && <p className="ms-note error">{error}</p>}
 
       <details className="ms-help">
-        <summary>How to get an Application (client) ID</summary>
+        <summary>{t('microsoft.help.title')}</summary>
         <ol>
+          <li>{t('microsoft.help.step1')}</li>
+          <li>{t('microsoft.help.step2')}</li>
           <li>
-            Sign in to the Microsoft Entra admin center (entra.microsoft.com) and open Applications → App
-            registrations → New registration.
+            <Trans t={t} i18nKey="microsoft.help.step3" components={{ code: <code /> }} />
           </li>
-          <li>
-            Name it (for example “Hubbub”). Under Supported account types choose who may use it: your
-            organization only, or any organization and personal Microsoft accounts.
-          </li>
-          <li>
-            Under Redirect URI choose “Public client/native (mobile &amp; desktop)” and enter{' '}
-            <code>http://localhost</code>. Register.
-          </li>
-          <li>
-            Under Authentication, set “Allow public client flows” to Yes. No client secret is needed: Hubbub
-            signs in with PKCE.
-          </li>
-          <li>
-            Under API permissions add Microsoft Graph delegated permissions: offline_access, User.Read,
-            Mail.ReadWrite, Mail.Send, Calendars.ReadWrite and Contacts.ReadWrite (only those of the parts you
-            use). An admin may need to grant consent for the organization.
-          </li>
-          <li>Copy the Application (client) ID from Overview into the field above.</li>
+          <li>{t('microsoft.help.step4')}</li>
+          <li>{t('microsoft.help.step5')}</li>
+          <li>{t('microsoft.help.step6')}</li>
         </ol>
-        <p>
-          The tenant is “common” for an app open to all accounts, “organizations” for work and school accounts
-          only, “consumers” for Outlook.com only, or your directory’s ID for one organization.
-        </p>
+        <p>{t('microsoft.help.tenant')}</p>
       </details>
     </div>
   )

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import type { SmtpSettings } from '@shared/mail'
 import { sameImapServer, type ImapSettings } from '@shared/ipc'
 import { setApp, useApp } from '@renderer/store/app'
@@ -26,49 +27,32 @@ import { GoTo, Row, Section } from './ui'
 // elsewhere; and the addresses your calendar knows as yours.
 
 export function AccountsPage() {
+  const { t } = useTranslation('settings')
   return (
     <>
       <KeychainWarning />
       <Section page="accounts" id="servers">
         <Servers />
       </Section>
-      <Section
-        page="accounts"
-        id="mail-accounts"
-        intro="The mail account Hubbub uses for each server: Nextcloud Mail on your server, or your mail server itself (IMAP to read and SMTP to send). Mail, invitations from mail, suggested contacts and mail rules all use it, so it’s set up once, here."
-      >
+      <Section page="accounts" id="mail-accounts" intro={t('accounts.mail.intro')}>
         <MailAccounts />
       </Section>
       <Section page="accounts" id="microsoft">
         <MicrosoftSettings />
       </Section>
-      <Section
-        page="accounts"
-        id="other-calendars"
-        intro="Your Google, iCloud or Outlook calendar beside your Nextcloud calendars, read by Hubbub on this computer: they never go through Nextcloud. Optionally, their busy time is copied into a Nextcloud calendar, without details."
-      >
+      <Section page="accounts" id="other-calendars" intro={t('accounts.otherCalendars.intro')}>
         <OtherCalendars />
       </Section>
-      <Section
-        page="accounts"
-        id="addresses"
-        intro="Invitations to these are yours, and you can edit the meetings you organize from them. Hubbub also counts your aliases in Nextcloud Mail, but Nextcloud only emails answers and meeting changes from your account’s addresses: add an alias to your account for that."
-      >
+      <Section page="accounts" id="addresses" intro={t('accounts.addresses.intro')}>
         <MyAddresses />
       </Section>
     </>
   )
 }
 
-const STATUS = {
-  online: 'Connected',
-  connecting: 'Connecting…',
-  offline: 'Can’t be reached',
-  unauthorized: 'Needs you to sign in again'
-} as const
-
 /** The servers you're signed in to: open one's settings (name, colour, signing out), or add another */
 function Servers() {
+  const { t } = useTranslation('settings')
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   return (
@@ -83,14 +67,14 @@ function Servers() {
               <div className="sr-title">{a.info.label}</div>
               <div className="sr-sub">
                 {a.info.serverUrl.replace(/^https?:\/\//, '')} · {a.user?.displayname ?? a.info.displayName} ·{' '}
-                {STATUS[a.status]}
+                {t(`accounts.servers.status.${a.status}`)}
               </div>
             </div>
             <button
               className="btn btn-tertiary small"
               onClick={() => setApp({ modal: { type: 'server-settings', accountId: id } })}
             >
-              Change…
+              {t('accounts.change')}
             </button>
           </div>
         )
@@ -99,7 +83,7 @@ function Servers() {
         className="btn btn-tertiary small settings-add"
         onClick={() => setApp({ modal: { type: 'add-server' } })}
       >
-        <Plus size={14} /> Add a server…
+        <Plus size={14} /> {t('accounts.servers.add')}
       </button>
     </>
   )
@@ -107,6 +91,7 @@ function Servers() {
 
 /** The mail account Hubbub reads (for Mail, invitations, suggested contacts and rules), per server */
 function MailAccounts() {
+  const { t } = useTranslation('settings')
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const sources = usePrefs((s) => s.mailInvitationSource)
@@ -125,19 +110,22 @@ function MailAccounts() {
       {order.map((id) => {
         const st = states[id]
         const source = sources[id] ?? 'nextcloud'
-        const label = order.length > 1 ? ` · ${accounts[id]?.info.label}` : ''
+        const title =
+          order.length > 1
+            ? t('accounts.mail.accountOn', { server: accounts[id]?.info.label })
+            : t('accounts.mail.account')
         return (
           <div key={id} className="mail-server">
-            <Row title={`Mail account${label}`} sub="Where Hubbub reads and sends your mail">
+            <Row title={title} sub={t('accounts.mail.accountSub')}>
               <select
                 className="setting-select"
                 value={source}
                 onChange={(e) => setMailInvitationSource(id, e.target.value as 'nextcloud' | 'imap')}
               >
                 <option value="nextcloud" disabled={st?.available === false}>
-                  Nextcloud Mail{st?.available === false ? ' (not available)' : ''}
+                  {st?.available === false ? t('accounts.mail.nextcloudUnavailable') : 'Nextcloud Mail'}
                 </option>
-                <option value="imap">Mail server (IMAP)</option>
+                <option value="imap">{t('accounts.mail.imap')}</option>
               </select>
             </Row>
             {source === 'nextcloud' && st?.available === false && (
@@ -149,11 +137,17 @@ function MailAccounts() {
         )
       })}
       <p className="help settings-see">
-        Invitations, rules and suggested contacts from this mail are in{' '}
-        <GoTo page="mail" section="invitations">
-          Mail
-        </GoTo>
-        .
+        <Trans
+          t={t}
+          i18nKey="accounts.mail.seeMail"
+          components={{
+            go: (
+              <GoTo page="mail" section="invitations">
+                {null}
+              </GoTo>
+            )
+          }}
+        />
       </p>
     </>
   )
@@ -161,17 +155,18 @@ function MailAccounts() {
 
 /** Nextcloud Mail's accounts are set up in Nextcloud Mail; Hubbub uses them as they are */
 function NextcloudMailNote({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('settings')
   const server = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   return (
     <p className="imap-note">
-      Mail uses your accounts, sender addresses and signatures in Nextcloud Mail.{' '}
+      {t('accounts.mail.nextcloudNote')}{' '}
       <button
         className="btn-link"
         onClick={() =>
           void window.hubbub.app.openNextcloud(accountId, `${server.replace(/\/+$/, '')}/apps/mail/`)
         }
       >
-        Change them in Nextcloud Mail
+        {t('accounts.mail.nextcloudChange')}
       </button>
     </p>
   )
@@ -186,6 +181,7 @@ const SMTP_PORT = { tls: 465, starttls: 587, none: 25 } as const
  * through for invitations are chosen in Mail → Invitations, and kept with these settings.
  */
 function ImapSettingsForm({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [config, setConfig] = useState<ImapSettings>({
     host: '',
     port: 993,
@@ -235,7 +231,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
     const found = await window.hubbub.mail.discover(email).catch(() => null)
     setBusy(null)
     if (!found?.imap) {
-      setStatus({ ok: false, text: 'No settings were found for this address. Enter them yourself.' })
+      setStatus({ ok: false, text: t('accounts.imap.notFound') })
       return
     }
     change({
@@ -255,7 +251,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           }
         : {})
     })
-    setStatus({ ok: true, text: `Settings found (from ${found.via}). Enter your password and save.` })
+    setStatus({ ok: true, text: t('accounts.imap.found', { via: found.via }) })
   }
 
   const change = (patch: Partial<ImapSettings>): void => {
@@ -276,23 +272,28 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
     const r = await window.hubbub.imap.test(accountId, config, pass)
     if (!r.ok) {
       setBusy(null)
-      setStatus({ ok: false, text: r.error ?? 'Couldn’t connect' })
+      setStatus({ ok: false, text: r.error ?? t('accounts.imap.couldNotConnect') })
       return false
     }
     if (sending && smtp) {
-      const t = await window.hubbub.mail.testSmtp(accountId, smtp, smtpPass)
+      const sent = await window.hubbub.mail.testSmtp(accountId, smtp, smtpPass)
       setBusy(null)
-      if (!t.ok) {
-        setStatus({ ok: false, text: `Reading works, but sending doesn’t: ${t.error ?? 'couldn’t connect'}` })
+      if (!sent.ok) {
+        setStatus({
+          ok: false,
+          text: sent.error
+            ? t('accounts.imap.sendingFails', { error: sent.error })
+            : t('accounts.imap.sendingCannotConnect')
+        })
         return false
       }
-      setStatus({ ok: true, text: 'Connected. Hubbub can read and send your mail.' })
+      setStatus({ ok: true, text: t('accounts.imap.connectedBoth') })
       return true
     }
     setBusy(null)
     setStatus({
       ok: true,
-      text: 'Connected. Hubbub can read your mail; add the server for outgoing mail to send.'
+      text: t('accounts.imap.connectedRead')
     })
     return true
   }
@@ -312,7 +313,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
       setSmtpPassword('')
       if (smtp?.ownPassword) setSmtpSaved(true)
       setDirty(false)
-      setStatus({ ok: true, text: 'Saved.' })
+      setStatus({ ok: true, text: t('accounts.imap.saved') })
       forgetMail(accountId)
       void hasMail(accountId, true)
       void scanMail(accountId)
@@ -326,16 +327,16 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
     <div className="imap-form">
       <div className="imap-grid">
         <label className="imap-wide">
-          <span>Your name</span>
+          <span>{t('accounts.imap.name')}</span>
           <input
             className="input"
-            placeholder="As people see it"
+            placeholder={t('accounts.imap.namePlaceholder')}
             value={config.name ?? ''}
             onChange={(e) => change({ name: e.target.value })}
           />
         </label>
         <label className="imap-wide imap-email">
-          <span>Email address</span>
+          <span>{t('accounts.imap.email')}</span>
           <span className="imap-email-row">
             <input
               className="input"
@@ -346,18 +347,18 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
             <button
               className="btn btn-tertiary small"
               disabled={!config.email?.includes('@') || !!busy}
-              title="Look up the servers for this address (asks only the address’s own domain)"
+              title={t('accounts.imap.findTitle')}
               onClick={() => void find()}
             >
-              {busy === 'find' ? 'Looking…' : 'Find settings'}
+              {busy === 'find' ? t('accounts.imap.finding') : t('accounts.imap.find')}
             </button>
           </span>
         </label>
       </div>
-      <div className="imap-section-title">Incoming mail (IMAP)</div>
+      <div className="imap-section-title">{t('accounts.imap.incoming')}</div>
       <div className="imap-grid">
         <label className="imap-host">
-          <span>Server</span>
+          <span>{t('accounts.imap.server')}</span>
           <input
             className="input"
             placeholder="imap.example.com"
@@ -366,7 +367,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           />
         </label>
         <label>
-          <span>Security</span>
+          <span>{t('accounts.imap.security')}</span>
           <select
             className="input"
             value={config.security}
@@ -377,11 +378,11 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           >
             <option value="tls">SSL/TLS</option>
             <option value="starttls">STARTTLS</option>
-            <option value="none">None (unencrypted)</option>
+            <option value="none">{t('accounts.imap.securityNone')}</option>
           </select>
         </label>
         <label>
-          <span>Port</span>
+          <span>{t('accounts.imap.port')}</span>
           <input
             className="input"
             type="number"
@@ -390,7 +391,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           />
         </label>
         <label className="imap-wide">
-          <span>User name</span>
+          <span>{t('accounts.imap.username')}</span>
           <input
             className="input"
             autoComplete="off"
@@ -399,13 +400,13 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           />
         </label>
         <label className="imap-wide">
-          <span>Password</span>
+          <span>{t('accounts.imap.password')}</span>
           <input
             className="input"
             type="password"
             autoComplete="new-password"
             placeholder={
-              keepsPassword ? 'Saved; type to change' : saved ? 'Type it again for this server' : ''
+              keepsPassword ? t('accounts.imap.passwordSaved') : saved ? t('accounts.imap.passwordAgain') : ''
             }
             value={password}
             onChange={(e) => {
@@ -416,10 +417,10 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           />
         </label>
       </div>
-      <div className="imap-section-title">Outgoing mail (SMTP)</div>
+      <div className="imap-section-title">{t('accounts.imap.outgoing')}</div>
       <div className="imap-grid">
         <label className="imap-host">
-          <span>Server</span>
+          <span>{t('accounts.imap.server')}</span>
           <input
             className="input"
             placeholder="smtp.example.com"
@@ -428,7 +429,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           />
         </label>
         <label>
-          <span>Security</span>
+          <span>{t('accounts.imap.security')}</span>
           <select
             className="input"
             value={smtp?.security ?? 'starttls'}
@@ -439,11 +440,11 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           >
             <option value="tls">SSL/TLS</option>
             <option value="starttls">STARTTLS</option>
-            <option value="none">None (unencrypted)</option>
+            <option value="none">{t('accounts.imap.securityNone')}</option>
           </select>
         </label>
         <label>
-          <span>Port</span>
+          <span>{t('accounts.imap.port')}</span>
           <input
             className="input"
             type="number"
@@ -452,11 +453,11 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
           />
         </label>
         <label className="imap-wide">
-          <span>User name</span>
+          <span>{t('accounts.imap.username')}</span>
           <input
             className="input"
             autoComplete="off"
-            placeholder="The same as for incoming mail"
+            placeholder={t('accounts.imap.usernameSame')}
             value={smtp?.username ?? ''}
             onChange={(e) => changeSmtp({ username: e.target.value })}
           />
@@ -467,16 +468,16 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
             checked={!!smtp?.ownPassword}
             onChange={(e) => changeSmtp({ ownPassword: e.target.checked })}
           />
-          <span>Another password for sending</span>
+          <span>{t('accounts.imap.ownPassword')}</span>
         </label>
         {smtp?.ownPassword && (
           <label className="imap-wide">
-            <span>Password for sending</span>
+            <span>{t('accounts.imap.sendingPassword')}</span>
             <input
               className="input"
               type="password"
               autoComplete="new-password"
-              placeholder={smtpSaved ? 'Saved; type to change' : ''}
+              placeholder={smtpSaved ? t('accounts.imap.passwordSaved') : ''}
               value={smtpPassword}
               onChange={(e) => {
                 setSmtpPassword(e.target.value)
@@ -492,35 +493,26 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
             checked={config.saveSent !== false}
             onChange={(e) => change({ saveSent: e.target.checked ? undefined : false })}
           />
-          <span>
-            Keep a copy of sent mail in Sent (turn off when the server does it itself, as Gmail does)
-          </span>
+          <span>{t('accounts.imap.saveSent')}</span>
         </label>
       </div>
       {(config.security === 'none' || (smtp?.security === 'none' && !!smtp.host)) && (
-        <p className="imap-note error">
-          Your password and mail go over the network unencrypted. Use this only for a server on your own
-          computer or network.
-        </p>
+        <p className="imap-note error">{t('accounts.imap.unencrypted')}</p>
       )}
       <div className="imap-actions">
         <button className="btn btn-tertiary small" disabled={!ready || !!busy} onClick={() => void test()}>
-          {busy === 'test' ? 'Connecting…' : 'Test connection'}
+          {busy === 'test' ? t('accounts.imap.testing') : t('accounts.imap.test')}
         </button>
         <button
           className="btn btn-primary small"
           disabled={!ready || !!busy || (!dirty && keepsPassword)}
           onClick={() => void save()}
         >
-          {busy === 'save' ? 'Saving…' : 'Save'}
+          {busy === 'save' ? t('common:status.saving') : t('common:actions.save')}
         </button>
         {status && <span className={`imap-status${status.ok ? ' ok' : ' error'}`}>{status.text}</span>}
       </div>
-      <p className="imap-note">
-        For invitations and suggested contacts Hubbub only reads, so mails stay unread; in Mail, what you do
-        (reading, moving, deleting, sending) happens on the server, as in any mail app. The passwords are kept
-        in your system’s keychain.
-      </p>
+      <p className="imap-note">{t('accounts.imap.note')}</p>
       {saved && (
         <MailIdentities
           accountId={accountId}
@@ -534,11 +526,12 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
 
 /** Per server: calendars from elsewhere (a link, iCloud, CalDAV) shown in its calendar */
 function OtherCalendars() {
+  const { t } = useTranslation('settings')
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
   const sources = useExternal((s) => s.sources)
   const status = useExternal((s) => s.status)
-  const KIND = { link: 'Calendar link', icloud: 'iCloud', caldav: 'CalDAV' }
+  const KIND = { link: t('accounts.otherCalendars.link'), icloud: 'iCloud', caldav: 'CalDAV' }
   return (
     <>
       {order.map((id) => {
@@ -557,12 +550,15 @@ function OtherCalendars() {
                     />
                     <span className="other-calendar-name">{s.name}</span>
                     <span className="other-calendar-note">
-                      {KIND[s.kind]} · {s.where}
-                      {s.busy ? ' · busy time to Nextcloud' : ''}
+                      {s.busy
+                        ? t('accounts.otherCalendars.whereBusy', { kind: KIND[s.kind], where: s.where })
+                        : t('accounts.otherCalendars.where', { kind: KIND[s.kind], where: s.where })}
                     </span>
                     {(st?.error || st?.busy?.error) && (
                       <span className="other-calendar-error" title={st.error ?? st.busy?.error}>
-                        {st.error ? 'Couldn’t be checked' : 'Busy time failed'}
+                        {st.error
+                          ? t('accounts.otherCalendars.checkFailed')
+                          : t('accounts.otherCalendars.busyFailed')}
                       </span>
                     )}
                     <button
@@ -571,17 +567,17 @@ function OtherCalendars() {
                         setApp({ modal: { type: 'calendar-source', accountId: id, sourceId: s.id } })
                       }
                     >
-                      Change…
+                      {t('accounts.change')}
                     </button>
                   </div>
                 )
               })}
-              {!mine.length && <div className="sr-sub">None yet.</div>}
+              {!mine.length && <div className="sr-sub">{t('accounts.otherCalendars.none')}</div>}
               <button
                 className="ev-btn light other-calendar-add"
                 onClick={() => setApp({ modal: { type: 'calendar-source', accountId: id } })}
               >
-                Add a calendar…
+                {t('accounts.otherCalendars.add')}
               </button>
             </div>
           </div>
@@ -609,6 +605,7 @@ function MyAddresses() {
 }
 
 function MyAddressesFor({ accountId, label }: { accountId: string; label?: string }) {
+  const { t } = useTranslation(['settings', 'common'])
   const [list, setList] = useState<string[]>([])
   const [adding, setAdding] = useState('')
   const reload = (): void => void reloadMyAddresses(accountId).then(setList)
@@ -633,8 +630,13 @@ function MyAddressesFor({ accountId, label }: { accountId: string; label?: strin
             {mailOnly.map((a) => (
               <div key={a} className="my-address-mail-row">
                 <span className="my-address">{a}</span>
-                <span className="my-address-note">Nextcloud Mail alias</span>
-                <AddAddress accountId={accountId} email={a} label="Add to account" onDone={reload} />
+                <span className="my-address-note">{t('accounts.addresses.alias')}</span>
+                <AddAddress
+                  accountId={accountId}
+                  email={a}
+                  label={t('accounts.addresses.addToAccount')}
+                  onDone={reload}
+                />
               </div>
             ))}
           </div>
@@ -642,7 +644,7 @@ function MyAddressesFor({ accountId, label }: { accountId: string; label?: strin
         <div className="my-address-add">
           <input
             className="input"
-            placeholder="another.address@example.com"
+            placeholder={t('accounts.addresses.placeholder')}
             value={adding}
             onChange={(e) => setAdding(e.target.value)}
           />
@@ -650,7 +652,7 @@ function MyAddressesFor({ accountId, label }: { accountId: string; label?: strin
             <AddAddress
               accountId={accountId}
               email={adding.trim()}
-              label="Add"
+              label={t('common:actions.add')}
               onDone={() => {
                 setAdding('')
                 reload()

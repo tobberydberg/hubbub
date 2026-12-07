@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { BUBBLE_THEMES, chatStyleClass, type ChatLayout } from '@renderer/lib/chat-style'
 import { usePrefs } from '@renderer/store/prefs'
 import { Toggle } from '../common/Modal'
@@ -18,46 +19,41 @@ function Row({ title, sub, children }: { title: string; sub?: string; children: 
 }
 
 export function ChatLayoutSettings() {
+  const { t } = useTranslation('settings')
   const layout = usePrefs((s) => s.chatLayout)
   const bubbles = usePrefs((s) => s.chatBubbles)
   const theme = usePrefs((s) => s.bubbleTheme)
   const set = usePrefs((s) => s.set)
   return (
     <>
-      <Row
-        title="Message layout"
-        sub="Standard shows everyone on the left. Teams style puts your own messages on the right."
-      >
+      <Row title={t('chatLayout.layout.title')} sub={t('chatLayout.layout.sub')}>
         <select
           className="setting-select"
           value={layout}
           onChange={(e) => set({ chatLayout: e.target.value as ChatLayout })}
         >
-          <option value="standard">Standard</option>
-          <option value="teams">Teams style</option>
+          <option value="standard">{t('chatLayout.layout.standard')}</option>
+          <option value="teams">{t('chatLayout.layout.teams')}</option>
         </select>
       </Row>
-      <Row
-        title="Boxes around messages"
-        sub="Each message in a rounded box, your own in a colour of their own."
-      >
+      <Row title={t('chatLayout.bubbles.title')} sub={t('chatLayout.bubbles.sub')}>
         <Toggle on={bubbles} onChange={(v) => set({ chatBubbles: v })} />
       </Row>
       {bubbles && (
-        <div className="bubble-themes" role="radiogroup" aria-label="Box colours">
-          {BUBBLE_THEMES.map((t) => (
+        <div className="bubble-themes" role="radiogroup" aria-label={t('chatLayout.bubbles.colours')}>
+          {BUBBLE_THEMES.map((id) => (
             <button
-              key={t.id}
+              key={id}
               role="radio"
-              aria-checked={theme === t.id}
-              className={`bubble-theme-card${theme === t.id ? ' selected' : ''}`}
-              onClick={() => set({ bubbleTheme: t.id })}
+              aria-checked={theme === id}
+              className={`bubble-theme-card${theme === id ? ' selected' : ''}`}
+              onClick={() => set({ bubbleTheme: id })}
             >
-              <span className={`bubble-swatch ${chatStyleClass(layout, true, t.id)}`}>
-                <span className="bubble-swatch-other">Hi!</span>
-                <span className="bubble-swatch-own">Hello</span>
+              <span className={`bubble-swatch ${chatStyleClass(layout, true, id)}`}>
+                <span className="bubble-swatch-other">{t('chatLayout.bubbles.sampleOther')}</span>
+                <span className="bubble-swatch-own">{t('chatLayout.bubbles.sampleOwn')}</span>
               </span>
-              <span className="tc-name">{t.label}</span>
+              <span className="tc-name">{t(`bubbles.${id}`)}</span>
             </button>
           ))}
         </div>
