@@ -20,6 +20,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **Dialogs work from the keyboard**: a dialog starts in its first field, Tab and Shift+Tab stay inside it,
   Escape closes it (only the top one when one opened another), and the focus goes back to the button that
   opened it. Screen readers read its title and text.
+- **Menus work from the keyboard**: a menu opens on its first item; the arrow keys, Home and End move
+  through it, typing the start of an item's name jumps to it, Enter or Space chooses, and Escape or Tab
+  closes it and puts you back where you were. Screen readers know them as menus, with ticks read out.
 
 ### Security
 
