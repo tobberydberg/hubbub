@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Download, FileUp, Upload } from 'lucide-react'
 import { splitIcs, type ImportItem } from '@renderer/lib/ics-import'
 import { formatDate } from '@renderer/lib/calendar-time'
@@ -13,6 +14,7 @@ import { Modal } from '../common/Modal'
 const close = (): void => setApp({ modal: null })
 
 export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode: 'import' | 'export' }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const preferred = usePrefs((s) => s.defaultCalendars[accountId])
   const writable = useMemo(() => (calendars ?? []).filter((c) => c.writable), [calendars])
@@ -37,11 +39,11 @@ export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode:
       const picked = await window.hubbub.openIcsFile()
       if (!picked) return
       const items = splitIcs(picked.text)
-      if (!items.length) throw new Error('There are no events in it')
+      if (!items.length) throw new Error(t('io.noEvents'))
       setFile({ name: picked.name, items })
     } catch (err) {
       setFile(null)
-      setError(`That file can’t be imported: ${err instanceof Error ? err.message : String(err)}`)
+      setError(t('io.cantImport', { error: err instanceof Error ? err.message : String(err) }))
     }
   }
 
@@ -65,22 +67,22 @@ export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode:
     file && file.items.length
       ? [file.items[0].start, file.items[file.items.length - 1].start]
           .filter(Boolean)
-          .map((t) => formatDate(t, { year: 'numeric' }))
+          .map((ms) => formatDate(ms, { year: 'numeric' }))
       : []
 
   return (
     <Modal
-      title={mode === 'import' ? 'Import a calendar file' : 'Export a calendar'}
+      title={mode === 'import' ? t('io.importTitle') : t('io.exportTitle')}
       onClose={close}
       footer={
         result ? (
           <button className="btn btn-primary" onClick={close}>
-            Done
+            {t('common:actions.done')}
           </button>
         ) : (
           <>
             <button className="btn btn-tertiary" onClick={close}>
-              Cancel
+              {t('common:actions.cancel')}
             </button>
             <button
               className="btn btn-primary"
@@ -89,11 +91,13 @@ export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode:
             >
               {mode === 'export'
                 ? busy
-                  ? 'Exporting…'
-                  : 'Export…'
+                  ? t('io.exporting')
+                  : t('io.export')
                 : busy
-                  ? `Importing ${done} of ${file?.items.length ?? 0}…`
-                  : `Import ${file ? `${file.items.length} ${file.items.length === 1 ? 'event' : 'events'}` : ''}`}
+                  ? t('io.importing', { done, total: file?.items.length ?? 0 })
+                  : file
+                    ? t('io.importN', { count: file.items.length })
+                    : t('io.import')}
             </button>
           </>
         )
@@ -102,12 +106,16 @@ export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode:
       {mode === 'import' && !result && (
         <>
           <button className="ev-btn light io-choose" onClick={() => void choose()} disabled={busy}>
-            <FileUp size={16} /> {file ? 'Choose another file…' : 'Choose an .ics file…'}
+            <FileUp size={16} /> {file ? t('io.chooseAnother') : t('io.choose')}
           </button>
           {file && (
             <p className="io-file">
-              <b>{file.name}</b>: {file.items.length} {file.items.length === 1 ? 'event' : 'events'}
-              {span.length ? `, ${span[0]}${span[1] && span[1] !== span[0] ? ` to ${span[1]}` : ''}` : ''}
+              <b>{file.name}</b>:{' '}
+              {!span.length
+                ? t('io.events', { count: file.items.length })
+                : span[1] && span[1] !== span[0]
+                  ? t('io.eventsRange', { count: file.items.length, from: span[0], to: span[1] })
+                  : t('io.eventsOn', { count: file.items.length, date: span[0] })}
             </p>
           )}
           {error && <p className="error-text">{error}</p>}
@@ -116,7 +124,7 @@ export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode:
 
       {!result && (
         <>
-          <label className="field-label">{mode === 'import' ? 'Into the calendar' : 'Calendar'}</label>
+          <label className="field-label">{mode === 'import' ? t('io.into') : t('io.calendar')}</label>
           <select className="input" value={href} onChange={(e) => setHref(e.target.value)} disabled={busy}>
             {choices.map((c) => (
               <option key={c.href} value={c.href}>
@@ -125,21 +133,21 @@ export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode:
               </option>
             ))}
           </select>
-          <p className="help">
-            {mode === 'import'
-              ? 'Events already in that calendar are left as they are. Nobody is sent anything, also for meetings with invitees.'
-              : 'All of its events, as one .ics file that other calendar apps can import.'}
-          </p>
+          <p className="help">{mode === 'import' ? t('io.importHelp') : t('io.exportHelp')}</p>
         </>
       )}
 
       {result && (
         <div className="io-result">
           <p>
-            {mode === 'import' ? <Upload size={16} /> : <Download size={16} />} {result.added}{' '}
-            {result.added === 1 ? 'event' : 'events'} added
-            {result.skipped ? `, ${result.skipped} already there` : ''}
-            {result.failed.length ? `, ${result.failed.length} couldn’t be added` : ''}.
+            {mode === 'import' ? <Upload size={16} /> : <Download size={16} />}{' '}
+            {t('io.result', {
+              parts: [
+                t('io.added', { count: result.added }),
+                ...(result.skipped ? [t('io.skipped', { count: result.skipped })] : []),
+                ...(result.failed.length ? [t('io.failed', { count: result.failed.length })] : [])
+              ].join(', ')
+            })}
           </p>
           {result.failed.length > 0 && (
             <ul className="io-failed">

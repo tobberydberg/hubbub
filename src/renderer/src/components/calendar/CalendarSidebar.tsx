@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t } from '@renderer/i18n'
 import {
   CalendarPlus,
   Check,
@@ -58,6 +60,7 @@ export function CalendarSidebar() {
 }
 
 function SidebarFor({ accountId, label }: { accountId: string; label: string }) {
+  const { t } = useTranslation('calendar')
   const changes = mayChange(useCalendarAccess(accountId))
   return (
     <aside className="sidebar">
@@ -67,12 +70,10 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
       <div className="sidebar-scroll cal-side">
         {changes ? (
           <button className="cal-new" onClick={() => setApp({ modal: { type: 'event-edit', accountId } })}>
-            <Plus size={16} /> New event
+            <Plus size={16} /> {t('sidebar.newEvent')}
           </button>
         ) : (
-          <p className="cal-view-only">
-            View only: Hubbub doesn’t change this calendar (Settings → Calendar).
-          </p>
+          <p className="cal-view-only">{t('sidebar.viewOnly')}</p>
         )}
         <MiniMonth accountId={accountId} />
         <CalendarList accountId={accountId} changes={changes} />
@@ -82,7 +83,7 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
           className="cal-side-link"
           onClick={() => void window.hubbub.app.openExternal(nextcloudCalendarUrl(accountId, Date.now()))}
         >
-          <ExternalLink size={14} /> Open Nextcloud Calendar
+          <ExternalLink size={14} /> {t('sidebar.openNextcloud')}
         </button>
         <div className="cal-side-io">
           {changes && (
@@ -90,21 +91,21 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
               className="cal-side-link"
               onClick={() => setApp({ modal: { type: 'calendar-io', accountId, mode: 'import' } })}
             >
-              <Upload size={14} /> Import .ics…
+              <Upload size={14} /> {t('sidebar.import')}
             </button>
           )}
           <button
             className="cal-side-link"
             onClick={() => setApp({ modal: { type: 'calendar-io', accountId, mode: 'export' } })}
           >
-            <Download size={14} /> Export .ics…
+            <Download size={14} /> {t('sidebar.export')}
           </button>
         </div>
         <button
           className="cal-side-link"
           onClick={() => setApp({ modal: { type: 'calendar-source', accountId } })}
         >
-          <CalendarPlus size={14} /> Add a calendar from elsewhere…
+          <CalendarPlus size={14} /> {t('sidebar.addSource')}
         </button>
       </div>
       <CallWidget />
@@ -113,6 +114,7 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
 }
 
 function MiniMonth({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('calendar')
   const date = useCalendar((s) => s.date)
   const view = usePrefs((s) => s.calendarView)
   const weeks = usePrefs((s) => s.calendarWeekNumbers)
@@ -127,17 +129,25 @@ function MiniMonth({ accountId }: { accountId: string }) {
     <div className="mini-month">
       <div className="mini-month-head">
         <span>{new Date(month).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })}</span>
-        <button className="mini-btn" title="Previous month" onClick={() => setMonth(addMonths(month, -1))}>
+        <button
+          className="mini-btn"
+          title={t('sidebar.previousMonth')}
+          onClick={() => setMonth(addMonths(month, -1))}
+        >
           <ChevronLeft size={14} />
         </button>
-        <button className="mini-btn" title="Next month" onClick={() => setMonth(addMonths(month, 1))}>
+        <button
+          className="mini-btn"
+          title={t('sidebar.nextMonth')}
+          onClick={() => setMonth(addMonths(month, 1))}
+        >
           <ChevronRight size={14} />
         </button>
       </div>
       <div className={`mini-month-grid${weeks ? ' weeks' : ''}`}>
         {weeks && (
-          <span className="wd wk" title="Week">
-            W
+          <span className="wd wk" title={t('sidebar.week')}>
+            {t('sidebar.weekShort')}
           </span>
         )}
         {days.slice(0, 7).map((d) => (
@@ -152,7 +162,7 @@ function MiniMonth({ accountId }: { accountId: string }) {
               {weeks && i % 7 === 0 && (
                 <button
                   className="wk"
-                  title={`Week ${weekNumberOf(d)}`}
+                  title={t('sidebar.weekN', { week: weekNumberOf(d) })}
                   onClick={() => setCalendarDate(accountId, d)}
                 >
                   {weekNumberOf(d)}
@@ -184,14 +194,15 @@ const NONE_CALENDARS: CalendarInfo[] = []
 /** The rest of the invitations are behind "Show more", so the month and calendars stay in view */
 const INVITATIONS_SHOWN = 3
 
-const ANSWERS: { answer: Answer; label: string }[] = [
-  { answer: 'ACCEPTED', label: 'Yes' },
-  { answer: 'TENTATIVE', label: 'Maybe' },
-  { answer: 'DECLINED', label: 'No' }
-]
+const ANSWERS = [
+  { answer: 'ACCEPTED', label: 'yes' },
+  { answer: 'TENTATIVE', label: 'maybe' },
+  { answer: 'DECLINED', label: 'no' }
+] as const satisfies { answer: Answer; label: string }[]
 
 /** Invitations the user hasn't answered: from colleagues, and from mail when that is on */
 function Invitations({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('calendar')
   useCalendar((s) => s.accounts[accountId]?.invitations)
   const [busy, setBusy] = useState<string | null>(null)
   const [all, setAll] = useState(false)
@@ -206,7 +217,7 @@ function Invitations({ accountId }: { accountId: string }) {
   }
   return (
     <div className="cal-section">
-      <div className="cal-section-title">Invitations · {list.length}</div>
+      <div className="cal-section-title">{t('sidebar.invitations', { count: list.length })}</div>
       {shown.map((e) => (
         <div
           key={e.id}
@@ -221,7 +232,9 @@ function Invitations({ accountId }: { accountId: string }) {
             {formatDate(e.start)} · {formatEventTime(e)}
           </span>
           {e.organizer && (
-            <span className="cal-invite-from">From {e.organizer.name || e.organizer.email}</span>
+            <span className="cal-invite-from">
+              {t('sidebar.from', { name: e.organizer.name || e.organizer.email })}
+            </span>
           )}
           {answers && (
             <span className="cal-invite-answers">
@@ -234,7 +247,7 @@ function Invitations({ accountId }: { accountId: string }) {
                     void answer(e, x.answer)
                   }}
                 >
-                  {x.label}
+                  {t(`rsvp.${x.label}`)}
                 </button>
               ))}
             </span>
@@ -243,7 +256,7 @@ function Invitations({ accountId }: { accountId: string }) {
       ))}
       {list.length > INVITATIONS_SHOWN && (
         <button className="cal-side-link" onClick={() => setAll(!all)}>
-          {all ? 'Show fewer' : `Show ${list.length - INVITATIONS_SHOWN} more`}
+          {all ? t('sidebar.showFewer') : t('sidebar.showMore', { count: list.length - INVITATIONS_SHOWN })}
         </button>
       )}
     </div>
@@ -251,6 +264,7 @@ function Invitations({ accountId }: { accountId: string }) {
 }
 
 function CalendarList({ accountId, changes }: { accountId: string; changes: boolean }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const [coloring, setColoring] = useState<{ anchor: Anchor; href: string } | null>(null)
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const external = useCalendar((s) => s.accounts[accountId]?.external) ?? NONE_CALENDARS
@@ -294,11 +308,11 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
           ) : c.sharedBy ? (
             <span className="cal-item-note">{c.sharedBy}</span>
           ) : (
-            !c.writable && !c.subscription && <span className="cal-item-note">read-only</span>
+            !c.writable && !c.subscription && <span className="cal-item-note">{t('sidebar.readOnly')}</span>
           )}
         </button>
         {onEdit && (
-          <button className="cal-item-edit" title="Settings" onClick={onEdit}>
+          <button className="cal-item-edit" title={t('common:settings')} onClick={onEdit}>
             <Settings2 size={13} />
           </button>
         )}
@@ -306,7 +320,7 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
         {changes && !c.source && (
           <button
             className="cal-item-edit"
-            title="Color"
+            title={t('sidebar.color')}
             onClick={(e) => setColoring({ anchor: anchorFrom(e.currentTarget), href: c.href })}
           >
             <Palette size={13} />
@@ -321,7 +335,7 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
       <div className="cal-section-title">Microsoft</div>
       {microsoft
         .filter((c) => ms.accounts.includes(c.source?.id ?? ''))
-        .map((c) => item(c, c.writable ? '' : 'read-only'))}
+        .map((c) => item(c, c.writable ? '' : t('sidebar.readOnly')))}
       {msErrors && <p className="cal-side-note error">{msErrors}</p>}
     </div>
   )
@@ -342,7 +356,7 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
           onClose={() => setColoring(null)}
           className="popover cal-color-menu"
         >
-          <div className="smart-picker-title">Color of {colored.name}</div>
+          <div className="smart-picker-title">{t('sidebar.colorOf', { name: colored.name })}</div>
           <ColorPicker
             colors={CALENDAR_COLORS}
             value={colored.color}
@@ -351,25 +365,25 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
         </Popover>
       )}
       <div className="cal-section">
-        <div className="cal-section-title">My calendars</div>
-        {own.length ? own.map((c) => item(c)) : <p className="cal-side-note">No calendars yet</p>}
+        <div className="cal-section-title">{t('sidebar.mine')}</div>
+        {own.length ? own.map((c) => item(c)) : <p className="cal-side-note">{t('sidebar.noCalendars')}</p>}
       </div>
       {shared.length > 0 && (
         <div className="cal-section">
-          <div className="cal-section-title">Shared with me</div>
+          <div className="cal-section-title">{t('sidebar.shared')}</div>
           {shared.map((c) => item(c))}
         </div>
       )}
       {subscriptions.length > 0 && (
         <div className="cal-section">
-          <div className="cal-section-title">Subscriptions</div>
+          <div className="cal-section-title">{t('sidebar.subscriptions')}</div>
           {subscriptions.map((c) => item(c))}
         </div>
       )}
       {msSection}
       {mine.length > 0 && (
         <div className="cal-section">
-          <div className="cal-section-title">Other calendars</div>
+          <div className="cal-section-title">{t('sidebar.other')}</div>
           {mine.map((source) => {
             const list = external.filter((c) => c.source?.id === source.id)
             const failed = status[source.id]?.error
@@ -382,7 +396,11 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
                   ) : (
                     <div className="cal-item-row">
                       <span className="cal-item cal-source-name">{source.name}</span>
-                      <button className="cal-item-edit" title="Settings" onClick={() => edit(source.id)}>
+                      <button
+                        className="cal-item-edit"
+                        title={t('common:settings')}
+                        onClick={() => edit(source.id)}
+                      >
                         <Settings2 size={13} />
                       </button>
                     </div>
@@ -391,7 +409,11 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
                   <>
                     <div className="cal-item-row">
                       <span className="cal-source-name">{source.name}</span>
-                      <button className="cal-item-edit" title="Settings" onClick={() => edit(source.id)}>
+                      <button
+                        className="cal-item-edit"
+                        title={t('common:settings')}
+                        onClick={() => edit(source.id)}
+                      >
                         <Settings2 size={13} />
                       </button>
                     </div>
@@ -400,8 +422,9 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
                 )}
                 {problem && (
                   <p className="cal-side-note error" title={problem}>
-                    {failed ? 'Couldn’t be checked: ' : 'Busy time: '}
-                    {problem}
+                    {failed
+                      ? t('sidebar.checkFailed', { error: problem })
+                      : t('sidebar.busyFailed', { error: problem })}
                   </p>
                 )}
               </Fragment>
@@ -442,14 +465,17 @@ function useMinuteTick(): void {
 
 function whenText(e: CalendarEvent): string {
   const now = Date.now()
-  if (e.start <= now) return `Now · until ${formatTime(e.end)}`
+  if (e.start <= now) return t('calendar:sidebar.nowUntil', { time: formatTime(e.end) })
   const minutes = Math.round((e.start - now) / 60_000)
-  return minutes < 60 ? `In ${minutes} min · ${formatTime(e.start)}` : `Next · today ${formatTime(e.start)}`
+  return minutes < 60
+    ? t('calendar:sidebar.inMinutes', { count: minutes, time: formatTime(e.start) })
+    : t('calendar:sidebar.nextToday', { time: formatTime(e.start) })
 }
 
 function JoinButton({ accountId, event }: { accountId: string; event: CalendarEvent }) {
+  const { t } = useTranslation('calendar')
   const inIt = useCall((s) => s.active?.accountId === accountId && s.active.token === event.talkToken)
-  if (inIt) return <span className="cal-in-call">In the call</span>
+  if (inIt) return <span className="cal-in-call">{t('sidebar.inCall')}</span>
   return (
     <button
       className="cal-join"
@@ -458,7 +484,7 @@ function JoinButton({ accountId, event }: { accountId: string; event: CalendarEv
         joinEventCall(accountId, event)
       }}
     >
-      <Video size={13} /> Join
+      <Video size={13} /> {t('sidebar.join')}
     </button>
   )
 }
@@ -467,6 +493,7 @@ const STRIP_BEFORE = 10 * 60_000
 
 /** In the chat sidebar: the next meeting with a call, from 10 minutes before it starts until it ends. */
 export function MeetingStrip({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('calendar')
   useMinuteTick()
   useCalendar((s) => s.accounts[accountId]?.upcoming)
   const enabled = usePrefs((s) => s.meetingStrip)
@@ -486,7 +513,7 @@ export function MeetingStrip({ accountId }: { accountId: string }) {
   return (
     <div
       className="meeting-strip"
-      title="Show in the calendar"
+      title={t('sidebar.showInCalendar')}
       onClick={() => {
         showCalendar(accountId, true)
         openEvent(accountId, next)
@@ -495,12 +522,15 @@ export function MeetingStrip({ accountId }: { accountId: string }) {
       <div>
         <b>
           {next.start > now
-            ? `${next.title} in ${Math.max(1, Math.round((next.start - now) / 60_000))} min`
-            : `${next.title} now`}
+            ? t('sidebar.stripIn', {
+                title: next.title,
+                count: Math.max(1, Math.round((next.start - now) / 60_000))
+              })
+            : t('sidebar.stripNow', { title: next.title })}
         </b>
         <span>
           {formatTime(next.start)}–{formatTime(next.end)}
-          {next.attendees.length > 0 && ` · ${next.attendees.length} invited`}
+          {next.attendees.length > 0 && ` · ${t('sidebar.invited', { count: next.attendees.length })}`}
         </span>
       </div>
       <JoinButton accountId={accountId} event={next} />

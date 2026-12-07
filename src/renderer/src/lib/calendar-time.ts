@@ -1,5 +1,6 @@
 import type { CalendarEvent } from './caldav'
 import { weekStart } from './locale'
+import { t } from '@renderer/i18n'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Dates for the calendar views: local days (DST-safe, by calendar arithmetic rather than adding
@@ -155,7 +156,7 @@ export const formatTime = time
 export function formatEventTime(event: Pick<CalendarEvent, 'start' | 'end' | 'allDay'>): string {
   if (event.allDay) {
     const days = Math.round((startOfDay(event.end) - startOfDay(event.start)) / DAY_MS)
-    if (days <= 1) return 'All day'
+    if (days <= 1) return t('calendar:eventTime.allDay')
     const last = addDays(event.end, -1)
     return `${formatDate(event.start)} – ${formatDate(last)}`
   }
@@ -191,4 +192,13 @@ export function viewTitle(view: CalendarViewKind, date: number, days: number[]):
   if (first.getMonth() === last.getMonth()) return `${first.getDate()} – ${last.getDate()} ${month(days[0])}`
   const short = { day: 'numeric', month: 'short' } as const
   return `${first.toLocaleDateString(dateLocale(), short)} – ${last.toLocaleDateString(dateLocale(), { ...short, year: 'numeric' })}`
+}
+
+/** A reminder in words: "No reminder", "At the start", "10 minutes before", "1 day before" */
+export function reminderText(minutes: number | null): string {
+  if (minutes === null) return t('calendar:reminder.none')
+  if (minutes === 0) return t('calendar:reminder.atStart')
+  if (minutes % 1440 === 0) return t('calendar:reminder.days', { count: minutes / 1440 })
+  if (minutes % 60 === 0) return t('calendar:reminder.hours', { count: minutes / 60 })
+  return t('calendar:reminder.minutes', { count: minutes })
 }

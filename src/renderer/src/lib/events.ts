@@ -1,4 +1,5 @@
 import type { Room } from '@shared/talk-types'
+import { t as tr } from '@renderer/i18n'
 import { dateLocale } from '@renderer/lib/locale'
 
 /** Conversation created by the Calendar app for an event (Talk 21+); objectId is "start#end". */
@@ -69,15 +70,15 @@ function dayDiff(ts: number, now: number): number {
 export function formatEventTime(r: Room, now = Date.now() / 1000): string | null {
   const t = eventTime(r)
   if (!t) return null
-  if (t.start <= now && now < t.end) return 'Now'
+  if (t.start <= now && now < t.end) return tr('calendar:eventTime.now')
   const time = new Date(t.start * 1000).toLocaleTimeString(dateLocale(), {
     hour: 'numeric',
     minute: '2-digit'
   })
   const diff = dayDiff(t.start, now)
-  if (diff === 0) return `Today ${time}`
-  if (diff === 1) return `Tomorrow ${time}`
-  if (diff === -1) return 'Yesterday'
+  if (diff === 0) return tr('calendar:eventTime.today', { time })
+  if (diff === 1) return tr('calendar:eventTime.tomorrow', { time })
+  if (diff === -1) return tr('calendar:eventTime.yesterday')
   const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short' }
   if (new Date(t.start * 1000).getFullYear() !== new Date(now * 1000).getFullYear()) opts.year = 'numeric'
   return new Date(t.start * 1000).toLocaleDateString(dateLocale(), opts)

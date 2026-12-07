@@ -1,11 +1,14 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Repeat } from '@renderer/lib/ical-edit'
 import {
   dayName,
   defaultRule,
   describeRule,
   monthName,
+  ordinal,
   POSITIONS,
+  positionName,
   presetOf,
   presetRule,
   WEEKDAYS,
@@ -31,15 +34,12 @@ const dateInput = (ms: number): string => {
   const d = new Date(ms)
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
-const ordinal = (n: number): string =>
-  `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
-
 export function RepeatEditor({ value, start, disabled, onChange }: Props) {
+  const { t } = useTranslation('calendar')
   const rule = value && value !== 'keep' ? value : null
   const preset: Preset | 'keep' = value === 'keep' ? 'keep' : presetOf(rule, start)
   const [open, setOpen] = useState(preset === 'custom')
   const d = new Date(start)
-  const dayLong = dayName(WEEKDAYS[(d.getDay() + 6) % 7])
 
   const choose = (p: string): void => {
     if (p === 'keep') return
@@ -64,50 +64,44 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
       <div className="repeat-head">
         <select
           className="input"
-          aria-label="Repeat"
+          aria-label={t('repeat.label')}
           value={open && preset !== 'keep' ? 'custom' : preset}
           disabled={disabled}
           onChange={(e) => choose(e.target.value)}
         >
-          <option value="none">Doesn’t repeat</option>
-          <option value="daily">Every day</option>
-          <option value="weekdays">Every weekday (Monday to Friday)</option>
-          <option value="weekly">Every week on {dayLong}</option>
-          <option value="monthly">Every month on the {ordinal(d.getDate())}</option>
-          <option value="yearly">
-            Every year on {d.getDate()} {monthName(d.getMonth() + 1)}
-          </option>
-          <option value="custom">Custom…</option>
-          {preset === 'keep' && <option value="keep">As set in Nextcloud Calendar</option>}
+          <option value="none">{t('repeat.none')}</option>
+          <option value="daily">{describeRule(presetRule('daily', start), start)}</option>
+          <option value="weekdays">{t('repeat.weekdays')}</option>
+          <option value="weekly">{describeRule(presetRule('weekly', start), start)}</option>
+          <option value="monthly">{describeRule(presetRule('monthly', start), start)}</option>
+          <option value="yearly">{describeRule(presetRule('yearly', start), start)}</option>
+          <option value="custom">{t('repeat.custom')}</option>
+          {preset === 'keep' && <option value="keep">{t('repeat.keep')}</option>}
         </select>
         {rule && !open && (
           <button className="btn-link" disabled={disabled} onClick={() => setOpen(true)}>
-            More options
+            {t('repeat.moreOptions')}
           </button>
         )}
       </div>
-      {preset === 'keep' && (
-        <p className="help">
-          This event repeats in a way Hubbub can’t show; it stays as it is unless you change it.
-        </p>
-      )}
+      {preset === 'keep' && <p className="help">{t('repeat.keepHelp')}</p>}
 
       {rule && open && (
         <div className="repeat-box">
           <div className="repeat-row">
-            <span>Every</span>
+            <span>{t('repeat.every')}</span>
             <input
               className="input repeat-number"
               type="number"
               min={1}
               max={99}
-              aria-label="Interval"
+              aria-label={t('repeat.interval')}
               value={rule.interval}
               onChange={(e) => set({ interval: Math.max(1, Math.min(99, Number(e.target.value) || 1)) })}
             />
             <select
               className="input repeat-unit"
-              aria-label="Unit"
+              aria-label={t('repeat.unit')}
               value={rule.freq}
               onChange={(e) => {
                 const freq = e.target.value as Frequency
@@ -120,17 +114,17 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
                 })
               }}
             >
-              <option value="DAILY">{rule.interval > 1 ? 'days' : 'day'}</option>
-              <option value="WEEKLY">{rule.interval > 1 ? 'weeks' : 'week'}</option>
-              <option value="MONTHLY">{rule.interval > 1 ? 'months' : 'month'}</option>
-              <option value="YEARLY">{rule.interval > 1 ? 'years' : 'year'}</option>
+              <option value="DAILY">{t('repeat.units.day', { count: rule.interval })}</option>
+              <option value="WEEKLY">{t('repeat.units.week', { count: rule.interval })}</option>
+              <option value="MONTHLY">{t('repeat.units.month', { count: rule.interval })}</option>
+              <option value="YEARLY">{t('repeat.units.year', { count: rule.interval })}</option>
             </select>
           </div>
 
           {rule.freq === 'WEEKLY' && (
             <div className="repeat-row">
-              <span>On</span>
-              <div className="repeat-days" role="group" aria-label="Weekdays">
+              <span>{t('repeat.on')}</span>
+              <div className="repeat-days" role="group" aria-label={t('repeat.weekdaysGroup')}>
                 {WEEKDAYS.map((w) => (
                   <button
                     key={w}
@@ -148,8 +142,8 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
 
           {rule.freq === 'YEARLY' && (
             <div className="repeat-row top">
-              <span>In</span>
-              <div className="repeat-months" role="group" aria-label="Months">
+              <span>{t('repeat.in')}</span>
+              <div className="repeat-months" role="group" aria-label={t('repeat.months')}>
                 {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                   <button
                     key={m}
@@ -173,10 +167,12 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
                   checked={rule.monthMode === 'day'}
                   onChange={() => set({ monthMode: 'day' })}
                 />
-                {rule.freq === 'YEARLY' ? `On the ${ordinal(d.getDate())}` : 'On these days'}
+                {rule.freq === 'YEARLY'
+                  ? t('repeat.onTheDay', { day: ordinal(d.getDate()) })
+                  : t('repeat.onTheseDays')}
               </label>
               {rule.freq === 'MONTHLY' && rule.monthMode === 'day' && (
-                <div className="repeat-monthdays" role="group" aria-label="Days of the month">
+                <div className="repeat-monthdays" role="group" aria-label={t('repeat.daysOfMonth')}>
                   {Array.from({ length: 31 }, (_, i) => i + 1).map((n) => (
                     <button
                       key={n}
@@ -196,22 +192,22 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
                   checked={rule.monthMode === 'weekday'}
                   onChange={() => set({ monthMode: 'weekday' })}
                 />
-                On the
+                {t('repeat.onThe')}
                 <select
                   className="input repeat-inline"
-                  aria-label="Which"
+                  aria-label={t('repeat.which')}
                   value={rule.setPos}
                   onChange={(e) => set({ monthMode: 'weekday', setPos: Number(e.target.value) })}
                 >
                   {POSITIONS.map((p) => (
                     <option key={p.value} value={p.value}>
-                      {p.label}
+                      {positionName(p.value)}
                     </option>
                   ))}
                 </select>
                 <select
                   className="input repeat-inline"
-                  aria-label="Weekday"
+                  aria-label={t('repeat.weekday')}
                   value={rule.weekday}
                   onChange={(e) => set({ monthMode: 'weekday', weekday: e.target.value as Weekday })}
                 >
@@ -226,7 +222,7 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
           )}
 
           <div className="repeat-choice">
-            <span className="repeat-label">Ends</span>
+            <span className="repeat-label">{t('repeat.ends')}</span>
             <label className="repeat-radio">
               <input
                 type="radio"
@@ -234,7 +230,7 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
                 checked={rule.end === 'never'}
                 onChange={() => set({ end: 'never' })}
               />
-              Never
+              {t('repeat.never')}
             </label>
             <label className="repeat-radio">
               <input
@@ -243,17 +239,17 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
                 checked={rule.end === 'count'}
                 onChange={() => set({ end: 'count' })}
               />
-              After
+              {t('repeat.after')}
               <input
                 className="input repeat-number"
                 type="number"
                 min={1}
                 max={999}
-                aria-label="Number of times"
+                aria-label={t('repeat.numberOfTimes')}
                 value={rule.count}
                 onChange={(e) => set({ end: 'count', count: Math.max(1, Number(e.target.value) || 1) })}
               />
-              times
+              {t('repeat.times', { count: rule.count })}
             </label>
             <label className="repeat-radio">
               <input
@@ -267,11 +263,11 @@ export function RepeatEditor({ value, start, disabled, onChange }: Props) {
                   })
                 }
               />
-              On
+              {t('repeat.onDate')}
               <input
                 className="input repeat-date"
                 type="date"
-                aria-label="Last day"
+                aria-label={t('repeat.lastDay')}
                 value={rule.until !== null ? dateInput(rule.until) : ''}
                 min={dateInput(start)}
                 onChange={(e) => {

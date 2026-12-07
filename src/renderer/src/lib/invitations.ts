@@ -1,4 +1,5 @@
 import ICAL from 'ical.js'
+import { t } from '@renderer/i18n'
 import type { Answer } from './caldav'
 
 // Invitations that arrive by mail (iMIP: an iCalendar part with METHOD:REQUEST or CANCEL), as
@@ -49,7 +50,7 @@ export function parseMailInvitation(text: string, method: string): MailInvitatio
     method: m,
     uid,
     sequence: Number(master.getFirstPropertyValue('sequence') ?? 0),
-    title: event.summary || 'Untitled event',
+    title: event.summary || t('calendar:untitledEvent'),
     start: event.startDate?.toJSDate().getTime() ?? 0,
     organizer: String(master.getFirstPropertyValue('organizer') ?? '').replace(/^mailto:/i, '') || undefined,
     end,

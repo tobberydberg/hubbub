@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   Bell,
   CalendarDays,
@@ -15,7 +16,7 @@ import {
   Video
 } from 'lucide-react'
 import type { Answer, EventPerson } from '@renderer/lib/caldav'
-import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
+import { formatDate, formatEventTime, reminderText } from '@renderer/lib/calendar-time'
 import { fold, type Person } from '@renderer/lib/people'
 import { setApp, useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
@@ -39,30 +40,22 @@ import { GuestPassword } from '../calls/MeetingPassword'
 // A calendar event in the side panel: when and where, its call and chat, your answer, and who is
 // coming.
 
-export const ANSWER_LABEL: Record<Answer, { label: string; className: string }> = {
-  ACCEPTED: { label: 'Yes', className: 'ans-yes' },
-  TENTATIVE: { label: 'Maybe', className: 'ans-maybe' },
-  DECLINED: { label: 'No', className: 'ans-no' },
-  'NEEDS-ACTION': { label: 'No answer', className: 'ans-waiting' },
-  DELEGATED: { label: 'Delegated', className: 'ans-waiting' }
+/** An answer's label (a key of calendar:rsvp) and look */
+export const ANSWER_LABEL: Record<
+  Answer,
+  { label: 'yes' | 'maybe' | 'no' | 'noAnswer' | 'delegated'; className: string }
+> = {
+  ACCEPTED: { label: 'yes', className: 'ans-yes' },
+  TENTATIVE: { label: 'maybe', className: 'ans-maybe' },
+  DECLINED: { label: 'no', className: 'ans-no' },
+  'NEEDS-ACTION': { label: 'noAnswer', className: 'ans-waiting' },
+  DELEGATED: { label: 'delegated', className: 'ans-waiting' }
 }
 
-const CHOICES: { answer: Answer; label: string }[] = [
-  { answer: 'ACCEPTED', label: 'Yes' },
-  { answer: 'TENTATIVE', label: 'Maybe' },
-  { answer: 'DECLINED', label: 'No' }
-]
-
-const reminderText = (minutes: number): string =>
-  minutes === 0
-    ? 'At the start'
-    : minutes % 1440 === 0
-      ? `${minutes / 1440} ${minutes === 1440 ? 'day' : 'days'} before`
-      : minutes % 60 === 0
-        ? `${minutes / 60} ${minutes === 60 ? 'hour' : 'hours'} before`
-        : `${minutes} minutes before`
+const CHOICES: Answer[] = ['ACCEPTED', 'TENTATIVE', 'DECLINED']
 
 export function EventPanel({ accountId, eventId }: { accountId: string; eventId: string }) {
+  const { t } = useTranslation(['calendar', 'common'])
   // Re-render when events reload, so the panel follows changes made elsewhere
   useCalendar((s) => s.accounts[accountId])
   const event = findEvent(accountId, eventId)
@@ -109,7 +102,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   if (!event) {
     return (
       <div className="empty-state">
-        <p>This event isn’t in the calendar any more.</p>
+        <p>{t('panel.gone')}</p>
       </div>
     )
   }
@@ -166,7 +159,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
         {event.recurrenceId && (
           <div>
             <Repeat size={16} />
-            <span>Repeating event</span>
+            <span>{t('panel.repeating')}</span>
           </div>
         )}
         {calendar && (
@@ -176,8 +169,8 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
               <label className="event-calendar movable" style={{ ['--c' as string]: calendar.color }}>
                 <select
                   className="input"
-                  aria-label="Calendar"
-                  title={event.recurrenceId ? 'Moves every occurrence' : 'Move to another calendar'}
+                  aria-label={t('io.calendar')}
+                  title={event.recurrenceId ? t('panel.movesEvery') : t('panel.move')}
                   value={calendar.href}
                   disabled={moving}
                   onChange={(e) => void move(e.target.value)}
@@ -194,11 +187,13 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
                 {calendar.name}
                 {(calendar.source || calendar.subscription) && (
                   <span className="event-calendar-note">
-                    {calendar.source && calendar.source.name !== calendar.name
-                      ? `${calendar.source.name} · `
-                      : ''}
-                    {calendar.subscription ? 'subscription · ' : ''}
-                    {calendar.writable ? 'Microsoft' : 'read-only'}
+                    {[
+                      ...(calendar.source && calendar.source.name !== calendar.name
+                        ? [calendar.source.name]
+                        : []),
+                      ...(calendar.subscription ? [t('panel.subscription')] : []),
+                      calendar.writable ? 'Microsoft' : t('sidebar.readOnly')
+                    ].join(' · ')}
                   </span>
                 )}
               </span>
@@ -230,24 +225,22 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
       {event.talkToken && (
         <div className="event-actions">
           {inCall ? (
-            <span className="cal-in-call">You’re in the call</span>
+            <span className="cal-in-call">{t('panel.inCall')}</span>
           ) : (
             <button
               className={`ev-btn join${live ? ' live' : ''}`}
               onClick={() => joinEventCall(accountId, event)}
             >
-              <Video size={16} /> Join call
+              <Video size={16} /> {t('menu.joinCall')}
             </button>
           )}
           {
             <button
               className="ev-btn light"
-              title={
-                roomName ? undefined : 'You’re not in this conversation (any more): opening it joins it again'
-              }
+              title={roomName ? undefined : t('panel.notInConversation')}
               onClick={() => openEventChat(accountId, event)}
             >
-              <MessageSquare size={16} /> Open chat
+              <MessageSquare size={16} /> {t('panel.openChat')}
             </button>
           }
         </div>
@@ -260,7 +253,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
             title={event.onlineMeeting.url}
             onClick={() => void window.hubbub.app.openExternal(event.onlineMeeting!.url)}
           >
-            <Video size={16} /> Join {event.onlineMeeting.service} meeting
+            <Video size={16} /> {t('menu.joinService', { service: event.onlineMeeting.service })}
           </button>
         </div>
       )}
@@ -268,10 +261,10 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
       <div className="event-actions">
         <button
           className="ev-btn light"
-          title="The meeting’s notes, mail, chat, files and people on one page"
+          title={t('panel.hubHelp')}
           onClick={() => openMeetingHub(accountId, event)}
         >
-          <LayoutDashboard size={16} /> Open meeting hub
+          <LayoutDashboard size={16} /> {t('panel.openHub')}
         </button>
       </div>
 
@@ -281,60 +274,60 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
             className="ev-btn light"
             onClick={() => copyMeetingLink(eventMeetingInfo(accountId, event))}
           >
-            <Copy size={16} /> Copy link
+            <Copy size={16} /> {t('panel.copyLink')}
           </button>
           <button
             className="ev-btn light"
-            title="What, when, the link and how to dial in, to paste into a mail or a chat"
+            title={t('panel.copyDetailsHelp')}
             onClick={() => copyMeetingInfo(eventMeetingInfo(accountId, event))}
           >
-            <ClipboardCopy size={16} /> Copy details
+            <ClipboardCopy size={16} /> {t('menu.copyDetails')}
           </button>
         </div>
       )}
 
       {event.talkToken && moderator && guestsPossible && (
         <div className="event-section">
-          <div className="event-label">Password for guests</div>
+          <div className="event-label">{t('dialog.guestPassword')}</div>
           <GuestPassword accountId={accountId} token={event.talkToken} event={event} editable />
         </div>
       )}
 
       {event.myAnswer && (
         <div className="event-section">
-          <div className="event-label">Your answer</div>
+          <div className="event-label">{t('menu.answer')}</div>
           {event.recurrenceId && (
-            <div className="event-scope" role="radiogroup" aria-label="Answer for">
+            <div className="event-scope" role="radiogroup" aria-label={t('panel.answerFor')}>
               <button role="radio" aria-checked={!onlyThis} onClick={() => setOnlyThis(false)}>
-                All occurrences
+                {t('panel.allOccurrences')}
               </button>
               <button role="radio" aria-checked={onlyThis} onClick={() => setOnlyThis(true)}>
-                Only {formatDate(event.start, { weekday: 'short' })}
+                {t('menu.onlyOn', { date: formatDate(event.start, { weekday: 'short' }) })}
               </button>
             </div>
           )}
-          <div className="event-rsvp" role="radiogroup" aria-label="Your answer">
+          <div className="event-rsvp" role="radiogroup" aria-label={t('menu.answer')}>
             {CHOICES.map((c) => (
               <button
-                key={c.answer}
+                key={c}
                 role="radio"
-                aria-checked={answer === c.answer}
+                aria-checked={answer === c}
                 className={[
-                  answer === c.answer ? `on ${ANSWER_LABEL[c.answer].className}` : '',
-                  answering === c.answer ? 'busy' : ''
+                  answer === c ? `on ${ANSWER_LABEL[c].className}` : '',
+                  answering === c ? 'busy' : ''
                 ]
                   .filter(Boolean)
                   .join(' ')}
                 disabled={!!answering || !mayAnswer(access)}
-                title={mayAnswer(access) ? undefined : 'The calendar is view-only (Settings → Calendar)'}
-                onClick={() => void respond(c.answer)}
+                title={mayAnswer(access) ? undefined : t('panel.viewOnly')}
+                onClick={() => void respond(c)}
               >
-                {c.label}
+                {t(`rsvp.${ANSWER_LABEL[c].label}`)}
               </button>
             ))}
           </div>
           {event.myAnswer === 'NEEDS-ACTION' && event.organizer && (
-            <p className="event-hint">{event.organizer.name} is waiting for your answer.</p>
+            <p className="event-hint">{t('panel.waiting', { name: event.organizer.name })}</p>
           )}
         </div>
       )}
@@ -342,7 +335,8 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
       {invited.length > 0 && (
         <div className="event-section">
           <div className="event-label">
-            {invited.length} invited{yes ? ` · ${yes} yes` : ''}
+            {t('sidebar.invited', { count: invited.length })}
+            {yes ? ` · ${t('panel.yesCount', { count: yes })}` : ''}
           </div>
           <div className="event-people">
             {invited.map((p) => {
@@ -365,10 +359,10 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
                     }}
                   >
                     {p.name || p.email}
-                    {p.isMe && ' (you)'}
+                    {p.isMe && ` ${t('panel.you')}`}
                   </span>
                   <span className={`event-person-answer ${status ? status.className : 'ans-yes'}`}>
-                    {status ? status.label : 'Organizer'}
+                    {status ? t(`rsvp.${status.label}`) : t('answer.organizer')}
                   </span>
                 </div>
               )
@@ -379,7 +373,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
 
       {event.description && (
         <div className="event-section">
-          <div className="event-label">Description</div>
+          <div className="event-label">{t('dialog.description')}</div>
           <p className="event-description">
             <Linkified text={event.description} />
           </p>
@@ -388,7 +382,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
 
       {!!event.attachments?.length && (
         <div className="event-section">
-          <div className="event-label">Attachments</div>
+          <div className="event-label">{t('dialog.attachments')}</div>
           <div className="ev-attachments">
             {event.attachments.map((a) => {
               const name = a.name.split('/').pop() || a.name
@@ -399,7 +393,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
                   </span>
                   <button
                     className="ev-attachment-name"
-                    title={`Open ${name}`}
+                    title={t('attachments.open', { name })}
                     onClick={() =>
                       server && a.url.startsWith(server)
                         ? openInNextcloud(accountId, a.url)
@@ -423,10 +417,10 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
             className="ev-btn light"
             onClick={() => setApp({ modal: { type: 'event-edit', accountId, eventId: event.id } })}
           >
-            <Pencil size={15} /> Edit
+            <Pencil size={15} /> {t('common:actions.edit')}
           </button>
           <button className="ev-btn light danger" onClick={() => setConfirmDelete(true)}>
-            <Trash2 size={15} /> Delete
+            <Trash2 size={15} /> {t('common:actions.delete')}
           </button>
         </div>
       )}
@@ -434,22 +428,22 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
         <div className="event-confirm">
           <span>
             {event.recurrenceId
-              ? 'Delete only this one, or the whole series?'
+              ? t('panel.deleteWhich')
               : event.attendees.length
-                ? 'Delete the event? The invited people are told.'
-                : 'Delete the event?'}
+                ? t('panel.deleteTold')
+                : t('menu.deleteEvent')}
           </span>
           <div className="event-actions">
             {event.recurrenceId && (
               <button className="ev-btn danger-solid" onClick={() => void remove(true)}>
-                This one
+                {t('panel.thisOne')}
               </button>
             )}
             <button className="ev-btn danger-solid" onClick={() => void remove(false)}>
-              {event.recurrenceId ? 'All of them' : 'Delete'}
+              {event.recurrenceId ? t('panel.allOfThem') : t('common:actions.delete')}
             </button>
             <button className="ev-btn light" onClick={() => setConfirmDelete(false)}>
-              Cancel
+              {t('common:actions.cancel')}
             </button>
           </div>
         </div>
@@ -460,7 +454,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
           className="cal-side-link dark"
           onClick={() => void window.hubbub.app.openExternal(nextcloudCalendarUrl(accountId, event.start))}
         >
-          <ExternalLink size={14} /> Open in Nextcloud Calendar
+          <ExternalLink size={14} /> {t('menu.openNextcloud')}
         </button>
       )}
     </div>

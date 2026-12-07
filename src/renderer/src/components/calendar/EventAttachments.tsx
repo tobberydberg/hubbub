@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ChevronRight, Folder, FolderOpen, Paperclip, Upload, X } from 'lucide-react'
 import type { EventAttachment } from '@renderer/lib/caldav'
 import { crumbs, parseFolder, type DavFile } from '@renderer/lib/files'
@@ -44,6 +45,7 @@ export function EventAttachments({
   attachments: EventAttachment[]
   onChange: (next: EventAttachment[]) => void
 }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const server = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const userId = useApp((s) => s.accounts[accountId]?.info.userId ?? '')
   const input = useRef<HTMLInputElement>(null)
@@ -54,7 +56,7 @@ export function EventAttachments({
 
   const add = (a: EventAttachment): void => {
     if (current.current.some((x) => (x.fileId && x.fileId === a.fileId) || x.name === a.name)) {
-      showToast(`${baseName(a)} is attached already`)
+      showToast(t('attachments.already', { name: baseName(a) }))
       return
     }
     onChange([...current.current, a])
@@ -79,10 +81,10 @@ export function EventAttachments({
         if (!res.ok) throw new Error(res.error ?? `HTTP ${res.status}`)
         const listed = parseFolder(await window.hubbub.filesList(accountId, FOLDER), userId)
         const f = listed.find((x) => x.path === res.path)
-        if (!f?.fileId) throw new Error('It was uploaded, but couldn’t be found')
+        if (!f?.fileId) throw new Error(t('attachments.notFound'))
         add(attachmentFor(server, f))
       } catch (err) {
-        showToast(`${file.name} couldn’t be attached: ${errorText(err)}`, 'error')
+        showToast(t('attachments.failed', { name: file.name, error: errorText(err) }), 'error')
       }
     }
   }
@@ -108,7 +110,7 @@ export function EventAttachments({
           </span>
           <button
             className="ev-attachment-name"
-            title={`Open ${baseName(a)}`}
+            title={t('attachments.open', { name: baseName(a) })}
             onClick={() =>
               a.url.startsWith(server)
                 ? openInNextcloud(accountId, a.url)
@@ -118,11 +120,11 @@ export function EventAttachments({
             {baseName(a)}
           </button>
           {a.sharedTypes?.split(',').includes('3') && (
-            <span className="ev-attachment-note">shared by link</span>
+            <span className="ev-attachment-note">{t('attachments.sharedByLink')}</span>
           )}
           <button
             className="icon-btn small"
-            title="Remove from the event (the file stays)"
+            title={t('attachments.remove')}
             onClick={() => onChange(attachments.filter((x) => x !== a))}
           >
             <X size={14} />
@@ -136,10 +138,10 @@ export function EventAttachments({
       />
       <div className="ev-attachment-add">
         <button className="link-btn" onClick={() => input.current?.click()}>
-          <Upload size={14} /> Upload from this computer…
+          <Upload size={14} /> {t('attachments.upload')}
         </button>
         <button className="link-btn" onClick={() => setPicking(!picking)}>
-          <FolderOpen size={14} /> {picking ? 'Close Nextcloud Files' : 'Choose from Nextcloud Files…'}
+          <FolderOpen size={14} /> {picking ? t('attachments.closeFiles') : t('attachments.chooseFiles')}
         </button>
         <input
           ref={input}
@@ -177,6 +179,7 @@ function FilePicker({
   userId: string
   onPick: (f: DavFile) => void
 }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const [path, setPath] = useState('/')
   const [entries, setEntries] = useState<DavFile[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -198,7 +201,7 @@ function FilePicker({
         {crumbs(path).map((c, i, all) => (
           <span key={c.path} className="files-crumb">
             <button onClick={() => setPath(c.path)} disabled={i === all.length - 1}>
-              {i === 0 ? 'All files' : c.name}
+              {i === 0 ? t('attachments.allFiles') : c.name}
             </button>
             {i < all.length - 1 && <ChevronRight size={13} />}
           </span>
@@ -206,14 +209,16 @@ function FilePicker({
       </div>
       <div className="files-picker-list">
         {error && <div className="files-empty">{error}</div>}
-        {!error && !entries && <div className="files-empty">Loading…</div>}
-        {entries?.length === 0 && <div className="files-empty">Nothing in here</div>}
+        {!error && !entries && <div className="files-empty">{t('common:status.loading')}</div>}
+        {entries?.length === 0 && <div className="files-empty">{t('attachments.empty')}</div>}
         {entries?.map((f) => (
           <button
             key={f.path}
             className="files-picker-item"
             onClick={() => (f.folder ? setPath(f.path) : f.fileId && onPick(f))}
-            title={f.folder ? `Open ${f.name}` : `Attach ${f.name}`}
+            title={
+              f.folder ? t('attachments.open', { name: f.name }) : t('attachments.attach', { name: f.name })
+            }
           >
             {f.folder ? <Folder size={16} /> : <Paperclip size={16} />}
             <span>{f.name}</span>

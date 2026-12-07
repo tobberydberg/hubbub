@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { DoorOpen } from 'lucide-react'
 import { parseRooms, type BookableRoom } from '@renderer/lib/booking'
@@ -38,6 +39,7 @@ export function RoomPicker({
   booked: string[]
   onBook: (room: BookableRoom) => void
 }) {
+  const { t } = useTranslation('calendar')
   const [rooms, setRooms] = useState<BookableRoom[]>([])
   const [busy, setBusy] = useState<Set<string>>(new Set())
 
@@ -53,7 +55,7 @@ export function RoomPicker({
   useEffect(() => {
     if (!key || !organizer || !(end > start)) return
     let current = true
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       window.hubbub
         .freeBusy(accountId, organizer, key.split(','), utcStamp(start), utcStamp(end))
         .then((xml) => {
@@ -71,7 +73,7 @@ export function RoomPicker({
     }, 300)
     return () => {
       current = false
-      clearTimeout(t)
+      clearTimeout(timer)
     }
   }, [accountId, organizer, key, start, end])
 
@@ -84,20 +86,20 @@ export function RoomPicker({
         className="input"
         value=""
         disabled={!organizer || !free.length}
-        title={organizer ? undefined : 'Booking a room needs an email address on your account'}
+        title={organizer ? undefined : t('rooms.needsEmail')}
         onChange={(e) => {
           const room = rooms.find((r) => r.email === e.target.value)
           if (room) onBook(room)
         }}
       >
-        <option value="">{free.length ? 'Book a room…' : 'All rooms are added'}</option>
+        <option value="">{free.length ? t('rooms.book') : t('rooms.allAdded')}</option>
         {free.map((r) => (
           <option key={r.email} value={r.email} disabled={busy.has(r.email.toLowerCase())}>
             {[
               r.name,
-              r.capacity ? `${r.capacity} seats` : '',
+              r.capacity ? t('rooms.seats', { count: r.capacity }) : '',
               r.building,
-              busy.has(r.email.toLowerCase()) ? 'busy then' : ''
+              busy.has(r.email.toLowerCase()) ? t('rooms.busy') : ''
             ]
               .filter(Boolean)
               .join(' · ')}

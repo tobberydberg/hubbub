@@ -2,6 +2,8 @@ import ICAL from 'ical.js'
 import type { EventPerson } from './caldav'
 import { escapeHtml } from './mail-compose'
 import { fold, type Person } from './people'
+import { t } from '@renderer/i18n'
+import { resources } from '@renderer/i18n/resources'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Meeting notes: a note in Nextcloud Notes for one meeting (one occurrence of a repeating one), made
@@ -55,14 +57,14 @@ export function meetingNoteTemplate(e: {
     '',
     `${when}${time}`,
     '',
-    '## Agenda',
+    `## ${t('calendar:meetingNotes.agenda')}`,
     '',
     '1. ',
     '',
-    '## Notes',
+    `## ${t('calendar:meetingNotes.notes')}`,
     '',
     '',
-    '## Action items',
+    `## ${t('calendar:meetingNotes.actionItems')}`,
     '',
     '- [ ] ',
     ''
@@ -234,10 +236,19 @@ export interface ActionItem {
   due?: string
 }
 
+/** The heading of the action items in the template, in every language (notes are shared across languages) */
+const ACTION_HEADINGS = Object.values(resources).map((r) => r.calendar.meetingNotes.actionItems.toLowerCase())
+
+const isActionHeading = (line: string): boolean => {
+  const m = /^#{1,6}\s+(.*)$/.exec(line.trim())
+  const text = m?.[1].toLowerCase() ?? ''
+  return ACTION_HEADINGS.some((h) => text.startsWith(h) && !/[\p{L}\p{N}_]/u.test(text.charAt(h.length)))
+}
+
 /** The action items of a note: the list under a heading "Action items" (or every checkbox, without one) */
 export function actionItems(markdown: string): ActionItem[] {
   const lines = markdown.split(/\r?\n/)
-  const start = lines.findIndex((l) => /^#{1,6}\s+action items\b/i.test(l.trim()))
+  const start = lines.findIndex(isActionHeading)
   const section =
     start >= 0
       ? lines.slice(

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { useApp } from '@renderer/store/app'
 import { addMyAddress } from '@renderer/sync/calendar'
 
@@ -9,7 +10,7 @@ import { addMyAddress } from '@renderer/sync/calendar'
 export function AddAddress({
   accountId,
   email,
-  label = 'Add to my addresses',
+  label,
   onDone
 }: {
   accountId: string
@@ -17,6 +18,7 @@ export function AddAddress({
   label?: string
   onDone?: () => void
 }) {
+  const { t } = useTranslation('calendar')
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const [busy, setBusy] = useState(false)
   const [askPassword, setAskPassword] = useState(false)
@@ -39,7 +41,7 @@ export function AddAddress({
     } else if (res.needsPassword && !pw) {
       setAskPassword(true)
     } else {
-      setError(res.error ?? 'That didn’t work')
+      setError(res.error ?? t('addAddress.failed'))
     }
   }
 
@@ -49,20 +51,18 @@ export function AddAddress({
       onClick={() =>
         void window.hubbub.app.openExternal(`${serverUrl.replace(/\/+$/, '')}/index.php/settings/user`)
       }
-    >
-      add it in your Nextcloud personal settings
-    </button>
+    />
   )
 
   if (!askPassword) {
     return (
       <span className="add-address">
         <button className="ev-btn light" disabled={busy || !email} onClick={() => void add()}>
-          {busy ? 'Adding…' : label}
+          {busy ? t('addAddress.adding') : (label ?? t('addAddress.add'))}
         </button>
         {error && (
           <span className="add-address-error">
-            {error}. You can also {settings}.
+            <Trans t={t} i18nKey="addAddress.failedHelp" values={{ error }} components={{ settings }} />
           </span>
         )}
       </span>
@@ -70,25 +70,24 @@ export function AddAddress({
   }
   return (
     <span className="add-address asking">
-      <span className="add-address-note">Nextcloud wants your password to change your email addresses:</span>
+      <span className="add-address-note">{t('addAddress.askPassword')}</span>
       <span className="add-address-row">
         <input
           className="input"
           type="password"
           autoFocus
-          placeholder="Your Nextcloud password"
+          placeholder={t('addAddress.password')}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && password && void add(password)}
         />
         <button className="ev-btn" disabled={busy || !password} onClick={() => void add(password)}>
-          Confirm
+          {t('addAddress.confirm')}
         </button>
       </span>
-      {error && <span className="add-address-error">{error}.</span>}
+      {error && <span className="add-address-error">{t('addAddress.error', { error })}</span>}
       <span className="add-address-note">
-        Used once and not kept. Signing in with single sign-on or two-factor? Then {settings} (Personal info →
-        Email); Hubbub picks it up when you come back.
+        <Trans t={t} i18nKey="addAddress.passwordHelp" components={{ settings }} />
       </span>
     </span>
   )

@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as tr } from '@renderer/i18n'
 import {
   Check,
   ChevronRight,
@@ -88,7 +90,11 @@ const time = (ms: number): string =>
 
 const minutes = (ms: number): string => {
   const m = Math.round(ms / 60_000)
-  return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`
+  return m >= 60
+    ? m % 60
+      ? tr('calendar:hub.hoursMinutes', { h: Math.floor(m / 60), m: m % 60 })
+      : tr('calendar:hub.hours', { h: m / 60 })
+    : tr('calendar:hub.minutes', { m })
 }
 
 /** Ticks every half minute, for "Starts in …" */
@@ -102,6 +108,7 @@ function useNow(): number {
 }
 
 export function MeetingHub({ accountId, opened }: { accountId: string; opened: CalendarEvent }) {
+  const { t } = useTranslation(['calendar', 'common'])
   // The event as loaded now (changes made meanwhile), or as it was when the hub opened
   useCalendar((s) => s.accounts[accountId]?.view)
   const event = findEvent(accountId, opened.id) ?? opened
@@ -186,13 +193,14 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
   // How long the call went, when there was one of a minute or more; else the meeting as planned
   const held = call?.duration && call.duration >= 60 ? call : null
   const chip = ended
-    ? `Ended ${time(held ? (held.startedAt + (held.duration ?? 0)) * 1000 : event.end)} · ${minutes(
-        held ? (held.duration ?? 0) * 1000 : event.end - event.start
-      )}`
+    ? t('hub.ended', {
+        time: time(held ? (held.startedAt + (held.duration ?? 0)) * 1000 : event.end),
+        length: minutes(held ? (held.duration ?? 0) * 1000 : event.end - event.start)
+      })
     : now >= event.start
-      ? `Started ${minutes(now - event.start)} ago`
+      ? t('hub.started', { length: minutes(now - event.start) })
       : event.start - now < 24 * 3_600_000
-        ? `Starts in ${minutes(event.start - now)}`
+        ? t('hub.starts', { length: minutes(event.start - now) })
         : null
 
   const joinable = !ended && (!!event.talkToken || !!event.onlineMeeting)
@@ -204,20 +212,24 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
           <div className="hub-head-text">
             <nav className="hub-crumbs">
               <button className="link-btn" onClick={() => closeMeetingHub(accountId)}>
-                Calendar
+                {t('common:apps.calendar')}
               </button>
-              <ChevronRight size={12} /> Meeting hub
+              <ChevronRight size={12} /> {t('hub.title')}
             </nav>
             <h1>{event.title}</h1>
             <div className="hub-meta">
               <span>
                 {formatDate(event.start, { weekday: 'short' })}, {formatEventTime(event)}
               </span>
-              {event.recurrenceId && <span>Repeats</span>}
+              {event.recurrenceId && <span>{t('hub.repeats')}</span>}
               {calendar && <span>{calendar.name}</span>}
               {event.organizer && (
                 <span>
-                  Organizer: {event.organizer.isMe ? 'you' : event.organizer.name || event.organizer.email}
+                  {t('hub.organizer', {
+                    name: event.organizer.isMe
+                      ? t('findTime.you')
+                      : event.organizer.name || event.organizer.email
+                  })}
                 </span>
               )}
             </div>
@@ -226,7 +238,7 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
             {chip && <span className={`hub-chip${live ? ' live' : ended ? ' ended' : ''}`}>{chip}</span>}
             {ended && notesOn && noteId != null && (
               <button className="btn btn-tertiary" onClick={() => setSharing(true)}>
-                <Share2 size={16} /> Share the notes
+                <Share2 size={16} /> {t('hub.shareNotes')}
               </button>
             )}
             {canEdit && (
@@ -234,12 +246,12 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
                 className="btn btn-tertiary"
                 onClick={() => setApp({ modal: { type: 'event-edit', accountId, eventId: event.id } })}
               >
-                Edit
+                {t('common:actions.edit')}
               </button>
             )}
             {joinable &&
               (inCall ? (
-                <span className="cal-in-call">You’re in the call</span>
+                <span className="cal-in-call">{t('panel.inCall')}</span>
               ) : (
                 <button
                   className="btn btn-primary"
@@ -250,8 +262,10 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
                       : void window.hubbub.app.openExternal(event.onlineMeeting!.url)
                   }
                 >
-                  <Video size={16} /> Join{' '}
-                  {event.onlineMeeting && !event.talkToken ? event.onlineMeeting.service : 'call'}
+                  <Video size={16} />{' '}
+                  {event.onlineMeeting && !event.talkToken
+                    ? t('hub.joinService', { service: event.onlineMeeting.service })
+                    : t('menu.joinCall')}
                 </button>
               ))}
           </div>
@@ -288,7 +302,11 @@ export function MeetingHub({ accountId, opened }: { accountId: string; opened: C
             {event.talkToken &&
               canModerate(room) &&
               (room?.type === RoomType.Public || room?.type === RoomType.Group) && (
-                <Card icon={<KeyRound size={16} />} title="Password for guests" className="hub-password">
+                <Card
+                  icon={<KeyRound size={16} />}
+                  title={t('dialog.guestPassword')}
+                  className="hub-password"
+                >
                   <GuestPassword accountId={accountId} token={event.talkToken} event={event} editable />
                 </Card>
               )}
@@ -365,6 +383,7 @@ function NotesCard({
   onMade: (id: number) => void
   onSharedText: (text: string) => void
 }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const open = useNotes((s) => s.accounts[accountId]?.open)
   const ownSaving = useNotes((s) => s.accounts[accountId]?.saving ?? 'saved')
   const note = useNotes((s) => s.accounts[accountId]?.notes?.find((n) => n.id === noteId))
@@ -376,7 +395,7 @@ function NotesCard({
   // Written together in Hubbub's editor: your note, or the file someone shared with you
   const fileId = shared ? shared.fileId : (noteId ?? null)
   const collab = useTextSession(accountId, fileId && fileId > 0 ? fileId : null, {
-    label: () => `Wrote in the notes of “${event.title}”`,
+    label: () => tr('calendar:hub.wroteIn', { title: event.title }),
     keepCopy: (markdown) => keepYourVersion(accountId, markdown, MEETING_CATEGORY),
     seed: () => (!shared && noteId != null ? keptNoteText(accountId, noteId) : Promise.resolve(null))
   })
@@ -424,12 +443,12 @@ function NotesCard({
   // What others change shows while the hub is open (and in what's read from the notes)
   useEffect(() => {
     if ((noteId == null && !shared) || !plain) return
-    const t = setInterval(() => {
+    const timer = setInterval(() => {
       if (document.visibilityState !== 'visible') return
       if (file.current) void file.current.refresh()
       else if (noteId != null) void refreshOpenNote(accountId, noteId)
     }, 15_000)
-    return () => clearInterval(t)
+    return () => clearInterval(timer)
   }, [accountId, noteId, shared, plain])
   // The note's title and category, from Notes' list
   useEffect(() => {
@@ -453,7 +472,7 @@ function NotesCard({
   const previewButton = (
     <button
       className={`icon-btn small${preview ? ' active' : ''}`}
-      title={preview ? 'Write' : 'Preview'}
+      title={preview ? t('hub.write') : t('hub.preview')}
       onClick={() => setPreview(!preview)}
     >
       {preview ? <Pencil size={15} /> : <Eye size={15} />}
@@ -463,12 +482,12 @@ function NotesCard({
     <Card
       className="hub-notes"
       icon={<NotebookPen size={16} />}
-      title="Meeting notes"
+      title={t('hub.notes')}
       extra={
         shared ? (
           <>
             <span className="hub-card-sub" title={shared.path}>
-              {shared.ownerName}’s notes
+              {t('hub.theirNotes', { name: shared.ownerName })}
             </span>
             {plain && previewButton}
           </>
@@ -476,7 +495,7 @@ function NotesCard({
           noteId != null && (
             <>
               <span className="hub-card-sub">
-                Notes › {note?.category || 'Meetings'} › {note?.title ?? '…'}
+                {t('common:apps.notes')} › {note?.category || MEETING_CATEGORY} › {note?.title ?? '…'}
               </span>
               {plain && previewButton}
               <button
@@ -488,7 +507,7 @@ function NotesCard({
                   })
                 }}
               >
-                Open in Notes
+                {t('hub.openInNotes')}
               </button>
             </>
           )
@@ -497,19 +516,17 @@ function NotesCard({
     >
       {(noteId != null || shared) && inCollab && collab ? (
         view?.status === 'offline' && !hasContent(collab.session) ? (
-          <p className="hub-empty">
-            The notes aren’t kept on this computer yet. They open when you’re back online.
-          </p>
+          <p className="hub-empty">{t('hub.notesOffline')}</p>
         ) : view?.status === 'opening' && !hasContent(collab.session) ? (
           <p className="hub-empty">
-            <LoaderCircle size={14} className="spin" /> Opening the notes…
+            <LoaderCircle size={14} className="spin" /> {t('hub.opening')}
           </p>
         ) : (
           <CollabEditor
             className="hub-notes-collab"
             session={collab.session}
             readOnly={readonly || view?.readOnly}
-            placeholder="Write the meeting’s notes here. Markdown formats as you type."
+            placeholder={t('hub.notesPlaceholder')}
           />
         )
       ) : (noteId != null || shared) && view?.status === 'error' ? (
@@ -527,10 +544,10 @@ function NotesCard({
         ) : (
           <p className="hub-empty">
             {textUrl === null ? (
-              'Nextcloud Text’s editor couldn’t be opened.'
+              t('hub.textFailed')
             ) : (
               <>
-                <LoaderCircle size={14} className="spin" /> Opening the notes in Nextcloud Text…
+                <LoaderCircle size={14} className="spin" /> {t('hub.openingText')}
               </>
             )}
           </p>
@@ -539,21 +556,18 @@ function NotesCard({
         <p className="hub-empty">{theirs.error}</p>
       ) : noteId === undefined ? (
         <p className="hub-empty">
-          <LoaderCircle size={14} className="spin" /> Looking for the notes…
+          <LoaderCircle size={14} className="spin" /> {t('hub.looking')}
         </p>
       ) : noteId === null && !shared ? (
         <div className="hub-notes-none">
-          <p className="hub-empty">
-            No notes for this meeting yet. They’re a note in Notes (in Meetings), made from the template
-            “Meeting notes”: Agenda, Notes and Action items.
-          </p>
+          <p className="hub-empty">{t('hub.noNotes', { category: MEETING_CATEGORY })}</p>
           <button className="btn btn-primary" disabled={making} onClick={() => void make()}>
-            <NotebookPen size={16} /> Meeting notes
+            <NotebookPen size={16} /> {t('hub.notes')}
           </button>
         </div>
       ) : text === null || !plain ? (
         <p className="hub-empty">
-          <LoaderCircle size={14} className="spin" /> Opening the notes…
+          <LoaderCircle size={14} className="spin" /> {t('hub.opening')}
         </p>
       ) : preview ? (
         <div className="hub-notes-preview">
@@ -565,7 +579,7 @@ function NotesCard({
           value={text}
           readOnly={readonly}
           spellCheck
-          aria-label="Meeting notes"
+          aria-label={t('hub.notes')}
           onChange={(e) => {
             if (file.current) file.current.type(e.target.value)
             else if (noteId != null) {
@@ -580,17 +594,20 @@ function NotesCard({
         <div className={`hub-notes-status note-saving ${collabSaving(view)}`}>
           {view.status === 'offline' ? (
             <>
-              <CloudOff size={12} /> Offline: kept on this computer, sent when you’re back
+              <CloudOff size={12} /> {t('hub.offlineSent')}
             </>
           ) : collabSaving(view) === 'saving' ? (
             <>
-              <LoaderCircle size={12} className="spin" /> Saving…
+              <LoaderCircle size={12} className="spin" /> {t('common:status.saving')}
             </>
           ) : (
             <>
-              <Users size={12} /> {readonly || view.readOnly ? 'Read only' : 'Saved'} · everyone writing shows
-              as they type
-              {shared ? ` · shared by ${shared.ownerName}` : ''}
+              <Users size={12} />{' '}
+              {[
+                readonly || view.readOnly ? t('hub.readOnly') : t('hub.saved'),
+                t('hub.everyoneShows'),
+                ...(shared ? [t('hub.sharedBy', { name: shared.ownerName })] : [])
+              ].join(' · ')}
             </>
           )}
           <CollabPeople others={view.others} />
@@ -598,40 +615,47 @@ function NotesCard({
       )}
       {(noteId != null || shared) && view?.status === 'fallback' && (
         <div className="hub-notes-status note-saving saved">
-          <Users size={12} /> In Nextcloud Text: the notes have {view.reason}
+          <Users size={12} /> {t('hub.inText', { reason: view.reason })}
         </div>
       )}
       {(noteId != null || shared) && plain && text !== null && (
         <div className={`hub-notes-status note-saving ${saving}`}>
           {saving === 'saving' ? (
             <>
-              <LoaderCircle size={12} className="spin" /> Saving…
+              <LoaderCircle size={12} className="spin" /> {t('common:status.saving')}
             </>
           ) : saving === 'waiting' ? (
-            'Not saved yet'
+            t('hub.notSavedYet')
           ) : saving === 'offline' ? (
             <>
-              <CloudOff size={12} /> Offline: kept on this computer, saved when you’re back
+              <CloudOff size={12} /> {t('hub.offlineSaved')}
             </>
           ) : saving === 'failed' ? (
             <>
-              <CloudOff size={12} />{' '}
-              {shared ? theirs?.error || 'Not saved yet' : 'Not saved: kept on this computer'}
+              <CloudOff size={12} /> {shared ? theirs?.error || t('hub.notSavedYet') : t('hub.notSaved')}
               <button className="link-btn" onClick={save}>
-                Try again
+                {t('common:actions.tryAgain')}
               </button>
             </>
           ) : shared ? (
             <>
-              <Check size={12} /> {readonly ? 'Read only' : 'Saved'} · shared by {shared.ownerName}
-              {readonly ? '' : ', everyone invited can edit'} · writing together live needs Nextcloud Text
+              <Check size={12} />{' '}
+              {[
+                readonly ? t('hub.readOnly') : t('hub.saved'),
+                readonly
+                  ? t('hub.sharedBy', { name: shared.ownerName })
+                  : t('hub.sharedByEdit', { name: shared.ownerName }),
+                t('hub.liveNeedsText')
+              ].join(' · ')}
             </>
           ) : (
             <>
-              <Check size={12} /> Saved{readonly ? ' · read only' : ''}
-              {others.length
-                ? ' · writing together live needs Nextcloud Text'
-                : ' · only you see these notes until you share them'}
+              <Check size={12} />{' '}
+              {[
+                t('hub.saved'),
+                ...(readonly ? [t('hub.readOnlyLower')] : []),
+                others.length ? t('hub.liveNeedsText') : t('hub.onlyYouSee')
+              ].join(' · ')}
             </>
           )}
         </div>
@@ -645,7 +669,7 @@ function NotesCard({
 
 /** A list of names: "Bob", "Bob and Carol", "Bob, Carol and Dan" */
 const names = (list: string[]): string =>
-  list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`
+  new Intl.ListFormat(dateLocale(), { style: 'long', type: 'conjunction' }).format(list)
 
 /** Everyone invited can edit: the note shared with each invited server user, and who has it */
 function NotesAccess({
@@ -657,6 +681,7 @@ function NotesAccess({
   noteId: number
   others: EventPerson[]
 }) {
+  const { t } = useTranslation('calendar')
   const [access, setAccess] = useState<NoteAccess | null>(null)
   const [busy, setBusy] = useState(false)
   // Kept in step with who's invited: when the hub opens and when the invitation changes
@@ -682,10 +707,7 @@ function NotesAccess({
     try {
       setAccess(await syncNoteSharing(accountId, noteId, others, value))
     } catch (err) {
-      showToast(
-        `The notes’ sharing couldn’t be changed: ${err instanceof Error ? err.message : String(err)}`,
-        'error'
-      )
+      showToast(t('hub.sharingFailed', { error: err instanceof Error ? err.message : String(err) }), 'error')
     } finally {
       setBusy(false)
     }
@@ -697,31 +719,33 @@ function NotesAccess({
     <div className="hub-notes-access">
       <div className="hub-notes-access-head">
         <Users size={14} />
-        <span className="hub-notes-access-title">Everyone invited can edit</span>
+        <span className="hub-notes-access-title">{t('hub.everyoneCanEdit')}</span>
         <Toggle on={on} disabled={busy} onChange={(v) => void toggle(v)} />
       </div>
       <p className="hub-muted">
-        {!access ? (
-          'Checking who can open the notes…'
-        ) : (
-          <>
-            {editors.length
-              ? `${names(editors)} can edit them, in Hubbub or Nextcloud. `
-              : on
-                ? 'Nobody invited is on this server. '
-                : 'Only you see these notes until you share them. '}
-            {readers.length > 0 && `${names(readers)} can read them. `}
-            {on && access.without.length > 0 && `Not shared with ${names(access.without)} yet. `}
-            {mailOnly.length > 0 &&
-              `${names(mailOnly)} ${mailOnly.length === 1 ? 'is' : 'are'} invited by mail only: share the notes with a view-only link.`}
-          </>
-        )}
+        {!access
+          ? t('hub.checkingAccess')
+          : [
+              editors.length
+                ? t('hub.canEdit', { names: names(editors) })
+                : on
+                  ? t('hub.nobodyOnServer')
+                  : t('hub.onlyYou'),
+              ...(readers.length > 0 ? [t('hub.canRead', { names: names(readers) })] : []),
+              ...(on && access.without.length > 0
+                ? [t('hub.notSharedWith', { names: names(access.without) })]
+                : []),
+              ...(mailOnly.length > 0
+                ? [t('hub.mailOnly', { count: mailOnly.length, names: names(mailOnly) })]
+                : [])
+            ].join(' ')}
       </p>
     </div>
   )
 }
 
 function MailCard({ accountId, title }: { accountId: string; title: string }) {
+  const { t } = useTranslation('calendar')
   const [mail, setMail] = useState<MailSummary[] | null | undefined>(undefined)
   useEffect(() => {
     let current = true
@@ -740,21 +764,21 @@ function MailCard({ accountId, title }: { accountId: string; title: string }) {
   return (
     <Card
       icon={<Mail size={16} />}
-      title="Mail about this meeting"
+      title={t('hub.mail')}
       extra={
         !!mail?.length && (
           <button className="link-btn" onClick={() => void openThread()}>
-            Open the thread
+            {t('hub.openThread')}
           </button>
         )
       }
     >
       {mail === undefined ? (
         <p className="hub-empty">
-          <LoaderCircle size={14} className="spin" /> Looking in your mail…
+          <LoaderCircle size={14} className="spin" /> {t('hub.lookingMail')}
         </p>
       ) : !mail.length ? (
-        <p className="hub-empty">No mail with “{title}” in its subject.</p>
+        <p className="hub-empty">{t('hub.noMail', { title })}</p>
       ) : (
         mail.map((m) => (
           <button
@@ -777,7 +801,7 @@ function shortWhen(ms: number): string {
   const today = new Date()
   if (d.toDateString() === today.toDateString()) return time(ms)
   const yesterday = new Date(today.getTime() - 86_400_000)
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday'
+  if (d.toDateString() === yesterday.toDateString()) return tr('calendar:eventTime.yesterday')
   return d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
 }
 
@@ -792,6 +816,7 @@ function ChatCard({
   event: CalendarEvent
   inRoom: boolean
 }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const token = event.talkToken!
   const key = chatKey(accountId, token)
   const loaded = useApp((s) => !!s.chats[key]?.loaded)
@@ -819,25 +844,25 @@ function ChatCard({
   return (
     <Card
       icon={<MessageSquare size={16} />}
-      title="Chat"
+      title={t('common:apps.chat')}
       extra={
         <>
-          {unread > 0 && <span className="hub-badge">{unread} new</span>}
+          {unread > 0 && <span className="hub-badge">{t('hub.newCount', { count: unread })}</span>}
           <button className="link-btn" onClick={() => openEventChat(accountId, event)}>
-            Open
+            {t('common:actions.open')}
           </button>
         </>
       }
     >
       {!inRoom ? (
-        <p className="hub-empty">You’re not in this conversation. Open joins it.</p>
+        <p className="hub-empty">{t('hub.notInRoom')}</p>
       ) : !loaded ? (
         <p className="hub-empty">
-          <LoaderCircle size={14} className="spin" /> Loading the chat…
+          <LoaderCircle size={14} className="spin" /> {t('hub.loadingChat')}
         </p>
       ) : (
         <>
-          {!latest.length && <p className="hub-empty">Nothing written yet.</p>}
+          {!latest.length && <p className="hub-empty">{t('hub.nothingWritten')}</p>}
           {latest.map((m) => (
             <div key={m.id} className="hub-chat-msg">
               <Avatar
@@ -857,7 +882,7 @@ function ChatCard({
           <div className="hub-chat-write">
             <input
               className="input"
-              placeholder={`Write to ${roomName || event.title}`}
+              placeholder={t('hub.writeTo', { name: roomName || event.title })}
               value={text}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => {
@@ -867,7 +892,12 @@ function ChatCard({
                 }
               }}
             />
-            <button className="icon-btn" title="Send" disabled={!text.trim()} onClick={send}>
+            <button
+              className="icon-btn"
+              title={t('common:actions.send')}
+              disabled={!text.trim()}
+              onClick={send}
+            >
               <Send size={16} />
             </button>
           </div>
@@ -886,29 +916,30 @@ function FilesCard({
   event: CalendarEvent
   onAttach?: () => void
 }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const server = useApp((s) => s.accounts[accountId]?.info.serverUrl)
   const files = event.attachments ?? []
   if (!files.length && !onAttach) return null
   return (
     <Card
       icon={<Paperclip size={16} />}
-      title="Files"
+      title={t('common:apps.files')}
       extra={
         onAttach && (
           <button className="link-btn" onClick={onAttach}>
-            Attach
+            {t('hub.attach')}
           </button>
         )
       }
     >
-      {!files.length && <p className="hub-empty">No files on this meeting.</p>}
+      {!files.length && <p className="hub-empty">{t('hub.noFiles')}</p>}
       {files.map((a) => {
         const name = a.name.split('/').pop() || a.name
         return (
           <button
             key={a.fileId ?? a.url}
             className="hub-row"
-            title={`Open ${name}`}
+            title={t('attachments.open', { name })}
             onClick={() =>
               server && a.url.startsWith(server)
                 ? openInNextcloud(accountId, a.url)
@@ -920,7 +951,7 @@ function FilesCard({
             </span>
             <span className="hub-row-text">{name}</span>
             <span className="hub-row-when">
-              {server && a.url.startsWith(server) ? 'in Nextcloud' : 'by link'}
+              {server && a.url.startsWith(server) ? t('hub.inNextcloud') : t('hub.byLink')}
             </span>
           </button>
         )
@@ -938,15 +969,16 @@ function PeopleCard({
   invited: EventPerson[]
   userIdOf: (p: EventPerson) => string | undefined
 }) {
+  const { t } = useTranslation('calendar')
   const statuses = useStatuses((s) => s.accounts[accountId])
   const yes = invited.filter((p) => p.answer === 'ACCEPTED' || (!p.answer && p === invited[0])).length
   return (
     <Card
       icon={<Users size={16} />}
-      title="People"
+      title={t('hub.people')}
       extra={
         <span className="hub-card-sub">
-          {invited.length} invited · {yes} yes
+          {t('sidebar.invited', { count: invited.length })} · {t('panel.yesCount', { count: yes })}
         </span>
       }
     >
@@ -972,7 +1004,7 @@ function PeopleCard({
               }}
             >
               {p.name || p.email}
-              {p.isMe && ' (you)'}
+              {p.isMe && ` ${t('panel.you')}`}
               <span className="hub-person-sub">
                 {p.isMe
                   ? ''
@@ -983,12 +1015,12 @@ function PeopleCard({
                         ? ` · ${STATUS_LABEL[status.status] ?? status.status}`
                         : ''
                     : p.email
-                      ? ' · guest, by mail'
+                      ? ` · ${t('hub.guestByMail')}`
                       : ''}
               </span>
             </span>
             <span className={`event-person-answer ${answer ? answer.className : 'ans-yes'}`}>
-              {answer ? answer.label : 'Organizer'}
+              {answer ? t(`rsvp.${answer.label}`) : t('answer.organizer')}
             </span>
           </div>
         )
@@ -1008,10 +1040,11 @@ function CallCard({
   selfId?: string
   userIdOf: (p: EventPerson) => string | undefined
 }) {
+  const { t } = useTranslation('calendar')
   if (!call)
     return (
-      <Card icon={<PhoneCall size={16} />} title="The call">
-        <p className="hub-empty">No call in the meeting’s conversation around its time.</p>
+      <Card icon={<PhoneCall size={16} />} title={t('hub.call')}>
+        <p className="hub-empty">{t('hub.noCall')}</p>
       </Card>
     )
   const start = call.startedAt * 1000
@@ -1023,11 +1056,11 @@ function CallCard({
     const id = userIdOf(p)
     return id ? !joinedIds.has(id) : !joinedNames.has(fold(p.name))
   })
-  const names = [...(iWasThere ? ['you'] : []), ...call.people.map((p) => p.name)]
+  const names = [...(iWasThere ? [t('findTime.you')] : []), ...call.people.map((p) => p.name)]
   return (
     <Card
       icon={<PhoneCall size={16} />}
-      title="The call"
+      title={t('hub.call')}
       extra={
         <span className="hub-card-sub">
           {time(start)}–{time(end)}
@@ -1035,12 +1068,16 @@ function CallCard({
       }
     >
       <p className="hub-text">
-        {names.length} {invited.length ? `of ${invited.length} ` : ''}joined: {names.join(', ')}
+        {invited.length
+          ? t('hub.joinedOf', { count: names.length, total: invited.length, names: names.join(', ') })
+          : t('hub.joined', { count: names.length, names: names.join(', ') })}
       </p>
       {missing.length > 0 && (
         <p className="hub-text hub-muted">
-          {missing.map((p) => (p.name || p.email || '').split(' ')[0]).join(', ')}{' '}
-          {missing.length === 1 ? 'didn’t' : 'didn’t'} join. Shared notes reach them too.
+          {t('hub.missed', {
+            count: missing.length,
+            names: missing.map((p) => (p.name || p.email || '').split(' ')[0]).join(', ')
+          })}
         </p>
       )}
     </Card>
@@ -1059,6 +1096,7 @@ function FollowUpCard({
   sharedText?: string
   me: { id: string; name: string }
 }) {
+  const { t } = useTranslation('calendar')
   const open = useNotes((s) => s.accounts[accountId]?.open)
   const live = useLiveNotes((s) => (noteId != null ? s[liveKey(accountId, noteId)] : undefined))
   const content =
@@ -1068,9 +1106,9 @@ function FollowUpCard({
   const items = actionItems(content).filter((i) => !i.done)
   const mine = items.filter((i) => isMine(i, me))
   return (
-    <Card icon={<ListChecks size={16} />} title="Follow up">
+    <Card icon={<ListChecks size={16} />} title={t('hub.followUp')}>
       {!items.length ? (
-        <p className="hub-empty">No open action items in the notes.</p>
+        <p className="hub-empty">{t('hub.noActionItems')}</p>
       ) : (
         <>
           {mine.map((i) => (
@@ -1081,11 +1119,12 @@ function FollowUpCard({
             </div>
           ))}
           <p className="hub-text hub-muted">
-            {mine.length
-              ? `${mine.length === 1 ? 'This one is' : 'These are'} yours. `
-              : 'None of them is yours. '}
-            {items.length - mine.length > 0 &&
-              `${items.length - mine.length} more for others, who see them when you share the notes.`}
+            {[
+              mine.length ? t('hub.yours', { count: mine.length }) : t('hub.noneYours'),
+              ...(items.length - mine.length > 0
+                ? [t('hub.forOthers', { count: items.length - mine.length })]
+                : [])
+            ].join(' ')}
           </p>
         </>
       )}
@@ -1110,6 +1149,7 @@ function ShareNotesDialog({
   mailOn: boolean
   onClose: () => void
 }) {
+  const { t } = useTranslation(['calendar', 'common'])
   const roomName = useApp((s) =>
     event.talkToken ? s.accounts[accountId]?.rooms[event.talkToken]?.displayName : ''
   )
@@ -1127,7 +1167,7 @@ function ShareNotesDialog({
   const [mail, setMail] = useState(canMail)
   const [link, setLink] = useState(false)
   const [encrypt, setEncrypt] = useState(false)
-  const [subject, setSubject] = useState(`Notes: ${event.title}, ${day}`)
+  const [subject, setSubject] = useState(() => t('hub.subject', { title: event.title, day }))
   const [busy, setBusy] = useState(false)
   const [withoutKeys, setWithoutKeys] = useState<string[] | null>(null)
   const done = useRef(false)
@@ -1166,15 +1206,15 @@ function ShareNotesDialog({
     }
   }
 
-  const label = chat && mail ? 'Post and write the mail' : chat ? 'Post' : 'Write the mail'
+  const label = chat && mail ? t('hub.postAndMail') : chat ? t('hub.post') : t('hub.writeMail')
   return (
     <Modal
-      title="Share the notes"
+      title={t('hub.shareNotes')}
       onClose={onClose}
       footer={
         <>
           <button className="btn btn-tertiary" onClick={onClose}>
-            Cancel
+            {t('common:actions.cancel')}
           </button>
           <button
             className="btn btn-primary"
@@ -1196,11 +1236,11 @@ function ShareNotesDialog({
               onChange={(e) => setChat(e.target.checked)}
             />
             <span>
-              <b>Post them in the meeting chat</b>
+              <b>{t('hub.postInChat')}</b>
               <span className="hub-muted">
                 {canChat
-                  ? `${roomName || event.title}. Action items say who they’re for.`
-                  : 'You’re not in the meeting’s conversation.'}
+                  ? t('hub.postInChatHelp', { name: roomName || event.title })
+                  : t('hub.notInMeetingRoom')}
               </span>
             </span>
           </label>
@@ -1214,11 +1254,9 @@ function ShareNotesDialog({
               onChange={(e) => setMail(e.target.checked)}
             />
             <span>
-              <b>Mail them to everyone invited</b>
+              <b>{t('hub.mailAll')}</b>
               <span className="hub-muted">
-                {canMail
-                  ? `${recipients.length} ${recipients.length === 1 ? 'person' : 'people'}, also those outside the server. The mail opens to read over and send.`
-                  : 'Nobody invited has an email address.'}
+                {canMail ? t('hub.mailAllHelp', { count: recipients.length }) : t('hub.nobodyHasEmail')}
               </span>
             </span>
           </label>
@@ -1226,7 +1264,7 @@ function ShareNotesDialog({
         {mail && canMail && (
           <div className="hub-share-mail">
             <div className="hub-share-to">
-              <span className="hub-muted">To</span>
+              <span className="hub-muted">{t('forward.to')}</span>
               {recipients.map((r) => (
                 <span key={r.email} className="mail-chip" title={r.email}>
                   {r.name || r.email}
@@ -1234,7 +1272,7 @@ function ShareNotesDialog({
               ))}
             </div>
             <label className="hub-share-subject">
-              <span className="hub-muted">Subject</span>
+              <span className="hub-muted">{t('hub.subjectLabel')}</span>
               <input className="input" value={subject} onChange={(e) => setSubject(e.target.value)} />
             </label>
           </div>
@@ -1242,23 +1280,21 @@ function ShareNotesDialog({
         <label className="hub-share-option">
           <input type="checkbox" checked={link} onChange={(e) => setLink(e.target.checked)} />
           <span>
-            <b>Add a view-only link to the note</b>
-            <span className="hub-muted">
-              A public link: anyone with it can read the note as it is then and later.
-            </span>
+            <b>{t('hub.addLink')}</b>
+            <span className="hub-muted">{t('hub.addLinkHelp')}</span>
           </span>
         </label>
         {mail && canMail && (
           <label className="hub-share-option">
             <input type="checkbox" checked={encrypt} onChange={(e) => setEncrypt(e.target.checked)} />
             <span>
-              <b>Encrypt the mail</b>
+              <b>{t('hub.encrypt')}</b>
               <span className="hub-muted">
                 {withoutKeys === null
-                  ? 'With the keys you have for the people invited.'
+                  ? t('hub.encryptHelp')
                   : withoutKeys.length
-                    ? `No key yet for ${withoutKeys.join(', ')}: you’re asked before it goes to them unencrypted.`
-                    : 'You have a key for everyone.'}
+                    ? t('hub.noKeyFor', { names: withoutKeys.join(', ') })
+                    : t('hub.allKeys')}
               </span>
             </span>
           </label>

@@ -1,6 +1,8 @@
 import { draggedKinds, droppedItem } from '@renderer/lib/drag'
 import { eventFromDrop } from '@renderer/sync/drops'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { t as tr } from '@renderer/i18n'
 import { CalendarX2, ChevronLeft, ChevronRight, RefreshCw, Video } from 'lucide-react'
 import type { CalendarEvent, CalendarInfo } from '@renderer/lib/caldav'
 import {
@@ -42,12 +44,7 @@ import { dateLocale } from '@renderer/lib/locale'
 // The calendar of one server: day, week, month or agenda, from the user's Nextcloud calendars.
 
 const HOUR_PX = 48
-const VIEWS: { value: CalendarViewKind; label: string }[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
-  { value: 'agenda', label: 'Agenda' }
-]
+const VIEWS: CalendarViewKind[] = ['day', 'week', 'month', 'agenda']
 
 /** The current time, updated every minute */
 function useNow(): number {
@@ -60,6 +57,7 @@ function useNow(): number {
 }
 
 export function CalendarView({ account }: { account: AccountState }) {
+  const { t } = useTranslation('calendar')
   const accountId = account.info.id
   const data = useCalendar((s) => s.accounts[accountId])
   const date = useCalendar((s) => s.date)
@@ -126,12 +124,12 @@ export function CalendarView({ account }: { account: AccountState }) {
     <main className="center calendar">
       <div className="cal-toolbar">
         <button className="btn btn-tertiary small" onClick={() => go(startOfDay(Date.now()))}>
-          Today
+          {t('view.today')}
         </button>
-        <button className="icon-btn" title="Previous" onClick={() => go(stepDate(view, date, -1))}>
+        <button className="icon-btn" title={t('view.previous')} onClick={() => go(stepDate(view, date, -1))}>
           <ChevronLeft size={18} />
         </button>
-        <button className="icon-btn" title="Next" onClick={() => go(stepDate(view, date, 1))}>
+        <button className="icon-btn" title={t('view.next')} onClick={() => go(stepDate(view, date, 1))}>
           <ChevronRight size={18} />
         </button>
         <h2 className="cal-title">{viewTitle(view, date, shownDays)}</h2>
@@ -144,26 +142,26 @@ export function CalendarView({ account }: { account: AccountState }) {
                 checked={weekends}
                 onChange={(e) => usePrefs.getState().set({ calendarWeekends: e.target.checked })}
               />
-              Weekends
+              {t('view.weekends')}
             </label>
           )}
           <button
             className="icon-btn"
-            title="Check for changes now"
+            title={t('view.refresh')}
             onClick={() => void refreshCalendars(accountId, true)}
           >
             <RefreshCw size={16} />
           </button>
-          <span className="cal-views" role="radiogroup" aria-label="View">
+          <span className="cal-views" role="radiogroup" aria-label={t('view.label')}>
             {VIEWS.map((v) => (
               <button
-                key={v.value}
+                key={v}
                 role="radio"
-                aria-checked={view === v.value}
-                className={view === v.value ? 'selected' : ''}
-                onClick={() => setView(v.value)}
+                aria-checked={view === v}
+                className={view === v ? 'selected' : ''}
+                onClick={() => setView(v)}
               >
-                {v.label}
+                {t(`view.kinds.${v}`)}
               </button>
             ))}
           </span>
@@ -174,7 +172,7 @@ export function CalendarView({ account }: { account: AccountState }) {
       {data?.error && !data.calendars ? (
         <div className="empty-state">
           <CalendarX2 size={48} strokeWidth={1.5} />
-          <h2>Your calendars couldn’t be loaded</h2>
+          <h2>{t('view.loadFailed')}</h2>
           <p>{data.error}</p>
         </div>
       ) : view === 'month' ? (
@@ -250,7 +248,12 @@ const eventClass = (e: CalendarEvent, selected: string | null, cutId: string | n
     .join(' ')
 
 const eventTitle = (e: CalendarEvent): string =>
-  [e.title, formatEventTime(e), e.location, e.myAnswer === 'NEEDS-ACTION' ? 'Not answered yet' : '']
+  [
+    e.title,
+    formatEventTime(e),
+    e.location,
+    e.myAnswer === 'NEEDS-ACTION' ? tr('calendar:view.notAnsweredYet') : ''
+  ]
     .filter(Boolean)
     .join('\n')
 
@@ -266,6 +269,7 @@ function TimeGrid({
   onEventMenu,
   onSlotMenu
 }: GridProps) {
+  const { t } = useTranslation('calendar')
   const now = useNow()
   const weeks = usePrefs((s) => s.calendarWeekNumbers)
   const scroller = useRef<HTMLDivElement>(null)
@@ -298,8 +302,8 @@ function TimeGrid({
     <div className="cal-time">
       <div className="cal-days" style={columns}>
         {weeks ? (
-          <span className="cal-weeknum" title={`Week ${weekNumberOf(days[0])}`}>
-            W{weekNumberOf(days[0])}
+          <span className="cal-weeknum" title={t('sidebar.weekN', { week: weekNumberOf(days[0]) })}>
+            {t('view.weekShortN', { week: weekNumberOf(days[0]) })}
           </span>
         ) : (
           <span />
@@ -308,7 +312,7 @@ function TimeGrid({
           <button
             key={d}
             className={`cal-day-head${isSameDay(d, now) ? ' today' : ''}`}
-            title="Show this day"
+            title={t('view.showDay')}
             onClick={() => {
               usePrefs.getState().set({ calendarView: 'day' })
               setCalendarDate(accountId, d)
@@ -321,12 +325,12 @@ function TimeGrid({
       </div>
       {hasAllDay && (
         <div className="cal-allday" style={columns}>
-          <span className="cal-allday-label">all day</span>
+          <span className="cal-allday-label">{t('view.allDay')}</span>
           {days.map((d) => (
             <div
               key={d}
               className="cal-allday-cell"
-              title={changes ? 'New all-day event' : undefined}
+              title={changes ? t('view.newAllDay') : undefined}
               onClick={(e) => {
                 if (changes && e.target === e.currentTarget) newEvent(accountId, d, addDays(d, 1), true)
               }}
@@ -455,6 +459,7 @@ function MonthGrid({
   onEventMenu,
   onSlotMenu
 }: GridProps & { date: number }) {
+  const { t } = useTranslation('calendar')
   const now = useNow()
   const weeks = usePrefs((s) => s.calendarWeekNumbers)
   const showWeek = (d: number): void => {
@@ -469,7 +474,7 @@ function MonthGrid({
   return (
     <div className={`cal-month${weeks ? ' weeks' : ''}`}>
       <div className="cal-month-head">
-        {weeks && <span className="cal-weeknum">W</span>}
+        {weeks && <span className="cal-weeknum">{t('sidebar.weekShort')}</span>}
         {days.slice(0, 7).map((d) => (
           <span key={d}>{new Date(d).toLocaleDateString(dateLocale(), { weekday: 'short' })}</span>
         ))}
@@ -482,7 +487,7 @@ function MonthGrid({
           return (
             <Fragment key={d}>
               {weeks && i % 7 === 0 && (
-                <button className="cal-month-week" title="Show this week" onClick={() => showWeek(d)}>
+                <button className="cal-month-week" title={t('view.showWeek')} onClick={() => showWeek(d)}>
                   {weekNumberOf(d)}
                 </button>
               )}
@@ -491,7 +496,7 @@ function MonthGrid({
                 {...(mayChange(calendarAccess(accountId)) ? dropToCalendar(accountId, () => d, true) : {})}
                 onContextMenu={(e) => e.target === e.currentTarget && onSlotMenu(e, d, true)}
               >
-                <button className="cal-month-day" title="Show this day" onClick={() => showDay(d)}>
+                <button className="cal-month-day" title={t('view.showDay')} onClick={() => showDay(d)}>
                   {new Date(d).getDate()}
                 </button>
                 {dayEvents.slice(0, MONTH_CHIPS).map((e) => (
@@ -509,7 +514,7 @@ function MonthGrid({
                 ))}
                 {dayEvents.length > MONTH_CHIPS && (
                   <button className="cal-more" onClick={() => showDay(d)}>
-                    {dayEvents.length - MONTH_CHIPS} more
+                    {t('view.more', { count: dayEvents.length - MONTH_CHIPS })}
                   </button>
                 )}
               </div>
@@ -522,6 +527,7 @@ function MonthGrid({
 }
 
 function Agenda({ accountId, days, events, calendars, selected, cutId, onEventMenu }: GridProps) {
+  const { t } = useTranslation('calendar')
   const now = useNow()
   const groups = days
     .map((d) => ({
@@ -534,8 +540,10 @@ function Agenda({ accountId, days, events, calendars, selected, cutId, onEventMe
   if (!groups.length) {
     return (
       <div className="empty-state">
-        <h2>Nothing in the next {Math.round((days[days.length - 1] - days[0]) / DAY_MS) + 1} days</h2>
-        <p>Events from the calendars you show appear here.</p>
+        <h2>
+          {t('view.agendaEmpty', { count: Math.round((days[days.length - 1] - days[0]) / DAY_MS) + 1 })}
+        </h2>
+        <p>{t('view.agendaEmptyHelp')}</p>
       </div>
     )
   }
@@ -545,7 +553,7 @@ function Agenda({ accountId, days, events, calendars, selected, cutId, onEventMe
         <section key={g.day} className="cal-agenda-day">
           <h3 className={isSameDay(g.day, now) ? 'today' : ''}>
             {isSameDay(g.day, now)
-              ? 'Today'
+              ? t('view.today')
               : new Date(g.day).toLocaleDateString(dateLocale(), {
                   weekday: 'long',
                   day: 'numeric',
@@ -565,7 +573,9 @@ function Agenda({ accountId, days, events, calendars, selected, cutId, onEventMe
                 <span className="cal-dot" style={{ background: colorOf(calendars, e) }} />
                 <span className="cal-agenda-title">
                   <b className={e.myAnswer === 'DECLINED' ? 'declined' : ''}>{e.title}</b>
-                  {e.myAnswer === 'NEEDS-ACTION' && <span className="cal-badge">Not answered</span>}
+                  {e.myAnswer === 'NEEDS-ACTION' && (
+                    <span className="cal-badge">{t('view.notAnswered')}</span>
+                  )}
                   {e.location && !e.talkToken && (
                     <span className="sub">
                       <Linkified text={e.location} />
@@ -580,7 +590,7 @@ function Agenda({ accountId, days, events, calendars, selected, cutId, onEventMe
                       joinEventCall(accountId, e)
                     }}
                   >
-                    <Video size={13} /> Join
+                    <Video size={13} /> {t('sidebar.join')}
                   </button>
                 )}
               </div>
