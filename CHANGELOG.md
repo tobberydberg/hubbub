@@ -20,6 +20,9 @@ All notable changes to Hubbub are documented here. The format follows
 - A settings file damaged by a crash or a full disk (your servers, mail settings, trusted certificates…)
   no longer makes Hubbub start empty and then save over it. Hubbub keeps the version from before each
   save, uses that when the file can't be read, and moves the damaged file aside instead of replacing it.
+- Hubbub no longer waits forever for a server that has stopped answering (after sleep, on a dropped VPN,
+  behind a stuck proxy). Every request now gives up after 30 seconds without an answer; downloads and
+  uploads may take as long as they need, but not stand still for more than a minute or two.
 
 ## [0.12.0] - 2026-12-04
 

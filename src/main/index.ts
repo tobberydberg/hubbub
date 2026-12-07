@@ -110,6 +110,7 @@ import {
   davFindByUid,
   davPrincipalAddresses,
   davUpload,
+  installRequestTimeouts,
   ocsRequest
 } from './http'
 import { filesChange, filesFavorites, filesList, filesSearch, filesText } from './files'
@@ -171,6 +172,7 @@ const APP_ID = 'io.github.tobberydberg.hubbub'
 if (process.env.HUBBUB_USER_DATA) app.setPath('userData', process.env.HUBBUB_USER_DATA)
 if (!app.isPackaged && process.env.HUBBUB_DOWNLOADS) app.setPath('downloads', process.env.HUBBUB_DOWNLOADS)
 useFakeMediaForTests()
+installRequestTimeouts()
 
 interface WindowState {
   x?: number

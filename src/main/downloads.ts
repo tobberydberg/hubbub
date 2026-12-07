@@ -6,6 +6,7 @@ import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream } from 'node:stream/web'
 import type { DownloadItem } from '@shared/ipc'
+import { ANSWER_TIMEOUT, timed } from './fetch-timeout'
 import { safeFileName } from './file-name'
 import { opensInApp } from './open-file'
 import { accountSession, authHeaders, type Credentials } from './http'
@@ -101,10 +102,14 @@ export async function downloadFile(
   let path: string | undefined
   try {
     const url = `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/files/${encodeURIComponent(userId)}/${encoded}`
-    const res = await accountSession(creds.id).fetch(url, {
-      headers: { ...authHeaders(creds), Accept: '*/*' },
-      signal: controller.signal
-    })
+    // The signal is for cancelling: the usual limits apply (on the answer starting, and on standing still)
+    const res = await accountSession(creds.id).fetch(
+      url,
+      timed(
+        { headers: { ...authHeaders(creds), Accept: '*/*' }, signal: controller.signal },
+        { timeoutMs: ANSWER_TIMEOUT }
+      )
+    )
     if (!res.ok || !res.body) {
       throw new Error(
         res.status === 404 ? 'The file isn’t in your Nextcloud files (any more)' : `HTTP ${res.status}`
