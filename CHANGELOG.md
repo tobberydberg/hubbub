@@ -34,6 +34,11 @@ All notable changes to Hubbub are documented here. The format follows
 - **Checking for notifications no longer speeds up by itself**: on servers with live push, a push that arrived
   during a check started a second check loop that never ended, and each such collision added another, so the app
   asked the server more and more often the longer it ran. It's one loop now.
+- **A conversation that couldn't be loaded is loaded again, not filled from its beginning**: when the first load
+  of a conversation failed (a timeout, a moment offline), Hubbub treated it as loaded and empty, and then asked
+  the server for everything since its first message: its oldest messages arrived a hundred at a time while the
+  newest were missing. Now it says "Could not load messages", keeps trying, and only follows a conversation from
+  where its loaded messages end.
 
 ## [0.12.0] - 2026-12-04
 

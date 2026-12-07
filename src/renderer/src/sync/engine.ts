@@ -31,7 +31,7 @@ import { isGroupMessage } from '@renderer/lib/rooms'
 import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
 import { closeGoneRhs, jumpToMessage, openRoom, openThread, selectAccount } from './actions'
-import { catchUp, ChatPoller, loadInitial, loadThread } from './chat'
+import { catchUp, ChatPoller, loadForPolling, loadInitial, loadThread } from './chat'
 import { PollLoop } from './poll-loop'
 import { notePresenceInRooms, refreshOwnStatus, startHeartbeat } from './status'
 import { loadOwnAbsence } from './absence'
@@ -520,6 +520,8 @@ let callKey: string | null = null
 /** Key of the conversation/thread being polled (or loading); null when idle */
 let roomKey: string | null = null
 let threadKey: string | null = null
+/** Counts what was asked to be polled, so a load from before switching away and back starts nothing */
+const pollRound = { room: 0, thread: 0, call: 0 }
 
 function stopPollers(): void {
   roomPoller?.stop()
@@ -547,13 +549,16 @@ export function ensureActivePolling(): void {
     roomPoller = null
     roomKey = key
     if (token && key) {
-      const begin = (): void => {
-        if (roomKey !== key) return // switched away while history was loading
+      const round = ++pollRound.room
+      const wanted = (): boolean => roomKey === key && pollRound.room === round
+      const begin = (loaded: boolean): void => {
+        if (!loaded || !wanted() || roomPoller) return // switched away while history was loading
         roomPoller = new ChatPoller(accountId, token, undefined, () => scheduleMarkRead()).start()
         scheduleMarkRead()
       }
-      if (!s.chats[key]?.loaded) void loadInitial(accountId, token).then(begin)
-      else begin()
+      // A first load that fails is tried again, for as long as this conversation is the one open
+      if (!s.chats[key]?.loaded) void loadForPolling(accountId, token, wanted).then(begin)
+      else begin(true)
     }
   }
 
@@ -574,14 +579,14 @@ export function ensureActivePolling(): void {
     threadKey = wantThread
     if (wantThread && rhs) {
       const want = wantThread
+      const round = ++pollRound.thread
+      const wanted = (): boolean => threadKey === want && pollRound.thread === round
       const { token: tToken, rootId } = rhs
       const loaded = native
-        ? loadThread(accountId, tToken, rootId)
-        : s.chats[chatKey(accountId, tToken)]?.loaded
-          ? Promise.resolve()
-          : loadInitial(accountId, tToken)
-      void loaded.then(() => {
-        if (threadKey !== want) return
+        ? loadThread(accountId, tToken, rootId).then(() => true)
+        : loadForPolling(accountId, tToken, wanted)
+      void loaded.then((ok) => {
+        if (!ok || !wanted() || threadPoller) return
         threadPoller = new ChatPoller(accountId, tToken, native ? rootId : undefined, () => undefined).start()
       })
     }
@@ -599,9 +604,10 @@ export function ensureActivePolling(): void {
     callKey = want
     if (want && call) {
       const { accountId: cAccount, token: cToken } = call
-      const loaded = s.chats[want]?.loaded ? Promise.resolve() : loadInitial(cAccount, cToken)
-      void loaded.then(() => {
-        if (callKey !== want) return
+      const round = ++pollRound.call
+      const wanted = (): boolean => callKey === want && pollRound.call === round
+      void loadForPolling(cAccount, cToken, wanted).then((ok) => {
+        if (!ok || !wanted() || callPoller) return
         callPoller = new ChatPoller(cAccount, cToken, undefined, () =>
           markCallChatRead(cAccount, cToken)
         ).start()

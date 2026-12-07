@@ -44,29 +44,68 @@ export function applyMessages(key: string, msgs: ChatMessage[]): number[] {
   return added
 }
 
-export async function loadInitial(accountId: string, token: string, limit = PAGE_SIZE): Promise<void> {
+/**
+ * Loads the newest messages of a conversation. When that fails the chat stays not loaded (with the
+ * error to show): "loaded" with nothing in it would have everything that follows ask the server for
+ * what is new since message 0, which is the whole history from its start. `again` is a further try,
+ * which leaves the error showing while it runs.
+ */
+export async function loadInitial(
+  accountId: string,
+  token: string,
+  limit = PAGE_SIZE,
+  again = false
+): Promise<void> {
   const key = chatKey(accountId, token)
   const room = useApp.getState().accounts[accountId]?.rooms[token]
   setApp((s) => {
     const chat = (s.chats[key] ??= emptyChat())
-    chat.error = undefined
+    if (!again) chat.error = undefined
     chat.unreadFromId = room && room.unreadMessages > 0 ? room.lastReadMessage : null
   })
   try {
     const page = await talk(accountId).messages(token, { lookIntoFuture: false, limit })
     applyMessages(key, page.messages)
     setApp((s) => {
-      const chat = s.chats[key]
+      const chat = (s.chats[key] ??= emptyChat())
       chat.loaded = true
+      chat.error = undefined
       chat.oldestCursor = page.lastGiven
       chat.hasMoreOlder = !page.notModified && page.messages.length >= limit
     })
   } catch (err) {
     setApp((s) => {
-      s.chats[key].error = err instanceof Error ? err.message : String(err)
-      s.chats[key].loaded = true
+      const chat = s.chats[key]
+      if (chat && !chat.loaded) chat.error = err instanceof Error ? err.message : String(err)
     })
   }
+}
+
+const RETRY_FIRST = 2000
+const RETRY_MAX = 30_000
+
+/**
+ * Loads a conversation that is about to be polled, trying again ever more slowly until it worked.
+ * Resolves with whether it is loaded; false when `wanted` says nobody waits for it any more, or the
+ * conversation is gone.
+ */
+export async function loadForPolling(
+  accountId: string,
+  token: string,
+  wanted: () => boolean
+): Promise<boolean> {
+  const key = chatKey(accountId, token)
+  const loaded = (): boolean => !!useApp.getState().chats[key]?.loaded
+  let wait = RETRY_FIRST
+  for (let attempt = 0; !loaded(); attempt++) {
+    await loadInitial(accountId, token, PAGE_SIZE, attempt > 0)
+    if (loaded()) break
+    if (!wanted() || !useApp.getState().accounts[accountId]?.rooms[token]) return false
+    await new Promise((r) => setTimeout(r, wait))
+    if (!wanted()) return false
+    wait = Math.min(wait * 2, RETRY_MAX)
+  }
+  return true
 }
 
 export async function loadOlder(accountId: string, token: string): Promise<void> {
@@ -132,6 +171,8 @@ function setLastCommonRead(accountId: string, token: string, id: number): void {
 export async function catchUp(accountId: string, token: string): Promise<void> {
   const key = chatKey(accountId, token)
   const api = talk(accountId)
+  // Nothing loaded: "newer than nothing" is the history from its start, so load the newest instead
+  if (!useApp.getState().chats[key]?.loaded) return loadInitial(accountId, token)
   try {
     for (let round = 0; round < 10; round++) {
       const since = useApp.getState().chats[key]?.newestId ?? 0
@@ -164,7 +205,10 @@ export class ChatPoller {
 
   async run(): Promise<void> {
     const key = chatKey(this.accountId, this.token)
-    let since = useApp.getState().chats[key]?.newestId ?? 0
+    const chat = useApp.getState().chats[key]
+    // A conversation is only followed from where its loaded messages end, never from message 0 on
+    if (!this.threadId && !chat?.loaded) return
+    let since = chat?.newestId ?? 0
     let backoff = 1000
     const api = talk(this.accountId)
 
