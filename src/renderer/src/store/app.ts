@@ -3,6 +3,7 @@ import { immer } from 'zustand/middleware/immer'
 import type { AccountInfo, CertificateInfo, UpdateStatus } from '@shared/ipc'
 import type { OutOfOffice, ServerNotification } from '@renderer/api/talk'
 import type { DraftMention } from '@renderer/lib/draft-mentions'
+import { isString, listOf, readStoredMap, withStrings } from '@renderer/lib/stored-state'
 import type { DavFile } from '@renderer/lib/files'
 import { withoutThreadReplies } from '@renderer/lib/unread'
 import type { RailShortcut } from '@renderer/lib/rail'
@@ -333,10 +334,10 @@ export const setApp = useApp.setState
 const DRAFTS_KEY = 'hubbub-drafts'
 const MENTIONS_KEY = 'hubbub-draft-mentions'
 try {
-  const saved = JSON.parse(localStorage.getItem(DRAFTS_KEY) ?? '{}') as Record<string, string>
-  if (saved && typeof saved === 'object') setApp({ drafts: saved })
-  const mentions = JSON.parse(localStorage.getItem(MENTIONS_KEY) ?? '{}') as Record<string, DraftMention[]>
-  if (mentions && typeof mentions === 'object') setApp({ draftMentions: mentions })
+  setApp({
+    drafts: readStoredMap(DRAFTS_KEY, isString),
+    draftMentions: readStoredMap(MENTIONS_KEY, listOf(withStrings('label', 'token')))
+  })
 } catch {
   // Storage unavailable or corrupt: start without drafts
 }

@@ -17,6 +17,10 @@ All notable changes to Hubbub are documented here. The format follows
   it. **Settings → About → Export diagnostics…** saves one text file with Hubbub's version, your system,
   the features that are on, your servers' versions and the recent log — without server addresses or your
   names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
+- **What Hubbub keeps on this computer says which version wrote it**: message drafts, files waiting in a
+  message box, note drafts and the index of what's kept for offline use now carry a version, so a later
+  Hubbub can update them safely. Anything there that isn't in the shape expected is left out, instead of
+  breaking the window later.
 
 ### Security
 

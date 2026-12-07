@@ -52,7 +52,14 @@ interface Entry {
   date?: number
 }
 
+/**
+ * The version of the index, so a later Hubbub can tell what it reads. An index without one (from before) is
+ * read as this version; one from a later Hubbub is made again from the files, which this one can read.
+ */
+export const OFFLINE_INDEX_VERSION = 1
+
 interface Index {
+  v?: number
   entries: Record<string, Entry>
 }
 
@@ -82,14 +89,16 @@ function indexOf(accountId: string): Index {
   } catch {
     // Made again from the files below
   }
-  if (!index?.entries) index = rebuild(dir)
+  const readable = !!index?.entries && typeof index.entries === 'object' && !Array.isArray(index.entries)
+  if (!index || !readable || (index.v ?? 1) > OFFLINE_INDEX_VERSION) index = rebuild(dir)
+  index.v = OFFLINE_INDEX_VERSION
   indexes.set(accountId, index)
   return index
 }
 
 /** The index made again from the files (it was lost, or never written) */
 function rebuild(dir: string): Index {
-  const index: Index = { entries: {} }
+  const index: Index = { v: OFFLINE_INDEX_VERSION, entries: {} }
   if (!existsSync(dir)) return index
   for (const name of readdirSync(dir)) {
     const bucket = /^([a-z][a-z-]*)-[0-9a-f]{40}\.json$/.exec(name)?.[1]

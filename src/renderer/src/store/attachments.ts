@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { listOf, readStoredMap, withStrings } from '@renderer/lib/stored-state'
 
 // Files waiting in a message box until the message is sent, as in Mattermost: from this computer
 // (uploaded as soon as they're added, see sync/attachments.ts) or already in Nextcloud (shared when sent).
@@ -163,6 +164,11 @@ export function setWaiting(draftKey: string, waiting: { caption?: string } | nul
 // their way, or failed, can't: their content is gone)
 const FILES_KEY = 'hubbub-draft-files'
 
+/** A file as kept across restarts: one in Nextcloud, by its path or where it was uploaded to */
+export const isKeptFile = (v: unknown): v is PendingFile =>
+  withStrings('id', 'name')(v) &&
+  (typeof (v as PendingFile).path === 'string' || typeof (v as PendingFile).upload?.path === 'string')
+
 /** What of a waiting file is kept across restarts; null when it can't be */
 export function keptFile(f: PendingFile): PendingFile | null {
   if (f.upload) {
@@ -180,8 +186,7 @@ export function keptFile(f: PendingFile): PendingFile | null {
 }
 
 try {
-  const saved = JSON.parse(localStorage.getItem(FILES_KEY) ?? '{}') as Record<string, PendingFile[]>
-  if (saved && typeof saved === 'object') useAttachments.setState({ byDraft: saved })
+  useAttachments.setState({ byDraft: readStoredMap(FILES_KEY, listOf(isKeptFile)) })
 } catch {
   // Storage unavailable or corrupt: start without
 }
