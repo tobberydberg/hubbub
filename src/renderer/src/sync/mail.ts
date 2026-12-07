@@ -23,6 +23,7 @@ import {
   textToHtml
 } from '@renderer/lib/mail-compose'
 import { parseQuery } from '@renderer/lib/mail-query'
+import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
 import { conversations, mailKey, singles, type Conversation } from '@renderer/lib/mail-threads'
 import { imagesTrusted } from '@renderer/lib/mail-trust'
@@ -1133,8 +1134,12 @@ async function bodyFor(accountId: string, m: MailSummary) {
   return read ?? (await backendOf(accountId).body(m, false))
 }
 
-/** HTML quoted into a reply or forward: without pictures that weren't loaded */
-const quotable = (html: string): string => html.replace(/<img\b[^>]*data-hubbub-remote[^>]*>/gi, '')
+/**
+ * HTML quoted into a reply or forward, or a draft opened again: without pictures that weren't loaded, and
+ * without the style sheets, class names and positioned boxes that are harmless in the reader's own frame
+ * but would restyle or cover Hubbub from inside the composer
+ */
+const quotable = quoteSafe
 
 export async function reply(
   accountId: string,

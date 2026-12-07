@@ -29,6 +29,11 @@ All notable changes to Hubbub are documented here. The format follows
   you expect it, and a notice tells you once. Mail servers that don't check senders work the same way,
   through that button. New invitations are still added for you to answer, as before.
 
+- **A quoted mail can't restyle or cover Hubbub**: answering, forwarding or opening a draft puts the
+  mail's text into Hubbub's own window while you write. Its style sheets, class names and anything that
+  lays a box over the page (fixed or absolute positions, transforms, `!important`) are now taken out
+  first; colours, fonts, sizes and tables stay, so the quoted mail still looks like itself.
+
 ### Fixed
 
 
