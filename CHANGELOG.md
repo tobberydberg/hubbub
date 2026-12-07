@@ -221,7 +221,6 @@ All notable changes to Hubbub are documented here. The format follows
 - When a busy server asks Hubbub to come back later while saving an event or a task, Hubbub now knows
   for how long (the wait is passed on to the part that tries again).
 
-
 ## [0.12.0] - 2026-12-04
 
 ### Added

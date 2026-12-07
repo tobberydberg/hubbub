@@ -387,7 +387,7 @@ async function replayTask(accountId: string, c: PendingChange): Promise<ReplayOu
         // There already: sent before
         if (res.status === 412) return 'done'
         // Not taken for now (busy, maintenance): kept and tried again; refused: dropped
-        const refused = refusedOrRetry(res.status)
+        const refused = refusedOrRetry(res.status, undefined, res.retryAfter?.toString())
         if (refused) return refused
         const made = taskFromIcs(data.body, data.href, data.listHref, res.etag ?? undefined)
         if (made) replaceTask(accountId, data.href, made)
@@ -404,7 +404,7 @@ async function replayTask(accountId: string, c: PendingChange): Promise<ReplayOu
       if (res.status === 404) return 'gone'
       if (res.status === 412)
         return { conflict: 'It was changed elsewhere while you were offline, so it wasn’t deleted.' }
-      const refused = refusedOrRetry(res.status)
+      const refused = refusedOrRetry(res.status, undefined, res.retryAfter?.toString())
       if (refused) return refused
     } else return { failed: 'Hubbub can’t send this change' }
   } catch (err) {

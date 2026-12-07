@@ -93,7 +93,7 @@ export async function ocsRequest(creds: Credentials, req: OcsRequest): Promise<O
 
     const outHeaders: Record<string, string> = {}
     res.headers.forEach((v, k) => {
-      if (k.startsWith('x-') || k === 'etag') outHeaders[k] = v
+      if (k.startsWith('x-') || k === 'etag' || k === 'retry-after') outHeaders[k] = v
     })
 
     if (res.status === 304) return { ok: true, status: 304, data: null, headers: outHeaders }

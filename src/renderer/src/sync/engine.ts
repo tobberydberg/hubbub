@@ -404,6 +404,13 @@ export function removeAccountState(accountId: string): void {
   ensureActivePolling()
 }
 
+/** The computer is back (woke up or was unlocked): every account asks again at once */
+export function wakeAll(): void {
+  for (const sync of syncs.values()) sync.wake()
+  stopPollers()
+  ensureActivePolling()
+}
+
 /** Tries the servers that can't be reached again now */
 export function reconnectAll(): void {
   const accounts = useApp.getState().accounts
@@ -435,11 +442,7 @@ export async function bootstrap(): Promise<void> {
     scheduleMarkRead()
   })
   // After sleep the long poll in flight is dead and the timers are late: start over right away
-  watchWake(() => {
-    for (const sync of syncs.values()) sync.wake()
-    stopPollers()
-    ensureActivePolling()
-  })
+  watchWake(wakeAll)
   // Back online: reconnect now rather than at the next try. Going offline shows at once too.
   window.addEventListener('online', () => {
     setApp({ networkOnline: true })

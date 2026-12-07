@@ -379,7 +379,11 @@ async function replayEvent(accountId: string, c: PendingChange): Promise<ReplayO
       return c.kind === 'event.delete' ? 'gone' : { conflict: 'It was deleted elsewhere meanwhile.' }
     if (now.status !== 200) {
       // Not read for now (busy, maintenance): the change is kept and tried again
-      const refused = refusedOrRetry(now.status, `The event could not be read (HTTP ${now.status})`)
+      const refused = refusedOrRetry(
+        now.status,
+        `The event could not be read (HTTP ${now.status})`,
+        now.retryAfter?.toString()
+      )
       return refused ?? { failed: `The event could not be read (HTTP ${now.status})` }
     }
     if (c.base && now.etag && c.base !== now.etag)

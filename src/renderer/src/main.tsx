@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { leaveCall } from './calls/call'
 import { applyTheme } from './lib/themes'
 import { usePrefs } from './store/prefs'
-import { bootstrap } from './sync/engine'
+import { bootstrap, wakeAll } from './sync/engine'
 import { startPresence } from './sync/presence'
 import { startCalendarSync } from './sync/calendar'
 import { startMicrosoft } from './sync/microsoft-sync'
@@ -42,10 +42,11 @@ startMenuBar()
 startFollowUp()
 startVip()
 startFocus()
-// The computer woke up or was unlocked: noted for now (syncing again hooks on here)
-window.hubbub.app.onSystemResume((reason) =>
+// The computer woke up or was unlocked: everything is asked for again right away
+window.hubbub.app.onSystemResume((reason) => {
   window.hubbub.diagnostics.log('info', `Told that the computer is back (${reason})`)
-)
+  wakeAll()
+})
 // Leave the call properly when the app quits
 window.hubbub.calls.onHangup(() => void leaveCall().finally(() => window.hubbub.calls.setActive(false)))
 
