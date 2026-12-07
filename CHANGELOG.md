@@ -27,6 +27,8 @@ All notable changes to Hubbub are documented here. The format follows
   and for the others, instead of looking as if you could still be heard and seen.
 - **A screen share that lost its connection stops, and tells you**: before, the call kept showing "sharing"
   while nobody saw your screen. You can share it again right away.
+- **Double-clicking the camera button** no longer starts the camera twice, which could leave its light on after
+  the call.
 
 ## [0.12.0] - 2026-12-04
 

@@ -528,3 +528,35 @@ describe('a screen share whose connection fails', () => {
     }
   })
 })
+
+describe('turning the camera on with a double click', () => {
+  it('opens the camera once', async () => {
+    await startCall('acc', 'room1')
+    const opening = deferred<unknown>()
+    h.openCamera = () => opening.promise
+    const first = setVideo(true)
+    const second = setVideo(true)
+    await tick()
+    const track = new FakeTrack('video')
+    opening.resolve(track)
+    await Promise.all([first, second])
+    expect(h.cameras).toEqual([track])
+    expect(useCall.getState().active?.videoOn).toBe(true)
+    // Off again stops the one camera there is, so its light goes out
+    await setVideo(false)
+    expect(track.readyState).toBe('ended')
+  })
+
+  it('ends up off when off is asked while the camera is still starting', async () => {
+    await startCall('acc', 'room1')
+    const opening = deferred<unknown>()
+    h.openCamera = () => opening.promise
+    const on = setVideo(true)
+    const off = setVideo(false)
+    const track = new FakeTrack('video')
+    opening.resolve(track)
+    await Promise.all([on, off])
+    expect(useCall.getState().active?.videoOn).toBe(false)
+    expect(track.readyState).toBe('ended')
+  })
+})

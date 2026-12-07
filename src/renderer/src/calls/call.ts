@@ -123,6 +123,8 @@ class CallSession {
   /** Our media has to be published again once the signaling connection is back */
   private publishPending = false
   private devicesWatched = false
+  /** Changes to the camera run one after the other: a second click waits for the first to finish */
+  private cameraQueue: Promise<void> = Promise.resolve()
   /** Tracks whose device went away and is being replaced, so that is done once */
   private readonly replacing = new WeakSet<MediaStreamTrack>()
   private answerTimer: ReturnType<typeof setTimeout> | null = null
@@ -363,7 +365,11 @@ class CallSession {
     )
   }
 
-  private async cameraLost(track: MediaStreamTrack): Promise<void> {
+  private cameraLost(track: MediaStreamTrack): Promise<void> {
+    return this.cameraChange(() => this.replaceCamera(track))
+  }
+
+  private async replaceCamera(track: MediaStreamTrack): Promise<void> {
     if (this.ended || this.camera !== track || this.replacing.has(track)) return
     this.replacing.add(track)
     const next = await openCameraTrack(usePrefs.getState().cameraId).catch(() => null)
@@ -1107,7 +1113,17 @@ class CallSession {
     showReaction(SELF, 'You', emoji)
   }
 
-  async setVideo(on: boolean): Promise<void> {
+  private cameraChange(change: () => Promise<void>): Promise<void> {
+    const done = this.cameraQueue.then(change)
+    this.cameraQueue = done.catch(() => undefined)
+    return done
+  }
+
+  setVideo(on: boolean): Promise<void> {
+    return this.cameraChange(() => this.applyVideo(on))
+  }
+
+  private async applyVideo(on: boolean): Promise<void> {
     if (!this.canPublishVideo || on === this.state.videoOn) return
     if (!on) return this.videoOff()
     const track = await this.openCamera()
@@ -1182,7 +1198,11 @@ class CallSession {
   }
 
   /** Switches to another camera during the call; with the camera off, it is used next time. */
-  async switchCamera(): Promise<void> {
+  switchCamera(): Promise<void> {
+    return this.cameraChange(() => this.changeCamera())
+  }
+
+  private async changeCamera(): Promise<void> {
     if (!this.camera || this.ended) return
     const track = await this.openCamera()
     if (!track || this.ended || !this.camera) {
