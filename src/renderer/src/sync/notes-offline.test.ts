@@ -368,6 +368,70 @@ describe('a note made offline', () => {
   })
 })
 
+describe('a note made offline whose answer was lost', () => {
+  /** The server makes the note, and the answer never comes back */
+  const loseFirstAnswer = (): void => {
+    const answer = server.handle.bind(server)
+    let first = true
+    server.handle = async (req) => {
+      if (req.method === 'POST' && first) {
+        first = false
+        await answer(req)
+        // As a request that ran out of time ends
+        return { ok: false, status: 0, data: null, headers: {}, error: 'aborted' }
+      }
+      return answer(req)
+    }
+  }
+
+  it('isn’t made twice when it’s tried again', async () => {
+    await notes.newNote('acc', { content: 'Ideas' })
+    const temp = state().open!.id
+    await type(temp, 'Ideas\nbike shed')
+    goOnline()
+    loseFirstAnswer()
+    await off.replayPending('acc')
+    expect(server.notes.size).toBe(1)
+    expect(off.pendingChanges('acc')).toHaveLength(1)
+
+    await off.replayPending('acc')
+    expect([...server.notes.values()]).toMatchObject([{ content: 'Ideas\nbike shed' }])
+    expect(off.pendingChanges('acc')).toEqual([])
+    expect(state().open?.id).toBe([...server.notes.keys()][0])
+  })
+
+  it('isn’t made twice after a restart either, and gets what was typed since', async () => {
+    await notes.newNote('acc', { content: 'Ideas' })
+    const temp = state().open!.id
+    await type(temp, 'Ideas\nbike shed')
+    goOnline()
+    loseFirstAnswer()
+    await off.replayPending('acc')
+    goOffline()
+    await type(temp, 'Ideas\nbike shed\nred')
+
+    await boot('online')
+    await off.replayPending('acc')
+    expect(server.notes.size).toBe(1)
+    expect([...server.notes.values()][0].content).toBe('Ideas\nbike shed\nred')
+  })
+
+  it('is made when the first try didn’t reach the server', async () => {
+    await notes.newNote('acc', { content: 'Ideas' })
+    goOnline()
+    let first = true
+    server.fault = (req) =>
+      req.method === 'POST' && first
+        ? ((first = false),
+          { ok: false, status: 0, data: null, headers: {}, error: 'net::ERR_CONNECTION_REFUSED' })
+        : undefined
+    await off.replayPending('acc')
+    expect(server.notes.size).toBe(0)
+    await off.replayPending('acc')
+    expect(server.notes.size).toBe(1)
+  })
+})
+
 describe('a note deleted offline', () => {
   it('is deleted when back, and that it was gone already is fine', async () => {
     const one = await openKept('One')

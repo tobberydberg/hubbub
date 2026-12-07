@@ -246,6 +246,9 @@ All notable changes to Hubbub are documented here. The format follows
   whose answer was lost, the changes made to it afterwards were dropped. They're now made on it.
 - **Merged notes stay merged**: after a note written offline was merged with a change made to it elsewhere,
   the older text in the editor was saved over the merged note, losing the other change.
+- **A note made offline is made once**: when the server took a new note but its answer was lost on the way,
+  the next try made it a second time. Hubbub now finds the note it made and uses it, with what you typed
+  since.
 
 ## [0.12.0] - 2026-12-04
 

@@ -110,6 +110,8 @@ interface NoteChangeData {
   id: number
   /** A note made offline, as listed */
   note?: Note
+  /** A note made offline: what was sent to make it, when (ms), should its answer not come back */
+  sent?: { content: string; category: string; at: number }
   change?: { category?: string; favorite?: boolean }
 }
 
@@ -614,7 +616,7 @@ export async function saveMessageAsNote(
 async function replayNote(accountId: string, c: PendingChange): Promise<ReplayOutcome> {
   const data = c.data as NoteChangeData
   try {
-    if (c.kind === 'note.create') return await replayCreate(accountId, data)
+    if (c.kind === 'note.create') return await replayCreate(accountId, data, c.id)
     if (c.kind === 'note.save') return await replaySave(accountId, data.id, c.base ?? '')
     if (c.kind === 'note.meta' && data.change) await notes(accountId).update(data.id, data.change)
     else if (c.kind === 'note.delete') await notes(accountId).remove(data.id)
@@ -650,15 +652,30 @@ function typedOffline(accountId: string, id: number): { content: string; base: s
 }
 
 /** A note made offline, made in Nextcloud: it takes the id Nextcloud gives it, here and in what waits */
-async function replayCreate(accountId: string, data: NoteChangeData): Promise<ReplayOutcome> {
+async function replayCreate(
+  accountId: string,
+  data: NoteChangeData,
+  changeId: string
+): Promise<ReplayOutcome> {
   const tempId = data.id
   const typed = typedOffline(accountId, tempId)
   const content = typed?.content ?? ''
-  const made = await notes(accountId).create({
-    title: content ? titleOf(content) : (data.note?.title ?? 'New note'),
-    content,
-    category: data.note?.category ?? ''
-  })
+  const category = data.note?.category ?? ''
+  const title = content ? titleOf(content) : (data.note?.title ?? 'New note')
+  // A try before may have made it with its answer lost on the way: then that note is it, not made twice
+  let found = data.sent ? await madeBefore(accountId, data.sent) : null
+  // … with the text as it was then: what was typed since goes on it
+  if (found && found.content !== content)
+    found = await notes(accountId).update(found.id, { content, title, category }, found.etag)
+  const made =
+    found ??
+    (await (async () => {
+      const sent = { content, category, at: Date.now() }
+      await editQueue(accountId, (queue) =>
+        queue.map((q) => (q.id === changeId ? { ...q, data: { ...(q.data as NoteChangeData), sent } } : q))
+      )
+      return notes(accountId).create({ title, content, category })
+    })())
   if (data.note?.favorite)
     await notes(accountId)
       .update(made.id, { favorite: true })
@@ -686,6 +703,21 @@ async function replayCreate(accountId: string, data: NoteChangeData): Promise<Re
   if (later) void saveNow(accountId)
   reloadSoon(accountId)
   return 'done'
+}
+
+/** The note an earlier try made from what it sent, if it did: the same text, made since */
+async function madeBefore(
+  accountId: string,
+  sent: NonNullable<NoteChangeData['sent']>
+): Promise<Note | null> {
+  const list = await notes(accountId).listWithText()
+  // A minute's leeway for the server's clock
+  const since = Math.floor(sent.at / 1000) - 60
+  return (
+    list.find(
+      (n) => n.content === sent.content && (n.category ?? '') === sent.category && n.modified >= since
+    ) ?? null
+  )
 }
 
 /**
