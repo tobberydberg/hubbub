@@ -17,6 +17,12 @@ All notable changes to Hubbub are documented here. The format follows
   it. **Settings → About → Export diagnostics…** saves one text file with Hubbub's version, your system,
   the features that are on, your servers' versions and the recent log — without server addresses or your
   names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
+- **A push relay for the phone apps** (`push-relay/`): the service that passes your Nextcloud server's
+  notifications on to Apple and Google, so the Hubbub apps for iPhone and Android can show messages and
+  ring for calls while they are closed. Notifications stay encrypted for your phone all the way: the
+  relay, Apple and Google never see what they say. It comes as a container image and a Helm chart for
+  any Kubernetes cluster, with a guide for running it and one for the phone apps. The connection to
+  Apple and Google is ready but switched to a test mode until Hubbub's developer accounts exist.
 
 ### Security
 
