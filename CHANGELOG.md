@@ -6,6 +6,18 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **When something goes wrong, Hubbub no longer goes blank**: a part of the window that fails (the chat,
+  Mail, the calendar, the sidebar, a dialog…) shows "Something went wrong here" with **Reload this part**
+  and **Copy details**, while the rest keeps working. A window that crashes outright is loaded again by
+  itself.
+- **A log, and diagnostics to send along**: Hubbub keeps a small log of what went wrong on this computer
+  (at most 5 MB, in its own folder). Passwords, tokens, cookies, messages and mail are never written to
+  it. **Settings → About → Export diagnostics…** saves one text file with Hubbub's version, your system,
+  the features that are on, your servers' versions and the recent log — without server addresses or your
+  names unless you tick the box — and **Open log folder** shows the log itself. Nothing is sent anywhere.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending
@@ -33,6 +45,26 @@ All notable changes to Hubbub are documented here. The format follows
   mail's text into Hubbub's own window while you write. Its style sheets, class names and anything that
   lays a box over the page (fixed or absolute positions, transforms, `!important`) are now taken out
   first; colours, fonts, sizes and tables stay, so the quoted mail still looks like itself.
+
+- **Open** on a download or a mail attachment now only opens kinds of files that are safe to look at:
+  documents, pictures, sound, video, archives and plain text. Anything else — programs, scripts,
+  installers, shortcuts, disk images, web pages — is shown in its folder (a download) or has to be saved
+  first (an attachment). Before, Hubbub kept a list of kinds _not_ to open, which missed many.
+- Files are never saved under a name Windows keeps for devices (`CON`, `NUL`, `COM1`…), and the copies of
+  attachments opened from a mail are removed when Hubbub quits and when it starts.
+- Hubbub now tells you when this computer has no system keychain to protect its passwords with (Linux
+  without GNOME Keyring or KWallet running, mostly): Settings → Accounts and Advanced say so, with what to
+  do. Before, they were quietly stored unprotected. In that state, private keys for signed and encrypted
+  mail are only kept locked with their passphrase.
+- Hubbub's windows now only get what Hubbub uses from your computer — camera and microphone for calls,
+  sharing the screen, choosing the speaker, copying, full screen — and everything else a page could ask
+  for (your location, notifications, USB and other devices, reading the clipboard…) is refused. Requests
+  to the app's inner workings are only taken from the window's own page, and an installed Hubbub no
+  longer starts on another profile folder because a program asked it to.
+- Adding a calendar link or a CalDAV server whose address isn't encrypted (http, not https) now warns as
+  adding a server does, and needs a tick on "Use this address anyway" before it's checked or saved.
+- On macOS, Hubbub is now built with the hardened runtime, which keeps other programs from attaching to
+  it or loading their code into it to borrow its camera, microphone and screen permissions.
 
 ### Fixed
 
@@ -179,6 +211,16 @@ All notable changes to Hubbub are documented here. The format follows
 - **A message that comes back doesn't replace the one you're writing**: taking a message back (Undo), or a
   message that couldn't be sent, used to take the place of a new message started meanwhile, which was
   lost. It now waits and opens once you close the one you're writing, and a notice says so.
+
+- A settings file damaged by a crash or a full disk (your servers, mail settings, trusted certificates…)
+  no longer makes Hubbub start empty and then save over it. Hubbub keeps the version from before each
+  save, uses that when the file can't be read, and moves the damaged file aside instead of replacing it.
+- Hubbub no longer waits forever for a server that has stopped answering (after sleep, on a dropped VPN,
+  behind a stuck proxy). Every request now gives up after 30 seconds without an answer; downloads and
+  uploads may take as long as they need, but not stand still for more than a minute or two.
+- When a busy server asks Hubbub to come back later while saving an event or a task, Hubbub now knows
+  for how long (the wait is passed on to the part that tries again).
+
 
 ## [0.12.0] - 2026-12-04
 

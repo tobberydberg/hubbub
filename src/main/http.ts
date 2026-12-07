@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { app, net, session, type Session } from 'electron'
 import { cleanEtag } from '@shared/etag'
+import { retryAfterSeconds } from '@shared/retry-after'
 import type { OcsRequest, OcsResponse, QueryValue } from '@shared/ipc'
 import { withCertificateTrust } from './certificates'
+import { IDLE_TIMEOUT, stallWatch, timed, withTimeout } from './fetch-timeout'
 
 export interface Credentials {
   id: string
@@ -17,6 +19,24 @@ export function userAgent(): string {
   const os =
     { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }[process.platform as string] ?? process.platform
   return `Hubbub/${app.getVersion()} (${os})`
+}
+
+/**
+ * Gives every request of the main process a time limit (see fetch-timeout.ts): each session's fetch, the
+ * ones still to be made too, and the plain fetch used for addresses that aren't an account's. To be called
+ * before the app is ready, so no session is made without it.
+ */
+export function installRequestTimeouts(): void {
+  const patched = new WeakSet<Session>()
+  const patch = (s: Session): void => {
+    if (patched.has(s)) return
+    patched.add(s)
+    s.fetch = withTimeout(s.fetch.bind(s) as typeof fetch) as Session['fetch']
+  }
+  app.on('session-created', patch)
+  // net.fetch is the default session's
+  void app.whenReady().then(() => patch(session.defaultSession))
+  globalThis.fetch = withTimeout(globalThis.fetch.bind(globalThis)) as typeof fetch
 }
 
 /** Each account gets its own in-memory session so cookies never leak between accounts on the same server. */
@@ -65,12 +85,11 @@ export async function ocsRequest(creds: Credentials, req: OcsRequest): Promise<O
       headers['Content-Type'] = 'application/json'
       body = JSON.stringify(req.body)
     }
-    const res = await accountSession(creds.id).fetch(buildUrl(creds.serverUrl, req.path, req.query), {
-      method: req.method,
-      headers,
-      body,
-      signal: controller.signal
-    })
+    const res = await accountSession(creds.id).fetch(
+      buildUrl(creds.serverUrl, req.path, req.query),
+      // Its own limit, on the whole request (a long poll asks for a longer one)
+      timed({ method: req.method, headers, body, signal: controller.signal }, { timeoutMs: 0, idleMs: 0 })
+    )
 
     const outHeaders: Record<string, string> = {}
     res.headers.forEach((v, k) => {
@@ -153,9 +172,18 @@ export async function davUpload(
       opts.signal?.removeEventListener('abort', abort)
       resolve(result)
     }
+    // No limit on the whole upload, only on standing still (or no answer after the last byte) for two minutes
+    const watch = stallWatch(2 * IDLE_TIMEOUT)
     const timer = setInterval(() => {
       const p = req.getUploadProgress()
-      if (p.active && p.started) opts.onProgress?.(p.current, p.total || body.length)
+      if (p.active && p.started) {
+        opts.onProgress?.(p.current, p.total || body.length)
+        watch.progress(p.current)
+      }
+      if (watch.stalled()) {
+        req.abort()
+        finish({ ok: false, status: 0, error: 'The server stopped answering' })
+      }
     }, 150)
     const abort = (): void => {
       req.abort()
@@ -382,6 +410,8 @@ export interface DavObject {
   status: number
   body: string
   etag: string | null
+  /** Seconds the server asks to wait before trying again (Retry-After on 429 or 503), when it says */
+  retryAfter?: number
 }
 
 /**
@@ -427,7 +457,8 @@ export async function davObject(
   // The ETag a GET reports can be altered on the way (Apache's compression appends -gzip, which the
   // next If-Match then never matches): for writing back, take the one the calendar itself keeps
   if (req.method === 'GET' && res.status === 200) etag = (await davEtag(creds, url)) ?? etag
-  return { status: res.status, body, etag }
+  const retryAfter = retryAfterSeconds(res.headers.get('retry-after'))
+  return { status: res.status, body, etag, ...(retryAfter !== undefined ? { retryAfter } : {}) }
 }
 
 /** An event's ETag as its calendar keeps it (PROPFIND getetag) */

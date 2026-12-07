@@ -14535,3 +14535,94 @@ button.tasks-origin.active {
 .pw-offer .pw-actions {
   justify-content: flex-end;
 }
+
+/* ---------- A part of the window that couldn't be shown (lane harden) ---------- */
+
+.part-error {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 32px;
+  background: var(--center-channel-bg);
+  color: var(--cc-64);
+}
+.part-error > svg {
+  color: var(--error-text-color);
+}
+.part-error h2 {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  color: var(--center-channel-color);
+  margin: 8px 0 0;
+}
+.part-error p {
+  max-width: 420px;
+  margin: 0;
+}
+.part-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+.part-error.whole {
+  height: 100%;
+}
+.part-error.column {
+  flex: none;
+  width: var(--sidebar-width, 240px);
+  padding: 16px;
+  border-right: 1px solid var(--cc-12);
+}
+.part-error.column h2 {
+  font-size: 16px;
+}
+.part-error.column p {
+  font-size: 13px;
+}
+.part-error.button {
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 4px;
+  background: var(--sidebar-team-bar-bg);
+}
+.part-error.button button {
+  display: flex;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--sidebar-header-text-color, #fff);
+  cursor: pointer;
+}
+.part-error.button button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ---------- No system keychain: the warning in Settings (lane harden) ---------- */
+
+.keychain-warning {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--error-text-color);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--error-text-color) 8%, transparent);
+  font-size: 13px;
+}
+.keychain-warning > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--error-text-color);
+}
+.keychain-warning p {
+  margin: 4px 0 0;
+}

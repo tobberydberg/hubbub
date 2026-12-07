@@ -26,6 +26,9 @@ To keep your development data separate from an installed Hubbub, set a separate 
 HUBBUB_USER_DATA=/tmp/hubbub-dev npm run dev
 ```
 
+An installed (packaged) Hubbub ignores `HUBBUB_USER_DATA`, so that no other program can start it on a profile
+of its own making; to test a packaged build on a separate profile, say so with `HUBBUB_DEV=1` as well.
+
 Files downloaded from the chat go to your Downloads folder; `HUBBUB_DOWNLOADS=/tmp/hubbub-downloads` sends them
 elsewhere (development builds only).
 
@@ -108,7 +111,11 @@ HUBBUB_USER_DATA=/tmp/hubbub-dev HUBBUB_SCREENSHOT=/tmp/shot.png npx electron-vi
 ```
 
 `HUBBUB_SCREENSHOT_JS` runs a snippet of JavaScript in the window before the capture (e.g. to click a
-conversation), and `HUBBUB_SCREENSHOT_DELAY` sets the wait in milliseconds before it runs.
+conversation), and `HUBBUB_SCREENSHOT_DELAY` sets the wait in milliseconds before it runs. While a snippet
+runs, `window.__hubbubTrip('Mail')` makes that part of the window fail as a bug in it would (the names are in
+`App.tsx`), to see it contained, and `HUBBUB_DIAGNOSTICS_FILE=/tmp/diagnostics.txt` saves Settings → About →
+Export diagnostics there without asking. `HUBBUB_TEST_RESUME=5000` tells the window after that many
+milliseconds that the computer woke from sleep (`app.onSystemResume`).
 
 ## Releasing
 

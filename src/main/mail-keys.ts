@@ -7,7 +7,15 @@ import { accountSession, authHeaders, buildUrl } from './http'
 import { parsePgp } from './mail-pgp'
 import { addrOf, usable, type ParsedKey, type StoredKey } from './mail-secure-types'
 import { parseSmime } from './mail-smime'
-import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import {
+  decryptSecret,
+  encryptSecret,
+  mayKeepPrivateKey,
+  NO_KEYCHAIN_FOR_KEY,
+  readJson,
+  secretProtection,
+  writeJson
+} from './storage'
 
 // Your OpenPGP keys and S/MIME certificates, and other people's, kept on this computer. The private part of
 // a key is read once, with its passphrase when it has one, and kept unlocked but encrypted with the system's
@@ -156,6 +164,17 @@ export async function importKeys(
       )
       continue
     }
+    // Without a system keychain a private key is only kept locked with its passphrase
+    if (
+      k.hasPrivate &&
+      k.privateData &&
+      !mayKeepPrivateKey(secretProtection(), !!(keepPassphrase && password))
+    ) {
+      errors.push(
+        `${NO_KEYCHAIN_FOR_KEY}. The ${k.kind === 'pgp' ? 'key' : 'certificate'} for ${k.emails.join(', ') || k.name} wasn’t added: turn on “Keep passphrases on keys you add”, and add it again with its passphrase.`
+      )
+      continue
+    }
     // Kept protected by the passphrase it came with, when asked to (and it has one)
     if (k.hasPrivate && k.privateData && keepPassphrase && password) {
       const plain = k.privateData
@@ -279,6 +298,7 @@ export async function setKeyProtection(id: string, passphrase: string, keep: boo
     r.protected = true
     unlocked.set(id, plain)
   } else {
+    if (!mayKeepPrivateKey(secretProtection(), false)) throw new Error(`${NO_KEYCHAIN_FOR_KEY}.`)
     const plain = r.protected ? await open(r.kind, stored, passphrase) : stored
     r.private = encryptSecret(plain)
     delete r.protected

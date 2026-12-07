@@ -346,7 +346,15 @@ export interface CalendarSourceInput {
   username?: string
   password?: string
   busy: BusyBlocking | null
+  /**
+   * The user said to go on with an address that isn't encrypted (http, not https); without it such an
+   * address is refused
+   */
+  allowUnencrypted?: boolean
 }
+
+/** Whether an address as typed (a calendar link, a CalDAV server) isn't encrypted: http, not https */
+export const isUnencryptedAddress = (typed: string | undefined): boolean => /^\s*http:\/\//i.test(typed ?? '')
 
 export type CalendarSourceTest =
   | { ok: true; kind: 'link'; text: string }
@@ -355,6 +363,26 @@ export type CalendarSourceTest =
 
 /** What's kept on this computer for working offline, per kind: how many entries and their bytes */
 export type OfflineUsage = Record<string, { count: number; bytes: number }>
+
+/**
+ * How well the secrets Hubbub keeps are protected on this computer:
+ * - 'keychain': encrypted with a key the system keeps (macOS Keychain, Windows DPAPI, GNOME Keyring, KWallet);
+ * - 'weak': Linux without a keyring: Chromium then "encrypts" with a key that is the same everywhere
+ *   (its basic_text backend), which hides a secret from a glance and from nothing else;
+ * - 'none': no encryption at all: secrets are stored readable.
+ */
+export type SecretProtection = 'keychain' | 'weak' | 'none'
+
+/** Why the window is told the computer is back: it woke from sleep, or its screen was unlocked */
+export type SystemResumeReason = 'resume' | 'unlock'
+
+/** What a diagnostics export says besides the basics */
+export interface DiagnosticsOptions {
+  /** With the servers' addresses and the names signed in with; without, they're taken out of the log too */
+  includeAddresses: boolean
+  /** The parts of Hubbub (Settings → Features) and whether each is on */
+  features: Record<string, boolean>
+}
 
 export interface HubbubApi {
   platform: NodeJS.Platform
@@ -617,7 +645,13 @@ export interface HubbubApi {
       etag?: string | null
       destination?: string
     }
-  ): Promise<{ status: number; body: string; etag: string | null }>
+  ): Promise<{
+    status: number
+    body: string
+    etag: string | null
+    /** Seconds the server asks to wait before trying again (its Retry-After), when it says */
+    retryAfter?: number
+  }>
   /** Another user's calendar addresses (mailto:…), for invitations */
   calendarAddresses(accountId: string, userId: string): Promise<string[]>
   app: {
@@ -640,6 +674,22 @@ export interface HubbubApi {
     setMenuBar(state: MenuBarState | null): Promise<void>
     /** Something chosen in its menu */
     onMenuBarAction(cb: (action: MenuBarAction) => void): () => void
+    /**
+     * Called when the computer wakes from sleep ('resume') or its screen is unlocked ('unlock'): connections
+     * made before are likely dead, and what's shown may be old. Both may come for one waking up.
+     */
+    onSystemResume(cb: (reason: SystemResumeReason) => void): () => void
+  }
+  diagnostics: {
+    /** Writes a line to Hubbub's log on this computer (secrets are taken out there) */
+    log(level: 'info' | 'warn' | 'error', text: string): void
+    /** Asks where to save a diagnostics file and writes it; the path, or null when cancelled */
+    export(options: DiagnosticsOptions): Promise<string | null>
+    openLogFolder(): Promise<void>
+    /** Whether Hubbub runs under its automated checks (see CONTRIBUTING.md) */
+    testing: boolean
+    /** How the passwords Hubbub keeps are protected on this computer */
+    secretProtection(): Promise<SecretProtection>
   }
   certificates: {
     /** The certificate last rejected for the host of `url`, if any */

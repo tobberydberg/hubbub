@@ -4,6 +4,7 @@ import type {
   HubbubApi,
   MenuBarAction,
   MenuCommand,
+  SystemResumeReason,
   UpdateStatus,
   UploadProgress
 } from '@shared/ipc'
@@ -249,7 +250,19 @@ const api: HubbubApi = {
       const listener = (_: unknown, action: MenuBarAction): void => cb(action)
       ipcRenderer.on('menuBar:action', listener)
       return () => ipcRenderer.removeListener('menuBar:action', listener)
+    },
+    onSystemResume: (cb) => {
+      const listener = (_: unknown, reason: SystemResumeReason): void => cb(reason)
+      ipcRenderer.on('system:resume', listener)
+      return () => ipcRenderer.removeListener('system:resume', listener)
     }
+  },
+  diagnostics: {
+    log: (level, text) => ipcRenderer.send('log:write', level, text),
+    export: (options) => invoke('diagnostics:export', options),
+    openLogFolder: () => invoke('diagnostics:openLogs'),
+    testing: !!process.env.HUBBUB_SCREENSHOT_JS,
+    secretProtection: () => invoke('diagnostics:secretProtection')
   },
   certificates: {
     rejected: (url) => invoke('certs:rejected', url),

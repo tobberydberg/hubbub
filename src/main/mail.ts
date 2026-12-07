@@ -1,11 +1,12 @@
 import { app, shell } from 'electron'
 import { randomUUID } from 'node:crypto'
-import { promises as fs } from 'node:fs'
+import { promises as fs, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { MailBody, MailQuery, MailSource, OutgoingMail, SmtpSettings } from '@shared/mail'
 import { getAccount, getCredentials } from './accounts'
-import { runsCode, saveToDownloads } from './downloads'
+import { saveToDownloads } from './downloads'
 import { safeFileName } from './file-name'
+import { opensInApp } from './open-file'
 import { accountSession, authHeaders, buildUrl, davUpload, ocsRequest } from './http'
 import { discover } from './mail-discover'
 import {
@@ -107,13 +108,29 @@ async function saveToNextcloud(accountId: string, key: string, id: string, folde
   throw new Error('There are too many files of that name in the folder')
 }
 
-/** Opens an attachment in its app, from a copy in the temporary folder; programs aren't opened */
+/** Where the copies of attachments opened from a message are, until Hubbub quits */
+const openedDir = (): string => join(app.getPath('temp'), 'hubbub-mail')
+
+/** Removes the copies of opened attachments: when Hubbub starts (after a crash) and when it quits */
+export function clearOpenedAttachments(): void {
+  try {
+    rmSync(openedDir(), { recursive: true, force: true })
+  } catch (err) {
+    console.warn('[mail] opened attachments', err)
+  }
+}
+
+/**
+ * Opens an attachment in its app, from a copy in the temporary folder. Only documents, pictures, sound,
+ * video, archives and plain text are; anything else (a program, a script, a shortcut) is to be saved.
+ */
 async function openAttachment(key: string, id: string): Promise<void> {
   const a = keptAttachment(key, id)
-  const dir = join(app.getPath('temp'), 'hubbub-mail', randomUUID())
-  await fs.mkdir(dir, { recursive: true })
-  const path = join(dir, safeFileName(a.name))
-  if (runsCode(path)) throw new Error('Programs and scripts aren’t opened from Hubbub; save it instead')
+  const name = safeFileName(a.name)
+  if (!opensInApp(name)) throw new Error('This kind of file isn’t opened from Hubbub; save it instead')
+  const dir = join(openedDir(), randomUUID())
+  await fs.mkdir(dir, { recursive: true, mode: 0o700 })
+  const path = join(dir, name)
   await fs.writeFile(path, a.content, { mode: 0o600 })
   const error = await shell.openPath(path)
   if (error) throw new Error(error)

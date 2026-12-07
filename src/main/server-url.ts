@@ -59,3 +59,16 @@ export function isLogout(url: string): boolean {
     return false
   }
 }
+
+/** What is said when an address that isn't encrypted is given without the user having agreed to it */
+export const NOT_ENCRYPTED =
+  'This address isn’t encrypted (http, not https): your password and calendar can be read on the network. Tick “Use this address anyway” to go on.'
+
+/**
+ * Refuses an address that isn't encrypted (http) for something sent with a password, or that is itself the
+ * secret (a calendar link), unless the user said to go on. https, and what becomes https, passes.
+ */
+export function requireEncrypted(url: URL | string, allowed: boolean | undefined): void {
+  const protocol = typeof url === 'string' ? new URL(url).protocol : url.protocol
+  if (protocol === 'http:' && allowed !== true) throw new Error(NOT_ENCRYPTED)
+}

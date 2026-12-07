@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { flowUrl, isLogout, isServerPage, loginServerUrl, normalizeServerUrl } from './server-url'
+import { isUnencryptedAddress } from '@shared/ipc'
+import {
+  flowUrl,
+  isLogout,
+  isServerPage,
+  loginServerUrl,
+  normalizeServerUrl,
+  NOT_ENCRYPTED,
+  requireEncrypted
+} from './server-url'
 
 describe('server addresses', () => {
   it('normalizes what the user types', () => {
@@ -47,5 +56,25 @@ describe('server addresses', () => {
     expect(isServerPage(server, 'not a link')).toBe(false)
     expect(isLogout('https://example.com/nextcloud/index.php/logout?requesttoken=x')).toBe(true)
     expect(isLogout('https://example.com/nextcloud/apps/files/logout-notes.md')).toBe(false)
+  })
+
+  it('refuses an address that isn’t encrypted unless the user said to go on', () => {
+    expect(() => requireEncrypted('http://calendar.example.com/feed.ics', undefined)).toThrow(NOT_ENCRYPTED)
+    expect(() => requireEncrypted(new URL('http://192.168.1.10/dav/'), false)).toThrow(/isn’t encrypted/)
+    expect(() => requireEncrypted('HTTP://calendar.example.com/', undefined)).toThrow(NOT_ENCRYPTED)
+    // Only a plain yes counts
+    expect(() => requireEncrypted('http://calendar.example.com/', 'yes' as unknown as boolean)).toThrow()
+    expect(() => requireEncrypted('http://calendar.example.com/feed.ics', true)).not.toThrow()
+    expect(() => requireEncrypted('https://calendar.example.com/feed.ics', undefined)).not.toThrow()
+  })
+
+  it('knows an address typed without encryption', () => {
+    expect(isUnencryptedAddress('http://caldav.example.com')).toBe(true)
+    expect(isUnencryptedAddress('  HTTP://caldav.example.com')).toBe(true)
+    expect(isUnencryptedAddress('https://caldav.example.com')).toBe(false)
+    // These become https
+    expect(isUnencryptedAddress('webcal://calendar.example.com/feed.ics')).toBe(false)
+    expect(isUnencryptedAddress('caldav.example.com')).toBe(false)
+    expect(isUnencryptedAddress(undefined)).toBe(false)
   })
 })

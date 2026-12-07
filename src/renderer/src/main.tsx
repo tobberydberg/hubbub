@@ -23,7 +23,11 @@ import { startFollowUp } from './sync/followup'
 import { startFocus } from './sync/focus'
 import { startVip } from './sync/vip'
 import { App } from './App'
+import { ErrorBoundary } from './components/common/ErrorBoundary'
+import { reportUncaughtErrors } from './lib/report-errors'
 
+// First, so that what goes wrong while starting is in the log too
+reportUncaughtErrors()
 applyTheme(usePrefs.getState().theme)
 void bootstrap()
 startPresence()
@@ -38,11 +42,17 @@ startMenuBar()
 startFollowUp()
 startVip()
 startFocus()
+// The computer woke up or was unlocked: noted for now (syncing again hooks on here)
+window.hubbub.app.onSystemResume((reason) =>
+  window.hubbub.diagnostics.log('info', `Told that the computer is back (${reason})`)
+)
 // Leave the call properly when the app quits
 window.hubbub.calls.onHangup(() => void leaveCall().finally(() => window.hubbub.calls.setActive(false)))
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary part="Hubbub" whole>
+      <App />
+    </ErrorBoundary>
   </StrictMode>
 )

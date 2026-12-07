@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Cloud, Link2, Server } from 'lucide-react'
-import type { CalendarSourceInput, CalendarSourceKind } from '@shared/ipc'
+import { isUnencryptedAddress, type CalendarSourceInput, type CalendarSourceKind } from '@shared/ipc'
 import { parseCalendarList } from '@renderer/lib/caldav'
 import { parseCalendarObjects } from '@renderer/lib/ics-expand'
 import { setApp, showToast } from '@renderer/store/app'
@@ -62,6 +62,9 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const [checked, setChecked] = useState<Checked>(null)
   const [working, setWorking] = useState<'check' | 'save' | 'remove' | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  // An address that isn't encrypted (http) is only used when the user says so
+  const [unencryptedOk, setUnencryptedOk] = useState(false)
+  const unencrypted = kind !== 'icloud' && isUnencryptedAddress(url)
 
   const preferred = usePrefs((s) => s.defaultCalendars[accountId])
   const changes = mayChange(useCalendarAccess(accountId))
@@ -83,7 +86,8 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
     url: url.trim() || undefined,
     username: kind === 'link' ? undefined : username,
     password: password || undefined,
-    busy: busyOn && target ? { calendarHref: target.href, title: busyTitle, allDay: busyAllDay } : null
+    busy: busyOn && target ? { calendarHref: target.href, title: busyTitle, allDay: busyAllDay } : null,
+    allowUnencrypted: unencrypted && unencryptedOk
   })
   // Anything typed makes the last check out of date
   const changed =
@@ -155,11 +159,23 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const keepsPassword =
     !!existing && (kind === 'icloud' || !url.trim()) && username.trim() === (existing.username ?? '')
   const ready =
-    kind === 'link'
+    (!unencrypted || unencryptedOk) &&
+    (kind === 'link'
       ? !!(url.trim() || existing)
       : (kind === 'icloud' || !!(url.trim() || existing)) &&
         !!username.trim() &&
-        !!(password || keepsPassword)
+        !!(password || keepsPassword))
+  const notEncrypted = unencrypted && (
+    <div className="help warn">
+      This address isn’t encrypted (http, not https): your{' '}
+      {kind === 'link' ? 'calendar and its link' : 'password and calendar'} can be read on the network. Use it
+      only for a server on your own computer or a network you trust.
+      <label className="perm-row">
+        <input type="checkbox" checked={unencryptedOk} onChange={(e) => setUnencryptedOk(e.target.checked)} />
+        Use this address anyway
+      </label>
+    </div>
+  )
 
   return (
     <Modal
@@ -230,6 +246,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
             value={url}
             onChange={(e) => changed(setUrl)(e.target.value)}
           />
+          {notEncrypted}
           <div className="help src-help">
             <b>Google:</b> Settings → your calendar → Integrate calendar → Secret address in iCal format.{' '}
             <b>iCloud:</b> share the calendar as a Public Calendar and copy its link. <b>Outlook.com:</b>{' '}
@@ -257,6 +274,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
                 value={url}
                 onChange={(e) => changed(setUrl)(e.target.value)}
               />
+              {notEncrypted}
             </div>
           )}
           <div className="field">

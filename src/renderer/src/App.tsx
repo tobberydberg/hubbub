@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CloudOff, MessagesSquare, Plus, X } from 'lucide-react'
 import { applyTheme } from '@renderer/lib/themes'
-import { setApp, useActiveAccount, useApp } from '@renderer/store/app'
+import { setApp, showToast, useActiveAccount, useApp } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
 import { usePrefs } from '@renderer/store/prefs'
 import { closeRhs, navigateRooms, selectAccount } from '@renderer/sync/actions'
@@ -18,6 +18,7 @@ import { PushToTalk } from './components/calls/PushToTalk'
 import { ScreenPicker } from './components/calls/ScreenPicker'
 import { GlobalHeader } from './components/GlobalHeader'
 import { ModalHost } from './components/modals/Modals'
+import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { ProfileCardHost } from './components/common/ProfileCard'
 import { Rhs } from './components/rhs/Rhs'
 import { ServerRail } from './components/sidebar/ServerRail'
@@ -134,6 +135,47 @@ function messageBox(): HTMLTextAreaElement | null {
   if (useApp.getState().modal) return null
   if (lastBox?.isConnected && !lastBox.disabled) return lastBox
   return document.querySelector<HTMLTextAreaElement>('.center .composer textarea:not(:disabled)')
+}
+
+/** What each of the other parts in the middle is called when it can't be shown */
+const WORKSPACE_NAMES: Record<WorkspaceKind, string> = {
+  files: 'Files',
+  whiteboard: 'The whiteboard',
+  office: 'The document',
+  contacts: 'Contacts',
+  notes: 'Notes',
+  tasks: 'Tasks',
+  page: 'The page',
+  calls: 'Calls',
+  mail: 'Mail'
+}
+
+/** … and the lists in the chat's own place */
+const CHAT_NAMES: Record<string, string> = {
+  threads: 'Threads',
+  today: 'Today',
+  activity: 'Activity',
+  followup: 'Follow up'
+}
+
+/** A dialog that can't be shown is put away, so the window behind it can be used */
+function dialogFailed(): void {
+  setApp({ modal: null })
+  showToast('That dialog couldn’t be shown. Try again.', 'error')
+}
+
+/** The chat in the middle, shown afresh when another conversation or list is opened */
+function ChatCenter() {
+  const where = useApp((s) => {
+    const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
+    return a ? `${a.info.id}/${a.view}/${a.activeToken ?? ''}` : ''
+  })
+  const view = where.split('/')[1] ?? ''
+  return (
+    <ErrorBoundary part={CHAT_NAMES[view] ?? 'This conversation'} resetKey={where}>
+      <Center />
+    </ErrorBoundary>
+  )
 }
 
 function Center() {
@@ -311,11 +353,30 @@ export function App() {
       }
     : undefined
 
+  const modalType = useApp((s) => s.modal?.type ?? '')
+  // What's in the middle, by the name people know it by; each part is contained (see ErrorBoundary)
+  const centerPart = calendar
+    ? hub
+      ? 'The meeting'
+      : 'Calendar'
+    : assistant
+      ? 'The assistant'
+      : workspace
+        ? WORKSPACE_NAMES[workspace.view]
+        : 'Chat'
+  const place = `${centerPart}/${calendar?.info.id ?? assistant ?? workspace?.id ?? ''}`
+
   return (
     <div className={`app${isMac ? ' is-mac' : ''}`}>
-      <UpdateBanner />
-      <GlobalHeader />
-      <OfflineBanner />
+      <ErrorBoundary part="The update notice" quiet>
+        <UpdateBanner />
+      </ErrorBoundary>
+      <ErrorBoundary part="The top bar" size="button">
+        <GlobalHeader />
+      </ErrorBoundary>
+      <ErrorBoundary part="The connection notice" quiet>
+        <OfflineBanner />
+      </ErrorBoundary>
       <div
         className={`app-body${sidebarHidden ? ' sidebar-hidden' : ''}`}
         style={{ ['--sidebar-width' as string]: `${dragWidth ?? sidebarWidth}px` }}
@@ -324,48 +385,74 @@ export function App() {
           <Welcome />
         ) : (
           <>
-            <ServerRail />
-            {calendar ? (
-              <CalendarSidebar />
-            ) : assistant ? (
-              <AssistantSidebar accountId={assistant} />
-            ) : workspace ? (
-              <WorkspaceSidebar accountId={workspace.id} view={workspace.view} />
-            ) : (
-              <Sidebar />
-            )}
+            <ErrorBoundary part="The server list" size="button">
+              <ServerRail />
+            </ErrorBoundary>
+            <ErrorBoundary part="The sidebar" size="column" resetKey={place}>
+              {calendar ? (
+                <CalendarSidebar />
+              ) : assistant ? (
+                <AssistantSidebar accountId={assistant} />
+              ) : workspace ? (
+                <WorkspaceSidebar accountId={workspace.id} view={workspace.view} />
+              ) : (
+                <Sidebar />
+              )}
+            </ErrorBoundary>
             {sidebarHidden ? <SidebarReveal /> : <SidebarResizer onDrag={setDragWidth} />}
-            {callExpanded && <CallView />}
+            {callExpanded && (
+              <ErrorBoundary part="The call’s view">
+                <CallView />
+              </ErrorBoundary>
+            )}
             {/* A page of the server in the middle (a whiteboard, a document) stays open behind the call */}
             <div className="app-center" style={{ display: callExpanded ? 'none' : 'contents' }}>
               {(!callExpanded || (workspace && KEPT_OPEN.includes(workspace.view))) && (
                 <>
-                  {calendar && hub ? (
-                    <MeetingHub accountId={calendar.info.id} opened={hub} />
-                  ) : calendar ? (
-                    <CalendarView account={calendar} />
-                  ) : assistant ? (
-                    <AssistantView accountId={assistant} />
-                  ) : workspace ? (
-                    <WorkspaceView accountId={workspace.id} view={workspace.view} />
-                  ) : (
-                    <Center />
+                  <ErrorBoundary part={centerPart} resetKey={place}>
+                    {calendar && hub ? (
+                      <MeetingHub accountId={calendar.info.id} opened={hub} />
+                    ) : calendar ? (
+                      <CalendarView account={calendar} />
+                    ) : assistant ? (
+                      <AssistantView accountId={assistant} />
+                    ) : workspace ? (
+                      <WorkspaceView accountId={workspace.id} view={workspace.view} />
+                    ) : (
+                      <ChatCenter />
+                    )}
+                  </ErrorBoundary>
+                  {!callExpanded && (
+                    <ErrorBoundary part="The side panel" size="column">
+                      <Rhs />
+                    </ErrorBoundary>
                   )}
-                  {!callExpanded && <Rhs />}
                 </>
               )}
             </div>
           </>
         )}
       </div>
-      <ModalHost />
+      <ErrorBoundary part="This dialog" quiet resetKey={modalType} onError={dialogFailed}>
+        <ModalHost />
+      </ErrorBoundary>
       <Toast />
-      <IncomingCalls />
-      <PushToTalk />
-      <ProfileCardHost />
-      {callPoppedOut && <CallPopout />}
-      {screenPicker && !callPoppedOut && <ScreenPicker />}
-      {addPeople && !callPoppedOut && <AddPeople />}
+      <ErrorBoundary part="Incoming calls" quiet>
+        <IncomingCalls />
+      </ErrorBoundary>
+      <ErrorBoundary part="Push to talk" quiet>
+        <PushToTalk />
+      </ErrorBoundary>
+      <ErrorBoundary part="The profile card" quiet>
+        <ProfileCardHost />
+      </ErrorBoundary>
+      <ErrorBoundary part="The call’s window" quiet>
+        {callPoppedOut && <CallPopout />}
+      </ErrorBoundary>
+      <ErrorBoundary part="The call’s pickers" quiet>
+        {screenPicker && !callPoppedOut && <ScreenPicker />}
+        {addPeople && !callPoppedOut && <AddPeople />}
+      </ErrorBoundary>
     </div>
   )
 }

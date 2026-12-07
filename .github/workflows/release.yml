@@ -55,7 +55,26 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm
 
-      - run: npm ci
+      # Packages' install scripts don't run in the job that signs: a dependency taken over upstream would
+      # otherwise run its code here before anything is built. None of them is needed: the only two in
+      # package-lock.json are electron-winstaller's (Squirrel installers, which Hubbub doesn't make) and
+      # fsevents' (a file watcher for development, which ships prebuilt). Hubbub has no native modules to
+      # rebuild; the next step fails when that changes, so that it's decided on purpose.
+      - run: npm ci --ignore-scripts
+      - name: Check that no other package wants to run an install script
+        shell: bash
+        run: |
+          node -e '
+            const known = new Set(["node_modules/electron-winstaller", "node_modules/fsevents"])
+            const packages = require("./package-lock.json").packages
+            const more = Object.keys(packages).filter((p) => packages[p].hasInstallScript && !known.has(p))
+            if (more.length) {
+              console.error("::error::These packages have install scripts, which the release build does not run: " + more.join(", ") + ". If one is needed (a native module), rebuild it explicitly in release.yml (npm rebuild <name>) and add it to this list.")
+              process.exit(1)
+            }
+          '
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm test
       - run: npm run build
 

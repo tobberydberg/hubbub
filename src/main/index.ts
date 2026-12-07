@@ -1,18 +1,28 @@
 import { startPush, stopPush } from './push'
-import { registerMailIpc } from './mail'
+import { clearOpenedAttachments, registerMailIpc } from './mail'
 import { removeMicrosoftOf } from './microsoft'
 import { registerMicrosoftIpc } from './microsoft-ipc'
 import { forgetMeetingPasswordsOf, registerMeetingPasswordIpc } from './meeting-passwords'
 import { mailtoState, setMailtoHandler } from './mailto'
 import { startMailLater } from './mail-later'
 import { openNotificationSettings, showNotification } from './notify'
-import { app, BrowserWindow, ipcMain, powerMonitor, session, shell, type IpcMainInvokeEvent } from 'electron'
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  powerMonitor,
+  session,
+  shell,
+  type IpcMainEvent,
+  type IpcMainInvokeEvent
+} from 'electron'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { incomingLinkIn, isHubbubLink, isMailtoLink } from '@shared/deep-link'
 import type {
   CalendarSourceInput,
   DesktopSettings,
+  DiagnosticsOptions,
   EmbedBounds,
   EmbedTheme,
   EmbedWindow,
@@ -21,6 +31,7 @@ import type {
   MenuBarState,
   NotifyOptions,
   OcsRequest,
+  SystemResumeReason,
   UploadRequest,
   UploadResult
 } from '@shared/ipc'
@@ -110,6 +121,7 @@ import {
   davFindByUid,
   davPrincipalAddresses,
   davUpload,
+  installRequestTimeouts,
   ocsRequest
 } from './http'
 import { filesChange, filesFavorites, filesList, filesSearch, filesText } from './files'
@@ -162,15 +174,25 @@ import {
   offlineSetLimits,
   offlineUsage
 } from './offline'
-import { readJson, writeJson } from './storage'
+import { containCrashes } from './crash'
+import { profileOverride } from './dev-env'
+import { installPermissionHandlers } from './permissions'
+import { exportDiagnostics, openLogFolder } from './diagnostics'
+import { initLog, logFromWindow } from './log'
+import { readJson, secretProtection, writeJson } from './storage'
 import { checkForUpdates, initUpdater, installUpdate } from './updater'
 
 const APP_ID = 'io.github.tobberydberg.hubbub'
 
 // Development aids: a separate profile directory, and automated screenshots (see CONTRIBUTING.md)
-if (process.env.HUBBUB_USER_DATA) app.setPath('userData', process.env.HUBBUB_USER_DATA)
+// (an installed Hubbub only takes another profile with HUBBUB_DEV=1; see dev-env.ts)
+const profile = profileOverride(process.env, app.isPackaged)
+if (profile) app.setPath('userData', profile)
 if (!app.isPackaged && process.env.HUBBUB_DOWNLOADS) app.setPath('downloads', process.env.HUBBUB_DOWNLOADS)
+// From here on what is printed is kept in the log too, and what nobody caught is written there
+initLog()
 useFakeMediaForTests()
+installRequestTimeouts()
 
 interface WindowState {
   x?: number
@@ -188,6 +210,16 @@ const uploads = new Map<string, AbortController>()
 let quitting = false
 
 registerMediaScheme()
+// Camera, microphone, screen, clipboard …: only what Hubbub uses, and only for its own windows
+installPermissionHandlers(
+  (contents) =>
+    (!!mainWindow && !mainWindow.isDestroyed() && contents === mainWindow.webContents) ||
+    (!!callWindow && !callWindow.isDestroyed() && contents === callWindow.webContents)
+)
+containCrashes(
+  () => mainWindow,
+  () => quitting
+)
 
 if (!app.requestSingleInstanceLock()) {
   app.quit()
@@ -344,9 +376,18 @@ async function captureScreenshot(file: string): Promise<void> {
   app.quit()
 }
 
-/** Only accept IPC from our own renderer. */
-function trusted(event: IpcMainInvokeEvent): boolean {
-  return !!mainWindow && event.sender === mainWindow.webContents
+/** How passwords are kept, as a diagnostics export says it */
+const KEYCHAIN_NAMES = {
+  keychain: 'protected by the system keychain',
+  weak: 'NOT protected: no system keyring (Chromium basic_text)',
+  none: 'NOT protected: no system keychain, stored unencrypted'
+} as const
+
+/** Only accept IPC from our own renderer, */
+function trusted(event: IpcMainInvokeEvent | IpcMainEvent): boolean {
+  if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents) return false
+  // … and from the window's own page, not from a frame inside it (a mail's content, a preview)
+  return !!event.senderFrame && event.senderFrame === mainWindow.webContents.mainFrame
 }
 
 function handle<A extends unknown[], R>(channel: string, fn: (...args: A) => R | Promise<R>): void {
@@ -744,6 +785,15 @@ function registerIpc(): void {
   handle('calls:chooseScreen', (id: string | null) => chooseScreenSource(id))
   handle('calls:screenAccess', () => screenAccess())
   handle('calls:openScreenSettings', () => openScreenSettings())
+  // What the window reports for the log: one way, nothing comes back
+  ipcMain.on('log:write', (event, level: unknown, text: unknown) => {
+    if (trusted(event)) logFromWindow(level, text)
+  })
+  handle('diagnostics:export', (options: DiagnosticsOptions) =>
+    exportDiagnostics(mainWindow, options, KEYCHAIN_NAMES[secretProtection()])
+  )
+  handle('diagnostics:secretProtection', () => secretProtection())
+  handle('diagnostics:openLogs', () => openLogFolder())
   handle('updates:check', () => checkForUpdates())
   handle('updates:install', () => installUpdate())
 }
@@ -753,6 +803,8 @@ app.whenReady().then(() => {
   withCertificateTrust(session.defaultSession)
   handleDisplayMedia(session.defaultSession)
   loadAccounts()
+  // Not from a second copy on its way out: the copies are the running one's
+  if (app.hasSingleInstanceLock()) clearOpenedAttachments()
   // What was kept offline for servers no longer added goes (not when the list couldn't be read)
   const added = listAccounts().map((a) => a.id)
   if (added.length) offlineClearOthers(added)
@@ -766,6 +818,17 @@ app.whenReady().then(() => {
   initDownloads(() => mainWindow)
   startMailLater(() => mainWindow)
   initTaskProgress(() => mainWindow)
+  // The computer woke up, or was unlocked: the window is told, to catch up (app.onSystemResume)
+  const resumed = (reason: SystemResumeReason) => (): void => {
+    console.log(`System ${reason === 'resume' ? 'woke from sleep' : 'was unlocked'}`)
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('system:resume', reason)
+  }
+  powerMonitor.on('resume', resumed('resume'))
+  powerMonitor.on('unlock-screen', resumed('unlock'))
+  // For the automated checks, which can't put the computer to sleep
+  if (!app.isPackaged && process.env.HUBBUB_TEST_RESUME) {
+    setTimeout(resumed('resume'), Number(process.env.HUBBUB_TEST_RESUME) || 3000)
+  }
 
   app.on('activate', () => {
     if (mainWindow) mainWindow.show()
@@ -777,6 +840,11 @@ app.on('before-quit', (e) => {
   quitting = true
   offlineFlush()
   if (hangUpBeforeQuit(() => mainWindow)) e.preventDefault()
+})
+
+// Copies of mail attachments opened in other apps don't outlive Hubbub
+app.on('will-quit', () => {
+  if (app.hasSingleInstanceLock()) clearOpenedAttachments()
 })
 
 app.on('window-all-closed', () => {
