@@ -185,6 +185,12 @@ All notable changes to Hubbub are documented here. The format follows
   new conversation, unprotected. It now keeps its place in the conversation, its signing and encryption,
   the address it's sent from and its request for a read receipt.
 
+- **Pictures pasted into a message arrive as pictures**: a picture pasted or dropped into the text went
+  out written into the text itself, which Gmail, Outlook and others don't show. It's now sent as a part
+  of the message that the text points to, as mail apps expect, on every way a mail server or Microsoft
+  account sends: at once, later, from the Outbox, signed or encrypted, and in drafts. (Nextcloud Mail
+  does the same itself.)
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
