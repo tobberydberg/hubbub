@@ -1,0 +1,9 @@
+replicaCount: 1
+store:
+  type: memory
+networkPolicy:
+  enabled: false
+apns:
+  mode: fake
+fcm:
+  mode: fake
