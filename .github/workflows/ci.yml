@@ -25,7 +25,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      # The tests, with coverage: fails when a critical folder's coverage drops (see vitest.config.mts)
+      - run: npm run coverage
       - run: npm run build
 
   e2e:

@@ -24,6 +24,8 @@ All notable changes to Hubbub are documented here. The format follows
 - **Every change is tried in a running Hubbub first**: an automatic test now starts Hubbub on Linux, macOS
   and Windows against a stand-in Nextcloud, signs in, opens a conversation, sends a message and opens
   Settings, and fails on any error along the way.
+- **Fewer untested corners**: the automatic checks now measure how much of Hubbub the tests cover, and fail
+  when that drops for the parts that send, keep or replay what you wrote.
 
 ### Security
 
