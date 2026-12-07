@@ -889,6 +889,152 @@
   "discuss": {
     "notAdded": "Not added: {{names}}"
   },
+  "callRules": {
+    "notConnected": "Not connected to the server",
+    "callsOff": "Calls are turned off on this server",
+    "newerTalk": "Calls in Hubbub need a newer Talk version",
+    "e2ee": "End-to-end encrypted calls are not supported in Hubbub yet",
+    "federated": "Calls in conversations on other servers are not supported in Hubbub yet"
+  },
+  "ringing": {
+    "isCalling": "{{name}} is calling",
+    "callIn": "Call in {{name}}",
+    "incoming": "Incoming call",
+    "startedCall": "{{name}} started a call"
+  },
+  "signaling": {
+    "unreachable": "Could not reach the signaling server",
+    "lost": "Connection to the signaling server lost",
+    "closed": "The connection was closed",
+    "notConnected": "Not connected to the signaling server",
+    "noAnswer": "The signaling server did not answer"
+  },
+  "call": {
+    "noHpb": "This server has no High-Performance Backend; calls in Hubbub need one for now",
+    "removed": "You were removed from the call",
+    "noMcu": "This server has no media server; calls in Hubbub need one for now",
+    "micSwitched": "Your microphone was disconnected. The call goes on with another one.",
+    "micLost": "Your microphone was disconnected, and there is no other one. The others can’t hear you.",
+    "cameraSwitched": "Your camera was disconnected. The call goes on with another one.",
+    "cameraLost": "Your camera was disconnected, so it’s off now.",
+    "noMicAccess": "Hubbub has no access to the microphone. Allow it in your system settings.",
+    "noMic": "No microphone available, joining without audio",
+    "noCameraAccess": "Hubbub has no access to the camera. Allow it in your system settings.",
+    "cameraFailed": "The camera could not be started",
+    "alreadyInCall": "Already in this call",
+    "alreadyInCallBody": "You are in this call on another device or in your browser. Join here instead? You will leave the call there.",
+    "joinHere": "Join here",
+    "joinConversationFailed": "Could not join the conversation",
+    "mayBeRecorded": "This call may be recorded",
+    "mayBeRecordedBody": "A moderator can record this call. By joining you agree to being recorded.",
+    "agreeAndJoin": "Agree and join",
+    "screenLost": "Your screen is no longer shared: the connection was lost. You can share it again.",
+    "nowModerator": "You’re now a moderator",
+    "moderatorDeclined": "A moderator answered: not now",
+    "you": "You",
+    "mutedByModerator": "A moderator muted you",
+    "endedForEveryone": "The call was ended for everyone",
+    "someone": "Someone",
+    "boardOnStage": "{{name}} put the whiteboard “{{title}}” on the call’s stage",
+    "boardOffStage": "{{name}} took the whiteboard “{{title}}” off the call’s stage",
+    "thatMicFailed": "That microphone could not be started",
+    "blurFailed": "Your background could not be blurred",
+    "screenFailed": "The screen could not be shared",
+    "joinFailed": "Could not join the call: {{error}}",
+    "requestFailed": "The request couldn’t be sent: {{error}}",
+    "notInConversation": "{{name}} isn’t in the conversation",
+    "madeModerator": "{{name}} is now a moderator",
+    "makeModeratorFailed": "{{name}} couldn’t be made a moderator: {{error}}",
+    "captionsOnFailed": "Live captions couldn’t be turned on: {{error}}",
+    "captionsOffFailed": "Live captions couldn’t be turned off: {{error}}",
+    "recordingStartFailed": "The recording couldn’t be started: {{error}}",
+    "recordingStopFailed": "The recording couldn’t be stopped: {{error}}",
+    "movingTo": "Moving to {{name}}",
+    "openedInBrowser": "{{reason}}. The call opened in your browser.",
+    "guest": "Guest"
+  },
+  "devices": {
+    "device": "Device {{n}}"
+  },
+  "graph": {
+    "noSendLater": "Sending later isn’t available for Microsoft accounts yet",
+    "noSnooze": "Snoozing isn’t available for Microsoft accounts yet",
+    "noReceipts": "Sending read receipts isn’t available for Microsoft accounts yet"
+  },
+  "assistantApi": {
+    "noAnswer": "The AI couldn’t answer"
+  },
+  "mailApi": {
+    "notAvailable": "Nextcloud Mail isn’t available on this server, or the message is gone",
+    "tags": {
+      "important": "Important",
+      "work": "Work",
+      "personal": "Personal",
+      "toDo": "To do",
+      "later": "Later"
+    },
+    "noPgp": "OpenPGP mail can’t be sent through Nextcloud Mail. Use S/MIME, or set up your mail server in Settings → Accounts.",
+    "noSmimeCertificate": "Nextcloud Mail has no S/MIME certificate for {{email}}. Add it in Nextcloud Mail’s account settings.",
+    "notTaken": "Nextcloud Mail didn’t take the message",
+    "labelNotMade": "Nextcloud Mail didn’t make the label",
+    "folderNotMade": "The {{name}} folder couldn’t be made",
+    "noRecipients": "Add someone to send it to",
+    "waitsInOutbox": "{{reason}}. It waits in Nextcloud Mail’s outbox, which tries again.",
+    "notSent": "It couldn’t be sent",
+    "couldNotSend": "Nextcloud Mail couldn’t send it"
+  },
+  "notesApi": {
+    "changedElsewhere": "The note was changed elsewhere"
+  },
+  "talkApi": {
+    "failed": "Failed",
+    "noTalk": "Nextcloud Talk is not enabled on this server",
+    "actionElsewhere": "The action points to another server",
+    "unsupportedAction": "Unsupported action {{type}}"
+  },
+  "libCaldav": {
+    "attachment": "Attachment",
+    "untitledEvent": "Untitled event"
+  },
+  "libDrag": {
+    "message": "Message",
+    "getBackTo": "Get back to {{name}}"
+  },
+  "libWav": {
+    "recordingIn": "Talk recording from {{when}} ({{room}})",
+    "recording": "Talk recording from {{when}}"
+  },
+  "libSieve": {
+    "test": {
+      "subject": {
+        "is": "Subject is {{values}}",
+        "contains": "Subject contains {{values}}",
+        "matches": "Subject matches {{values}}"
+      },
+      "from": {
+        "is": "From is {{values}}",
+        "contains": "From contains {{values}}",
+        "matches": "From matches {{values}}"
+      },
+      "to": {
+        "is": "To is {{values}}",
+        "contains": "To contains {{values}}",
+        "matches": "To matches {{values}}"
+      }
+    },
+    "quoted": "“{{value}}”",
+    "or": " or ",
+    "and": " and ",
+    "moveTo": "move to {{mailbox}}",
+    "markRead": "mark as read",
+    "star": "star",
+    "tag": "tag “{{flag}}”",
+    "forward": "forward a copy to {{recipient}}",
+    "stop": "stop",
+    "keep": "keep in inbox",
+    "nothing": "nothing",
+    "filter": "{{tests}} → {{actions}}"
+  },
   "presence": {
     "guest": "Guest"
   }

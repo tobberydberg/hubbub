@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { InCall, type Participant, type Room, type SignalingSettings } from '@shared/talk-types'
 import { talk } from '@renderer/api/talk'
 import { setApp, showToast, useApp, type AccountState, type Whiteboard } from '@renderer/store/app'
@@ -247,9 +248,7 @@ class CallSession {
     this.settings = await this.api.signalingSettings(this.token)
     this.stillWanted()
     if (this.settings.signalingMode !== 'external' || !this.settings.server) {
-      throw new CallUnsupported(
-        'This server has no High-Performance Backend; calls in Hubbub need one for now'
-      )
+      throw new CallUnsupported(t('notices:call.noHpb'))
     }
     this.ice = iceServers(this.settings)
     this.signaling = new HpbSignaling(
@@ -263,7 +262,7 @@ class CallSession {
         participants: (u) => this.onParticipants(u),
         reset: () => quietly(this.renegotiate(), 'Renegotiating the call'),
         connection: (state) => quietly(this.onConnection(state), 'Call connection'),
-        closed: () => quietly(this.end('You were removed from the call'), 'Ending the call'),
+        closed: () => quietly(this.end(t('notices:call.removed')), 'Ending the call'),
         // A moderator started or stopped breakout rooms: continue the call in the other conversation
         switchTo: (target) => quietly(switchCallTo(this.accountId, target), 'Moving the call')
       }
@@ -271,7 +270,7 @@ class CallSession {
     await this.signaling.connect()
     this.stillWanted()
     if (!this.signaling.features.includes('mcu')) {
-      throw new CallUnsupported('This server has no media server; calls in Hubbub need one for now')
+      throw new CallUnsupported(t('notices:call.noMcu'))
     }
 
     // Our presence in the conversation (for typing) has to be gone first, see presence.ts
@@ -353,7 +352,7 @@ class CallSession {
       return
     }
     await this.useMicrophone(stream)
-    showToast('Your microphone was disconnected. The call goes on with another one.')
+    showToast(t('notices:call.micSwitched'))
   }
 
   /** No microphone any more: the call says so, to us and to the others, instead of sending silence */
@@ -369,10 +368,7 @@ class CallSession {
     })
     for (const id of this.remotes) this.sendTo(id, 'mute', { name: 'audio' })
     this.sendStatus('audioOff')
-    showToast(
-      'Your microphone was disconnected, and there is no other one. The others can’t hear you.',
-      'error'
-    )
+    showToast(t('notices:call.micLost'), 'error')
   }
 
   private cameraLost(track: MediaStreamTrack): Promise<void> {
@@ -389,37 +385,37 @@ class CallSession {
     }
     if (next && next.readyState === 'live') {
       await this.useCamera(next)
-      showToast('Your camera was disconnected. The call goes on with another one.')
+      showToast(t('notices:call.cameraSwitched'))
       return
     }
     next?.stop()
     await this.videoOff()
-    showToast('Your camera was disconnected, so it’s off now.', 'error')
+    showToast(t('notices:call.cameraLost'), 'error')
   }
 
   private async openMicrophone(room: Room): Promise<MediaStream | null> {
     if (room.permissions && !(room.permissions & PUBLISH_AUDIO)) return null
     if (!(await window.hubbub.calls.mediaAccess('microphone'))) {
-      showToast('Hubbub has no access to the microphone. Allow it in your system settings.', 'error')
+      showToast(t('notices:call.noMicAccess'), 'error')
       return null
     }
     try {
       return await openMicrophoneStream(usePrefs.getState().microphoneId)
     } catch {
-      showToast('No microphone available, joining without audio', 'error')
+      showToast(t('notices:call.noMic'), 'error')
       return null
     }
   }
 
   private async openCamera(): Promise<MediaStreamTrack | null> {
     if (!(await window.hubbub.calls.mediaAccess('camera'))) {
-      showToast('Hubbub has no access to the camera. Allow it in your system settings.', 'error')
+      showToast(t('notices:call.noCameraAccess'), 'error')
       return null
     }
     try {
       return await openCameraTrack(usePrefs.getState().cameraId)
     } catch {
-      showToast('The camera could not be started', 'error')
+      showToast(t('notices:call.cameraFailed'), 'error')
       return null
     }
   }
@@ -428,14 +424,14 @@ class CallSession {
     let res = await this.api.joinSession(this.token, false)
     if (res.status === 409) {
       const join = await confirm({
-        title: 'Already in this call',
-        body: 'You are in this call on another device or in your browser. Join here instead? You will leave the call there.',
-        confirmLabel: 'Join here'
+        title: t('notices:call.alreadyInCall'),
+        body: t('notices:call.alreadyInCallBody'),
+        confirmLabel: t('notices:call.joinHere')
       })
       if (!join) throw new Cancelled()
       res = await this.api.joinSession(this.token, true)
     }
-    if (!res.ok || !res.data) throw new Error(res.error || 'Could not join the conversation')
+    if (!res.ok || !res.data) throw new Error(res.error || t('notices:call.joinConversationFailed'))
     return res.data.sessionId
   }
 
@@ -444,9 +440,9 @@ class CallSession {
     const mode = config?.['recording-consent'] ?? 0
     if (!(mode === 1 || (mode === 2 && room.recordingConsent === 1))) return false
     const ok = await confirm({
-      title: 'This call may be recorded',
-      body: 'A moderator can record this call. By joining you agree to being recorded.',
-      confirmLabel: 'Agree and join'
+      title: t('notices:call.mayBeRecorded'),
+      body: t('notices:call.mayBeRecordedBody'),
+      confirmLabel: t('notices:call.agreeAndJoin')
     })
     if (!ok) throw new Cancelled()
     return true
@@ -683,7 +679,7 @@ class CallSession {
     for (const key of [...this.subscribers.keys()]) this.dropSubscription(key)
     if (this.screen) {
       this.stopScreenShare()
-      showToast('Your screen is no longer shared: the connection was lost. You can share it again.', 'error')
+      showToast(t('notices:call.screenLost'), 'error')
     }
     for (const id of this.offerTimers.keys()) this.stopOfferRequests(id)
     await this.republish()
@@ -762,10 +758,10 @@ class CallSession {
         const granted = payload.granted === true
         updateCall((c) => void (c.moderatorAsk = { state: granted ? 'granted' : 'declined', at: Date.now() }))
         if (granted) {
-          showToast('You’re now a moderator')
+          showToast(t('notices:call.nowModerator'))
           void getSync(this.accountId)?.refreshRooms()
         } else {
-          showToast('A moderator answered: not now')
+          showToast(t('notices:call.moderatorDeclined'))
         }
         break
       }
@@ -774,7 +770,7 @@ class CallSession {
         if (typeof data.message === 'string' && typeof data.speakerSessionId === 'string') {
           const name =
             data.speakerSessionId === this.selfId
-              ? 'You'
+              ? t('notices:call.you')
               : (useCall.getState().active?.participants[data.speakerSessionId]?.name ?? '')
           showCaption(data.speakerSessionId, name, data.message, data.final !== false)
         }
@@ -792,7 +788,7 @@ class CallSession {
         if (payload.action === 'forceMute') {
           if (payload.peerId === this.selfId) {
             setMuted(true)
-            showToast('A moderator muted you')
+            showToast(t('notices:call.mutedByModerator'))
           } else if (typeof payload.peerId === 'string') {
             this.setParticipant(payload.peerId, { muted: true })
           }
@@ -886,7 +882,7 @@ class CallSession {
     incall?: number
   }): void {
     if (update.all && update.incall === 0) {
-      quietly(this.end('The call was ended for everyone'), 'Ending the call')
+      quietly(this.end(t('notices:call.endedForEveryone')), 'Ending the call')
       return
     }
     const list = update.changed ?? update.users ?? []
@@ -1097,7 +1093,7 @@ class CallSession {
     const by =
       typeof payload.by === 'string' && payload.by
         ? payload.by
-        : (useCall.getState().active?.participants[from]?.name ?? 'Someone')
+        : (useCall.getState().active?.participants[from]?.name ?? t('notices:call.someone'))
     const was = this.stageBoard.board
     this.stageBoard = { board, at, by }
     if (was?.fileId === board?.fileId) return
@@ -1111,16 +1107,16 @@ class CallSession {
     if (!call || call.expanded || call.poppedOut) return
     const title = (name: string): string => name.replace(/\.whiteboard$/i, '')
     if (board)
-      showToast(`${by} put the whiteboard “${title(board.name)}” on the call’s stage`, 'info', {
-        label: 'Show',
+      showToast(t('notices:call.boardOnStage', { name: by, title: title(board.name) }), 'info', {
+        label: t('common:actions.show'),
         run: () => setCallExpanded(true)
       })
-    else if (was) showToast(`${by} took the whiteboard “${title(was.name)}” off the call’s stage`)
+    else if (was) showToast(t('notices:call.boardOffStage', { name: by, title: title(was.name) }))
   }
 
   react(emoji: string): void {
     for (const id of this.remotes) this.sendTo(id, 'reaction', { reaction: emoji })
-    showReaction(SELF, 'You', emoji)
+    showReaction(SELF, t('notices:call.you'), emoji)
   }
 
   private cameraChange(change: () => Promise<void>): Promise<void> {
@@ -1177,7 +1173,7 @@ class CallSession {
     try {
       stream = await openMicrophoneStream(usePrefs.getState().microphoneId)
     } catch {
-      showToast('That microphone could not be started', 'error')
+      showToast(t('notices:call.thatMicFailed'), 'error')
       return
     }
     if (this.ended) {
@@ -1269,7 +1265,7 @@ class CallSession {
         this.blur = blur
       } catch (err) {
         console.warn('Background blur failed', err)
-        showToast('Your background could not be blurred', 'error')
+        showToast(t('notices:call.blurFailed'), 'error')
         return
       }
     } else {
@@ -1292,7 +1288,7 @@ class CallSession {
         audio: false
       })
     } catch {
-      showToast('The screen could not be shared', 'error')
+      showToast(t('notices:call.screenFailed'), 'error')
       return
     }
     await this.shareStream(stream)
@@ -1343,7 +1339,7 @@ class CallSession {
   private screenShareLost(link: PeerLink): void {
     if (this.screenPublisher !== link || this.ended) return
     this.stopScreenShare()
-    showToast('Your screen is no longer shared: the connection was lost. You can share it again.', 'error')
+    showToast(t('notices:call.screenLost'), 'error')
   }
 
   private offerScreenTo(sessionId: string): void {
@@ -1533,7 +1529,10 @@ export async function startCall(
       openInBrowser(account, token, err.message)
       return
     }
-    showToast(`Could not join the call: ${err instanceof Error ? err.message : String(err)}`, 'error')
+    showToast(
+      t('notices:call.joinFailed', { error: err instanceof Error ? err.message : String(err) }),
+      'error'
+    )
   }
 }
 
@@ -1645,7 +1644,7 @@ export async function askModeratorsInChat(): Promise<void> {
     )
     updateCall((c) => void (c.moderatorAsk = { state: 'asked-in-chat', at: Date.now() }))
   } catch (err) {
-    showToast(`The request couldn’t be sent: ${errorText(err)}`, 'error')
+    showToast(t('notices:call.requestFailed', { error: errorText(err) }), 'error')
   }
 }
 
@@ -1660,12 +1659,12 @@ export async function answerModeratorRequest(req: ModeratorRequest, grant: boole
       const member = (await api.participants(active.token)).find(
         (m) => m.actorType === 'users' && m.actorId === req.userId
       )
-      if (!member) throw new Error(`${req.name} isn’t in the conversation`)
+      if (!member) throw new Error(t('notices:call.notInConversation', { name: req.name }))
       await api.promoteModerator(active.token, member.attendeeId)
-      showToast(`${req.name} is now a moderator`)
+      showToast(t('notices:call.madeModerator', { name: req.name }))
       void getSync(active.accountId)?.refreshRooms()
     } catch (err) {
-      showToast(`${req.name} couldn’t be made a moderator: ${errorText(err)}`, 'error')
+      showToast(t('notices:call.makeModeratorFailed', { name: req.name, error: errorText(err) }), 'error')
       return
     }
   }
@@ -1715,7 +1714,10 @@ export async function setCaptions(on: boolean): Promise<void> {
       if (!on) c.captions = []
     })
   } catch (err) {
-    showToast(`Live captions couldn’t be turned ${on ? 'on' : 'off'}: ${errorText(err)}`, 'error')
+    showToast(
+      t(on ? 'notices:call.captionsOnFailed' : 'notices:call.captionsOffFailed', { error: errorText(err) }),
+      'error'
+    )
   }
 }
 
@@ -1729,7 +1731,12 @@ export async function setRecording(kind: 1 | 2 | null): Promise<void> {
     else await api.stopRecording(active.token)
     void getSync(active.accountId)?.refreshRooms()
   } catch (err) {
-    showToast(`The recording couldn’t be ${kind ? 'started' : 'stopped'}: ${errorText(err)}`, 'error')
+    showToast(
+      t(kind ? 'notices:call.recordingStartFailed' : 'notices:call.recordingStopFailed', {
+        error: errorText(err)
+      }),
+      'error'
+    )
   }
 }
 
@@ -1738,7 +1745,7 @@ async function switchCallTo(accountId: string, target: string): Promise<void> {
   await getSync(accountId)?.refreshRooms()
   const room = useApp.getState().accounts[accountId]?.rooms[target]
   if (!room) return
-  showToast(`Moving to ${room.displayName}`)
+  showToast(t('notices:call.movingTo', { name: room.displayName }))
   await startCall(accountId, target)
   openRoom(accountId, target)
 }
@@ -1838,5 +1845,5 @@ export function setCallPoppedOut(poppedOut: boolean): void {
 
 function openInBrowser(account: AccountState, token: string, reason: string): void {
   void window.hubbub.app.openExternal(`${account.info.serverUrl}/index.php/call/${token}`)
-  showToast(`${reason}. The call opened in your browser.`)
+  showToast(t('notices:call.openedInBrowser', { reason }))
 }

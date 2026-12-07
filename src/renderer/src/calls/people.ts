@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { Participant } from '@shared/talk-types'
 import type { CallUpdate } from './signaling'
 
@@ -54,6 +55,6 @@ export function whoIs(
     nick ||
     // Without anything better, a user's id; a guest's actor id is a random string, never a name
     userId ||
-    'Guest'
+    t('notices:call.guest')
   return { name, userId }
 }

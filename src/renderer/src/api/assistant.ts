@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { HttpMethod, OcsResponse, QueryValue } from '@shared/ipc'
 import { TalkError } from './talk'
 
@@ -144,7 +145,7 @@ export function assistant(accountId: string) {
           error:
             typeof data.userFacingErrorMessage === 'string' && data.userFacingErrorMessage
               ? data.userFacingErrorMessage
-              : 'The AI couldn’t answer'
+              : t('notices:assistantApi.noAnswer')
         }
       }
       throw new TalkError(res.error || `HTTP ${res.status}`, res.status)

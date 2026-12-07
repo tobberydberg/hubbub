@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { QueryValue } from '@shared/ipc'
 import type {
   MailAccountInfo,
@@ -215,10 +216,7 @@ async function nc<T>(
   if (!res.ok) {
     const data = res.data as { message?: string; data?: { message?: string } } | null
     const why = data?.message || data?.data?.message || res.error || `HTTP ${res.status}`
-    throw new NcError(
-      res.status === 404 ? 'Nextcloud Mail isn’t available on this server, or the message is gone' : why,
-      res.status
-    )
+    throw new NcError(res.status === 404 ? t('notices:mailApi.notAvailable') : why, res.status)
   }
   return res.data as T
 }
@@ -274,14 +272,27 @@ function ncSummary(m: NcMessage, account: string): MailSummary {
   }
 }
 
-/** Nextcloud Mail's tags by keyword, as seen on messages: their names */
-export const ncTagNames = new Map<string, string>([
-  ['$label1', 'Important'],
-  ['$label2', 'Work'],
-  ['$label3', 'Personal'],
-  ['$label4', 'To do'],
-  ['$label5', 'Later']
-])
+const NC_TAGS = {
+  $label1: 'important',
+  $label2: 'work',
+  $label3: 'personal',
+  $label4: 'toDo',
+  $label5: 'later'
+} as const
+
+/** Nextcloud Mail's tags by keyword, as seen on messages: their names, in the language shown */
+const learnedTags = new Map<string, string>()
+export const ncTagNames = {
+  keys: (): string[] => [...new Set([...Object.keys(NC_TAGS), ...learnedTags.keys()])],
+  has: (label: string): boolean => learnedTags.has(label) || Object.hasOwn(NC_TAGS, label),
+  /** As the server names it, when it was seen on a message; else Nextcloud Mail's usual name for it */
+  get: (label: string): string | undefined =>
+    learnedTags.get(label) ??
+    (Object.hasOwn(NC_TAGS, label)
+      ? t(`notices:mailApi.tags.${NC_TAGS[label as keyof typeof NC_TAGS]}`)
+      : undefined),
+  set: (label: string, name: string): void => void learnedTags.set(label, name)
+}
 
 const ROLE_FIELDS: [MailFolderRole, keyof NcAccount][] = [
   ['drafts', 'draftsMailboxId'],
@@ -428,15 +439,10 @@ function nextcloudBackend(accountId: string): MailBackend {
 
   const message = async (mail: Sending): Promise<Record<string, unknown>> => {
     const sec = mail.security
-    if (sec?.protocol === 'pgp' && (sec.sign || sec.encrypt))
-      throw new Error(
-        'OpenPGP mail can’t be sent through Nextcloud Mail. Use S/MIME, or set up your mail server in Settings → Accounts.'
-      )
+    if (sec?.protocol === 'pgp' && (sec.sign || sec.encrypt)) throw new Error(t('notices:mailApi.noPgp'))
     const smime = sec?.protocol === 'smime'
     if (smime && sec.sign && !mail.identity.ncSmimeCertificateId)
-      throw new Error(
-        `Nextcloud Mail has no S/MIME certificate for ${mail.identity.email}. Add it in Nextcloud Mail’s account settings.`
-      )
+      throw new Error(t('notices:mailApi.noSmimeCertificate', { email: mail.identity.email }))
     return {
       accountId: Number(mail.account),
       ...(mail.identity.aliasId ? { aliasId: mail.identity.aliasId } : {}),
@@ -472,7 +478,7 @@ function nextcloudBackend(accountId: string): MailBackend {
         timeoutMs: 120_000
       })
     )
-    if (typeof created?.id !== 'number') throw new Error('Nextcloud Mail didn’t take the message')
+    if (typeof created?.id !== 'number') throw new Error(t('notices:mailApi.notTaken'))
     return created.id
   }
 
@@ -541,7 +547,7 @@ function nextcloudBackend(accountId: string): MailBackend {
         list = await ask()
       }
       for (const m of list)
-        for (const t of tagsOf(m)) if (t.displayName) ncTagNames.set(t.imapLabel, t.displayName)
+        for (const tag of tagsOf(m)) if (tag.displayName) ncTagNames.set(tag.imapLabel, tag.displayName)
       const messages = list.map((m) => ncSummary(m, folder.account))
       const last = list[list.length - 1]
       return { messages, ...(list.length >= 40 && last?.dateInt ? { next: String(last.dateInt) } : {}) }
@@ -577,7 +583,7 @@ function nextcloudBackend(accountId: string): MailBackend {
         const tag = unwrap<{ imapLabel?: string; displayName?: string }>(
           await nc(accountId, 'POST', '/tags', { body: { displayName: name, color: '#5c7fbd' } })
         )
-        if (!tag?.imapLabel) throw new Error('Nextcloud Mail didn’t make the label')
+        if (!tag?.imapLabel) throw new Error(t('notices:mailApi.labelNotMade'))
         ncTagNames.set(tag.imapLabel, tag.displayName ?? name)
         return tag.imapLabel
       }
@@ -620,7 +626,7 @@ function nextcloudBackend(accountId: string): MailBackend {
         await nc(accountId, 'POST', '/mailboxes', { body: { accountId: Number(account), name } })
         folder = (await folders(account)).find((f) => f.path.toLowerCase() === name.toLowerCase())
       }
-      if (!folder) throw new Error(`The ${name} folder couldn’t be made`)
+      if (!folder) throw new Error(t('notices:mailApi.folderNotMade', { name }))
       const field = ROLE_FIELDS.find(([r]) => r === role)?.[1]
       if (field) {
         await nc(accountId, 'PATCH', `/accounts/${account}`, { body: { [field]: Number(folder.id) } })
@@ -644,7 +650,7 @@ function nextcloudBackend(accountId: string): MailBackend {
       await nc(accountId, 'POST', `/mailboxes/${folder.id}/clear`, { timeoutMs: 120_000 })
     },
     async send(mail) {
-      if (!hasRecipients(mail)) throw new Error('Add someone to send it to')
+      if (!hasRecipients(mail)) throw new Error(t('notices:mailApi.noRecipients'))
       const id = await outbox(mail)
       const r = await window.hubbub.ocs<{ message?: string; data?: { status?: number }[] }>({
         accountId,
@@ -654,7 +660,9 @@ function nextcloudBackend(accountId: string): MailBackend {
       })
       if (!r.ok) {
         throw new Error(
-          `${r.data?.message || r.error || 'It couldn’t be sent'}. It waits in Nextcloud Mail’s outbox, which tries again.`
+          t('notices:mailApi.waitsInOutbox', {
+            reason: r.data?.message || r.error || t('notices:mailApi.notSent')
+          })
         )
       }
     },
@@ -674,7 +682,7 @@ function nextcloudBackend(accountId: string): MailBackend {
       if (ref.kind === 'nextcloud') await nc(accountId, 'DELETE', `/drafts/${ref.id}`).catch(() => undefined)
     },
     async schedule(mail, at) {
-      if (!hasRecipients(mail)) throw new Error('Add someone to send it to')
+      if (!hasRecipients(mail)) throw new Error(t('notices:mailApi.noRecipients'))
       await outbox(mail, at)
     },
     async scheduled() {
@@ -697,7 +705,7 @@ function nextcloudBackend(accountId: string): MailBackend {
           subject: m.subject ?? '',
           to: ncAddress(m.to),
           sendAt: (m.sendAt ?? 0) * 1000,
-          ...(m.failed ? { error: 'Nextcloud Mail couldn’t send it' } : {})
+          ...(m.failed ? { error: t('notices:mailApi.couldNotSend') } : {})
         }))
     },
     async scheduledAction(item, action) {
@@ -889,7 +897,7 @@ function imapBackend(accountId: string): MailBackend {
       if (same) return { ...same, role }
       await api.createFolder(accountId, name)
       const made = (await folders()).find((f) => f.path.toLowerCase() === name.toLowerCase())
-      if (!made) throw new Error(`The ${name} folder couldn’t be made`)
+      if (!made) throw new Error(t('notices:mailApi.folderNotMade', { name }))
       return { ...made, role }
     },
     createFolder: (_account, path) => api.createFolder(accountId, path),

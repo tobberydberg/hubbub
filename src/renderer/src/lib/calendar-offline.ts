@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { Answer, CalendarEvent } from './caldav'
 import { decode, element, text } from './calendars'
 import type { EventDraft, Organizer } from './ical-edit'
@@ -70,7 +71,7 @@ export const movedHref = (href: string, calendarHref: string): string =>
 function fromDraft(base: CalendarEvent, draft: EventDraft): CalendarEvent {
   return {
     ...base,
-    title: draft.title.trim() || 'Untitled event',
+    title: draft.title.trim() || t('notices:libCaldav.untitledEvent'),
     start: draft.start,
     end: Math.max(draft.end, draft.start),
     allDay: draft.allDay,

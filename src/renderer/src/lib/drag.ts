@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import type { DragEvent } from 'react'
 
 // Dragging things between Hubbub's parts: a mail, a file in Nextcloud, a chat message or a person, each as
@@ -88,8 +89,8 @@ export function titleOf(item: DragItem): string {
     case 'file':
       return item.name
     case 'message':
-      return cut(item.text.split('\n').find((l) => l.trim()) ?? 'Message')
+      return cut(item.text.split('\n').find((l) => l.trim()) ?? t('notices:libDrag.message'))
     case 'person':
-      return `Get back to ${item.name}`
+      return t('notices:libDrag.getBackTo', { name: item.name })
   }
 }

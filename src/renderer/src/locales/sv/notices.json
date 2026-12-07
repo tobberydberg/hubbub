@@ -889,6 +889,152 @@
   "discuss": {
     "notAdded": "Inte tillagda: {{names}}"
   },
+  "callRules": {
+    "notConnected": "Inte ansluten till servern",
+    "callsOff": "Samtal är avstängda på den här servern",
+    "newerTalk": "Samtal i Hubbub kräver en nyare version av Talk",
+    "e2ee": "Totalkrypterade samtal stöds inte i Hubbub än",
+    "federated": "Samtal i konversationer på andra servrar stöds inte i Hubbub än"
+  },
+  "ringing": {
+    "isCalling": "{{name}} ringer",
+    "callIn": "Samtal i {{name}}",
+    "incoming": "Inkommande samtal",
+    "startedCall": "{{name}} startade ett samtal"
+  },
+  "signaling": {
+    "unreachable": "Det gick inte att nå signaleringsservern",
+    "lost": "Anslutningen till signaleringsservern bröts",
+    "closed": "Anslutningen stängdes",
+    "notConnected": "Inte ansluten till signaleringsservern",
+    "noAnswer": "Signaleringsservern svarade inte"
+  },
+  "call": {
+    "noHpb": "Servern har ingen High-Performance Backend; samtal i Hubbub kräver en för närvarande",
+    "removed": "Du togs bort från samtalet",
+    "noMcu": "Servern har ingen medieserver; samtal i Hubbub kräver en för närvarande",
+    "micSwitched": "Din mikrofon kopplades från. Samtalet fortsätter med en annan.",
+    "micLost": "Din mikrofon kopplades från, och det finns ingen annan. De andra kan inte höra dig.",
+    "cameraSwitched": "Din kamera kopplades från. Samtalet fortsätter med en annan.",
+    "cameraLost": "Din kamera kopplades från, så den är avstängd nu.",
+    "noMicAccess": "Hubbub har inte åtkomst till mikrofonen. Tillåt det i systeminställningarna.",
+    "noMic": "Ingen mikrofon tillgänglig, går med utan ljud",
+    "noCameraAccess": "Hubbub har inte åtkomst till kameran. Tillåt det i systeminställningarna.",
+    "cameraFailed": "Kameran kunde inte startas",
+    "alreadyInCall": "Redan i det här samtalet",
+    "alreadyInCallBody": "Du är med i samtalet på en annan enhet eller i webbläsaren. Vill du gå med här i stället? Då lämnar du samtalet där.",
+    "joinHere": "Gå med här",
+    "joinConversationFailed": "Det gick inte att gå med i konversationen",
+    "mayBeRecorded": "Samtalet kan spelas in",
+    "mayBeRecordedBody": "En moderator kan spela in samtalet. Genom att gå med godkänner du att bli inspelad.",
+    "agreeAndJoin": "Godkänn och gå med",
+    "screenLost": "Din skärm delas inte längre: anslutningen bröts. Du kan dela den igen.",
+    "nowModerator": "Du är nu moderator",
+    "moderatorDeclined": "En moderator svarade: inte nu",
+    "you": "Du",
+    "mutedByModerator": "En moderator stängde av din mikrofon",
+    "endedForEveryone": "Samtalet avslutades för alla",
+    "someone": "Någon",
+    "boardOnStage": "{{name}} visar whiteboarden ”{{title}}” i samtalet",
+    "boardOffStage": "{{name}} slutade visa whiteboarden ”{{title}}” i samtalet",
+    "thatMicFailed": "Den mikrofonen kunde inte startas",
+    "blurFailed": "Din bakgrund kunde inte göras suddig",
+    "screenFailed": "Skärmen kunde inte delas",
+    "joinFailed": "Det gick inte att gå med i samtalet: {{error}}",
+    "requestFailed": "Förfrågan kunde inte skickas: {{error}}",
+    "notInConversation": "{{name}} är inte med i konversationen",
+    "madeModerator": "{{name}} är nu moderator",
+    "makeModeratorFailed": "{{name}} kunde inte göras till moderator: {{error}}",
+    "captionsOnFailed": "Livetextning kunde inte slås på: {{error}}",
+    "captionsOffFailed": "Livetextning kunde inte stängas av: {{error}}",
+    "recordingStartFailed": "Inspelningen kunde inte startas: {{error}}",
+    "recordingStopFailed": "Inspelningen kunde inte stoppas: {{error}}",
+    "movingTo": "Flyttar till {{name}}",
+    "openedInBrowser": "{{reason}}. Samtalet öppnades i webbläsaren.",
+    "guest": "Gäst"
+  },
+  "devices": {
+    "device": "Enhet {{n}}"
+  },
+  "graph": {
+    "noSendLater": "Skicka senare är inte tillgängligt för Microsoft-konton än",
+    "noSnooze": "Skjut upp är inte tillgängligt för Microsoft-konton än",
+    "noReceipts": "Att skicka läskvitton är inte tillgängligt för Microsoft-konton än"
+  },
+  "assistantApi": {
+    "noAnswer": "AI:n kunde inte svara"
+  },
+  "mailApi": {
+    "notAvailable": "Nextcloud Mail finns inte på den här servern, eller så finns meddelandet inte längre",
+    "tags": {
+      "important": "Viktigt",
+      "work": "Arbete",
+      "personal": "Personligt",
+      "toDo": "Att göra",
+      "later": "Senare"
+    },
+    "noPgp": "OpenPGP-e-post kan inte skickas via Nextcloud Mail. Använd S/MIME, eller lägg till din e-postserver i Inställningar → Konton.",
+    "noSmimeCertificate": "Nextcloud Mail har inget S/MIME-certifikat för {{email}}. Lägg till det i kontoinställningarna i Nextcloud Mail.",
+    "notTaken": "Nextcloud Mail tog inte emot meddelandet",
+    "labelNotMade": "Nextcloud Mail skapade inte etiketten",
+    "folderNotMade": "Mappen {{name}} kunde inte skapas",
+    "noRecipients": "Lägg till någon att skicka det till",
+    "waitsInOutbox": "{{reason}}. Det väntar i Nextcloud Mails utkorg, som försöker igen.",
+    "notSent": "Det kunde inte skickas",
+    "couldNotSend": "Nextcloud Mail kunde inte skicka det"
+  },
+  "notesApi": {
+    "changedElsewhere": "Anteckningen ändrades någon annanstans"
+  },
+  "talkApi": {
+    "failed": "Misslyckades",
+    "noTalk": "Nextcloud Talk är inte aktiverat på den här servern",
+    "actionElsewhere": "Åtgärden pekar på en annan server",
+    "unsupportedAction": "Åtgärden {{type}} stöds inte"
+  },
+  "libCaldav": {
+    "attachment": "Bilaga",
+    "untitledEvent": "Namnlös händelse"
+  },
+  "libDrag": {
+    "message": "Meddelande",
+    "getBackTo": "Återkom till {{name}}"
+  },
+  "libWav": {
+    "recordingIn": "Talk-inspelning från {{when}} ({{room}})",
+    "recording": "Talk-inspelning från {{when}}"
+  },
+  "libSieve": {
+    "test": {
+      "subject": {
+        "is": "Ämne är {{values}}",
+        "contains": "Ämne innehåller {{values}}",
+        "matches": "Ämne matchar {{values}}"
+      },
+      "from": {
+        "is": "Från är {{values}}",
+        "contains": "Från innehåller {{values}}",
+        "matches": "Från matchar {{values}}"
+      },
+      "to": {
+        "is": "Till är {{values}}",
+        "contains": "Till innehåller {{values}}",
+        "matches": "Till matchar {{values}}"
+      }
+    },
+    "quoted": "”{{value}}”",
+    "or": " eller ",
+    "and": " och ",
+    "moveTo": "flytta till {{mailbox}}",
+    "markRead": "markera som läst",
+    "star": "stjärnmärk",
+    "tag": "tagga ”{{flag}}”",
+    "forward": "vidarebefordra en kopia till {{recipient}}",
+    "stop": "stoppa",
+    "keep": "behåll i inkorgen",
+    "nothing": "ingenting",
+    "filter": "{{tests}} → {{actions}}"
+  },
   "presence": {
     "guest": "Gäst"
   }
