@@ -1,3 +1,4 @@
+import { t } from '@renderer/i18n'
 import { decode, element, text } from './calendars'
 
 // The user's Nextcloud files from WebDAV (PROPFIND, SEARCH, REPORT): for picking files to share and for
@@ -88,7 +89,7 @@ export function parseEntries(xml: string, userId: string): DavFile[] {
 export function crumbs(path: string): { name: string; path: string }[] {
   const parts = path.split('/').filter(Boolean)
   return [
-    { name: 'Home', path: '/' },
+    { name: t('files:picker.home'), path: '/' },
     ...parts.map((name, i) => ({ name, path: `/${parts.slice(0, i + 1).join('/')}` }))
   ]
 }

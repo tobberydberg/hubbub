@@ -1,4 +1,5 @@
 import { SharePermission as P, ShareType } from '@renderer/api/nextcloud'
+import { t } from '@renderer/i18n'
 
 // What a share allows, in the words Nextcloud Files uses: view only, can edit, or (a folder's link or
 // email share) file drop, where people can only add files. Anything else Nextcloud allows is "custom".
@@ -34,30 +35,30 @@ export function accessChoices(
   folder: boolean
 ): { value: Exclude<Access, 'custom'>; label: string }[] {
   return [
-    { value: 'view', label: 'View only' },
-    { value: 'edit', label: 'Can edit' },
-    ...(folder && isLinkLike(shareType) ? [{ value: 'drop' as const, label: 'File drop (upload only)' }] : [])
+    { value: 'view', label: t('files:access.view') },
+    { value: 'edit', label: t('files:access.edit') },
+    ...(folder && isLinkLike(shareType) ? [{ value: 'drop' as const, label: t('files:access.drop') }] : [])
   ]
 }
 
 export function shareKind(shareType: number): string {
   switch (shareType) {
     case ShareType.User:
-      return 'Person'
+      return t('files:shareKind.person')
     case ShareType.Group:
-      return 'Group'
+      return t('files:shareKind.group')
     case ShareType.Link:
-      return 'Public link'
+      return t('files:shareKind.link')
     case ShareType.Email:
-      return 'By email'
+      return t('files:shareKind.email')
     case ShareType.Federated:
-      return 'On another server'
+      return t('files:shareKind.federated')
     case ShareType.Team:
-      return 'Team'
+      return t('files:shareKind.team')
     case ShareType.Conversation:
-      return 'Conversation'
+      return t('files:shareKind.conversation')
     default:
-      return 'Share'
+      return t('files:shareKind.share')
   }
 }
 

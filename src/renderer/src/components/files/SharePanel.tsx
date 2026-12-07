@@ -14,7 +14,9 @@ import {
   Users,
   X
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { media } from '@shared/ipc'
+import { t as translate } from '@renderer/i18n'
 import { nextcloud, ShareType, type FileShare, type ShareChange, type Sharee } from '@renderer/api/nextcloud'
 import {
   accessChoices,
@@ -47,6 +49,7 @@ const close = (accountId: string) => () =>
   })
 
 export function SharePanel({ accountId, file }: { accountId: string; file: FileRow }) {
+  const { t } = useTranslation(['files', 'common'])
   const [shares, setShares] = useState<FileShare[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(async () => {
@@ -71,7 +74,7 @@ export function SharePanel({ accountId, file }: { accountId: string; file: FileR
       void reloadFiles(accountId)
       return true
     } catch (err) {
-      showToast(`${what}: ${errorText(err)}`, 'error')
+      showToast(t('share.failed', { what, error: errorText(err) }), 'error')
       await load()
       return false
     }
@@ -82,16 +85,16 @@ export function SharePanel({ accountId, file }: { accountId: string; file: FileR
   const links = (shares ?? []).filter((s) => s.share_type === ShareType.Link)
 
   const newLink = (): void => {
-    void run('No link could be made', async () => {
+    void run(t('share.linkFailed'), async () => {
       try {
         const link = await api.share(file.path, { shareType: ShareType.Link }, { permissions: 1 })
-        if (link.url) void copyText(link.url, 'Link made and copied: anyone with it can open it')
+        if (link.url) void copyText(link.url, t('share.linkMade'))
       } catch (err) {
-        // The server wants links to have a password
+        // The server wants links to have a password (matched on the server's English message)
         if (!/password/i.test(errorText(err))) throw err
-        askPassword('This server wants links to have a password', async (password) => {
+        askPassword(t('share.linkNeedsPassword'), async (password) => {
           const link = await api.share(file.path, { shareType: ShareType.Link }, { permissions: 1, password })
-          if (link.url) void copyText(link.url, 'Link made and copied: it opens with the password')
+          if (link.url) void copyText(link.url, t('share.linkMadePassword'))
           await load()
         })
       }
@@ -102,20 +105,21 @@ export function SharePanel({ accountId, file }: { accountId: string; file: FileR
     <aside className="share-panel">
       <div className="share-head">
         <div className="share-head-text">
-          <div className="share-title">Sharing</div>
+          <div className="share-title">{t('share.title')}</div>
           <div className="share-file" title={file.path}>
             {file.name}
           </div>
         </div>
-        <button className="icon-btn" title="Close" onClick={close(accountId)}>
+        <button className="icon-btn" title={t('common:actions.close')} onClick={close(accountId)}>
           <X size={18} />
         </button>
       </div>
       <div className="share-body">
         {file.owner && (
           <p className="share-note">
-            {file.owner.name} shared this with you.
-            {!file.shareable && ' You may not share it on.'}
+            {file.shareable
+              ? t('share.sharedWithYou', { name: file.owner.name })
+              : t('share.sharedWithYouNoReshare', { name: file.owner.name })}
           </p>
         )}
         {(!file.owner || file.shareable) && (
@@ -123,7 +127,7 @@ export function SharePanel({ accountId, file }: { accountId: string; file: FileR
             accountId={accountId}
             itemType={file.folder ? 'folder' : 'file'}
             onPick={(s) =>
-              void run('It couldn’t be shared', () =>
+              void run(t('share.shareFailed'), () =>
                 api.share(file.path, { shareType: s.shareType, shareWith: s.shareWith })
               )
             }
@@ -131,27 +135,25 @@ export function SharePanel({ accountId, file }: { accountId: string; file: FileR
         )}
         {error && <p className="share-note error">{error}</p>}
         {shares === null ? (
-          <div className="share-loading">Loading…</div>
+          <div className="share-loading">{t('common:status.loading')}</div>
         ) : (
           <>
-            <div className="share-section-title">People, groups and conversations</div>
+            <div className="share-section-title">{t('share.people')}</div>
             {people.length === 0 ? (
-              <p className="share-note">Not shared with anyone yet.</p>
+              <p className="share-note">{t('share.noPeople')}</p>
             ) : (
               people.map((s) => <ShareRow key={s.id} accountId={accountId} file={file} share={s} run={run} />)
             )}
             <div className="share-section-title with-action">
-              <span>Public links</span>
+              <span>{t('share.links')}</span>
               {(!file.owner || file.shareable) && (
                 <button className="link-btn" onClick={newLink}>
-                  <Plus size={14} /> New link
+                  <Plus size={14} /> {t('share.newLink')}
                 </button>
               )}
             </div>
             {links.length === 0 ? (
-              <p className="share-note">
-                No links. A link lets anyone who has it open the file, without an account.
-              </p>
+              <p className="share-note">{t('share.noLinks')}</p>
             ) : (
               links.map((s) => <ShareRow key={s.id} accountId={accountId} file={file} share={s} run={run} />)
             )}
@@ -167,8 +169,8 @@ function askPassword(title: string, onSubmit: (password: string) => Promise<unkn
     modal: {
       type: 'ask-name',
       title,
-      placeholder: 'Password',
-      confirmLabel: 'Save',
+      placeholder: translate('files:share.password'),
+      confirmLabel: translate('common:actions.save'),
       secret: true,
       onSubmit: async (password) => {
         try {
@@ -189,7 +191,7 @@ export function ShareSearch({
   itemType,
   shareTypes,
   exclude,
-  placeholder = 'Share with people, groups, conversations or email…',
+  placeholder,
   onPick
 }: {
   accountId: string
@@ -199,6 +201,7 @@ export function ShareSearch({
   placeholder?: string
   onPick: (s: Sharee) => void
 }) {
+  const { t } = useTranslation('files')
   // As text: arrays made anew on each render would search again
   const kinds = shareTypes?.join(',')
   const left = (exclude ?? []).join('\n')
@@ -240,7 +243,7 @@ export function ShareSearch({
       <label className="files-search">
         <Search size={14} />
         <input
-          placeholder={placeholder}
+          placeholder={placeholder ?? t('share.searchPlaceholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -320,6 +323,7 @@ function ShareRow({
   share: FileShare
   run: (what: string, fn: () => Promise<unknown>) => Promise<boolean>
 }) {
+  const { t } = useTranslation(['files', 'common'])
   const [open, setOpen] = useState(false)
   const api = nextcloud(accountId)
   const link = share.share_type === ShareType.Link
@@ -328,7 +332,7 @@ function ShareRow({
   const access = accessOf(permissions, file.folder)
   const editable = share.can_edit !== false
   const name = link
-    ? share.label || 'Public link'
+    ? share.label || t('shareKind.link')
     : share.share_with_displayname || share.share_with || shareKind(share.share_type)
   const expires = expiryDate(share.expiration)
   const change = (what: string, c: ShareChange): void => void run(what, () => api.updateShare(share.id, c))
@@ -341,18 +345,19 @@ function ShareRow({
           <span className="share-row-name">{name}</span>
           <span className="share-row-sub">
             {shareKind(share.share_type)}
-            {expires && ` · until ${new Date(`${expires}T00:00`).toLocaleDateString(dateLocale())}`}
-            {linkLike && share.password && ' · password'}
+            {expires &&
+              ` · ${t('share.until', { date: new Date(`${expires}T00:00`).toLocaleDateString(dateLocale()) })}`}
+            {linkLike && share.password && ` · ${t('share.withPassword')}`}
             {share.uid_owner !== share.uid_file_owner &&
               share.displayname_owner &&
-              ` · by ${share.displayname_owner}`}
+              ` · ${t('share.by', { name: share.displayname_owner })}`}
           </span>
         </span>
         {link && share.url && (
           <button
             className="icon-btn small"
-            title="Copy the link"
-            onClick={() => void copyText(share.url!, 'Link copied: anyone with it can open it')}
+            title={t('share.copyLink')}
+            onClick={() => void copyText(share.url!, t('share.linkCopied'))}
           >
             <Copy size={15} />
           </button>
@@ -361,9 +366,9 @@ function ShareRow({
           className="input share-access"
           value={access}
           disabled={!editable}
-          title="What they may do"
+          title={t('share.access')}
           onChange={(e) =>
-            change('The access couldn’t be changed', {
+            change(t('share.accessFailed'), {
               permissions: permissionsFor(
                 e.target.value as Exclude<Access, 'custom'>,
                 file.folder,
@@ -372,7 +377,7 @@ function ShareRow({
             })
           }
         >
-          {access === 'custom' && <option value="custom">Custom</option>}
+          {access === 'custom' && <option value="custom">{t('access.custom')}</option>}
           {accessChoices(share.share_type, file.folder).map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
@@ -381,7 +386,7 @@ function ShareRow({
         </select>
         <button
           className="icon-btn small"
-          title={open ? 'Fewer settings' : 'More settings'}
+          title={open ? t('share.fewerSettings') : t('share.moreSettings')}
           onClick={() => setOpen(!open)}
         >
           {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
@@ -396,85 +401,85 @@ function ShareRow({
                 checked={mayReshare(permissions)}
                 disabled={!editable}
                 onChange={(e) =>
-                  change('Resharing couldn’t be changed', {
+                  change(t('share.reshareFailed'), {
                     permissions: e.target.checked ? permissions | 16 : permissions & ~16
                   })
                 }
               />
-              May share it on
+              {t('share.reshare')}
             </label>
           )}
           <label className="share-field">
-            <span>Expires</span>
+            <span>{t('share.expires')}</span>
             <input
               className="input"
               type="date"
               value={expires}
               disabled={!editable}
               min={new Date(Date.now() + 86_400_000).toISOString().slice(0, 10)}
-              onChange={(e) => change('The expiry couldn’t be changed', { expireDate: e.target.value })}
+              onChange={(e) => change(t('share.expiryFailed'), { expireDate: e.target.value })}
             />
             {expires && editable && (
               <button
                 className="link-btn"
-                onClick={() => change('The expiry couldn’t be removed', { expireDate: '' })}
+                onClick={() => change(t('share.expiryRemoveFailed'), { expireDate: '' })}
               >
-                Never
+                {t('share.never')}
               </button>
             )}
           </label>
           {linkLike && (
             <div className="share-field">
-              <span>Password</span>
+              <span>{t('share.password')}</span>
               <button
                 className="link-btn"
                 disabled={!editable}
                 onClick={() =>
                   askPassword(
-                    share.password ? 'New password for the link' : 'Password for the link',
+                    share.password ? t('share.newLinkPassword') : t('share.linkPassword'),
                     (password) =>
-                      run('The password couldn’t be set', () => api.updateShare(share.id, { password }))
+                      run(t('share.passwordFailed'), () => api.updateShare(share.id, { password }))
                   )
                 }
               >
-                {share.password ? 'Change' : 'Set a password'}
+                {share.password ? t('common:actions.change') : t('share.setPassword')}
               </button>
               {share.password && editable && (
                 <button
                   className="link-btn"
-                  onClick={() => change('The password couldn’t be removed', { password: '' })}
+                  onClick={() => change(t('share.passwordRemoveFailed'), { password: '' })}
                 >
-                  Remove
+                  {t('common:actions.remove')}
                 </button>
               )}
             </div>
           )}
           {link && (
             <label className="share-field">
-              <span>Name</span>
+              <span>{t('share.name')}</span>
               <input
                 className="input"
-                placeholder="Who the link is for"
+                placeholder={t('share.namePlaceholder')}
                 defaultValue={share.label ?? ''}
                 disabled={!editable}
                 onBlur={(e) =>
                   e.target.value !== (share.label ?? '') &&
-                  change('The name couldn’t be saved', { label: e.target.value })
+                  change(t('share.nameFailed'), { label: e.target.value })
                 }
               />
             </label>
           )}
           {!link && share.share_type !== ShareType.Conversation && (
             <label className="share-field">
-              <span>Note</span>
+              <span>{t('share.note')}</span>
               <input
                 className="input"
-                placeholder="A note to them"
+                placeholder={t('share.notePlaceholder')}
                 defaultValue={share.note ?? ''}
                 disabled={!editable}
                 onBlur={(e) =>
                   e.target.value !== (share.note ?? '') &&
-                  change('The note couldn’t be saved', { note: e.target.value })
+                  change(t('share.noteFailed'), { note: e.target.value })
                 }
               />
             </label>
@@ -486,18 +491,16 @@ function ShareRow({
                 setApp({
                   modal: {
                     type: 'confirm',
-                    title: link ? 'Delete this link?' : `Stop sharing with ${name}?`,
-                    body: link
-                      ? 'Anyone who has the link can’t open the file any more.'
-                      : `${name} can’t open “${file.name}” any more.`,
-                    confirmLabel: link ? 'Delete link' : 'Stop sharing',
+                    title: link ? t('share.deleteLinkTitle') : t('share.stopTitle', { name }),
+                    body: link ? t('share.deleteLinkBody') : t('share.stopBody', { name, file: file.name }),
+                    confirmLabel: link ? t('share.deleteLink') : t('share.stop'),
                     danger: true,
-                    onConfirm: () => void run('Sharing couldn’t be stopped', () => api.unshare(share.id))
+                    onConfirm: () => void run(t('share.stopFailed'), () => api.unshare(share.id))
                   }
                 })
               }
             >
-              <Trash2 size={15} /> {link ? 'Delete link' : 'Stop sharing'}
+              <Trash2 size={15} /> {link ? t('share.deleteLink') : t('share.stop')}
             </button>
           )}
         </div>
