@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { defaultRule, describeRule, fromRRule, presetOf, presetRule, setPosOf, toRRule } from './repeat'
+import {
+  defaultRule,
+  describeRule,
+  fromRRule,
+  presetOf,
+  presetRule,
+  setPosOf,
+  toRRule,
+  type RepeatRule
+} from './repeat'
 
 // Tuesday 24 November 2026, 14:00
 const start = new Date(2026, 10, 24, 14).getTime()
@@ -93,5 +102,36 @@ describe('presets and words', () => {
     expect(describeRule({ ...defaultRule('MONTHLY', start), monthMode: 'weekday', setPos: 2 }, start)).toBe(
       'Every month on the second Tuesday'
     )
+  })
+})
+
+describe('an end read from a stored rule', () => {
+  const start = new Date(2026, 0, 10, 13).getTime()
+
+  it('is written back as it was, not as the end of its day', () => {
+    for (const text of [
+      'FREQ=DAILY;UNTIL=20260115T175959Z',
+      'FREQ=WEEKLY;BYDAY=MO;UNTIL=20260601T080000Z',
+      'FREQ=DAILY;UNTIL=20260115T100000'
+    ]) {
+      const rule = fromRRule(text, start)
+      expect(rule?.end).toBe('until')
+      expect(toRRule(rule as RepeatRule, false)).toBe(text)
+      // Another part of the rule changed: the end still stays
+      expect(toRRule({ ...(rule as RepeatRule), interval: 2 }, false)).toContain(text.split(';').pop())
+    }
+    const days = fromRRule('FREQ=DAILY;UNTIL=20260115', start) as RepeatRule
+    expect(toRRule(days, true)).toBe('FREQ=DAILY;UNTIL=20260115')
+  })
+
+  it('is made again when the day is changed, or the event becomes all-day or timed', () => {
+    const rule = fromRRule('FREQ=DAILY;UNTIL=20260115T175959Z', start) as RepeatRule
+    const later = new Date(2026, 0, 20).getTime()
+    const moved = toRRule({ ...rule, until: later }, false)
+    expect(moved).not.toContain('20260115')
+    expect(fromRRule(moved, start)?.until).toBe(later)
+    expect(toRRule(rule, true)).toMatch(/UNTIL=\d{8}$/)
+    const days = fromRRule('FREQ=DAILY;UNTIL=20260115', start) as RepeatRule
+    expect(toRRule(days, false)).toMatch(/UNTIL=\d{8}T\d{6}Z$/)
   })
 })

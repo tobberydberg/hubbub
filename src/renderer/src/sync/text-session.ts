@@ -4,6 +4,7 @@ import { Awareness, removeAwarenessStates } from 'y-protocols/awareness'
 import type { OcsResponse } from '@shared/ipc'
 import { notes, titleOf } from '@renderer/api/notes'
 import { isConnectionError } from '@renderer/lib/connection'
+import { RetryLater, statusVerdict } from '@renderer/lib/replay-status'
 import { unsupportedMarkdown } from '@renderer/lib/collab/markdown'
 import {
   applyMarkdown,
@@ -121,6 +122,13 @@ export const liveKey = (accountId: string, fileId: number): string => `${account
 
 const open = new Map<string, TextSession>()
 
+/**
+ * How long to wait before sending again after the server answered a push with an error `failures` times
+ * in a row: 1 s, 2 s, 4 s, … up to half a minute (not five times a second for as long as it lasts)
+ */
+export const pushRetryWait = (failures: number): number =>
+  Math.min(30_000, 1000 * 2 ** Math.max(0, Math.min(failures, 10) - 1))
+
 /** The session open for a file, if any */
 export const liveSession = (accountId: string, fileId: number): TextSession | undefined =>
   open.get(liveKey(accountId, fileId))
@@ -152,6 +160,8 @@ export class TextSession {
   /** The note as last saved (or read), to merge with a change made to the file outside Text */
   private savedMarkdown: string | null = null
   private pushing: Promise<void> | null = null
+  /** Pushes the server answered with an error, in a row */
+  private pushFailures = 0
   private polling: ReturnType<typeof setTimeout> | undefined
   private pushTimer: ReturnType<typeof setTimeout> | undefined
   private saveTimer: ReturnType<typeof setTimeout> | undefined
@@ -163,6 +173,8 @@ export class TextSession {
   private unsaved = false
   private interval = 1000
   private closed = false
+  /** The server's answer (HTTP status) when the note couldn't be opened */
+  openStatus: number | undefined
   private listeners = new Set<() => void>()
   private stopDoc: () => void = () => undefined
 
@@ -237,7 +249,9 @@ export class TextSession {
         this.keptLineage = { documentId: kept.documentId, baseVersionEtag: kept.baseVersionEtag }
         this.savedMarkdown = kept.markdown
         if (kept.changed) {
+          // Written before and not sent: still to send, and to save in the note's file after
           this.written++
+          this.unsaved = true
           this.show({ sent: false, saved: false })
         }
       }
@@ -290,6 +304,7 @@ export class TextSession {
     if (!res || this.lostConnection(res)) return this.goOffline()
     if (!res.ok || !res.data) {
       if ((res.status === 404 || res.status === 405) && !res.data) return this.show({ status: 'none' })
+      this.openStatus = res.status
       return this.show({
         status: 'error',
         reason:
@@ -529,8 +544,12 @@ export class TextSession {
       }
       if (!res.ok || !res.data) {
         if (res.status === 403 && /read-only/i.test(res.error ?? '')) return this.show({ readOnly: true })
+        this.pushFailures++
+        // Where the writer is goes with the next one that gets through
+        if (awareness) this.awarenessChanged = true
         return this.lost(res)
       }
+      this.pushFailures = 0
       if (update) Y.applyUpdate(this.remote, update, SERVER)
       this.pushedUpTo = Math.max(this.pushedUpTo, upTo)
       this.received(res.data)
@@ -552,7 +571,9 @@ export class TextSession {
     } finally {
       this.pushing = null
     }
-    if (this.written > this.pushedUpTo || this.awarenessChanged) this.pushSoon(200)
+    // More was written meanwhile: sent next. After an error, later each time it's tried
+    if (this.written > this.pushedUpTo || this.awarenessChanged)
+      this.pushSoon(this.pushFailures ? pushRetryWait(this.pushFailures) : 200)
   }
 
   private saveSoon(): void {
@@ -794,6 +815,9 @@ registerReplay('text', async (accountId, change) => {
   if (live) {
     if (live.view.status === 'offline') throw new Error('net::ERR_INTERNET_DISCONNECTED')
     await live.whenSent()
+    // The open note goes on sending by itself, and takes this off the list once it's through
+    if (!live.view.sent && live.view.status === 'live' && !live.view.readOnly)
+      throw new RetryLater('The server didn’t take what you wrote for now.')
     return 'done'
   }
   const session = new TextSession(accountId, fileId, {
@@ -804,9 +828,18 @@ registerReplay('text', async (accountId, change) => {
     await session.start()
     const status = session.view.status
     if (status === 'offline') throw new Error('net::ERR_INTERNET_DISCONNECTED')
-    if (status !== 'live')
-      return { failed: session.view.reason ?? 'The note couldn’t be opened to send what you wrote.' }
+    if (status !== 'live') {
+      const reason = session.view.reason ?? 'The note couldn’t be opened to send what you wrote.'
+      // Not opened for now (the server is busy, or asks to sign in again): kept, and tried again
+      if (status === 'error' && session.openStatus && statusVerdict(session.openStatus) === 'retry')
+        throw new RetryLater(reason, session.openStatus)
+      return { failed: reason }
+    }
+    if (session.view.readOnly)
+      return { failed: 'You may only read this note now, so what you wrote wasn’t sent.' }
     await session.push()
+    // Not taken (the server answered with an error): what was written stays kept, and is sent again
+    if (!session.view.sent) throw new RetryLater('The server didn’t take what you wrote for now.')
     return 'done'
   } finally {
     if (session.view.status !== 'offline') await session.close()

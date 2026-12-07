@@ -8,6 +8,10 @@ import { fromRRule, toRRule, type RepeatRule } from './repeat'
 //
 // Times are written in the user's time zone by name (TZID=Europe/Stockholm). Nextcloud knows the
 // zones by name, so repeating events keep their local time across daylight saving changes.
+//
+// A stored event keeps the zone it was written in: its times are left untouched when they didn't
+// change, and written in that same zone (with its VTIMEZONE, when it has one) when they did. The
+// computer's own zone has no say in an event that's in another.
 
 /** A repeat rule, no repeat (null), or 'keep' to leave the stored rule as it is */
 export type Repeat = RepeatRule | null | 'keep'
@@ -39,6 +43,31 @@ export interface EventDraft {
   /** Files attached (as links); undefined keeps what's stored */
   attachments?: EventAttachment[]
 }
+
+/**
+ * A draft for an event whose stored form couldn't be read (offline, or the server didn't answer): the
+ * occurrence on screen doesn't carry its repeat rule, left-out days, attachments or invitation options,
+ * so the dialog knows nothing of them, and they're saved as they are rather than as "none"
+ */
+export const keepUnread = (draft: EventDraft): EventDraft => ({
+  ...draft,
+  repeat: 'keep',
+  forwarding: undefined,
+  proposals: undefined,
+  attachments: undefined
+})
+
+/**
+ * A later draft over an earlier one for the same event, both waiting to be sent: what the later one
+ * leaves as stored (see keepUnread) stays as the earlier one made it
+ */
+export const foldDrafts = (earlier: EventDraft, later: EventDraft): EventDraft => ({
+  ...later,
+  repeat: later.repeat === 'keep' ? earlier.repeat : later.repeat,
+  forwarding: later.forwarding ?? earlier.forwarding,
+  proposals: later.proposals ?? earlier.proposals,
+  attachments: later.attachments ?? earlier.attachments
+})
 
 // Outlook's meeting options, as Exchange writes them into invitations (MS-OXCICAL)
 const NO_FORWARD = 'x-microsoft-donotforwardmeeting'
@@ -84,6 +113,309 @@ function setTime(vevent: ICAL.Component, name: 'dtstart' | 'dtend', ms: number, 
 }
 
 const utcNow = (): ICAL.Time => ICAL.Time.fromJSDate(new Date(), true)
+
+// --- A stored event's times, in the zone they were written in ---
+
+const DAY = 86_400_000
+
+/** How a time is written: a date (all-day), in UTC, without a zone (the reader's own), or in a named zone */
+type Form = { kind: 'date' } | { kind: 'utc' } | { kind: 'floating' } | { kind: 'zone'; tzid: string }
+
+const formOf = (prop: ICAL.Property): Form => formOfValue(prop, prop.getFirstValue() as ICAL.Time)
+
+/** The form of one of a property's values (the days left out of a series can be several in one) */
+function formOfValue(prop: ICAL.Property, t: ICAL.Time): Form {
+  if (t.isDate) return { kind: 'date' }
+  const tzid = prop.getParameter('tzid')
+  if (typeof tzid === 'string' && tzid) return { kind: 'zone', tzid }
+  return t.zone === ICAL.Timezone.utcTimezone ? { kind: 'utc' } : { kind: 'floating' }
+}
+
+const sameForm = (a: Form, b: Form): boolean =>
+  a.kind === b.kind && (a.kind !== 'zone' || a.tzid === (b as { tzid: string }).tzid)
+
+/**
+ * A time as it's written (its wall-clock numbers), as if they were UTC: to compare and move times by the
+ * clock without any zone getting in the way
+ */
+const wallOf = (t: ICAL.Time): number =>
+  Date.UTC(
+    t.year,
+    t.month - 1,
+    t.day,
+    t.isDate ? 0 : t.hour,
+    t.isDate ? 0 : t.minute,
+    t.isDate ? 0 : t.second
+  )
+
+const fields = (
+  y: number,
+  mo: number,
+  d: number,
+  h = 0,
+  mi = 0,
+  s = 0
+): { year: number; month: number; day: number; hour: number; minute: number; second: number } => ({
+  year: y,
+  month: mo,
+  day: d,
+  hour: h,
+  minute: mi,
+  second: s
+})
+
+/** Wall-clock numbers (see wallOf) as a time written in a form */
+function timeFrom(wall: number, form: Form): ICAL.Time {
+  const d = new Date(wall)
+  const data = fields(
+    d.getUTCFullYear(),
+    d.getUTCMonth() + 1,
+    d.getUTCDate(),
+    d.getUTCHours(),
+    d.getUTCMinutes(),
+    d.getUTCSeconds()
+  )
+  if (form.kind === 'date')
+    return ICAL.Time.fromData({ ...data, hour: 0, minute: 0, second: 0, isDate: true })
+  return form.kind === 'utc' ? ICAL.Time.fromData(data, ICAL.Timezone.utcTimezone) : ICAL.Time.fromData(data)
+}
+
+const vtimezoneOf = (calendar: ICAL.Component, tzid: string): ICAL.Component | undefined =>
+  calendar.getAllSubcomponents('vtimezone').find((z) => z.getFirstPropertyValue('tzid') === tzid)
+
+/** A zone's wall-clock numbers at a moment, by its name (as the system knows it); null for a name it doesn't */
+function zoneWall(tzid: string, at: number): number | null {
+  try {
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: tzid,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: 'numeric',
+        second: 'numeric'
+      })
+        .formatToParts(at)
+        .map((p) => [p.type, Number(p.value)])
+    )
+    return Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second)
+  } catch {
+    return null
+  }
+}
+
+/** The computer's own wall-clock numbers at a moment */
+function localWall(at: number): number {
+  const d = new Date(at)
+  return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds())
+}
+
+const localInstant = (wall: number): number => {
+  const d = new Date(wall)
+  return new Date(
+    d.getUTCFullYear(),
+    d.getUTCMonth(),
+    d.getUTCDate(),
+    d.getUTCHours(),
+    d.getUTCMinutes(),
+    d.getUTCSeconds()
+  ).getTime()
+}
+
+/** A moment as wall-clock numbers in a form: a zone's from the event's own definition of it, else by its name */
+function wallAt(calendar: ICAL.Component, form: Form, at: number): number {
+  if (form.kind === 'utc') return Math.floor(at / 1000) * 1000
+  if (form.kind === 'zone') {
+    const vtimezone = vtimezoneOf(calendar, form.tzid)
+    if (vtimezone)
+      return wallOf(ICAL.Time.fromJSDate(new Date(at), true).convertToZone(new ICAL.Timezone(vtimezone)))
+    const wall = zoneWall(form.tzid, at)
+    if (wall !== null) return wall
+  }
+  // A date is the day on the computer's own calendar (as the dialog has it), like a time without a zone
+  const wall = localWall(at)
+  return form.kind === 'date' ? Math.floor(wall / DAY) * DAY : wall
+}
+
+/** The moment wall-clock numbers in a form stand for */
+function instantOf(calendar: ICAL.Component, form: Form, wall: number): number {
+  if (form.kind === 'utc') return wall
+  if (form.kind === 'zone') {
+    const vtimezone = vtimezoneOf(calendar, form.tzid)
+    if (vtimezone) {
+      const d = new Date(wall)
+      return ICAL.Time.fromData(
+        fields(
+          d.getUTCFullYear(),
+          d.getUTCMonth() + 1,
+          d.getUTCDate(),
+          d.getUTCHours(),
+          d.getUTCMinutes(),
+          d.getUTCSeconds()
+        ),
+        new ICAL.Timezone(vtimezone)
+      )
+        .toJSDate()
+        .getTime()
+    }
+    // By name: the zone's distance from UTC around then, and again at the moment that gives
+    const near = zoneWall(form.tzid, wall)
+    if (near !== null) {
+      const first = wall - (near - wall)
+      const there = zoneWall(form.tzid, first)
+      return there === null ? first : wall - (there - first)
+    }
+  }
+  return localInstant(wall)
+}
+
+/** A time property's moment, whatever the computer's zone (a zone given by name only is read by its name) */
+function momentOf(calendar: ICAL.Component, prop: ICAL.Property): number {
+  return instantOf(calendar, formOf(prop), wallOf(prop.getFirstValue() as ICAL.Time))
+}
+
+interface StoredTimes {
+  form: Form
+  /** Wall-clock numbers of the start as written */
+  startWall: number
+  /** Moments (all-day: the computer's midnights) */
+  start: number
+  end: number
+}
+
+function storedTimes(calendar: ICAL.Component, vevent: ICAL.Component): StoredTimes | null {
+  const dtstart = vevent.getFirstProperty('dtstart')
+  if (!dtstart) return null
+  const form = formOf(dtstart)
+  const startWall = wallOf(dtstart.getFirstValue() as ICAL.Time)
+  const start = instantOf(calendar, form, startWall)
+  const dtend = vevent.getFirstProperty('dtend')
+  const duration = vevent.getFirstPropertyValue('duration') as ICAL.Duration | null
+  let end: number
+  if (dtend) end = momentOf(calendar, dtend)
+  else if (form.kind === 'date')
+    end = instantOf(calendar, form, startWall + (duration ? duration.toSeconds() * 1000 : DAY))
+  else end = start + (duration ? duration.toSeconds() * 1000 : 0)
+  return { form, startWall, start, end }
+}
+
+interface NewTimes {
+  form: Form
+  startWall: number
+  endWall: number
+  /** Whether they differ from what's stored (else the stored properties stay untouched) */
+  changed: boolean
+}
+
+const days = (ms: number): number => Math.round(ms / DAY)
+
+/**
+ * The times a draft gives an event, in the event's own form: the zone it was written in is kept (the
+ * computer's own for a new time of day, as an all-day event that gets one). With `occurrenceStart` (a
+ * series, edited from one of its occurrences) the series' start moves by as much as that occurrence
+ * did, by the clock of the event's zone, so 10:00 stays 10:00 through summer time.
+ */
+function newTimes(
+  calendar: ICAL.Component,
+  stored: StoredTimes | null,
+  draft: { start: number; end: number; allDay: boolean },
+  occurrenceStart?: number
+): NewTimes {
+  const wasAllDay = stored?.form.kind === 'date'
+  const form: Form = draft.allDay
+    ? { kind: 'date' }
+    : !stored || wasAllDay
+      ? { kind: 'zone', tzid: localTimeZone() }
+      : stored.form
+  let startWall = wallAt(calendar, form, draft.start)
+  if (stored && occurrenceStart !== undefined) {
+    const moved = startWall - wallAt(calendar, form, occurrenceStart)
+    startWall = stored.startWall + moved
+    if (draft.allDay) startWall = Math.floor(startWall / DAY) * DAY
+  }
+  let endWall: number
+  let sameLength: boolean
+  if (draft.allDay) {
+    const length = Math.max(1, days(draft.end - draft.start))
+    endWall = startWall + length * DAY
+    sameLength = !!stored && length === days(stored.end - stored.start)
+  } else {
+    const length = Math.max(0, draft.end - draft.start)
+    endWall = wallAt(calendar, form, instantOf(calendar, form, startWall) + length)
+    sameLength = !!stored && length === stored.end - stored.start
+  }
+  const changed = !stored || !sameForm(form, stored.form) || startWall !== stored.startWall || !sameLength
+  return { form, startWall, endWall, changed }
+}
+
+function writeTime(vevent: ICAL.Component, name: string, form: Form, wall: number): ICAL.Property {
+  vevent.removeAllProperties(name)
+  const prop = new ICAL.Property(name, vevent)
+  prop.setValue(timeFrom(wall, form))
+  if (form.kind === 'zone') prop.setParameter('tzid', form.tzid)
+  vevent.addProperty(prop)
+  return prop
+}
+
+/**
+ * A series moved: what hangs on its occurrences moves with it, by the same stretch of the clock. The
+ * occurrences left out (EXDATE) and those changed (RECURRENCE-ID, with their own times) are named by the
+ * start they would have had; left where they were they'd name nothing, the deleted ones would be back
+ * and the changed ones would lose their changes. They're written like the series' new start.
+ */
+function shiftExceptions(
+  calendar: ICAL.Component,
+  master: ICAL.Component,
+  stored: StoredTimes,
+  times: NewTimes
+): void {
+  const moved = times.startWall - stored.startWall
+  /** An occurrence's start, by the clock the series had, moved, as the series is written now */
+  const shift = (prop: ICAL.Property, t: ICAL.Time): ICAL.Time => {
+    const own = formOfValue(prop, t)
+    const wall =
+      own.kind === 'date' || sameForm(own, stored.form)
+        ? wallOf(t)
+        : wallAt(calendar, stored.form, instantOf(calendar, own, wallOf(t)))
+    const next = wall + moved
+    return timeFrom(times.form.kind === 'date' ? Math.floor(next / DAY) * DAY : next, times.form)
+  }
+  const setZone = (prop: ICAL.Property): void => {
+    if (times.form.kind === 'zone') prop.setParameter('tzid', times.form.tzid)
+    else prop.removeParameter('tzid')
+  }
+  for (const old of master.getAllProperties('exdate')) {
+    const values = (old.getValues() as ICAL.Time[]).map((t) => shift(old, t))
+    master.removeProperty(old)
+    const exdate = new ICAL.Property('exdate', master)
+    exdate.setValues(values)
+    setZone(exdate)
+    master.addProperty(exdate)
+  }
+  for (const v of calendar.getAllSubcomponents('vevent')) {
+    const id = v.getFirstProperty('recurrence-id')
+    if (v === master || !id) continue
+    id.setValue(shift(id, id.getFirstValue() as ICAL.Time))
+    setZone(id)
+    // Its own times keep their form, and how far they were from the series'
+    for (const name of ['dtstart', 'dtend']) {
+      const prop = v.getFirstProperty(name)
+      if (!prop) continue
+      const form = formOf(prop)
+      const by = form.kind === 'date' ? days(moved) * DAY : moved
+      prop.setValue(timeFrom(wallOf(prop.getFirstValue() as ICAL.Time) + by, form))
+    }
+  }
+}
+
+/** Writes an event's new times, in their form; an end takes the place of a stored length */
+function writeTimes(vevent: ICAL.Component, times: NewTimes): void {
+  writeTime(vevent, 'dtstart', times.form, times.startWall)
+  vevent.removeAllProperties('duration')
+  writeTime(vevent, 'dtend', times.form, times.endWall)
+}
 
 function setText(vevent: ICAL.Component, name: string, value: string): void {
   vevent.removeAllProperties(name)
@@ -151,6 +483,12 @@ function setReminder(vevent: ICAL.Component, minutes: number | null, title: stri
 
 function setRepeat(vevent: ICAL.Component, repeat: Repeat, allDay: boolean): void {
   if (repeat === 'keep') return
+  // The rule as the dialog showed it, not changed: the stored one stays, with what the dialog doesn't
+  // show (the week's first day, an end at a time of day)
+  const shown = repeat && vevent.hasProperty('rrule') ? repeatOf(vevent) : null
+  const wasAllDay = (vevent.getFirstPropertyValue('dtstart') as ICAL.Time | null)?.isDate ?? allDay
+  if (repeat && shown && shown !== 'keep' && wasAllDay === allDay)
+    if (toRRule(shown, allDay) === toRRule(repeat, allDay)) return
   vevent.removeAllProperties('rrule')
   // Left-out occurrences only mean something to a series
   if (!repeat) vevent.removeAllProperties('exdate')
@@ -178,10 +516,9 @@ function setAttachments(vevent: ICAL.Component, list: EventAttachment[] | undefi
   }
 }
 
+/** Everything a draft says of an event but its times (see setTime for a new event, newTimes for a stored one) */
 function apply(vevent: ICAL.Component, draft: EventDraft, organizer: Organizer | null): void {
   setText(vevent, 'summary', draft.title || 'Untitled event')
-  setTime(vevent, 'dtstart', draft.start, draft.allDay)
-  setTime(vevent, 'dtend', draft.end, draft.allDay)
   setText(vevent, 'location', draft.location)
   setText(vevent, 'description', draft.description)
   setRepeat(vevent, draft.repeat, draft.allDay)
@@ -204,6 +541,8 @@ export function newEventIcs(draft: EventDraft, uid: string, organizer: Organizer
   vevent.addPropertyWithValue('uid', uid)
   vevent.addPropertyWithValue('created', utcNow())
   vevent.addPropertyWithValue('sequence', 0)
+  setTime(vevent, 'dtstart', draft.start, draft.allDay)
+  setTime(vevent, 'dtend', draft.end, draft.allDay)
   apply(vevent, draft, organizer)
   calendar.addSubcomponent(vevent)
   return calendar.toString()
@@ -240,7 +579,8 @@ export function repeatOf(master: ICAL.Component): Repeat {
 
 /**
  * Changes a stored event. For a repeating event `occurrenceStart` is the start of the occurrence that
- * was edited: the series moves by as much as that occurrence did, so it keeps its pattern.
+ * was edited: the series moves by as much as that occurrence did, so it keeps its pattern. Times that
+ * didn't change stay as they're stored, to the letter; changed ones are written in the zone they had.
  */
 export function updateEventIcs(
   ics: string,
@@ -249,13 +589,13 @@ export function updateEventIcs(
   occurrenceStart?: number
 ): string {
   const { calendar, master } = parseStored(ics)
-  let { start, end } = draft
-  if (occurrenceStart !== undefined && master.hasProperty('rrule')) {
-    const masterStart = new ICAL.Event(master).startDate.toJSDate().getTime()
-    start = masterStart + (draft.start - occurrenceStart)
-    end = start + (draft.end - draft.start)
-  }
-  apply(master, { ...draft, start, end }, organizer)
+  const stored = storedTimes(calendar, master)
+  const series = master.hasProperty('rrule')
+  const times = newTimes(calendar, stored, draft, series ? occurrenceStart : undefined)
+  apply(master, draft, organizer)
+  if (times.changed) writeTimes(master, times)
+  if (series && stored && (times.startWall !== stored.startWall || !sameForm(times.form, stored.form)))
+    shiftExceptions(calendar, master, stored, times)
   // Imported meetings you organize are kept from inviting everyone (SCHEDULE-AGENT=CLIENT); editing
   // one is when the invitees should hear from you again
   for (const v of parseStoredEvents(calendar)) {
@@ -273,9 +613,8 @@ export function updateEventIcs(
  */
 export function retimeEventIcs(ics: string, start: number, end: number, allDay: boolean): string {
   const { calendar, master } = parseStored(ics)
-  setTime(master, 'dtstart', start, allDay)
-  master.removeAllProperties('duration')
-  setTime(master, 'dtend', end, allDay)
+  const times = newTimes(calendar, storedTimes(calendar, master), { start, end, allDay })
+  if (times.changed) writeTimes(master, times)
   for (const p of [...master.getAllProperties('organizer'), ...master.getAllProperties('attendee')]) {
     p.removeParameter('schedule-agent')
   }
@@ -311,53 +650,26 @@ function occurrenceId(calendar: ICAL.Component, master: ICAL.Component, utc: str
 
 /** A moment as wall-clock time in a zone, from the event's own definition of it or by its name */
 function inZone(calendar: ICAL.Component, tzid: string, at: Date): ICAL.Time | null {
-  const vtimezone = calendar
-    .getAllSubcomponents('vtimezone')
-    .find((z) => z.getFirstPropertyValue('tzid') === tzid)
-  if (vtimezone) {
-    const t = ICAL.Time.fromJSDate(at, true).convertToZone(new ICAL.Timezone(vtimezone))
-    return ICAL.Time.fromData({
-      year: t.year,
-      month: t.month,
-      day: t.day,
-      hour: t.hour,
-      minute: t.minute,
-      second: t.second
-    })
-  }
-  try {
-    const parts = Object.fromEntries(
-      new Intl.DateTimeFormat('en-US', {
-        timeZone: tzid,
-        hourCycle: 'h23',
-        year: 'numeric',
-        month: 'numeric',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: 'numeric',
-        second: 'numeric'
-      })
-        .formatToParts(at)
-        .map((p) => [p.type, Number(p.value)])
-    )
-    return ICAL.Time.fromData({
-      year: parts.year,
-      month: parts.month,
-      day: parts.day,
-      hour: parts.hour,
-      minute: parts.minute,
-      second: parts.second
-    })
-  } catch {
-    return null
-  }
+  if (!vtimezoneOf(calendar, tzid) && zoneWall(tzid, at.getTime()) === null) return null
+  const form: Form = { kind: 'zone', tzid }
+  return timeFrom(wallAt(calendar, form, at.getTime()), form)
 }
 
-/** Whether a stored exception is for this occurrence: written like the series, or in UTC */
-function sameOccurrence(own: ICAL.Property, id: ICAL.Property, utc: string): boolean {
+/**
+ * Whether a stored exception is for this occurrence (named by its start as the server reports it):
+ * however it's written, in the series' zone, another, or UTC; an all-day one by its day
+ */
+function sameOccurrence(
+  calendar: ICAL.Component,
+  own: ICAL.Property,
+  id: ICAL.Property,
+  utc: string
+): boolean {
   if (own.toICALString() === id.toICALString()) return true
   const value = own.getFirstValue() as ICAL.Time
-  return value.zone === ICAL.Timezone.utcTimezone && value.toString() === utc
+  const wanted = ICAL.Time.fromString(utc, id)
+  if (value.isDate || wanted.isDate) return wallOf(value) === Math.floor(wallOf(wanted) / DAY) * DAY
+  return momentOf(calendar, own) === wanted.toJSDate().getTime()
 }
 
 /**
@@ -373,7 +685,7 @@ export function setAnswerIcs(ics: string, myEmails: string[], answer: Answer, re
     const id = occurrenceId(calendar, master, recurrenceId)
     let instance = vevents.find((v) => {
       const own = v.getFirstProperty('recurrence-id')
-      return !!own && sameOccurrence(own, id, recurrenceId)
+      return !!own && sameOccurrence(calendar, own, id, recurrenceId)
     })
     if (!instance) instance = exceptionFor(calendar, master, id)
     vevents = [instance]
@@ -422,17 +734,24 @@ function exceptionFor(calendar: ICAL.Component, master: ICAL.Component, id: ICAL
   return instance
 }
 
-/** Leaves out one occurrence of a repeating event */
+/**
+ * Leaves out one occurrence of a repeating event, named by its start as the server reported it (a date
+ * for all-day series, else UTC). An occurrence that was changed has a copy of its own (RECURRENCE-ID),
+ * written in the series' zone as a rule: that goes too, or it would stay as an event with no place in
+ * the series.
+ */
 export function excludeOccurrenceIcs(ics: string, recurrenceId: string): string {
   const { calendar, master } = parseStored(ics)
+  const id = occurrenceId(calendar, master, recurrenceId)
   for (const v of calendar.getAllSubcomponents('vevent')) {
-    if (v !== master && v.getFirstPropertyValue('recurrence-id')?.toString() === recurrenceId) {
-      calendar.removeSubcomponent(v)
-    }
+    const own = v.getFirstProperty('recurrence-id')
+    if (v !== master && own && sameOccurrence(calendar, own, id, recurrenceId)) calendar.removeSubcomponent(v)
   }
-  // The occurrence's start as the server reported it: a date for all-day series, else UTC
+  // Left out as the series' own start is written (in its zone), which every calendar matches
   const exdate = new ICAL.Property('exdate', master)
-  exdate.setValue(ICAL.Time.fromString(recurrenceId, exdate))
+  exdate.setValue(id.getFirstValue() as ICAL.Time)
+  const tzid = id.getParameter('tzid')
+  if (typeof tzid === 'string') exdate.setParameter('tzid', tzid)
   master.addProperty(exdate)
   master.updatePropertyWithValue('sequence', Number(master.getFirstPropertyValue('sequence') ?? 0) + 1)
   return calendar.toString()

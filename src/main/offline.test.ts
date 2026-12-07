@@ -95,4 +95,19 @@ describe('offline store', () => {
     expect(offlineKeys('acc-8', 'mail-body')).toEqual([])
     expect(offlineGet('acc-8', 'outbox', 'o1')).toBe('waiting')
   })
+
+  it('keeps the changes waiting to be sent whatever their size, through clearing and pruning', () => {
+    // Larger than any other kind takes in one entry
+    const queue = { v: 1, changes: [{ id: 'c1', data: 'x'.repeat(6 * 1024 * 1024) }] }
+    expect(offlinePut('acc-q', 'queue', 'queue', queue, 1)).toBe(true)
+    for (let i = 0; i < 4; i++) offlinePut('acc-q', 'state', `s${i}`, 'y'.repeat(4 * 1024 * 1024))
+    offlineSetLimits({ 'mail-body': 0, 'mail-file': 0, 'mail-list': 0 }, ['acc-q'])
+    expect(offlinePrune('acc-q', 'queue', Date.now() + 1000, true)).toBe(0)
+    offlineClearKinds('acc-q', ['queue', 'state'])
+    expect(offlineGet('acc-q', 'state', 's3')).toBeNull()
+    expect(offlineGet('acc-q', 'queue', 'queue')).toEqual(queue)
+    // Only removing the server takes them away
+    offlineClear('acc-q')
+    expect(offlineGet('acc-q', 'queue', 'queue')).toBeNull()
+  })
 })

@@ -6,6 +6,7 @@ import { addDays } from '@renderer/lib/calendar-time'
 import {
   optionsOf,
   parseStored,
+  keepUnread,
   repeatOf,
   type EventDraft,
   type Invitee,
@@ -74,6 +75,8 @@ function defaultTimes(): { start: number; end: number } {
 export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'event-edit' }> }) {
   const { accountId } = modal
   const existing = modal.eventId ? findEvent(accountId, modal.eventId) : undefined
+  // A Microsoft event isn't stored as iCalendar: there's nothing to read, and Graph keeps what isn't sent
+  const ms365 = !!existing && isMsHref(existing.href)
   const template = existing ? undefined : modal.template
   const ncCalendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const msCalendars = useCalendar((s) => s.accounts[accountId]?.microsoft)
@@ -115,8 +118,10 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const [startTime, setStartTime] = useState(timeInput(initial.start))
   const [endDate, setEndDate] = useState(dateInput(initial.end))
   const [endTime, setEndTime] = useState(timeInput(initial.end))
-  // A Microsoft event's repeating is kept as it is (Hubbub doesn't read Graph's rules back)
-  const [repeat, setRepeat] = useState<Repeat>(existing && isMsHref(existing.href) ? 'keep' : null)
+  // A Microsoft event's repeating is kept as it is (Hubbub doesn't read Graph's rules back). Any other
+  // event's is kept too until the stored event is read: the occurrence on screen doesn't carry the rule,
+  // and "none" would take the series apart
+  const [repeat, setRepeat] = useState<Repeat>(existing ? 'keep' : null)
   const [calendarHref, setCalendarHref] = useState(existing?.calendarHref ?? template?.calendarHref ?? '')
   const [location, setLocation] = useState(
     existing?.talkToken ? '' : (existing?.location ?? template?.location ?? '')
@@ -135,13 +140,16 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const [talkPassword, setTalkPassword] = useState('')
   const [passwordInInvite, setPasswordInInvite] = useState(false)
   const forced = useApp((s) => passwordsForced(s.accounts[accountId]))
-  const [loading, setLoading] = useState(!!existing)
+  const [loading, setLoading] = useState(!!existing && !ms365)
+  // The stored event couldn't be read (offline, or the server didn't answer): what only it knows (its
+  // repeating, attachments and invitation options) can't be changed here, and is saved as it is
+  const [unread, setUnread] = useState(false)
   // Outlook's meeting options; allowed unless the stored meeting says otherwise
   const [forwarding, setForwarding] = useState(true)
   const [proposals, setProposals] = useState(true)
   const [saving, setSaving] = useState(false)
   // Files attached; null while the stored event is read
-  const [attachments, setAttachments] = useState<EventAttachment[] | null>(existing ? null : [])
+  const [attachments, setAttachments] = useState<EventAttachment[] | null>(existing && !ms365 ? null : [])
   const [shareFiles, setShareFiles] = useState(true)
   // A person dragged here from the chat, a mail or Contacts: invited
   const personDrop = useDropTarget(['person'], (item) => {
@@ -167,7 +175,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
   // Editing: the repeat rule as stored, which the occurrence on screen doesn't carry
   useEffect(() => {
-    if (!existing) return
+    if (!existing || ms365) return
     let alive = true
     window.hubbub
       .calendarObject(accountId, { method: 'GET', href: existing.href })
@@ -180,15 +188,13 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           const options = optionsOf(master)
           setForwarding(options.forwarding)
           setProposals(options.proposals)
-        }
+        } else setUnread(true)
         setLoading(false)
-        // Read or not, attaching starts from what's known
-        setAttachments((a) => a ?? [])
       })
       .catch(() => {
         if (!alive) return
+        setUnread(true)
         setLoading(false)
-        setAttachments((a) => a ?? [])
       })
     return () => {
       alive = false
@@ -207,14 +213,15 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const needsPassword = makingTalk && forced && !talkPassword
 
   const save = async (): Promise<void> => {
-    if (!timesValid || saving || !calendarHref) return
+    // Not before the stored event is read (Enter in the title gets here too)
+    if (!timesValid || saving || loading || !calendarHref) return
     setSaving(true)
     // Invitees can open the files only when they're shared with them: by link, as Nextcloud Calendar does
     const files =
       attachments && guests.length && shareFiles
         ? await shareWithInvitees(accountId, attachments)
         : attachments
-    const draft: EventDraft = {
+    const whole: EventDraft = {
       title: title.trim(),
       start,
       end,
@@ -228,6 +235,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       proposals,
       attachments: files ?? undefined
     }
+    const draft = unread ? keepUnread(whole) : whole
     const ok = await saveEvent(accountId, {
       calendarHref,
       draft,
@@ -355,9 +363,15 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           key={loading ? 'loading' : 'loaded'}
           value={repeat}
           start={start}
-          disabled={loading}
+          disabled={loading || unread}
           onChange={setRepeat}
         />
+        {unread && (
+          <p className="help">
+            The event couldn’t be read from the server just now, so its repeating, attachments and invitation
+            options stay as they are. The rest can be changed.
+          </p>
+        )}
         {!timesValid && <p className="error-text">The event has to end after it starts.</p>}
         {existing?.recurrenceId && (
           <p className="help">Changes apply to the whole series; moving this event moves all of them.</p>
@@ -478,7 +492,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
             onPick={(at) => moveStart(dateInput(at), timeInput(at))}
           />
         )}
-        {guests.length > 0 && (
+        {guests.length > 0 && !unread && (
           <div className="invite-options">
             <label className="perm-row">
               <input type="checkbox" checked={forwarding} onChange={(e) => setForwarding(e.target.checked)} />
@@ -518,7 +532,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
         <label className="field-label">Attachments</label>
         {attachments === null ? (
-          <p className="ev-attachment-note">Loading…</p>
+          <p className="ev-attachment-note">
+            {loading ? 'Loading…' : 'Kept as they are: they couldn’t be read just now.'}
+          </p>
         ) : (
           <>
             <EventAttachments accountId={accountId} attachments={attachments} onChange={setAttachments} />

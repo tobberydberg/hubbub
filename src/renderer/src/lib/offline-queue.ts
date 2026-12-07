@@ -38,6 +38,43 @@ export interface ReplayProblem {
   text: string
 }
 
+/** How the queue is kept on this computer; a number so a later Hubbub can tell what it reads */
+export const QUEUE_VERSION = 1
+
+export interface KeptQueue {
+  v: number
+  changes: PendingChange[]
+}
+
+export const keptQueue = (changes: PendingChange[]): KeptQueue => ({ v: QUEUE_VERSION, changes })
+
+const OPS: ChangeOp[] = ['create', 'update', 'delete', 'flag', 'move']
+
+/**
+ * The changes in a queue as it was kept: by this version, by the one before it (a bare list), or by a
+ * later one (what it has that this one knows is read; a change this one can't make sense of is left out
+ * rather than breaking the rest). Nothing kept, or nothing readable: no changes.
+ */
+export function readQueue(kept: unknown): PendingChange[] {
+  const list = Array.isArray(kept)
+    ? kept
+    : kept && typeof kept === 'object' && Array.isArray((kept as { changes?: unknown }).changes)
+      ? (kept as { changes: unknown[] }).changes
+      : []
+  return list.filter((c): c is PendingChange => {
+    const x = c as Partial<PendingChange> | null
+    return (
+      !!x &&
+      typeof x === 'object' &&
+      typeof x.id === 'string' &&
+      typeof x.target === 'string' &&
+      typeof x.kind === 'string' &&
+      OPS.includes(x.op as ChangeOp) &&
+      'data' in x
+    )
+  })
+}
+
 /** Folds a later change's data into an earlier one's to the same target (both updates, or create then update) */
 export type Fold = (earlier: unknown, later: unknown) => unknown
 
@@ -98,7 +135,8 @@ export const withoutChange = (queue: PendingChange[], id: string): PendingChange
  * after it stay for the next time. One the server takes, or finds already so (a message that's gone), is
  * done; one it refuses, or that clashes with a change made elsewhere meanwhile, is dropped and reported,
  * and so are later changes to the same target, which built on it. One held (a message that couldn't be
- * sent) stays where it is with its reason, and is passed over until it's tried again by hand.
+ * sent) stays where it is with its reason, and is passed over until it's tried again by hand; later
+ * changes to the same target wait behind it.
  */
 export async function replayChanges(
   queue: PendingChange[],
@@ -111,16 +149,18 @@ export async function replayChanges(
 ): Promise<{ remaining: PendingChange[]; problems: ReplayProblem[]; sent: number }> {
   const problems: ReplayProblem[] = []
   const skipped = new Set<string>()
+  /** Targets with a held change: later changes to them wait with it */
+  const waiting = new Set<string>()
   /** Held ones, which stay */
   const held: PendingChange[] = []
   let remaining = queue.slice()
   let sent = 0
   while (remaining.length) {
     const change = remaining[0]
-    if (change.error || skipped.has(change.target)) {
-      if (change.error) {
+    if (change.error || waiting.has(change.target) || skipped.has(change.target)) {
+      if (change.error || waiting.has(change.target)) {
         held.push(change)
-        skipped.add(change.target)
+        waiting.add(change.target)
       }
       remaining = remaining.slice(1)
       await opts.onProgress?.([...held, ...remaining])
@@ -137,7 +177,7 @@ export async function replayChanges(
     else if ('held' in outcome) {
       problems.push({ change, kind: 'held', text: outcome.held })
       held.push({ ...change, error: outcome.held })
-      skipped.add(change.target)
+      waiting.add(change.target)
     } else {
       const kind = 'conflict' in outcome ? 'conflict' : 'failed'
       problems.push({ change, kind, text: 'conflict' in outcome ? outcome.conflict : outcome.failed })

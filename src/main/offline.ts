@@ -31,8 +31,13 @@ const BUDGETS: Record<string, number> = {
 const DEFAULT_BUDGET = 10 * 1024 * 1024
 /** The kinds whose size Settings sets (how much mail is kept to read offline) */
 const SETTABLE = new Set(['mail-body', 'mail-file', 'mail-list'])
-/** Kept whatever their size, never dropped to make room: mail waiting in the Outbox */
-const UNBOUNDED = new Set(['outbox'])
+/**
+ * Kept whatever their size, never dropped to make room: mail waiting in the Outbox, and the changes made
+ * offline that wait to be sent (what the user did, which is nowhere else)
+ */
+const UNBOUNDED = new Set(['outbox', 'queue'])
+/** Never cleared or pruned with the rest either: only sending them, or removing the server, takes them away */
+const PROTECTED = new Set(['queue'])
 /** One entry larger than this isn't kept (a mail with a huge text); a message in the Outbox may be larger */
 const MAX_ENTRY = 5 * 1024 * 1024
 const MAX_OUTBOX_ENTRY = 80 * 1024 * 1024
@@ -203,6 +208,7 @@ export function offlineRemove(accountId: string, bucket: string, key: string): v
  */
 export function offlinePrune(accountId: string, bucket: string, before: number, strict = false): number {
   check(accountId, bucket)
+  if (PROTECTED.has(bucket)) return 0
   const index = indexOf(accountId)
   let n = 0
   for (const [name, e] of Object.entries(index.entries)) {
@@ -260,7 +266,8 @@ export function offlineSetLimits(limits: Record<string, number>, accountIds: str
 export function offlineClearKinds(accountId: string, buckets: string[]): void {
   for (const bucket of buckets) check(accountId, bucket)
   const index = indexOf(accountId)
-  for (const [name, e] of Object.entries(index.entries)) if (buckets.includes(e.bucket)) drop(accountId, name)
+  for (const [name, e] of Object.entries(index.entries))
+    if (buckets.includes(e.bucket) && !PROTECTED.has(e.bucket)) drop(accountId, name)
   saveIndex(accountId)
 }
 

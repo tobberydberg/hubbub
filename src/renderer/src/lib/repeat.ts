@@ -26,6 +26,11 @@ export interface RepeatRule {
   count: number
   /** The last day (local midnight), for end 'until' */
   until: number | null
+  /**
+   * The end as the stored rule has it (UNTIL's own text), written back as it is while the day isn't
+   * changed: the moment it names can be earlier in its day than the day's end
+   */
+  untilRaw?: string
 }
 
 /** JS getDay() (Sunday 0) to iCalendar weekday */
@@ -77,7 +82,9 @@ const pad = (n: number): string => String(n).padStart(2, '0')
 
 /**
  * The rule as RRULE text. The end date is the last day itself: for all-day events a date, else the
- * end of that day as UTC (which RFC 5545 requires next to a start with a time zone).
+ * end of that day as UTC (which RFC 5545 requires next to a start with a time zone). An end read from a
+ * stored rule is written as it was while it's still that day (and that kind of value): "until 15
+ * January 17:59" made into the end of the 15th would add the occurrence of that evening.
  */
 export function toRRule(rule: RepeatRule, allDay: boolean): string {
   const parts = [`FREQ=${rule.freq}`]
@@ -92,7 +99,9 @@ export function toRRule(rule: RepeatRule, allDay: boolean): string {
   if (rule.end === 'count') parts.push(`COUNT=${Math.max(1, rule.count)}`)
   if (rule.end === 'until' && rule.until !== null) {
     const d = new Date(rule.until)
-    if (allDay) parts.push(`UNTIL=${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`)
+    const raw = rule.untilRaw
+    if (raw && untilDay(raw) === rule.until && raw.includes('T') === !allDay) parts.push(`UNTIL=${raw}`)
+    else if (allDay) parts.push(`UNTIL=${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`)
     else {
       const last = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59)
       parts.push(
@@ -190,6 +199,7 @@ export function fromRRule(text: string, start: number): RepeatRule | null {
     if (until === null) return null
     rule.end = 'until'
     rule.until = until
+    rule.untilRaw = parts.get('UNTIL')
   }
   return rule
 }

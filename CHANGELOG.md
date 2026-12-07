@@ -6,6 +6,61 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Changes made offline survive a server that's having a moment**: a change to an event, a task or a
+  note that waited to be sent was thrown away, with a "not done" message, when the server answered with a
+  passing error as you came back online (busy, down for maintenance, a file locked, asking you to sign in
+  again). Such a change now stays with the changes waiting and is tried again, a little later each time
+  and as long as the server asks to wait; it's only dropped when the server really refuses it. Changes
+  for Nextcloud are sent only while it answers. A change the server itself keeps failing on is kept with
+  the reason and a "Try again", so the changes behind it still get through, and later changes to the same
+  thing wait behind it instead of being lost.
+
+- **The changes waiting to be sent are kept more safely**: they have a place of their own on this
+  computer that's never trimmed or cleared to make room for mail, however many there are, and Hubbub says
+  so if it can't write them (a full disk) instead of failing quietly. What was waiting before the update
+  is carried over.
+
+- **Editing an event no longer moves it to your computer's time zone**: changing only the title (or
+  anything but the time) of an event or a repeating series written in another time zone rewrote its start
+  in the zone your computer is in, and a series made in Hubbub could land on the wrong hour altogether
+  when edited while travelling (10:00 in Stockholm became 10:00 in New York). Times you didn't change are
+  now left exactly as stored, and times you did change stay in the event's own zone, so a series keeps
+  its hour through summer time wherever you are.
+
+- **Deleting one occurrence that had been changed really deletes it**: "delete this event only" on an
+  occurrence of a series that had its own time, title or answer left that changed copy behind in the
+  calendar's file. It's now taken away with the occurrence.
+
+- **A series that ends on a date doesn't grow when you edit it**: saving any change to a repeating event
+  rewrote its end as the very end of its last day, which could add one more occurrence to a series made
+  elsewhere to stop earlier that day. The end stays as it's stored unless you change the date, and a rule
+  you didn't touch is left exactly as it was.
+
+- **Moving a series keeps what you did to single occurrences**: moving a repeating event to another time
+  or day brought back the occurrences you had deleted, and cut the ones you had changed loose from the
+  series. Deleted and changed occurrences now move along with it.
+
+- **Editing a repeating event offline keeps it repeating**: saving an event while offline, or pressing
+  Enter in the title before the dialog had finished loading, saved it without its repeating, its
+  left-out days and its attachments, and reset its invitation options. Save now waits for the event to
+  load, and when it can't be read (offline) the dialog says so and leaves those parts as they are, while
+  the title, time, place, description, reminder and guests can still be changed.
+
+- **No more "your version" copies of a note nobody else touched**: after a note failed to save, typing
+  in the next note you opened could be saved against the first note's version, which the server took
+  for a change made elsewhere, and Hubbub kept what you wrote as a separate copy. Each note is now saved
+  over its own version.
+
+- **What you wrote offline in a note reaches the note's file**: text written offline in a note written
+  together was sent to the others' editors when you came back, but not saved into the note itself until
+  someone wrote in it again. It's saved now, also when the note isn't open any more.
+
+- **A note written together doesn't hammer a struggling server**: when the server answered with an error
+  while you wrote, Hubbub tried again five times a second for as long as it lasted. It now waits a
+  little longer after each try, up to half a minute, and is back to normal as soon as one gets through.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
