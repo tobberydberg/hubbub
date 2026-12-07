@@ -299,7 +299,7 @@ async function deliver(accountId: string, token: string, referenceId: string): P
       threadTitle: p.threadTitle || undefined,
       silent: p.silent || undefined
     })
-    if (sent) applyMessages(key, [sent])
+    if (sent) applyMessages(key, [sent], true)
     setApp((s) => {
       const chat = s.chats[key]
       if (chat) chat.pending = chat.pending.filter((x) => x.referenceId !== referenceId)

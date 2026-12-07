@@ -5,11 +5,17 @@ import { chatKey, emptyChat, setApp, useApp } from '@renderer/store/app'
 
 const PAGE_SIZE = 100
 
-/** Merges messages from the server into a chat, applying edits/deletions/reactions carried by system messages. */
-export function applyMessages(key: string, msgs: ChatMessage[]): number[] {
+/**
+ * Merges messages from the server into a chat, applying edits/deletions/reactions carried by system messages.
+ * `live`: they're new (sent, or polled for): a reply to a thread whose root is here already counts on it. Read
+ * from the history they don't: the server's count on the root has them already.
+ */
+export function applyMessages(key: string, msgs: ChatMessage[], live = false): number[] {
   const added: number[] = []
   setApp((s) => {
     const chat = (s.chats[key] ??= emptyChat())
+    /** Roots as the server gave them in this batch, with its count */
+    const given = new Set<number>()
     for (const m of msgs) {
       if (m.id > chat.newestId) chat.newestId = m.id
 
@@ -24,9 +30,10 @@ export function applyMessages(key: string, msgs: ChatMessage[]): number[] {
 
       const isNew = !chat.byId[m.id]
       chat.byId[m.id] = m
+      given.add(m.id)
       if (isNew) {
         added.push(m.id)
-        if (isThreadReply(m) && m.threadId) {
+        if (live && isThreadReply(m) && m.threadId && !given.has(m.threadId)) {
           const root = chat.byId[m.threadId]
           if (root && m.id > root.id) root.threadReplies = (root.threadReplies ?? 0) + 1
         }
@@ -183,7 +190,7 @@ export async function catchUp(accountId: string, token: string): Promise<void> {
         limit: PAGE_SIZE
       })
       if (page.notModified || !page.messages.length) return
-      applyMessages(key, page.messages)
+      applyMessages(key, page.messages, true)
       if (page.messages.length < PAGE_SIZE) return
     }
   } catch (err) {
@@ -224,7 +231,7 @@ export class ChatPoller {
         if (this.stopped) break
         if (page.lastCommonRead) setLastCommonRead(this.accountId, this.token, page.lastCommonRead)
         if (!page.notModified && page.messages.length) {
-          const added = applyMessages(key, page.messages)
+          const added = applyMessages(key, page.messages, true)
           since = Math.max(since, page.lastGiven ?? 0, ...page.messages.map((m) => m.id))
           if (added.length) this.onNewMessages(added)
         }
