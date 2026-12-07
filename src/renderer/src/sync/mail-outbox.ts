@@ -49,6 +49,8 @@ const sizeOf = (a: OutgoingAttachment): number =>
   a.kind === 'file' ? a.data.length : 'size' in a ? (a.size ?? 0) : 0
 
 /** Files from a message read go along as they are (they aren't kept once Hubbub quits) */
+export const settledAttachments = (list: OutgoingAttachment[]): Promise<OutgoingAttachment[]> => settled(list)
+
 async function settled(list: OutgoingAttachment[]): Promise<OutgoingAttachment[]> {
   const out: OutgoingAttachment[] = []
   for (const a of list) {

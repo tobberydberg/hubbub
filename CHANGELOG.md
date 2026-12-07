@@ -77,6 +77,16 @@ All notable changes to Hubbub are documented here. The format follows
   can't take right now (it asks to sign in again, is busy, or fails itself) is kept and tried again
   instead of being dropped.
 
+- **A message isn't lost when Hubbub quits right after Send**: during the seconds a sent message can still
+  be taken back (Undo), and while it was being handed to the server, it lived only in the window; quitting
+  then lost it. It's now kept on this computer until the server has it. Started again, Hubbub sends one
+  that was still in its Undo time (through the Outbox), and shows one that was being handed over again,
+  saying it may have been sent already, unless it finds it in Sent.
+
+- **A message that comes back doesn't replace the one you're writing**: taking a message back (Undo), or a
+  message that couldn't be sent, used to take the place of a new message started meanwhile, which was
+  lost. It now waits and opens once you close the one you're writing, and a notice says so.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added

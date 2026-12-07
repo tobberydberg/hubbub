@@ -59,9 +59,11 @@ import {
 } from './mail-offline'
 import { putInOutbox } from './mail-outbox'
 import { CHECK_SENT, newMessageId, sendOutcome } from '@renderer/lib/mail-outbox'
+import { onRestart } from '@renderer/lib/mail-unsent'
+import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
 import { offlineLimits } from '@renderer/lib/mail-offline'
 import { isConnectionError } from '@renderer/lib/connection'
-import { NeedsConnection, registerReplay } from './offline'
+import { NeedsConnection, registerReplay, replayPending } from './offline'
 
 // Mail in Hubbub: reading, organizing and writing mail, through Nextcloud Mail or straight from the mail
 // server (as chosen in Settings → Mail). Changes show at once and are taken back when the server refuses
@@ -153,6 +155,8 @@ export async function loadMail(accountId: string): Promise<void> {
       }
     })
     updateBadge(accountId)
+    // Messages that were on their way out when Hubbub quit
+    if (accounts.length) void resumeUnsent(accountId)
     // Everyone you've mailed with, for To, Cc and Bcc: read through once a week, after Mail has settled
     setTimeout(() => void scanCorrespondents(accountId), 30_000)
     // The last 30 days kept on this computer, to read offline
@@ -1494,9 +1498,9 @@ export async function sendCompose(at?: number): Promise<void> {
   // Offline it goes to the Outbox. Nextcloud Mail checks the certificates itself when it sends it
   const reachable = mailReachable(c.accountId, kind)
   if ((reachable || kind === 'imap') && !(await securityReady(c, mail, at))) return
-  const restore = (error: string): void => {
-    useMail.setState((s) => {
-      s.compose = {
+  const restore = (error: string): void =>
+    comeBack(
+      {
         ...c,
         messageId,
         startHtml: mail.html ?? c.startHtml,
@@ -1504,11 +1508,15 @@ export async function sendCompose(at?: number): Promise<void> {
         sending: false,
         error,
         minimized: false
-      }
-    })
-  }
+      },
+      error ? 'It wasn’t sent' : 'Taken back'
+    )
   const delay = at ? 0 : Math.max(0, usePrefs.getState().mailUndoSend) * 1000
   useMail.setState((s) => void (s.compose = null))
+  // From here until the server has it (or it's back in the composer) it's also kept on this computer:
+  // quitting Hubbub in between doesn't lose it (see resumeUnsent)
+  const extra = { answers: c.answers, forwards: c.forwards, replaces: c.replaces }
+  void keepUnsent(c.accountId, c.id, kind, mail, extra, at)
   let undone = false
   if (delay) {
     await new Promise<void>((resolve) => {
@@ -1538,6 +1546,7 @@ export async function sendCompose(at?: number): Promise<void> {
       forwards: c.forwards,
       replaces: c.replaces
     })
+    dropUnsent(c.accountId, c.id)
     showToast(
       at
         ? 'The server can’t be reached: it waits in the Outbox, and is handed over to send at its time once it can.'
@@ -1557,6 +1566,8 @@ export async function sendCompose(at?: number): Promise<void> {
   try {
     // A key protected by its passphrase asks for it here, and the message goes once it's given
     try {
+      // Hubbub quitting from here on leaves it uncertain whether the server has it
+      markUnsent(c.accountId, c.id, 'handed')
       await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
     } catch (err) {
       if (at && kind === 'imap') throw err
@@ -1568,6 +1579,7 @@ export async function sendCompose(at?: number): Promise<void> {
       }
       if (outcome === 'with-server') {
         // Nextcloud Mail has it in its own outbox and goes on trying: it's found in Scheduled
+        dropUnsent(c.accountId, c.id)
         showToast(errorText(err), 'error')
         rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
         void refreshMail(c.accountId)
@@ -1582,6 +1594,7 @@ export async function sendCompose(at?: number): Promise<void> {
         return
       }
     }
+    dropUnsent(c.accountId, c.id)
     if (c.replaces) await backend.remove([c.replaces]).catch(() => undefined)
     showToast(
       at
@@ -1595,6 +1608,114 @@ export async function sendCompose(at?: number): Promise<void> {
     void refreshMail(c.accountId)
   } catch (err) {
     restore(`It wasn’t sent: ${errorText(err)}`)
+  }
+}
+
+/** Messages that came back while another one was being written: shown once that one is closed */
+const parked: Compose[] = []
+
+/**
+ * A message comes back to the composer (taken back, or not sent). It never takes the place of another
+ * message being written: then it waits, and shows once that one is closed.
+ */
+function comeBack(back: Compose, what: string): void {
+  if (useMail.getState().compose) {
+    parked.push(back)
+    markUnsent(back.accountId, back.id, 'returned')
+    // In a moment: taken back from a notice's own button, that notice goes away first
+    setTimeout(
+      () =>
+        showToast(
+          `${what}${back.error ? `: ${back.error.replace(/^It wasn’t sent: /, '')}` : ''}. It opens again when you close the message you’re writing.`,
+          back.error ? 'error' : 'info'
+        ),
+      0
+    )
+    return
+  }
+  useMail.setState((s) => void (s.compose = back))
+  dropUnsent(back.accountId, back.id)
+}
+
+useMail.subscribe((s, was) => {
+  if (s.compose || !was.compose || !parked.length) return
+  // After the closing has settled (saving a draft, or sending, clears the composer first)
+  setTimeout(() => {
+    if (useMail.getState().compose) return
+    const back = parked.shift()
+    if (!back) return
+    useMail.setState((x) => void (x.compose = back))
+    dropUnsent(back.accountId, back.id)
+  }, 0)
+})
+
+/**
+ * Picks up the messages that were on their way out when Hubbub quit (see lib/mail-unsent.ts): one still
+ * in its Undo time is sent, through the Outbox; one that was being handed to the server is shown again
+ * saying it may have gone out (unless it's in Sent); one that had come back is shown again.
+ */
+async function resumeUnsent(accountId: string): Promise<void> {
+  for (const u of await leftUnsent(accountId).catch(() => [])) {
+    const { sending: mail, unsent } = u
+    const again = (error?: string): void =>
+      comeBack(composeOf(accountId, u.id, mail, unsent, error), 'It wasn’t sent')
+    const how = unsent.kind === sourceOf(accountId) ? onRestart(u.state) : 'write'
+    if (how === 'send') {
+      try {
+        await putInOutbox(accountId, unsent.kind, mail, {
+          ...(unsent.sendAt ? { sendAt: unsent.sendAt } : {}),
+          ...unsent.extra
+        })
+        dropUnsent(accountId, u.id)
+        showToast('A message you sent just before Hubbub quit is in the Outbox, and goes from there.')
+        void replayPending(accountId)
+      } catch (err) {
+        again(
+          `It wasn’t sent: Hubbub quit before it went, and it couldn’t be put in the Outbox (${errorText(err)})`
+        )
+      }
+    } else if (how === 'ask') {
+      if (mail.messageId && (await inSent(accountId, mail.account, mail.messageId)))
+        dropUnsent(accountId, u.id)
+      else
+        again(`Hubbub quit while this message was being sent: it may have been sent already. ${CHECK_SENT}.`)
+    } else again()
+  }
+}
+
+/** A message kept on its way out, as the composer shows it again */
+function composeOf(accountId: string, id: string, mail: Sending, unsent: Unsent, error?: string): Compose {
+  return {
+    id,
+    accountId,
+    account: mail.account,
+    identityId: mail.identity.id,
+    to: mail.to,
+    cc: mail.cc,
+    bcc: mail.bcc,
+    showCc: mail.cc.length > 0,
+    showBcc: mail.bcc.length > 0,
+    subject: mail.subject,
+    startHtml: mail.html ?? textToHtml(mail.text),
+    text: mail.text,
+    plain: !mail.html,
+    attachments: mail.attachments.map((a) => ({
+      ...a,
+      uid: crypto.randomUUID(),
+      size: a.kind === 'file' ? a.data.length : 'size' in a ? a.size : undefined
+    })),
+    ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
+    ...(mail.references?.length ? { references: mail.references } : {}),
+    ...(mail.messageId ? { messageId: mail.messageId } : {}),
+    ...unsent.extra,
+    receipt: !!mail.receipt,
+    security: mail.security ?? securityDefault(accountId, mail.from.email),
+    securityAuto: false,
+    ...(mail.draft ? { draft: mail.draft } : {}),
+    saved: 'changed',
+    sending: false,
+    ...(error ? { error } : {}),
+    minimized: false
   }
 }
 
