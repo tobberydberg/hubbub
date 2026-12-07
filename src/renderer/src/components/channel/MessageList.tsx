@@ -8,9 +8,13 @@ import type { PendingMessage } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { discardPending, retryPending } from '@renderer/sync/actions'
 import type { ThreadEntry } from '@renderer/sync/threads'
+import { listKeys } from '../common/a11y'
 import { Avatar } from '../common/Avatar'
 import { MessageText } from './MessageText'
 import { Post } from './Post'
+
+/** ↑ ↓ Home End between the messages, from the list (Tab reaches it) */
+const postKeys = listKeys('.post')
 
 interface Props {
   accountId: string
@@ -143,7 +147,7 @@ export function MessageList(props: Props) {
 
   return (
     <div className={`post-list-wrap ${chatStyle}`.trim()}>
-      <div className="post-list" ref={scrollRef} onScroll={onScroll}>
+      <div className="post-list" ref={scrollRef} onScroll={onScroll} tabIndex={0} onKeyDown={postKeys}>
         <div className={`post-list-inner${props.anchorTop ? ' top' : ''}`} ref={innerRef}>
           {hasMoreOlder ? <div className="load-older">{loadingOlder ? 'Loading…' : ''}</div> : props.intro}
           {props.header}

@@ -122,16 +122,18 @@ export function Popover({ anchor, onClose, children, className = 'popover', role
   // Closed, the focus goes back to what opened it
   useRestoreFocus(ref, doc)
 
+  // Once it's placed (hidden until then, and what's hidden can't take the focus)
+  const placed = pos !== null
   useEffect(() => {
     const el = ref.current
-    if (!el || el.contains(doc.activeElement)) return
+    if (!placed || !el || el.contains(doc.activeElement)) return
     // A menu takes the keys at once, on its first item; another popover when it was opened from a control
     // (not one that shows on hovering, while you type elsewhere)
     if (role === 'menu') (itemsOf(el)[0] ?? el).focus({ preventScroll: true })
     else if (doc.activeElement?.matches(OPENERS)) el.focus({ preventScroll: true })
-    // Once, when it opens
+    // Once, when it shows
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [placed])
 
   useLayoutEffect(() => {
     const el = ref.current

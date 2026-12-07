@@ -98,8 +98,20 @@ export function Toggle({
   onChange: (v: boolean) => void
   disabled?: boolean
 }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const id = useId()
+  // A switch is named by the setting it sits in: the row's title (Settings), for screen readers
+  useEffect(() => {
+    const el = ref.current
+    if (!el || el.hasAttribute('aria-label') || el.hasAttribute('aria-labelledby')) return
+    const title = el.closest('.setting-row')?.querySelector<HTMLElement>('.sr-title')
+    if (!title) return
+    title.id ||= `${id}-name`
+    el.setAttribute('aria-labelledby', title.id)
+  }, [id])
   return (
     <button
+      ref={ref}
       className={`toggle${on ? ' on' : ''}`}
       role="switch"
       aria-checked={on}

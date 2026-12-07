@@ -28,6 +28,11 @@ All notable changes to Hubbub are documented here. The format follows
   fades or pulses any more (spinners still turn, slower). In Windows' high contrast mode, buttons,
   switches, chosen rows and the focus stay visible. Grey secondary text in the light themes (times,
   hints, previews) is a little darker, so it's easy to read.
+- **Moving around by keyboard**: F6 and Shift+F6 go from one part of the window to the next (header,
+  servers, sidebar, the middle, the right panel). The messages of a conversation and the mail list can be
+  reached with Tab and walked with the arrow keys, and a message's actions show while you're on it. Screen
+  readers hear toasts and new-message notifications, and know the sidebar and the switches in Settings by
+  name.
 
 ### Security
 
