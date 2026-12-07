@@ -18,6 +18,7 @@ import {
   pendingMoves,
   placeFlagChange,
   projectFolder,
+  sameMessages,
   searchKept,
   unreadWithPending,
   withoutMoves,
@@ -541,15 +542,42 @@ async function withKeptFiles(accountId: string, k: string, body: MailBody): Prom
   }
 }
 
+/**
+ * Whether a change the server didn't take should be kept and tried again, rather than dropped: it said
+ * "not now" (sign in again, too many requests, locked, timed out) or failed itself, none of which says
+ * anything about the change. Only a definite refusal (another 4xx) drops it.
+ */
+// same rule as lib/replay-status
+function retryLater(err: unknown): boolean {
+  const e = err as { message?: unknown; status?: unknown } | null
+  const text = typeof e?.message === 'string' ? e.message : String(err)
+  const status = typeof e?.status === 'number' ? e.status : Number(/\bHTTP (\d{3})\b/.exec(text)?.[1]) || 0
+  if (status === 401 || status === 408 || status === 423 || status === 429 || status >= 500) return true
+  // A mail server says it in words (see describeImapError): its sign-in failing is its 401
+  return /user name or password was not accepted/i.test(text)
+}
+
 /** Sends a mail change made offline: a message gone meanwhile is fine (it was moved or deleted elsewhere) */
 export async function replayMail(accountId: string, change: PendingChange): Promise<ReplayOutcome> {
   if (change.kind === SEND_KIND) return replayOutbox(accountId, change)
   const data = change.data as MailChange
   const inner = mailBackend(accountId, data.backend)
   try {
-    if (change.kind === 'mail.flags' && data.change) await inner.setFlags(data.messages, data.change)
-    else if (change.kind === 'mail.move' && data.to) await inner.move(data.messages, data.to)
-    else if (change.kind === 'mail.remove') await inner.remove(data.messages)
+    // A mail server knows its messages by numbers it may give out anew: each is looked up again by its
+    // Message-ID, so the change never lands on another message that has the number now
+    const messages =
+      data.backend === 'imap'
+        ? await sameMessages(
+            data.messages,
+            async (folder, ids) =>
+              (await inner.find({ id: folder, account: accountId } as MailFolder, ids)).map((m) => m.id),
+            change.kind !== 'mail.flags'
+          )
+        : data.messages
+    if (!messages.length) return 'gone'
+    if (change.kind === 'mail.flags' && data.change) await inner.setFlags(messages, data.change)
+    else if (change.kind === 'mail.move' && data.to) await inner.move(messages, data.to)
+    else if (change.kind === 'mail.remove') await inner.remove(messages)
     else return { failed: 'Hubbub can’t send this change' }
     reached(accountId, data.backend)
     return 'done'
@@ -559,7 +587,11 @@ export async function replayMail(accountId: string, change: PendingChange): Prom
       throw err
     }
     if (messageGone(err)) return 'gone'
-    return { failed: err instanceof Error ? err.message : String(err) }
+    const text = err instanceof Error ? err.message : String(err)
+    // Kept and tried again with the next round: thrown as "unavailable for now" (503), which is what
+    // the queue stops and waits for
+    if (retryLater(err)) throw Object.assign(new Error(text), { status: 503 })
+    return { failed: text }
   }
 }
 

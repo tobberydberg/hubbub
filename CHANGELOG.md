@@ -70,6 +70,13 @@ All notable changes to Hubbub are documented here. The format follows
   folder was opened again. The list now goes on from the last message shown, so nothing is skipped and
   new mail arriving meanwhile shows nothing twice.
 
+- **Changes made offline land on the right messages**: marking, moving or deleting mail of a mail server
+  account while offline is sent later, by the messages' numbers in their folder. A server can give those
+  numbers out anew; the change could then hit other messages. Each message is now looked up again by its
+  Message-ID first, followed to its new number, and left alone when it's gone. And a change the server
+  can't take right now (it asks to sign in again, is busy, or fails itself) is kept and tried again
+  instead of being dropped.
+
 ## [0.12.0] - 2026-12-04
 
 ### Added
