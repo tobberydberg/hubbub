@@ -1481,10 +1481,13 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
   return true
 }
 
+/** Messages whose keys are being looked at before they're sent: Send again meanwhile does nothing */
+const checking = new Set<string>()
+
 /** Sends the message being written: now (after a few seconds to take it back), or at a time */
 export async function sendCompose(at?: number): Promise<void> {
   const c = useMail.getState().compose
-  if (!c || c.sending) return
+  if (!c || c.sending || checking.has(c.id)) return
   const mail = sending(c)
   if (!mail) return
   if (!mail.to.length && !mail.cc.length && !mail.bcc.length) {
@@ -1498,7 +1501,14 @@ export async function sendCompose(at?: number): Promise<void> {
   const kind = sourceOf(c.accountId)
   // Offline it goes to the Outbox. Nextcloud Mail checks the certificates itself when it sends it
   const reachable = mailReachable(c.accountId, kind)
-  if ((reachable || kind === 'imap') && !(await securityReady(c, mail, at))) return
+  if (reachable || kind === 'imap') {
+    checking.add(c.id)
+    try {
+      if (!(await securityReady(c, mail, at))) return
+    } finally {
+      checking.delete(c.id)
+    }
+  }
   const restore = (error: string): void =>
     comeBack(
       {

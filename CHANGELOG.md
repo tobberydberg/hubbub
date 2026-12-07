@@ -249,6 +249,8 @@ All notable changes to Hubbub are documented here. The format follows
 - **A note made offline is made once**: when the server took a new note but its answer was lost on the way,
   the next try made it a second time. Hubbub now finds the note it made and uses it, with what you typed
   since.
+- **A message is sent once when Send is clicked twice**: clicking **Send** again while Hubbub looked up the
+  keys to sign or encrypt with sent the message twice.
 
 ## [0.12.0] - 2026-12-04
 
