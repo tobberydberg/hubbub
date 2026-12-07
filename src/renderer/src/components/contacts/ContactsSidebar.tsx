@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { BookUser, Building2, Cloud, ExternalLink, History, MailPlus, Plus, Tag, Users } from 'lucide-react'
 import { useApp } from '@renderer/store/app'
 import { useContacts, updateContacts, type ContactsFilter } from '@renderer/store/contacts'
@@ -17,6 +18,7 @@ import { useMicrosoft } from '@renderer/store/microsoft'
 const same = (a: ContactsFilter, b: ContactsFilter): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 export function ContactsSidebar({ accountId }: { accountId: string }) {
+  const { t } = useTranslation(['contacts', 'common'])
   const label = useApp((s) => s.accounts[accountId]?.info.label)
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const state = useContacts((s) => s.accounts[accountId])
@@ -96,11 +98,11 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
             })
           }
         >
-          <Plus size={16} /> New contact
+          <Plus size={16} /> {t('sidebar.newContact')}
         </button>
         <div className="cal-section">
-          <div className="cal-section-title">Contacts</div>
-          {item({ kind: 'all' }, <BookUser size={16} />, 'All contacts')}
+          <div className="cal-section-title">{t('common:apps.contacts')}</div>
+          {item({ kind: 'all' }, <BookUser size={16} />, t('sidebar.allContacts'))}
           {(ms.onlyMs ? [] : (state?.books ?? []))
             .filter((b) => !b.generated)
             .map((b) => item({ kind: 'book', href: b.href }, <Users size={16} />, b.name))}
@@ -109,17 +111,21 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
             item(
               { kind: 'book', href: state!.books!.find((b) => b.generated === 'recent')!.href },
               <History size={16} />,
-              'Recently contacted'
+              t('sidebar.recentlyContacted')
             )}
           {!ms.onlyMs &&
-            item({ kind: 'server' }, <Building2 size={16} />, `People on ${label ?? 'this server'}`)}
+            item(
+              { kind: 'server' },
+              <Building2 size={16} />,
+              label ? t('sidebar.peopleOn', { server: label }) : t('sidebar.peopleOnThisServer')
+            )}
           {!ms.onlyMs &&
             suggestions &&
-            item({ kind: 'suggested' }, <MailPlus size={16} />, 'Suggested from mail')}
+            item({ kind: 'suggested' }, <MailPlus size={16} />, t('sidebar.suggestedFromMail'))}
         </div>
         {ms.accounts.length > 0 && (
           <div className="cal-section">
-            <div className="cal-section-title">Microsoft</div>
+            <div className="cal-section-title">{t('sidebar.microsoft')}</div>
             {msBooks(ms.accounts).map((b) =>
               item({ kind: 'book', href: b.href }, <Cloud size={16} />, b.name)
             )}
@@ -127,20 +133,23 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
         )}
         {!ms.onlyMs && groups.length > 0 && (
           <div className="cal-section">
-            <div className="cal-section-title">Groups</div>
+            <div className="cal-section-title">{t('sidebar.groups')}</div>
             {groups.map((g) => item({ kind: 'group', name: g }, <Tag size={16} />, g))}
           </div>
         )}
         {people?.loading && (
           <p className="cal-side-note">
-            Reading the people on {label ?? 'the server'}… {everyone.server.length || ''}
+            {label ? t('sidebar.readingPeopleOn', { server: label }) : t('sidebar.readingPeople')}{' '}
+            {everyone.server.length || ''}
           </p>
         )}
         {people?.error && (
-          <p className="cal-side-note error">The people on the server couldn’t be read: {people.error}</p>
+          <p className="cal-side-note error">{t('sidebar.peopleError', { error: people.error })}</p>
         )}
         {state?.error && <p className="cal-side-note error">{state.error}</p>}
-        {msErrors && <p className="cal-side-note error">Microsoft contacts couldn’t be read: {msErrors}</p>}
+        {msErrors && (
+          <p className="cal-side-note error">{t('sidebar.microsoftError', { error: msErrors })}</p>
+        )}
         {!ms.onlyMs && (
           <button
             className="cal-side-link"
@@ -151,7 +160,7 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
               )
             }
           >
-            <ExternalLink size={13} /> Open Contacts in Nextcloud
+            <ExternalLink size={13} /> {t('sidebar.openInNextcloud')}
           </button>
         )}
       </div>
