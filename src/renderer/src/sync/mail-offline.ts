@@ -31,6 +31,7 @@ import { addChange, changeId, type ReplayOutcome } from '@renderer/lib/offline-q
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { replayOutbox } from './mail-outbox'
+import { shouldRetry } from '@renderer/lib/replay-status'
 import { queueLane } from '@renderer/lib/mail-outbox'
 import {
   cacheGet,
@@ -547,13 +548,10 @@ async function withKeptFiles(accountId: string, k: string, body: MailBody): Prom
  * "not now" (sign in again, too many requests, locked, timed out) or failed itself, none of which says
  * anything about the change. Only a definite refusal (another 4xx) drops it.
  */
-// same rule as lib/replay-status
 function retryLater(err: unknown): boolean {
-  const e = err as { message?: unknown; status?: unknown } | null
-  const text = typeof e?.message === 'string' ? e.message : String(err)
-  const status = typeof e?.status === 'number' ? e.status : Number(/\bHTTP (\d{3})\b/.exec(text)?.[1]) || 0
-  if (status === 401 || status === 408 || status === 423 || status === 429 || status >= 500) return true
+  if (shouldRetry(err)) return true
   // A mail server says it in words (see describeImapError): its sign-in failing is its 401
+  const text = err instanceof Error ? err.message : String(err)
   return /user name or password was not accepted/i.test(text)
 }
 
