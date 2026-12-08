@@ -1507,6 +1507,7 @@ export async function startCall(
       participants: {},
       side: null,
       showAllTiles: false,
+      stageInGrid: null,
       whiteboard: null,
       whiteboardBy: '',
       stageShows: 'board',

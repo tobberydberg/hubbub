@@ -68,6 +68,11 @@ export interface ActiveCall {
   /** Everyone gets a tile, instead of the most relevant ones and "+N more" */
   showAllTiles: boolean
   /**
+   * The shared screen or whiteboard (by its stage key, see stageKey in CallView) that you moved into the grid,
+   * as one tile among the people; a new one takes the stage again
+   */
+  stageInGrid: string | null
+  /**
    * The whiteboard on the call's stage, for everyone in the call who uses Hubbub (anyone can put one there
    * or take it away), and who put it there ('' for you)
    */

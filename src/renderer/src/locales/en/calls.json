@@ -257,5 +257,11 @@
     "tipWindow": "To share a browser tab, share the browser window and keep that tab in front.",
     "tipScreen": "Everything on the screen is shared, including notifications.",
     "share": "Share"
+  },
+  "callsUx": {
+    "gridWithStage": "Grid: everyone the same size, the shared screen too",
+    "stageLarge": "Large: what is shared, or whoever is talking",
+    "showLarge": "Show large",
+    "boardTile": "Whiteboard “{{name}}”"
   }
 }

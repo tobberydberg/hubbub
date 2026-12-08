@@ -315,6 +315,12 @@ All notable changes to Hubbub are documented here. The format follows
   since. They're now made on it.
 - **Sending mail doesn't trip over the address suggestions**: when the list of people you wrote to lately
   was damaged, sending a message could fail. What in it isn't an address is now left out.
+- **The buttons at the top of a call work while a screen is shared**: **Grid** now puts the shared screen (or
+  the whiteboard) into the grid as one tile among everyone, with **Show large** to bring it back; before,
+  Grid and Speaker did nothing while someone shared. In a narrow call (a small popped-out window) the
+  header's buttons drop their words and stay reachable, the buttons below wrap onto a second line instead
+  of running off the edge, and the People and Chat panel lies over the call. The screen picker and **Add
+  people** are dialogs like the others: Tab stays inside, Escape closes them, also in the popped-out window.
 
 ## [0.12.0] - 2026-12-04
 

@@ -14917,3 +14917,114 @@ main:focus-visible,
   hyphens: auto;
   text-align: center;
 }
+
+/* ---------- Calls (calls-ux lane) ---------- */
+
+/* The call adapts to its own width (the main window's middle, or a small popped-out window) */
+.call-view {
+  container: call / inline-size;
+}
+/* Everything in the header stays reachable: the buttons lose their words first, then it scrolls */
+.cv-header {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cv-header > * {
+  flex-shrink: 0;
+}
+.cv-header .cv-title {
+  flex-shrink: 1;
+  min-width: 40px;
+}
+@container call (max-width: 960px) {
+  .cv-back-label {
+    display: none;
+  }
+  .cv-back {
+    padding: 0 9px;
+  }
+}
+@container call (max-width: 640px) {
+  .cv-header {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .cv-header .cv-sub {
+    display: none;
+  }
+  .cv-controls {
+    gap: 6px;
+    padding: 10px 10px 14px;
+  }
+  .cv-btn {
+    min-width: 44px;
+    padding: 0 10px;
+  }
+  .cv-btn.leave {
+    margin-left: 0;
+  }
+}
+/* The buttons below the call wrap onto a second line rather than disappear */
+.cv-controls {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+/* In a narrow call the side panel lies over the call instead of squeezing it */
+.cv-main {
+  position: relative;
+}
+@container call (max-width: 720px) {
+  .cv-side {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(360px, calc(100% - 24px));
+    box-shadow: var(--elevation-5);
+  }
+}
+
+/* The shared screen or the whiteboard as one tile in the grid */
+.cv-stage-tile {
+  background: #000;
+}
+.cv-stage-tile .cv-name svg {
+  color: inherit;
+}
+.cv-stage-tile > svg {
+  color: rgba(255, 255, 255, 0.48);
+}
+.cv-stage-tile-show {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.64);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cv-stage-tile-show:hover {
+  background: var(--online-indicator);
+}
+
+/* The screen picker and "Add people" in the shared dialog: their parts without padding of their own */
+.modal .sp-tabs {
+  padding: 0;
+}
+.modal .sp-permission {
+  margin: 12px 0 0;
+}
+.modal .sp-grid {
+  padding: 16px 0 4px;
+}
+.modal-footer .sp-tip {
+  flex: 1;
+  text-align: left;
+}
+.modal .ap-body {
+  padding: 0;
+  overflow: visible;
+}

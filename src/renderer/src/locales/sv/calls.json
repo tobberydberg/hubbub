@@ -257,5 +257,11 @@
     "tipWindow": "Om du vill dela en flik i webbläsaren delar du webbläsarfönstret och håller fliken längst fram.",
     "tipScreen": "Allt på skärmen delas, även notiser.",
     "share": "Dela"
+  },
+  "callsUx": {
+    "gridWithStage": "Rutnät: alla lika stora, även den delade skärmen",
+    "stageLarge": "Stort: det som delas, eller den som pratar",
+    "showLarge": "Visa stort",
+    "boardTile": "Whiteboarden ”{{name}}”"
   }
 }

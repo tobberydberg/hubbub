@@ -8,6 +8,7 @@ import { useApp } from '@renderer/store/app'
 import { updateCall, useCall } from '@renderer/store/call'
 import { usePeopleSearch } from '@renderer/sync/people'
 import { Avatar } from '../common/Avatar'
+import { Modal } from '../common/Modal'
 
 // "Add people" during a call: ring members who aren't in it, or bring in someone new.
 
@@ -63,97 +64,11 @@ export function AddPeople() {
   }
 
   return (
-    <div className="sp-backdrop" onClick={close} onKeyDown={(e) => e.key === 'Escape' && close()}>
-      <div
-        className="sp-dialog ap-dialog"
-        role="dialog"
-        aria-label={t('addPeople.label')}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="sp-header">
-          <h2>{t('addPeople.title')}</h2>
-          <button className="sp-close" title={t('common:actions.close')} onClick={close}>
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="ap-body">
-          {error && <div className="error-box">{error}</div>}
-
-          {mode === 'add' && (
-            <>
-              <div className="ap-label">{t('addPeople.notInCall')}</div>
-              {members === null && <div className="ap-empty">{t('common:status.loading')}</div>}
-              {members?.length === 0 && <div className="ap-empty">{t('addPeople.everyoneIn')}</div>}
-              {members?.map((m) => (
-                <div key={m.attendeeId} className="ap-row">
-                  <Avatar accountId={call.accountId} userId={m.actorId} name={m.displayName} size={28} />
-                  <span className="ap-name">{m.displayName}</span>
-                  <button
-                    className="btn btn-tertiary small"
-                    disabled={rung.has(m.attendeeId)}
-                    onClick={() =>
-                      void ring(call.accountId, call.token, m.attendeeId)
-                        .then(() => setRung((s) => new Set(s).add(m.attendeeId)))
-                        .catch((err) => setError(String(err?.message ?? err)))
-                    }
-                  >
-                    {rung.has(m.attendeeId) ? <Check size={14} /> : <BellRing size={14} />}
-                    {rung.has(m.attendeeId) ? t('addPeople.ringing') : t('addPeople.ring')}
-                  </button>
-                </div>
-              ))}
-            </>
-          )}
-
-          {mode === 'none' && <p className="ap-note">{t('addPeople.moderatorsOnly')}</p>}
-          {mode !== 'none' && (
-            <div className="ap-label">
-              {mode === 'add' ? t('addPeople.someoneElse') : t('addPeople.whoJoins')}
-            </div>
-          )}
-          {mode === 'move' && (
-            <p className="ap-note">
-              {room.type === RoomType.OneToOne ? t('addPeople.moveOneToOne') : t('addPeople.moveGroup')}
-            </p>
-          )}
-          {mode !== 'none' && (
-            <>
-              <div className="people-input">
-                {picked.map((p) => (
-                  <span key={p.id} className="people-chip">
-                    <Avatar accountId={call.accountId} userId={p.id} name={p.name} size={20} />
-                    {p.name}
-                    <button title={t('addPeople.remove', { name: p.name })} onClick={() => toggle(p)}>
-                      <X size={12} />
-                    </button>
-                  </span>
-                ))}
-                <input
-                  autoFocus
-                  placeholder={t('addPeople.search')}
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && results[0]) toggle(results[0])
-                    else if (e.key === 'Enter' && !query) void submit()
-                    else if (e.key === 'Backspace' && !query) setPicked((l) => l.slice(0, -1))
-                  }}
-                />
-              </div>
-              {results.map((p) => (
-                <button key={p.id} className="ap-row ap-result" onClick={() => toggle(p)}>
-                  <Avatar accountId={call.accountId} userId={p.id} name={p.name} size={28} />
-                  <span className="ap-name">{p.name}</span>
-                  {isPicked(p) && <Check size={16} className="lr-check" />}
-                </button>
-              ))}
-            </>
-          )}
-        </div>
-
-        <div className="sp-footer">
-          <span className="sp-tip" />
+    <Modal
+      title={t('addPeople.title')}
+      onClose={close}
+      footer={
+        <>
           <button className="btn btn-tertiary" onClick={close}>
             {t('common:actions.close')}
           </button>
@@ -166,8 +81,83 @@ export function AddPeople() {
               {mode === 'add' ? t('addPeople.addAndRing') : t('addPeople.move')}
             </button>
           )}
-        </div>
+        </>
+      }
+    >
+      <div className="ap-body">
+        {error && <div className="error-box">{error}</div>}
+
+        {mode === 'add' && (
+          <>
+            <div className="ap-label">{t('addPeople.notInCall')}</div>
+            {members === null && <div className="ap-empty">{t('common:status.loading')}</div>}
+            {members?.length === 0 && <div className="ap-empty">{t('addPeople.everyoneIn')}</div>}
+            {members?.map((m) => (
+              <div key={m.attendeeId} className="ap-row">
+                <Avatar accountId={call.accountId} userId={m.actorId} name={m.displayName} size={28} />
+                <span className="ap-name">{m.displayName}</span>
+                <button
+                  className="btn btn-tertiary small"
+                  disabled={rung.has(m.attendeeId)}
+                  onClick={() =>
+                    void ring(call.accountId, call.token, m.attendeeId)
+                      .then(() => setRung((s) => new Set(s).add(m.attendeeId)))
+                      .catch((err) => setError(String(err?.message ?? err)))
+                  }
+                >
+                  {rung.has(m.attendeeId) ? <Check size={14} /> : <BellRing size={14} />}
+                  {rung.has(m.attendeeId) ? t('addPeople.ringing') : t('addPeople.ring')}
+                </button>
+              </div>
+            ))}
+          </>
+        )}
+
+        {mode === 'none' && <p className="ap-note">{t('addPeople.moderatorsOnly')}</p>}
+        {mode !== 'none' && (
+          <div className="ap-label">
+            {mode === 'add' ? t('addPeople.someoneElse') : t('addPeople.whoJoins')}
+          </div>
+        )}
+        {mode === 'move' && (
+          <p className="ap-note">
+            {room.type === RoomType.OneToOne ? t('addPeople.moveOneToOne') : t('addPeople.moveGroup')}
+          </p>
+        )}
+        {mode !== 'none' && (
+          <>
+            <div className="people-input">
+              {picked.map((p) => (
+                <span key={p.id} className="people-chip">
+                  <Avatar accountId={call.accountId} userId={p.id} name={p.name} size={20} />
+                  {p.name}
+                  <button title={t('addPeople.remove', { name: p.name })} onClick={() => toggle(p)}>
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+              <input
+                autoFocus
+                placeholder={t('addPeople.search')}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && results[0]) toggle(results[0])
+                  else if (e.key === 'Enter' && !query) void submit()
+                  else if (e.key === 'Backspace' && !query) setPicked((l) => l.slice(0, -1))
+                }}
+              />
+            </div>
+            {results.map((p) => (
+              <button key={p.id} className="ap-row ap-result" onClick={() => toggle(p)}>
+                <Avatar accountId={call.accountId} userId={p.id} name={p.name} size={28} />
+                <span className="ap-name">{p.name}</span>
+                {isPicked(p) && <Check size={16} className="lr-check" />}
+              </button>
+            ))}
+          </>
+        )}
       </div>
-    </div>
+    </Modal>
   )
 }
