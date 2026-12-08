@@ -36,6 +36,20 @@ describe('shouldRetry', () => {
     expect(shouldRetry(new Error('aborted'))).toBe(true)
   })
 
+  it('keeps one that got no answer at all (status 0), whatever its words', () => {
+    // An OCS request that never got an answer says so with status 0; its words are the network layer's
+    for (const message of [
+      'fetch failed',
+      'net::ERR_HTTP2_PROTOCOL_ERROR',
+      'The server stopped answering',
+      ''
+    ])
+      expect(shouldRetry(Object.assign(new Error(message), { status: 0 })), message).toBe(true)
+    expect(shouldRetry({ message: 'net::ERR_SSL_PROTOCOL_ERROR', status: 0 })).toBe(true)
+    // Without a status, unknown words still aren't taken for a lost connection
+    expect(shouldRetry(new Error('fetch failed'))).toBe(false)
+  })
+
   it('keeps one answered with a passing status, in the error or in its text', () => {
     expect(shouldRetry({ message: 'Too many requests', status: 429 })).toBe(true)
     expect(shouldRetry(new Error('HTTP 500'))).toBe(true)
@@ -150,6 +164,9 @@ describe('changes made offline, sent to a server that’s having a moment', () =
       },
       async () => {
         throw Object.assign(new Error('Unauthorized'), { status: 401 })
+      },
+      async () => {
+        throw Object.assign(new Error('net::ERR_HTTP2_PROTOCOL_ERROR'), { status: 0 })
       },
       async () => refusedOrRetry(500) ?? 'done'
     ]

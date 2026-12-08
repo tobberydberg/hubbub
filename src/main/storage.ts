@@ -119,10 +119,6 @@ export function mayKeepPrivateKey(protection: SecretProtection, lockedWithPassph
   return protection === 'keychain' || lockedWithPassphrase
 }
 
-/** What to tell when a private key isn't kept for that reason */
-export const NO_KEYCHAIN_FOR_KEY =
-  'Passwords on this computer are not protected by the system keychain, so a private key is only kept locked with its passphrase'
-
 let warned = false
 
 /**

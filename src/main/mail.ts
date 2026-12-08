@@ -56,6 +56,7 @@ import {
   testSmtp,
   unsubscribe
 } from './mail-send'
+import { mt } from './i18n'
 
 // Mail's requests from the window. Messages are read here from the mail server, or from Nextcloud Mail as
 // they came, so both are shown the same way; the window does the rest of Nextcloud Mail itself.
@@ -83,14 +84,14 @@ function source(v: unknown): MailSource {
   if (s?.kind === 'nextcloud' && Number.isInteger(s.id)) return s
   if (s?.kind === 'graph' && typeof s.ms === 'string' && typeof s.id === 'string' && s.id.length < 512)
     return s
-  throw new Error('Unknown message')
+  throw new Error(mt('polish2.common.unknownMessage'))
 }
 
 /** Saves into the user's Nextcloud files, as "name (1).ext" when the name is taken; the path */
 async function saveToNextcloud(accountId: string, key: string, id: string, folder: string): Promise<string> {
   const a = keptAttachment(key, id)
   const account = getAccount(accountId)
-  if (!account) throw new Error('Unknown account')
+  if (!account) throw new Error(mt('polish2.common.unknownAccount'))
   const name = safeFileName(a.name)
   const dot = name.lastIndexOf('.')
   const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
@@ -105,7 +106,7 @@ async function saveToNextcloud(accountId: string, key: string, id: string, folde
     if (r.ok) return path
     if (r.status !== 412) throw new Error(r.error || `HTTP ${r.status}`)
   }
-  throw new Error('There are too many files of that name in the folder')
+  throw new Error(mt('polish2.mail.tooManyNamesFolder'))
 }
 
 /** Where the copies of attachments opened from a message are, until Hubbub quits */
@@ -127,7 +128,7 @@ export function clearOpenedAttachments(): void {
 async function openAttachment(key: string, id: string): Promise<void> {
   const a = keptAttachment(key, id)
   const name = safeFileName(a.name)
-  if (!opensInApp(name)) throw new Error('This kind of file isn’t opened from Hubbub; save it instead')
+  if (!opensInApp(name)) throw new Error(mt('polish2.mail.notOpenedHere'))
   const dir = join(openedDir(), randomUUID())
   await fs.mkdir(dir, { recursive: true, mode: 0o700 })
   const path = join(dir, name)
@@ -197,7 +198,7 @@ async function readOnServer(accountId: string, id: number, raw: Buffer, remote: 
     smime?: { isSigned?: boolean; signatureIsValid?: boolean | null; isEncrypted?: boolean }
   } | null
   if (!res.ok || !d || typeof d.body !== 'string')
-    throw new Error(res.error || 'Nextcloud Mail couldn’t open it')
+    throw new Error(res.error || mt('polish2.mail.ncCouldNotOpen'))
   const base = await parseMessage(raw, { remote: false })
   const files = new Map<string, { name: string; type: string; content: Buffer }>()
   const attachments: MailBody['attachments'] = []
@@ -240,7 +241,7 @@ async function readOnServer(accountId: string, id: number, raw: Buffer, remote: 
               status: 'decrypted' as const,
               byServer: true,
               authenticated: valid,
-              message: 'Decrypted by Nextcloud Mail, with your certificate on the server.'
+              message: mt('polish2.mail.decryptedByServer')
             }
           }
         : {}),
@@ -315,7 +316,7 @@ export function registerMailIpc(handle: Handle): void {
     restoreFiles(accountId, str(bodyKey, 'message'), Array.isArray(ids) ? ids.map(String) : [])
   )
   handle('mail:outboxKeep', (accountId: string, id: string, mail: OutgoingMail) => {
-    if (!getAccount(accountId)) throw new Error('Unknown account')
+    if (!getAccount(accountId)) throw new Error(mt('polish2.common.unknownAccount'))
     return outboxKeep(accountId, str(id, 'message'), mail)
   })
   handle('mail:outboxSend', (accountId: string, id: string) => outboxSend(accountId, str(id, 'message')))
@@ -369,7 +370,7 @@ export function registerMailIpc(handle: Handle): void {
   handle('mail:schedule', (accountId: string, mail: OutgoingMail, sendAt: number) => {
     const at = Number(sendAt)
     if (!(at > Date.now() - 60_000) || at > Date.now() + 366 * 86_400_000)
-      throw new Error('Choose a time within a year')
+      throw new Error(mt('polish2.mail.withinAYear'))
     return schedule(accountId, mail, at)
   })
   handle('mail:scheduled', (accountId: string) => scheduledOf(accountId))
@@ -442,7 +443,7 @@ export function registerMailIpc(handle: Handle): void {
   handle('mailKeys:keepAutocrypt', async (accountId: string, src: MailSource) => {
     const raw = await sourceOf(accountId, source(src))
     const offer = await autocryptOffer(raw, senderOf(raw))
-    if (!offer) throw new Error('The message offers no key for its sender')
+    if (!offer) throw new Error(mt('polish2.mail.noOfferedKey'))
     keepAutocrypt(offer)
   })
   handle('mail:testSmtp', (accountId: string, smtp: SmtpSettings, password?: string) =>

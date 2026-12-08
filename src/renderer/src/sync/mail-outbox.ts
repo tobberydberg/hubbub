@@ -17,7 +17,8 @@ import {
   storeSending,
   type OutboxData,
   type StoredSending,
-  checkSent
+  checkSent,
+  saysMaybeSent
 } from '@renderer/lib/mail-outbox'
 import { withoutChange, type PendingChange, type ReplayOutcome } from '@renderer/lib/offline-queue'
 import type { ComposeAttachment } from '@renderer/store/mail'
@@ -164,8 +165,8 @@ export async function replayOutbox(accountId: string, change: PendingChange): Pr
     // could send it twice); it stays with the reason, for the user to look in Sent and decide. (A mail
     // server's Sent is looked at in the main process before it says so.)
     if (outcome === 'maybe-sent') {
-      // The main process's own words for a mail server's errors (in English) say it already
-      const said = /may have been sent already/.test(text)
+      // The main process's own words for a mail server's errors say it already
+      const said = saysMaybeSent(text)
       const why = text.replace(/[.:]\s*$/, '')
       return {
         held: t(said ? 'notices:outbox.held' : 'notices:outbox.heldMaybeSent', {

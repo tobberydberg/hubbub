@@ -33,6 +33,8 @@ interface Call {
 const calls: Call[] = []
 /** What the stand-in answers a push with */
 let pushStatus = 200
+/** No one has had the note open in Text yet: no document, only the file's text */
+let firstOpen = false
 
 const BASE = 'Hello\n'
 const base = initialState(BASE)
@@ -53,8 +55,8 @@ async function text(req: OcsRequest): Promise<OcsResponse<Record<string, unknown
       document: { id: 7, baseVersionEtag: 'v1', lastSavedVersion: 0 },
       session: { id: 1, token: 't', color: '#336699' },
       readOnly: false,
-      content: BASE,
-      documentState: encode(base)
+      content: firstOpen ? '* milk\n* bread\n\nSome *emphasis* here.\n' : BASE,
+      documentState: firstOpen ? null : encode(base)
     })
   if (path.endsWith('/sync')) return answer({ steps: [], sessions: [] })
   if (path.endsWith('/push')) return answer({ steps: [] }, pushStatus)
@@ -86,7 +88,28 @@ const of = (end: string): Call[] => calls.filter((c) => c.path.endsWith(end))
 beforeEach(() => {
   calls.length = 0
   pushStatus = 200
+  firstOpen = false
   kept = keptWithOfflineLine()
+})
+
+describe('a note only opened, nothing written', () => {
+  afterEach(() => vi.useRealTimers())
+
+  for (const first of [true, false])
+    it(`isn’t saved, so its file isn’t touched (${first ? 'its first document made here' : 'a document there'})`, async () => {
+      vi.useFakeTimers()
+      firstOpen = first
+      kept = null
+      const session = new TextSession('acc', 5, { headless: true })
+      await session.start()
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(session.view.status).toBe('live')
+      // The first document goes to the others, as Text's own editor sends it
+      if (first) expect(of('/push').some((c) => (c.body.steps as unknown[]).length > 0)).toBe(true)
+      expect(session.view.saved).toBe(true)
+      await session.close()
+      expect(of('/save')).toEqual([])
+    })
 })
 
 describe('what was written offline in a note that isn’t open any more', () => {

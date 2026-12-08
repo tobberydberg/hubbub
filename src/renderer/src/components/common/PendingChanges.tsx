@@ -11,6 +11,7 @@ import {
   useShowingCached
 } from '@renderer/sync/offline'
 import { anchorFrom, Popover, type Anchor } from './Menu'
+import { BetaBadge } from './BetaBadge'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Working offline, said quietly: a button top right while changes made offline wait to be sent (or
@@ -60,7 +61,10 @@ export function PendingChangesButton() {
           className="popover notif-panel pending-panel"
         >
           <div className="notif-head">
-            <h3>{t('pending.title')}</h3>
+            <h3>
+              {t('pending.title')}
+              <BetaBadge />
+            </h3>
             {waiting > 0 && (
               <button
                 className="notif-clear"

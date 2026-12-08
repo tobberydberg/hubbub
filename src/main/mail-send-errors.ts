@@ -2,11 +2,17 @@
 // (it can wait and be tried again by itself), the server refused it (the user has to do something), or
 // the connection was lost just as the whole message had been handed over (it may have gone out: sending
 // it again by itself could deliver it twice). Nothing here touches the network.
+import en from '../renderer/src/locales/en/main.json'
+import sv from '../renderer/src/locales/sv/main.json'
 
 export type SendFailure = 'not-sent' | 'maybe-sent' | 'refused'
 
-/** Said to the user, and known again in the window by these words (errors cross to it as text only) */
-export const MAYBE_SENT = 'it may have been sent already'
+/**
+ * Said to the user (in the window's language, see i18n.ts), and known again by these words in either
+ * language, here and in the window (errors cross to it as text only)
+ */
+export const MAYBE_SENT = en.polish2.mail.maybeSent
+const MAYBE_SENT_SAID = [en.polish2.mail.maybeSent, sv.polish2.mail.maybeSent]
 
 export class SendError extends Error {
   constructor(
@@ -46,15 +52,15 @@ export function smtpFailure(err: unknown, handedOver: boolean): SendFailure {
   return handedOver ? 'maybe-sent' : 'refused'
 }
 
-/** Words for a server that couldn't be reached, as the errors of the other parts of sending come */
+/** Words for a server that couldn't be reached, as the errors of the other parts of sending come (see describeImapError) */
 const UNREACHABLE =
-  /The server (for sending )?(wasn’t found|refused the connection|didn’t answer|stopped answering)|\b(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENETDOWN|ENOTFOUND|EAI_AGAIN|EPIPE)\b|Connection not available|Unexpected close|Connection closed unexpectedly|Socket closed|fetch failed|net::ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION_|TIMED_OUT|NETWORK_|ADDRESS_UNREACHABLE)|HTTP (502|503|504)\b/
+  /The server (for sending )?(wasn’t found|refused the connection|didn’t answer|stopped answering)|Servern (för utgående e-post )?(hittades inte|vägrade anslutningen|svarade inte|slutade svara)|\b(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENETDOWN|ENOTFOUND|EAI_AGAIN|EPIPE)\b|Connection not available|Unexpected close|Connection closed unexpectedly|Socket closed|fetch failed|net::ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION_|TIMED_OUT|NETWORK_|ADDRESS_UNREACHABLE)|HTTP (502|503|504)\b/
 
 /** What any failure while sending means (putting the message together, or handing it over) */
 export function sendFailure(err: unknown): SendFailure {
   if (err instanceof SendError) return err.failure
   const message = err instanceof Error ? err.message : String(err)
-  if (message.includes(MAYBE_SENT)) return 'maybe-sent'
+  if (MAYBE_SENT_SAID.some((said) => message.includes(said))) return 'maybe-sent'
   return UNREACHABLE.test(message) ? 'not-sent' : 'refused'
 }
 

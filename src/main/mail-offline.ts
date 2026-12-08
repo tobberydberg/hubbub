@@ -2,8 +2,9 @@ import type { MailBody, OutgoingMail } from '@shared/mail'
 import { keepAttachments, keptAttachment, parseMessage } from './mail-parse'
 import { inspectSecure } from './mail-protect'
 import { deliverPrepared, prepareMail, sentAlready, type PreparedMail } from './mail-send'
-import { MAYBE_SENT, SendError, sendFailure } from './mail-send-errors'
+import { SendError, sendFailure } from './mail-send-errors'
 import { offlineGet, offlinePut, offlineRemove } from './offline'
+import { mt } from './i18n'
 
 // Mail kept on this computer for working offline, the parts done here: the small attachments of the
 // messages kept (so they open offline too), and the Outbox of a mail server account, where a message
@@ -80,7 +81,7 @@ interface StoredPrepared {
 const VALID_OUTBOX_ID = /^[\w-]{1,64}$/
 
 function outboxId(id: string): string {
-  if (!VALID_OUTBOX_ID.test(id)) throw new Error('Unknown message')
+  if (!VALID_OUTBOX_ID.test(id)) throw new Error(mt('polish2.common.unknownMessage'))
   return id
 }
 
@@ -94,7 +95,7 @@ const stored = (p: PreparedMail, handing = false): StoredPrepared => ({
 
 function prepared(accountId: string, id: string): PreparedMail {
   const s = offlineGet(accountId, OUTBOX, outboxId(id)) as StoredPrepared | null
-  if (!s?.sentCopy) throw new Error('The message isn’t in the Outbox any more')
+  if (!s?.sentCopy) throw new Error(mt('polish2.mail.notInOutbox'))
   return {
     from: s.from,
     messageId: s.messageId,
@@ -110,7 +111,7 @@ function prepared(accountId: string, id: string): PreparedMail {
 export async function outboxKeep(accountId: string, id: string, mail: OutgoingMail): Promise<number> {
   const p = await prepareMail(accountId, mail)
   if (!offlinePut(accountId, OUTBOX, outboxId(id), stored(p)))
-    throw new Error('The message is too large to keep in the Outbox')
+    throw new Error(mt('polish2.mail.tooBigForOutbox'))
   return p.deliveries.reduce((n, d) => n + d.raw.length, 0)
 }
 
@@ -127,7 +128,7 @@ export async function outboxSend(accountId: string, id: string): Promise<void> {
     if (await sentAlready(accountId, p.messageId)) return void offlineRemove(accountId, OUTBOX, key)
     keep(false)
     throw new SendError(
-      `The last try to send this ended without an answer from the server: ${MAYBE_SENT}`,
+      mt('polish2.mail.lastTryNoAnswer', { maybeSent: mt('polish2.mail.maybeSent') }),
       'maybe-sent'
     )
   }

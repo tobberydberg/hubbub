@@ -11,11 +11,11 @@ import {
   decryptSecret,
   encryptSecret,
   mayKeepPrivateKey,
-  NO_KEYCHAIN_FOR_KEY,
   readJson,
   secretProtection,
   writeJson
 } from './storage'
+import { mt } from './i18n'
 
 // Your OpenPGP keys and S/MIME certificates, and other people's, kept on this computer. The private part of
 // a key is read once, with its passphrase when it has one, and kept unlocked but encrypted with the system's
@@ -171,7 +171,10 @@ export async function importKeys(
       !mayKeepPrivateKey(secretProtection(), !!(keepPassphrase && password))
     ) {
       errors.push(
-        `${NO_KEYCHAIN_FOR_KEY}. The ${k.kind === 'pgp' ? 'key' : 'certificate'} for ${k.emails.join(', ') || k.name} wasn’t added: turn on “Keep passphrases on keys you add”, and add it again with its passphrase.`
+        mt(k.kind === 'pgp' ? 'polish2.keys.notAddedKey' : 'polish2.keys.notAddedCert', {
+          noKeychain: mt('polish2.keys.noKeychain'),
+          who: k.emails.join(', ') || k.name
+        })
       )
       continue
     }
@@ -257,7 +260,7 @@ async function open(kind: MailProtocol, locked: string, passphrase: string): Pro
     }
     return createPrivateKey({ key: locked, passphrase }).export({ type: 'pkcs8', format: 'pem' }).toString()
   } catch {
-    throw new Error('The passphrase isn’t right')
+    throw new Error(mt('polish2.keys.wrongPassphrase'))
   }
 }
 
@@ -289,16 +292,16 @@ export function forgetPassphrases(): void {
 export async function setKeyProtection(id: string, passphrase: string, keep: boolean): Promise<void> {
   const list = load()
   const r = list.find((x) => x.id === id)
-  if (!r?.private) throw new Error('The key has no private part')
+  if (!r?.private) throw new Error(mt('polish2.keys.noPrivatePart'))
   const stored = decryptSecret(r.private.value, r.private.encrypted)
   if (keep) {
-    if (!passphrase) throw new Error('Choose a passphrase')
+    if (!passphrase) throw new Error(mt('polish2.keys.choosePassphrase'))
     const plain = r.protected ? (unlocked.get(id) ?? (await open(r.kind, stored, passphrase))) : stored
     r.private = encryptSecret(await lock(r.kind, plain, passphrase))
     r.protected = true
     unlocked.set(id, plain)
   } else {
-    if (!mayKeepPrivateKey(secretProtection(), false)) throw new Error(`${NO_KEYCHAIN_FOR_KEY}.`)
+    if (!mayKeepPrivateKey(secretProtection(), false)) throw new Error(`${mt('polish2.keys.noKeychain')}.`)
     const plain = r.protected ? await open(r.kind, stored, passphrase) : stored
     r.private = encryptSecret(plain)
     delete r.protected
@@ -310,7 +313,7 @@ export async function setKeyProtection(id: string, passphrase: string, keep: boo
 /** Saves the public part (an .asc key, or a .pem certificate with its chain) in Downloads */
 export async function exportPublic(id: string): Promise<string> {
   const r = load().find((x) => x.id === id)
-  if (!r) throw new Error('The key isn’t there any more')
+  if (!r) throw new Error(mt('polish2.keys.gone'))
   const who = (r.emails[0] ?? r.name ?? 'key').replace(/[^\w@.-]+/g, '_')
   const name = r.kind === 'pgp' ? `${who}-public.asc` : `${who}.pem`
   return saveToDownloads('', name, Buffer.from(r.publicData, 'utf8'))
@@ -383,7 +386,7 @@ export function keepSigner(signerData: string, email: string): void {
   const e = addrOf(email)
   const r = parseSmime([{ name: 'signer.pem', data: Buffer.from(signerData, 'utf8') }])
   const k = r.keys.find((x) => x.emails.includes(e) && !x.hasPrivate)
-  if (!k) throw new Error(r.errors[0] ?? 'The certificate isn’t for the sender’s address')
+  if (!k) throw new Error(r.errors[0] ?? mt('polish2.keys.notSendersCert'))
   saveKey({ ...k, emails: [e] }, { fromMessage: true })
 }
 
@@ -432,7 +435,7 @@ export async function keepFound(armored: string, email: string): Promise<void> {
   const e = addrOf(email)
   const r = await parsePgp(Buffer.from(armored, 'utf8'))
   const k = r.keys.find((x) => !x.hasPrivate && x.emails.includes(e))
-  if (!k) throw new Error('The key isn’t for that address')
+  if (!k) throw new Error(mt('polish2.keys.notForAddress'))
   saveKey({ ...k, emails: [e], info: { ...k.info, found: true } }, { fromMessage: true })
 }
 
@@ -459,7 +462,7 @@ async function uploadOne(
     message?: string
   } | null
   if (!res.ok || typeof json?.data?.id !== 'number')
-    throw new Error(json?.message || `Nextcloud Mail didn’t take it (HTTP ${res.status})`)
+    throw new Error(json?.message || mt('polish2.keys.ncRefused', { status: res.status }))
   return { id: json.data.id, email: json.data.emailAddress ?? '' }
 }
 
@@ -475,7 +478,7 @@ export async function uploadToNextcloud(
   const errors: string[] = []
   if ('keyId' in from) {
     const r = load().find((x) => x.id === from.keyId)
-    if (!r || r.kind !== 'smime') throw new Error('Only S/MIME certificates can go to Nextcloud Mail')
+    if (!r || r.kind !== 'smime') throw new Error(mt('polish2.keys.onlySmimeToNc'))
     const k = toKey(r, true)
     if (k.locked) throw passphraseNeeded(r.id)
     uploaded.push(await uploadOne(accountId, r.publicData, k.privateData))

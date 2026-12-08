@@ -31,6 +31,7 @@ import {
 import { pgpDecrypt, pgpEncrypt, pgpSign, pgpVerify } from './mail-pgp'
 import { addrOf, type StoredKey } from './mail-secure-types'
 import { readSigned, smimeDecrypt, smimeEncrypt, smimeSign } from './mail-smime'
+import { mt } from './i18n'
 
 // Signing and encrypting a message being sent, and opening one that was: decrypting it, checking its
 // signature, and handing back the message inside with what was found. The message's own headers stay
@@ -49,10 +50,12 @@ function lockedOr(info: EncryptionInfo, kind: Protocol): EncryptionInfo {
   return {
     protocol: kind,
     status: 'locked',
-    message: 'This message is encrypted. Enter the passphrase of your key to read it.',
+    message: mt('polish2.protect.locked'),
     lockedKeys: locked.map((k) => ({
       id: k.id,
-      label: `${kind === 'pgp' ? 'OpenPGP key' : 'S/MIME certificate'} for ${k.emails[0] ?? k.name}`
+      label: mt(kind === 'pgp' ? 'polish2.protect.pgpKeyFor' : 'polish2.protect.smimeCertFor', {
+        who: k.emails[0] ?? k.name
+      })
     }))
   }
 }
@@ -63,8 +66,6 @@ export const senderOf = (raw: Buffer): string =>
 
 /** The first address of a From header, read the way nodemailer and mailparser read it */
 const fromAddress = (v: string): string => addressparser(v, { flatten: true })[0]?.address ?? ''
-
-const label = (p: Protocol) => (p === 'pgp' ? 'PGP key' : 'S/MIME certificate')
 
 /** The encryption key for every recipient, or an error that names all recipients without one */
 export function recipientKeys(recipients: string[], protocol: Protocol): StoredKey[] {
@@ -77,7 +78,9 @@ export function recipientKeys(recipients: string[], protocol: Protocol): StoredK
   }
   if (missing.length)
     throw new Error(
-      `Cannot encrypt: no ${label(protocol)} for ${missing.join(', ')}. Import their ${protocol === 'pgp' ? 'public key' : 'certificate'} in Settings → Mail → Signing and encryption, or turn encryption off.`
+      mt(protocol === 'pgp' ? 'polish2.protect.noRecipientKeyPgp' : 'polish2.protect.noRecipientKeySmime', {
+        who: missing.join(', ')
+      })
     )
   return found
 }
@@ -100,7 +103,9 @@ export async function protectMessage(
     own = signingKey(me, req.protocol)
     if (!own)
       throw new Error(
-        `You have no valid ${label(req.protocol)} for ${me}, so this message cannot be signed. Add one in Settings → Mail → Signing and encryption.`
+        mt(req.protocol === 'pgp' ? 'polish2.protect.noSigningKeyPgp' : 'polish2.protect.noSigningKeySmime', {
+          me
+        })
       )
     if (own.locked) throw passphraseNeeded(own.id)
   }
@@ -162,8 +167,7 @@ export async function openDraft(raw: Buffer): Promise<{ raw: Buffer; encrypted: 
   const kind = secureKindOf(headerValue(parseHeaders(splitMessage(raw).head), 'content-type'))
   if (kind !== 'pgp-encrypted' && kind !== 'smime-encrypted') return { raw, encrypted: null }
   const { inner, security } = await inspectSecure(raw)
-  if (security.encryption?.status !== 'decrypted')
-    throw new Error('This draft is encrypted with a key you do not have here, so it cannot be edited.')
+  if (security.encryption?.status !== 'decrypted') throw new Error(mt('polish2.protect.draftLocked'))
   return { raw: inner, encrypted: kind === 'pgp-encrypted' ? 'pgp' : 'smime' }
 }
 
@@ -276,7 +280,7 @@ export async function inspectSecure(
             {
               protocol: 'smime',
               status: 'no-key',
-              message: 'This message is encrypted for a certificate you do not have.'
+              message: mt('polish2.protect.notForYouSmime')
             },
             'smime'
           )
@@ -287,8 +291,8 @@ export async function inspectSecure(
     const sig = nested.security.signature
     const authenticated = sig?.status === 'valid' && !!from && !!sig.signer?.emails.includes(from)
     const message = authenticated
-      ? 'Decrypted with your certificate.'
-      : 'Decrypted with your certificate, but it is not signed by the sender, so it may have been changed on the way. Remote content is not loaded.'
+      ? mt('polish2.protect.decryptedSmime')
+      : mt('polish2.protect.decryptedUnsigned')
     return {
       inner: nested.inner,
       security: {

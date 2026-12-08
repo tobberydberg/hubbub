@@ -51,6 +51,7 @@ import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from '../comm
 import { CollabEditor, CollabPeople, collabSaving, hasContent, useTextSession } from './CollabEditor'
 import { RawMarkdown } from './RawMarkdown'
 import { TextEditor, useTextEditor } from './TextEditor'
+import { BetaBadge } from '@renderer/components/common/BetaBadge'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Hubbub's
@@ -293,6 +294,7 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
             )}
             {(readonly || (inCollab && view?.readOnly)) && <span>{t('status.readOnly')}</span>}
             {inCollab && view && <CollabPeople others={view.others} />}
+            {inCollab && <BetaBadge />}
           </div>
         </div>
         <button

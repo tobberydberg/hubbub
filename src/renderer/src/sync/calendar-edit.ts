@@ -228,15 +228,17 @@ export async function saveEvent(accountId: string, req: SaveRequest): Promise<bo
         // What the later change left as stored (made without the stored event at hand) is as the
         // earlier one made it
         const draft = foldDrafts(e.draft, n.draft)
-        return e.existing
-          ? { ...n, draft, existing: e.existing }
-          : {
-              ...e,
-              draft,
-              organizer: n.organizer,
-              calendarHref: n.calendarHref,
-              href: movedHref(e.href ?? '', n.calendarHref)
-            }
+        if (e.existing) return { ...n, draft, existing: e.existing }
+        const href = movedHref(e.href ?? '', n.calendarHref)
+        return {
+          ...e,
+          draft,
+          organizer: n.organizer,
+          calendarHref: n.calendarHref,
+          href,
+          // Moved to another calendar: where it was is kept, since a try before may have made it there
+          ...(href !== e.href ? { earlierHrefs: earlierHrefs(e as SaveData, href) } : {})
+        } satisfies SaveData
       }
     )
     showToast(
@@ -256,8 +258,29 @@ export async function saveEvent(accountId: string, req: SaveRequest): Promise<bo
   }
 }
 
+/** A new event made offline and then moved to another calendar: the paths it had before, in order */
+type SaveData = EventSaveData & { earlierHrefs?: string[] }
+
+const earlierHrefs = (e: SaveData, now: string): string[] =>
+  [...(e.earlierHrefs ?? []), e.href ?? ''].filter((h, i, all) => h && h !== now && all.indexOf(h) === i)
+
+/**
+ * A new event that an earlier try made at one of its earlier paths (its answer lost on the way), before it
+ * was moved to another calendar offline: moved there now, so no copy stays behind. Gives whether it was.
+ */
+async function moveEarlierCopy(accountId: string, data: SaveData): Promise<boolean> {
+  for (const href of data.earlierHrefs ?? []) {
+    const res = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
+    if (res.status === 404) continue
+    if (res.status !== 200) throw new Error(t('notices:events.readFailed', { status: res.status }))
+    await moveObject(accountId, href, data.calendarHref)
+    return true
+  }
+  return false
+}
+
 /** Saves a new event or a change to one on the server */
-async function sendSave(accountId: string, data: EventSaveData): Promise<void> {
+async function sendSave(accountId: string, data: SaveData): Promise<void> {
   const { draft, organizer, existing } = data
   if (existing) {
     const occurrence = existing.recurrenceId ? existing.start : undefined
@@ -268,6 +291,11 @@ async function sendSave(accountId: string, data: EventSaveData): Promise<void> {
       void refreshCalendars(accountId, true).then(() => followMove(href, data.calendarHref))
     }
   } else if (data.uid && data.href) {
+    // Made already in the calendar it was in: moved here, and what was changed since goes on it
+    if (await moveEarlierCopy(accountId, data)) {
+      await change(accountId, data.href, (ics) => updateEventIcs(ics, draft, organizer))
+      return
+    }
     try {
       await write(accountId, data.href, newEventIcs(draft, data.uid, organizer), null)
     } catch (err) {

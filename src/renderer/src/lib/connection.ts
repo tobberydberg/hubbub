@@ -34,7 +34,7 @@ export function connectionProblem(error: string | undefined, status?: number): C
 // Mail servers are reached by the main process: their errors come in words (see describeImapError) or as
 // Node's codes
 const MAIL_SERVER =
-  /The server (for sending )?(wasn’t found|refused the connection|didn’t answer|stopped answering)|\b(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENETDOWN|ENOTFOUND|EAI_AGAIN|EPIPE)\b|Connection not available|Unexpected close|Connection closed unexpectedly|Socket closed/
+  /The server (for sending )?(wasn’t found|refused the connection|didn’t answer|stopped answering)|Servern (för utgående e-post )?(hittades inte|vägrade anslutningen|svarade inte|slutade svara)|\b(ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|ENETDOWN|ENOTFOUND|EAI_AGAIN|EPIPE)\b|Connection not available|Unexpected close|Connection closed unexpectedly|Socket closed/
 
 /**
  * Whether a request failed for want of a connection (the computer is offline, the server can't be reached

@@ -77,7 +77,7 @@ export function MailPage() {
       )}
       {mailOn && (
         <>
-          <Section page="mail" id="offline">
+          <Section page="mail" id="offline" beta>
             <OfflineMailSettings />
           </Section>
           <Section page="mail" id="security">

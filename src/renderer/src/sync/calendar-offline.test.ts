@@ -306,6 +306,37 @@ describe('an event made offline', () => {
     expect(dav.objects.size).toBe(1)
     expect(problems()).toEqual([])
   })
+
+  it('leaves no copy behind when moved to another calendar after an earlier try had reached the server', async () => {
+    await edit.saveEvent('acc', { calendarHref: CAL, draft: draft('Lunch') })
+    const href = (kept.pendingEvents('acc')[0].data as { href: string }).href
+    goOnline()
+    loseFirstAnswer()
+    await off.replayPending('acc')
+    expect(dav.objects.has(href)).toBe(true)
+    app.useApp.setState((s) => void (s.accounts.acc.status = 'offline'))
+    const made = { ...serverEventShape(href), title: 'Lunch' }
+    await edit.saveEvent('acc', { calendarHref: WORK, draft: draft('Lunch with Ben'), existing: made })
+    expect(off.pendingChanges('acc')).toHaveLength(1)
+    goOnline()
+    await off.replayPending('acc')
+    const moved = `${WORK}${href.split('/').pop()}`
+    expect([...dav.objects.keys()]).toEqual([moved])
+    expect(summary(moved)).toBe('Lunch with Ben')
+    expect(problems()).toEqual([])
+    expect(off.pendingChanges('acc')).toEqual([])
+  })
+
+  it('is made in the calendar it was moved to, when no earlier try had reached the server', async () => {
+    await edit.saveEvent('acc', { calendarHref: CAL, draft: draft('Lunch') })
+    const href = (kept.pendingEvents('acc')[0].data as { href: string }).href
+    const made = { ...serverEventShape(href), title: 'Lunch' }
+    await edit.saveEvent('acc', { calendarHref: WORK, draft: draft('Lunch'), existing: made })
+    goOnline()
+    await off.replayPending('acc')
+    expect([...dav.objects.keys()]).toEqual([`${WORK}${href.split('/').pop()}`])
+    expect(problems()).toEqual([])
+  })
 })
 
 /** An event as the calendar shows it, at a path */

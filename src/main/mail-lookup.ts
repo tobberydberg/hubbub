@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { KeyLookupResult } from '@shared/mail'
 import { parsePgp } from './mail-pgp'
+import { mt } from './i18n'
 
 // Looking up someone's public OpenPGP key, when you write to them and have none: in their domain's Web Key
 // Directory (WKD: the domain is asked for the key of a hashed name), and on key servers (VKS, as
@@ -51,7 +52,7 @@ export function serverUrl(server: string, email: string): string {
   const e = encodeURIComponent(email)
   if (u.protocol === 'hkps:') return `https://${u.host}/pks/lookup?op=get&options=mr&search=${e}`
   if (u.protocol === 'https:') return `${u.origin}${u.pathname.replace(/\/+$/, '')}/vks/v1/by-email/${e}`
-  throw new Error('Key servers are asked over TLS only: https:// (VKS) or hkps:// (HKP)')
+  throw new Error(mt('polish2.mail.keyServersTls'))
 }
 
 async function fetchKey(url: string): Promise<Buffer | null> {
@@ -74,7 +75,7 @@ async function fetchKey(url: string): Promise<Buffer | null> {
  */
 export async function lookupKey(email: string, sources: string[]): Promise<KeyLookupResult> {
   const address = email.trim().toLowerCase()
-  if (!/^[^\s@]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(address)) throw new Error('Not an email address')
+  if (!/^[^\s@]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(address)) throw new Error(mt('polish2.mail.notEmail'))
   const key = `${address}|${sources.join(',')}`
   const hit = cache.get(key)
   if (hit && Date.now() - hit.at < (hit.result.found.length ? KEEP_FOUND : KEEP_MISS)) return hit.result

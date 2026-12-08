@@ -3,6 +3,7 @@ import { connect as netConnect, type Socket } from 'node:net'
 import { connect as tlsConnect, type TLSSocket } from 'node:tls'
 import type { SieveScripts } from '@shared/ipc'
 import { imapCredentials } from './imap'
+import { mt } from './i18n'
 
 // Mail filters on the mail server itself (ManageSieve, RFC 5804), for those who read mail straight from
 // it rather than through Nextcloud Mail: the active Sieve script read and written with the same user
@@ -190,9 +191,9 @@ async function open(
     !mailDomains.includes(domainOf(host)) &&
     !(await publishedBy(host, mailDomains))
   ) {
-    throw new Error(`The filter server must be in the mail server’s domain (${domainOf(settings.host)})`)
+    throw new Error(mt('polish2.imap.sieveDomain', { domain: domainOf(settings.host) }))
   }
-  if (!(port > 0 && port < 65536)) throw new Error('Invalid port')
+  if (!(port > 0 && port < 65536)) throw new Error(mt('polish2.common.invalidPort'))
   const where = `${host}:${port}`
   const socket = netConnect({ host, port })
   await new Promise<void>((resolve, reject) => {
@@ -227,7 +228,7 @@ async function open(
     if (caps.status !== 'OK') throw fail('The filter server refused the connection', caps)
     const offers = (name: string): boolean => caps.lines.some((l) => l.toUpperCase().startsWith(`"${name}"`))
     if (settings.security !== 'none') {
-      if (!offers('STARTTLS')) throw new Error('The filter server can’t encrypt the connection (no STARTTLS)')
+      if (!offers('STARTTLS')) throw new Error(mt('polish2.imap.sieveNoTls'))
       const started = await session.command('STARTTLS')
       if (started.status !== 'OK') throw fail('The filter server couldn’t encrypt the connection', started)
       await session.startTls(host)
@@ -240,7 +241,7 @@ async function open(
       : []
     const auth = Buffer.from(`\0${settings.username}\0${password}`).toString('base64')
     const r = await session.command(`AUTHENTICATE "PLAIN" "${auth}"`)
-    if (r.status !== 'OK') throw new Error('The filter server didn’t accept the user name or password')
+    if (r.status !== 'OK') throw new Error(mt('polish2.imap.sieveAuth'))
     return { session, extensions, where }
   } catch (err) {
     session.end()

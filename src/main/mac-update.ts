@@ -5,6 +5,7 @@ import { accessSync, constants, createWriteStream, mkdtempSync, readFileSync, rm
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { promisify } from 'node:util'
+import { mt } from './i18n'
 
 // Updates for macOS builds without a Developer ID. macOS's own update mechanism (Squirrel.Mac) only
 // accepts apps signed with one, so Hubbub replaces its app bundle itself: it downloads the release's
@@ -76,13 +77,13 @@ export async function downloadMacUpdate(
 ): Promise<string> {
   const arm = process.arch === 'arm64'
   const file = files.find((f) => f.url.endsWith('.zip') && f.url.includes('arm64') === arm)
-  if (!file) throw new Error('This release has no download for your Mac')
+  if (!file) throw new Error(mt('polish2.update.noMacDownload'))
 
   const dir = mkdtempSync(join(tmpdir(), 'hubbub-update-'))
   try {
     const zip = join(dir, 'update.zip')
     const res = await net.fetch(new URL(file.url, baseUrl).toString())
-    if (!res.ok || !res.body) throw new Error(`Download failed (HTTP ${res.status})`)
+    if (!res.ok || !res.body) throw new Error(mt('polish2.update.downloadFailed', { status: res.status }))
     const total = Number(res.headers.get('content-length')) || file.size || 0
     const hash = createHash('sha512')
     const out = createWriteStream(zip)
@@ -94,7 +95,7 @@ export async function downloadMacUpdate(
       if (total) onProgress(received / total)
     }
     await new Promise<void>((r, reject) => out.end((err?: Error | null) => (err ? reject(err) : r())))
-    if (hash.digest('base64') !== file.sha512) throw new Error('The download is damaged (checksum mismatch)')
+    if (hash.digest('base64') !== file.sha512) throw new Error(mt('polish2.update.damaged'))
 
     await exec('ditto', ['-x', '-k', zip, dir])
     rmSync(zip)
@@ -105,7 +106,7 @@ export async function downloadMacUpdate(
     if (requirement) {
       await exec('codesign', ['--verify', '--deep', '--strict', '-R', `=${requirement}`, appPath]).catch(
         () => {
-          throw new Error('The download is not signed by Hubbub')
+          throw new Error(mt('polish2.update.notSigned'))
         }
       )
     }
@@ -114,7 +115,7 @@ export async function downloadMacUpdate(
       'Print :CFBundleIdentifier',
       join(appPath, 'Contents/Info.plist')
     ])
-    if (stdout.trim() !== BUNDLE_ID) throw new Error('The download is not Hubbub')
+    if (stdout.trim() !== BUNDLE_ID) throw new Error(mt('polish2.update.notHubbub'))
     return appPath
   } catch (err) {
     rmSync(dir, { recursive: true, force: true })

@@ -11,6 +11,7 @@ import {
 } from '@shared/ipc'
 import { sameMailDomain } from './mail-hosts'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import { mt } from './i18n'
 
 // The mail server (IMAP) Hubbub reads, for those who don't use Nextcloud Mail: its settings, and meeting
 // invitations and suggested contacts read from it. For those, the mailbox is opened read-only (EXAMINE),
@@ -71,7 +72,7 @@ export function setImapSettings(
       : undefined
   const smtpReuse = reuseFor(before, next, password !== undefined)
   if (next.smtp && !next.smtp.ownPassword && !sameMailDomain(next, next.smtp.host) && !smtpReuse)
-    throw new Error(REUSE_REFUSED)
+    throw new Error(mt('polish2.imap.reuseRefused'))
   all[accountId] = {
     ...next,
     smtpReuse,
@@ -83,7 +84,7 @@ export function setImapSettings(
         : smtpKept
   }
   if (next.smtp?.ownPassword && !all[accountId].smtpPassword)
-    throw new Error('Enter the password for sending')
+    throw new Error(mt('polish2.imap.enterSendingPassword'))
   writeJson(FILE, all)
   changedListeners.forEach((fn) => fn(accountId))
 }
@@ -100,9 +101,6 @@ const sameSmtpServer = (a: SmtpSettings, b: SmtpSettings): boolean =>
   Number(a.port) === Number(b.port) &&
   a.security === b.security &&
   a.username.trim() === b.username.trim()
-
-const REUSE_REFUSED =
-  'The server for sending isn’t in your mail server’s domain: enter your mail password again to use it there, or give sending its own password'
 
 const smtpKey = (s: SmtpSettings): string => `${s.host.trim().toLowerCase()}:${Number(s.port)}`
 
@@ -132,8 +130,8 @@ function mayReuse(s: Stored, smtp: SmtpSettings): boolean {
 /** The stored password, when these settings are where it was given for */
 function stored(accountId: string, settings: ImapSettings): Secret {
   const s = load()[accountId]
-  if (!s?.password) throw new Error('Enter the password')
-  if (!sameImapServer(s, settings)) throw new Error('Enter the password again for this server or user name')
+  if (!s?.password) throw new Error(mt('polish2.common.enterPassword'))
+  if (!sameImapServer(s, settings)) throw new Error(mt('polish2.common.enterPasswordAgain'))
   return s.password
 }
 
@@ -146,11 +144,11 @@ export function removeImapSettings(accountId: string): void {
 
 function clean(s: ImapSettings): ImapSettings {
   const port = Math.round(Number(s.port))
-  if (!s.host.trim() || /[\s/]/.test(s.host.trim())) throw new Error('Invalid server name')
-  if (!(port > 0 && port < 65536)) throw new Error('Invalid port')
-  if (!['tls', 'starttls', 'none'].includes(s.security)) throw new Error('Invalid security')
+  if (!s.host.trim() || /[\s/]/.test(s.host.trim())) throw new Error(mt('polish2.imap.invalidHost'))
+  if (!(port > 0 && port < 65536)) throw new Error(mt('polish2.common.invalidPort'))
+  if (!['tls', 'starttls', 'none'].includes(s.security)) throw new Error(mt('polish2.imap.invalidSecurity'))
   const email = s.email?.trim()
-  if (email && !/^[^\s@]+@[^\s@]+$/.test(email)) throw new Error('Invalid email address')
+  if (email && !/^[^\s@]+@[^\s@]+$/.test(email)) throw new Error(mt('polish2.imap.invalidEmail'))
   return {
     host: s.host.trim(),
     port,
@@ -166,9 +164,10 @@ function clean(s: ImapSettings): ImapSettings {
 
 function cleanSmtp(s: SmtpSettings): SmtpSettings {
   const port = Math.round(Number(s.port))
-  if (!s.host.trim() || /[\s/]/.test(s.host.trim())) throw new Error('Invalid server name for sending')
-  if (!(port > 0 && port < 65536)) throw new Error('Invalid port for sending')
-  if (!['tls', 'starttls', 'none'].includes(s.security)) throw new Error('Invalid security for sending')
+  if (!s.host.trim() || /[\s/]/.test(s.host.trim())) throw new Error(mt('polish2.imap.invalidHostSending'))
+  if (!(port > 0 && port < 65536)) throw new Error(mt('polish2.imap.invalidPortSending'))
+  if (!['tls', 'starttls', 'none'].includes(s.security))
+    throw new Error(mt('polish2.imap.invalidSecuritySending'))
   return {
     host: s.host.trim(),
     port,
@@ -223,7 +222,7 @@ export function imapClient(s: ImapSettings, password: string): ImapFlow {
 
 function credentials(accountId: string): { settings: ImapSettings; password: string } {
   const s = load()[accountId]
-  if (!s?.password) throw new Error('No mail server is set up')
+  if (!s?.password) throw new Error(mt('polish2.imap.notSetUp'))
   const { password, smtpPassword: _, ...settings } = s
   return { settings, password: decrypt(password) }
 }
@@ -235,22 +234,19 @@ export function smtpCredentials(
   newPassword?: string
 ): { smtp: SmtpSettings; username: string; password: string } {
   const s = load()[accountId]
-  if (!s?.password) throw new Error('No mail server is set up')
+  if (!s?.password) throw new Error(mt('polish2.imap.notSetUp'))
   const settings = smtp ?? s.smtp
-  if (!settings)
-    throw new Error(
-      'Sending mail isn’t set up: add the server for outgoing mail (SMTP) in Settings → Accounts'
-    )
+  if (!settings) throw new Error(mt('polish2.imap.sendingNotSetUp'))
   let password: string
   if (settings.ownPassword) {
     if (newPassword !== undefined) password = newPassword
     else if (s.smtpPassword && s.smtp && sameSmtpServer(s.smtp, settings)) password = decrypt(s.smtpPassword)
-    else throw new Error('Enter the password for sending')
+    else throw new Error(mt('polish2.imap.enterSendingPassword'))
   } else if (newPassword !== undefined) password = newPassword
   // The mail password goes only to the mail server's own domain, or to the server for sending it was
   // typed for: never to one the window just names
   else if (mayReuse(s, settings)) password = decrypt(s.password)
-  else throw new Error(REUSE_REFUSED)
+  else throw new Error(mt('polish2.imap.reuseRefused'))
   return { smtp: settings, username: settings.username || s.username, password }
 }
 
@@ -259,17 +255,19 @@ export const imapCredentials = credentials
 
 const decrypt = (s: Secret): string => decryptSecret(s.value, s.encrypted)
 
-export const describeImapError = (err: unknown): string => describe(err)
+/** A mail server's error in words; `sending`: the server for sending's (SMTP) */
+export const describeImapError = (err: unknown, sending = false): string => describe(err, sending)
 
-const describe = (err: unknown): string => {
+const describe = (err: unknown, sending = false): string => {
   const e = err as { authenticationFailed?: boolean; code?: string; responseText?: string; message?: string }
-  if (e?.authenticationFailed) return 'The user name or password was not accepted'
-  if (e?.code === 'ENOTFOUND') return 'The server wasn’t found'
-  if (e?.code === 'ECONNREFUSED') return 'The server refused the connection; check the port'
-  if (e?.code === 'ETIMEDOUT' || e?.code === 'CONNECT_TIMEOUT') return 'The server didn’t answer'
-  if (e?.code === 'ETIMEOUT') return 'The server stopped answering'
-  if (e?.code && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(e.code))
-    return 'The server’s certificate isn’t trusted'
+  const said = (key: 'notFound' | 'refused' | 'noAnswer' | 'stopped' | 'certificate'): string =>
+    mt(`polish2.imap.${key}${sending ? 'Sending' : ''}`)
+  if (e?.authenticationFailed) return mt('polish2.imap.authFailed')
+  if (e?.code === 'ENOTFOUND') return said('notFound')
+  if (e?.code === 'ECONNREFUSED') return said('refused')
+  if (e?.code === 'ETIMEDOUT' || e?.code === 'CONNECT_TIMEOUT') return said('noAnswer')
+  if (e?.code === 'ETIMEOUT') return said('stopped')
+  if (e?.code && /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/.test(e.code)) return said('certificate')
   return e?.responseText || e?.message || String(err)
 }
 

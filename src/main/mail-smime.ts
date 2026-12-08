@@ -14,6 +14,7 @@ import {
 import { rootCertificates } from 'node:tls'
 import type { SignatureInfo } from '@shared/mail'
 import type { ParsedKey, ParseResult, StoredKey } from './mail-secure-types'
+import { mt } from './i18n'
 
 // S/MIME (CMS / PKCS#7).
 //
@@ -119,19 +120,15 @@ function describe(
   chain: X509Certificate[]
 ): ParsedKey | string {
   const emails = certEmails(c)
-  if (!emails.length)
-    return `The certificate for "${cn(c.subject) || c.subject.split('\n')[0]}" contains no email address, so it cannot be matched to a sender or a recipient.`
+  if (!emails.length) return mt('polish2.smime.noEmail', { name: cn(c.subject) || c.subject.split('\n')[0] })
   const eku = c.keyUsage as string[] | undefined
   if (eku?.length && !eku.includes(OID.emailProtection) && !eku.includes(OID.anyEku))
-    return `The certificate for ${emails[0]} is not meant for email (it is for something else, such as a web server).`
+    return mt('polish2.smime.notForEmail', { email: emails[0] })
   const { sign, encrypt } = usageOf(c)
   const rsa = c.publicKey.asymmetricKeyType === 'rsa' || c.publicKey.asymmetricKeyType === 'rsa-pss'
   const details = c.publicKey.asymmetricKeyDetails as any
   const limits: string[] = []
-  if (!rsa)
-    limits.push(
-      'Only RSA certificates can be used to sign, encrypt and decrypt here. This one can still be used to check signatures.'
-    )
+  if (!rsa) limits.push(mt('polish2.smime.rsaOnly'))
   return {
     kind: 'smime',
     hasPrivate: !!privatePem,
@@ -235,9 +232,11 @@ export function parseSmime(files: { name: string; data: Buffer }[], password?: s
       if (/passphrase|bad decrypt|BAD_DECRYPT|interrupted or cancelled/i.test(e.message ?? e.code ?? '')) {
         needsPassword = true
         errors.push(
-          password ? `The password for ${label} is not correct` : `${label} is protected by a password`
+          password
+            ? mt('polish2.smime.wrongPassword', { name: label })
+            : mt('polish2.smime.needsPassword', { name: label })
         )
-      } else errors.push(`${label}: not a readable private key`)
+      } else errors.push(mt('polish2.smime.unreadableKey', { name: label }))
     }
   }
 
@@ -251,15 +250,12 @@ export function parseSmime(files: { name: string; data: Buffer }[], password?: s
             for (const d of certsInCms(Buffer.from(block.replace(/-----[^-]+-----|\s/g, ''), 'base64')))
               addCert(d)
           } catch {
-            errors.push(`${f.name}: unreadable certificate bundle`)
+            errors.push(mt('polish2.smime.unreadableBundle', { name: f.name }))
           }
         } else if (/PRIVATE KEY/.test(block)) {
-          if (pemKdfTooCostly(block))
-            errors.push(
-              `${f.name}: its password protection uses an unusually high iteration count, which is not supported`
-            )
+          if (pemKdfTooCostly(block)) errors.push(mt('polish2.smime.kdfTooCostly', { name: f.name }))
           else addKey(block, f.name)
-        } else if (/PUBLIC KEY|PGP/.test(block)) errors.push(`${f.name}: this is not an S/MIME certificate`)
+        } else if (/PUBLIC KEY|PGP/.test(block)) errors.push(mt('polish2.smime.notSmime', { name: f.name }))
       }
       continue
     }
@@ -291,16 +287,15 @@ export function parseSmime(files: { name: string; data: Buffer }[], password?: s
       for (const b of p12.getBags({ bagType: OIDS.certBag })[OIDS.certBag] ?? [])
         if (b.cert) addCert(forge.pki.certificateToPem(b.cert))
     } catch (e: any) {
-      if (e === KDF_TOO_COSTLY)
-        errors.push(
-          `${f.name}: its password protection uses an unusually high iteration count, which is not supported`
-        )
+      if (e === KDF_TOO_COSTLY) errors.push(mt('polish2.smime.kdfTooCostly', { name: f.name }))
       else if (/password|MAC/i.test(e.message ?? '')) {
         needsPassword = true
         errors.push(
-          password ? `The password for ${f.name} is not correct` : `${f.name} is protected by a password`
+          password
+            ? mt('polish2.smime.wrongPassword', { name: f.name })
+            : mt('polish2.smime.needsPassword', { name: f.name })
         )
-      } else errors.push(`${f.name}: not a recognised certificate, key or PKCS#12 file`)
+      } else errors.push(mt('polish2.smime.unknownFile', { name: f.name }))
     }
   }
 
@@ -328,16 +323,10 @@ export function parseSmime(files: { name: string; data: Buffer }[], password?: s
     if (typeof r === 'string') errors.push(r)
     else keys.push(r)
   }
-  if (!certs.length && privs.length)
-    errors.push(
-      'A private key needs its certificate too. Select the certificate file together with the key file.'
-    )
+  if (!certs.length && privs.length) errors.push(mt('polish2.smime.keyWithoutCert'))
   else
     for (const p of privs)
-      if (!certs.some((c) => spkiOf(c.publicKey) === p.spki))
-        errors.push(
-          'A private key was given without a matching certificate. Select its certificate file as well.'
-        )
+      if (!certs.some((c) => spkiOf(c.publicKey) === p.spki)) errors.push(mt('polish2.smime.keyWithoutMatch'))
   return { keys, errors: [...new Set(errors)], needsPassword }
 }
 
@@ -391,8 +380,7 @@ export function smimeDecrypt(der: Buffer, mine: StoredKey[]): Buffer | 'no-key' 
   const top: any = asn1.fromDer(bin(der))
   if (oidOf(top.value[0]) === OID.authEnvelopedData) return authEnvelopedDecrypt(top, mine)
   const p7: any = forge.pkcs7.messageFromAsn1(top)
-  if (WEAK_CIPHERS.has(p7.encryptedContent?.algorithm))
-    throw new Error('it uses single DES, which is too weak to trust')
+  if (WEAK_CIPHERS.has(p7.encryptedContent?.algorithm)) throw new Error(mt('polish2.smime.singleDes'))
   for (const k of mine) {
     if (!k.hasPrivate || !k.privateData) continue
     let rec
@@ -406,7 +394,7 @@ export function smimeDecrypt(der: Buffer, mine: StoredKey[]): Buffer | 'no-key' 
       p7.decrypt(rec, forge.pki.privateKeyFromPem(k.privateData))
       return toBuf(p7.content.getBytes())
     } catch {
-      throw new Error('This message could not be decrypted')
+      throw new Error(mt('polish2.smime.notDecrypted'))
     } // one answer for every failure (no padding-oracle hints)
   }
   return 'no-key'
@@ -478,7 +466,7 @@ function authEnvelopedDecrypt(top: any, mine: StoredKey[]): Buffer | 'no-key' {
       d.setAuthTag(tag)
       return Buffer.concat([d.update(octets(body)), d.final()])
     } catch {
-      throw new Error('This message could not be decrypted')
+      throw new Error(mt('polish2.smime.notDecrypted'))
     }
   }
   return 'no-key'
@@ -606,9 +594,9 @@ export function readSigned(der: Buffer): CmsSigned {
         message: string,
         extra: Partial<SignatureInfo> = {}
       ): SignatureInfo => ({ protocol: 'smime', status, message, ...extra })
-      if (!content) return fail('invalid', 'The signed content is missing.')
+      if (!content) return fail('invalid', mt('polish2.smime.contentMissing'))
       const hash = HASH_BY_OID[digestOid]
-      if (!hash) return fail('invalid', 'The signature uses a digest algorithm that is not supported.')
+      if (!hash) return fail('invalid', mt('polish2.smime.digestUnsupported'))
       let data = content
       if (attrs) {
         let digestOk = false
@@ -618,11 +606,7 @@ export function readSigned(der: Buffer): CmsSigned {
           if (o === OID.messageDigest)
             digestOk = Buffer.compare(toBuf(v.value), createHash(hash).update(content).digest()) === 0
         }
-        if (!digestOk)
-          return fail(
-            'invalid',
-            'The message does not match its signature: it was changed after it was signed.'
-          )
+        if (!digestOk) return fail('invalid', mt('polish2.smime.changedAfterSigning'))
         data = toBuf(
           asn1.toDer(asn1.create(asn1.Class.UNIVERSAL, asn1.Type.SET, true, attrs.value)).getBytes()
         )
@@ -664,9 +648,7 @@ export function readSigned(der: Buffer): CmsSigned {
         const hadCerts = certs.length > 0
         return fail(
           hadCerts ? 'invalid' : 'unknown-key',
-          hadCerts
-            ? 'The signature does not match the message. It may have been altered.'
-            : 'The signature carries no certificate and none of yours matches, so it cannot be checked.'
+          hadCerts ? mt('polish2.smime.mismatch') : mt('polish2.smime.noCertificate')
         )
       }
       const emails = certEmails(signer)
@@ -691,36 +673,18 @@ export function readSigned(der: Buffer): CmsSigned {
       )
         return fail(
           'expired',
-          `The signature is correct, but the certificate is not valid now (valid ${signer.validFrom} to ${signer.validTo}).`,
+          mt('polish2.smime.notValidNow', { from: signer.validFrom, to: signer.validTo }),
           base
         )
       // a signature always has to be tied to the sender: without a sender address there is nothing to tie it to
-      if (!from)
-        return fail(
-          'mismatch',
-          'The signature is correct, but the message has no sender address to tie it to.',
-          base
-        )
+      if (!from) return fail('mismatch', mt('polish2.smime.noSender'), base)
       // a certificate meant for something else (a website's, say) does not vouch for mail, even when its chain is trusted
       const eku = signer.keyUsage
       if (eku && eku.length && !eku.includes(OID.emailProtection) && !eku.includes(OID.anyEku))
-        return fail(
-          'untrusted',
-          'The signature is correct, but the certificate is not meant for signing email.',
-          base
-        )
+        return fail('untrusted', mt('polish2.smime.notForSigning'), base)
       if (from && emails.length && !emails.includes(from.toLowerCase()))
-        return fail(
-          'mismatch',
-          `The signature is correct, but the certificate belongs to ${emails.join(', ')}, not the sender (${from}).`,
-          base
-        )
-      if (from && !emails.length)
-        return fail(
-          'mismatch',
-          'The signature is correct, but the certificate contains no email address, so it cannot be tied to the sender.',
-          base
-        )
+        return fail('mismatch', mt('polish2.smime.otherOwner', { owner: emails.join(', '), from }), base)
+      if (from && !emails.length) return fail('mismatch', mt('polish2.smime.certNoEmail'), base)
       // a kept certificate counts only for the addresses it was kept for
       const sender = from.toLowerCase()
       const pinned = new Set(
@@ -728,23 +692,14 @@ export function readSigned(der: Buffer): CmsSigned {
       )
       const t = trustOf(signer, certs, pinned, at)
       // SHA-1 collisions can be made to order, so a SHA-1 signature could have been moved from another message
-      if (hash === 'sha1')
-        return fail(
-          'untrusted',
-          'The signature uses SHA-1, which is no longer safe: it cannot vouch for this message.',
-          base
-        )
+      if (hash === 'sha1') return fail('untrusted', mt('polish2.smime.sha1'), base)
       if (t.trust === 'none')
-        return fail(
-          'untrusted',
-          `The signature is correct, but the certificate was issued by "${t.issuer}", which your system does not trust, and you have not added it to your contacts.`,
-          base
-        )
+        return fail('untrusted', mt('polish2.smime.untrustedIssuer', { issuer: t.issuer }), base)
       return fail(
         'valid',
         t.trust === 'pinned'
-          ? 'The signature is correct and the certificate is in your contacts.'
-          : `The signature is correct. The certificate was issued by ${t.issuer}.`,
+          ? mt('polish2.smime.validPinned')
+          : mt('polish2.smime.validIssuer', { issuer: t.issuer }),
         base
       )
     }

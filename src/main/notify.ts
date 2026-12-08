@@ -1,5 +1,6 @@
 import { app, Notification, shell, type BrowserWindow } from 'electron'
 import type { NotifyOptions, NotifyResult } from '@shared/ipc'
+import { mt } from './i18n'
 
 // Desktop notifications, shown from the main process: here the operating system says when it refuses
 // one (macOS: notifications turned off for Hubbub, or an unsigned development build), which the
@@ -31,7 +32,7 @@ export function showNotification(
   getWindow: () => BrowserWindow | null
 ): Promise<NotifyResult> {
   if (!Notification.isSupported()) {
-    return Promise.resolve({ shown: false, reason: 'This system doesn’t support notifications.' })
+    return Promise.resolve({ shown: false, reason: mt('polish2.update.noNotifications') })
   }
   if (opts.tag) {
     const older = tagged.get(opts.tag)

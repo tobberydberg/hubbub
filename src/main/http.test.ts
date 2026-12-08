@@ -292,11 +292,27 @@ describe('an OCS request', () => {
     expect(await ocsRequest(creds, req)).toMatchObject({ ok: true, status: 201, data: null })
   })
 
+  it('dot segments are gone once an address is parsed, so a path is checked as it will be sent', () => {
+    // Why the DAV checks compare the parsed path with the home only (see davContacts, davCard, calendarUrl)
+    const home = new URL(`${SERVER}/remote.php/dav/calendars/anna/`)
+    for (const href of [
+      '../bob/',
+      '%2e%2e/bob/',
+      '%2E%2E/bob/',
+      'work/../../bob/',
+      '/x/../nextcloud/remote.php/'
+    ])
+      expect(new URL(href, home).pathname, href).not.toMatch(/\/\.\.?\/|%2e/i)
+  })
+
   it('passes on only the headers the window needs, never cookies or login challenges', async () => {
     serve.mockImplementationOnce(() =>
       json({ ocs: { data: [] } }, 200, {
         'X-Chat-Last-Given': '42',
+        'X-Chat-Last-Common-Read': '40',
         'X-Nextcloud-Talk-Hash': 'abc',
+        'X-Powered-By': 'PHP',
+        'X-Request-Id': 'r1',
         ETag: '"e1"',
         'Retry-After': '30',
         'Set-Cookie': 'nc_session=secret; Path=/',
@@ -308,7 +324,7 @@ describe('an OCS request', () => {
     const { headers } = await ocsRequest(creds, req)
     expect(headers).toEqual({
       'x-chat-last-given': '42',
-      'x-nextcloud-talk-hash': 'abc',
+      'x-chat-last-common-read': '40',
       etag: '"e1"',
       'retry-after': '30'
     })
@@ -667,6 +683,8 @@ describe('contacts', () => {
       '/nextcloud/remote.php/dav/addressbooks/users/bob/contacts/',
       '/nextcloud/remote.php/dav/addressbooks/users/anna-evil/contacts/',
       '/nextcloud/remote.php/dav/addressbooks/users/anna/../bob/contacts/',
+      '/nextcloud/remote.php/dav/addressbooks/users/anna/%2E%2e/bob/contacts/',
+      'contacts/../../../../files/anna/',
       '../../files/anna/'
     ]) {
       await expect(davContacts(creds, 'anna', href), href).rejects.toThrow('Not one of your address books')
@@ -708,6 +726,8 @@ describe('contacts', () => {
       'contacts/',
       'contacts/a.ics',
       '/nextcloud/remote.php/dav/addressbooks/users/bob/contacts/a.vcf',
+      '/nextcloud/remote.php/dav/addressbooks/users/anna/../bob/contacts/a.vcf',
+      'contacts/%2e%2e/%2e%2e/%2e%2e/bob/contacts/a.vcf',
       'https://evil.example/remote.php/dav/addressbooks/users/anna/contacts/a.vcf'
     ]) {
       await expect(davCard(creds, 'anna', { method: 'DELETE', href }), href).rejects.toThrow(

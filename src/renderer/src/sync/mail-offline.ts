@@ -585,7 +585,7 @@ function retryLater(err: unknown): boolean {
   if (shouldRetry(err)) return true
   // A mail server says it in words (see describeImapError): its sign-in failing is its 401
   const text = err instanceof Error ? err.message : String(err)
-  return /user name or password was not accepted/i.test(text)
+  return /user name or password was not accepted|användarnamnet eller lösenordet godtogs inte/i.test(text)
 }
 
 /** Sends a mail change made offline: a message gone meanwhile is fine (it was moved or deleted elsewhere) */

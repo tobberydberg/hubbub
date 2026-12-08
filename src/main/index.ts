@@ -183,6 +183,7 @@ import { exportDiagnostics, openLogFolder } from './diagnostics'
 import { initLog, logFromWindow } from './log'
 import { readJson, secretProtection, writeJson } from './storage'
 import { checkForUpdates, initUpdater, installUpdate } from './updater'
+import { mt } from './i18n'
 
 const APP_ID = 'io.github.tobberydberg.hubbub'
 
@@ -730,7 +731,12 @@ function registerIpc(): void {
         }
         return { ...res, path }
       }
-      return { ok: false, status: 412, path: req.remotePath, error: 'Could not find a free file name' }
+      return {
+        ok: false,
+        status: 412,
+        path: req.remotePath,
+        error: mt('polish2.dav.noFreeFileName')
+      }
     } finally {
       if (id) uploads.delete(id)
       setTaskProgress(`upload:${id ?? ''}`, null)

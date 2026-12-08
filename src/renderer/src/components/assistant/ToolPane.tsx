@@ -9,6 +9,7 @@ import { MessageText } from '../channel/MessageText'
 import { FileField, type PickedFile } from './FileField'
 import { TaskOutput } from './TaskOutput'
 import { dateLocale } from '@renderer/lib/locale'
+import { BetaBadge } from '@renderer/components/common/BetaBadge'
 import { t as translate } from '@renderer/i18n'
 
 // One of the server's AI tools (summarize, generate an image, transcribe, …): a form made from what
@@ -89,6 +90,7 @@ export function ToolPane({
         <div className="ch-main">
           <div className="ch-title-row">
             <span className="ch-title">{type.name}</span>
+            <BetaBadge />
           </div>
           {type.description && <div className="ch-meta">{type.description}</div>}
         </div>

@@ -5,6 +5,7 @@ import { withCertificateTrust } from './certificates'
 import { ocsRequest, userAgent, type Credentials } from './http'
 import { flowUrl, loginServerUrl, normalizeServerUrl } from './server-url'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import { mt } from './i18n'
 
 interface StoredAccount extends AccountInfo {
   secret: string
@@ -81,8 +82,8 @@ export async function startLogin(serverInput: string): Promise<LoginFlowStart> {
   if (!res.ok) {
     throw new Error(
       res.status === 404
-        ? 'This does not look like a Nextcloud server (login flow not found).'
-        : `Server responded with HTTP ${res.status}`
+        ? mt('polish2.accounts.notNextcloud')
+        : mt('polish2.accounts.serverHttp', { status: res.status })
     )
   }
   const json = (await res.json()) as { poll: { token: string; endpoint: string }; login: string }
@@ -103,7 +104,7 @@ export function cancelLogin(flowId: string): void {
 
 export async function completeLogin(flowId: string, label: string): Promise<LoginResult> {
   const flow = flows.get(flowId)
-  if (!flow) return { ok: false, error: 'Login flow not found' }
+  if (!flow) return { ok: false, error: mt('polish2.accounts.flowGone') }
   const deadline = Date.now() + 20 * 60_000
   try {
     while (!flow.cancelled && Date.now() < deadline) {
@@ -164,7 +165,7 @@ async function finishLogin(
     capabilities?: { spreed?: unknown; theming?: { color?: string; name?: string } }
   } | null
   if (!capData?.capabilities?.spreed) {
-    return { ok: false, error: 'Nextcloud Talk is not enabled on this server.' }
+    return { ok: false, error: mt('polish2.accounts.noTalk') }
   }
 
   const u = user.data as { id: string; displayname: string }

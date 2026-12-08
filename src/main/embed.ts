@@ -4,6 +4,7 @@ import type { EmbedBounds, EmbedTheme } from '@shared/ipc'
 import { getAccount } from './accounts'
 import { isLogout, isServerPage } from './server-url'
 import { partition, webSession } from './nextcloud-window'
+import { mt } from './i18n'
 
 // Pages of the account's server inside Hubbub's windows: whiteboards and office documents in the middle of
 // the window, a whiteboard on a call's stage (in the popped-out call's window too). Each is a view of its own
@@ -99,7 +100,7 @@ export async function showEmbed(
 ): Promise<void> {
   const account = getAccount(accountId)
   if (!account || !isServerPage(account.serverUrl, url) || isLogout(url))
-    throw new Error('Not a page of the server')
+    throw new Error(mt('polish2.files.notServerPage'))
   const shown = embeds.get(id)
   if (shown && shown.accountId === accountId && shown.url === url && shown.win === win) {
     placeEmbed(id, bounds)
@@ -142,7 +143,7 @@ export async function showEmbed(
   wc.once('did-navigate', (_e, _url, code) => (status = code))
   placeEmbed(id, bounds)
   await wc.loadURL(url)
-  if (status >= 400) throw new Error(`The page couldn’t be opened (HTTP ${status})`)
+  if (status >= 400) throw new Error(mt('polish2.files.pageNotOpened', { status }))
 }
 
 /** Follows the room the app keeps for the page (it moves and resizes with the layout) */

@@ -138,9 +138,13 @@ export const queueLane = (kind: OutboxData['backend']): string | undefined =>
  */
 export type SendOutcome = 'not-sent' | 'maybe-sent' | 'with-server' | 'refused'
 
-/** As the main process says it for a mail server (see main/mail-send-errors.ts) */
-const MAYBE_SENT = /may have been sent already/
-const WITH_SERVER = /waits in Nextcloud Mail’s outbox/
+/** As the main process says it for a mail server (see main/mail-send-errors.ts), in English or Swedish */
+const MAYBE_SENT = /may have been sent already|kan redan ha skickats/
+/** As notices:mailApi.waitsInOutbox says it, in either language */
+const WITH_SERVER = /waits in Nextcloud Mail’s outbox|väntar i Nextcloud Mails utkorg/
+
+/** Whether an error says the message may have gone out (the main process's words for a mail server) */
+export const saysMaybeSent = (text: string): boolean => MAYBE_SENT.test(text)
 /** A request that was made, and whose answer never came or came from something in between */
 const NO_ANSWER =
   /ERR_TIMED_OUT|ERR_CONNECTION_(RESET|CLOSED|ABORTED)|ERR_EMPTY_RESPONSE|ERR_NETWORK_CHANGED|ERR_NETWORK_IO_SUSPENDED|ERR_HTTP2|^aborted$|\babort(ed)?\b.*\btime|timed? ?out|\bHTTP (502|504)\b/i

@@ -69,6 +69,10 @@ All notable changes to Hubbub are documented here. The format follows
   without a restart; "Use system language" (the default) is Swedish when your computer's is. Dates, times
   and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
   in Swedish, and in English on a Swedish computer.
+- **Beta badges**: the parts that are Beta in Hubbub 1.0 (Microsoft 365 accounts, working offline, the shared
+  notes editor, S/MIME keys kept on the server, the Assistant's tools and the whiteboard on a call's stage)
+  carry a small **Beta** badge where you turn them on or first meet them. It says what Beta means, and opens
+  the guide's list of what's Beta.
 
 ### Security
 
@@ -127,6 +131,9 @@ All notable changes to Hubbub are documented here. The format follows
   the first start after the update, your preferences, drafts and everything else the window keeps are
   moved over once (your chosen microphone, camera and speaker too), so that start takes a moment longer.
   Pages opened from files on the computer no longer get more than a web browser would give them.
+- **Fewer server headers reach the window**: of a Nextcloud answer, the window now gets only the four headers
+  it reads (Talk's chat positions, the cache tag and how long to wait), not every `X-` header the server or
+  a proxy in front of it adds.
 
 ### Fixed
 
@@ -315,6 +322,22 @@ All notable changes to Hubbub are documented here. The format follows
   since. They're now made on it.
 - **Sending mail doesn't trip over the address suggestions**: when the list of people you wrote to lately
   was damaged, sending a message could fail. What in it isn't an address is now left out.
+- **A change made offline isn't lost to an unusual network error**: when a note, task or event change
+  couldn't reach the server and the network said so in words Hubbub didn't know, the change was dropped
+  as failed. Any request that got no answer at all is now kept and tried again.
+- **An event made offline and moved to another calendar isn't left in both**: when the server had taken the
+  new event but its answer was lost, and you then moved it to another calendar before Hubbub tried again,
+  a copy stayed in the first calendar. The event made there is now moved, with your changes.
+- **Opening a note doesn't change it**: clicking a note, or going to it with **J**, saved it again in the
+  shared editor's own words (a last empty line taken off, for one), so its modified time changed and it
+  moved to the top of the list although nothing was written. Only opening a note now never saves it.
+- **Button text is easier to read on the Onyx, Cleura and Cleura AI themes**: white text on their buttons was
+  below the usual readability guideline (WCAG AA). Buttons with text now use a slightly deeper shade of the
+  theme's colour; icons, toggles and the rest keep the brand colour itself.
+- **Hubbub's messages are in Swedish everywhere**: what's said when sending mail fails, the notes on signed
+  and encrypted mail, mail server, calendar, file, key and update errors came in English also when Hubbub
+  was in Swedish. They now follow the chosen language, and Hubbub still knows a message that may already
+  have gone out, or a server that couldn't be reached, in either language.
 
 ## [0.12.0] - 2026-12-04
 

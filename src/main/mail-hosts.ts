@@ -1,4 +1,5 @@
 import { isIP } from 'node:net'
+import { mt } from './i18n'
 
 // Which servers a mail password or a request made for a message may go to. Nothing here touches the
 // network, so it can be tested as it is.
@@ -106,22 +107,21 @@ export async function blockedUrl(
   try {
     u = new URL(url)
   } catch {
-    return 'Not an address'
+    return mt('polish2.mail.notAnAddress')
   }
   if (u.protocol !== 'https:' && (httpsOnly || u.protocol !== 'http:'))
     return httpsOnly ? 'Only https addresses can be used' : 'Only web addresses can be used'
-  if (u.username || u.password) return 'Addresses with a user name aren’t used'
+  if (u.username || u.password) return mt('polish2.mail.noUserInAddress')
   const host = u.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '')
-  if (!host) return 'Not an address'
+  if (!host) return mt('polish2.mail.notAnAddress')
   if (isIP(host)) return isPrivateAddress(host) ? 'Addresses on your own network aren’t used' : null
-  if (!host.includes('.') || LOCAL_NAME.test(host.toLowerCase()))
-    return 'Addresses on your own network aren’t used'
+  if (!host.includes('.') || LOCAL_NAME.test(host.toLowerCase())) return mt('polish2.mail.noLocalAddress')
   let addresses: string[]
   try {
     addresses = await resolve(host)
   } catch {
-    return 'The server wasn’t found'
+    return mt('polish2.imap.notFound')
   }
-  if (!addresses.length) return 'The server wasn’t found'
+  if (!addresses.length) return mt('polish2.imap.notFound')
   return addresses.some(isPrivateAddress) ? 'Addresses on your own network aren’t used' : null
 }

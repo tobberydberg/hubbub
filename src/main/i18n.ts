@@ -30,13 +30,18 @@ const listeners = new Set<() => void>()
 
 export function mainLanguage(): MainLanguage {
   if (!current) {
-    const saved = readJson<{ language?: string }>('desktop-settings.json', {}).language
-    current =
-      saved === 'en' || saved === 'sv'
-        ? saved
-        : app.getPreferredSystemLanguages()[0]?.toLowerCase().startsWith('sv')
-          ? 'sv'
-          : 'en'
+    try {
+      const saved = readJson<{ language?: string }>('desktop-settings.json', {}).language
+      current =
+        saved === 'en' || saved === 'sv'
+          ? saved
+          : app.getPreferredSystemLanguages()[0]?.toLowerCase().startsWith('sv')
+            ? 'sv'
+            : 'en'
+    } catch {
+      // Without the app's settings or the system's languages (a part tested on its own): English, for now
+      return 'en'
+    }
   }
   return current
 }

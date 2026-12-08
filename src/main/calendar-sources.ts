@@ -11,6 +11,7 @@ import { withCertificateTrust } from './certificates'
 import { userAgent } from './http'
 import { requireEncrypted } from './server-url'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import { mt } from './i18n'
 
 // Calendars from elsewhere that Hubbub reads itself, so private calendars never pass through your
 // Nextcloud: a calendar link (Google's secret address, an iCloud or Outlook published calendar) or a
@@ -84,9 +85,10 @@ function linkUrl(input: string): URL {
   try {
     url = new URL(input.trim().replace(/^webcals?:\/\//i, 'https://'))
   } catch {
-    throw new Error('That isn’t a web address')
+    throw new Error(mt('polish2.calendar.notWebAddress'))
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('That isn’t a web address')
+  if (url.protocol !== 'https:' && url.protocol !== 'http:')
+    throw new Error(mt('polish2.calendar.notWebAddress'))
   return url
 }
 
@@ -97,7 +99,7 @@ function serverUrl(input: string): string {
 
 function clean(input: CalendarSourceInput): Pick<Stored, 'name' | 'color' | 'busy'> {
   const name = input.name.trim()
-  if (!name) throw new Error('The calendar needs a name')
+  if (!name) throw new Error(mt('polish2.calendar.needsName'))
   const color = /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : '#7a7a7a'
   const busy = input.busy
     ? {
@@ -130,7 +132,7 @@ function resolve(input: CalendarSourceInput, stored?: Stored): Stored {
       next.link = encryptSecret(url.href)
       next.where = url.host
     }
-    if (!next.link) throw new Error('Paste the calendar’s link')
+    if (!next.link) throw new Error(mt('polish2.calendar.pasteLink'))
   } else {
     if (input.kind === 'icloud') next.server = ICLOUD
     else if (input.url?.trim()) {
@@ -138,16 +140,16 @@ function resolve(input: CalendarSourceInput, stored?: Stored): Stored {
       // The password goes with every request: not over http unless the user said so
       requireEncrypted(next.server, input.allowUnencrypted)
     }
-    if (!next.server) throw new Error('Enter the CalDAV server')
+    if (!next.server) throw new Error(mt('polish2.calendar.enterServer'))
     next.where = new URL(next.server).host
     if (input.username !== undefined) next.username = input.username.trim()
-    if (!next.username) throw new Error('Enter the user name')
+    if (!next.username) throw new Error(mt('polish2.calendar.enterUser'))
     if (input.password) next.password = encryptSecret(input.password)
     // The saved password only ever goes to the server and user it was given for
     else if (stored && (next.server !== stored.server || next.username !== stored.username)) {
-      throw new Error('Enter the password again for this server or user name')
+      throw new Error(mt('polish2.common.enterPasswordAgain'))
     }
-    if (!next.password) throw new Error('Enter the password')
+    if (!next.password) throw new Error(mt('polish2.common.enterPassword'))
   }
   return next
 }
@@ -172,7 +174,7 @@ export async function testSource(input: CalendarSourceInput): Promise<CalendarSo
 export async function saveSource(input: CalendarSourceInput): Promise<CalendarSourceConfig[]> {
   const all = load()
   const at = input.id ? all.findIndex((s) => s.id === input.id) : -1
-  if (input.id && at < 0) throw new Error('That calendar was removed meanwhile')
+  if (input.id && at < 0) throw new Error(mt('polish2.calendar.removedMeanwhile'))
   const stored = at >= 0 ? all[at] : undefined
   const next = resolve(input, stored)
   if (next.kind !== 'link') {
@@ -193,7 +195,7 @@ export async function saveSource(input: CalendarSourceInput): Promise<CalendarSo
 
 function get(id: string): Stored {
   const s = load().find((x) => x.id === id)
-  if (!s) throw new Error('Unknown calendar')
+  if (!s) throw new Error(mt('polish2.calendar.unknown'))
   return s
 }
 
@@ -221,16 +223,18 @@ async function request(
     // Never the address itself: a calendar link is secret
     const timedOut = err instanceof Error && err.name === 'TimeoutError'
     throw new Error(
-      timedOut ? `${new URL(url).host} didn’t answer` : `${new URL(url).host} couldn’t be reached`
+      timedOut
+        ? mt('polish2.calendar.hostNoAnswer', { host: new URL(url).host })
+        : mt('polish2.calendar.hostUnreachable', { host: new URL(url).host })
     )
   }
 }
 
 async function readText(res: Response): Promise<string> {
   const size = Number(res.headers.get('content-length'))
-  if (size > MAX_SIZE) throw new Error('The calendar is too big')
+  if (size > MAX_SIZE) throw new Error(mt('polish2.calendar.tooBig'))
   const text = await res.text()
-  if (text.length > MAX_SIZE) throw new Error('The calendar is too big')
+  if (text.length > MAX_SIZE) throw new Error(mt('polish2.calendar.tooBig'))
   return text
 }
 
@@ -248,12 +252,11 @@ async function fetchLink(
   if (known?.modified) headers['If-Modified-Since'] = known.modified
   const res = await request(link, { headers })
   if (res.status === 304 && known) return null
-  if (res.status === 401 || res.status === 403)
-    throw new Error('The link doesn’t give access (any more): it may have been reset')
-  if (res.status === 404) throw new Error('Nothing at that link (any more): it may have been reset')
-  if (!res.ok) throw new Error(`The calendar link answered with HTTP ${res.status}`)
+  if (res.status === 401 || res.status === 403) throw new Error(mt('polish2.calendar.linkNoAccess'))
+  if (res.status === 404) throw new Error(mt('polish2.calendar.linkEmpty'))
+  if (!res.ok) throw new Error(mt('polish2.calendar.linkHttp', { status: res.status }))
   const text = await readText(res)
-  if (!text.includes('BEGIN:VCALENDAR')) throw new Error('That link doesn’t lead to a calendar')
+  if (!text.includes('BEGIN:VCALENDAR')) throw new Error(mt('polish2.calendar.notACalendar'))
   return {
     text,
     etag: res.headers.get('etag') ?? undefined,
@@ -263,7 +266,7 @@ async function fetchLink(
 
 export async function sourceFeed(id: string, tag?: string): Promise<{ tag: string; text: string | null }> {
   const source = get(id)
-  if (source.kind !== 'link') throw new Error('Not a calendar link')
+  if (source.kind !== 'link') throw new Error(mt('polish2.calendar.notALink'))
   const cached = feeds.get(id)
   const fresh = await fetchLink(secret(source.link), cached)
   if (fresh) {
@@ -338,7 +341,7 @@ async function discover(server: string, username: string, password: string): Pro
       continue
     }
     reached = true
-    if (res.status === 401) throw new Error('The server didn’t accept the user name and password')
+    if (res.status === 401) throw new Error(mt('polish2.calendar.authRefused'))
     if (res.status !== 207) continue
     const base = res.url || url
     const xml = await res.text()
@@ -348,28 +351,28 @@ async function discover(server: string, username: string, password: string): Pro
     if (!principal) continue
     const principalUrl = new URL(principal, base).href
     const res2 = await propfind(principalUrl, 0, '<c:calendar-home-set/>', credentials)
-    if (res2.status === 401) throw new Error('The server didn’t accept the user name and password')
+    if (res2.status === 401) throw new Error(mt('polish2.calendar.authRefused'))
     if (res2.status !== 207) continue
     const home2 = hrefIn(await res2.text(), 'calendar-home-set')
     if (home2) return new URL(home2, res2.url || principalUrl).href
   }
-  throw new Error(reached ? 'No calendars found at that address' : 'The server couldn’t be reached')
+  throw new Error(reached ? mt('polish2.calendar.noneFound') : mt('polish2.calendar.unreachable'))
 }
 
 const CALENDAR_PROPS =
   '<d:displayname/><d:resourcetype/><c:supported-calendar-component-set/><a:calendar-color/><a:calendar-order/><cs:getctag/><d:sync-token/>'
 
 async function listCalendars(source: Stored): Promise<string> {
-  if (!source.home) throw new Error('The calendars weren’t found yet')
+  if (!source.home) throw new Error(mt('polish2.calendar.notFoundYet'))
   const res = await propfind(source.home, 1, CALENDAR_PROPS, auth(source))
-  if (res.status === 401) throw new Error('The server didn’t accept the user name and password (any more)')
-  if (res.status !== 207) throw new Error(`The server answered with HTTP ${res.status}`)
+  if (res.status === 401) throw new Error(mt('polish2.calendar.authRefusedNow'))
+  if (res.status !== 207) throw new Error(mt('polish2.common.serverHttp', { status: res.status }))
   return readText(res)
 }
 
 export async function sourceCalendars(id: string): Promise<string> {
   const source = get(id)
-  if (source.kind === 'link') throw new Error('Not a CalDAV account')
+  if (source.kind === 'link') throw new Error(mt('polish2.calendar.notCaldav'))
   return listCalendars(source)
 }
 
@@ -378,8 +381,8 @@ const UTC_STAMP = /^\d{8}T\d{6}Z$/
 /** A calendar's events in a time range, repeating ones as they are (the window expands them) */
 export async function sourceEvents(id: string, href: string, start: string, end: string): Promise<string> {
   const source = get(id)
-  if (source.kind === 'link' || !source.home) throw new Error('Not a CalDAV account')
-  if (!UTC_STAMP.test(start) || !UTC_STAMP.test(end)) throw new Error('Invalid time range')
+  if (source.kind === 'link' || !source.home) throw new Error(mt('polish2.calendar.notCaldav'))
+  if (!UTC_STAMP.test(start) || !UTC_STAMP.test(end)) throw new Error(mt('polish2.common.invalidTimeRange'))
   const home = new URL(source.home)
   const url = new URL(href, home)
   // Only calendars in this account's calendar home
@@ -388,7 +391,7 @@ export async function sourceEvents(id: string, href: string, start: string, end:
     !url.pathname.startsWith(home.pathname) ||
     url.pathname.includes('/../')
   ) {
-    throw new Error('Not one of this account’s calendars')
+    throw new Error(mt('polish2.calendar.notThisAccounts'))
   }
   const range = `start="${start}" end="${end}"`
   const res = await request(
@@ -404,7 +407,7 @@ export async function sourceEvents(id: string, href: string, start: string, end:
     },
     auth(source)
   )
-  if (res.status === 401) throw new Error('The server didn’t accept the user name and password (any more)')
-  if (res.status !== 207) throw new Error(`The server answered with HTTP ${res.status}`)
+  if (res.status === 401) throw new Error(mt('polish2.calendar.authRefusedNow'))
+  if (res.status !== 207) throw new Error(mt('polish2.common.serverHttp', { status: res.status }))
   return readText(res)
 }

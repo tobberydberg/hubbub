@@ -1,3 +1,4 @@
+import { mt } from './i18n'
 // Server addresses: as the user types them, and as a server's login flow hands them back. Kept apart from
 // accounts.ts (which needs Electron) so that they can be tested.
 
@@ -20,14 +21,14 @@ export function flowUrl(value: unknown, serverUrl: string, hosts: string[]): str
   try {
     url = new URL(String(value))
   } catch {
-    throw new Error('The server’s answer to signing in isn’t valid.')
+    throw new Error(mt('polish2.accounts.badAnswer'))
   }
   const secure = new URL(serverUrl).protocol === 'https:'
   if (url.protocol !== 'https:' && (secure || url.protocol !== 'http:')) {
-    throw new Error(`The server asked to open a ${url.protocol} address to sign in, which Hubbub won’t do.`)
+    throw new Error(mt('polish2.accounts.badProtocol', { protocol: url.protocol }))
   }
   if (!hosts.includes(url.host)) {
-    throw new Error(`The server asked to sign in on another site (${url.host}), which Hubbub won’t do.`)
+    throw new Error(mt('polish2.accounts.otherSite', { host: url.host }))
   }
   return url.href
 }
@@ -70,5 +71,5 @@ export const NOT_ENCRYPTED =
  */
 export function requireEncrypted(url: URL | string, allowed: boolean | undefined): void {
   const protocol = typeof url === 'string' ? new URL(url).protocol : url.protocol
-  if (protocol === 'http:' && allowed !== true) throw new Error(NOT_ENCRYPTED)
+  if (protocol === 'http:' && allowed !== true) throw new Error(mt('polish2.calendar.notEncrypted'))
 }

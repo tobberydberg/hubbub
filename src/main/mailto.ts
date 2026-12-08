@@ -1,4 +1,5 @@
 import { app } from 'electron'
+import { mt } from './i18n'
 
 // Hubbub as the system's app for email links (mailto:), as chosen in Settings → Desktop. Only the installed app
 // can be it: a development build doing so would take email links from the installed Hubbub (or from the
@@ -12,7 +13,7 @@ export function mailtoState(): { isDefault: boolean; possible: boolean } {
 }
 
 export function setMailtoHandler(on: boolean): { isDefault: boolean; possible: boolean } {
-  if (!possible()) throw new Error('Only the installed Hubbub can be your mail app')
+  if (!possible()) throw new Error(mt('polish2.mail.onlyInstalledApp'))
   if (on) app.setAsDefaultProtocolClient('mailto')
   else app.removeAsDefaultProtocolClient('mailto')
   return mailtoState()
