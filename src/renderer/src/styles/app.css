@@ -15083,3 +15083,100 @@ main:focus-visible,
 .cv-grid {
   justify-content: safe center;
 }
+
+/* Your own video, floating in a corner of the call */
+.cv-area {
+  position: relative;
+}
+.cv-self {
+  position: absolute;
+  z-index: 3;
+  width: clamp(128px, 22%, 240px);
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #2a2d34;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+/* Top corners keep below the labels on a shared screen ("You are sharing", Stop sharing) */
+.cv-self.top-left {
+  top: 56px;
+  left: 20px;
+}
+.cv-self.top-right {
+  top: 56px;
+  right: 20px;
+}
+.cv-self.bottom-left {
+  bottom: 12px;
+  left: 20px;
+}
+.cv-self.bottom-right {
+  bottom: 12px;
+  right: 20px;
+}
+/* Above the row of people, not over it */
+.cv-self.over-strip.bottom-left,
+.cv-self.over-strip.bottom-right {
+  bottom: 136px;
+}
+.cv-self.dragging {
+  cursor: grabbing;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+.cv-self.speaking {
+  outline: 3px solid var(--online-indicator);
+  outline-offset: -3px;
+}
+.cv-self:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.cv-self video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.cv-self video.mirror {
+  transform: scaleX(-1);
+}
+.cv-self-name {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.56);
+  font-size: 11px;
+}
+.cv-self-name svg {
+  color: #f74343;
+}
+.cv-self-hide {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.56);
+  color: #fff;
+  opacity: 0;
+}
+.cv-self:hover .cv-self-hide,
+.cv-self:focus-within .cv-self-hide {
+  opacity: 1;
+}

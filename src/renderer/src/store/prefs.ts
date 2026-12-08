@@ -8,6 +8,7 @@ import type { RailShortcut } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
 import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
+import type { Corner } from '@renderer/calls/selfview'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -216,6 +217,12 @@ export interface PrefsState {
   callLayout: 'grid' | 'speaker'
   /** Call view: the row of people under a shared screen or the speaker is hidden, for a larger stage */
   callHidePeople: boolean
+  /** Call view: your own video as a small floating tile, never, while you share your screen, or always */
+  callSelfView: 'off' | 'sharing' | 'always'
+  /** The corner of the call the floating self view sits in */
+  callSelfViewCorner: Corner
+  /** Your own video is shown mirrored to you, like a mirror (others always see it the right way round) */
+  callMirrorSelf: boolean
   /** The parts of Hubbub switched off in Settings → Features; one left out is on */
   features: Partial<Record<FeatureId, boolean>>
   /** Tasks: by due date, priority, or the order chosen by hand */
@@ -372,6 +379,9 @@ export const usePrefs = create<PrefsState>()(
       convertEmoticons: true,
       callLayout: 'grid',
       callHidePeople: false,
+      callSelfView: 'sharing',
+      callSelfViewCorner: 'bottom-left',
+      callMirrorSelf: true,
       rhsWidth: null,
       filesPickerFolder: {},
       translateTo: null,

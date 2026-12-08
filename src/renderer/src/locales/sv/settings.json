@@ -1023,5 +1023,22 @@
     "sourceCode": "github licens öppen källkod källkod",
     "exportDiagnostics": "problem rapport rapportera bugg fel support krasch logg fil exportera",
     "log": "öppna logg loggar mapp krasch fel problem"
+  },
+  "callsUx": {
+    "selfView": {
+      "title": "Din video i en liten ruta",
+      "sub": "Svävar i ett hörn av samtalet, i stället för bland de andra. Dra den dit du vill.",
+      "off": "Aldrig",
+      "sharing": "När du delar din skärm",
+      "always": "Alltid"
+    },
+    "mirror": {
+      "title": "Spegelvänd din video",
+      "sub": "Bara för dig, som i en spegel. De andra ser dig alltid rättvänd."
+    },
+    "index": {
+      "selfView": "egen video bild i bild ruta svävande dela skärm",
+      "mirror": "spegel spegelvänd vänd kamera"
+    }
   }
 }

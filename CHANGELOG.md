@@ -69,6 +69,12 @@ All notable changes to Hubbub are documented here. The format follows
   without a restart; "Use system language" (the default) is Swedish when your computer's is. Dates, times
   and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
   in Swedish, and in English on a Swedish computer.
+- **Your own video in a small floating tile**: while you share your screen (or always, or never: **Settings
+  → Chat and calls**), your video floats in a corner of the call instead of taking a place among the
+  others. Drag it anywhere: it settles in the nearest corner, which Hubbub remembers, and stays clear of the
+  call's buttons (the arrow keys move it too). The new button in the call's header, or the eye on the tile,
+  shows or hides it. **Mirror your video** (on unless you switch it off) decides whether you see yourself as
+  in a mirror; the others always see you the right way round.
 
 ### Security
 

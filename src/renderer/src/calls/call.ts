@@ -1508,6 +1508,7 @@ export async function startCall(
       side: null,
       showAllTiles: false,
       stageInGrid: null,
+      selfView: null,
       whiteboard: null,
       whiteboardBy: '',
       stageShows: 'board',

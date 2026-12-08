@@ -268,6 +268,12 @@
     "stripBefore_one": "{{count}} more person this way",
     "stripBefore_other": "{{count}} more people this way",
     "stripAfter_one": "{{count}} more person this way",
-    "stripAfter_other": "{{count}} more people this way"
+    "stripAfter_other": "{{count}} more people this way",
+    "selfView": {
+      "show": "Show yourself in a small tile",
+      "hide": "Hide your small tile",
+      "label": "Your video",
+      "moveHint": "Drag to move, or use the arrow keys"
+    }
   }
 }

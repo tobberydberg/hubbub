@@ -16,6 +16,7 @@ import {
   PanelBottomOpen,
   PanelLeftOpen,
   PhoneOff,
+  PictureInPicture2,
   Presentation as BoardIcon,
   SmilePlus,
   Sparkles,
@@ -64,7 +65,9 @@ import { CallSide, type SidePerson } from './CallSide'
 import { ModeratorRequestsBar } from './ModeratorRequests'
 import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
 import { PeopleStrip } from './PeopleStrip'
+import { SelfView } from './SelfView'
 import { VideoStream } from './VideoStream'
+import { selfViewWanted } from '@renderer/calls/selfview'
 
 // The expanded call: a grid of video tiles in place of the conversation, Mattermost-style, or in a
 // window of its own (popout). A shared screen or a whiteboard takes the stage, with the people in a row
@@ -78,7 +81,7 @@ const GAP = 8
 /** Smallest tile when everyone is shown; below it the grid scrolls */
 const MIN_ALL_TILE_WIDTH = 200
 
-interface Tile {
+export interface Tile {
   id: string
   self?: boolean
   name: string
@@ -200,6 +203,12 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   }, [board, presentation, layout, tiles])
 
   const staged = !inGrid && (board !== null || presentation !== null || speaker !== null)
+  // Your own video in a small tile over the call rather than among the others (not when you're alone in
+  // the grid: that would leave it empty)
+  const selfViewMode = usePrefs((s) => s.callSelfView)
+  const mirrorSelf = usePrefs((s) => s.callMirrorSelf)
+  const selfFloating =
+    selfViewWanted(selfViewMode, call.sharing, call.selfView) && (staged || inGrid || tiles.length > 1)
   const raisedHands = tiles.filter((t) => t.handRaised).length
   const sidePeople = useMemo<SidePerson[]>(
     () =>
@@ -213,7 +222,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   // The row of people under the stage, unless hidden for a larger stage
   const hidePeople = usePrefs((s) => s.callHidePeople)
   const strip = staged && !hidePeople
-  const stripTiles = tiles.filter((t) => t.id !== speaker?.id)
+  const stripTiles = tiles.filter((t) => t.id !== speaker?.id && !(selfFloating && t.self))
   const showAll = call.showAllTiles
   const { shown, hidden } = pickTiles(
     stripTiles,
@@ -311,6 +320,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           key={t.id}
           tile={t}
           accountId={call.accountId}
+          mirror={mirrorSelf}
           onContextMenu={participantMenu.onContextMenu(t)}
         />
       ))}
@@ -375,6 +385,14 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
               {hidePeople ? <PanelBottomOpen size={16} /> : <PanelBottomClose size={16} />}
             </button>
           )}
+          <button
+            className={selfFloating ? 'active' : ''}
+            title={selfFloating ? t('callsUx.selfView.hide') : t('callsUx.selfView.show')}
+            aria-pressed={selfFloating}
+            onClick={() => updateCall((c) => void (c.selfView = !selfFloating))}
+          >
+            <PictureInPicture2 size={16} />
+          </button>
           <button
             className={fullScreen ? 'active' : ''}
             title={fullScreen ? t('view.leaveFullScreen') : t('view.fullScreen')}
@@ -468,6 +486,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                 <TileView
                   tile={speaker}
                   accountId={call.accountId}
+                  mirror={mirrorSelf}
                   stage
                   onContextMenu={participantMenu.onContextMenu(speaker)}
                 />
@@ -487,6 +506,15 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
             >
               {people}
             </div>
+          )}
+          {selfFloating && (
+            <SelfView
+              tile={tiles[0]}
+              accountId={call.accountId}
+              mirror={mirrorSelf}
+              strip={strip}
+              onHide={() => updateCall((c) => void (c.selfView = false))}
+            />
           )}
         </div>
         {call.side && <CallSide call={call} people={sidePeople} />}
@@ -703,11 +731,14 @@ function TileView({
   tile,
   accountId,
   stage,
+  mirror = true,
   onContextMenu
 }: {
   tile: Tile
   accountId: string
   stage?: boolean
+  /** Our own video mirrored (Settings → Chat and calls) */
+  mirror?: boolean
   onContextMenu?: (e: MouseEvent) => void
 }) {
   const { t } = useTranslation(['calls', 'common'])
@@ -724,7 +755,12 @@ function TileView({
   return (
     <div className={className.filter(Boolean).join(' ')} onContextMenu={onContextMenu}>
       {hasVideo ? (
-        <VideoStream stream={stream!} version={tile.streamVersion} mirror={tile.self} contain={stage} />
+        <VideoStream
+          stream={stream!}
+          version={tile.streamVersion}
+          mirror={tile.self && mirror}
+          contain={stage}
+        />
       ) : (
         <Avatar accountId={accountId} name={tile.name} userId={tile.userId} size={stage ? 128 : 96} />
       )}

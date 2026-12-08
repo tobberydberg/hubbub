@@ -72,6 +72,8 @@ export interface ActiveCall {
    * as one tile among the people; a new one takes the stage again
    */
   stageInGrid: string | null
+  /** Your own video as a small floating tile: shown or hidden by hand in this call, null follows Settings */
+  selfView: boolean | null
   /**
    * The whiteboard on the call's stage, for everyone in the call who uses Hubbub (anyone can put one there
    * or take it away), and who put it there ('' for you)

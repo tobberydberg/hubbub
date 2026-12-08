@@ -1023,5 +1023,22 @@
     "sourceCode": "github license open source",
     "exportDiagnostics": "problem report bug support crash error log file",
     "log": "open log folder logs crash error problem"
+  },
+  "callsUx": {
+    "selfView": {
+      "title": "Your video in a small tile",
+      "sub": "Floats in a corner of the call, instead of among the others. Drag it where you like.",
+      "off": "Never",
+      "sharing": "While you share your screen",
+      "always": "Always"
+    },
+    "mirror": {
+      "title": "Mirror your video",
+      "sub": "Only for you, like a mirror. The others always see you the right way round."
+    },
+    "index": {
+      "selfView": "self view own video picture in picture tile floating sharing",
+      "mirror": "mirror flip camera self view"
+    }
   }
 }
