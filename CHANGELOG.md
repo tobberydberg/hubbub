@@ -321,6 +321,11 @@ All notable changes to Hubbub are documented here. The format follows
   header's buttons drop their words and stay reachable, the buttons below wrap onto a second line instead
   of running off the edge, and the People and Chat panel lies over the call. The screen picker and **Add
   people** are dialogs like the others: Tab stays inside, Escape closes them, also in the popped-out window.
+- **Everyone in the row under a shared screen can be reached**: with many people the row scrolled only
+  part of the way (the first tiles were cut off), and tiles could be stretched out of shape. It now scrolls
+  from the first person to the last with any mouse wheel or trackpad, with the arrow keys, Home and End
+  once it has the focus, and with arrows at its ends that say how many people are out of sight that way.
+  Tiles keep their 16:9 shape. **Show everyone** in the grid scrolls with the keyboard too.
 
 ## [0.12.0] - 2026-12-04
 

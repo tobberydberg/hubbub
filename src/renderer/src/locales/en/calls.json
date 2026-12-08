@@ -262,6 +262,12 @@
     "gridWithStage": "Grid: everyone the same size, the shared screen too",
     "stageLarge": "Large: what is shared, or whoever is talking",
     "showLarge": "Show large",
-    "boardTile": "Whiteboard “{{name}}”"
+    "boardTile": "Whiteboard “{{name}}”",
+    "everyone": "Everyone in the call",
+    "strip": "People in the call",
+    "stripBefore_one": "{{count}} more person this way",
+    "stripBefore_other": "{{count}} more people this way",
+    "stripAfter_one": "{{count}} more person this way",
+    "stripAfter_other": "{{count}} more people this way"
   }
 }

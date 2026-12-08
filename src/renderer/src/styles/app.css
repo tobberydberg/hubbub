@@ -15028,3 +15028,58 @@ main:focus-visible,
   padding: 0;
   overflow: visible;
 }
+
+/* The row of people: scrolls sideways to the first and the last tile, which keep their 16:9 */
+.cv-strip-wrap {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.cv-strip {
+  justify-content: safe center;
+  align-items: flex-start;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  overscroll-behavior-x: contain;
+}
+.cv-strip:focus-visible,
+.cv-grid:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.64);
+  outline-offset: -2px;
+}
+.cv-strip .cv-tile {
+  flex: none;
+  height: 108px;
+  aspect-ratio: auto;
+}
+.cv-strip-arrow {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  height: 108px;
+  width: 52px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cv-strip-arrow.before {
+  left: 0;
+  padding-left: 4px;
+  background: linear-gradient(to right, #111317 30%, rgba(17, 19, 23, 0));
+}
+.cv-strip-arrow.after {
+  right: 0;
+  padding-right: 4px;
+  justify-content: flex-end;
+  background: linear-gradient(to left, #111317 30%, rgba(17, 19, 23, 0));
+}
+.cv-strip-arrow:hover {
+  color: var(--online-indicator);
+}
+.cv-grid {
+  justify-content: safe center;
+}

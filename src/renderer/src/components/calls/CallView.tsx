@@ -63,6 +63,7 @@ import { canModerate } from '@renderer/sync/moderation'
 import { CallSide, type SidePerson } from './CallSide'
 import { ModeratorRequestsBar } from './ModeratorRequests'
 import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
+import { PeopleStrip } from './PeopleStrip'
 import { VideoStream } from './VideoStream'
 
 // The expanded call: a grid of video tiles in place of the conversation, Mattermost-style, or in a
@@ -451,7 +452,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                   screen={presentation ? presentation.name : null}
                 />
               </div>
-              {strip && <div className="cv-strip">{people}</div>}
+              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
             </>
           ) : presentation && !inGrid ? (
             <>
@@ -459,7 +460,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                 <ScreenStage presentation={presentation} board={board?.name ?? null} />
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
-              {strip && <div className="cv-strip">{people}</div>}
+              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
             </>
           ) : speaker ? (
             <>
@@ -472,12 +473,16 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                 />
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
-              {strip && <div className="cv-strip">{people}</div>}
+              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
             </>
           ) : (
             <div
               className={`cv-grid${scrolling ? ' scrolling' : ''}`}
               ref={gridRef}
+              // Scrolled with the keyboard too, when everyone doesn't fit
+              tabIndex={scrolling ? 0 : undefined}
+              role={scrolling ? 'group' : undefined}
+              aria-label={scrolling ? t('callsUx.everyone') : undefined}
               style={{ gridTemplateColumns: `repeat(${cols}, ${tileWidth}px)`, gap: GAP }}
             >
               {people}
