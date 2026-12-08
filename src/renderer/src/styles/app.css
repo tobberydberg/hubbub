@@ -15544,3 +15544,238 @@ main:focus-visible,
   outline: 2px solid #fff;
   outline-offset: 1px;
 }
+
+/* --- Mail: writing and reading (mail-ux lane) ------------------------------------------------------------- */
+
+/* Made smaller, the composer stays (with what's typed in it), out of sight */
+.mail-compose-backdrop[hidden] {
+  display: none;
+}
+/* The messages being written that aren't shown in full: a bar each, at the bottom right */
+.mail-compose-bars {
+  position: absolute;
+  right: 20px;
+  bottom: 0;
+  z-index: 50;
+  max-width: calc(100% - 40px);
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  /* One row: with many, they get narrower, then scroll sideways */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mail-compose-bars .mail-compose-bar {
+  position: static;
+  flex: 0 1 260px;
+  min-width: 140px;
+  padding: 0 4px 0 0;
+  gap: 0;
+  cursor: default;
+}
+.mail-compose-bar.failed {
+  box-shadow:
+    inset 0 3px 0 var(--error-text-color, var(--dnd-indicator)),
+    var(--elevation-4);
+}
+.mail-compose-bar-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 6px 10px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.mail-compose-bars .mail-compose-bar .mail-compose-bar-title {
+  flex: 1 0 5em;
+  min-width: 5em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-compose-bars .mail-compose-bar .mail-compose-bar-status {
+  /* Gives way to the subject when the bar is narrow */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.72;
+}
+.mail-compose-bar-close {
+  color: inherit;
+}
+/* The composer floats over Mail (the mail behind stays usable): in the bottom right corner, or where it's
+   dragged by its header */
+.mail-view > .mail-compose-backdrop {
+  display: block;
+  background: none;
+  pointer-events: none;
+}
+.mail-view > .mail-compose-backdrop[hidden] {
+  display: none;
+}
+.mail-compose-backdrop > .mail-compose {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: min(680px, calc(100% - 32px));
+  height: min(620px, calc(100% - 32px));
+  pointer-events: auto;
+  border-color: var(--cc-24, var(--cc-16));
+}
+.mail-compose-backdrop > .mail-compose.above-bars {
+  bottom: 56px;
+  height: min(620px, calc(100% - 72px));
+}
+.mail-compose-backdrop > .mail-compose.floating {
+  right: auto;
+  bottom: auto;
+}
+.mail-compose-backdrop > .mail-compose.large {
+  inset: 16px;
+  width: auto;
+  height: auto;
+}
+.mail-compose:not(.large) > .mail-compose-head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.mail-compose:not(.large) > .mail-compose-head:active {
+  cursor: grabbing;
+}
+.mail-compose-move {
+  cursor: move;
+}
+.mail-compose-status.failed {
+  color: var(--error-text-color, var(--dnd-indicator));
+}
+
+/* The reader: who a message is to, as a short line that opens to every address and header */
+button.mail-message-to {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+button.mail-message-to:hover,
+button.mail-message-to[aria-expanded='true'] {
+  background: var(--cc-08);
+  color: var(--center-channel-color);
+}
+.mail-message-to-names {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-message-to-more {
+  flex: none;
+  font-weight: 600;
+  color: var(--link-color);
+}
+.mail-message-to > svg {
+  flex: none;
+}
+.mail-headers {
+  margin: 0 12px 10px 60px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--cc-04);
+  font-size: 12px;
+}
+.mail-headers dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 6px;
+}
+.mail-headers-row {
+  display: contents;
+}
+.mail-headers dt {
+  padding-top: 3px;
+  color: var(--cc-64);
+}
+.mail-headers dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.mail-headers-date {
+  padding-top: 3px;
+}
+.mail-address {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--cc-16);
+  border-radius: 12px;
+  background: var(--center-channel-bg);
+  color: var(--center-channel-color);
+  font: inherit;
+  cursor: pointer;
+}
+.mail-address:hover {
+  border-color: var(--cc-32, var(--cc-24));
+  background: var(--cc-08);
+}
+.mail-address-name,
+.mail-address-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-address-name {
+  font-weight: 600;
+}
+.mail-address-email {
+  color: var(--cc-64);
+}
+.mail-address-menu-title {
+  display: flex;
+  flex-direction: column;
+  max-width: 280px;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.mail-address-menu-title strong {
+  color: var(--center-channel-color);
+}
+.mail-source-headers {
+  white-space: pre;
+  user-select: text;
+}
+@container mailview (max-width: 560px) {
+  .mail-headers {
+    margin-left: 12px;
+  }
+}
+.mail-compose-bar-open > svg {
+  flex: none;
+}

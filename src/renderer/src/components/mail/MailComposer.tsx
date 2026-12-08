@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -20,8 +21,10 @@ import {
   Link,
   List,
   ListOrdered,
+  ArrowDownRight,
   Maximize2,
   Minimize2,
+  Move,
   Paperclip,
   Quote,
   RemoveFormatting,
@@ -49,10 +52,17 @@ import {
   textToHtml
 } from '@renderer/lib/mail-compose'
 import { quoteSafe } from '@renderer/lib/mail-quote'
+import { writtenPrint } from '@renderer/lib/mail-draft'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast } from '@renderer/store/app'
 import { contactsOf, useContacts } from '@renderer/store/contacts'
-import { useMail, type Compose, type ComposeAttachment, type MailLink } from '@renderer/store/mail'
+import {
+  updateCompose,
+  useMail,
+  type Compose,
+  type ComposeAttachment,
+  type MailLink
+} from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { loadAddressBooks } from '@renderer/sync/contact-book'
 import { correspondentsFor } from '@renderer/sync/correspondents'
@@ -60,6 +70,10 @@ import {
   backendOf,
   changeCompose,
   closeCompose,
+  composeWorthKeeping,
+  discardCompose,
+  keepEditorText,
+  minimizeCompose,
   recentRecipients,
   saveCompose,
   applyAutoSecurity,
@@ -75,6 +89,8 @@ import { linkBlock, linkLimit } from '@renderer/sync/mail-links'
 import { draggedKinds, droppedItem } from '@renderer/lib/drag'
 import { emailsOf } from '@renderer/sync/person'
 import { LargeFiles, LinkChips, type BigFile } from './LargeFiles'
+import { useComposePanel } from './compose-panel'
+import { useSaveLabel } from './ComposeBars'
 
 // Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
 // the subject, and the text, with formatting or as plain text. Pictures pasted or dropped into the text
@@ -102,9 +118,24 @@ export function MailComposer() {
   const { t } = useTranslation(['mail', 'common'])
   const c = useMail((s) => s.compose) as Compose
   const accounts = useMail((s) => s.accounts[c.accountId]?.accounts ?? NONE)
-  const editor = useRef<HTMLDivElement>(null)
-  const [closing, setClosing] = useState(false)
+  const editor = useRef<HTMLDivElement | null>(null)
+  // The editor going away (plain text chosen, the composer closing because another part is shown): what's
+  // typed in it is kept in the message first, so it's there when the composer shows it again
+  const id = c.id
+  const editorRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el && editor.current) keepEditorText(id)
+      editor.current = el
+    },
+    [id]
+  )
+  /** Asking whether to throw the draft away */
+  const [confirm, setConfirm] = useState(false)
+  const saveLabel = useSaveLabel()
   const [large, setLarge] = useState(false)
+  const panel = useComposePanel(large)
+  // Other messages waiting as bars: the composer in its corner stays above them
+  const withBars = useMail((s) => s.shelf.some((x) => x.accountId === c.accountId))
   const sendMenu = useMenuState()
   const templateMenu = useMenuState()
   const securityMenu = useMenuState()
@@ -135,6 +166,9 @@ export function MailComposer() {
       // Whatever the text came from (a quoted mail, a draft made elsewhere): nothing in it styles or
       // covers anything but itself
       editor.current.innerHTML = quoteSafe(c.startHtml)
+      // What it says before anything is typed, to tell later whether anything was
+      const el = editor.current
+      if (c.saved === 'new') updateCompose((x) => void (x.start = writtenPrint({ ...x, text: el.innerText })))
       editor.current.focus()
       // The cursor at the start, above the signature and quote
       const range = document.createRange()
@@ -148,23 +182,23 @@ export function MailComposer() {
   }, [c.plain])
 
   useEffect(() => {
-    setEditorReader(() => {
+    setEditorReader(id, () => {
       const el = editor.current
-      if (!el || useMail.getState().compose?.plain) {
-        const text = useMail.getState().compose?.text ?? ''
-        return { html: textToHtml(text), text }
-      }
+      const now = useMail.getState().compose
+      // Plain text is in the message itself; while made smaller, the editor holds what was kept when it
+      // was (and a hidden editor's text has no line breaks)
+      if (!el || now?.id !== id || now.plain || now.minimized) return null
       return { html: el.innerHTML, text: el.innerText }
     })
-    return () => setEditorReader(null)
-  }, [])
+    return () => setEditorReader(id, null)
+  }, [id])
 
   // Saved as a draft a few seconds after the last change
   useEffect(() => {
     if (c.saved !== 'changed') return
-    const t = setTimeout(() => void saveCompose(), 5000)
+    const t = setTimeout(() => void saveCompose(id), 5000)
     return () => clearTimeout(t)
-  }, [c.saved, c.subject, c.to, c.cc, c.bcc, c.attachments, c.text])
+  }, [id, c.saved, c.subject, c.to, c.cc, c.bcc, c.attachments, c.text])
 
   const identities = useMemo(
     () => accounts.flatMap((a) => a.identities.map((i) => ({ account: a.id, identity: i }))),
@@ -432,12 +466,13 @@ export function MailComposer() {
     )
   }
 
-  const close = (): void => {
-    if (c.saved === 'new' || (c.saved === 'saved' && !c.draft && !c.replaces)) {
-      void closeCompose('discard')
-      return
-    }
-    setClosing(true)
+  /** Close (and Escape): kept in Drafts without asking (a message with nothing in it just goes) */
+  const close = (): void => void closeCompose('save', id)
+
+  /** Discard: asks first only when something would be lost; it can be undone for a few seconds after */
+  const discard = (): void => {
+    if (composeWorthKeeping(id)) setConfirm(true)
+    else discardCompose(id)
   }
 
   const insertTemplate = (id: string): void => {
@@ -484,35 +519,26 @@ export function MailComposer() {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
       send()
-    } else if (e.key === 'Escape' && !closing) {
+    } else if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
-      close()
+      // Asking whether to discard: Escape is "keep editing"
+      if (confirm) setConfirm(false)
+      else close()
     }
   }
 
-  const status =
-    c.saved === 'saving'
-      ? t('common:status.saving')
-      : c.saved === 'saved' && c.draft
-        ? t('compose.draftSaved')
-        : c.saved === 'failed'
-          ? t('compose.notSaved')
-          : ''
-
-  if (c.minimized)
-    return (
-      <div className="mail-compose-bar" onClick={() => changeCompose((x) => void (x.minimized = false))}>
-        <span>{c.subject || t('sidebar.newMessage')}</span>
-        <Maximize2 size={14} />
-      </div>
-    )
+  const status = saveLabel(c)
 
   const identityKey = `${c.account}/${c.identityId}`
+  // Made smaller, it stays as it is, only out of sight (see ComposeBars): the editor keeps what's typed
+  // in it, where the cursor was, and what can be undone
   return (
-    <div className="mail-compose-backdrop">
+    <div className="mail-compose-backdrop" hidden={c.minimized} ref={panel.layerRef}>
       <div
-        className={`mail-compose${large ? ' large' : ''}`}
+        ref={panel.panelRef}
+        className={`mail-compose${large ? ' large' : panel.floating ? ' floating' : withBars ? ' above-bars' : ''}`}
+        style={panel.style}
         role="dialog"
         aria-label={t('sidebar.newMessage')}
         onKeyDown={onKey}
@@ -523,13 +549,30 @@ export function MailComposer() {
         }
         onDrop={(e) => onDrop(e, false)}
       >
-        <header className="mail-compose-head">
+        <header className="mail-compose-head" {...panel.head}>
           <span className="mail-compose-title">{c.subject || t('sidebar.newMessage')}</span>
-          <span className="mail-compose-status">{status}</span>
+          <span className={`mail-compose-status${c.saved === 'failed' ? ' failed' : ''}`} role="status">
+            {status}
+          </span>
+          {!large && (
+            <button
+              className="icon-btn small mail-compose-move"
+              title={t('mailUx.panel.move')}
+              aria-label={t('mailUx.panel.move')}
+              onKeyDown={panel.onMoveKey}
+            >
+              <Move size={15} />
+            </button>
+          )}
+          {panel.floating && (
+            <button className="icon-btn small" title={t('mailUx.panel.dock')} onClick={panel.dock}>
+              <ArrowDownRight size={15} />
+            </button>
+          )}
           <button
             className="icon-btn small"
             title={t('compose.minimize')}
-            onClick={() => changeCompose((x) => void (x.minimized = true))}
+            onClick={() => minimizeCompose(true)}
           >
             <Minimize2 size={15} />
           </button>
@@ -540,7 +583,7 @@ export function MailComposer() {
           >
             <Maximize2 size={15} />
           </button>
-          <button className="icon-btn small" title={t('compose.close')} onClick={close}>
+          <button className="icon-btn small" title={t('mailUx.closeKeeps')} onClick={close}>
             <X size={16} />
           </button>
         </header>
@@ -707,7 +750,7 @@ export function MailComposer() {
           />
         ) : (
           <div
-            ref={editor}
+            ref={editorRef}
             className="mail-compose-editor"
             contentEditable
             suppressContentEditableWarning
@@ -763,17 +806,20 @@ export function MailComposer() {
           </div>
         )}
         {c.error && <div className="mail-compose-error">{c.error}</div>}
-        {closing && (
-          <div className="mail-compose-closing">
-            <span>{t('compose.keepAsDraft')}</span>
-            <button className="btn btn-primary small" onClick={() => void closeCompose('save')}>
-              {t('compose.saveDraft')}
+        {confirm && (
+          <div className="mail-compose-closing" role="alertdialog" aria-label={t('mailUx.confirm.title')}>
+            <span>{t('mailUx.confirm.title')}</span>
+            <button
+              className="btn btn-tertiary small danger"
+              onClick={() => {
+                setConfirm(false)
+                discardCompose(id)
+              }}
+            >
+              {t('compose.discard')}
             </button>
-            <button className="btn btn-tertiary small danger" onClick={() => void closeCompose('discard')}>
-              {c.replaces ? t('compose.discardChanges') : t('compose.discard')}
-            </button>
-            <button className="btn btn-tertiary small" onClick={() => setClosing(false)}>
-              {t('compose.keepWriting')}
+            <button className="btn btn-primary small" autoFocus onClick={() => setConfirm(false)}>
+              {t('mailUx.confirm.keep')}
             </button>
           </div>
         )}
@@ -871,14 +917,10 @@ export function MailComposer() {
             </span>
           )}
           <span className="mail-compose-spacer" />
-          <button className="icon-btn" title={t('compose.saveDraftNow')} onClick={() => void saveCompose()}>
+          <button className="icon-btn" title={t('compose.saveDraftNow')} onClick={() => void saveCompose(id)}>
             <Save size={17} />
           </button>
-          <button
-            className="icon-btn"
-            title={t('compose.discard')}
-            onClick={() => (c.saved === 'new' ? void closeCompose('discard') : setClosing(true))}
-          >
+          <button className="icon-btn" title={t('mailUx.discardTitle')} onClick={discard}>
             <Trash2 size={17} />
           </button>
         </footer>

@@ -600,5 +600,50 @@
   },
   "a11y": {
     "removeName": "Ta bort {{name}}"
+  },
+  "mailUx": {
+    "status": {
+      "saved": "Sparat {{time}}",
+      "retrying": "Kunde inte spara – försöker igen",
+      "unsaved": "Inte sparat än"
+    },
+    "notSavedKept": "Utkastet kunde inte sparas på servern. Det finns kvar på den här datorn och sparas så snart det går.",
+    "discarded": "Utkastet slängdes",
+    "bars": {
+      "label": "Meddelanden som skrivs",
+      "goOn": "Fortsätt skriva",
+      "close": "Stäng (sparas i Utkast)"
+    },
+    "panel": {
+      "move": "Flytta (piltangenter; Home lägger tillbaka den i hörnet)",
+      "dock": "Tillbaka till hörnet"
+    },
+    "closeKeeps": "Stäng – sparas som utkast (Esc)",
+    "discardTitle": "Släng utkastet",
+    "confirm": {
+      "title": "Slänga utkastet?",
+      "keep": "Fortsätt skriva"
+    },
+    "headers": {
+      "more": "+{{count}} till",
+      "details": "Visa från vem och till vem",
+      "hideDetails": "Dölj detaljer",
+      "replyTo": "Svara till",
+      "date": "Datum",
+      "showAll": "Visa alla rubrikfält",
+      "title": "Rubrikfält i ”{{subject}}”",
+      "titleNoSubject": "Meddelandets rubrikfält",
+      "copy": "Kopiera",
+      "copied": "Rubrikfälten kopierades",
+      "sourceCopied": "Källkoden kopierades"
+    },
+    "address": {
+      "copy": "Kopiera adressen",
+      "copied": "Adressen kopierades",
+      "write": "Mejla",
+      "addContact": "Lägg till i kontakter",
+      "card": "Visa kort",
+      "actions": "{{address}}: åtgärder"
+    }
   }
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  FileText,
   Archive,
   Clock,
   Code,
@@ -33,6 +34,7 @@ import type { MailFolder, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { folderRows, labelKeyword, labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
+import { rawHeaders } from '@renderer/lib/mail-headers'
 import { setApp, showToast } from '@renderer/store/app'
 import { useMail } from '@renderer/store/mail'
 import { followUpOnMail } from '@renderer/sync/followup'
@@ -348,6 +350,16 @@ export async function viewSource(accountId: string, m: MailSummary): Promise<voi
   }
 }
 
+/** The message's header lines as they came, all of them (Show all headers) */
+export async function showHeaders(accountId: string, m: MailSummary): Promise<void> {
+  try {
+    const text = await window.hubbub.mail.source(accountId, backendOf(accountId).source(m))
+    useMail.setState((s) => void (s.source = { subject: m.subject, text: rawHeaders(text), headers: true }))
+  } catch (err) {
+    showToast(t('mail:menu.sourceFailed', { error: errorText(err) }), 'error')
+  }
+}
+
 export async function saveEml(accountId: string, m: MailSummary): Promise<void> {
   try {
     await window.hubbub.mail.saveEml(
@@ -596,6 +608,11 @@ export function MessageMenu({
             })}
           />
           <MenuSeparator />
+          <MenuItem
+            icon={<FileText size={18} />}
+            label={t('mailUx.headers.showAll')}
+            onClick={run(() => void showHeaders(accountId, first))}
+          />
           <MenuItem
             icon={<Code size={18} />}
             label={t('menu.viewSource')}

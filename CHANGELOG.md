@@ -139,6 +139,29 @@ All notable changes to Hubbub are documented here. The format follows
   and is kept out of your own screen share where the system allows it (macOS, Windows 10 and later).
   **Settings → Chat and calls → Mini call window** switches it off.
 
+- **Every address on a message, and all its headers**: the "to …" line above a message no longer runs out
+  of room. It names the first few people and says "+64 more"; click it for From, Reply to, To, Cc and Bcc
+  with every address, wrapping however many there are. Point at an address to see the name and address;
+  click it to copy the address, write to it, add it to your contacts (when it isn't there yet) or see the
+  person's card. **Show all headers** (there, and in the message's **⋯** menu) shows the message's header
+  lines as they came, to scroll through and copy; **View source** has a **Copy** button too.
+
+### Changed
+
+- **The mail composer floats, and can be moved**: it no longer darkens Mail and holds it still: it sits in
+  the bottom right corner, and the mail behind it can be read and clicked while you write. Drag it by its
+  header to wherever suits you; it stays inside the window when that gets smaller, and new messages open
+  where you put the last one. Without a mouse: the move button in its header moves it with the arrow keys
+  (Shift for bigger steps), and Home (or the corner button) puts it back in its corner. Maximize and
+  make smaller work as before.
+
+- **Closing and discarding a draft is calmer**: the close button (and Escape) keeps the message in Drafts
+  without asking, and says "Saved in Drafts"; a message you wrote nothing in just closes. The trash button
+  asks "Discard this draft?" only when something would be lost (**Discard** or **Keep editing**; Escape
+  keeps editing), and **Undo** brings the message back for a few seconds after. A draft opened from Drafts
+  goes from there too when discarded. The composer says how saving goes: "Saving…", "Saved 12:03", or
+  "Couldn't save — retrying" (it tries again by itself). The same for new messages, replies and forwards.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending
@@ -425,6 +448,14 @@ All notable changes to Hubbub are documented here. The format follows
   from the first person to the last with any mouse wheel or trackpad, with the arrow keys, Home and End
   once it has the focus, and with arrows at its ends that say how many people are out of sight that way.
   Tiles keep their 16:9 shape. **Show everyone** in the grid scrolls with the keyboard too.
+
+- **A message being written never loses what you typed**: making the composer smaller and opening it again
+  showed an empty message, and the draft saved meanwhile was empty too; showing another part of Hubbub and
+  coming back to Mail brought back the text as it was when the composer opened. The text now stays as you
+  left it, with the cursor where it was. Starting a new message (or a reply) while writing one puts the
+  first aside as a bar at the bottom of Mail, saved as a draft, to go on with later; several can wait like
+  that. Everything being written is also kept on this computer as you type, so after Hubbub quits (or
+  closes unexpectedly) your messages come back as bars, and are saved as drafts.
 
 ## [0.12.0] - 2026-12-04
 

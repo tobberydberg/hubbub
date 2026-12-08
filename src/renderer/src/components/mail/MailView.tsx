@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import {
+  Copy,
   Archive,
   BookmarkPlus,
   CheckSquare,
@@ -59,12 +60,14 @@ import {
   moveMessages
 } from '@renderer/sync/mail'
 import { sourceOf } from '@renderer/sync/mail-invitations'
+import { copyText } from '@renderer/sync/actions'
 import { useFeature } from '@renderer/sync/features'
 import { Modal } from '../common/Modal'
 import { KeptSearchNote, OfflineNotice } from '../common/PendingChanges'
 import { OutboxList, OutboxReader } from './Outbox'
 import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common/Menu'
 import { MailComposer } from './MailComposer'
+import { ComposeBars } from './ComposeBars'
 import { DiscussInChat } from './DiscussInChat'
 import { VipBadge } from '../common/VipStar'
 import { startDrag } from '@renderer/lib/drag'
@@ -122,7 +125,8 @@ export function MailView({ accountId }: { accountId: string }) {
   const go = useRef<number>(0)
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (useApp.getState().modal || useMail.getState().compose?.minimized === false) return
+      // The composer floats beside the mail: Mail's keys work outside it, not in it
+      if (useApp.getState().modal || (e.target as Element | null)?.closest?.('.mail-compose')) return
       if (typing(e.target) || e.altKey) return
       const mod = e.metaKey || e.ctrlKey
       const sel = (): MailSummary[] => selectedMessages(accountId)
@@ -270,16 +274,38 @@ export function MailView({ accountId }: { accountId: string }) {
         </>
       )}
       {compose?.accountId === accountId && <MailComposer key={compose.id} />}
+      <ComposeBars accountId={accountId} />
       <KeyLookupDialog />
       <DiscussInChat />
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}
       {source && (
         <Modal
-          title={source.subject ? t('view.sourceOf', { subject: source.subject }) : t('view.sourceOfMessage')}
+          title={
+            source.headers
+              ? source.subject
+                ? t('mailUx.headers.title', { subject: source.subject })
+                : t('mailUx.headers.titleNoSubject')
+              : source.subject
+                ? t('view.sourceOf', { subject: source.subject })
+                : t('view.sourceOfMessage')
+          }
           size="large"
           onClose={() => useMail.setState((s) => void (s.source = null))}
+          footer={
+            <button
+              className="btn btn-tertiary"
+              onClick={() =>
+                void copyText(
+                  source.text,
+                  source.headers ? t('mailUx.headers.copied') : t('mailUx.headers.sourceCopied')
+                )
+              }
+            >
+              <Copy size={15} /> {t('mailUx.headers.copy')}
+            </button>
+          }
         >
-          <pre className="mail-source">
+          <pre className={`mail-source${source.headers ? ' mail-source-headers' : ''}`} tabIndex={0}>
             {/* eslint-disable-next-line i18next/no-literal-string -- the message's own text, cut short */}
             {source.text.length > 2_000_000 ? `${source.text.slice(0, 2_000_000)}\n…` : source.text}
           </pre>

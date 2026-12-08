@@ -505,10 +505,11 @@ describe('saving the draft', () => {
     expect(sentWith).toEqual({ kind: 'nextcloud', id: 7 })
   })
 
-  it('throws the draft away when the message is', async () => {
+  it('throws the draft away when the message is (once it can no longer be taken back)', async () => {
     write({ draft: { kind: 'nextcloud', id: 7 } })
     await mail.closeCompose('discard')
     expect(compose()).toBeNull()
+    await vi.advanceTimersByTimeAsync(mail.DISCARD_UNDO)
     expect(nc.calls).toEqual(['deleteDraft {"kind":"nextcloud","id":7}'])
   })
 
