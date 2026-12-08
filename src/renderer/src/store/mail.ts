@@ -129,6 +129,10 @@ export interface Compose {
   /** A draft opened again: it goes away once this one is saved or sent */
   replaces?: MailSummary
   saved: 'new' | 'saved' | 'saving' | 'changed' | 'failed'
+  /** When the draft was last saved, ms */
+  savedAt?: number
+  /** What was written when the composer opened (see writtenPrint): whether anything was written since */
+  start?: string
   sending: boolean
   error?: string
   /** Made smaller, to see the mail behind */
@@ -142,6 +146,8 @@ export interface Compose {
 export const useMail = create<{
   accounts: Record<string, MailAccountState>
   compose: Compose | null
+  /** Messages being written that were put aside (shown as bars to take up again), oldest first */
+  shelf: Compose[]
   /** Unread in the inboxes, per server, for the Mail button */
   unread: Record<string, number>
   /** A mail thread being taken to a conversation (Discuss in chat) */
@@ -150,7 +156,17 @@ export const useMail = create<{
   source: { subject: string; text: string } | null
   /** Keys looked up online for recipients without one, shown to keep */
   lookup: { emails: string[] } | null
-}>()(immer(() => ({ accounts: {}, compose: null, unread: {}, source: null, lookup: null, discuss: null })))
+}>()(
+  immer(() => ({
+    accounts: {},
+    compose: null,
+    shelf: [],
+    unread: {},
+    source: null,
+    lookup: null,
+    discuss: null
+  }))
+)
 
 const fresh = (backend: MailBackendKind): MailAccountState => ({
   backend,
@@ -186,6 +202,20 @@ export function updateCompose(fn: (c: Compose) => void): void {
   useMail.setState((s) => {
     if (s.compose) fn(s.compose)
   })
+}
+
+/** Changes a message being written, whether it's in the composer or put aside */
+export function updateComposeById(id: string, fn: (c: Compose) => void): void {
+  useMail.setState((s) => {
+    const c = s.compose?.id === id ? s.compose : s.shelf.find((x) => x.id === id)
+    if (c) fn(c)
+  })
+}
+
+/** A message being written, in the composer or put aside */
+export const composeById = (id: string): Compose | undefined => {
+  const s = useMail.getState()
+  return s.compose?.id === id ? s.compose : s.shelf.find((x) => x.id === id)
 }
 
 /** The place's key, with the search */

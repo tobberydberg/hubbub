@@ -25,7 +25,8 @@ import {
 } from '@renderer/lib/mail-compose'
 import { countUnreadChange } from '@renderer/lib/mail-folders'
 import { parseQuery } from '@renderer/lib/mail-query'
-import { saveTracker } from '@renderer/lib/save-tracker'
+import { saveTracker, type SaveTracker } from '@renderer/lib/save-tracker'
+import { retryDelay, worthKeeping, writtenPrint } from '@renderer/lib/mail-draft'
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
 import { readStoredList, withStrings } from '@renderer/lib/stored-state'
@@ -34,9 +35,11 @@ import { imagesTrusted } from '@renderer/lib/mail-trust'
 import { t } from '@renderer/i18n'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import {
+  composeById,
   mailOf,
   placeKey,
   updateCompose,
+  updateComposeById,
   updateMail,
   useMail,
   type Compose,
@@ -64,6 +67,7 @@ import { putInOutbox } from './mail-outbox'
 import { newMessageId, sendOutcome, checkSent } from '@renderer/lib/mail-outbox'
 import { onRestart } from '@renderer/lib/mail-unsent'
 import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
+import { keepWriting, leftWriting } from './mail-kept'
 import { offlineLimits } from '@renderer/lib/mail-offline'
 import { isConnectionError } from '@renderer/lib/connection'
 import { NeedsConnection, registerReplay, replayPending } from './offline'
@@ -158,6 +162,8 @@ export async function loadMail(accountId: string): Promise<void> {
     updateBadge(accountId)
     // Messages that were on their way out when Hubbub quit
     if (accounts.length) void resumeUnsent(accountId)
+    // Messages that were being written when Hubbub quit: put aside, to take up again
+    if (accounts.length) void resumeWriting(accountId)
     // Everyone you've mailed with, for To, Cc and Bcc: read through once a week, after Mail has settled
     setTimeout(() => void scanCorrespondents(accountId), 30_000)
     // The last 30 days kept on this computer, to read offline
@@ -958,10 +964,50 @@ export function deleteFolder(accountId: string, folder: MailFolder, name: string
 
 // Writing
 
-/** Reads what the editor holds (set by the composer while it's open) */
-let readEditor: (() => { html: string; text: string }) | null = null
-export function setEditorReader(fn: (() => { html: string; text: string }) | null): void {
-  readEditor = fn
+type EditorContent = { html: string; text: string }
+
+/**
+ * Reads what the editor holds, for the message it's showing (set by the composer while it's open). What's
+ * typed in the editor lives only there until it's read: when the editor goes away (made smaller before,
+ * another part of Hubbub shown, another message taken up), what it holds is kept in the message first,
+ * so the composer shows it again and the draft saves it.
+ */
+let readEditor: { id: string; read: () => EditorContent | null } | null = null
+export function setEditorReader(id: string, fn: (() => EditorContent | null) | null): void {
+  if (fn) {
+    readEditor = { id, read: fn }
+    return
+  }
+  if (readEditor?.id !== id) return
+  keepEditorText(id)
+  readEditor = null
+}
+
+function editorContent(id: string): EditorContent | null {
+  if (readEditor?.id !== id) return null
+  try {
+    return readEditor.read()
+  } catch {
+    return null
+  }
+}
+
+/** What the editor holds now goes into its message (not a change: it's what was typed already) */
+export function keepEditorText(id = useMail.getState().compose?.id): void {
+  const c = id ? composeById(id) : undefined
+  if (!c || c.plain) return
+  const content = editorContent(c.id)
+  if (!content || (content.html === c.startHtml && content.text === c.text)) return
+  updateComposeById(c.id, (x) => {
+    x.startHtml = content.html
+    x.text = content.text
+  })
+}
+
+/** What a message being written holds: the editor's text for the one in the composer */
+function contentOf(c: Compose): EditorContent {
+  if (c.plain) return { html: textToHtml(c.text), text: c.text }
+  return editorContent(c.id) ?? { html: c.startHtml, text: c.text }
 }
 
 const signatureHtml = (sig: string | undefined, text?: boolean): string => {
@@ -1007,8 +1053,8 @@ export async function newMessage(
     showToast(mailOf(accountId)?.error ?? t('notices:mail.notSetUp'), 'error')
     return
   }
-  const current = useMail.getState().compose
-  if (current && current.saved === 'changed') await closeCompose('save')
+  // The message being written (if any) is put aside: kept, saved as a draft, and shown as a bar to take up
+  setAside()
   const place = mailOf(accountId)?.place
   const acc = account(accountId, init.account ?? (place?.kind === 'folder' ? place.account : undefined))
   if (!acc) return
@@ -1044,6 +1090,7 @@ export async function newMessage(
       text,
       plain
     }
+    s.compose.start = writtenPrint(s.compose)
     if (s.compose.cc.length) s.compose.showCc = true
     if (s.compose.bcc.length) s.compose.showBcc = true
   })
@@ -1286,19 +1333,29 @@ export async function editDraft(accountId: string, m: MailSummary): Promise<void
   }
 }
 
-/** Counts what's written, so a save knows whether more was typed while it ran */
-const composeEdits = saveTracker()
-/** The save of the draft going on */
+/** Counts what's written in each message, so a save knows whether more was typed while it ran */
+const composeEdits = new Map<string, SaveTracker>()
+const editsOf = (id: string): SaveTracker => {
+  let tracker = composeEdits.get(id)
+  if (!tracker) composeEdits.set(id, (tracker = saveTracker()))
+  return tracker
+}
+/** The save of a draft going on (one at a time) */
 let savingCompose: Promise<boolean> | null = null
+/** Failed saves in a row, by message: tried again by themselves, waiting longer each time */
+const saveTries = new Map<string, number>()
 
 export function changeCompose(fn: (c: Compose) => void): void {
-  composeEdits.edit()
+  const id = useMail.getState().compose?.id
+  if (!id) return
+  editsOf(id).edit()
   updateCompose((c) => {
     fn(c)
     // Another message now than the one a send was tried with
     c.messageId = undefined
     if (c.saved !== 'saving') c.saved = 'changed'
   })
+  keepSoon()
 }
 
 /** The message being written, ready to send */
@@ -1306,7 +1363,7 @@ function sending(c: Compose): Sending | null {
   const acc = account(c.accountId, c.account)
   if (!acc) return null
   const identity = acc.identities.find((i) => i.id === c.identityId) ?? acc.identities[0]
-  const content = readEditor?.() ?? { html: c.startHtml, text: c.text }
+  const content = contentOf(c)
   const text = c.plain ? c.text : content.text
   const strip = (a: ComposeAttachment): OutgoingMail['attachments'][number] => {
     const { uid: _u, size: _s, ...rest } = a
@@ -1332,18 +1389,19 @@ function sending(c: Compose): Sending | null {
 }
 
 /**
- * Saves the message being written as a draft. One save at a time: asked again while one runs, it waits
- * for that one and then saves what was written since.
+ * Saves a message being written as a draft: the one in the composer, or one put aside. One save at a
+ * time: asked again while one runs, it waits for that one and then saves what was written since.
  */
-export async function saveCompose(): Promise<boolean> {
+export async function saveCompose(id = useMail.getState().compose?.id): Promise<boolean> {
+  if (!id) return false
   while (savingCompose) {
-    const before = useMail.getState().compose?.id
     const ok = await savingCompose
-    const now = useMail.getState().compose
-    // That save had everything (or the message is gone, or another): nothing more to do
-    if (!now || now.id !== before || now.saved === 'saved') return ok
+    const now = composeById(id)
+    // That save had everything (or the message is gone): nothing more to do
+    if (!now) return ok
+    if (now.saved === 'saved' && now.draft) return true
   }
-  const run = saveComposeNow()
+  const run = saveComposeNow(id)
   savingCompose = run
   try {
     return await run
@@ -1352,58 +1410,248 @@ export async function saveCompose(): Promise<boolean> {
   }
 }
 
-async function saveComposeNow(): Promise<boolean> {
-  const c = useMail.getState().compose
+async function saveComposeNow(id: string): Promise<boolean> {
+  const c = composeById(id)
   if (!c || c.sending) return false
   const mail = sending(c)
   if (!mail) return false
-  const id = c.id
   // What's read from the editor now is what this save holds: more may be typed while it runs
-  const complete = composeEdits.begin()
-  updateCompose((x) => void (x.saved = 'saving'))
+  const complete = editsOf(id).begin()
+  const failedBefore = saveTries.has(id)
+  updateComposeById(id, (x) => void (x.saved = 'saving'))
   try {
     const backend = backendOf(c.accountId)
     const ref = await backend.saveDraft(mail, c.draft)
     const replaces = c.replaces
     if (replaces) await backend.remove([replaces]).catch(() => undefined)
-    useMail.setState((s) => {
-      if (s.compose?.id !== id) return
-      if (ref) s.compose.draft = ref
-      s.compose.replaces = undefined
+    saveTries.delete(id)
+    updateComposeById(id, (x) => {
+      if (ref) x.draft = ref
+      x.replaces = undefined
+      x.savedAt = Date.now()
+      // The draft's own error is over; one from sending stays until it's sent again
+      if (failedBefore && x.error?.startsWith(draftErrorPrefix())) x.error = undefined
       // Written on while saving: that isn't in the draft yet, so it's saved again in a moment
-      if (s.compose.saved === 'saving') s.compose.saved = complete() ? 'saved' : 'changed'
+      if (x.saved === 'saving') x.saved = complete() ? 'saved' : 'changed'
     })
+    keepSoon()
+    // In Drafts at once, when Drafts is shown
+    if (currentFolder(c.accountId)?.role === 'drafts' && !backend.storeDraft)
+      void loadList(c.accountId, false, true)
     return true
   } catch (err) {
-    useMail.setState((s) => {
-      if (s.compose?.id !== id) return
-      s.compose.saved = 'failed'
-      s.compose.error = t('notices:mail.draftNotSaved', { error: errorText(err) })
+    updateComposeById(id, (x) => {
+      x.saved = 'failed'
+      x.error = t('notices:mail.draftNotSaved', { error: errorText(err) })
     })
+    retrySave(id)
     return false
   }
 }
 
-/** Closes the message being written: saving it as a draft, or throwing it away */
-export async function closeCompose(how: 'save' | 'discard'): Promise<void> {
+const draftErrorPrefix = (): string => t('notices:mail.draftNotSaved', { error: '' })
+
+/** A draft that couldn't be saved is tried again by itself, a while later each time ("retrying") */
+function retrySave(id: string): void {
+  const tries = (saveTries.get(id) ?? 0) + 1
+  saveTries.set(id, tries)
+  setTimeout(() => {
+    if (composeById(id)?.saved === 'failed') void saveCompose(id)
+  }, retryDelay(tries))
+}
+
+/** Takes a message being written out of the composer, or from those put aside */
+function dropCompose(id: string): void {
+  useMail.setState((s) => {
+    if (s.compose?.id === id) s.compose = null
+    s.shelf = s.shelf.filter((x) => x.id !== id)
+  })
+  composeEdits.delete(id)
+  saveTries.delete(id)
+  keepSoon()
+}
+
+/** Whether a message being written has anything in it worth keeping (or asking about) */
+export function composeWorthKeeping(id = useMail.getState().compose?.id): boolean {
+  keepEditorText(id)
+  const c = id ? composeById(id) : undefined
+  return !!c && worthKeeping(c, c.start)
+}
+
+/**
+ * Closes the message being written. `save` (the close button, Escape): it's kept in Drafts, without
+ * asking; one with nothing written goes without a trace. When the draft can't be saved now, it's put
+ * aside instead, kept on this computer and tried again, so nothing is lost. `discard`: thrown away, with a
+ * few seconds to take that back (see discardCompose).
+ */
+export async function closeCompose(
+  how: 'save' | 'discard',
+  id = useMail.getState().compose?.id
+): Promise<void> {
+  if (!id) return
+  keepEditorText(id)
+  const c = composeById(id)
+  if (!c || c.sending) return
+  if (how === 'discard') return discardCompose(id)
+  if (!worthKeeping(c, c.start)) return dropCompose(id)
+  const backend = backendOf(c.accountId)
+  // Typed on while it saved: saved again, so the draft has the last word
+  for (let i = 0; i < 3; i++) {
+    const now = composeById(id)
+    if (!now || (now.saved === 'saved' && now.draft)) break
+    if (!(await saveCompose(id))) {
+      // Tried again by itself meanwhile (see retrySave)
+      if (useMail.getState().compose?.id === id) setAside(false)
+      showToast(t('mail:mailUx.notSavedKept'), 'error')
+      return
+    }
+  }
+  const saved = composeById(id)
+  if (!saved) return
+  if (saved.draft && backend.storeDraft) await backend.storeDraft(saved.draft).catch(() => undefined)
+  dropCompose(id)
+  showToast(t('notices:mail.savedInDrafts'))
+  void refreshFolders(c.accountId)
+  const folder = currentFolder(c.accountId)
+  if (folder?.role === 'drafts') void loadList(c.accountId, false, true)
+}
+
+/** How long a message thrown away can be taken back, ms */
+export const DISCARD_UNDO = 8000
+
+/**
+ * Throws a message being written away. Its draft (and the one it was opened from) goes once the few
+ * seconds to take it back (Undo) are over; Undo brings the message back as it was.
+ */
+export function discardCompose(id = useMail.getState().compose?.id): void {
+  if (!id) return
+  keepEditorText(id)
+  const c = composeById(id)
+  if (!c || c.sending) return
+  const worth = worthKeeping(c, c.start)
+  dropCompose(id)
+  if (!worth) return
+  const backend = backendOf(c.accountId)
+  let undone = false
+  const timer = setTimeout(() => {
+    if (undone) return
+    if (c.draft) void backend.deleteDraft(c.draft).catch(() => undefined)
+    if (c.replaces) void backend.remove([c.replaces]).catch(() => undefined)
+    if (c.draft || c.replaces) {
+      void refreshFolders(c.accountId)
+      if (currentFolder(c.accountId)?.role === 'drafts') void loadList(c.accountId, false, true)
+    }
+  }, DISCARD_UNDO)
+  showToast(
+    t('mail:mailUx.discarded'),
+    'info',
+    {
+      label: t('common:actions.undo'),
+      run: () => {
+        if (undone) return
+        undone = true
+        clearTimeout(timer)
+        if (useMail.getState().compose) setAside()
+        useMail.setState((s) => void (s.compose = { ...c, minimized: false }))
+        keepSoon()
+        if (useApp.getState().accounts[c.accountId]?.view !== 'mail') showMail(c.accountId)
+      }
+    },
+    DISCARD_UNDO
+  )
+}
+
+/**
+ * Puts the message being written aside: kept as written, saved as a draft (when it has anything new),
+ * and shown as a bar at the bottom to take up again. One with nothing written just goes.
+ */
+export function setAside(save = true): void {
   const c = useMail.getState().compose
   if (!c) return
-  const backend = backendOf(c.accountId)
-  if (how === 'save') {
-    if (c.saved !== 'saved' || !c.draft) {
-      if (!(await saveCompose())) return
-    }
-    const saved = useMail.getState().compose
-    if (saved?.draft && backend.storeDraft) await backend.storeDraft(saved.draft).catch(() => undefined)
-    useMail.setState((s) => void (s.compose = null))
-    showToast(t('notices:mail.savedInDrafts'))
-    void refreshFolders(c.accountId)
-    const folder = currentFolder(c.accountId)
-    if (folder?.role === 'drafts') void loadList(c.accountId, false, true)
+  keepEditorText(c.id)
+  const now = useMail.getState().compose
+  if (!now) return
+  if (!worthKeeping(now, now.start)) return dropCompose(now.id)
+  useMail.setState((s) => {
+    if (!s.compose) return
+    s.compose.minimized = true
+    s.shelf.push(s.compose)
+    s.compose = null
+  })
+  keepSoon()
+  if (save && (now.saved !== 'saved' || !now.draft)) void saveCompose(now.id)
+}
+
+/** Takes up a message put aside (or the one made smaller) in the composer; the one there is put aside */
+export function takeUpCompose(id: string): void {
+  const s = useMail.getState()
+  if (s.compose?.id === id) {
+    updateCompose((x) => void (x.minimized = false))
     return
   }
-  useMail.setState((s) => void (s.compose = null))
-  if (c.draft) await backend.deleteDraft(c.draft)
+  const c = s.shelf.find((x) => x.id === id)
+  if (!c) return
+  if (s.compose) setAside()
+  useMail.setState((x) => {
+    const i = x.shelf.findIndex((y) => y.id === id)
+    if (i < 0) return
+    const [taken] = x.shelf.splice(i, 1)
+    taken.minimized = false
+    x.compose = taken
+  })
+  if (useApp.getState().accounts[c.accountId]?.view !== 'mail') showMail(c.accountId)
+}
+
+/** Makes the message being written smaller (to see the mail behind), or full size again */
+export function minimizeCompose(minimized: boolean): void {
+  if (minimized) keepEditorText()
+  updateCompose((x) => void (x.minimized = minimized))
+}
+
+// Kept on this computer as it's written (see mail-kept.ts)
+
+let keepTimer: ReturnType<typeof setTimeout> | null = null
+
+/** Everything being written, the composer's with what its editor holds now */
+function writingNow(): Compose[] {
+  const s = useMail.getState()
+  const list = [...s.shelf]
+  if (s.compose) {
+    const c = s.compose
+    const content = c.plain ? null : editorContent(c.id)
+    list.push(content ? { ...c, startHtml: content.html, text: content.text } : c)
+  }
+  return list.filter((c) => !c.sending)
+}
+
+function keepNow(): void {
+  if (keepTimer) clearTimeout(keepTimer)
+  keepTimer = null
+  keepWriting(writingNow())
+}
+
+function keepSoon(): void {
+  if (keepTimer) clearTimeout(keepTimer)
+  keepTimer = setTimeout(keepNow, 800)
+}
+
+useMail.subscribe((s, was) => {
+  if (s.compose !== was.compose || s.shelf !== was.shelf) keepSoon()
+})
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  // The window closing (quitting Hubbub): what's being written is kept as it is that moment
+  window.addEventListener('beforeunload', () => keepNow())
+}
+
+/** Messages being written when Hubbub quit, put aside to take up again */
+async function resumeWriting(accountId: string): Promise<void> {
+  const found = await leftWriting(accountId).catch(() => [] as Compose[])
+  if (!found.length) return
+  useMail.setState((s) => {
+    for (const c of found) if (s.compose?.id !== c.id && !s.shelf.some((x) => x.id === c.id)) s.shelf.push(c)
+  })
+  // Saved as drafts (one after another) when they weren't when Hubbub quit
+  for (const c of found) if (c.saved !== 'saved' || !c.draft) await saveCompose(c.id)
 }
 
 /**
@@ -1987,10 +2235,22 @@ onMailSourceChanged((accountId) => forgetMail(accountId))
 
 /** When the mail settings change, Mail starts over */
 export function forgetMail(accountId: string): void {
+  keepEditorText()
   useMail.setState((s) => {
     delete s.accounts[accountId]
     delete s.unread[accountId]
-    if (s.compose?.accountId === accountId) s.compose = null
+    // What's being written there isn't lost: put aside, to be saved as a new draft where Mail now reads
+    if (s.compose?.accountId === accountId) {
+      s.compose.minimized = true
+      s.shelf.push(s.compose)
+      s.compose = null
+    }
+    for (const c of s.shelf)
+      if (c.accountId === accountId) {
+        c.draft = undefined
+        c.replaces = undefined
+        if (c.saved !== 'new') c.saved = 'changed'
+      }
   })
   notified.forEach((_v, k) => k.startsWith(`${accountId}/`) && notified.delete(k))
 }

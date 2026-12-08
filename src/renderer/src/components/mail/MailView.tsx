@@ -65,6 +65,7 @@ import { KeptSearchNote, OfflineNotice } from '../common/PendingChanges'
 import { OutboxList, OutboxReader } from './Outbox'
 import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common/Menu'
 import { MailComposer } from './MailComposer'
+import { ComposeBars } from './ComposeBars'
 import { DiscussInChat } from './DiscussInChat'
 import { VipBadge } from '../common/VipStar'
 import { startDrag } from '@renderer/lib/drag'
@@ -270,6 +271,7 @@ export function MailView({ accountId }: { accountId: string }) {
         </>
       )}
       {compose?.accountId === accountId && <MailComposer key={compose.id} />}
+      <ComposeBars accountId={accountId} />
       <KeyLookupDialog />
       <DiscussInChat />
       {help && <ShortcutHelp onClose={() => setHelp(false)} />}

@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -49,10 +50,17 @@ import {
   textToHtml
 } from '@renderer/lib/mail-compose'
 import { quoteSafe } from '@renderer/lib/mail-quote'
+import { writtenPrint } from '@renderer/lib/mail-draft'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast } from '@renderer/store/app'
 import { contactsOf, useContacts } from '@renderer/store/contacts'
-import { useMail, type Compose, type ComposeAttachment, type MailLink } from '@renderer/store/mail'
+import {
+  updateCompose,
+  useMail,
+  type Compose,
+  type ComposeAttachment,
+  type MailLink
+} from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { loadAddressBooks } from '@renderer/sync/contact-book'
 import { correspondentsFor } from '@renderer/sync/correspondents'
@@ -60,6 +68,8 @@ import {
   backendOf,
   changeCompose,
   closeCompose,
+  keepEditorText,
+  minimizeCompose,
   recentRecipients,
   saveCompose,
   applyAutoSecurity,
@@ -102,7 +112,17 @@ export function MailComposer() {
   const { t } = useTranslation(['mail', 'common'])
   const c = useMail((s) => s.compose) as Compose
   const accounts = useMail((s) => s.accounts[c.accountId]?.accounts ?? NONE)
-  const editor = useRef<HTMLDivElement>(null)
+  const editor = useRef<HTMLDivElement | null>(null)
+  // The editor going away (plain text chosen, the composer closing because another part is shown): what's
+  // typed in it is kept in the message first, so it's there when the composer shows it again
+  const id = c.id
+  const editorRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el && editor.current) keepEditorText(id)
+      editor.current = el
+    },
+    [id]
+  )
   const [closing, setClosing] = useState(false)
   const [large, setLarge] = useState(false)
   const sendMenu = useMenuState()
@@ -135,6 +155,9 @@ export function MailComposer() {
       // Whatever the text came from (a quoted mail, a draft made elsewhere): nothing in it styles or
       // covers anything but itself
       editor.current.innerHTML = quoteSafe(c.startHtml)
+      // What it says before anything is typed, to tell later whether anything was
+      const el = editor.current
+      if (c.saved === 'new') updateCompose((x) => void (x.start = writtenPrint({ ...x, text: el.innerText })))
       editor.current.focus()
       // The cursor at the start, above the signature and quote
       const range = document.createRange()
@@ -148,23 +171,23 @@ export function MailComposer() {
   }, [c.plain])
 
   useEffect(() => {
-    setEditorReader(() => {
+    setEditorReader(id, () => {
       const el = editor.current
-      if (!el || useMail.getState().compose?.plain) {
-        const text = useMail.getState().compose?.text ?? ''
-        return { html: textToHtml(text), text }
-      }
+      const now = useMail.getState().compose
+      // Plain text is in the message itself; while made smaller, the editor holds what was kept when it
+      // was (and a hidden editor's text has no line breaks)
+      if (!el || now?.id !== id || now.plain || now.minimized) return null
       return { html: el.innerHTML, text: el.innerText }
     })
-    return () => setEditorReader(null)
-  }, [])
+    return () => setEditorReader(id, null)
+  }, [id])
 
   // Saved as a draft a few seconds after the last change
   useEffect(() => {
     if (c.saved !== 'changed') return
-    const t = setTimeout(() => void saveCompose(), 5000)
+    const t = setTimeout(() => void saveCompose(id), 5000)
     return () => clearTimeout(t)
-  }, [c.saved, c.subject, c.to, c.cc, c.bcc, c.attachments, c.text])
+  }, [id, c.saved, c.subject, c.to, c.cc, c.bcc, c.attachments, c.text])
 
   const identities = useMemo(
     () => accounts.flatMap((a) => a.identities.map((i) => ({ account: a.id, identity: i }))),
@@ -500,17 +523,11 @@ export function MailComposer() {
           ? t('compose.notSaved')
           : ''
 
-  if (c.minimized)
-    return (
-      <div className="mail-compose-bar" onClick={() => changeCompose((x) => void (x.minimized = false))}>
-        <span>{c.subject || t('sidebar.newMessage')}</span>
-        <Maximize2 size={14} />
-      </div>
-    )
-
   const identityKey = `${c.account}/${c.identityId}`
+  // Made smaller, it stays as it is, only out of sight (see ComposeBars): the editor keeps what's typed
+  // in it, where the cursor was, and what can be undone
   return (
-    <div className="mail-compose-backdrop">
+    <div className="mail-compose-backdrop" hidden={c.minimized}>
       <div
         className={`mail-compose${large ? ' large' : ''}`}
         role="dialog"
@@ -529,7 +546,7 @@ export function MailComposer() {
           <button
             className="icon-btn small"
             title={t('compose.minimize')}
-            onClick={() => changeCompose((x) => void (x.minimized = true))}
+            onClick={() => minimizeCompose(true)}
           >
             <Minimize2 size={15} />
           </button>
@@ -707,7 +724,7 @@ export function MailComposer() {
           />
         ) : (
           <div
-            ref={editor}
+            ref={editorRef}
             className="mail-compose-editor"
             contentEditable
             suppressContentEditableWarning
@@ -870,7 +887,7 @@ export function MailComposer() {
             </span>
           )}
           <span className="mail-compose-spacer" />
-          <button className="icon-btn" title={t('compose.saveDraftNow')} onClick={() => void saveCompose()}>
+          <button className="icon-btn" title={t('compose.saveDraftNow')} onClick={() => void saveCompose(id)}>
             <Save size={17} />
           </button>
           <button

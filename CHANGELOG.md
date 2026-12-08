@@ -315,6 +315,13 @@ All notable changes to Hubbub are documented here. The format follows
   since. They're now made on it.
 - **Sending mail doesn't trip over the address suggestions**: when the list of people you wrote to lately
   was damaged, sending a message could fail. What in it isn't an address is now left out.
+- **A message being written never loses what you typed**: making the composer smaller and opening it again
+  showed an empty message, and the draft saved meanwhile was empty too; showing another part of Hubbub and
+  coming back to Mail brought back the text as it was when the composer opened. The text now stays as you
+  left it, with the cursor where it was. Starting a new message (or a reply) while writing one puts the
+  first aside as a bar at the bottom of Mail, saved as a draft, to go on with later; several can wait like
+  that. Everything being written is also kept on this computer as you type, so after Hubbub quits (or
+  closes unexpectedly) your messages come back as bars, and are saved as drafts.
 
 ## [0.12.0] - 2026-12-04
 

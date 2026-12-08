@@ -597,5 +597,19 @@
     "noKeyFor": "No key for {{emails}}",
     "insertTemplate": "Insert a template",
     "saveAsTemplate": "Save this message as a template…"
+  },
+  "mailUx": {
+    "status": {
+      "saved": "Saved {{time}}",
+      "retrying": "Couldn’t save — retrying",
+      "unsaved": "Not saved yet"
+    },
+    "notSavedKept": "The draft couldn’t be saved to the server. It’s kept on this computer and saved as soon as it can be.",
+    "discarded": "Draft discarded",
+    "bars": {
+      "label": "Messages being written",
+      "goOn": "Go on writing",
+      "close": "Close (kept in Drafts)"
+    }
   }
 }

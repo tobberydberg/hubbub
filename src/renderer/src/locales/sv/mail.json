@@ -597,5 +597,19 @@
     "noKeyFor": "Ingen nyckel för {{emails}}",
     "insertTemplate": "Infoga en mall",
     "saveAsTemplate": "Spara meddelandet som mall…"
+  },
+  "mailUx": {
+    "status": {
+      "saved": "Sparat {{time}}",
+      "retrying": "Kunde inte spara – försöker igen",
+      "unsaved": "Inte sparat än"
+    },
+    "notSavedKept": "Utkastet kunde inte sparas på servern. Det finns kvar på den här datorn och sparas så snart det går.",
+    "discarded": "Utkastet slängdes",
+    "bars": {
+      "label": "Meddelanden som skrivs",
+      "goOn": "Fortsätt skriva",
+      "close": "Stäng (sparas i Utkast)"
+    }
   }
 }
