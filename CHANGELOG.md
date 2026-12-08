@@ -77,6 +77,10 @@ All notable changes to Hubbub are documented here. The format follows
   and → close and open a category. Screen readers hear which conversations are unread, mention you or
   are muted.
 
+- **Files from the keyboard**: the list or grid of files is one stop for Tab. The arrow keys choose a file
+  (with Shift, more; with ⌘/Ctrl, only moving), Space adds one or takes it away, Enter opens it, F2
+  renames it and Delete deletes it (asking first). Typing a name jumps to it.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

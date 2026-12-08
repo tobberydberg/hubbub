@@ -175,5 +175,8 @@
     "light": "Light whiteboard",
     "dark": "Dark whiteboard",
     "viewSub": "Whiteboard · everyone who can open it draws along"
+  },
+  "a11y": {
+    "files": "Files"
   }
 }
