@@ -132,5 +132,9 @@
     "deleteConfirmTitle": "Delete the public link?",
     "deleteConfirmBody": "Anyone who has the link can’t see {{list}} any more, and subscriptions to it stop.",
     "deleteConfirm": "Delete link"
+  },
+  "a11y": {
+    "movedUp": "Moved up",
+    "movedDown": "Moved down"
   }
 }

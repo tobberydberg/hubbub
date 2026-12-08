@@ -81,6 +81,11 @@ All notable changes to Hubbub are documented here. The format follows
   (with Shift, more; with ⌘/Ctrl, only moving), Space adds one or takes it away, Enter opens it, F2
   renames it and Delete deletes it (asking first). Typing a name jumps to it.
 
+- **Notes, Tasks and Contacts the same way**: each list is one stop for Tab, on the one that's open. In
+  Notes and Tasks ↓ and ↑ (and J and K) open the next one and the keyboard goes along; in Contacts the
+  arrow keys and typing a name move, and Enter opens. With tasks in your own order, Alt+↑ and Alt+↓ move
+  a task up or down, as dragging does.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

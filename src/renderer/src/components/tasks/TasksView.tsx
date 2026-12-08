@@ -52,6 +52,8 @@ import { OfflineNotice } from '../common/PendingChanges'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
 import { useTasksKeys } from '../keys/view-keys'
+import { useRovingList } from '../common/roving'
+import { announce } from '../common/a11y'
 
 // Tasks: the tasks of a view or list, with subtasks under their task, sorted by due date, priority or by
 // hand (dragged into place), a line to add one ("Call Erik tomorrow !"), and the details of the one chosen
@@ -135,6 +137,14 @@ export function TasksView({ accountId }: { accountId: string }) {
     [shown, sort, place]
   )
   useTasksKeys(accountId, tree)
+  // One Tab stop for the list, on the open task; ↓ ↑ J K (useTasksKeys) open the next one and the focus goes
+  // along
+  const roving = useRovingList({
+    item: '.task-row',
+    current: '.task-row.active',
+    noArrows: true,
+    follow: true
+  })
   const doneHere = place.kind === 'list' ? (state?.done ?? []).filter((t) => t.listHref === place.href) : []
   const openTaskNow = all.find((t) => t.href === state?.open)
   const lists = editableLists(state)
@@ -218,7 +228,7 @@ export function TasksView({ accountId }: { accountId: string }) {
             </div>
           )
         )}
-        <div className="tasks-scroll">
+        <div className="tasks-scroll" {...roving}>
           {!state || (state.loading && !state.lists.length) ? (
             <div className="empty-state">
               <div className="spinner" />
@@ -315,6 +325,19 @@ function TaskRows({
       .at(-1)?.task
     void placeTask(accountId, moved, before, target)
   }
+  /** Moves a task one place up or down among its neighbours, keeping the focus on it */
+  const move = (task: Task, d: -1 | 1): void => {
+    const i = nodes.findIndex((n) => n.task.href === task.href)
+    const j = i + d
+    if (i < 0 || j < 0 || j >= nodes.length) return
+    const [before, after] = d < 0 ? [nodes[j - 1]?.task, nodes[j].task] : [nodes[j].task, nodes[j + 1]?.task]
+    void placeTask(accountId, task, before, after).then(() =>
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLElement>(`.task-row[data-href="${CSS.escape(task.href)}"]`)?.focus()
+        announce(tr(d < 0 ? 'a11y.movedUp' : 'a11y.movedDown'))
+      })
+    )
+  }
   return (
     <>
       {nodes.map(({ task: t, children }) => {
@@ -329,8 +352,18 @@ function TaskRows({
               style={{ paddingLeft: 16 + depth * 24 }}
               role="button"
               tabIndex={0}
+              data-href={t.href}
               onClick={() => openTask(accountId, state.open === t.href ? null : t.href)}
-              onKeyDown={(e) => e.key === 'Enter' && openTask(accountId, t.href)}
+              onKeyDown={(e) => {
+                if (e.target !== e.currentTarget) return
+                if (e.key === 'Enter') openTask(accountId, t.href)
+                // Alt+↑ ↓ move it, in your own order, as dragging does
+                if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && manual) {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  if (!t.done && !viewOnly) move(t, e.key === 'ArrowUp' ? -1 : 1)
+                }
+              }}
               draggable={manual && !t.done && !viewOnly}
               onDragStart={(e) => {
                 e.dataTransfer.setData(DRAG_TYPE, t.href)
