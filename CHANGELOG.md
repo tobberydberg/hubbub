@@ -6,6 +6,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-08
+
 ### Added
 
 - **When something goes wrong, Hubbub no longer goes blank**: a part of the window that fails (the chat,
@@ -1609,7 +1611,8 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/tobberydberg/hubbub/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/tobberydberg/hubbub/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/tobberydberg/hubbub/compare/v0.10.1...v0.11.0
 [0.10.1]: https://github.com/tobberydberg/hubbub/compare/v0.10.0...v0.10.1
