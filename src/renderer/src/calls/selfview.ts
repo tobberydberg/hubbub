@@ -10,6 +10,23 @@ export function selfViewWanted(mode: SelfViewMode, sharing: boolean, inCall: boo
   return mode === 'always' || (mode === 'sharing' && sharing)
 }
 
+/**
+ * Whether the self view floats now: over a stage (a shared screen, a whiteboard, the speaker) whenever it's
+ * wanted; over the grid, where it covers someone's tile, only when asked for (Always, or its button in the
+ * call); and never with nobody else in the grid, which it would leave empty.
+ */
+export function selfViewFloats(
+  mode: SelfViewMode,
+  sharing: boolean,
+  inCall: boolean | null,
+  staged: boolean,
+  people: number
+): boolean {
+  if (!selfViewWanted(mode, sharing, inCall)) return false
+  if (staged) return true
+  return (inCall === true || (inCall === null && mode === 'always')) && people > 1
+}
+
 /** The corner nearest to where a tile of `w`×`h` was dropped at `x`, `y` (its top left) in an area of `width`×`height` */
 export function nearestCorner(
   x: number,

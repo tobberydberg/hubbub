@@ -67,7 +67,7 @@ import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
 import { PeopleStrip } from './PeopleStrip'
 import { SelfView } from './SelfView'
 import { VideoStream } from './VideoStream'
-import { selfViewWanted } from '@renderer/calls/selfview'
+import { selfViewFloats } from '@renderer/calls/selfview'
 
 // The expanded call: a grid of video tiles in place of the conversation, Mattermost-style, or in a
 // window of its own (popout). A shared screen or a whiteboard takes the stage, with the people in a row
@@ -203,12 +203,10 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   }, [board, presentation, layout, tiles])
 
   const staged = !inGrid && (board !== null || presentation !== null || speaker !== null)
-  // Your own video in a small tile over the call rather than among the others (not when you're alone in
-  // the grid: that would leave it empty)
+  // Your own video in a small tile over the call rather than among the others
   const selfViewMode = usePrefs((s) => s.callSelfView)
   const mirrorSelf = usePrefs((s) => s.callMirrorSelf)
-  const selfFloating =
-    selfViewWanted(selfViewMode, call.sharing, call.selfView) && (staged || inGrid || tiles.length > 1)
+  const selfFloating = selfViewFloats(selfViewMode, call.sharing, call.selfView, staged, tiles.length)
   const raisedHands = tiles.filter((t) => t.handRaised).length
   const sidePeople = useMemo<SidePerson[]>(
     () =>
@@ -221,8 +219,9 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   )
   // The row of people under the stage, unless hidden for a larger stage
   const hidePeople = usePrefs((s) => s.callHidePeople)
-  const strip = staged && !hidePeople
   const stripTiles = tiles.filter((t) => t.id !== speaker?.id && !(selfFloating && t.self))
+  // Not an empty row either: sharing alone, you float over your screen
+  const strip = staged && !hidePeople && stripTiles.length > 0
   const showAll = call.showAllTiles
   const { shown, hidden } = pickTiles(
     stripTiles,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampInto, cornerAfterKey, nearestCorner, selfViewWanted } from './selfview'
+import { clampInto, cornerAfterKey, nearestCorner, selfViewFloats, selfViewWanted } from './selfview'
 
 describe('selfViewWanted', () => {
   it('follows Settings until changed in the call', () => {
@@ -11,6 +11,23 @@ describe('selfViewWanted', () => {
   it('lets the choice made in the call win', () => {
     expect(selfViewWanted('off', true, true)).toBe(true)
     expect(selfViewWanted('always', true, false)).toBe(false)
+  })
+})
+
+describe('selfViewFloats', () => {
+  it('floats over a shared screen while sharing', () => {
+    expect(selfViewFloats('sharing', true, null, true, 2)).toBe(true)
+  })
+  it('stays in the grid while sharing, where it would cover a tile', () => {
+    expect(selfViewFloats('sharing', true, null, false, 5)).toBe(false)
+  })
+  it('floats over the grid when asked for', () => {
+    expect(selfViewFloats('always', false, null, false, 5)).toBe(true)
+    expect(selfViewFloats('off', false, true, false, 5)).toBe(true)
+  })
+  it('never leaves the grid empty', () => {
+    expect(selfViewFloats('always', false, null, false, 1)).toBe(false)
+    expect(selfViewFloats('always', false, null, true, 1)).toBe(true)
   })
 })
 
