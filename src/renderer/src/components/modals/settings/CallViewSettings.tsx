@@ -3,7 +3,7 @@ import { usePrefs } from '@renderer/store/prefs'
 import { Toggle } from '../../common/Modal'
 import { Row } from './ui'
 
-// Settings → Chat and calls: how the call shows you.
+// Settings → Chat and calls: how the call shows you, and the mini call window.
 
 export function CallViewSettings() {
   const { t } = useTranslation('settings')
@@ -23,6 +23,9 @@ export function CallViewSettings() {
       </Row>
       <Row title={t('callsUx.mirror.title')} sub={t('callsUx.mirror.sub')}>
         <Toggle on={prefs.callMirrorSelf} onChange={(v) => prefs.set({ callMirrorSelf: v })} />
+      </Row>
+      <Row title={t('callsUx.mini.title')} sub={t('callsUx.mini.sub')}>
+        <Toggle on={prefs.callMiniWindow} onChange={(v) => prefs.set({ callMiniWindow: v })} />
       </Row>
     </>
   )

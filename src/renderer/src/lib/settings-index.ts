@@ -314,6 +314,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('chat', 'calls', 'chat.shareRecordings.title', ['index.shareRecordings'], ['shareRecordings']),
   e('chat', 'calls', 'callsUx.selfView.title', ['callsUx.index.selfView'], ['callSelfView']),
   e('chat', 'calls', 'callsUx.mirror.title', ['callsUx.index.mirror'], ['callMirrorSelf']),
+  e('chat', 'calls', 'callsUx.mini.title', ['callsUx.index.mini'], ['callMiniWindow']),
   e('chat', 'devices', 'chat.microphone', ['index.microphone'], ['microphoneId']),
   e('chat', 'devices', 'chat.camera', ['index.camera'], ['cameraId']),
   e('chat', 'devices', 'chat.speaker', ['index.speaker'], ['speakerId']),

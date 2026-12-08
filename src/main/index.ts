@@ -57,7 +57,10 @@ import {
 } from './certificates'
 import {
   CALL_WINDOW,
+  CALL_MINI_WINDOW,
   callWindowOptions,
+  miniWindowOptions,
+  showMiniWindow,
   chooseScreenSource,
   handleDisplayMedia,
   hangUpBeforeQuit,
@@ -327,6 +330,9 @@ function createWindow(): void {
     if (url === 'about:blank' && frameName === CALL_WINDOW) {
       return { action: 'allow', overrideBrowserWindowOptions: callWindowOptions() }
     }
+    if (url === 'about:blank' && frameName === CALL_MINI_WINDOW) {
+      return { action: 'allow', overrideBrowserWindowOptions: miniWindowOptions() }
+    }
     // A Hubbub link in a message opens in Hubbub, like one from another app; an email link in Mail when
     // it's on (the window decides, and hands it to the system's mail app otherwise)
     if (isHubbubLink(url) || isMailtoLink(url)) receiveLink(url)
@@ -340,7 +346,8 @@ function createWindow(): void {
       // A whiteboard on the call's stage there closes with it
       child.on('close', () => closeEmbeds(child))
       child.on('closed', () => callWindow === child && (callWindow = null))
-    } else child.close()
+    } else if (frameName === CALL_MINI_WINDOW) showMiniWindow(child)
+    else child.close()
   })
   mainWindow.webContents.on('will-navigate', (e, url) => {
     const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']
@@ -766,7 +773,9 @@ function registerIpc(): void {
   handle('embed:snapshot', (id: string) => snapshotEmbed(id))
   onPageClosed((id) => mainWindow?.webContents.send('embed:closed', id))
   handle('embed:close', (id?: string) => (id ? closeEmbed(id) : closeEmbeds()))
-  handle('app:focusWindow', () => showWindow(() => mainWindow))
+  handle('app:focusWindow', (where?: 'call') =>
+    showWindow(() => (where === 'call' && callWindow && !callWindow.isDestroyed() ? callWindow : mainWindow))
+  )
   handle('app:idleSeconds', () => powerMonitor.getSystemIdleTime())
   handle('app:takeDeepLinks', () => takeLinks())
   handle('app:getSettings', () => getSettings())

@@ -662,7 +662,8 @@ export interface HubbubApi {
     openExternal(url: string): Promise<void>
     /** A page of the account's server in a Hubbub window, signed in; other links open in the browser */
     openNextcloud(accountId: string, url: string): Promise<void>
-    focusWindow(): Promise<void>
+    /** Brings Hubbub's window to the front, or the popped-out call's with 'call' */
+    focusWindow(where?: 'call'): Promise<void>
     /** Seconds since the computer was last used (keyboard, mouse) */
     idleSeconds(): Promise<number>
     /** The Hubbub links (hubbub://…) waiting to be opened, from other apps or a message */

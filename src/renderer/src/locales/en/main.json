@@ -100,5 +100,8 @@
     "exportDiagnostics": "Export diagnostics",
     "textFiles": "Text",
     "callWindow": "Hubbub call"
+  },
+  "callsUx": {
+    "miniWindow": "Hubbub call controls"
   }
 }

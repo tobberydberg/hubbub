@@ -21,8 +21,8 @@ export function focusCallPopout(): void {
   popout?.focus()
 }
 
-/** Copies the page's styles and theme into the new window. */
-function adoptStyles(target: Document): void {
+/** Copies the page's styles and theme into the new window (also the mini call window's). */
+export function adoptStyles(target: Document): void {
   for (const node of document.querySelectorAll('style, link[rel="stylesheet"]')) {
     if (node instanceof HTMLLinkElement) {
       const link = target.createElement('link')

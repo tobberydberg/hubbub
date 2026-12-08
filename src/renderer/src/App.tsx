@@ -14,6 +14,7 @@ import { FollowUpView } from './components/followup/FollowUpView'
 import { TodayView } from './components/today/TodayView'
 import { AddPeople } from './components/calls/AddPeople'
 import { CallPopout } from './components/calls/CallPopout'
+import { CallMini } from './components/calls/CallMini'
 import { CallView } from './components/calls/CallView'
 import { IncomingCalls } from './components/calls/IncomingCalls'
 import { PushToTalk } from './components/calls/PushToTalk'
@@ -472,6 +473,7 @@ export function App() {
       </ErrorBoundary>
       <ErrorBoundary part="The call’s window" label={t('parts.callWindow')} quiet>
         {callPoppedOut && <CallPopout />}
+        <CallMini />
       </ErrorBoundary>
       <ErrorBoundary part="The call’s pickers" label={t('parts.callPickers')} quiet>
         {screenPicker && !callPoppedOut && <ScreenPicker />}

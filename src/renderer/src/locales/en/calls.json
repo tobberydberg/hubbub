@@ -274,6 +274,11 @@
       "hide": "Hide your small tile",
       "label": "Your video",
       "moveHint": "Drag to move, or use the arrow keys"
+    },
+    "mini": {
+      "label": "Call in {{title}}",
+      "alone": "Only you so far",
+      "back": "Back to the call"
     }
   }
 }

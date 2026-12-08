@@ -75,6 +75,13 @@ All notable changes to Hubbub are documented here. The format follows
   call's buttons (the arrow keys move it too). The new button in the call's header, or the eye on the tile,
   shows or hides it. **Mirror your video** (on unless you switch it off) decides whether you see yourself as
   in a mirror; the others always see you the right way round.
+- **A mini call window, like Teams'**: when you're in a call and Hubbub is hidden, minimised or behind
+  another app, a small window floats on top with whoever is talking (their video, or their picture and
+  name), the call's name and how long it has run, and buttons to mute, turn the camera on or off, stop
+  sharing, raise your hand, go back to the call and leave. It goes away when the call is in front again,
+  can be dragged anywhere (Hubbub remembers where), never shows while the popped-out call is on screen,
+  and is kept out of your own screen share where the system allows it (macOS, Windows 10 and later).
+  **Settings → Chat and calls → Mini call window** switches it off.
 
 ### Security
 

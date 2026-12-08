@@ -223,6 +223,10 @@ export interface PrefsState {
   callSelfViewCorner: Corner
   /** Your own video is shown mirrored to you, like a mirror (others always see it the right way round) */
   callMirrorSelf: boolean
+  /** A small window with the call, on top of other apps, while Hubbub's window with the call isn't in front */
+  callMiniWindow: boolean
+  /** Where you last put that window on the screen; null puts it in the bottom right corner */
+  callMiniPos: { x: number; y: number } | null
   /** The parts of Hubbub switched off in Settings → Features; one left out is on */
   features: Partial<Record<FeatureId, boolean>>
   /** Tasks: by due date, priority, or the order chosen by hand */
@@ -382,6 +386,8 @@ export const usePrefs = create<PrefsState>()(
       callSelfView: 'sharing',
       callSelfViewCorner: 'bottom-left',
       callMirrorSelf: true,
+      callMiniWindow: true,
+      callMiniPos: null,
       rhsWidth: null,
       filesPickerFolder: {},
       translateTo: null,

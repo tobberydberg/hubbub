@@ -1036,9 +1036,14 @@
       "title": "Mirror your video",
       "sub": "Only for you, like a mirror. The others always see you the right way round."
     },
+    "mini": {
+      "title": "Mini call window",
+      "sub": "While you're in a call and Hubbub isn't in front, a small window on top of other apps shows who is talking, with the main call buttons."
+    },
     "index": {
       "selfView": "self view own video picture in picture tile floating sharing",
-      "mirror": "mirror flip camera self view"
+      "mirror": "mirror flip camera self view",
+      "mini": "mini window compact floating always on top picture in picture call"
     }
   }
 }

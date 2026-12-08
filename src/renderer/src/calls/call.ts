@@ -1811,8 +1811,23 @@ export function setBackgroundBlur(on: boolean): Promise<void> {
  * The call view shows these streams (key → simulcast layer for the tile size); all other video is
  * paused to save bandwidth.
  */
-export function setVisibleVideos(layers: Record<string, number>): void {
-  current?.setVisibleVideos(layers)
+/** The videos each part of the window wants (the call view, the mini window), merged */
+const wantedBy = new Map<string, Record<string, number>>()
+
+/**
+ * The videos `owner` shows, with the quality each needs (see layerForWidth); a video several owners show
+ * comes in the best quality any of them needs.
+ */
+export function setVisibleVideos(layers: Record<string, number>, owner = 'view'): void {
+  wantedBy.set(owner, layers)
+  current?.setVisibleVideos(mergeLayers([...wantedBy.values()]))
+}
+
+export function mergeLayers(list: Record<string, number>[]): Record<string, number> {
+  const merged: Record<string, number> = {}
+  for (const layers of list)
+    for (const [id, layer] of Object.entries(layers)) merged[id] = Math.max(merged[id] ?? -1, layer)
+  return merged
 }
 
 export function setCallExpanded(expanded: boolean): void {

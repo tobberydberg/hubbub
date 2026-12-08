@@ -274,6 +274,11 @@
       "hide": "Dölj din lilla ruta",
       "label": "Din video",
       "moveHint": "Dra för att flytta, eller använd piltangenterna"
+    },
+    "mini": {
+      "label": "Samtal i {{title}}",
+      "alone": "Bara du än så länge",
+      "back": "Tillbaka till samtalet"
     }
   }
 }

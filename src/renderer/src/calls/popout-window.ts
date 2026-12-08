@@ -14,3 +14,8 @@ export function callWindowFocused(): boolean {
     return false
   }
 }
+
+/** The popped-out call's window while it's open */
+export function callWindow(): Window | null {
+  return current && !current.closed ? current : null
+}

@@ -1036,9 +1036,14 @@
       "title": "Spegelvänd din video",
       "sub": "Bara för dig, som i en spegel. De andra ser dig alltid rättvänd."
     },
+    "mini": {
+      "title": "Litet samtalsfönster",
+      "sub": "När du är i ett samtal och Hubbub inte ligger överst visar ett litet fönster ovanpå andra appar vem som pratar, med samtalets viktigaste knappar."
+    },
     "index": {
       "selfView": "egen video bild i bild ruta svävande dela skärm",
-      "mirror": "spegel spegelvänd vänd kamera"
+      "mirror": "spegel spegelvänd vänd kamera",
+      "mini": "litet fönster kompakt svävande alltid överst bild i bild samtal"
     }
   }
 }

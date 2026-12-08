@@ -100,5 +100,8 @@
     "exportDiagnostics": "Exportera diagnostik",
     "textFiles": "Text",
     "callWindow": "Hubbub-samtal"
+  },
+  "callsUx": {
+    "miniWindow": "Hubbub-samtalets knappar"
   }
 }
