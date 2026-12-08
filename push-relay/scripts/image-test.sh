@@ -19,6 +19,9 @@ trap cleanup EXIT
 
 printf 'image-test-password\n' > "$secrets/redis-password"
 chmod 0644 "$secrets/redis-password"
+# mktemp -d makes the folder 0700: the image's non-root user (65532) couldn't even look inside it on Linux.
+# Docker Desktop on a Mac ignores this, which is why only CI noticed.
+chmod 0755 "$secrets"
 docker network create "$id" > /dev/null
 docker run -d --name "$id-valkey" --network "$id" "$VALKEY" valkey-server --requirepass image-test-password > /dev/null
 docker run -d --name "$id-relay" --network "$id" \
