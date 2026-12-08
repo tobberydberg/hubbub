@@ -15,6 +15,9 @@ export interface Credentials {
 
 const inflight = new Map<string, AbortController>()
 
+/** The response headers the window reads from an OCS answer (Talk's chat cursors, caching and waiting) */
+const WINDOW_HEADERS = new Set(['x-chat-last-given', 'x-chat-last-common-read', 'etag', 'retry-after'])
+
 export function userAgent(): string {
   const os =
     { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }[process.platform as string] ?? process.platform
@@ -99,7 +102,7 @@ export async function ocsRequest(creds: Credentials, req: OcsRequest): Promise<O
 
     const outHeaders: Record<string, string> = {}
     res.headers.forEach((v, k) => {
-      if (k.startsWith('x-') || k === 'etag' || k === 'retry-after') outHeaders[k] = v
+      if (WINDOW_HEADERS.has(k)) outHeaders[k] = v
     })
 
     if (res.status === 304) return { ok: true, status: 304, data: null, headers: outHeaders }
@@ -248,7 +251,7 @@ const FILES_PROPFIND = `<?xml version="1.0"?>
 /** A folder of the user's files (PROPFIND, depth 1) as WebDAV XML; read-only. */
 export async function davFolder(creds: Credentials, userId: string, path: string): Promise<string> {
   const parts = path.split('/').filter(Boolean)
-  if (parts.some((p) => p === '..' || p === '.')) throw new Error('Invalid path')
+  if (!davPathOk(parts)) throw new Error('Invalid path')
   const encoded = parts.map((p) => encodeURIComponent(p)).join('/')
   const url = `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/files/${encodeURIComponent(userId)}/${encoded}${encoded ? '/' : ''}`
   const res = await accountSession(creds.id).fetch(url, {
@@ -286,11 +289,7 @@ export async function davContacts(
 ): Promise<string> {
   const home = new URL(addressBookHome(creds, userId))
   const url = new URL(href, home)
-  if (
-    url.origin !== home.origin ||
-    !url.pathname.startsWith(home.pathname) ||
-    url.pathname.includes('/../')
-  ) {
+  if (url.origin !== home.origin || !url.pathname.startsWith(home.pathname)) {
     throw new Error('Not one of your address books')
   }
   const res = await accountSession(creds.id).fetch(url.toString(), {
@@ -323,7 +322,6 @@ export async function davCard(
   if (
     url.origin !== home.origin ||
     !url.pathname.startsWith(home.pathname) ||
-    url.pathname.includes('/../') ||
     !url.pathname.endsWith('.vcf')
   ) {
     throw new Error('Not a contact in your address books')
@@ -405,11 +403,7 @@ export async function davCalendarColor(
 function calendarUrl(creds: Credentials, userId: string, href: string): string {
   const home = new URL(calendarHome(creds, userId))
   const url = new URL(href, home)
-  if (
-    url.origin !== home.origin ||
-    !url.pathname.startsWith(home.pathname) ||
-    url.pathname.includes('/../')
-  ) {
+  if (url.origin !== home.origin || !url.pathname.startsWith(home.pathname)) {
     throw new Error('Not one of your calendars')
   }
   return url.toString()

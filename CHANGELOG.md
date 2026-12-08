@@ -127,6 +127,9 @@ All notable changes to Hubbub are documented here. The format follows
   the first start after the update, your preferences, drafts and everything else the window keeps are
   moved over once (your chosen microphone, camera and speaker too), so that start takes a moment longer.
   Pages opened from files on the computer no longer get more than a web browser would give them.
+- **Fewer server headers reach the window**: of a Nextcloud answer, the window now gets only the four headers
+  it reads (Talk's chat positions, the cache tag and how long to wait), not every `X-` header the server or
+  a proxy in front of it adds.
 
 ### Fixed
 
