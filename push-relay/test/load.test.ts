@@ -32,7 +32,8 @@ const apple = await startApnsMock({
   publicKey: key.publicKey,
   keyId: 'KEY0123456',
   teamId: 'TEAM012345',
-  topic
+  topic,
+  maxConcurrentStreams: Number(process.env.LOAD_APNS_STREAMS ?? 0) || undefined
 })
 const relay = await startRelay({
   APNS_MODE: 'live',

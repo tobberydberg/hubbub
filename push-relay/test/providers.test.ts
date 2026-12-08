@@ -186,6 +186,34 @@ test('APNs provider: an expired provider token is replaced and the push retried 
   assert.notEqual(two[0]!.headers.authorization, two[1]!.headers.authorization)
 })
 
+test('APNs provider: keeps to the number of requests at once APNs allows, and loses none', async () => {
+  // APNs announces how many streams it takes at once; going over gets the extra ones refused
+  const strict = await startApnsMock({
+    publicKey: apnsKey.publicKey,
+    keyId: 'ABC123DEFG',
+    teamId: 'TEAM123456',
+    topic: 'io.github.tobberydberg.hubbub',
+    maxConcurrentStreams: 5
+  })
+  const provider = new ApnsProvider({ ...apnsConfig, urls: { production: strict.url, sandbox: strict.url } })
+  try {
+    const results = await Promise.all(
+      Array.from({ length: 200 }, (_, i) =>
+        provider.send(
+          { platform: 'apns', environment: 'production', token: hexToken(`c${i}`) },
+          message('alert')
+        )
+      )
+    )
+    assert.equal(results.filter((r) => !r.ok).length, 0)
+    assert.equal(strict.requests.length, 200)
+    assert.ok(strict.peakStreams() <= 5, `peak ${strict.peakStreams()}`)
+  } finally {
+    await provider.close()
+    await strict.close()
+  }
+})
+
 test('APNs provider: a disabled environment, a wrong key and an unreachable server', async () => {
   const prodOnly = new ApnsProvider({ ...apnsConfig, environments: ['production'] })
   const r = await prodOnly.send(

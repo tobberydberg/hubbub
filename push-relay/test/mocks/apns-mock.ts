@@ -25,6 +25,8 @@ export interface ApnsMock {
   requests: ApnsMockRequest[]
   /** Makes the next N requests answer 403 ExpiredProviderToken */
   expireTokens(n: number): void
+  /** The most requests that were open on the mock at the same time */
+  peakStreams(): number
   close(): Promise<void>
 }
 
@@ -35,11 +37,20 @@ export async function startApnsMock(opts: {
   topic: string
   port?: number
   host?: string
+  /** The SETTINGS limit on streams at once, as APNs announces it (unlimited when left out) */
+  maxConcurrentStreams?: number
 }): Promise<ApnsMock> {
   const requests: ApnsMockRequest[] = []
   let expire = 0
-  const server = http2.createServer()
+  const server = http2.createServer(
+    opts.maxConcurrentStreams ? { settings: { maxConcurrentStreams: opts.maxConcurrentStreams } } : {}
+  )
+  let open = 0
+  let peak = 0
   server.on('stream', (stream, headers) => {
+    open++
+    peak = Math.max(peak, open)
+    stream.on('close', () => open--)
     const chunks: Buffer[] = []
     stream.on('data', (c: Buffer) => chunks.push(c))
     stream.on('end', () => {
@@ -115,6 +126,7 @@ export async function startApnsMock(opts: {
     expireTokens: (n) => {
       expire = n
     },
+    peakStreams: () => peak,
     close: () =>
       new Promise<void>((resolve) => {
         server.close(() => resolve())

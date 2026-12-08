@@ -126,11 +126,30 @@ export function classifyApnsResponse(status: number, reason: string | undefined)
 /** Apple wants a new provider token at most every 20 minutes and refuses ones older than an hour. */
 const TOKEN_LIFETIME_MS = 40 * 60 * 1000
 
+/**
+ * Requests on one connection at once. APNs announces its limit in its SETTINGS (it starts low and raises
+ * it once a request has gone through); sending more than that gets the extra ones refused, so they wait
+ * here instead. Until the SETTINGS arrive, one at a time.
+ */
+const MAX_STREAMS = 1000
+const STREAMS_BEFORE_SETTINGS = 1
+/** A request refused before APNs handled it (the stream limit, a connection going away) is tried again */
+const ATTEMPTS = 3
+
+interface Lane {
+  active: number
+  waiting: (() => void)[]
+}
+
+type Posted = { result: SendResult; again: boolean }
+
 export class ApnsProvider implements Provider {
   readonly name = 'apns'
   private readonly key: KeyObject
   private jwt: { value: string; at: number } | null = null
   private readonly sessions = new Map<ApnsEnvironment, http2.ClientHttp2Session>()
+  private readonly lanes = new Map<ApnsEnvironment, Lane>()
+  private readonly settled = new WeakSet<http2.ClientHttp2Session>()
 
   private readonly config: ApnsConfig
 
@@ -166,8 +185,56 @@ export class ApnsProvider implements Provider {
     session.on('error', forget)
     session.on('goaway', forget)
     session.on('close', forget)
+    // APNs's limit on streams at once arrived (or changed): let waiting requests go
+    session.on('remoteSettings', () => {
+      this.settled.add(session)
+      this.pump(environment)
+    })
     this.sessions.set(environment, session)
     return session
+  }
+
+  private lane(environment: ApnsEnvironment): Lane {
+    let lane = this.lanes.get(environment)
+    if (!lane) this.lanes.set(environment, (lane = { active: 0, waiting: [] }))
+    return lane
+  }
+
+  /** How many requests may be on the connection at once, as APNs has announced it */
+  private limit(environment: ApnsEnvironment): number {
+    const session = this.sessions.get(environment)
+    if (!session || !this.settled.has(session)) return STREAMS_BEFORE_SETTINGS
+    const announced = session.remoteSettings.maxConcurrentStreams ?? MAX_STREAMS
+    return Math.max(1, Math.min(announced, MAX_STREAMS))
+  }
+
+  private pump(environment: ApnsEnvironment): void {
+    const lane = this.lane(environment)
+    while (lane.waiting.length && lane.active < this.limit(environment)) {
+      lane.active++
+      lane.waiting.shift()!()
+    }
+  }
+
+  /** Runs one request when the connection has room for it */
+  private async inLane<T>(environment: ApnsEnvironment, run: () => Promise<T>): Promise<T> {
+    const lane = this.lane(environment)
+    // Opens the connection first, so its SETTINGS are on their way while this waits
+    try {
+      this.session(environment)
+    } catch {
+      // post() reports it
+    }
+    await new Promise<void>((go) => {
+      lane.waiting.push(go)
+      this.pump(environment)
+    })
+    try {
+      return await run()
+    } finally {
+      lane.active--
+      this.pump(environment)
+    }
   }
 
   async send(target: PushTarget, message: PushMessage): Promise<SendResult> {
@@ -176,20 +243,32 @@ export class ApnsProvider implements Provider {
       return { ok: false, reason: 'not-configured', detail: `APNs ${target.environment} is not enabled` }
     }
     const request = buildApnsRequest(target, message, this.config, Math.floor(this.now() / 1000))
-    let result = await this.post(target.environment, request, false)
-    if (!result.ok && result.detail?.startsWith('403 ExpiredProviderToken')) {
-      result = await this.post(target.environment, request, true)
+    let freshToken = false
+    let result: SendResult = { ok: false, reason: 'unavailable' }
+    for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+      const posted = await this.inLane(target.environment, () =>
+        this.post(target.environment, request, freshToken)
+      )
+      result = posted.result
+      if (!result.ok && !freshToken && result.detail?.startsWith('403 ExpiredProviderToken')) {
+        freshToken = true
+        continue
+      }
+      if (!posted.again) break
     }
     return result
   }
 
-  private post(environment: ApnsEnvironment, request: ApnsRequest, freshToken: boolean): Promise<SendResult> {
+  private post(environment: ApnsEnvironment, request: ApnsRequest, freshToken: boolean): Promise<Posted> {
     return new Promise((resolve) => {
       let session: http2.ClientHttp2Session
       try {
         session = this.session(environment)
       } catch (err) {
-        resolve({ ok: false, reason: 'unavailable', detail: (err as Error).message })
+        resolve({
+          result: { ok: false, reason: 'unavailable', detail: (err as Error).message },
+          again: false
+        })
         return
       }
       const body = Buffer.from(JSON.stringify(request.payload))
@@ -204,11 +283,13 @@ export class ApnsProvider implements Provider {
       let status = 0
       const chunks: Buffer[] = []
       let settled = false
-      const done = (result: SendResult) => {
+      const done = (result: SendResult, again = false) => {
         if (settled) return
         settled = true
-        resolve(result)
+        resolve({ result, again })
       }
+      // Refused before APNs looked at it: nothing was delivered, so it can be sent again
+      const refused = (detail: string) => done({ ok: false, reason: 'unavailable', detail }, true)
       stream.setTimeout(this.config.requestTimeoutMs, () => {
         stream.close(http2.constants.NGHTTP2_CANCEL)
         done({ ok: false, reason: 'unavailable', detail: 'timeout' })
@@ -228,9 +309,22 @@ export class ApnsProvider implements Provider {
             reason = undefined
           }
         }
+        if (!status) return refused('no answer on the stream')
         done(classifyApnsResponse(status, reason))
       })
-      stream.on('error', (err) => done({ ok: false, reason: 'unavailable', detail: err.message }))
+      stream.on('close', () => {
+        if (stream.rstCode === http2.constants.NGHTTP2_REFUSED_STREAM) refused('stream refused')
+        else if (!status) refused(`stream closed (${stream.rstCode})`)
+      })
+      stream.on('error', (err) => {
+        const code = (err as NodeJS.ErrnoException).code ?? ''
+        if (
+          !status &&
+          /REFUSED_STREAM|GOAWAY|INVALID_SESSION|SESSION_ERROR|STREAM_CANCEL/.test(`${code} ${err.message}`)
+        )
+          refused(err.message)
+        else done({ ok: false, reason: 'unavailable', detail: err.message })
+      })
       stream.end(body)
     })
   }
