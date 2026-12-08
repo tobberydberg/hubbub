@@ -20,6 +20,8 @@ export interface CalendarInfo {
   sharedBy?: string
   /** …and their user id */
   sharedById?: string
+  /** Shared from someone on another Nextcloud server (accepted; Nextcloud doesn't say whose it is) */
+  federated?: boolean
   /** The user's own calendar: who it's shared with (people, groups, teams), as Nextcloud keeps it */
   shares?: CalendarShare[]
   /** The user's own calendar: it may be shared (with people, groups, teams), and published by a link */
@@ -152,6 +154,8 @@ export function onlineMeetingIn(...texts: (string | undefined)[]): OnlineMeeting
 export function parseCalendarList(xml: string, userId: string, component = 'VEVENT'): CalendarInfo[] {
   const calendars: CalendarInfo[] = []
   for (const response of element('response', xml)) {
+    // Deleted calendars stay listed, with when they were deleted, while they're in Nextcloud's trash bin
+    if (text('deleted-at', response).trim()) continue
     const types = text('resourcetype', response)
     const subscription = element('subscribed', types).length > 0
     if (!element('calendar', types).length && !subscription) continue
@@ -163,7 +167,10 @@ export function parseCalendarList(xml: string, userId: string, component = 'VEVE
     const privileges = text('current-user-privilege-set', response)
     const owner = decode(text('owner-principal', response))
     const ownerName = decode(text('owner-displayname', response))
-    const shared = !!owner && owner.replace(/\/+$/, '').split('/').pop() !== userId
+    // A calendar shared from another server (Nextcloud 32+) has no owner here, and a hashed name
+    const federated =
+      !owner && !subscription && /^[0-9a-f]{32}$/.test(href.replace(/\/+$/, '').split('/').pop() ?? '')
+    const shared = federated || (!!owner && owner.replace(/\/+$/, '').split('/').pop() !== userId)
     let name =
       decode(text('displayname', response)) ||
       decodeURIComponent(href.replace(/\/+$/, '').split('/').pop() ?? '')
@@ -182,8 +189,15 @@ export function parseCalendarList(xml: string, userId: string, component = 'VEVE
       order: Number(text('calendar-order', response)) || 0,
       // The privilege itself: write-properties (all the birthday calendar allows) is no write access
       writable: !subscription && /<(?:[\w-]+:)?(?:write|write-content|all)\s*\/?>/.test(privileges),
-      sharedBy: shared ? ownerName || owner : undefined,
-      ...(shared ? { sharedById: decodeURIComponent(owner.replace(/\/+$/, '').split('/').pop() ?? '') } : {}),
+      sharedBy: federated
+        ? t('calendar:calendar.shared.otherServer')
+        : shared
+          ? ownerName || owner
+          : undefined,
+      ...(shared && !federated
+        ? { sharedById: decodeURIComponent(owner.replace(/\/+$/, '').split('/').pop() ?? '') }
+        : {}),
+      ...(federated ? { federated } : {}),
       ...(shares.length ? { shares } : {}),
       ...(!shared && element('can-be-shared', modes).length ? { canShare: true } : {}),
       ...(!shared && element('can-be-published', modes).length ? { canPublish: true } : {}),

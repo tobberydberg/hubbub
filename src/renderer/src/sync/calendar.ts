@@ -278,7 +278,7 @@ export function setCalendarColor(accountId: string, href: string, color: string)
 }
 
 /** Reloads the calendar list; returns it, or null if that failed. */
-async function loadCalendarList(accountId: string): Promise<CalendarInfo[] | null> {
+export async function loadCalendarList(accountId: string): Promise<CalendarInfo[] | null> {
   const account = useApp.getState().accounts[accountId]
   if (!account) return null
   try {
@@ -347,7 +347,8 @@ export async function refreshCalendars(accountId: string, force = false): Promis
       const set = a?.[which]
       const sameRange = set && set.start === start && set.end === end
       if (force || !sameRange) return fill(accountId, which, start, end)
-      const changed = calendars.filter((c) => set.ctags[c.href] !== c.ctag)
+      // A calendar without a change tag (one shared from another server) is read again each time
+      const changed = calendars.filter((c) => !c.ctag || set.ctags[c.href] !== c.ctag)
       return changed.length ? fill(accountId, which, start, end, changed) : undefined
     })
   )

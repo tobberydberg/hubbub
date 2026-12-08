@@ -604,6 +604,8 @@ export interface HubbubApi {
   }
   /** Creates a task list (to-dos only), in a color (#rrggbb); its path */
   makeTaskList(accountId: string, name: string, color?: string): Promise<string>
+  /** Creates a calendar for events, in a color (#rrggbb); its path */
+  makeCalendar(accountId: string, name: string, color?: string): Promise<string>
   /** The open tasks of one task list (with `withDone`, the finished ones too); raw CalDAV */
   calendarTasks(accountId: string, href: string, withDone?: boolean): Promise<string>
   /** Renames one of the user's own calendars (a task list) */

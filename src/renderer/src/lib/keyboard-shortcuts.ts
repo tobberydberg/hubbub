@@ -331,6 +331,41 @@ export const SHORTCUTS: Shortcut[] = [
     description: 'New event',
     when: 'When Hubbub may change your calendars (Settings → Calendar)'
   },
+  // The grid's own keys, while it has the focus (components/calendar/grid-keys.ts)
+  {
+    id: 'calendar.grid',
+    area: 'calendar',
+    keys: ['Tab'],
+    description: 'Into the grid: a time or day to choose, then that day’s events'
+  },
+  {
+    id: 'calendar.grid-move',
+    area: 'calendar',
+    keys: ['Up', 'Down'],
+    description: 'The half hour before or after (a week in the month); ← and → the day before or after',
+    when: 'In the grid'
+  },
+  {
+    id: 'calendar.grid-new',
+    area: 'calendar',
+    keys: ['Enter'],
+    description: 'Make an event at the time or day chosen; on an event, open it',
+    when: 'In the grid'
+  },
+  {
+    id: 'calendar.grid-shift',
+    area: 'calendar',
+    keys: ['Shift+Up', 'Shift+Down', 'Shift+Left', 'Shift+Right'],
+    description: 'Move the event by a half hour or a day (a week in the month)',
+    when: 'On an event in the grid you may change'
+  },
+  {
+    id: 'calendar.grid-menu',
+    area: 'calendar',
+    keys: ['Shift+F10'],
+    description: 'The menu of the event, or of the time or day chosen',
+    when: 'In the grid'
+  },
 
   // Tasks (components/keys/view-keys.ts)
   { id: 'tasks.new', area: 'tasks', keys: ['C'], description: 'New task' },

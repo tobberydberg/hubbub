@@ -294,6 +294,25 @@
       "new": {
         "description": "Ny händelse",
         "when": "När Hubbub får ändra dina kalendrar (Inställningar → Kalender)"
+      },
+      "grid": {
+        "description": "In i rutnätet: en tid eller dag att välja, sedan den dagens händelser"
+      },
+      "grid-move": {
+        "description": "Halvtimmen före eller efter (en vecka i månadsvyn); ← och → dagen före eller efter",
+        "when": "I rutnätet"
+      },
+      "grid-new": {
+        "description": "Skapa en händelse vid den valda tiden eller dagen; på en händelse öppnar den",
+        "when": "I rutnätet"
+      },
+      "grid-shift": {
+        "description": "Flytta händelsen en halvtimme eller en dag (en vecka i månadsvyn)",
+        "when": "På en händelse i rutnätet som du får ändra"
+      },
+      "grid-menu": {
+        "description": "Menyn för händelsen, eller för den valda tiden eller dagen",
+        "when": "I rutnätet"
       }
     },
     "tasks": {

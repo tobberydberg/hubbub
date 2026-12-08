@@ -196,6 +196,17 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
                     ].join(' · ')}
                   </span>
                 )}
+                {calendar.sharedBy && (
+                  <span className="event-calendar-note">
+                    {calendar.federated
+                      ? calendar.writable
+                        ? t('calendar.shared.remoteEdit')
+                        : t('calendar.shared.remoteView')
+                      : calendar.writable
+                        ? t('calendar.shared.noteEdit', { owner: calendar.sharedBy })
+                        : t('calendar.shared.noteView', { owner: calendar.sharedBy })}
+                  </span>
+                )}
               </span>
             )}
           </div>

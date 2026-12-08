@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { t as tr } from '@renderer/i18n'
 import { Cloud, Link2, Server } from 'lucide-react'
@@ -101,7 +101,11 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
       setChecked(null)
     }
 
+  /** What the check found, to save with (state set now reads only from the next render on) */
+  const found = useRef<{ name?: string; color?: string }>({})
+
   const check = async (): Promise<boolean> => {
+    found.current = {}
     setWorking('check')
     const res = await window.hubbub.calendarSources.test(input())
     setWorking(null)
@@ -114,8 +118,8 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
     }
     if (res.kind === 'link') {
       const parsed = parseCalendarObjects([{ href: 'feed', ics: res.text }])
-      if (!nameTouched && parsed.name) setName(parsed.name)
-      if (!existing && parsed.color) setColor(parsed.color.toLowerCase())
+      if (!nameTouched && parsed.name) setName((found.current.name = parsed.name))
+      if (!existing && parsed.color) setColor((found.current.color = parsed.color.toLowerCase()))
       const n = parsed.series.length
       setChecked({
         ok: true,
@@ -139,7 +143,8 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
     if (!checked?.ok && !(await check())) return
     setWorking('save')
     try {
-      await saveSource(input())
+      // Checked just now: with the name and color the calendar gives itself
+      await saveSource({ ...input(), ...found.current })
       close()
     } catch (err) {
       setChecked({
@@ -256,7 +261,8 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
           />
           {notEncrypted}
           <div className="help src-help">
-            <Trans t={t} i18nKey="source.linkHelp" components={{ b: <b /> }} />
+            <Trans t={t} i18nKey="source.linkHelp" components={{ b: <b /> }} />{' '}
+            <Trans t={t} i18nKey="calendar.source.nextcloudLink" components={{ b: <b /> }} />
             <br />
             {t('source.linkSafety')}
           </div>

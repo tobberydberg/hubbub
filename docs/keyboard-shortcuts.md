@@ -138,6 +138,11 @@ A few things to know:
 | Month view | <kbd>M</kbd> | <kbd>M</kbd> |
 | Agenda | <kbd>A</kbd> | <kbd>A</kbd> |
 | New event <br>_When Hubbub may change your calendars (Settings → Calendar)_ | <kbd>C</kbd> | <kbd>C</kbd> |
+| Into the grid: a time or day to choose, then that day’s events | <kbd>⇥</kbd> | <kbd>Tab</kbd> |
+| The half hour before or after (a week in the month); ← and → the day before or after <br>_In the grid_ | <kbd>↑</kbd> or <kbd>↓</kbd> | <kbd>↑</kbd> or <kbd>↓</kbd> |
+| Make an event at the time or day chosen; on an event, open it <br>_In the grid_ | <kbd>↩</kbd> | <kbd>Enter</kbd> |
+| Move the event by a half hour or a day (a week in the month) <br>_On an event in the grid you may change_ | <kbd>⇧</kbd><kbd>↑</kbd> or <kbd>⇧</kbd><kbd>↓</kbd> or <kbd>⇧</kbd><kbd>←</kbd> or <kbd>⇧</kbd><kbd>→</kbd> | <kbd>Shift</kbd><kbd>↑</kbd> or <kbd>Shift</kbd><kbd>↓</kbd> or <kbd>Shift</kbd><kbd>←</kbd> or <kbd>Shift</kbd><kbd>→</kbd> |
+| The menu of the event, or of the time or day chosen <br>_In the grid_ | <kbd>⇧</kbd><kbd>F10</kbd> | <kbd>Shift</kbd><kbd>F10</kbd> |
 
 ## Tasks
 

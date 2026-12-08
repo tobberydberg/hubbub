@@ -8,10 +8,14 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  Globe,
+  Lock,
   Palette,
   Plus,
   Settings2,
   Upload,
+  UserPlus,
+  Users,
   Video
 } from 'lucide-react'
 import type { Answer, CalendarEvent, CalendarInfo } from '@renderer/lib/caldav'
@@ -50,6 +54,9 @@ import { CALENDAR_COLORS } from './CalendarSourceDialog'
 import { useMsShown } from '@renderer/sync/microsoft'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { dateLocale } from '@renderer/lib/locale'
+import { answerPendingShare, loadPendingShares, usePendingShares } from '@renderer/sync/calendar-manage'
+import { CalendarSettingsDialog, NewCalendarDialog } from './CalendarSettingsDialog'
+import { PersonCalendarDialog } from './PersonCalendarDialog'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
 
@@ -62,8 +69,10 @@ export function CalendarSidebar() {
 function SidebarFor({ accountId, label }: { accountId: string; label: string }) {
   const { t } = useTranslation('calendar')
   const changes = mayChange(useCalendarAccess(accountId))
+  const [person, setPerson] = useState(false)
   return (
     <aside className="sidebar">
+      {person && <PersonCalendarDialog accountId={accountId} onClose={() => setPerson(false)} />}
       <div className="sidebar-header">
         <span className="sidebar-header-title static">{label}</span>
       </div>
@@ -76,6 +85,7 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
           <p className="cal-view-only">{t('sidebar.viewOnly')}</p>
         )}
         <MiniMonth accountId={accountId} />
+        <PendingShares accountId={accountId} />
         <CalendarList accountId={accountId} changes={changes} />
         <NextUp accountId={accountId} />
         <Invitations accountId={accountId} />
@@ -106,6 +116,9 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
           onClick={() => setApp({ modal: { type: 'calendar-source', accountId } })}
         >
           <CalendarPlus size={14} /> {t('sidebar.addSource')}
+        </button>
+        <button className="cal-side-link" onClick={() => setPerson(true)}>
+          <UserPlus size={14} /> {t('calendar.person.open')}
         </button>
       </div>
       <CallWidget />
@@ -263,9 +276,63 @@ function Invitations({ accountId }: { accountId: string }) {
   )
 }
 
+/** Calendars shared from other Nextcloud servers, waiting to be accepted (the only shares that wait) */
+function PendingShares({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('calendar')
+  const list = usePendingShares((s) => s.byAccount[accountId]?.list)
+  const answers = mayChange(useCalendarAccess(accountId))
+  const [busy, setBusy] = useState<number | null>(null)
+  // Asked for when the calendar shows, then now and then while it does
+  useEffect(() => {
+    void loadPendingShares(accountId)
+    const timer = setInterval(() => void loadPendingShares(accountId), 60_000)
+    return () => clearInterval(timer)
+  }, [accountId])
+  if (!list?.length) return null
+  return (
+    <div className="cal-section">
+      <div className="cal-section-title">{t('calendar.shared.pendingTitle', { count: list.length })}</div>
+      {list.map((p) => (
+        <div key={p.id} className={`cal-invite cal-pending${busy === p.id ? ' busy' : ''}`}>
+          <b>
+            <span className="cal-dot" style={{ background: p.color ?? 'var(--button-bg)' }} /> {p.name}
+          </b>
+          <span className="cal-invite-from">
+            {t('calendar.shared.pendingFrom', { owner: p.ownerName, server: p.server })}
+          </span>
+          <span className="cal-invite-when">
+            {p.writable ? t('calendar.manage.canEdit') : t('calendar.manage.viewOnly')}
+            {!p.events && ` · ${t('calendar.shared.tasksOnly')}`}
+          </span>
+          {answers && (
+            <span className="cal-invite-answers">
+              {([true, false] as const).map((accept) => (
+                <button
+                  key={String(accept)}
+                  disabled={busy === p.id}
+                  onClick={async () => {
+                    setBusy(p.id)
+                    await answerPendingShare(accountId, p, accept)
+                    setBusy(null)
+                  }}
+                >
+                  {accept ? t('calendar.shared.accept') : t('calendar.shared.decline')}
+                </button>
+              ))}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function CalendarList({ accountId, changes }: { accountId: string; changes: boolean }) {
   const { t } = useTranslation(['calendar', 'common'])
   const [coloring, setColoring] = useState<{ anchor: Anchor; href: string } | null>(null)
+  // The settings of a calendar (by its path), or a new one
+  const [settings, setSettings] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const external = useCalendar((s) => s.accounts[accountId]?.external) ?? NONE_CALENDARS
   const microsoft = useCalendar((s) => s.accounts[accountId]?.microsoft) ?? NONE_CALENDARS
@@ -302,17 +369,55 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
           >
             {on && <Check size={11} strokeWidth={3.5} />}
           </span>
-          <span className="cal-item-name">{c.name}</span>
+          <span className="cal-item-name" title={c.sharedBy ? `${c.name} · ${c.sharedBy}` : c.name}>
+            {c.name}
+          </span>
           {note !== undefined ? (
             note && <span className="cal-item-note">{note}</span>
           ) : c.sharedBy ? (
-            <span className="cal-item-note">{c.sharedBy}</span>
+            <span className="cal-item-note">
+              {!c.writable && (
+                <Lock
+                  size={11}
+                  className="cal-item-lock"
+                  aria-label={t('calendar.shared.readOnlyBy', { owner: c.sharedBy })}
+                />
+              )}
+              {/* Said in the window's language now, not the one it had when the list was read */}
+              {c.federated ? t('calendar.shared.otherServer') : c.sharedBy}
+            </span>
+          ) : !c.writable && !c.subscription ? (
+            <span className="cal-item-note">{t('sidebar.readOnly')}</span>
           ) : (
-            !c.writable && !c.subscription && <span className="cal-item-note">{t('sidebar.readOnly')}</span>
+            (!!c.shares?.length || c.publicUrl) && (
+              <span className="cal-item-note">
+                {!!c.shares?.length && (
+                  <Users
+                    size={12}
+                    className="cal-item-lock"
+                    aria-label={t('calendar.shared.sharedWith', { count: c.shares.length })}
+                  />
+                )}
+                {c.publicUrl && (
+                  <Globe size={12} className="cal-item-lock" aria-label={t('calendar.shared.published')} />
+                )}
+              </span>
+            )
           )}
         </button>
         {onEdit && (
           <button className="cal-item-edit" title={t('common:settings')} onClick={onEdit}>
+            <Settings2 size={13} />
+          </button>
+        )}
+        {/* A Nextcloud calendar's own settings: rename, share, publish, delete or leave */}
+        {!onEdit && !c.source && (
+          <button
+            className="cal-item-edit"
+            title={t('calendar.manage.settingsOf', { name: c.name })}
+            aria-label={t('calendar.manage.settingsOf', { name: c.name })}
+            onClick={() => setSettings(c.href)}
+          >
             <Settings2 size={13} />
           </button>
         )}
@@ -364,8 +469,24 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
           />
         </Popover>
       )}
+      {settings && (
+        <CalendarSettingsDialog accountId={accountId} href={settings} onClose={() => setSettings(null)} />
+      )}
+      {creating && <NewCalendarDialog accountId={accountId} onClose={() => setCreating(false)} />}
       <div className="cal-section">
-        <div className="cal-section-title">{t('sidebar.mine')}</div>
+        <div className="cal-section-title with-action">
+          <span>{t('sidebar.mine')}</span>
+          {changes && (
+            <button
+              className="mini-btn"
+              title={t('calendar.manage.newTitle')}
+              aria-label={t('calendar.manage.newTitle')}
+              onClick={() => setCreating(true)}
+            >
+              <Plus size={14} />
+            </button>
+          )}
+        </div>
         {own.length ? own.map((c) => item(c)) : <p className="cal-side-note">{t('sidebar.noCalendars')}</p>}
       </div>
       {shared.length > 0 && (

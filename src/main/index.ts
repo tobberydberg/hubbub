@@ -109,6 +109,7 @@ import {
   davTasks,
   davFreeBusy,
   davRooms,
+  davMakeCalendar,
   davMakeTaskList,
   davRenameCalendar,
   davDeleteCalendar,
@@ -602,6 +603,16 @@ function registerIpc(): void {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
     return davMakeTaskList(
+      getCredentials(accountId),
+      account.userId,
+      String(name),
+      color ? String(color) : undefined
+    )
+  })
+  handle('dav:makeCalendar', (accountId: string, name: string, color?: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davMakeCalendar(
       getCredentials(accountId),
       account.userId,
       String(name),

@@ -14967,3 +14967,165 @@ main:focus-visible,
 .btn-primary:hover {
   background: color-mix(in srgb, var(--button-text-bg, var(--button-bg)) 88%, #000);
 }
+
+/* ── Lane calendar: own and shared calendars (settings, sharing, a person's calendar), grid keys ── */
+.cal-section-title.with-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 0;
+}
+.cal-section-title.with-action .mini-btn {
+  width: 22px;
+  height: 22px;
+}
+.cal-item-note .cal-item-lock {
+  vertical-align: -1px;
+  margin-right: 3px;
+}
+.cal-event-lock {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  color: var(--c);
+  opacity: 0.8;
+}
+.cal-pending b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-pending .cal-dot {
+  width: 8px;
+  height: 8px;
+}
+.cal-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cal-settings .field {
+  margin: 0;
+}
+.cal-settings-name {
+  display: flex;
+  gap: 8px;
+}
+.cal-settings-name .input {
+  flex: 1;
+  min-width: 0;
+}
+.cal-settings-name .btn,
+.cal-person-explain .btn,
+.cal-person-plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cal-settings-section > .ev-btn {
+  align-self: flex-start;
+}
+.cal-share-add {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.cal-share-add > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.cal-access-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  background: var(--cc-08);
+  color: var(--cc-64);
+  white-space: nowrap;
+}
+.cal-person {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cal-person .cal-item {
+  color: inherit;
+}
+.cal-person .cal-item:hover {
+  background: var(--cc-08);
+}
+.cal-person .cal-item-note {
+  color: var(--cc-64);
+}
+.cal-person-explain {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--cc-04);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.cal-person-explain > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.cal-person-explain p {
+  margin: 0 0 8px;
+}
+.cal-person-plan {
+  align-self: flex-start;
+}
+.cal-person-busy .find-time-row {
+  grid-template-columns: 110px 1fr;
+}
+/* A shared calendar's owner beside its name: both shortened, the name keeping the most room */
+.cal-item-row .cal-item-note {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-item-row .cal-item-name {
+  min-width: 4em;
+}
+.cal-person-scale {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--cc-64);
+}
+/* The grid's keyboard cursor: a half hour, or the month's day, shown only while it has the focus */
+.cal-cursor {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  border-radius: 4px;
+  pointer-events: none;
+  outline: none;
+}
+.cal-cursor:focus {
+  z-index: 3;
+  /* Over the events, which still read through it */
+  background: var(--button-bg-08);
+  box-shadow: inset 0 0 0 2px var(--button-bg);
+}
+.cal-month-cell[data-cursor]:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: -2px;
+}
+.cal-agenda-row:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: -2px;
+}

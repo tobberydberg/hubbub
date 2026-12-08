@@ -27,6 +27,8 @@ export const decode = (s: string): string =>
 export function parseCalendars(xml: string): Calendar[] {
   const calendars: Calendar[] = []
   for (const response of element('response', xml)) {
+    // In Nextcloud's trash bin
+    if (text('deleted-at', response)) continue
     const isCalendar = element('calendar', text('resourcetype', response)).length > 0
     const components = element('comp', response).map((c) => /name="([^"]+)"/.exec(c)?.[1])
     const privileges = text('current-user-privilege-set', response)
