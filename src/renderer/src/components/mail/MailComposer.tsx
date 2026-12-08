@@ -726,6 +726,7 @@ export function MailComposer() {
                 {a.size ? <span className="mail-chip-size">{formatBytes(a.size)}</span> : null}
                 <button
                   title={t('common:actions.remove')}
+                  aria-label={t('a11y.removeName', { name: a.name })}
                   onClick={() =>
                     changeCompose((x) => void (x.attachments = x.attachments.filter((y) => y.uid !== a.uid)))
                   }
@@ -1100,6 +1101,7 @@ function RecipientRow({
             <span className="mail-chip-name">{a.name || a.email}</span>
             <button
               title={t('common:actions.remove')}
+              aria-label={t('a11y.removeName', { name: a.name || a.email })}
               onClick={() => onChange(list.filter((_, j) => j !== i))}
             >
               <X size={12} />

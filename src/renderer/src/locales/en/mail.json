@@ -597,5 +597,8 @@
     "noKeyFor": "No key for {{emails}}",
     "insertTemplate": "Insert a template",
     "saveAsTemplate": "Save this message as a template…"
+  },
+  "a11y": {
+    "removeName": "Remove {{name}}"
   }
 }
