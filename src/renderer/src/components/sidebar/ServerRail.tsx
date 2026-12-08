@@ -1,6 +1,8 @@
-import { useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  ArrowDown,
+  ArrowUp,
   BookUser,
   Calendar,
   FolderOpen,
@@ -13,6 +15,7 @@ import {
   Phone,
   Plus,
   RotateCcw,
+  Settings,
   Sparkles,
   X
 } from 'lucide-react'
@@ -48,10 +51,14 @@ import { showMail } from '@renderer/sync/mail'
 import { useSpringLoad } from '../common/drop'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { MicrosoftRail } from './MicrosoftRail'
+import { announce } from '../common/a11y'
+import { useRovingList } from '../common/roving'
 
 // The left bar: the servers, and under the one shown its parts (Chat, Mail, Calendar, Contacts, Files,
 // Notes, the Assistant) in the order you dragged them into, larger and with their names when chosen. With one
 // server, the bar can leave out the server itself and the button to add one: its badges go on Chat.
+// From the keyboard: ↑ ↓ between the parts, Alt+↑ ↓ (or Move up and down in the right-click menu) move a
+// part or a server as dragging does.
 
 const shortcut = window.hubbub.platform === 'darwin' ? '⌘' : 'Ctrl+'
 
@@ -64,7 +71,19 @@ interface DragProps {
   onDragOver: (e: DragEvent, id: string) => void
   onDrop: (e: DragEvent, id: string) => void
   onDragEnd: () => void
+  /** Alt+↑ ↓: one place up or down */
+  onMove: (id: string, d: -1 | 1) => void
 }
+
+/** Alt+↑ or Alt+↓, for moving what has the focus */
+export const moveKey = (e: KeyboardEvent): -1 | 1 | 0 =>
+  !e.altKey || e.ctrlKey || e.metaKey || e.shiftKey
+    ? 0
+    : e.key === 'ArrowUp'
+      ? -1
+      : e.key === 'ArrowDown'
+        ? 1
+        : 0
 
 interface ModeProps {
   accountId: string
@@ -105,8 +124,16 @@ function ModeButton({
       className={`server-mode${on ? ' on' : ''}${drag.over === drag.id ? ' drop-target' : ''}${spring.armed ? ' spring' : ''}`}
       title={labels ? undefined : title}
       aria-label={title}
+      data-mode={drag.id}
       onClick={onClick}
       onContextMenu={onContextMenu}
+      onKeyDown={(e) => {
+        const d = moveKey(e)
+        if (!d) return
+        e.preventDefault()
+        e.stopPropagation()
+        drag.onMove(drag.id, d)
+      }}
       draggable
       onDragStart={(e) => drag.onDragStart(e, drag.id)}
       onDragOver={(e) => drag.onDragOver(e, drag.id)}
@@ -336,7 +363,14 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
   )
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
-  const [menu, setMenu] = useState<{ anchor: Anchor; shortcut: RailShortcut | null } | null>(null)
+  const [menu, setMenu] = useState<{
+    anchor: Anchor
+    shortcut: RailShortcut | null
+    /** The part right-clicked, to move */
+    mode: string | null
+  } | null>(null)
+  const [bar, setBar] = useState<HTMLDivElement | null>(null)
+  const roving = useRovingList({ item: '.server-mode', current: '.server-mode.on' })
   const { mentions, unread } = accountTotals(a)
   const views = [
     'calendar',
@@ -398,8 +432,26 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     onDragEnd: () => {
       setDragging(null)
       setOver(null)
-    }
+    },
+    onMove: moveMode
   })
+  /** The parts shown, in order (some in the order aren't, e.g. Calls when it's off) */
+  const shownModes = (): string[] =>
+    [...(bar?.querySelectorAll<HTMLElement>('[data-mode]') ?? [])].map((el) => el.dataset.mode!)
+  /** Moves a part one place up or down among those shown, keeping the focus on it */
+  function moveMode(m: string, d: -1 | 1): void {
+    const shownNow = shownModes()
+    const other = shownNow[shownNow.indexOf(m) + d]
+    if (!other) return
+    const next = order.filter((x) => x !== m)
+    const at = next.indexOf(other)
+    next.splice(d < 0 ? at : at + 1, 0, m)
+    prefs.set({ railOrder: next })
+    requestAnimationFrame(() => {
+      bar?.querySelector<HTMLElement>(`[data-mode="${CSS.escape(m)}"]`)?.focus()
+      announce(t(d < 0 ? 'a11y.movedUp' : 'a11y.movedDown'))
+    })
+  }
 
   const props = (m: ModeId): ModeProps => ({
     accountId: id,
@@ -411,15 +463,24 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
   const openMenu = (e: MouseEvent, shortcut: RailShortcut | null): void => {
     e.preventDefault()
     e.stopPropagation()
-    setMenu({ anchor: { x: e.clientX, y: e.clientY }, shortcut })
+    const mode = (e.target as Element).closest<HTMLElement>('[data-mode]')?.dataset.mode ?? null
+    setMenu({ anchor: { x: e.clientX, y: e.clientY }, shortcut, mode })
   }
+  const shownNow = menu?.mode ? shownModes() : []
+  const at = menu?.mode ? shownNow.indexOf(menu.mode) : -1
 
   return (
     <div
       className={`server-modes${prefs.railLarge ? ' large' : ''}${prefs.railLabels ? ' labels' : ''}${dragging ? ' dragging' : ''}`}
       role="tablist"
+      aria-orientation="vertical"
       aria-label={t('rail.buttons', { server: a.info.label, count: order.length })}
       onContextMenu={(e) => openMenu(e, null)}
+      ref={(el) => {
+        roving.ref(el)
+        setBar(el)
+      }}
+      onKeyDown={roving.onKeyDown}
     >
       {order.map((m) => {
         if (m.startsWith('sc:')) {
@@ -486,6 +547,27 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
               <MenuSeparator />
             </>
           )}
+          {at > 0 && (
+            <MenuItem
+              icon={<ArrowUp size={18} />}
+              label={t('sidebar.moveUp')}
+              onClick={() => {
+                setMenu(null)
+                moveMode(menu.mode!, -1)
+              }}
+            />
+          )}
+          {at >= 0 && at < shownNow.length - 1 && (
+            <MenuItem
+              icon={<ArrowDown size={18} />}
+              label={t('sidebar.moveDown')}
+              onClick={() => {
+                setMenu(null)
+                moveMode(menu.mode!, 1)
+              }}
+            />
+          )}
+          {at >= 0 && shownNow.length > 1 && <MenuSeparator />}
           <MenuItem
             icon={<Globe size={18} />}
             label={t('rail.addLink')}
@@ -528,6 +610,7 @@ export function ServerRail() {
   const simpleChosen = usePrefs((s) => s.railSimple)
   const wide = usePrefs((s) => s.railLarge || s.railLabels)
   const [dragId, setDragId] = useState<string | null>(null)
+  const [serverMenu, setServerMenu] = useState<{ anchor: Anchor; id: string } | null>(null)
   // Only with one server: with more, the servers are how to switch between them
   const simple = simpleChosen && order.length === 1
 
@@ -536,6 +619,18 @@ export function ServerRail() {
     const ids = order.filter((id) => id !== dragId)
     ids.splice(ids.indexOf(targetId), 0, dragId)
     void reorderAccounts(ids)
+  }
+  /** Moves a server one place up or down, keeping the focus on it */
+  const moveServer = (id: string, d: -1 | 1): void => {
+    const i = order.indexOf(id)
+    if (i < 0 || i + d < 0 || i + d >= order.length) return
+    const ids = order.filter((x) => x !== id)
+    ids.splice(i + d, 0, id)
+    void reorderAccounts(ids)
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(`.server-btn[data-account="${CSS.escape(id)}"]`)?.focus()
+      announce(t(d < 0 ? 'a11y.movedUp' : 'a11y.movedDown'))
+    })
   }
 
   return (
@@ -561,13 +656,25 @@ export function ServerRail() {
                 className={`server-btn${active ? ' active' : ''}${unread ? ' unread' : ''}${dragId === id ? ' dragging' : ''}`}
                 style={{ background: a.info.color }}
                 title={title}
+                data-account={id}
+                aria-haspopup="menu"
                 onClick={() => selectAccount(id)}
+                onKeyDown={(e) => {
+                  const d = moveKey(e)
+                  if (!d) return
+                  e.preventDefault()
+                  e.stopPropagation()
+                  moveServer(id, d)
+                }}
                 draggable
                 onDragStart={() => setDragId(id)}
                 onDragEnd={() => setDragId(null)}
                 onDragOver={(e) => dragId && e.preventDefault()}
                 onDrop={() => onDrop(id)}
-                onContextMenu={() => setApp({ modal: { type: 'server-settings', accountId: id } })}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  setServerMenu({ anchor: { x: e.clientX, y: e.clientY }, id })
+                }}
               >
                 {initials(a.info.label)}
                 <ServerBadges a={a} mentions={mentions} unread={unread} />
@@ -578,6 +685,39 @@ export function ServerRail() {
         )
       })}
       <MicrosoftRail />
+      {serverMenu && (
+        <Menu anchor={serverMenu.anchor} onClose={() => setServerMenu(null)}>
+          <MenuItem
+            icon={<Settings size={18} />}
+            label={t('header.serverSettings')}
+            onClick={() => {
+              setServerMenu(null)
+              setApp({ modal: { type: 'server-settings', accountId: serverMenu.id } })
+            }}
+          />
+          {order.length > 1 && <MenuSeparator />}
+          {order.indexOf(serverMenu.id) > 0 && (
+            <MenuItem
+              icon={<ArrowUp size={18} />}
+              label={t('sidebar.moveUp')}
+              onClick={() => {
+                setServerMenu(null)
+                moveServer(serverMenu.id, -1)
+              }}
+            />
+          )}
+          {order.indexOf(serverMenu.id) < order.length - 1 && (
+            <MenuItem
+              icon={<ArrowDown size={18} />}
+              label={t('sidebar.moveDown')}
+              onClick={() => {
+                setServerMenu(null)
+                moveServer(serverMenu.id, 1)
+              }}
+            />
+          )}
+        </Menu>
+      )}
       {!simple && (
         <button
           className="server-add"

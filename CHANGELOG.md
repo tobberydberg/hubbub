@@ -86,6 +86,10 @@ All notable changes to Hubbub are documented here. The format follows
   arrow keys and typing a name move, and Enter opens. With tasks in your own order, Alt+↑ and Alt+↓ move
   a task up or down, as dragging does.
 
+- **Reordering without dragging**: Alt+↑ and Alt+↓ move a server, or a button in the left bar, up or down,
+  and their right-click menu has **Move up** and **Move down**. Right-clicking a server now opens a small
+  menu with its settings and those two. The left bar's buttons are walked with ↑ and ↓.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending
