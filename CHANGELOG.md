@@ -97,6 +97,9 @@ All notable changes to Hubbub are documented here. The format follows
   its own for F6 and Tab, which hands the keys to the page; F6 or Shift+F6 in the page brings you back to
   Hubbub.
 
+- **The keyboard shortcuts list** (⌘/ or Ctrl+/) has the new keys: F6, the Menu key, a new part **Lists and
+  menus**, and Files' new keys.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

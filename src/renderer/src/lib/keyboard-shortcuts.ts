@@ -25,6 +25,7 @@ export type ShortcutArea =
   | 'note-editor'
   | 'files'
   | 'viewer'
+  | 'lists'
 
 /** The areas in the order they're shown */
 export const SHORTCUT_AREAS: { id: ShortcutArea; name: string }[] = [
@@ -40,7 +41,8 @@ export const SHORTCUT_AREAS: { id: ShortcutArea; name: string }[] = [
   { id: 'notes', name: 'Notes' },
   { id: 'note-editor', name: 'Writing a note' },
   { id: 'files', name: 'Files' },
-  { id: 'viewer', name: 'Pictures' }
+  { id: 'viewer', name: 'Pictures' },
+  { id: 'lists', name: 'Lists and menus' }
 ]
 
 export interface Shortcut {
@@ -120,6 +122,19 @@ export const SHORTCUTS: Shortcut[] = [
     description: 'Full screen'
   },
   { id: 'general.close', area: 'general', keys: ['Esc'], description: 'Close a dialog or menu' },
+  {
+    id: 'general.regions',
+    area: 'general',
+    keys: ['F6', 'Shift+F6'],
+    description: 'Go to the next or previous part of the window',
+    when: 'Also into a page from the server (a whiteboard, an office document) and back out of it'
+  },
+  {
+    id: 'general.context-menu',
+    area: 'general',
+    keys: ['Menu', 'Shift+F10'],
+    description: 'Open the menu a right-click opens, for what has the focus'
+  },
 
   // Find a conversation (⌘K), the search at the top, and Settings' search
   {
@@ -425,6 +440,27 @@ export const SHORTCUTS: Shortcut[] = [
     description: 'Delete the chosen files (to the trash in Nextcloud)'
   },
   {
+    id: 'files.choose',
+    area: 'files',
+    keys: ['Up', 'Down'],
+    description: 'Choose the file above or below',
+    when: 'In the list; ← and → too when shown as a grid'
+  },
+  {
+    id: 'files.choose-more',
+    area: 'files',
+    keys: ['Shift+Up', 'Shift+Down'],
+    description: 'Choose more files, from the last one chosen'
+  },
+  {
+    id: 'files.move-focus',
+    area: 'files',
+    keys: ['Mod+Up', 'Mod+Down'],
+    description: 'Move without choosing'
+  },
+  { id: 'files.toggle', area: 'files', keys: ['Space'], description: 'Choose the file, or not' },
+  { id: 'files.rename', area: 'files', keys: ['F2'], description: 'Rename the file' },
+  {
     id: 'files.clear-search',
     area: 'files',
     keys: ['Esc'],
@@ -444,7 +480,39 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['Double-click'],
     description: 'Switch between fitted and actual size'
   },
-  { id: 'viewer.close', area: 'viewer', keys: ['Esc'], description: 'Close the picture' }
+  { id: 'viewer.close', area: 'viewer', keys: ['Esc'], description: 'Close the picture' },
+
+  // Lists walked with the keys (components/common/roving.ts) and the menus of their rows
+  {
+    id: 'lists.next',
+    area: 'lists',
+    keys: ['Up', 'Down'],
+    description: 'Go to the row above or below',
+    when: 'In the sidebar’s conversations, Files, Contacts and the left bar; in Notes and Tasks it opens it too'
+  },
+  { id: 'lists.ends', area: 'lists', keys: ['Home', 'End'], description: 'Go to the first or last row' },
+  {
+    id: 'lists.type',
+    area: 'lists',
+    keys: ['A…Z'],
+    description: 'Go to the row whose name starts with the letters you type',
+    when: 'In the sidebar’s conversations, Files and Contacts'
+  },
+  { id: 'lists.open', area: 'lists', keys: ['Enter'], description: 'Open the row' },
+  {
+    id: 'lists.category',
+    area: 'lists',
+    keys: ['Left', 'Right'],
+    description: 'Close or open a category',
+    when: 'On a category in the sidebar'
+  },
+  {
+    id: 'lists.reorder',
+    area: 'lists',
+    keys: ['Alt+Up', 'Alt+Down'],
+    description: 'Move it up or down, as dragging does',
+    when: 'On a server or a button in the left bar, or on a task sorted in your own order'
+  }
 ]
 
 /** The ways to press a shortcut on this platform */

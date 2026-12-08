@@ -42,6 +42,8 @@ A few things to know:
 | Usual size | <kbd>⌘</kbd><kbd>0</kbd> | <kbd>Ctrl</kbd><kbd>0</kbd> |
 | Full screen | <kbd>⌃</kbd><kbd>⌘</kbd><kbd>F</kbd> | <kbd>F11</kbd> |
 | Close a dialog or menu | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
+| Go to the next or previous part of the window <br>_Also into a page from the server (a whiteboard, an office document) and back out of it_ | <kbd>F6</kbd> or <kbd>⇧</kbd><kbd>F6</kbd> | <kbd>F6</kbd> or <kbd>Shift</kbd><kbd>F6</kbd> |
+| Open the menu a right-click opens, for what has the focus | <kbd>Menu</kbd> or <kbd>⇧</kbd><kbd>F10</kbd> | <kbd>Menu</kbd> or <kbd>Shift</kbd><kbd>F10</kbd> |
 
 ## Finding and searching
 
@@ -194,6 +196,11 @@ A few things to know:
 | --- | --- | --- |
 | Open the chosen file <br>_With one file chosen_ | <kbd>↩</kbd> | <kbd>Enter</kbd> |
 | Delete the chosen files (to the trash in Nextcloud) | <kbd>⌘</kbd><kbd>⌫</kbd> or <kbd>⌦</kbd> | <kbd>Del</kbd> |
+| Choose the file above or below <br>_In the list; ← and → too when shown as a grid_ | <kbd>↑</kbd> or <kbd>↓</kbd> | <kbd>↑</kbd> or <kbd>↓</kbd> |
+| Choose more files, from the last one chosen | <kbd>⇧</kbd><kbd>↑</kbd> or <kbd>⇧</kbd><kbd>↓</kbd> | <kbd>Shift</kbd><kbd>↑</kbd> or <kbd>Shift</kbd><kbd>↓</kbd> |
+| Move without choosing | <kbd>⌘</kbd><kbd>↑</kbd> or <kbd>⌘</kbd><kbd>↓</kbd> | <kbd>Ctrl</kbd><kbd>↑</kbd> or <kbd>Ctrl</kbd><kbd>↓</kbd> |
+| Choose the file, or not | <kbd>Space</kbd> | <kbd>Space</kbd> |
+| Rename the file | <kbd>F2</kbd> | <kbd>F2</kbd> |
 | Clear the search <br>_In the search_ | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
 
 ## Pictures
@@ -207,5 +214,16 @@ A few things to know:
 | Actual size | <kbd>1</kbd> | <kbd>1</kbd> |
 | Switch between fitted and actual size | <kbd>Double-click</kbd> | <kbd>Double-click</kbd> |
 | Close the picture | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
+
+## Lists and menus
+
+| What it does | macOS | Windows and Linux |
+| --- | --- | --- |
+| Go to the row above or below <br>_In the sidebar’s conversations, Files, Contacts and the left bar; in Notes and Tasks it opens it too_ | <kbd>↑</kbd> or <kbd>↓</kbd> | <kbd>↑</kbd> or <kbd>↓</kbd> |
+| Go to the first or last row | <kbd>Home</kbd> or <kbd>End</kbd> | <kbd>Home</kbd> or <kbd>End</kbd> |
+| Go to the row whose name starts with the letters you type <br>_In the sidebar’s conversations, Files and Contacts_ | <kbd>A…Z</kbd> | <kbd>A…Z</kbd> |
+| Open the row | <kbd>↩</kbd> | <kbd>Enter</kbd> |
+| Close or open a category <br>_On a category in the sidebar_ | <kbd>←</kbd> or <kbd>→</kbd> | <kbd>←</kbd> or <kbd>→</kbd> |
+| Move it up or down, as dragging does <br>_On a server or a button in the left bar, or on a task sorted in your own order_ | <kbd>⌥</kbd><kbd>↑</kbd> or <kbd>⌥</kbd><kbd>↓</kbd> | <kbd>Alt</kbd><kbd>↑</kbd> or <kbd>Alt</kbd><kbd>↓</kbd> |
 
 <!-- shortcuts:end -->
