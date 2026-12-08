@@ -69,6 +69,10 @@ All notable changes to Hubbub are documented here. The format follows
   without a restart; "Use system language" (the default) is Swedish when your computer's is. Dates, times
   and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
   in Swedish, and in English on a Swedish computer.
+- **Beta badges**: the parts that are Beta in Hubbub 1.0 (Microsoft 365 accounts, working offline, the shared
+  notes editor, S/MIME keys kept on the server, the Assistant's tools and the whiteboard on a call's stage)
+  carry a small **Beta** badge where you turn them on or first meet them. It says what Beta means, and opens
+  the guide's list of what's Beta.
 
 ### Security
 

@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { pageInfo, type SettingsPage } from '@renderer/lib/settings-index'
+import { BetaBadge } from '@renderer/components/common/BetaBadge'
 
 // The parts every Settings page is made of: a setting's row, a section with its heading (the names are in
 // lib/settings-index.ts, which the search uses too), rarely used settings under "More", and a link to a
@@ -23,11 +24,14 @@ export function Section({
   page,
   id,
   intro,
+  beta,
   children
 }: {
   page: SettingsPage
   id: string
   intro?: ReactNode
+  /** Marked Beta (see BetaBadge) */
+  beta?: boolean
   children: ReactNode
 }) {
   const { t } = useTranslation('settings')
@@ -35,7 +39,10 @@ export function Section({
   const title = key ? t(key) : id
   return (
     <section className="settings-section" data-section={id}>
-      <h3 className="settings-subhead">{title}</h3>
+      <h3 className="settings-subhead">
+        {title}
+        {beta && <BetaBadge />}
+      </h3>
       {intro && <p className="settings-intro">{intro}</p>}
       {children}
     </section>

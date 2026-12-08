@@ -503,5 +503,11 @@
   "page": {
     "reload": "Reload",
     "openInWindow": "Open in a window"
+  },
+  "polish2": {
+    "beta": {
+      "label": "Beta",
+      "explain": "Beta in Hubbub 1.0: it works, but it’s newer and may still have rough edges. Click to read more."
+    }
   }
 }

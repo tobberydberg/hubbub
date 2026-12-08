@@ -14917,3 +14917,31 @@ main:focus-visible,
   hyphens: auto;
   text-align: center;
 }
+
+/* --- Beta badge (polish2 lane): the parts that are Beta in Hubbub 1.0, see components/common/BetaBadge.tsx --- */
+
+/* In the colour of what it sits in, so it reads on any theme and on a call's dark stage */
+.beta-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: 8px;
+  padding: 0 6px;
+  height: 18px;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: 600 11px/1 var(--font);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.beta-badge:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.beta-badge:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: 1px;
+}

@@ -12,6 +12,7 @@ import { withPassphrases } from '@renderer/sync/passphrase'
 import { KeyLookupResults } from '../mail/KeyLookup'
 import { Toggle } from '../common/Modal'
 import { dateLocale } from '@renderer/lib/locale'
+import { BetaBadge } from '@renderer/components/common/BetaBadge'
 
 // More of Settings → Mail → Signing and encryption: what new messages do by default, passphrases, looking
 // up other people's keys online, and S/MIME done by Nextcloud Mail on the server.
@@ -435,6 +436,7 @@ export function NcSmime({ accountId, label, many }: { accountId: string; label: 
           <option value="local">{t('mailKeysMore.smime.local')}</option>
           <option value="server">{t('mailKeysMore.smime.server')}</option>
         </select>
+        {where === 'server' && <BetaBadge />}
       </Row>
       {(where === 'server' || (certs?.length ?? 0) > 0) && (
         <>

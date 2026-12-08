@@ -37,7 +37,7 @@ export function AccountsPage() {
       <Section page="accounts" id="mail-accounts" intro={t('accounts.mail.intro')}>
         <MailAccounts />
       </Section>
-      <Section page="accounts" id="microsoft">
+      <Section page="accounts" id="microsoft" beta>
         <MicrosoftSettings />
       </Section>
       <Section page="accounts" id="other-calendars" intro={t('accounts.otherCalendars.intro')}>

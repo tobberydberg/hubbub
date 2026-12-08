@@ -14,6 +14,7 @@ import {
 } from '@renderer/sync/whiteboard'
 import { BoardPage, BoardThemeButton } from './WhiteboardView'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
+import { BetaBadge } from '../common/BetaBadge'
 
 // Whiteboards in a call: one of the conversation's whiteboards (or a new one, shared there) on the stage,
 // with the people in a row below, as a shared screen is. Putting it there puts it on everyone's stage who
@@ -124,6 +125,7 @@ export function WhiteboardStage({
             components={{ b: <b /> }}
           />
         </span>
+        <BetaBadge />
         {screen && (
           <button className="cv-board-switch" onClick={() => showOnStage('screen')}>
             <MonitorUp size={14} /> {t('whiteboard.screenShared', { name: screen })}
