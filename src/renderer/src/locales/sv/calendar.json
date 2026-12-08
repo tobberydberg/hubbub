@@ -560,6 +560,13 @@
     "allKeys": "Du har en nyckel för alla."
   },
   "calendar": {
+    "grid": {
+      "hint": "Piltangenterna flyttar en halvtimme eller en dag. Retur skapar en händelse här. Tabb når dagens händelser: Retur öppnar en, Skift och en pil flyttar den, Skift+F10 öppnar dess meny.",
+      "hintMonth": "Piltangenterna flyttar en dag eller en vecka. Retur skapar en händelse den här dagen. Tabb når dagens händelser: Retur öppnar en, Skift och en pil flyttar den, Skift+F10 öppnar dess meny.",
+      "dayEvents_one": "{{day}}, {{count}} händelse",
+      "dayEvents_other": "{{day}}, {{count}} händelser",
+      "cantMove": "Du kan inte flytta den här händelsen: den är någon annans, eller i en kalender du bara får visa."
+    },
     "manage": {
       "newTitle": "Ny kalender",
       "creating": "Skapar…",

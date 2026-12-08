@@ -574,6 +574,13 @@
     "allKeys": "You have a key for everyone."
   },
   "calendar": {
+    "grid": {
+      "hint": "Arrow keys move by a half hour or a day. Enter makes an event here. Tab reaches this day’s events: Enter opens one, Shift and an arrow moves it, Shift+F10 opens its menu.",
+      "hintMonth": "Arrow keys move by a day or a week. Enter makes an event on this day. Tab reaches this day’s events: Enter opens one, Shift and an arrow moves it, Shift+F10 opens its menu.",
+      "dayEvents_one": "{{day}}, {{count}} event",
+      "dayEvents_other": "{{day}}, {{count}} events",
+      "cantMove": "You can’t move this event: it’s someone else’s, or in a calendar you may only view."
+    },
     "manage": {
       "newTitle": "New calendar",
       "creating": "Creating…",

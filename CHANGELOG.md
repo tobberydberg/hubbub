@@ -85,6 +85,11 @@ All notable changes to Hubbub are documented here. The format follows
 - **Add calendar of a person…** (in the calendar's sidebar): find someone to see which of their calendars
   they share with you (and show them), or, when they share none, how they can — and, without a share, when
   they're busy on the next working days, a message to them, and **Plan a meeting** with them.
+- **The calendar by keyboard**: Tab into the day, week or month grid to a time (or day) to choose; the
+  arrow keys move it by a half hour or a day (a week in the month), on to the next week or month past the
+  edge, and Enter makes an event there. Tab then reaches that day's events: Enter opens one, ↑/↓ go through
+  the day's events, Shift and an arrow moves the event by a half hour or a day, and Shift+F10 opens its
+  menu (or the time's). Agenda rows open with Enter too. The keys are in the keyboard shortcuts list.
 
 ### Security
 

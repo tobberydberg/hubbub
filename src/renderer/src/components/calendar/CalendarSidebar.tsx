@@ -383,7 +383,8 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
                   aria-label={t('calendar.shared.readOnlyBy', { owner: c.sharedBy })}
                 />
               )}
-              {c.sharedBy}
+              {/* Said in the window's language now, not the one it had when the list was read */}
+              {c.federated ? t('calendar.shared.otherServer') : c.sharedBy}
             </span>
           ) : !c.writable && !c.subscription ? (
             <span className="cal-item-note">{t('sidebar.readOnly')}</span>
