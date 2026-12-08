@@ -1488,7 +1488,19 @@ export async function closeCompose(
   how: 'save' | 'discard',
   id = useMail.getState().compose?.id
 ): Promise<void> {
-  if (!id) return
+  // Closed twice (a double click, Escape and X): once
+  if (!id || closing.has(id)) return
+  closing.add(id)
+  try {
+    await closeNow(how, id)
+  } finally {
+    closing.delete(id)
+  }
+}
+
+const closing = new Set<string>()
+
+async function closeNow(how: 'save' | 'discard', id: string): Promise<void> {
   keepEditorText(id)
   const c = composeById(id)
   if (!c || c.sending) return

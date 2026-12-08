@@ -79,6 +79,13 @@ All notable changes to Hubbub are documented here. The format follows
   (Shift for bigger steps), and Home (or the corner button) puts it back in its corner. Maximize and
   make smaller work as before.
 
+- **Closing and discarding a draft is calmer**: the close button (and Escape) keeps the message in Drafts
+  without asking, and says "Saved in Drafts"; a message you wrote nothing in just closes. The trash button
+  asks "Discard this draft?" only when something would be lost (**Discard** or **Keep editing**; Escape
+  keeps editing), and **Undo** brings the message back for a few seconds after. A draft opened from Drafts
+  goes from there too when discarded. The composer says how saving goes: "Saving…", "Saved 12:03", or
+  "Couldn't save — retrying" (it tries again by itself). The same for new messages, replies and forwards.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

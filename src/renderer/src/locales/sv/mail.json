@@ -614,6 +614,12 @@
     "panel": {
       "move": "Flytta (piltangenter; Home lägger tillbaka den i hörnet)",
       "dock": "Tillbaka till hörnet"
+    },
+    "closeKeeps": "Stäng – sparas som utkast (Esc)",
+    "discardTitle": "Släng utkastet",
+    "confirm": {
+      "title": "Slänga utkastet?",
+      "keep": "Fortsätt skriva"
     }
   }
 }

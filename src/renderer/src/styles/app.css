@@ -15025,3 +15025,6 @@ main:focus-visible,
 .mail-compose-move {
   cursor: move;
 }
+.mail-compose-status.failed {
+  color: var(--error-text-color, var(--dnd-indicator));
+}

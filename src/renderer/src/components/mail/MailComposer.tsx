@@ -70,6 +70,8 @@ import {
   backendOf,
   changeCompose,
   closeCompose,
+  composeWorthKeeping,
+  discardCompose,
   keepEditorText,
   minimizeCompose,
   recentRecipients,
@@ -88,6 +90,7 @@ import { draggedKinds, droppedItem } from '@renderer/lib/drag'
 import { emailsOf } from '@renderer/sync/person'
 import { LargeFiles, LinkChips, type BigFile } from './LargeFiles'
 import { useComposePanel } from './compose-panel'
+import { useSaveLabel } from './ComposeBars'
 
 // Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
 // the subject, and the text, with formatting or as plain text. Pictures pasted or dropped into the text
@@ -126,7 +129,9 @@ export function MailComposer() {
     },
     [id]
   )
-  const [closing, setClosing] = useState(false)
+  /** Asking whether to throw the draft away */
+  const [confirm, setConfirm] = useState(false)
+  const saveLabel = useSaveLabel()
   const [large, setLarge] = useState(false)
   const panel = useComposePanel(large)
   // Other messages waiting as bars: the composer in its corner stays above them
@@ -461,12 +466,13 @@ export function MailComposer() {
     )
   }
 
-  const close = (): void => {
-    if (c.saved === 'new' || (c.saved === 'saved' && !c.draft && !c.replaces)) {
-      void closeCompose('discard')
-      return
-    }
-    setClosing(true)
+  /** Close (and Escape): kept in Drafts without asking (a message with nothing in it just goes) */
+  const close = (): void => void closeCompose('save', id)
+
+  /** Discard: asks first only when something would be lost; it can be undone for a few seconds after */
+  const discard = (): void => {
+    if (composeWorthKeeping(id)) setConfirm(true)
+    else discardCompose(id)
   }
 
   const insertTemplate = (id: string): void => {
@@ -513,21 +519,16 @@ export function MailComposer() {
     if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
       send()
-    } else if (e.key === 'Escape' && !closing) {
+    } else if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
-      close()
+      // Asking whether to discard: Escape is "keep editing"
+      if (confirm) setConfirm(false)
+      else close()
     }
   }
 
-  const status =
-    c.saved === 'saving'
-      ? t('common:status.saving')
-      : c.saved === 'saved' && c.draft
-        ? t('compose.draftSaved')
-        : c.saved === 'failed'
-          ? t('compose.notSaved')
-          : ''
+  const status = saveLabel(c)
 
   const identityKey = `${c.account}/${c.identityId}`
   // Made smaller, it stays as it is, only out of sight (see ComposeBars): the editor keeps what's typed
@@ -550,7 +551,9 @@ export function MailComposer() {
       >
         <header className="mail-compose-head" {...panel.head}>
           <span className="mail-compose-title">{c.subject || t('sidebar.newMessage')}</span>
-          <span className="mail-compose-status">{status}</span>
+          <span className={`mail-compose-status${c.saved === 'failed' ? ' failed' : ''}`} role="status">
+            {status}
+          </span>
           {!large && (
             <button
               className="icon-btn small mail-compose-move"
@@ -580,7 +583,7 @@ export function MailComposer() {
           >
             <Maximize2 size={15} />
           </button>
-          <button className="icon-btn small" title={t('compose.close')} onClick={close}>
+          <button className="icon-btn small" title={t('mailUx.closeKeeps')} onClick={close}>
             <X size={16} />
           </button>
         </header>
@@ -802,17 +805,20 @@ export function MailComposer() {
           </div>
         )}
         {c.error && <div className="mail-compose-error">{c.error}</div>}
-        {closing && (
-          <div className="mail-compose-closing">
-            <span>{t('compose.keepAsDraft')}</span>
-            <button className="btn btn-primary small" onClick={() => void closeCompose('save')}>
-              {t('compose.saveDraft')}
+        {confirm && (
+          <div className="mail-compose-closing" role="alertdialog" aria-label={t('mailUx.confirm.title')}>
+            <span>{t('mailUx.confirm.title')}</span>
+            <button
+              className="btn btn-tertiary small danger"
+              onClick={() => {
+                setConfirm(false)
+                discardCompose(id)
+              }}
+            >
+              {t('compose.discard')}
             </button>
-            <button className="btn btn-tertiary small danger" onClick={() => void closeCompose('discard')}>
-              {c.replaces ? t('compose.discardChanges') : t('compose.discard')}
-            </button>
-            <button className="btn btn-tertiary small" onClick={() => setClosing(false)}>
-              {t('compose.keepWriting')}
+            <button className="btn btn-primary small" autoFocus onClick={() => setConfirm(false)}>
+              {t('mailUx.confirm.keep')}
             </button>
           </div>
         )}
@@ -913,11 +919,7 @@ export function MailComposer() {
           <button className="icon-btn" title={t('compose.saveDraftNow')} onClick={() => void saveCompose(id)}>
             <Save size={17} />
           </button>
-          <button
-            className="icon-btn"
-            title={t('compose.discard')}
-            onClick={() => (c.saved === 'new' ? void closeCompose('discard') : setClosing(true))}
-          >
+          <button className="icon-btn" title={t('mailUx.discardTitle')} onClick={discard}>
             <Trash2 size={17} />
           </button>
         </footer>

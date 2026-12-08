@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Compose } from '@renderer/store/mail'
 import {
+  deferred,
   fakeMail,
   fakeOffline,
   folder,
@@ -383,6 +384,30 @@ describe('closing and throwing away', () => {
     mail.discardCompose()
     await vi.advanceTimersByTimeAsync(mail.DISCARD_UNDO)
     expect(nc.calls).toContain('remove Drafts/5')
+  })
+
+  it('closes once when closed twice at the same time (a double click, Escape and X)', async () => {
+    write({ saved: 'changed' })
+    await Promise.all([mail.closeCompose('save'), mail.closeCompose('save')])
+    expect(nc.calls).toEqual(['saveDraft Minutes'])
+    expect(toastTexts()).toEqual(['Saved in Drafts'])
+  })
+
+  it('saves again on closing when more was typed while the last save ran', async () => {
+    write({ saved: 'changed' })
+    const slow = deferred()
+    const save = nc.saveDraft
+    nc.saveDraft = async (m, previous) => {
+      if (!previous) await slow.promise
+      return save(m, previous)
+    }
+    const closing = mail.closeCompose('save')
+    await vi.advanceTimersByTimeAsync(0)
+    mail.changeCompose((c) => void (c.text = 'Hello Anna, more'))
+    slow.resolve()
+    await closing
+    expect(nc.calls).toEqual(['saveDraft Minutes', 'saveDraft Minutes over {"kind":"nextcloud","id":1}'])
+    expect(compose()).toBeNull()
   })
 
   it('throws away a message nothing was written in without asking to undo', async () => {
