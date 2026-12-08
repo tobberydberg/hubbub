@@ -318,6 +318,9 @@ All notable changes to Hubbub are documented here. The format follows
   since. They're now made on it.
 - **Sending mail doesn't trip over the address suggestions**: when the list of people you wrote to lately
   was damaged, sending a message could fail. What in it isn't an address is now left out.
+- **A change made offline isn't lost to an unusual network error**: when a note, task or event change
+  couldn't reach the server and the network said so in words Hubbub didn't know, the change was dropped
+  as failed. Any request that got no answer at all is now kept and tried again.
 
 ## [0.12.0] - 2026-12-04
 

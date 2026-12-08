@@ -45,12 +45,15 @@ export function errorStatus(err: unknown): number | undefined {
   return m ? Number(m[1]) : undefined
 }
 
+/** An error that says it got no answer at all: status 0 (an OCS request whose fetch failed, in whatever words) */
+const noAnswer = (err: unknown): boolean => (err as { status?: unknown } | null)?.status === 0
+
 /**
- * Whether a change that failed like this is kept to try again: there was no connection, or the server
- * answered with something that passes (see statusVerdict)
+ * Whether a change that failed like this is kept to try again: there was no connection (in words known as
+ * such, or with status 0), or the server answered with something that passes (see statusVerdict)
  */
 export function shouldRetry(err: unknown): boolean {
-  if (err instanceof RetryLater || isConnectionError(err)) return true
+  if (err instanceof RetryLater || isConnectionError(err) || noAnswer(err)) return true
   const status = errorStatus(err)
   return status !== undefined && statusVerdict(status) === 'retry'
 }
