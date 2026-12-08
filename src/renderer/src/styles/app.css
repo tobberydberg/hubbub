@@ -14967,14 +14967,19 @@ main:focus-visible,
   cursor: pointer;
 }
 .mail-compose-bars .mail-compose-bar .mail-compose-bar-title {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 5em;
+  min-width: 5em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .mail-compose-bars .mail-compose-bar .mail-compose-bar-status {
-  flex: none;
+  /* Gives way to the subject when the bar is narrow */
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-size: 11px;
   font-weight: 400;
   opacity: 0.72;
@@ -15143,4 +15148,7 @@ button.mail-message-to[aria-expanded='true'] {
   .mail-headers {
     margin-left: 12px;
   }
+}
+.mail-compose-bar-open > svg {
+  flex: none;
 }
