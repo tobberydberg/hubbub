@@ -9,7 +9,7 @@
 #
 # Base images are pinned by tag and digest (multi-arch index digests); Dependabot proposes new digests.
 
-FROM --platform=$BUILDPLATFORM node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143 AS build
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 # Only the compiler and Node's type definitions are needed here; no install scripts run
