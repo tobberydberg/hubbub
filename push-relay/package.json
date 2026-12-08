@@ -21,12 +21,12 @@
     "vectors": "node scripts/make-vectors.ts"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.4",
-    "eslint": "^9.39.5",
+    "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
-    "typescript": "5.9",
+    "typescript": "7.0",
     "typescript-eslint": "^8.73.0"
   }
 }
