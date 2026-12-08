@@ -610,6 +610,10 @@
       "label": "Messages being written",
       "goOn": "Go on writing",
       "close": "Close (kept in Drafts)"
+    },
+    "panel": {
+      "move": "Move (arrow keys; Home puts it back in the corner)",
+      "dock": "Back to the corner"
     }
   }
 }

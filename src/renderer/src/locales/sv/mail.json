@@ -610,6 +610,10 @@
       "label": "Meddelanden som skrivs",
       "goOn": "Fortsätt skriva",
       "close": "Stäng (sparas i Utkast)"
+    },
+    "panel": {
+      "move": "Flytta (piltangenter; Home lägger tillbaka den i hörnet)",
+      "dock": "Tillbaka till hörnet"
     }
   }
 }

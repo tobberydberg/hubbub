@@ -21,8 +21,10 @@ import {
   Link,
   List,
   ListOrdered,
+  ArrowDownRight,
   Maximize2,
   Minimize2,
+  Move,
   Paperclip,
   Quote,
   RemoveFormatting,
@@ -85,6 +87,7 @@ import { linkBlock, linkLimit } from '@renderer/sync/mail-links'
 import { draggedKinds, droppedItem } from '@renderer/lib/drag'
 import { emailsOf } from '@renderer/sync/person'
 import { LargeFiles, LinkChips, type BigFile } from './LargeFiles'
+import { useComposePanel } from './compose-panel'
 
 // Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
 // the subject, and the text, with formatting or as plain text. Pictures pasted or dropped into the text
@@ -125,6 +128,9 @@ export function MailComposer() {
   )
   const [closing, setClosing] = useState(false)
   const [large, setLarge] = useState(false)
+  const panel = useComposePanel(large)
+  // Other messages waiting as bars: the composer in its corner stays above them
+  const withBars = useMail((s) => s.shelf.some((x) => x.accountId === c.accountId))
   const sendMenu = useMenuState()
   const templateMenu = useMenuState()
   const securityMenu = useMenuState()
@@ -527,9 +533,11 @@ export function MailComposer() {
   // Made smaller, it stays as it is, only out of sight (see ComposeBars): the editor keeps what's typed
   // in it, where the cursor was, and what can be undone
   return (
-    <div className="mail-compose-backdrop" hidden={c.minimized}>
+    <div className="mail-compose-backdrop" hidden={c.minimized} ref={panel.layerRef}>
       <div
-        className={`mail-compose${large ? ' large' : ''}`}
+        ref={panel.panelRef}
+        className={`mail-compose${large ? ' large' : panel.floating ? ' floating' : withBars ? ' above-bars' : ''}`}
+        style={panel.style}
         role="dialog"
         aria-label={t('sidebar.newMessage')}
         onKeyDown={onKey}
@@ -540,9 +548,24 @@ export function MailComposer() {
         }
         onDrop={(e) => onDrop(e, false)}
       >
-        <header className="mail-compose-head">
+        <header className="mail-compose-head" {...panel.head}>
           <span className="mail-compose-title">{c.subject || t('sidebar.newMessage')}</span>
           <span className="mail-compose-status">{status}</span>
+          {!large && (
+            <button
+              className="icon-btn small mail-compose-move"
+              title={t('mailUx.panel.move')}
+              aria-label={t('mailUx.panel.move')}
+              onKeyDown={panel.onMoveKey}
+            >
+              <Move size={15} />
+            </button>
+          )}
+          {panel.floating && (
+            <button className="icon-btn small" title={t('mailUx.panel.dock')} onClick={panel.dock}>
+              <ArrowDownRight size={15} />
+            </button>
+          )}
           <button
             className="icon-btn small"
             title={t('compose.minimize')}

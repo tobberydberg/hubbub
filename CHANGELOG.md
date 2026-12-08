@@ -70,6 +70,15 @@ All notable changes to Hubbub are documented here. The format follows
   and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
   in Swedish, and in English on a Swedish computer.
 
+### Changed
+
+- **The mail composer floats, and can be moved**: it no longer darkens Mail and holds it still: it sits in
+  the bottom right corner, and the mail behind it can be read and clicked while you write. Drag it by its
+  header to wherever suits you; it stays inside the window when that gets smaller, and new messages open
+  where you put the last one. Without a mouse: the move button in its header moves it with the arrow keys
+  (Shift for bigger steps), and Home (or the corner button) puts it back in its corner. Maximize and
+  make smaller work as before.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

@@ -14929,23 +14929,22 @@ main:focus-visible,
   position: absolute;
   right: 20px;
   bottom: 0;
-  left: 20px;
   z-index: 50;
+  max-width: calc(100% - 40px);
   display: flex;
-  flex-wrap: wrap-reverse;
-  justify-content: flex-end;
   align-items: flex-end;
   gap: 8px;
-  pointer-events: none;
+  /* One row: with many, they get narrower, then scroll sideways */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .mail-compose-bars .mail-compose-bar {
   position: static;
-  width: 260px;
-  max-width: 100%;
+  flex: 0 1 260px;
+  min-width: 140px;
   padding: 0 4px 0 0;
   gap: 0;
   cursor: default;
-  pointer-events: auto;
 }
 .mail-compose-bar.failed {
   box-shadow:
@@ -14982,4 +14981,47 @@ main:focus-visible,
 }
 .mail-compose-bar-close {
   color: inherit;
+}
+/* The composer floats over Mail (the mail behind stays usable): in the bottom right corner, or where it's
+   dragged by its header */
+.mail-view > .mail-compose-backdrop {
+  display: block;
+  background: none;
+  pointer-events: none;
+}
+.mail-view > .mail-compose-backdrop[hidden] {
+  display: none;
+}
+.mail-compose-backdrop > .mail-compose {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  width: min(680px, calc(100% - 32px));
+  height: min(620px, calc(100% - 32px));
+  pointer-events: auto;
+  border-color: var(--cc-24, var(--cc-16));
+}
+.mail-compose-backdrop > .mail-compose.above-bars {
+  bottom: 56px;
+  height: min(620px, calc(100% - 72px));
+}
+.mail-compose-backdrop > .mail-compose.floating {
+  right: auto;
+  bottom: auto;
+}
+.mail-compose-backdrop > .mail-compose.large {
+  inset: 16px;
+  width: auto;
+  height: auto;
+}
+.mail-compose:not(.large) > .mail-compose-head {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.mail-compose:not(.large) > .mail-compose-head:active {
+  cursor: grabbing;
+}
+.mail-compose-move {
+  cursor: move;
 }

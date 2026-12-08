@@ -123,7 +123,8 @@ export function MailView({ accountId }: { accountId: string }) {
   const go = useRef<number>(0)
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
-      if (useApp.getState().modal || useMail.getState().compose?.minimized === false) return
+      // The composer floats beside the mail: Mail's keys work outside it, not in it
+      if (useApp.getState().modal || (e.target as Element | null)?.closest?.('.mail-compose')) return
       if (typing(e.target) || e.altKey) return
       const mod = e.metaKey || e.ctrlKey
       const sel = (): MailSummary[] => selectedMessages(accountId)
