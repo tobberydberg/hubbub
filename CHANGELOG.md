@@ -70,6 +70,22 @@ All notable changes to Hubbub are documented here. The format follows
   and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
   in Swedish, and in English on a Swedish computer.
 
+- **Your own calendars, made and shared in Hubbub**: the **+** beside My calendars makes a new calendar (a name
+  and a color). Each calendar's settings (the gear on its row) rename it, change its color, share it with
+  people, groups or teams — each to **view only** or to **edit** — stop sharing, make a public link (to copy,
+  or to open its web page) and delete the calendar (into Nextcloud's trash bin). People you share with see it
+  at once: Nextcloud has nothing for them to accept. Your shared and published calendars show a small sign.
+- **Calendars shared with you are clearer**: under **Shared with me**, with their owner's name and a lock when
+  you may only view them; their events show the lock too, and the event's details say "Alice's calendar ·
+  view only" or "· you can edit". Their settings show what you may do, let you pick a color for you alone (or
+  **Use the owner's color** again) and **Leave calendar**.
+- **Calendars shared from another Nextcloud server** (Nextcloud 32 and later) wait for your answer:
+  they're listed above your calendars with **Accept** and **Decline**. Accepted ones are under Shared with
+  me.
+- **Add calendar of a person…** (in the calendar's sidebar): find someone to see which of their calendars
+  they share with you (and show them), or, when they share none, how they can — and, without a share, when
+  they're busy on the next working days, a message to them, and **Plan a meeting** with them.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending
@@ -315,6 +331,15 @@ All notable changes to Hubbub are documented here. The format follows
   since. They're now made on it.
 - **Sending mail doesn't trip over the address suggestions**: when the list of people you wrote to lately
   was damaged, sending a message could fail. What in it isn't an address is now left out.
+- A published Nextcloud calendar can be added from its link: Nextcloud Calendar's public link (…/p/…) and the
+  calendar's address are now read as the calendar, instead of "That link doesn't lead to a calendar". A link
+  added without checking it first keeps the name and color the calendar gives itself, instead of "Private".
+- **Find a time** and a person's busy times work for people with more than one email address: the server is
+  asked by their account's own address, not by an additional one it doesn't answer for.
+- A calendar without a change tag (one shared from another server) is read again on each refresh, so its
+  changes show up.
+- A deleted calendar or task list no longer stays in the list: Nextcloud keeps listing it while it's in its
+  trash bin, and Hubbub now leaves it out (here, in Tasks and when choosing a calendar for a meeting).
 
 ## [0.12.0] - 2026-12-04
 

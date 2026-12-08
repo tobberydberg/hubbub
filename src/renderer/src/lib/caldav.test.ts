@@ -195,6 +195,58 @@ describe('sharePrincipal', () => {
   })
 })
 
+describe('a calendar shared from another server', () => {
+  // As Nextcloud 35 lists an accepted federated calendar: no owner, no change tag, a hashed name
+  const xml = (
+    name: string,
+    privileges: string
+  ): string => `<d:multistatus xmlns:d="DAV:" xmlns:cal="urn:ietf:params:xml:ns:caldav">
+ <d:response><d:href>/remote.php/dav/calendars/alice/${name}/</d:href><d:propstat><d:prop>
+  <d:displayname>Team rota</d:displayname><d:resourcetype><d:collection/><cal:calendar/></d:resourcetype>
+  <d:current-user-privilege-set>${privileges}</d:current-user-privilege-set>
+  <cal:supported-calendar-component-set><cal:comp name="VEVENT"/></cal:supported-calendar-component-set>
+ </d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>`
+
+  it('is shared with the user, from another server, read-only unless it lets them write', () => {
+    const [remote] = parseCalendarList(
+      xml('0cc175b9c0f1b6a831c399e269772661', '<d:privilege><d:read/></d:privilege>'),
+      'alice'
+    )
+    expect(remote).toMatchObject({
+      name: 'Team rota',
+      federated: true,
+      sharedBy: 'Another server',
+      writable: false
+    })
+    expect(remote.sharedById).toBeUndefined()
+    expect(remote.canShare).toBeUndefined()
+    const [editable] = parseCalendarList(
+      xml('0cc175b9c0f1b6a831c399e269772661', '<d:privilege><d:write-content/></d:privilege>'),
+      'alice'
+    )
+    expect(editable.writable).toBe(true)
+  })
+
+  it('leaves out calendars in Nextcloud’s trash bin, which it still lists', () => {
+    const deleted = xml('holidays', '<d:privilege><d:read/></d:privilege>').replace(
+      '<d:displayname>',
+      '<x2:deleted-at xmlns:x2="http://nextcloud.com/ns">2026-12-08T01:00:13+00:00</x2:deleted-at><d:displayname>'
+    )
+    expect(parseCalendarList(deleted, 'alice')).toEqual([])
+    const kept = xml('holidays', '').replace(
+      '<d:displayname>',
+      '<x2:deleted-at xmlns:x2="http://nextcloud.com/ns"/><d:displayname>'
+    )
+    expect(parseCalendarList(kept, 'alice')).toHaveLength(1)
+  })
+
+  it('isn’t one when it only lacks an owner', () => {
+    const [own] = parseCalendarList(xml('holidays', '<d:privilege><d:read/></d:privilege>'), 'alice')
+    expect(own.federated).toBeUndefined()
+    expect(own.sharedBy).toBeUndefined()
+  })
+})
+
 describe('parseEvents', () => {
   const events = parseEvents(report, ctx)
 

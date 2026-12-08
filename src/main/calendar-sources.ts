@@ -7,6 +7,7 @@ import type {
   CalendarSourceKind,
   CalendarSourceTest
 } from '@shared/ipc'
+import { nextcloudFeedUrl } from './calendar-links'
 import { withCertificateTrust } from './certificates'
 import { userAgent } from './http'
 import { requireEncrypted } from './server-url'
@@ -90,6 +91,9 @@ function linkUrl(input: string): URL {
   return url
 }
 
+/** A calendar link to read: a published Nextcloud calendar's page or address as its .ics */
+const feedUrl = (input: string): URL => nextcloudFeedUrl(linkUrl(input))
+
 function serverUrl(input: string): string {
   const url = linkUrl(/^[a-z]+:\/\//i.test(input.trim()) ? input : `https://${input.trim()}`)
   return url.href
@@ -124,7 +128,7 @@ function resolve(input: CalendarSourceInput, stored?: Stored): Stored {
   const next: Stored = { ...base, ...clean(input) }
   if (input.kind === 'link') {
     if (input.url?.trim()) {
-      const url = linkUrl(input.url)
+      const url = feedUrl(input.url)
       // The link is the secret: not over http unless the user said so
       requireEncrypted(url, input.allowUnencrypted)
       next.link = encryptSecret(url.href)

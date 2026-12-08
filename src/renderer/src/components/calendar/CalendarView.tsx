@@ -3,7 +3,7 @@ import { eventFromDrop } from '@renderer/sync/drops'
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t as tr } from '@renderer/i18n'
-import { CalendarX2, ChevronLeft, ChevronRight, RefreshCw, Video } from 'lucide-react'
+import { CalendarX2, ChevronLeft, ChevronRight, Lock, RefreshCw, Video } from 'lucide-react'
 import type { CalendarEvent, CalendarInfo } from '@renderer/lib/caldav'
 import {
   DAY_MS,
@@ -249,15 +249,27 @@ const eventClass = (e: CalendarEvent, selected: string | null, cutId: string | n
     .filter(Boolean)
     .join(' ')
 
-const eventTitle = (e: CalendarEvent): string =>
-  [
+/** The calendar someone shares with the user to view only, that the event is in */
+const readOnlyShare = (
+  calendars: Record<string, CalendarInfo>,
+  e: CalendarEvent
+): CalendarInfo | undefined => {
+  const c = calendars[e.calendarHref]
+  return c?.sharedBy && !c.writable ? c : undefined
+}
+
+const eventTitle = (e: CalendarEvent, calendars?: Record<string, CalendarInfo>): string => {
+  const shared = calendars && readOnlyShare(calendars, e)
+  return [
     e.title,
     formatEventTime(e),
     e.location,
-    e.myAnswer === 'NEEDS-ACTION' ? tr('calendar:view.notAnsweredYet') : ''
+    e.myAnswer === 'NEEDS-ACTION' ? tr('calendar:view.notAnsweredYet') : '',
+    shared ? tr('calendar:calendar.shared.eventReadOnly', { owner: shared.sharedBy }) : ''
   ]
     .filter(Boolean)
     .join('\n')
+}
 
 /** Day and week: a column per day, with all-day events on top and the hours below */
 function TimeGrid({
@@ -343,7 +355,7 @@ function TimeGrid({
                   key={e.id}
                   className={`${eventClass(e, selected, cutId)} chip`}
                   style={{ ['--c' as string]: colorOf(calendars, e) }}
-                  title={eventTitle(e)}
+                  title={eventTitle(e, calendars)}
                   onClick={() => openItem(accountId, e)}
                   onContextMenu={(ev) => onEventMenu(ev, e)}
                 >
@@ -388,12 +400,13 @@ function TimeGrid({
                     left: `calc(${(p.lane / p.lanes) * 100}% + 2px)`,
                     width: `calc(${100 / p.lanes}% - 5px)`
                   }}
-                  title={eventTitle(p.event)}
+                  title={eventTitle(p.event, calendars)}
                   onClick={() => openItem(accountId, p.event)}
                 >
                   <b>{p.event.title}</b>
                   {p.height >= 40 && <span className="cal-event-time">{formatEventTime(p.event)}</span>}
                   {p.event.talkToken && <Video size={12} className="cal-event-call" />}
+                  {readOnlyShare(calendars, p.event) && <Lock size={11} className="cal-event-lock" />}
                 </button>
               ))}
               {isSameDay(d, now) && (
@@ -506,7 +519,7 @@ function MonthGrid({
                     key={e.id}
                     className={`${eventClass(e, selected, cutId)} chip${e.allDay ? '' : ' timed'}`}
                     style={{ ['--c' as string]: colorOf(calendars, e) }}
-                    title={eventTitle(e)}
+                    title={eventTitle(e, calendars)}
                     onClick={() => openItem(accountId, e)}
                     onContextMenu={(ev) => onEventMenu(ev, e)}
                   >

@@ -360,6 +360,7 @@ const CALENDARS_PROPFIND = `<?xml version="1.0"?>
     <oc:invite/>
     <cs:allowed-sharing-modes/>
     <cs:publish-url/>
+    <nc:deleted-at/>
   </d:prop>
 </d:propfind>`
 
@@ -377,20 +378,26 @@ export async function davCalendars(creds: Credentials, userId: string): Promise<
   return res.text()
 }
 
-/** Sets a calendar's color (for the user alone, when it's shared with them), as Nextcloud Calendar does */
+/**
+ * Sets a calendar's color (for the user alone, when it's shared with them), as Nextcloud Calendar does.
+ * An empty color takes the user's own color away: a calendar shared with them shows its owner's again.
+ */
 export async function davCalendarColor(
   creds: Credentials,
   userId: string,
   href: string,
   color: string
 ): Promise<void> {
-  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Not a color')
+  if (color && !/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Not a color')
+  const change = color
+    ? `<d:set><d:prop><a:calendar-color>${color}</a:calendar-color></d:prop></d:set>`
+    : '<d:remove><d:prop><a:calendar-color/></d:prop></d:remove>'
   const res = await accountSession(creds.id).fetch(calendarUrl(creds, userId, href), {
     method: 'PROPPATCH',
     headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
     body: `<?xml version="1.0"?>
 <d:propertyupdate xmlns:d="DAV:" xmlns:a="http://apple.com/ns/ical/">
-  <d:set><d:prop><a:calendar-color>${color}</a:calendar-color></d:prop></d:set>
+  ${change}
 </d:propertyupdate>`
   })
   // A multi-status answer says whether the property was set
@@ -493,11 +500,17 @@ export async function davPrincipalAddresses(creds: Credentials, otherUserId: str
   const res = await accountSession(creds.id).fetch(url, {
     method: 'PROPFIND',
     headers: { ...authHeaders(creds), Depth: '0', 'Content-Type': 'application/xml; charset=utf-8' },
-    body: `<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-user-address-set/></d:prop></d:propfind>`
+    body: `<?xml version="1.0"?><d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:s="http://sabredav.org/ns"><d:prop><c:calendar-user-address-set/><s:email-address/></d:prop></d:propfind>`
   })
   if (!res.ok && res.status !== 207) return []
   const xml = await res.text()
-  return [...xml.matchAll(/<(?:[\w-]+:)?href>(mailto:[^<]+)<\/(?:[\w-]+:)?href>/gi)].map((m) => m[1])
+  const all = [...xml.matchAll(/<(?:[\w-]+:)?href>(mailto:[^<]+)<\/(?:[\w-]+:)?href>/gi)].map((m) => m[1])
+  // The account's own address first: the server knows when they're busy only by it (an additional
+  // address answers "Could not find principal"), and it's the one to invite them at
+  const primary = /<(?:[\w-]+:)?email-address>([^<]+)</i.exec(xml)?.[1]?.trim().toLowerCase()
+  if (!primary) return all
+  const at = all.findIndex((a) => a.replace(/^mailto:/i, '').toLowerCase() === primary)
+  return at > 0 ? [all[at], ...all.slice(0, at), ...all.slice(at + 1)] : all
 }
 
 /** The path and ETag of the event with this UID in one of the user's calendars, or null */
@@ -695,6 +708,54 @@ export async function davMakeTaskList(
     if (res.status !== 405) throw new Error(`HTTP ${res.status}`)
   }
   throw new Error('Could not find a free name for the list')
+}
+
+/**
+ * A calendar's address in the calendar home, from its name as Nextcloud Calendar makes it: lower case,
+ * letters, digits and dashes only ("Team Ålö 2" → team-alo-2), "calendar" when nothing is left
+ */
+export function calendarSlug(name: string): string {
+  const slug = name
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40)
+    .replace(/-+$/, '')
+  return slug || 'calendar'
+}
+
+/** Creates a calendar for events, as Nextcloud Calendar's "New calendar" does; its path */
+export async function davMakeCalendar(
+  creds: Credentials,
+  userId: string,
+  name: string,
+  color = '#0082c9'
+): Promise<string> {
+  const home = calendarHome(creds, userId)
+  if (!name.trim()) throw new Error('A name is needed')
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Not a color')
+  const base = calendarSlug(name)
+  for (let i = 0; i < 20; i++) {
+    const slug = `${base}${i ? `-${i}` : ''}`
+    const res = await accountSession(creds.id).fetch(`${home}${slug}/`, {
+      method: 'MKCALENDAR',
+      headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
+      body: `<?xml version="1.0"?>
+<c:mkcalendar xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:a="http://apple.com/ns/ical/">
+  <d:set><d:prop>
+    <d:displayname>${escapeXml(name.trim())}</d:displayname>
+    <a:calendar-color>${color}</a:calendar-color>
+    <c:supported-calendar-component-set><c:comp name="VEVENT"/></c:supported-calendar-component-set>
+  </d:prop></d:set>
+</c:mkcalendar>`
+    })
+    if (res.status === 201) return new URL(`${home}${slug}/`).pathname
+    // The name is taken (a calendar, or one in the trash bin): the next one
+    if (res.status !== 405) throw new Error(`HTTP ${res.status}`)
+  }
+  throw new Error('Could not find a free name for the calendar')
 }
 
 const escapeXml = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')

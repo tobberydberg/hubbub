@@ -103,6 +103,7 @@ const {
   buildUrl,
   davAddressBooks,
   davBookingPage,
+  calendarSlug,
   davCalendarColor,
   davCalendars,
   davCard,
@@ -113,6 +114,7 @@ const {
   davFindByUid,
   davFolder,
   davFreeBusy,
+  davMakeCalendar,
   davMakeTaskList,
   davMkcol,
   davObject,
@@ -805,6 +807,48 @@ describe('calendars', () => {
     expect(sent).toHaveLength(0)
   })
 
+  it('takes the user’s own color away, so a shared calendar shows its owner’s again', async () => {
+    serve.mockImplementationOnce(() => text('', 204))
+    await davCalendarColor(creds, 'anna', cal, '')
+    expect(last().init.method).toBe('PROPPATCH')
+    expect(last().init.body).toContain('<d:remove><d:prop><a:calendar-color/></d:prop></d:remove>')
+    expect(last().init.body).not.toContain('<d:set>')
+  })
+
+  it('names a calendar’s address after it, as Nextcloud Calendar does', () => {
+    expect(calendarSlug('Team Ålö 2')).toBe('team-alo-2')
+    expect(calendarSlug('  --Work & play!  ')).toBe('work-play')
+    expect(calendarSlug('日本')).toBe('calendar')
+    expect(calendarSlug('a'.repeat(39) + ' b')).toBe('a'.repeat(39))
+  })
+
+  it('makes a calendar for events under the first free address, and gives its path', async () => {
+    serve.mockImplementationOnce(() => text('', 405)).mockImplementationOnce(() => text('', 201))
+    expect(await davMakeCalendar(creds, 'anna', ' Family <&> ', '#3db887')).toBe(
+      '/nextcloud/remote.php/dav/calendars/anna/family-1/'
+    )
+    expect(sent.map((s) => s.url)).toEqual([`${home}family/`, `${home}family-1/`])
+    expect(last().init.method).toBe('MKCALENDAR')
+    expect(last().init.body).toContain('<d:displayname>Family &lt;&amp;&gt;</d:displayname>')
+    expect(last().init.body).toContain('<a:calendar-color>#3db887</a:calendar-color>')
+    expect(last().init.body).toContain('<c:comp name="VEVENT"/>')
+    expect(last().init.body).not.toContain('VTODO')
+  })
+
+  it('stops making a calendar on any other answer, after 20 addresses, or without a name or color', async () => {
+    serve.mockImplementationOnce(() => text('', 403))
+    await expect(davMakeCalendar(creds, 'anna', 'x')).rejects.toThrow('HTTP 403')
+    expect(last().init.body).toContain('<a:calendar-color>#0082c9</a:calendar-color>')
+    serve.mockImplementation(() => text('', 405))
+    await expect(davMakeCalendar(creds, 'anna', 'x')).rejects.toThrow(
+      'Could not find a free name for the calendar'
+    )
+    expect(sent).toHaveLength(21)
+    await expect(davMakeCalendar(creds, 'anna', '  ')).rejects.toThrow('A name is needed')
+    await expect(davMakeCalendar(creds, 'anna', 'x', 'blue')).rejects.toThrow('Not a color')
+    expect(sent).toHaveLength(21)
+  })
+
   it('makes a task list under the first free name, and gives its path', async () => {
     serve
       .mockImplementationOnce(() => text('', 405))
@@ -1091,6 +1135,27 @@ describe('scheduling', () => {
     expect(last().url).toBe(`${SERVER}/remote.php/dav/principals/users/bob%20smith/`)
     serve.mockImplementationOnce(() => text('', 404))
     expect(await davPrincipalAddresses(creds, 'bob')).toEqual([])
+  })
+
+  it('gives the account’s own address first, the one the server knows when they’re busy by', async () => {
+    const set =
+      '<c:calendar-user-address-set><d:href>mailto:bob.alias@example.com</d:href>' +
+      '<d:href>mailto:bob.second@example.com</d:href><d:href>mailto:Bob@example.com</d:href>' +
+      '</c:calendar-user-address-set>'
+    serve.mockImplementationOnce(() =>
+      text(`<d:multistatus>${set}<s:email-address>bob@example.com</s:email-address></d:multistatus>`, 207)
+    )
+    expect(await davPrincipalAddresses(creds, 'bob')).toEqual([
+      'mailto:Bob@example.com',
+      'mailto:bob.alias@example.com',
+      'mailto:bob.second@example.com'
+    ])
+    expect(last().init.body).toContain('<s:email-address/>')
+    // Its own address isn't among them (or is first already): as the server gives them
+    serve.mockImplementationOnce(() =>
+      text(`<d:multistatus>${set}<s:email-address>other@example.com</s:email-address></d:multistatus>`, 207)
+    )
+    expect(await davPrincipalAddresses(creds, 'bob')).toHaveLength(3)
   })
 
   it('refuses a user id with a slash in it', async () => {

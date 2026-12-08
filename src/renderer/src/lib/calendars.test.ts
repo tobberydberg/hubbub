@@ -27,4 +27,12 @@ describe('parseCalendars', () => {
   it('keeps writable event calendars', () => {
     expect(parseCalendars(xml)).toEqual([{ uri: 'personal', name: 'Personal', color: '#0082c9' }])
   })
+
+  it('leaves out a calendar in Nextcloud’s trash bin', () => {
+    const deleted = xml.replace(
+      '<d:displayname>Personal</d:displayname>',
+      '<d:displayname>Personal</d:displayname><x2:deleted-at xmlns:x2="http://nextcloud.com/ns">2026-12-08T01:00:13+00:00</x2:deleted-at>'
+    )
+    expect(parseCalendars(deleted)).toEqual([])
+  })
 })
