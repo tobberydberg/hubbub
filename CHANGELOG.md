@@ -321,6 +321,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **A change made offline isn't lost to an unusual network error**: when a note, task or event change
   couldn't reach the server and the network said so in words Hubbub didn't know, the change was dropped
   as failed. Any request that got no answer at all is now kept and tried again.
+- **An event made offline and moved to another calendar isn't left in both**: when the server had taken the
+  new event but its answer was lost, and you then moved it to another calendar before Hubbub tried again,
+  a copy stayed in the first calendar. The event made there is now moved, with your changes.
 
 ## [0.12.0] - 2026-12-04
 
