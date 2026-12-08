@@ -93,6 +93,10 @@ All notable changes to Hubbub are documented here. The format follows
 - **Mail and the keyboard**: F6, Escape and Mail's own keys (R, J, K…) also work while you're on a link in a
   message's text. The buttons that take an address or an attachment away in a new message say which.
 
+- **Pages from the server and the keyboard**: a whiteboard or an office document shown in Hubbub is a stop of
+  its own for F6 and Tab, which hands the keys to the page; F6 or Shift+F6 in the page brings you back to
+  Hubbub.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

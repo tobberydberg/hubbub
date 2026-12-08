@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { EmbedTheme } from '@shared/ipc'
+import { leavePage } from './a11y'
 
 // Room in the layout for a page of the server (a whiteboard, an office document, a meeting's notes in
 // Nextcloud Text), which the app shows there as a view of its own over the window: the main one, or the
@@ -7,6 +9,8 @@ import type { EmbedTheme } from '@shared/ipc'
 // of the app's dialogs, menus or call alerts is over it, a still image of the page takes its place, under
 // them (the page itself would hide them); it ends above a notice. In a scrolling part it keeps to what's in
 // view. Several can be open at once. It can be shown in light or dark colors, whatever the server's theme.
+// For the keyboard the room is a stop of its own (F6 or Tab to it) that hands the keys to the page; F6 and
+// Shift+F6 in the page come back to the app.
 
 const OVERLAYS = '.modal-backdrop, .menu, .popover, .incoming-call, .EmojiPickerReact'
 
@@ -49,6 +53,7 @@ export function EmbeddedPage({
   /** Light or dark, whatever the user chose on the server (none: as chosen there) */
   theme?: EmbedTheme
 }) {
+  const { t } = useTranslation()
   const room = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   /** The page as it was, shown in its place while something of the app is over it */
@@ -60,6 +65,14 @@ export function EmbeddedPage({
   const closed = useRef(onClose)
   closed.current = onClose
   useEffect(() => window.hubbub.embed.onClosed((which) => which === pageId && closed.current?.()), [pageId])
+  // F6 in the page: on to the app's next part
+  useEffect(
+    () =>
+      window.hubbub.embed.onLeft((which, back) => {
+        if (which === pageId && room.current) leavePage(room.current, back)
+      }),
+    [pageId]
+  )
 
   // Shown in the colors asked for as it opens, and in others when they change
   const colors = useRef(theme)
@@ -160,7 +173,19 @@ export function EmbeddedPage({
   }, [accountId, url, clipTo, pageId])
 
   return (
-    <div ref={room} className={`embedded-page ${className ?? ''}`}>
+    <div
+      ref={room}
+      className={`embedded-page ${className ?? ''}`}
+      tabIndex={0}
+      role="group"
+      aria-label={t('a11y.embeddedPage')}
+      onFocus={(e) => {
+        if (e.target !== e.currentTarget) return
+        void window.hubbub.embed.focus(pageId)
+        // The keys are the page's now; the window coming back to the front mustn't hand them over again
+        e.currentTarget.blur()
+      }}
+    >
       {error ? <p className="embedded-error">{error}</p> : <div className="spinner" />}
       {still && <img className="embedded-still" src={still} alt="" draggable={false} />}
     </div>
