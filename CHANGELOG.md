@@ -324,6 +324,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **An event made offline and moved to another calendar isn't left in both**: when the server had taken the
   new event but its answer was lost, and you then moved it to another calendar before Hubbub tried again,
   a copy stayed in the first calendar. The event made there is now moved, with your changes.
+- **Opening a note doesn't change it**: clicking a note, or going to it with **J**, saved it again in the
+  shared editor's own words (a last empty line taken off, for one), so its modified time changed and it
+  moved to the top of the list although nothing was written. Only opening a note now never saves it.
 
 ## [0.12.0] - 2026-12-04
 

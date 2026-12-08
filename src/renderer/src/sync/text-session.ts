@@ -407,8 +407,14 @@ export class TextSession {
         Y.applyUpdate(this.remote, u, SERVER)
         Y.applyUpdate(this.doc, u, SERVER)
       }
-      // Made here: the server gets it with what's written next (as Text's editor does)
-      if (first) Y.applyUpdate(this.doc, first, LOCAL)
+      // Made here: the server gets it with what's written next (as Text's editor does). It's the file's own
+      // text, so nothing is to be saved in the file for it: only opening a note never writes it
+      if (first) {
+        const unsaved = this.unsaved
+        Y.applyUpdate(this.doc, first, LOCAL)
+        this.unsaved = unsaved
+        if (!unsaved) this.show({ saved: true })
+      }
     }
     this.keptLineage = { documentId: this.conn.documentId, baseVersionEtag: this.conn.baseVersionEtag }
     this.savedMarkdown ??= data.content ?? theirs()
