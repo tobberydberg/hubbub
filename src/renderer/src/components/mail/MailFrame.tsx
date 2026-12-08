@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { deceptiveLink } from '@renderer/lib/mail-trust'
 import { setApp } from '@renderer/store/app'
+import { forwardKeys } from '../common/a11y'
 
 // A message's text, shown in a frame of its own: no scripts run in it (it's sandboxed, and its HTML was
 // cleaned in the main process), nothing loads from the internet (the window's rules and its own forbid
@@ -55,6 +56,8 @@ export function MailFrame({
       observer?.disconnect()
       observer = new ResizeObserver(fit)
       observer.observe(doc.body)
+      // F6, the Menu key and Mail's letters work from a link in the text too
+      forwardKeys(doc, el)
       for (const a of doc.querySelectorAll('a[href]')) {
         if (deceptiveLink(a.textContent ?? '', a.getAttribute('href') ?? '')) {
           a.classList.add('hubbub-deceptive')

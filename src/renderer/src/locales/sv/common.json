@@ -509,5 +509,15 @@
       "label": "Beta",
       "explain": "Beta i Hubbub 1.0: det fungerar, men är nyare och kan fortfarande ha brister. Klicka för att läsa mer."
     }
+  },
+  "a11y": {
+    "mentions_one": "{{count}} omnämnande",
+    "mentions_other": "{{count}} omnämnanden",
+    "unread": "oläst",
+    "muted": "tystad",
+    "conversationOptions": "Alternativ för konversationen",
+    "movedUp": "Flyttad upp",
+    "movedDown": "Flyttad ner",
+    "embeddedPage": "Sida från servern. Tryck på F6 för att komma tillbaka till Hubbub."
   }
 }

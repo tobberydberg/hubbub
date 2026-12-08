@@ -61,6 +61,7 @@ import {
   useEveryone
 } from '@renderer/sync/server-people'
 import { dateLocale } from '@renderer/lib/locale'
+import { useRovingList } from '../common/roving'
 
 // Contacts: everyone (the people in your address books and on the server, as one list), with search; the
 // one chosen on the right, with what you can do with them, or the form for writing a contact.
@@ -134,6 +135,12 @@ export function ContactsView({ accountId }: { accountId: string }) {
 
   // A mail's sender or a person dragged here: a new contact with their name and address
   const drop = useDropTarget(['person', 'mail'], (item) => dropInContacts(accountId, item))
+  // One Tab stop for the list: ↑ ↓ Home End, typing a name, Enter opens
+  const roving = useRovingList({
+    item: '.contacts-row',
+    current: '.contacts-row.active',
+    name: '.contacts-row-name'
+  })
   if (state?.filter.kind === 'suggested') return <Suggestions accountId={accountId} />
 
   return (
@@ -148,7 +155,7 @@ export function ContactsView({ accountId }: { accountId: string }) {
             </button>
           )}
         </label>
-        <div className="contacts-scroll">
+        <div className="contacts-scroll" {...roving}>
           {!state?.books && !hubContacts ? (
             <div className="empty-state">
               <div className="spinner" />
@@ -694,6 +701,12 @@ function Suggestions({ accountId }: { accountId: string }) {
   const chosen = sug?.list?.find((s) => s.address === state?.suggestion)
   const most = sug?.list?.[0]?.count ?? 1
   const picked = (state?.picked ?? []).filter((a) => sug?.list?.some((s) => s.address === a))
+  // One Tab stop for the list: ↑ ↓ Home End, typing a name, Enter opens
+  const roving = useRovingList({
+    item: '.contacts-row',
+    current: '.contacts-row.active',
+    name: '.contacts-row-name'
+  })
   return (
     <main className="center contacts-view">
       <div className="contacts-list">
@@ -737,7 +750,7 @@ function Suggestions({ accountId }: { accountId: string }) {
             </button>
           </div>
         )}
-        <div className="contacts-scroll">
+        <div className="contacts-scroll" {...roving}>
           {!sug || sug.list === null ? (
             <div className="contacts-none">{t('suggestions.reading')}</div>
           ) : sug.error ? (

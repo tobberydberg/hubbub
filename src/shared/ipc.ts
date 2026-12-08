@@ -601,6 +601,10 @@ export interface HubbubApi {
     /** A page closed itself (an editor's own close button), by its id */
     onClosed(cb: (id: string) => void): () => void
     close(id?: string): Promise<void>
+    /** Gives the page the keyboard (F6 to it, or Tab) */
+    focus(id: string): Promise<void>
+    /** F6 (Shift+F6: `back`) pressed in the page: the keyboard is back in the app's window */
+    onLeft(cb: (id: string, back: boolean) => void): () => void
   }
   /** Creates a task list (to-dos only), in a color (#rrggbb); its path */
   makeTaskList(accountId: string, name: string, color?: string): Promise<string>

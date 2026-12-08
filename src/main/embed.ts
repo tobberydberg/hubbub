@@ -38,6 +38,13 @@ export function onPageClosed(fn: (id: string) => void): void {
   pageClosed = fn
 }
 
+/** Told when F6 (or Shift+F6) is pressed in a page: the keyboard goes back to the app */
+let pageLeft: (id: string, back: boolean) => void = () => undefined
+
+export function onPageLeft(fn: (id: string, back: boolean) => void): void {
+  pageLeft = fn
+}
+
 /** What an editor says (see preload/embed.ts) */
 /** The colors a page asks for as it loads (preload/embed.ts), before the page's own scripts run */
 ipcMain.on('embed:theme', (e) => {
@@ -136,6 +143,13 @@ export async function showEmbed(
   // Closing it lets the page save first (Nextcloud Text does, as it's closed), without asking
   wc.on('will-prevent-unload', (e) => e.preventDefault())
   wc.on('dom-ready', () => void wc.insertCSS(TEXT_CSS).catch(() => undefined))
+  // Tab goes round inside the page; F6 and Shift+F6 leave it for the app's next or previous part
+  wc.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown' || input.key !== 'F6' || input.control || input.meta || input.alt) return
+    e.preventDefault()
+    if (!win.isDestroyed()) win.webContents.focus()
+    pageLeft(id, input.shift)
+  })
   win.contentView.addChildView(view)
   embeds.set(id, { view, win, accountId, url, theme })
   if (theme) emulateTheme(wc, theme)
@@ -144,6 +158,12 @@ export async function showEmbed(
   placeEmbed(id, bounds)
   await wc.loadURL(url)
   if (status >= 400) throw new Error(mt('polish2.files.pageNotOpened', { status }))
+}
+
+/** Gives the page the keyboard */
+export function focusEmbed(id: string): void {
+  const embed = embeds.get(id)
+  if (embed && !embed.view.webContents.isDestroyed()) embed.view.webContents.focus()
 }
 
 /** Follows the room the app keeps for the page (it moves and resizes with the layout) */

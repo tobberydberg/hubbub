@@ -597,5 +597,8 @@
     "noKeyFor": "Ingen nyckel för {{emails}}",
     "insertTemplate": "Infoga en mall",
     "saveAsTemplate": "Spara meddelandet som mall…"
+  },
+  "a11y": {
+    "removeName": "Ta bort {{name}}"
   }
 }

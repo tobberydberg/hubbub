@@ -95,6 +95,36 @@ All notable changes to Hubbub are documented here. The format follows
   the day's events, Shift and an arrow moves the event by a half hour or a day, and Shift+F10 opens its
   menu (or the time's). Agenda rows open with Enter too. The keys are in the keyboard shortcuts list.
 
+- **Right-click menus from the keyboard**: the Menu key, or Shift+F10, opens the menu a right-click would
+  for what has the focus (a conversation, a message, a mail, a file, a folder, a list), right there and on
+  its first item; Escape puts you back where you were. **The sidebar's conversations** are one stop for
+  Tab: the arrow keys, Home and End move through them, typing a name jumps to it, Enter opens it, and ←
+  and → close and open a category. Screen readers hear which conversations are unread, mention you or
+  are muted.
+
+- **Files from the keyboard**: the list or grid of files is one stop for Tab. The arrow keys choose a file
+  (with Shift, more; with ⌘/Ctrl, only moving), Space adds one or takes it away, Enter opens it, F2
+  renames it and Delete deletes it (asking first). Typing a name jumps to it.
+
+- **Notes, Tasks and Contacts the same way**: each list is one stop for Tab, on the one that's open. In
+  Notes and Tasks ↓ and ↑ (and J and K) open the next one and the keyboard goes along; in Contacts the
+  arrow keys and typing a name move, and Enter opens. With tasks in your own order, Alt+↑ and Alt+↓ move
+  a task up or down, as dragging does.
+
+- **Reordering without dragging**: Alt+↑ and Alt+↓ move a server, or a button in the left bar, up or down,
+  and their right-click menu has **Move up** and **Move down**. Right-clicking a server now opens a small
+  menu with its settings and those two. The left bar's buttons are walked with ↑ and ↓.
+
+- **Mail and the keyboard**: F6, Escape and Mail's own keys (R, J, K…) also work while you're on a link in a
+  message's text. The buttons that take an address or an attachment away in a new message say which.
+
+- **Pages from the server and the keyboard**: a whiteboard or an office document shown in Hubbub is a stop of
+  its own for F6 and Tab, which hands the keys to the page; F6 or Shift+F6 in the page brings you back to
+  Hubbub.
+
+- **The keyboard shortcuts list** (⌘/ or Ctrl+/) has the new keys: F6, the Menu key, a new part **Lists and
+  menus**, and Files' new keys.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

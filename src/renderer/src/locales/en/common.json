@@ -509,5 +509,15 @@
       "label": "Beta",
       "explain": "Beta in Hubbub 1.0: it works, but it’s newer and may still have rough edges. Click to read more."
     }
+  },
+  "a11y": {
+    "mentions_one": "{{count}} mention",
+    "mentions_other": "{{count}} mentions",
+    "unread": "unread",
+    "muted": "muted",
+    "conversationOptions": "Conversation options",
+    "movedUp": "Moved up",
+    "movedDown": "Moved down",
+    "embeddedPage": "Page from the server. Press F6 to come back to Hubbub."
   }
 }

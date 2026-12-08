@@ -106,6 +106,7 @@ import { useFollowUpDue } from '@renderer/sync/followup'
 import { VipBadge } from '../common/VipStar'
 import { useDropTarget } from '../common/drop'
 import { dropInConversation, dropInFollowUp } from '@renderer/sync/drops'
+import { useRovingList } from '../common/roving'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -130,6 +131,22 @@ export function Sidebar() {
   const followUpDue = useFollowUpDue(account?.info.id)
   const followDrop = useDropTarget(['mail', 'message', 'file', 'person'], (item) => {
     if (account) void dropInFollowUp(account.info.id, item)
+  })
+  // One Tab stop for the list: ↑ ↓ Home End, typing a name, Enter opens; ← → close and open a category
+  const roving = useRovingList({
+    item: '.sidebar-item, .category-header',
+    current: '.sidebar-item.active',
+    name: '.sidebar-item-name, .category-name',
+    onKey: (e, row) => {
+      if (!row.matches('.category-header') || e.target !== row) return false
+      const open = row.getAttribute('aria-expanded') === 'true'
+      if ((e.key === 'ArrowLeft' && open) || (e.key === 'ArrowRight' && !open)) {
+        e.preventDefault()
+        row.click()
+        return true
+      }
+      return false
+    }
   })
 
   if (!account)
@@ -172,7 +189,7 @@ export function Sidebar() {
         onReviewCertificate={() => void reviewCertificate(account)}
       />
 
-      <div className="sidebar-scroll">
+      <div className="sidebar-scroll" {...roving}>
         {todayOn && (
           <div
             className={`sidebar-item sidebar-item-static${account.view === 'today' ? ' active' : ''}`}
@@ -409,7 +426,14 @@ function Category({
     >
       <div
         className={`category-header${cat.collapsed ? ' collapsed' : ''}`}
+        role="button"
+        aria-expanded={!cat.collapsed}
         onClick={() => void setCategoryCollapsed(accountId, cat)}
+        onContextMenu={(e) => {
+          if (e.target !== e.currentTarget && (e.target as Element).closest('button')) return
+          e.preventDefault()
+          menu.open({ x: e.clientX, y: e.clientY }, true)
+        }}
         draggable
         onDragStart={(e) => {
           e.dataTransfer.setData(CATEGORY_DRAG_TYPE, cat.id)
@@ -640,6 +664,7 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
         {...drop.props}
         onClick={() => openRoom(accountId, room.token)}
         onContextMenu={(e) => openMenu(e, false)}
+        aria-current={active ? 'page' : undefined}
         draggable
         onDragStart={(e) => {
           e.dataTransfer.setData(DRAG_TYPE, room.token)
@@ -653,6 +678,17 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
           <RoomIcon accountId={accountId} room={room} />
         </span>
         <span className="sidebar-item-name">{roomTitle(room, account.user?.displayname)}</span>
+        {(unread || mentions > 0 || muted) && (
+          <span className="sr-only">
+            {[
+              mentions > 0 && t('a11y.mentions', { count: mentions }),
+              unread && !mentions && t('a11y.unread'),
+              muted && t('a11y.muted')
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </span>
+        )}
         {room.type === RoomType.OneToOne && <VipBadge accountId={accountId} userId={room.name} />}
         {eventLabel && (
           <span className={`sidebar-item-meta${isOngoing(room) ? ' now' : ''}`}>{eventLabel}</span>
@@ -666,7 +702,12 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
           </span>
         )}
         {mentions > 0 && <span className="sidebar-badge">{mentions > 99 ? '99+' : mentions}</span>}
-        <button className={`mini-btn item-menu-btn${menu ? ' open' : ''}`} onClick={(e) => openMenu(e, true)}>
+        <button
+          className={`mini-btn item-menu-btn${menu ? ' open' : ''}`}
+          aria-label={t('a11y.conversationOptions')}
+          aria-haspopup="menu"
+          onClick={(e) => openMenu(e, true)}
+        >
           <MoreVertical size={14} />
         </button>
       </div>

@@ -132,5 +132,9 @@
     "deleteConfirmTitle": "Ta bort den offentliga länken?",
     "deleteConfirmBody": "De som har länken kan inte längre se {{list}}, och prenumerationer på den slutar fungera.",
     "deleteConfirm": "Ta bort länken"
+  },
+  "a11y": {
+    "movedUp": "Flyttad upp",
+    "movedDown": "Flyttad ner"
   }
 }

@@ -217,7 +217,13 @@ const api: HubbubApi = {
       ipcRenderer.on('embed:closed', listener)
       return () => ipcRenderer.removeListener('embed:closed', listener)
     },
-    close: (id) => invoke('embed:close', id)
+    close: (id) => invoke('embed:close', id),
+    focus: (id) => invoke('embed:focus', id),
+    onLeft: (cb) => {
+      const listener = (_: unknown, id: string, back: boolean): void => cb(id, back)
+      ipcRenderer.on('embed:left', listener)
+      return () => ipcRenderer.removeListener('embed:left', listener)
+    }
   },
   freeBusy: (accountId, organizer, attendees, start, end) =>
     invoke('dav:freebusy', accountId, organizer, attendees, start, end),

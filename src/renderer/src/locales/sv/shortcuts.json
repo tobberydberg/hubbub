@@ -19,7 +19,8 @@
     "notes": "Anteckningar",
     "note-editor": "Skriva en anteckning",
     "files": "Filer",
-    "viewer": "Bilder"
+    "viewer": "Bilder",
+    "lists": "Listor och menyer"
   },
   "items": {
     "general": {
@@ -81,6 +82,13 @@
       },
       "close": {
         "description": "Stäng en dialogruta eller meny"
+      },
+      "regions": {
+        "description": "Gå till nästa eller föregående del av fönstret",
+        "when": "Även in i en sida från servern (en whiteboard, ett Office-dokument) och ut ur den igen"
+      },
+      "context-menu": {
+        "description": "Öppna menyn som ett högerklick öppnar, för det som har fokus"
       }
     },
     "find": {
@@ -434,6 +442,22 @@
       "clear-search": {
         "description": "Rensa sökningen",
         "when": "I sökningen"
+      },
+      "choose": {
+        "description": "Välj filen ovanför eller nedanför",
+        "when": "I listan; även ← och → när de visas som rutnät"
+      },
+      "choose-more": {
+        "description": "Välj fler filer, från den senast valda"
+      },
+      "move-focus": {
+        "description": "Flytta utan att välja"
+      },
+      "toggle": {
+        "description": "Välj filen, eller inte"
+      },
+      "rename": {
+        "description": "Byt namn på filen"
       }
     },
     "viewer": {
@@ -457,6 +481,30 @@
       },
       "close": {
         "description": "Stäng bilden"
+      }
+    },
+    "lists": {
+      "next": {
+        "description": "Gå till raden ovanför eller nedanför",
+        "when": "I sidofältets konversationer, Filer, Kontakter och vänsterfältet; i Anteckningar och Uppgifter öppnas den också"
+      },
+      "ends": {
+        "description": "Gå till första eller sista raden"
+      },
+      "type": {
+        "description": "Gå till raden vars namn börjar med bokstäverna du skriver",
+        "when": "I sidofältets konversationer, Filer och Kontakter"
+      },
+      "open": {
+        "description": "Öppna raden"
+      },
+      "category": {
+        "description": "Stäng eller öppna en kategori",
+        "when": "På en kategori i sidofältet"
+      },
+      "reorder": {
+        "description": "Flytta upp eller ner, som att dra",
+        "when": "På en server eller en knapp i vänsterfältet, eller på en uppgift i din egen ordning"
       }
     }
   }

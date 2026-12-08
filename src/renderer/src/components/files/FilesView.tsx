@@ -54,10 +54,13 @@ import { addShortcut } from '@renderer/sync/shortcuts'
 import { UploadProgressList } from '../common/UploadProgress'
 import { Menu, MenuItem, MenuSeparator, type Anchor } from '../common/Menu'
 import { dateLocale } from '@renderer/lib/locale'
+import { useRovingList } from '../common/roving'
 
 // Files: a folder of yours, or a list across your files (Recent, Favorites, the shares, Whiteboards, a
 // search), as a list or a grid of pictures. Double-click opens; right-click or ⋯ for the rest. Files
-// dropped from the computer are uploaded into the folder shown.
+// dropped from the computer are uploaded into the folder shown. From the keyboard the list is one Tab stop:
+// the arrows choose (with Shift more, with ⌘/Ctrl only moving), Space adds or takes away, Enter opens, F2
+// renames, Delete deletes, and the Menu key or Shift+F10 is the right-click.
 
 /** The titles of the places (as in the sidebar) */
 const PLACE_TITLES = {
@@ -123,7 +126,8 @@ export function FilesView({ accountId }: { accountId: string }) {
     if (place.kind !== 'search') setQuery('')
   }, [place.kind])
 
-  const select = (e: MouseEvent, f: FileRow): void => {
+  /** Chooses `f`: alone, with ⌘/Ctrl added or taken away, with Shift everything from the last one chosen */
+  const select = (e: Pick<MouseEvent, 'metaKey' | 'ctrlKey' | 'shiftKey'>, f: FileRow): void => {
     updateFiles(accountId, (s) => {
       if (e.metaKey || e.ctrlKey) {
         s.selected = s.selected.includes(f.path)
@@ -153,6 +157,40 @@ export function FilesView({ accountId }: { accountId: string }) {
       files: chosen(f)
     })
   }
+
+  const byPath = (row: HTMLElement): FileRow | undefined => entries?.find((x) => x.path === row.dataset.path)
+  const roving = useRovingList({
+    item: '.files-row[data-path], .files-tile',
+    current: '.files-row.selected, .files-tile.selected',
+    name: '.files-name, .files-tile-name',
+    grid: layout === 'grid',
+    onMove: (row, e) => {
+      const f = byPath(row)
+      // ⌘/Ctrl with the arrows moves without choosing
+      if (f && !e.metaKey && !e.ctrlKey) select({ metaKey: false, ctrlKey: false, shiftKey: e.shiftKey }, f)
+    },
+    onKey: (e, row) => {
+      const f = byPath(row)
+      if (!f || e.altKey) return false
+      const mod = e.metaKey || e.ctrlKey
+      const may = f.may ?? { delete: true, rename: true }
+      let act: (() => void) | null = null
+      if (e.key === 'Enter' && !mod && !e.shiftKey) act = () => openFile(accountId, f)
+      else if (e.key === ' ')
+        act = () => select({ metaKey: !e.shiftKey, ctrlKey: false, shiftKey: e.shiftKey }, f)
+      else if (e.key === 'F2' && !mod && may.rename) act = () => renameFile(accountId, f)
+      else if (e.key === 'Delete' || (e.key === 'Backspace' && mod))
+        act = () => {
+          const files = chosen(f).filter((x) => (x.may ?? { delete: true }).delete)
+          if (files.length) deleteFiles(accountId, files)
+        }
+      if (!act) return false
+      e.preventDefault()
+      e.stopPropagation()
+      act()
+      return true
+    }
+  })
 
   const onDrop = (e: DragEvent): void => {
     e.preventDefault()
@@ -281,16 +319,22 @@ export function FilesView({ accountId }: { accountId: string }) {
       <div className="files-main">
         <div
           className={`files-body${layout === 'grid' ? ' grid' : ''}`}
+          ref={roving.ref}
+          role={layout === 'grid' && entries?.length ? 'listbox' : undefined}
+          aria-multiselectable={layout === 'grid' && entries?.length ? true : undefined}
+          aria-label={t('a11y.files')}
           onClick={(e) =>
             e.target === e.currentTarget && updateFiles(accountId, (s) => void (s.selected = []))
           }
           onKeyDown={(e) => {
-            if (e.target !== e.currentTarget) return
+            roving.onKeyDown(e)
+            if (e.target !== e.currentTarget || e.defaultPrevented) return
             if (e.key === 'Enter' && selectedRows.length === 1) openFile(accountId, selectedRows[0])
             if ((e.key === 'Delete' || (e.key === 'Backspace' && e.metaKey)) && selectedRows.length)
               deleteFiles(accountId, selectedRows)
           }}
-          tabIndex={0}
+          // The rows are the Tab stop when there are any
+          tabIndex={entries?.length ? -1 : 0}
         >
           {state?.error && !entries?.length ? (
             <div className="empty-state">
@@ -315,6 +359,9 @@ export function FilesView({ accountId }: { accountId: string }) {
             entries.map((f) => (
               <div
                 key={f.path}
+                data-path={f.path}
+                role="option"
+                aria-selected={selected.has(f.path)}
                 className={`files-tile${selected.has(f.path) ? ' selected' : ''}`}
                 draggable={!f.folder}
                 onDragStart={(e) => dragFile(e, accountId, f)}
@@ -330,7 +377,12 @@ export function FilesView({ accountId }: { accountId: string }) {
                   {f.favorite && <Star size={12} className="files-star" />}
                   <span>{f.name}</span>
                 </div>
-                <button className="files-more" title={t('view.more')} onClick={(e) => openMenu(e, f, true)}>
+                <button
+                  className="files-more"
+                  title={t('view.more')}
+                  tabIndex={-1}
+                  onClick={(e) => openMenu(e, f, true)}
+                >
                   <MoreHorizontal size={16} />
                 </button>
               </div>
@@ -351,7 +403,9 @@ export function FilesView({ accountId }: { accountId: string }) {
               {entries.map((f) => (
                 <div
                   key={f.path}
+                  data-path={f.path}
                   role="row"
+                  aria-selected={selected.has(f.path)}
                   className={`files-row${selected.has(f.path) ? ' selected' : ''}`}
                   draggable={!f.folder}
                   onDragStart={(e) => dragFile(e, accountId, f)}
@@ -365,6 +419,7 @@ export function FilesView({ accountId }: { accountId: string }) {
                     </span>
                     <button
                       className="files-name"
+                      tabIndex={-1}
                       onClick={(e) => {
                         // A click on the name opens it, as in Nextcloud Files
                         if (e.metaKey || e.ctrlKey || e.shiftKey) return
@@ -379,6 +434,7 @@ export function FilesView({ accountId }: { accountId: string }) {
                       <button
                         title={t('view.sharedWho')}
                         className="files-shared"
+                        tabIndex={-1}
                         onClick={(e) => {
                           e.stopPropagation()
                           openSharing(accountId, f)
@@ -398,6 +454,7 @@ export function FilesView({ accountId }: { accountId: string }) {
                     <span className="files-col-extra">
                       <button
                         className="files-folder-link"
+                        tabIndex={-1}
                         onClick={(e) => {
                           e.stopPropagation()
                           openPlace(accountId, {
@@ -416,6 +473,7 @@ export function FilesView({ accountId }: { accountId: string }) {
                     <button
                       className="files-more"
                       title={t('view.more')}
+                      tabIndex={-1}
                       onClick={(e) => openMenu(e, f, true)}
                     >
                       <MoreHorizontal size={16} />

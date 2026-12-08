@@ -19,7 +19,8 @@
     "notes": "Notes",
     "note-editor": "Writing a note",
     "files": "Files",
-    "viewer": "Pictures"
+    "viewer": "Pictures",
+    "lists": "Lists and menus"
   },
   "items": {
     "general": {
@@ -81,6 +82,13 @@
       },
       "close": {
         "description": "Close a dialog or menu"
+      },
+      "regions": {
+        "description": "Go to the next or previous part of the window",
+        "when": "Also into a page from the server (a whiteboard, an office document) and back out of it"
+      },
+      "context-menu": {
+        "description": "Open the menu a right-click opens, for what has the focus"
       }
     },
     "find": {
@@ -434,6 +442,22 @@
       "clear-search": {
         "description": "Clear the search",
         "when": "In the search"
+      },
+      "choose": {
+        "description": "Choose the file above or below",
+        "when": "In the list; ← and → too when shown as a grid"
+      },
+      "choose-more": {
+        "description": "Choose more files, from the last one chosen"
+      },
+      "move-focus": {
+        "description": "Move without choosing"
+      },
+      "toggle": {
+        "description": "Choose the file, or not"
+      },
+      "rename": {
+        "description": "Rename the file"
       }
     },
     "viewer": {
@@ -457,6 +481,30 @@
       },
       "close": {
         "description": "Close the picture"
+      }
+    },
+    "lists": {
+      "next": {
+        "description": "Go to the row above or below",
+        "when": "In the sidebar’s conversations, Files, Contacts and the left bar; in Notes and Tasks it opens it too"
+      },
+      "ends": {
+        "description": "Go to the first or last row"
+      },
+      "type": {
+        "description": "Go to the row whose name starts with the letters you type",
+        "when": "In the sidebar’s conversations, Files and Contacts"
+      },
+      "open": {
+        "description": "Open the row"
+      },
+      "category": {
+        "description": "Close or open a category",
+        "when": "On a category in the sidebar"
+      },
+      "reorder": {
+        "description": "Move it up or down, as dragging does",
+        "when": "On a server or a button in the left bar, or on a task sorted in your own order"
       }
     }
   }

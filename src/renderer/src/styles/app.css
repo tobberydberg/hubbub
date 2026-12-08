@@ -15129,3 +15129,22 @@ main:focus-visible,
   outline: 2px solid var(--button-bg);
   outline-offset: -2px;
 }
+
+/* ---- lane a11y: rows the keyboard walks (roving focus) show their actions while focused ---- */
+.sidebar-item:focus-within .item-menu-btn {
+  display: grid;
+}
+.sidebar-item:focus-within .sidebar-badge {
+  display: none;
+}
+.category-header:focus-within .category-actions {
+  display: flex;
+}
+.files-row:focus-within .files-more,
+.files-tile:focus-within .files-more {
+  opacity: 1;
+}
+.category-header:focus-visible,
+.files-tile:focus-visible {
+  outline-offset: -2px;
+}

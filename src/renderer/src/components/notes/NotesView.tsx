@@ -53,6 +53,7 @@ import { RawMarkdown } from './RawMarkdown'
 import { TextEditor, useTextEditor } from './TextEditor'
 import { BetaBadge } from '@renderer/components/common/BetaBadge'
 import { dateLocale } from '@renderer/lib/locale'
+import { useRovingList } from '../common/roving'
 
 // Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Hubbub's
 // own editor (Markdown formats as you type, and others with the note, here or in Nextcloud Text, write
@@ -104,6 +105,14 @@ export function NotesView({ accountId }: { accountId: string }) {
     )
   }, [state, query])
   useNotesKeys(accountId, list)
+  // One Tab stop for the list, on the open note; ↓ ↑ J K (useNotesKeys) open the next one and the focus goes
+  // along
+  const roving = useRovingList({
+    item: '.notes-row',
+    current: '.notes-row.active',
+    noArrows: true,
+    follow: true
+  })
 
   // Leaving Notes saves what's typed
   useEffect(() => () => void saveNow(accountId), [accountId])
@@ -132,7 +141,7 @@ export function NotesView({ accountId }: { accountId: string }) {
             </button>
           )}
         </label>
-        <div className="contacts-scroll">
+        <div className="contacts-scroll" {...roving}>
           {!state?.notes ? (
             <div className="empty-state">
               <div className="spinner" />

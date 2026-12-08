@@ -175,5 +175,8 @@
     "light": "Ljus whiteboard",
     "dark": "Mörk whiteboard",
     "viewSub": "Whiteboard · alla som kan öppna den ritar tillsammans"
+  },
+  "a11y": {
+    "files": "Filer"
   }
 }

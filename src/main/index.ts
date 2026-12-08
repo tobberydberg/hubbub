@@ -136,6 +136,8 @@ import {
   setEmbedTheme,
   reloadEmbed,
   onPageClosed,
+  onPageLeft,
+  focusEmbed,
   showEmbed,
   snapshotEmbed
 } from './embed'
@@ -783,6 +785,8 @@ function registerIpc(): void {
   handle('embed:snapshot', (id: string) => snapshotEmbed(id))
   onPageClosed((id) => mainWindow?.webContents.send('embed:closed', id))
   handle('embed:close', (id?: string) => (id ? closeEmbed(id) : closeEmbeds()))
+  handle('embed:focus', (id: string) => focusEmbed(id))
+  onPageLeft((id, back) => mainWindow?.webContents.send('embed:left', id, back))
   handle('app:focusWindow', () => showWindow(() => mainWindow))
   handle('app:idleSeconds', () => powerMonitor.getSystemIdleTime())
   handle('app:takeDeepLinks', () => takeLinks())
