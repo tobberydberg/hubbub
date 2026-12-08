@@ -1,0 +1,3 @@
+# Text files keep LF line ends in every checkout, Windows included: tests compare the docs and other
+# text files with what the code generates, and the release builds run on Windows too.
+* text=auto eol=lf

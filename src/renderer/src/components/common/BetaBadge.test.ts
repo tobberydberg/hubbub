@@ -48,7 +48,8 @@ describe('the Beta badge', () => {
   })
 
   it('points at a heading the docs have, which lists the parts that carry it', () => {
-    const page = readFileSync(resolve(process.cwd(), 'docs/limits.md'), 'utf8')
+    // A Windows checkout without .gitattributes would have CRLF line ends
+    const page = readFileSync(resolve(process.cwd(), 'docs/limits.md'), 'utf8').replace(/\r\n/g, '\n')
     expect(BETA_DOCS_URL).toMatch(/\/limits\/#beta-in-hubbub-10$/)
     expect(page).toContain('\n## Beta in Hubbub 1.0\n')
     const listed = page.split('## Beta in Hubbub 1.0')[1].split('\n## ')[0]

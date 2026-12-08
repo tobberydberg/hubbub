@@ -1,4 +1,4 @@
-import { join, resolve } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('electron', () => ({ protocol: {} }))
@@ -40,7 +40,7 @@ describe('resolveAppPath', () => {
       'app://hubbub//etc/passwd.html'
     ]) {
       const hit = resolveAppPath(root, address)
-      if (hit) expect(hit.file.startsWith(root + '/'), address).toBe(true)
+      if (hit) expect(hit.file.startsWith(root + sep), address).toBe(true)
       expect(hit === null || !hit.file.includes('..'), address).toBe(true)
     }
     expect(resolveAppPath(root, 'app://hubbub/../main/index.js')?.file).not.toBe(
