@@ -331,6 +331,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **Opening a note doesn't change it**: clicking a note, or going to it with **J**, saved it again in the
   shared editor's own words (a last empty line taken off, for one), so its modified time changed and it
   moved to the top of the list although nothing was written. Only opening a note now never saves it.
+- **Button text is easier to read on the Onyx, Cleura and Cleura AI themes**: white text on their buttons was
+  below the usual readability guideline (WCAG AA). Buttons with text now use a slightly deeper shade of the
+  theme's colour; icons, toggles and the rest keep the brand colour itself.
 
 ## [0.12.0] - 2026-12-04
 

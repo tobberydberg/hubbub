@@ -26,6 +26,11 @@ export interface Theme {
   linkColor: string
   buttonBg: string
   buttonColor: string
+  /**
+   * A slightly deeper shade of buttonBg for buttons with text on them, where buttonColor on buttonBg is
+   * below WCAG AA (4.5:1); icons, toggles and bars keep buttonBg. Applied as --button-text-bg.
+   */
+  buttonTextBg?: string
   errorTextColor: string
   mentionHighlightBg: string
   mentionHighlightLink: string
@@ -158,6 +163,8 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     linkColor: '#1592e0',
     buttonBg: '#1592e0',
     buttonColor: '#ffffff',
+    // White on #1592e0 is 3.4:1; on this 4.6:1
+    buttonTextBg: '#127bbd',
     errorTextColor: '#da6c6e',
     mentionHighlightBg: '#0d6e6e',
     mentionHighlightLink: '#a4f4f4'
@@ -184,6 +191,8 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     linkColor: '#2643ff',
     buttonBg: '#e8512f',
     buttonColor: '#ffffff',
+    // White on #e8512f is 3.7:1; on this 4.6:1
+    buttonTextBg: '#d93b18',
     errorTextColor: '#d24b4e',
     mentionHighlightBg: '#ffe0d6',
     mentionHighlightLink: '#a71000'
@@ -210,6 +219,7 @@ export const THEMES: Record<Exclude<ThemeName, 'system'>, Theme> = {
     linkColor: '#2563eb',
     buttonBg: '#e8512f',
     buttonColor: '#ffffff',
+    buttonTextBg: '#d93b18',
     errorTextColor: '#dc2626',
     mentionHighlightBg: '#ffe4dc',
     mentionHighlightLink: '#a71000'
@@ -262,6 +272,8 @@ export function applyTheme(name: ThemeName): void {
   for (const [k, v] of Object.entries(theme)) {
     if (typeof v === 'string' && v.startsWith('#')) root.style.setProperty(`--${kebab(k)}`, v)
   }
+  // Also for a theme without its own (switching from one that has it)
+  root.style.setProperty('--button-text-bg', theme.buttonTextBg ?? theme.buttonBg)
   root.dataset.dark = theme.dark ? 'true' : 'false'
   root.style.colorScheme = theme.dark ? 'dark' : 'light'
 }

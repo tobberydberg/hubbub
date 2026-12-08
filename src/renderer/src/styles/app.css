@@ -14945,3 +14945,25 @@ main:focus-visible,
   outline: 2px solid var(--button-bg);
   outline-offset: 1px;
 }
+
+/* --- Button text contrast (polish2 lane) ------------------------------------------------------------------
+   Buttons and badges with text in --button-color on the theme's button colour take --button-text-bg: the
+   same colour, except a slightly deeper shade where white text on it was below WCAG AA (Onyx, Cleura and
+   Cleura AI; see buttonTextBg in lib/themes.ts). Icon buttons, toggles and bars keep the brand colour.
+   Revert this block and buttonTextBg to go back. */
+.jump-new,
+.send-btn,
+.send-more,
+.btn-primary,
+.update-banner,
+.cal-new,
+.contact-actions .ev-btn:not(.light),
+.hub-badge,
+.cal-day-head.today b,
+.cal-month-cell.today .cal-month-day,
+.repeat-monthdays button.on {
+  background: var(--button-text-bg, var(--button-bg));
+}
+.btn-primary:hover {
+  background: color-mix(in srgb, var(--button-text-bg, var(--button-bg)) 88%, #000);
+}
