@@ -13,6 +13,7 @@ import {
 } from '@shared/microsoft'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
 import { userAgent } from './http'
+import { mt } from './i18n'
 
 // Microsoft 365 and Outlook.com accounts: signed in in the system browser with OAuth 2.0 (authorization
 // code with PKCE, as a public client: no secret), the answer coming back to a one-time local address
@@ -83,7 +84,7 @@ const msSession = (): Electron.Session => session.fromPartition('hubbub-microsof
 
 const tenantOf = (t: string): string => {
   const v = t.trim() || 'common'
-  if (!/^[\w.-]{1,100}$/.test(v)) throw new Error('The tenant should be "common", a tenant ID or a domain')
+  if (!/^[\w.-]{1,100}$/.test(v)) throw new Error(mt('polish2.microsoft.tenant'))
   return v
 }
 
@@ -166,8 +167,7 @@ async function tokenRequest(tenant: string, form: Record<string, string>): Promi
 export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInResult> {
   cancelSignIn()
   const clientId = (input.clientId || BUILT_IN_CLIENT_ID).trim()
-  if (!/^[0-9a-f-]{36}$/i.test(clientId))
-    return { ok: false, error: 'Enter the Application (client) ID of your app registration' }
+  if (!/^[0-9a-f-]{36}$/i.test(clientId)) return { ok: false, error: mt('polish2.microsoft.clientId') }
   let server: Server | null = null
   try {
     const tenant = tenantOf(input.tenant)
@@ -211,10 +211,10 @@ export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInRes
       code_verifier: verifier,
       scope
     })
-    if (!answer.refresh_token) throw new Error('Microsoft gave no lasting sign-in (offline_access)')
+    if (!answer.refresh_token) throw new Error(mt('polish2.microsoft.noOfflineAccess'))
     const me = await rawGraph(answer.access_token!, { method: 'GET', path: '/me' })
     const user = me.data as { mail?: string | null; userPrincipalName?: string; displayName?: string } | null
-    if (!me.ok || !user) throw new Error(me.error || 'Your account couldn’t be read')
+    if (!me.ok || !user) throw new Error(me.error || mt('polish2.microsoft.accountUnreadable'))
     const email = (user.mail || user.userPrincipalName || '').trim()
     const list = load()
     const existing =
@@ -309,8 +309,8 @@ async function accessToken(id: string): Promise<string> {
   if (busy) return busy
   const run = (async () => {
     const a = load().find((x) => x.id === id)
-    if (!a) throw new Error('Unknown Microsoft account')
-    if (a.needsSignIn) throw new Error('Sign in to your Microsoft account again (Settings → Accounts)')
+    if (!a) throw new Error(mt('polish2.microsoft.unknownAccount'))
+    if (a.needsSignIn) throw new Error(mt('polish2.microsoft.signInAgain'))
     try {
       const answer = await tokenRequest(a.tenant, {
         client_id: a.clientId,
@@ -330,7 +330,7 @@ async function accessToken(id: string): Promise<string> {
       if ((err as { code?: string }).code === 'invalid_grant') {
         a.needsSignIn = true
         save()
-        throw new Error('Sign in to your Microsoft account again (Settings → Accounts)')
+        throw new Error(mt('polish2.microsoft.signInAgain'))
       }
       throw err
     }
@@ -420,7 +420,9 @@ export async function graphMessageSource(id: string, messageId: string): Promise
   }
   if (!res.buffer)
     throw new Error(
-      res.status === 404 ? 'The message isn’t there any more' : res.error || 'The message couldn’t be read'
+      res.status === 404
+        ? mt('polish2.common.messageGone')
+        : res.error || mt('polish2.common.messageUnreadable')
     )
   return res.buffer
 }

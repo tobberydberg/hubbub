@@ -5,6 +5,7 @@ import { retryAfterSeconds } from '@shared/retry-after'
 import type { OcsRequest, OcsResponse, QueryValue } from '@shared/ipc'
 import { withCertificateTrust } from './certificates'
 import { IDLE_TIMEOUT, stallWatch, timed, withTimeout } from './fetch-timeout'
+import { mt } from './i18n'
 
 export interface Credentials {
   id: string
@@ -161,11 +162,12 @@ export async function davUpload(
   // If-None-Match: * makes the server refuse to overwrite an existing file (412)
   const parts = remotePath.split('/').filter(Boolean)
   // Kept in the user's own files: a ".." would take the request (and the password) elsewhere on the server
-  if (!davPathOk(parts)) return { ok: false, status: 0, error: 'Invalid path' }
+  if (!davPathOk(parts)) return { ok: false, status: 0, error: mt('polish2.common.invalidPath') }
   const encoded = parts.map((p) => encodeURIComponent(p)).join('/')
   const url = `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/files/${encodeURIComponent(userId)}/${encoded}`
   const body = Buffer.from(data)
-  if (opts.signal?.aborted) return { ok: false, status: 0, cancelled: true, error: 'Cancelled' }
+  if (opts.signal?.aborted)
+    return { ok: false, status: 0, cancelled: true, error: mt('polish2.dav.cancelled') }
   // A request of Electron's own (not fetch), which tells how much of the file has gone out
   return new Promise((resolve) => {
     const req = net.request({ method: 'PUT', url, session: accountSession(creds.id), redirect: 'error' })
@@ -193,12 +195,12 @@ export async function davUpload(
       }
       if (watch.stalled()) {
         req.abort()
-        finish({ ok: false, status: 0, error: 'The server stopped answering' })
+        finish({ ok: false, status: 0, error: mt('polish2.imap.stopped') })
       }
     }, 150)
     const abort = (): void => {
       req.abort()
-      finish({ ok: false, status: 0, cancelled: true, error: 'Cancelled' })
+      finish({ ok: false, status: 0, cancelled: true, error: mt('polish2.dav.cancelled') })
     }
     opts.signal?.addEventListener('abort', abort)
     req.on('response', (res) => {
@@ -209,7 +211,7 @@ export async function davUpload(
         finish({
           ok,
           status: res.statusCode,
-          error: ok ? undefined : `Upload failed (HTTP ${res.statusCode})`
+          error: ok ? undefined : mt('polish2.dav.uploadFailed', { status: res.statusCode })
         })
       })
       res.on('error', (err: Error) => finish({ ok: false, status: res.statusCode, error: err.message }))
@@ -222,7 +224,7 @@ export async function davUpload(
 /** Creates a folder over WebDAV; succeeds silently if it already exists. */
 export async function davMkcol(creds: Credentials, userId: string, remotePath: string): Promise<void> {
   const parts = remotePath.split('/').filter(Boolean)
-  if (!davPathOk(parts)) throw new Error('Invalid path')
+  if (!davPathOk(parts)) throw new Error(mt('polish2.common.invalidPath'))
   let current = ''
   for (const part of parts) {
     current += '/' + encodeURIComponent(part)
@@ -251,7 +253,7 @@ const FILES_PROPFIND = `<?xml version="1.0"?>
 /** A folder of the user's files (PROPFIND, depth 1) as WebDAV XML; read-only. */
 export async function davFolder(creds: Credentials, userId: string, path: string): Promise<string> {
   const parts = path.split('/').filter(Boolean)
-  if (!davPathOk(parts)) throw new Error('Invalid path')
+  if (!davPathOk(parts)) throw new Error(mt('polish2.common.invalidPath'))
   const encoded = parts.map((p) => encodeURIComponent(p)).join('/')
   const url = `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/files/${encodeURIComponent(userId)}/${encoded}${encoded ? '/' : ''}`
   const res = await accountSession(creds.id).fetch(url, {
@@ -290,7 +292,7 @@ export async function davContacts(
   const home = new URL(addressBookHome(creds, userId))
   const url = new URL(href, home)
   if (url.origin !== home.origin || !url.pathname.startsWith(home.pathname)) {
-    throw new Error('Not one of your address books')
+    throw new Error(mt('polish2.dav.notYourAddressBook'))
   }
   const res = await accountSession(creds.id).fetch(url.toString(), {
     method: 'REPORT',
@@ -324,7 +326,7 @@ export async function davCard(
     !url.pathname.startsWith(home.pathname) ||
     !url.pathname.endsWith('.vcf')
   ) {
-    throw new Error('Not a contact in your address books')
+    throw new Error(mt('polish2.dav.notYourContact'))
   }
   const headers: Record<string, string> = { ...authHeaders(creds) }
   if (req.method === 'PUT') {
@@ -382,7 +384,7 @@ export async function davCalendarColor(
   href: string,
   color: string
 ): Promise<void> {
-  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Not a color')
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error(mt('polish2.common.notAColor'))
   const res = await accountSession(creds.id).fetch(calendarUrl(creds, userId, href), {
     method: 'PROPPATCH',
     headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
@@ -404,7 +406,7 @@ function calendarUrl(creds: Credentials, userId: string, href: string): string {
   const home = new URL(calendarHome(creds, userId))
   const url = new URL(href, home)
   if (url.origin !== home.origin || !url.pathname.startsWith(home.pathname)) {
-    throw new Error('Not one of your calendars')
+    throw new Error(mt('polish2.dav.notYourCalendar'))
   }
   return url.toString()
 }
@@ -435,7 +437,7 @@ export async function davObject(
   }
 ): Promise<DavObject> {
   const url = calendarUrl(creds, userId, req.href)
-  if (!url.endsWith('.ics')) throw new Error('Not an event')
+  if (!url.endsWith('.ics')) throw new Error(mt('polish2.dav.notAnEvent'))
   const headers: Record<string, string> = { ...authHeaders(creds) }
   if (req.method === 'MOVE') {
     // Into another of the user's calendars under the same name. Nextcloud moves it as it is, without
@@ -482,7 +484,7 @@ async function davEtag(creds: Credentials, url: string): Promise<string | null> 
 
 /** Someone's calendar addresses (mailto:…), as other calendar apps look them up for invitations */
 export async function davPrincipalAddresses(creds: Credentials, otherUserId: string): Promise<string[]> {
-  if (!/^[^/\\]+$/.test(otherUserId)) throw new Error('Invalid user')
+  if (!/^[^/\\]+$/.test(otherUserId)) throw new Error(mt('polish2.dav.invalidUser'))
   const url = `${creds.serverUrl.replace(/\/+$/, '')}/remote.php/dav/principals/users/${encodeURIComponent(otherUserId)}/`
   const res = await accountSession(creds.id).fetch(url, {
     method: 'PROPFIND',
@@ -554,7 +556,7 @@ export async function davEvents(
   unanswered = false
 ): Promise<string> {
   const url = calendarUrl(creds, userId, href)
-  if (!UTC_STAMP.test(start) || !UTC_STAMP.test(end)) throw new Error('Invalid time range')
+  if (!UTC_STAMP.test(start) || !UTC_STAMP.test(end)) throw new Error(mt('polish2.common.invalidTimeRange'))
   const range = `start="${start}" end="${end}"`
   const res = await accountSession(creds.id).fetch(url, {
     method: 'REPORT',
@@ -588,9 +590,9 @@ export async function davFreeBusy(
   start: string,
   end: string
 ): Promise<string> {
-  if (!UTC_STAMP.test(start) || !UTC_STAMP.test(end)) throw new Error('Invalid time range')
+  if (!UTC_STAMP.test(start) || !UTC_STAMP.test(end)) throw new Error(mt('polish2.common.invalidTimeRange'))
   const clean = (email: string): string => {
-    if (!/^[^\s@<>"]+@[^\s@<>"]+$/.test(email)) throw new Error('Invalid address')
+    if (!/^[^\s@<>"]+@[^\s@<>"]+$/.test(email)) throw new Error(mt('polish2.dav.invalidAddress'))
     return email
   }
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
@@ -669,7 +671,7 @@ export async function davMakeTaskList(
   color = '#0082c9'
 ): Promise<string> {
   const home = calendarHome(creds, userId)
-  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('Not a color')
+  if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error(mt('polish2.common.notAColor'))
   for (let i = 0; i < 20; i++) {
     const slug = `hubbub-tasks${i ? `-${i}` : ''}`
     const res = await accountSession(creds.id).fetch(`${home}${slug}/`, {
@@ -688,7 +690,7 @@ export async function davMakeTaskList(
     // The name is taken: the next one
     if (res.status !== 405) throw new Error(`HTTP ${res.status}`)
   }
-  throw new Error('Could not find a free name for the list')
+  throw new Error(mt('polish2.dav.noFreeListName'))
 }
 
 const escapeXml = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -700,7 +702,7 @@ export async function davRenameCalendar(
   href: string,
   name: string
 ): Promise<void> {
-  if (!name.trim()) throw new Error('A name is needed')
+  if (!name.trim()) throw new Error(mt('polish2.dav.nameNeeded'))
   const res = await accountSession(creds.id).fetch(calendarUrl(creds, userId, href), {
     method: 'PROPPATCH',
     headers: { ...authHeaders(creds), 'Content-Type': 'application/xml; charset=utf-8' },
@@ -725,8 +727,8 @@ export async function davDeleteCalendar(creds: Credentials, userId: string, href
     new URL(url).pathname.replace(/\/+$/, '') ===
     new URL(calendarHome(creds, userId)).pathname.replace(/\/+$/, '')
   )
-    throw new Error('Not a calendar')
-  if (url.endsWith('.ics')) throw new Error('Not a calendar')
+    throw new Error(mt('polish2.dav.notACalendar'))
+  if (url.endsWith('.ics')) throw new Error(mt('polish2.dav.notACalendar'))
   const res = await accountSession(creds.id).fetch(url.replace(/\/?$/, '/'), {
     method: 'DELETE',
     headers: authHeaders(creds)
@@ -756,7 +758,7 @@ export async function davShareCalendar(
 ): Promise<void> {
   const url = calendarUrl(creds, userId, href)
   const check = (p: unknown): string => {
-    if (typeof p !== 'string' || !SHARE_PRINCIPAL.test(p)) throw new Error('Not someone to share with')
+    if (typeof p !== 'string' || !SHARE_PRINCIPAL.test(p)) throw new Error(mt('polish2.dav.notSomeone'))
     return p
   }
   const set = (change.set ?? []).map(
@@ -828,7 +830,7 @@ export async function addAccountEmail(
   password?: string
 ): Promise<{ ok: boolean; needsPassword: boolean; error?: string }> {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
-    return { ok: false, needsPassword: false, error: 'Invalid address' }
+    return { ok: false, needsPassword: false, error: mt('polish2.dav.invalidAddress') }
   let status: number
   let error = ''
   if (!password) {
@@ -892,7 +894,7 @@ export async function davBookingPage(
   userId: string
   displayName: string
 } | null> {
-  if (!/^[A-Za-z0-9]{4,64}$/.test(token)) throw new Error('Not a booking page')
+  if (!/^[A-Za-z0-9]{4,64}$/.test(token)) throw new Error(mt('polish2.dav.notBookingPage'))
   const res = await accountSession(creds.id).fetch(
     buildUrl(creds.serverUrl, `/index.php/apps/calendar/appointment/${token}`),
     { headers: { ...authHeaders(creds), Accept: 'text/html' } }
@@ -929,9 +931,9 @@ export async function roomAvatarUpload(
   data: Uint8Array,
   type: string
 ): Promise<OcsResponse> {
-  if (!/^[a-z0-9]{4,30}$/i.test(token)) throw new Error('Not a conversation')
-  if (type !== 'image/png' && type !== 'image/jpeg') throw new Error('Only PNG and JPEG pictures can be used')
-  if (data.byteLength > 10 * 1024 * 1024) throw new Error('The picture is too big')
+  if (!/^[a-z0-9]{4,30}$/i.test(token)) throw new Error(mt('polish2.dav.notConversation'))
+  if (type !== 'image/png' && type !== 'image/jpeg') throw new Error(mt('polish2.dav.pictureKinds'))
+  if (data.byteLength > 10 * 1024 * 1024) throw new Error(mt('polish2.dav.pictureTooBig'))
   const form = new FormData()
   form.append('file', new Blob([data], { type }), type === 'image/png' ? 'avatar.png' : 'avatar.jpg')
   const res = await accountSession(creds.id).fetch(
@@ -954,9 +956,9 @@ export async function roomAvatarUpload(
  */
 export async function mailInvitationAttachment(creds: Credentials, ics: string): Promise<number> {
   if (!/^BEGIN:VCALENDAR\r?\n/.test(ics) || !/\r?\nMETHOD:REQUEST\r?\n/.test(ics)) {
-    throw new Error('Not an invitation')
+    throw new Error(mt('polish2.dav.notInvitation'))
   }
-  if (ics.length > 1024 * 1024) throw new Error('The invitation is too big')
+  if (ics.length > 1024 * 1024) throw new Error(mt('polish2.dav.invitationTooBig'))
   const form = new FormData()
   form.append(
     'attachment',
@@ -969,7 +971,7 @@ export async function mailInvitationAttachment(creds: Credentials, ics: string):
   )
   const json = (await res.json().catch(() => null)) as { id?: unknown; message?: string } | null
   if (!res.ok || typeof json?.id !== 'number') {
-    throw new Error(json?.message || `The invitation couldn’t be attached (HTTP ${res.status})`)
+    throw new Error(json?.message || mt('polish2.dav.invitationNotAttached', { status: res.status }))
   }
   return json.id
 }

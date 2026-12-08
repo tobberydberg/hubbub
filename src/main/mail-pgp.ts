@@ -1,6 +1,7 @@
 import * as openpgp from 'openpgp'
 import type { EncryptionInfo, SignatureInfo } from '@shared/mail'
 import { EMAIL, type ParsedKey, type ParseResult, type StoredKey } from './mail-secure-types'
+import { mt } from './i18n'
 
 // OpenPGP: reading keys (armored or binary, one key or a keyring), signing, encrypting, decrypting and
 // checking signatures, with OpenPGP.js.
@@ -67,14 +68,14 @@ export async function parsePgp(data: Buffer, passphrase?: string): Promise<Parse
         if (!priv.isDecrypted()) {
           if (!passphrase) {
             needsPassword = true
-            errors.push(`The key for ${userIds[0] ?? k.getFingerprint()} is protected by a passphrase`)
+            errors.push(mt('polish2.pgp.keyLocked', { who: userIds[0] ?? k.getFingerprint() }))
             continue
           }
           try {
             priv = await openpgp.decryptKey({ privateKey: priv, passphrase })
           } catch {
             needsPassword = true
-            errors.push('The passphrase is not correct')
+            errors.push(mt('polish2.pgp.passphraseWrong'))
             continue
           }
         }
@@ -84,7 +85,7 @@ export async function parsePgp(data: Buffer, passphrase?: string): Promise<Parse
       const exp = await k.getExpirationTime().catch(() => null)
       const revoked = await k.isRevoked().catch(() => false)
       if (revoked) {
-        errors.push(`The key for ${userIds[0] ?? k.getFingerprint()} has been revoked`)
+        errors.push(mt('polish2.pgp.revoked', { who: userIds[0] ?? k.getFingerprint() }))
         continue
       }
       const canEncrypt = await k
@@ -116,7 +117,7 @@ export async function parsePgp(data: Buffer, passphrase?: string): Promise<Parse
         info: { algorithm: algo, userIds }
       })
     } catch (e) {
-      errors.push(`Could not read a key (${errText(e)})`)
+      errors.push(mt('polish2.pgp.unreadableKey', { error: errText(e) }))
     }
   }
   return { keys, errors, needsPassword }
@@ -163,7 +164,7 @@ export async function pgpDecrypt(
     message = await openpgp.readMessage({ armoredMessage: armored })
   } catch (e) {
     return {
-      info: { protocol: 'pgp', status: 'failed', message: `The encrypted part is damaged (${errText(e)})` }
+      info: { protocol: 'pgp', status: 'failed', message: mt('polish2.pgp.damaged', { error: errText(e) }) }
     }
   }
   const ids = message.getEncryptionKeyIDs().map((i) => i.toHex().toLowerCase())
@@ -175,7 +176,7 @@ export async function pgpDecrypt(
       info: {
         protocol: 'pgp',
         status: 'no-key',
-        message: 'This message is encrypted for a key you do not have.'
+        message: mt('polish2.pgp.notForYou')
       }
     }
   try {
@@ -193,11 +194,17 @@ export async function pgpDecrypt(
     if (r.signatures.length) signature = await judgeSignature(r.signatures, known, from)
     return {
       data,
-      info: { protocol: 'pgp', status: 'decrypted', message: 'Decrypted with your key.' },
+      info: { protocol: 'pgp', status: 'decrypted', message: mt('polish2.pgp.decrypted') },
       signature
     }
   } catch (e) {
-    return { info: { protocol: 'pgp', status: 'failed', message: `Could not be decrypted (${errText(e)})` } }
+    return {
+      info: {
+        protocol: 'pgp',
+        status: 'failed',
+        message: mt('polish2.pgp.notDecrypted', { error: errText(e) })
+      }
+    }
   }
 }
 
@@ -220,7 +227,11 @@ export async function pgpVerify(
     })
     return await judgeSignature(r.signatures, known, from)
   } catch (e) {
-    return { protocol: 'pgp', status: 'invalid', message: `The signature could not be read (${errText(e)})` }
+    return {
+      protocol: 'pgp',
+      status: 'invalid',
+      message: mt('polish2.pgp.unreadableSignature', { error: errText(e) })
+    }
   }
 }
 
@@ -230,7 +241,7 @@ async function judgeSignature(
   from: string
 ): Promise<SignatureInfo> {
   const s = sigs[0]
-  if (!s) return { protocol: 'pgp', status: 'invalid', message: 'The signature is empty.' }
+  if (!s) return { protocol: 'pgp', status: 'invalid', message: mt('polish2.pgp.emptySignature') }
   const keyId = s.keyID.toHex().toLowerCase()
   const key = known.find((k) => k.keyIds.includes(keyId))
   try {
@@ -240,33 +251,34 @@ async function judgeSignature(
       return {
         protocol: 'pgp',
         status: 'unknown-key',
-        message: `Signed with a key you do not have (${keyId.toUpperCase()}), so it cannot be checked. Import the sender's public key to check it.`
+        message: mt('polish2.pgp.unknownKeyId', { keyId: keyId.toUpperCase() })
       }
     const expired = /expired/i.test(errText(e))
     return {
       protocol: 'pgp',
       status: expired ? 'expired' : 'invalid',
-      message: expired
-        ? 'The signature is correct, but the key had expired.'
-        : `The signature does not match the message (${errText(e)}). It may have been altered.`,
+      message: expired ? mt('polish2.pgp.expired') : mt('polish2.pgp.mismatch', { error: errText(e) }),
       signer: signerOf(key)
     }
   }
-  if (!key) return { protocol: 'pgp', status: 'unknown-key', message: 'Signed with a key you do not have.' }
+  if (!key) return { protocol: 'pgp', status: 'unknown-key', message: mt('polish2.pgp.unknownKey') }
   const signer = signerOf(key)
   if (!key.emails.includes(from.toLowerCase())) {
     return {
       protocol: 'pgp',
       status: 'mismatch',
       signer,
-      message: `The signature is correct, but the key belongs to ${key.emails.join(', ') || 'someone else'}, not the sender (${from}).`
+      message: mt('polish2.pgp.otherOwner', {
+        owner: key.emails.join(', ') || mt('polish2.pgp.someoneElse'),
+        from
+      })
     }
   }
   return {
     protocol: 'pgp',
     status: 'valid',
     signer,
-    message: 'The signature is correct and the key is in your key list.'
+    message: mt('polish2.pgp.valid')
   }
 }
 

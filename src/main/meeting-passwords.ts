@@ -2,6 +2,7 @@ import { safeStorage } from 'electron'
 import type { KeptPasswordInfo } from '@shared/meeting-passwords'
 import { getAccount } from './accounts'
 import { readJson, writeJson } from './storage'
+import { mt } from './i18n'
 
 // Passwords guests need to join meetings, as Hubbub set them. Talk keeps only a hash, so this is the one
 // place they can be shown again. Each is encrypted with the system's keychain (safeStorage), per account
@@ -31,12 +32,12 @@ const save = (): void => writeJson(FILE, load())
 const TOKEN = /^[a-z0-9]{4,30}$/i
 
 function account(id: unknown): string {
-  if (typeof id !== 'string' || !getAccount(id)) throw new Error('Unknown account')
+  if (typeof id !== 'string' || !getAccount(id)) throw new Error(mt('polish2.common.unknownAccount'))
   return id
 }
 
 function token(t: unknown): string {
-  if (typeof t !== 'string' || !TOKEN.test(t)) throw new Error('Invalid conversation')
+  if (typeof t !== 'string' || !TOKEN.test(t)) throw new Error(mt('polish2.accounts.invalidConversation'))
   return t
 }
 
@@ -64,7 +65,7 @@ function get(accountId: string, t: string): string | null {
 
 function keep(accountId: string, t: string, password: unknown, invite: unknown): boolean {
   if (typeof password !== 'string' || !password || password.length > 200 || /[\r\n]/.test(password))
-    throw new Error('Invalid password')
+    throw new Error(mt('polish2.accounts.invalidPassword'))
   if (!available()) return false
   const all = load()
   all[accountId] = {

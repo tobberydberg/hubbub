@@ -120,11 +120,11 @@ function isDeveloperIdSigned(): boolean {
 }
 
 function detectMode(): Mode {
-  if (!app.isPackaged) return { kind: 'unsupported', reason: 'Updates are disabled in development builds' }
+  if (!app.isPackaged) return { kind: 'unsupported', reason: mt('polish2.update.devBuild') }
   if (process.platform === 'linux') {
     const pkg = linuxPackage()
     if (process.env.APPIMAGE || pkg === 'deb' || pkg === 'rpm') return { kind: 'auto' }
-    return { kind: 'manual', note: 'Update through your package manager, or download the new version.' }
+    return { kind: 'manual', note: mt('polish2.update.manual') }
   }
   if (process.platform === 'darwin' && !isDeveloperIdSigned()) {
     const blocked = selfUpdateBlocked()

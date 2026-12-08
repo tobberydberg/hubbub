@@ -10,6 +10,7 @@ import {
   previewPart,
   type StructurePart
 } from './mail-preview'
+import { mt } from './i18n'
 
 // Mail straight from the mail server (IMAP): folders, messages and changing them. One connection per
 // account is kept open while Mail is used (closed after a few idle minutes, or when the settings change),
@@ -406,7 +407,7 @@ export function imapSource(accountId: string, folder: string, uid: number): Prom
     folder,
     async (c) => {
       const m = await c.fetchOne(String(uid), { uid: true, source: true }, { uid: true })
-      if (!m || !m.source) throw new Error('The message isn’t there any more')
+      if (!m || !m.source) throw new Error(mt('polish2.common.messageGone'))
       return m.source
     },
     true
@@ -415,7 +416,7 @@ export function imapSource(accountId: string, folder: string, uid: number): Prom
 
 const uidSet = (uids: number[]): string => {
   const list = uids.filter((u) => Number.isInteger(u) && u > 0)
-  if (!list.length) throw new Error('No messages')
+  if (!list.length) throw new Error(mt('polish2.mail.noMessages'))
   return list.join(',')
 }
 

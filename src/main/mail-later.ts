@@ -4,10 +4,11 @@ import type { OutgoingMail, ScheduledMail } from '@shared/mail'
 import { getImapSettings } from './imap'
 import { ensureFolder, folderFor, imapEnvelopes, imapFind, imapMove, imapSetFlags } from './mail-imap'
 import { onSendProgress, sendMail, sentAlready, settle } from './mail-send'
-import { MAYBE_SENT, retryDelay, SendError, sendFailure } from './mail-send-errors'
+import { retryDelay, SendError, sendFailure } from './mail-send-errors'
 import { showNotification } from './notify'
 import { setTaskProgress } from './task-progress'
 import { readJson, writeJson } from './storage'
+import { mt } from './i18n'
 
 // Mail for later, for mail server accounts (Nextcloud Mail does both on the server): messages to send at
 // a time, and snoozed messages that come back to their folder at a time. Both are kept on this computer
@@ -80,7 +81,7 @@ async function tick(): Promise<void> {
 const loadScheduled = (): StoredScheduled[] => readJson<StoredScheduled[]>(SCHEDULED, [])
 
 export async function schedule(accountId: string, mail: OutgoingMail, sendAt: number): Promise<void> {
-  if (!getImapSettings(accountId)?.smtp) throw new Error('Sending mail isn’t set up')
+  if (!getImapSettings(accountId)?.smtp) throw new Error(mt('polish2.mail.sendingNotSetUp'))
   const settled = await settle(accountId, mail)
   // Its Message-ID from now on: every try sends the same message, and it can be looked for in Sent
   const domain = settled.from.email.split('@')[1] || 'hubbub.local'
@@ -125,10 +126,8 @@ const outgoing = (s: StoredScheduled): OutgoingMail => ({
 /** The ones being handed to the server right now: none is sent twice, or taken back meanwhile */
 const inFlight = new Set<string>()
 
-const BEING_SENT = 'It’s being sent right now'
-
 async function sendOne(s: StoredScheduled): Promise<void> {
-  if (inFlight.has(s.id)) throw new Error(BEING_SENT)
+  if (inFlight.has(s.id)) throw new Error(mt('polish2.mail.beingSent'))
   inFlight.add(s.id)
   try {
     // Hubbub quit while it was being handed over last time: it may have gone out then
@@ -136,7 +135,7 @@ async function sendOne(s: StoredScheduled): Promise<void> {
       update(s.id, (x) => ({ ...x, sending: undefined }))
       if (!(await sentAlready(s.accountId, s.mail.messageId)))
         throw new SendError(
-          `Hubbub quit while this message was being sent: ${MAYBE_SENT}. Look in your Sent folder before you send it again`,
+          mt('polish2.mail.quitWhileSending', { maybeSent: mt('polish2.mail.maybeSent') }),
           'maybe-sent'
         )
     } else {
@@ -209,13 +208,13 @@ function tell(s: StoredScheduled, title: string, body: string): void {
 /** Sends one now, or takes it back (to edit) */
 export async function scheduledAction(id: string, action: 'send' | 'cancel'): Promise<OutgoingMail | null> {
   const s = loadScheduled().find((x) => x.id === id)
-  if (!s) throw new Error('The message isn’t waiting any more')
+  if (!s) throw new Error(mt('polish2.mail.notWaiting'))
   if (action === 'send') {
     await sendOne(s)
     return null
   }
   // Too late to take back: it would go out and come back to be written on as well
-  if (inFlight.has(id)) throw new Error(BEING_SENT)
+  if (inFlight.has(id)) throw new Error(mt('polish2.mail.beingSent'))
   writeJson(
     SCHEDULED,
     loadScheduled().filter((x) => x.id !== id)
@@ -255,7 +254,7 @@ export async function snooze(
 ): Promise<void> {
   const envelopes = await imapEnvelopes(accountId, folder, uids)
   const target = await ensureFolder(accountId, 'snoozed', 'Snoozed')
-  if (target === folder) throw new Error('These are snoozed already')
+  if (target === folder) throw new Error(mt('polish2.mail.snoozedAlready'))
   await imapMove(accountId, folder, uids, target)
   const list = loadSnoozed()
   for (const e of envelopes) {

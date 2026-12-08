@@ -5,6 +5,7 @@ import { simpleParser, type AddressObject, type Attachment } from 'mailparser'
 import sanitizeHtml from 'sanitize-html'
 import type { MailAddress, MailAttachment, MailBody, MailHeaders } from '@shared/mail'
 import { blockedUrl } from './mail-hosts'
+import { mt } from './i18n'
 
 // Reading a message: the message as it came from the mail server (or Nextcloud Mail) is taken apart
 // here, its HTML made safe (no scripts, forms or frames, and nothing loaded from the internet unless
@@ -31,7 +32,7 @@ function keep(entry: Kept): string {
 /** An attachment of a message read lately */
 export function keptAttachment(key: string, id: string): { name: string; type: string; content: Buffer } {
   const a = kept.get(key)?.attachments.get(id)
-  if (!a) throw new Error('The attachment isn’t there any more; open the message again')
+  if (!a) throw new Error(mt('polish2.mail.attachmentGone'))
   return a
 }
 

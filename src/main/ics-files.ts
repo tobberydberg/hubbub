@@ -46,6 +46,6 @@ export async function openIcs(window: BrowserWindow | null): Promise<{ name: str
   const res = window ? await dialog.showOpenDialog(window, options) : await dialog.showOpenDialog(options)
   const path = res.filePaths[0]
   if (res.canceled || !path) return null
-  if ((await stat(path)).size > MAX) throw new Error('The file is larger than 20 MB')
+  if ((await stat(path)).size > MAX) throw new Error(mt('polish2.files.over20Mb'))
   return { name: basename(path), text: await readFile(path, 'utf8') }
 }

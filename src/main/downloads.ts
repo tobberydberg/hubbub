@@ -12,6 +12,7 @@ import { opensInApp } from './open-file'
 import { accountSession, authHeaders, type Credentials } from './http'
 import { readJson, writeJson } from './storage'
 import { setTaskProgress } from './task-progress'
+import { mt } from './i18n'
 
 // Downloading a file from the user's Nextcloud files to the Downloads folder, as a browser (and
 // Mattermost) does: under its own name, or "name (1).ext" when that is taken. Each download is listed
@@ -30,7 +31,7 @@ export function initDownloads(window: () => BrowserWindow | null): void {
   getWindow = window
   items = readJson<DownloadItem[]>(FILE, []).map((d): DownloadItem =>
     // One that was under way when Hubbub quit didn't finish
-    d.state === 'progress' ? { ...d, state: 'failed', error: 'Hubbub was closed during the download' } : d
+    d.state === 'progress' ? { ...d, state: 'failed', error: mt('polish2.files.closedDuringDownload') } : d
   )
 }
 
@@ -66,7 +67,7 @@ async function claim(dir: string, name: string): Promise<{ path: string; file: f
       if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
     }
   }
-  throw new Error('There are too many files of that name in Downloads')
+  throw new Error(mt('polish2.files.tooManyNamesDownloads'))
 }
 
 /** Downloads a file of the user's (its path in their files) to Downloads; resolves with where it is */
@@ -81,7 +82,7 @@ export async function downloadFile(
     .filter((p) => p && p !== '.' && p !== '..')
     .map(encodeURIComponent)
     .join('/')
-  if (!encoded) throw new Error('No file to download')
+  if (!encoded) throw new Error(mt('polish2.files.nothingToDownload'))
   const id = randomUUID()
   const controller = new AbortController()
   running.set(id, controller)
@@ -111,9 +112,7 @@ export async function downloadFile(
       )
     )
     if (!res.ok || !res.body) {
-      throw new Error(
-        res.status === 404 ? 'The file isn’t in your Nextcloud files (any more)' : `HTTP ${res.status}`
-      )
+      throw new Error(res.status === 404 ? mt('polish2.files.notInFiles') : `HTTP ${res.status}`)
     }
     const length = Number(res.headers.get('content-length'))
     const claimed = await claim(app.getPath('downloads'), safeFileName(name))

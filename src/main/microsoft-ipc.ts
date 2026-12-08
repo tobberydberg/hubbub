@@ -14,6 +14,7 @@ import {
   updateMicrosoft,
   watchMicrosoft
 } from './microsoft'
+import { mt } from './i18n'
 
 // The window's requests about Microsoft accounts: signing in and out, Graph requests, and sending mail
 // put together here (so signing, encrypting and attachments from Nextcloud work as for a mail server).
@@ -23,7 +24,7 @@ type Handle = <A extends unknown[], R>(channel: string, fn: (...args: A) => R | 
 const METHODS = new Set(['GET', 'POST', 'PATCH', 'PUT', 'DELETE'])
 
 function account(id: unknown): string {
-  if (typeof id !== 'string' || !knownMicrosoft(id)) throw new Error('Unknown Microsoft account')
+  if (typeof id !== 'string' || !knownMicrosoft(id)) throw new Error(mt('polish2.microsoft.unknownAccount'))
   return id
 }
 
@@ -46,7 +47,7 @@ function request(v: unknown): GraphRequest {
 }
 
 const host = (id: unknown): string => {
-  if (typeof id !== 'string' || !getAccount(id)) throw new Error('Unknown account')
+  if (typeof id !== 'string' || !getAccount(id)) throw new Error(mt('polish2.common.unknownAccount'))
   return id
 }
 
@@ -55,7 +56,7 @@ export function registerMicrosoftIpc(handle: Handle, getWindow: () => BrowserWin
   handle('ms:list', () => listMicrosoft())
   handle('ms:builtInClientId', () => builtInClientId())
   handle('ms:signIn', (input: MsSignInInput) => {
-    if (!input || !getAccount(input.serverId)) throw new Error('Choose one of your servers')
+    if (!input || !getAccount(input.serverId)) throw new Error(mt('polish2.microsoft.chooseServer'))
     return signInMicrosoft({
       clientId: String(input.clientId ?? ''),
       tenant: String(input.tenant ?? 'common'),
@@ -84,7 +85,7 @@ export function registerMicrosoftIpc(handle: Handle, getWindow: () => BrowserWin
       headers: { 'Content-Type': 'text/plain' },
       body: raw.toString('base64')
     })
-    if (!res.ok) throw new Error(res.error || 'The message couldn’t be sent')
+    if (!res.ok) throw new Error(res.error || mt('polish2.microsoft.notSent'))
   })
   handle('ms:saveDraft', async (id: string, hostId: string, mail: OutgoingMail, replaces?: string) => {
     const ms = account(id)
@@ -95,7 +96,7 @@ export function registerMicrosoftIpc(handle: Handle, getWindow: () => BrowserWin
       headers: { 'Content-Type': 'text/plain' },
       body: raw.toString('base64')
     })
-    if (!res.ok || !res.data?.id) throw new Error(res.error || 'The draft couldn’t be saved')
+    if (!res.ok || !res.data?.id) throw new Error(res.error || mt('polish2.microsoft.draftNotSaved'))
     if (typeof replaces === 'string' && replaces)
       await graph(ms, { method: 'DELETE', path: `/me/messages/${encodeURIComponent(replaces)}` }).catch(
         () => undefined

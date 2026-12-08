@@ -1,6 +1,7 @@
 import { cleanEtag } from '@shared/etag'
 import type { FileChange } from '@shared/ipc'
 import { accountSession, authHeaders, type Credentials } from './http'
+import { mt } from './i18n'
 
 // The user's Nextcloud files over WebDAV, for Files in Hubbub: folders, favorites, searching by name or
 // kind, and organizing (new folders, moving, copying, deleting to the trash, favorites). Every path is
@@ -30,10 +31,10 @@ const root = (creds: Credentials, userId: string): string =>
 
 /** A path in the user's files as its URL; an error for anything that could leave them */
 export function fileUrl(creds: Credentials, userId: string, path: string): string {
-  if (typeof path !== 'string') throw new Error('Invalid path')
+  if (typeof path !== 'string') throw new Error(mt('polish2.common.invalidPath'))
   const parts = path.split('/').filter(Boolean)
   if (parts.some((p) => p === '..' || p === '.' || p.includes('\\') || p.includes('\0')))
-    throw new Error('Invalid path')
+    throw new Error(mt('polish2.common.invalidPath'))
   return `${root(creds, userId)}/${parts.map((p) => encodeURIComponent(p)).join('/')}`
 }
 
@@ -59,15 +60,15 @@ function check(res: Response, what: string): void {
   if (res.ok || res.status === 207) return
   const reason =
     res.status === 403
-      ? 'you may not change this'
+      ? mt('polish2.files.mayNotChange')
       : res.status === 404
-        ? 'it isn’t there any more'
+        ? mt('polish2.files.gone')
         : res.status === 412
-          ? 'something with that name is already there'
+          ? mt('polish2.files.nameTaken')
           : res.status === 423
-            ? 'it’s open and locked elsewhere'
+            ? mt('polish2.files.locked')
             : res.status === 507
-              ? 'there’s no space left'
+              ? mt('polish2.files.noSpace')
               : `HTTP ${res.status}`
   throw new Error(`${what}: ${reason}`)
 }
@@ -82,7 +83,7 @@ export async function filesList(creds: Credentials, userId: string, path: string
     { Depth: '1' },
     `<?xml version="1.0"?><d:propfind ${NS}>${PROPS}</d:propfind>`
   )
-  check(res, 'The folder couldn’t be read')
+  check(res, mt('polish2.files.folderUnreadable'))
   return res.text()
 }
 
@@ -95,7 +96,7 @@ export async function filesFavorites(creds: Credentials, userId: string): Promis
     {},
     `<?xml version="1.0"?><oc:filter-files ${NS}>${PROPS}<oc:filter-rules><oc:favorite>1</oc:favorite></oc:filter-rules></oc:filter-files>`
   )
-  check(res, 'Your favorites couldn’t be read')
+  check(res, mt('polish2.files.favoritesUnreadable'))
   return res.text()
 }
 
@@ -131,14 +132,14 @@ export async function filesSearch(
   </d:basicsearch>
 </d:searchrequest>`
   )
-  check(res, 'The search didn’t work')
+  check(res, mt('polish2.files.searchFailed'))
   return res.text()
 }
 
 /** Changes your files: a new folder, moving or copying (never over something there), deleting, favorites */
 export async function filesChange(creds: Credentials, userId: string, change: FileChange): Promise<void> {
   const url = fileUrl(creds, userId, change.path)
-  if (url === `${root(creds, userId)}/`) throw new Error('Your home folder can’t be changed')
+  if (url === `${root(creds, userId)}/`) throw new Error(mt('polish2.files.homeFolder'))
   switch (change.kind) {
     case 'mkdir':
       return check(await dav(creds, url, 'MKCOL'), 'The folder couldn’t be made')
@@ -147,7 +148,7 @@ export async function filesChange(creds: Credentials, userId: string, change: Fi
       const to = fileUrl(creds, userId, change.to)
       if (to === url) return
       const res = await dav(creds, url, change.kind.toUpperCase(), { Destination: to, Overwrite: 'F' })
-      return check(res, change.kind === 'move' ? 'It couldn’t be moved' : 'It couldn’t be copied')
+      return check(res, change.kind === 'move' ? mt('polish2.files.notMoved') : mt('polish2.files.notCopied'))
     }
     case 'delete':
       // To Nextcloud's trash, where it can be restored
@@ -180,7 +181,7 @@ export async function filesText(
   req: { method: 'GET' | 'PUT'; path: string; body?: string; etag?: string | null }
 ): Promise<{ status: number; body: string; etag: string | null }> {
   const url = fileUrl(creds, userId, req.path)
-  if (url === `${root(creds, userId)}/`) throw new Error('Not a file')
+  if (url === `${root(creds, userId)}/`) throw new Error(mt('polish2.files.notAFile'))
   if (req.method === 'PUT') {
     if (typeof req.body !== 'string' || Buffer.byteLength(req.body) > MAX_TEXT)
       throw new Error('Invalid text')
@@ -201,7 +202,7 @@ export async function filesText(
     headers: { ...authHeaders(creds), 'Cache-Control': 'no-cache' }
   })
   if (!res.ok) return { status: res.status, body: '', etag: null }
-  if (Number(res.headers.get('content-length') ?? 0) > MAX_TEXT) throw new Error('The file is too large')
+  if (Number(res.headers.get('content-length') ?? 0) > MAX_TEXT) throw new Error(mt('polish2.files.tooLarge'))
   const body = await res.text()
   // The ETag a GET reports can be altered on the way (compression adds -gzip): take the one Files keeps
   return {

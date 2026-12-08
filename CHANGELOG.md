@@ -334,6 +334,10 @@ All notable changes to Hubbub are documented here. The format follows
 - **Button text is easier to read on the Onyx, Cleura and Cleura AI themes**: white text on their buttons was
   below the usual readability guideline (WCAG AA). Buttons with text now use a slightly deeper shade of the
   theme's colour; icons, toggles and the rest keep the brand colour itself.
+- **Hubbub's messages are in Swedish everywhere**: what's said when sending mail fails, the notes on signed
+  and encrypted mail, mail server, calendar, file, key and update errors came in English also when Hubbub
+  was in Swedish. They now follow the chosen language, and Hubbub still knows a message that may already
+  have gone out, or a server that couldn't be reached, in either language.
 
 ## [0.12.0] - 2026-12-04
 

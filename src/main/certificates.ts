@@ -1,6 +1,7 @@
 import type { Session } from 'electron'
 import type { CertificateInfo, TrustedCertificate } from '@shared/ipc'
 import { readJson, writeJson } from './storage'
+import { mt } from './i18n'
 
 // Private Nextcloud servers often use a self-signed certificate or one from an internal CA that the
 // operating system doesn't know. Chromium rejects those; the user can choose to trust exactly that
@@ -69,8 +70,7 @@ export function rejectedCertificate(url: string): CertificateInfo | null {
 /** Only a certificate that was actually presented and rejected can be trusted. */
 export function trustCertificate(host: string, fingerprint: string): void {
   const seen = rejected.get(host)
-  if (!seen || seen.fingerprint !== fingerprint)
-    throw new Error('This certificate was not offered by the server')
+  if (!seen || seen.fingerprint !== fingerprint) throw new Error(mt('polish2.accounts.untrustedCertificate'))
   trusted = [
     ...load().filter((t) => t.host !== host),
     { host, fingerprint, subject: seen.subject, trustedAt: Math.floor(Date.now() / 1000) }

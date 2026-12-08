@@ -7,6 +7,7 @@ import {
   newMessageId,
   readSending,
   SEND_KIND,
+  saysMaybeSent,
   sendOutcome,
   storeSending,
   toBase64,
@@ -135,5 +136,17 @@ describe('newMessageId', () => {
     expect(a).toMatch(/^<[0-9a-f-]{36}@example\.com>$/)
     expect(newMessageId('anna@example.com')).not.toBe(a)
     expect(newMessageId('odd address')).toMatch(/@hubbub\.local>$/)
+  })
+})
+
+describe('sendOutcome in either language', () => {
+  it('knows a message that may have gone out, and one Nextcloud Mail’s outbox keeps, in Swedish too', async () => {
+    const main = (await import('@renderer/locales/sv/main.json')).default.polish2.mail
+    const notices = (await import('@renderer/locales/sv/notices.json')).default.mailApi
+    const maybe = main.lastTryNoAnswer.replace('{{maybeSent}}', main.maybeSent)
+    expect(sendOutcome(new Error(maybe), 'imap', isConnectionError)).toBe('maybe-sent')
+    expect(saysMaybeSent(maybe)).toBe(true)
+    const kept = notices.waitsInOutbox.replace('{{reason}}', 'HTTP 500')
+    expect(sendOutcome(new Error(kept), 'nextcloud', isConnectionError)).toBe('with-server')
   })
 })

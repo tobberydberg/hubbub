@@ -67,3 +67,18 @@ describe('isConnectionError', () => {
     expect(isConnectionError(new Error('HTTP 412'))).toBe(false)
   })
 })
+
+describe('a mail server that couldn’t be reached, in the main process’s words', () => {
+  it('is known in English and Swedish', async () => {
+    const en = (await import('@renderer/locales/en/main.json')).default.polish2.imap
+    const sv = (await import('@renderer/locales/sv/main.json')).default.polish2.imap
+    for (const words of [en, sv])
+      for (const key of ['notFound', 'refused', 'noAnswer', 'stopped'] as const)
+        for (const said of [words[key], words[`${key}Sending`]])
+          expect(
+            isConnectionError(new Error(`Error invoking remote method 'mail:send': Error: ${said}`)),
+            said
+          ).toBe(true)
+    expect(isConnectionError(new Error(sv.authFailed))).toBe(false)
+  })
+})

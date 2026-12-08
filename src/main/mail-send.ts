@@ -26,7 +26,8 @@ import { autocryptHeader } from './mail-keys'
 import { keptAttachment } from './mail-parse'
 import { graphMessageSource } from './microsoft'
 import { encryptDraft, protectMessage } from './mail-protect'
-import { MAYBE_SENT, SendError, sendFailure, smtpFailure } from './mail-send-errors'
+import { SendError, sendFailure, smtpFailure } from './mail-send-errors'
+import { mt } from './i18n'
 
 // Sending mail from a mail server account: the message is put together here (with its attachments,
 // pictures in the text and reply headers), sent by SMTP, and a copy kept in Sent. Drafts go to Drafts
@@ -47,7 +48,9 @@ export async function sourceOf(accountId: string, source: MailSource): Promise<B
   const text = (res.data as { source?: unknown } | null)?.source
   if (!res.ok || typeof text !== 'string') {
     throw new Error(
-      res.status === 404 ? 'The message isn’t there any more' : res.error || 'The message couldn’t be read'
+      res.status === 404
+        ? mt('polish2.common.messageGone')
+        : res.error || mt('polish2.common.messageUnreadable')
     )
   }
   return Buffer.from(text, 'utf8')
@@ -56,7 +59,7 @@ export async function sourceOf(accountId: string, source: MailSource): Promise<B
 /** A file of the user's in Nextcloud */
 async function nextcloudFile(accountId: string, path: string): Promise<Buffer> {
   const account = getAccount(accountId)
-  if (!account) throw new Error('Unknown account')
+  if (!account) throw new Error(mt('polish2.common.unknownAccount'))
   const creds = getCredentials(accountId)
   const encoded = path
     .split('/')
@@ -68,7 +71,9 @@ async function nextcloudFile(accountId: string, path: string): Promise<Buffer> {
     headers: { ...authHeaders(creds), Accept: '*/*' }
   })
   if (!res.ok)
-    throw new Error(`${path.split('/').pop()} couldn’t be read from your files (HTTP ${res.status})`)
+    throw new Error(
+      mt('polish2.mail.fileUnreadable', { name: path.split('/').pop() ?? path, status: res.status })
+    )
   return Buffer.from(await res.arrayBuffer())
 }
 
@@ -112,7 +117,7 @@ async function options(accountId: string, from: OutgoingMail): Promise<Mail.Opti
     ...(await Promise.all(mail.attachments.map((a) => attachment(accountId, a))))
   ]
   const size = attachments.reduce((n, a) => n + ((a.content as Buffer | undefined)?.length ?? 0), 0)
-  if (size > MAX_SIZE) throw new Error('The attachments are too big together (more than 50 MB)')
+  if (size > MAX_SIZE) throw new Error(mt('polish2.mail.attachmentsTooBig'))
   return {
     from: mailbox(mail.from),
     to: mail.to.map(mailbox),
@@ -168,10 +173,10 @@ function transport(accountId: string, smtp?: SmtpSettings, password?: string): T
 
 const describeSmtp = (err: unknown): string => {
   const e = err as { code?: string; responseCode?: number; response?: string; message?: string }
-  if (e?.code === 'EAUTH') return 'The server for sending didn’t accept the user name or password'
-  if (e?.code === 'EENVELOPE') return e.response || 'The server for sending refused a recipient'
+  if (e?.code === 'EAUTH') return mt('polish2.mail.smtpAuth')
+  if (e?.code === 'EENVELOPE') return e.response || mt('polish2.mail.smtpRecipient')
   if (e?.code === 'ESOCKET' || e?.code === 'ECONNECTION' || e?.code === 'ETIMEDOUT')
-    return describeImapError(err).replace('The server', 'The server for sending')
+    return describeImapError(err, true)
   return e?.response || e?.message || String(err)
 }
 
@@ -221,7 +226,7 @@ async function deliver(accountId: string, from: string, to: string[], raw: Buffe
     const failure = smtpFailure(err, message.handed())
     throw new SendError(
       failure === 'maybe-sent'
-        ? `The server for sending stopped answering just as the message was handed over: ${MAYBE_SENT}`
+        ? mt('polish2.mail.lostWhileHanding', { maybeSent: mt('polish2.mail.maybeSent') })
         : describeSmtp(err),
       failure
     )
@@ -290,7 +295,7 @@ export interface PreparedMail {
  */
 export async function prepareMail(accountId: string, written: OutgoingMail): Promise<PreparedMail> {
   const mail = cleanOutgoing(written)
-  if (!mail.to.length && !mail.cc.length && !mail.bcc.length) throw new Error('Add someone to send it to')
+  if (!mail.to.length && !mail.cc.length && !mail.bcc.length) throw new Error(mt('polish2.mail.noRecipients'))
   const opts = await options(accountId, mail)
   const sec = mail.security
   if (sec && protecting(mail) && sec.protocol === 'pgp') {
@@ -361,7 +366,12 @@ export async function sendMail(accountId: string, mail: OutgoingMail): Promise<s
       const names = (list: PreparedMail['deliveries']): string => list.flatMap((d) => d.to).join(', ')
       const got = prepared.deliveries.slice(0, prepared.deliveries.length - left.length)
       throw new SendError(
-        `It went to ${names(got)}, but not to ${names(left)} (${err instanceof Error ? err.message : String(err)}): for some of them ${MAYBE_SENT}`,
+        mt('polish2.mail.partlySent', {
+          got: names(got),
+          left: names(left),
+          error: err instanceof Error ? err.message : String(err),
+          maybeSent: mt('polish2.mail.maybeSent')
+        }),
         'maybe-sent'
       )
     }
@@ -397,7 +407,7 @@ export async function mimeOf(accountId: string, written: OutgoingMail, draft = f
     const raw = await compile(opts, true)
     return sec?.encrypt ? ((await encryptDraft(raw, mail.from.email, sec.protocol)) ?? raw) : raw
   }
-  if (!mail.to.length && !mail.cc.length && !mail.bcc.length) throw new Error('Add someone to send it to')
+  if (!mail.to.length && !mail.cc.length && !mail.bcc.length) throw new Error(mt('polish2.mail.noRecipients'))
   if (sec && protecting(mail)) {
     if (sec.protocol === 'pgp') {
       const autocrypt = await autocryptHeader(mail.from.email)
@@ -457,11 +467,11 @@ const header = (raw: string, name: string): string | undefined => {
 
 /** Sends a read receipt (RFC 8098) for a message, and marks it as answered ($MDNSent) */
 export async function sendReceipt(accountId: string, source: MailSource, from: MailAddress): Promise<void> {
-  if (source.kind !== 'imap') throw new Error('Not a mail server message')
+  if (source.kind !== 'imap') throw new Error(mt('polish2.mail.notImap'))
   const raw = (await sourceOf(accountId, source)).toString('utf8')
   const to = header(raw, 'Disposition-Notification-To')
   const address = to?.match(/[^\s<>,"]+@[^\s<>,"]+/)?.[0]
-  if (!address) throw new Error('The message doesn’t ask for a read receipt')
+  if (!address) throw new Error(mt('polish2.mail.noReceiptAsked'))
   const subject = header(raw, 'Subject') ?? ''
   const messageId = header(raw, 'Message-ID')
   const boundary = `hubbub-${randomUUID()}`
@@ -552,7 +562,7 @@ function unsubscribeRequest(
         resolve({ status: res.statusCode ?? 0, ...(location ? { location } : {}) })
       }
     )
-    req.on('timeout', () => req.destroy(new Error('The list’s server didn’t answer')))
+    req.on('timeout', () => req.destroy(new Error(mt('polish2.mail.listNoAnswer'))))
     req.on('error', reject)
     req.end(body)
   })
@@ -568,7 +578,7 @@ export async function unsubscribe(url: string): Promise<void> {
   let method: 'POST' | 'GET' = 'POST'
   for (let hop = 0; hop < 6; hop++) {
     const why = await blockedUrl(at, lookupAll, true)
-    if (why) throw new Error(`${why} for unsubscribing`)
+    if (why) throw new Error(mt('polish2.mail.unsubscribeBlocked', { why }))
     const res = await unsubscribeRequest(new URL(at), method)
     if ([301, 302, 303, 307, 308].includes(res.status) && res.location) {
       at = new URL(res.location, at).toString()
@@ -577,10 +587,10 @@ export async function unsubscribe(url: string): Promise<void> {
       continue
     }
     if (res.status < 200 || res.status >= 300)
-      throw new Error(`The list didn’t accept it (HTTP ${res.status})`)
+      throw new Error(mt('polish2.mail.listRefused', { status: res.status }))
     return
   }
-  throw new Error('The list’s address redirects too many times')
+  throw new Error(mt('polish2.mail.listRedirects'))
 }
 
 /** Uploads a file to Nextcloud Mail (its attachments), for a message it sends; the attachment's id */
@@ -593,8 +603,8 @@ export async function ncUpload(
     : file.key && file.id
       ? keptAttachment(file.key, file.id).content
       : null
-  if (!content) throw new Error('Nothing to attach')
-  if (content.length > MAX_SIZE) throw new Error(`${file.name} is too big`)
+  if (!content) throw new Error(mt('polish2.mail.nothingToAttach'))
+  if (content.length > MAX_SIZE) throw new Error(mt('polish2.mail.fileTooBig', { name: file.name }))
   const creds = getCredentials(accountId)
   const form = new FormData()
   form.append('attachment', new Blob([content], { type: file.type || 'application/octet-stream' }), file.name)
@@ -609,7 +619,7 @@ export async function ncUpload(
   )
   const json = (await res.json().catch(() => null)) as { id?: unknown; message?: string } | null
   if (!res.ok || typeof json?.id !== 'number') {
-    throw new Error(json?.message || `${file.name} couldn’t be attached (HTTP ${res.status})`)
+    throw new Error(json?.message || mt('polish2.mail.notAttached', { name: file.name, status: res.status }))
   }
   return json.id
 }
