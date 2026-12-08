@@ -16,6 +16,7 @@ import {
   PanelBottomOpen,
   PanelLeftOpen,
   PhoneOff,
+  PictureInPicture2,
   Presentation as BoardIcon,
   SmilePlus,
   Sparkles,
@@ -63,6 +64,10 @@ import { canModerate } from '@renderer/sync/moderation'
 import { CallSide, type SidePerson } from './CallSide'
 import { ModeratorRequestsBar } from './ModeratorRequests'
 import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
+import { PeopleStrip } from './PeopleStrip'
+import { SelfView } from './SelfView'
+import { VideoStream } from './VideoStream'
+import { selfViewFloats } from '@renderer/calls/selfview'
 
 // The expanded call: a grid of video tiles in place of the conversation, Mattermost-style, or in a
 // window of its own (popout). A shared screen or a whiteboard takes the stage, with the people in a row
@@ -76,7 +81,7 @@ const GAP = 8
 /** Smallest tile when everyone is shown; below it the grid scrolls */
 const MIN_ALL_TILE_WIDTH = 200
 
-interface Tile {
+export interface Tile {
   id: string
   self?: boolean
   name: string
@@ -94,6 +99,8 @@ interface Tile {
 
 interface Presentation {
   key: string
+  /** When it started, so a new share by the same person takes the stage again */
+  since: number
   name: string
   self: boolean
   streamVersion: number
@@ -154,6 +161,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     if (sharer) {
       return {
         key: screenKey(sharer.sessionId),
+        since: sharer.screenSince,
         name: sharer.name,
         self: false,
         streamVersion: sharer.streamVersion
@@ -162,6 +170,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     if (call.sharing)
       return {
         key: screenKey('self'),
+        since: 0,
         name: t('view.you'),
         self: true,
         streamVersion: call.selfStreamVersion
@@ -174,7 +183,15 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   const blur = usePrefs((s) => s.backgroundBlur)
   // A whiteboard on everyone's stage, over the speaker; with a screen shared too, whichever you chose
   const board = call.whiteboard
-  const boardShown = board && (!presentation || call.stageShows === 'board') ? board : null
+  const onStage = board && (!presentation || call.stageShows === 'board') ? board : null
+  // What is on the stage, which you can move into the grid as one tile among the people (Grid in the header)
+  const stageKey = onStage
+    ? `board:${onStage.fileId}`
+    : presentation
+      ? `${presentation.key}@${presentation.since}`
+      : null
+  const inGrid = stageKey !== null && call.stageInGrid === stageKey
+  const boardShown = inGrid ? null : onStage
   const speaker = useMemo<Tile | null>(() => {
     if (board || presentation || layout !== 'speaker') return null
     const others = tiles.filter((t) => !t.self)
@@ -185,7 +202,11 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     )
   }, [board, presentation, layout, tiles])
 
-  const staged = board !== null || presentation !== null || speaker !== null
+  const staged = !inGrid && (board !== null || presentation !== null || speaker !== null)
+  // Your own video in a small tile over the call rather than among the others
+  const selfViewMode = usePrefs((s) => s.callSelfView)
+  const mirrorSelf = usePrefs((s) => s.callMirrorSelf)
+  const selfFloating = selfViewFloats(selfViewMode, call.sharing, call.selfView, staged, tiles.length)
   const raisedHands = tiles.filter((t) => t.handRaised).length
   const sidePeople = useMemo<SidePerson[]>(
     () =>
@@ -198,15 +219,16 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   )
   // The row of people under the stage, unless hidden for a larger stage
   const hidePeople = usePrefs((s) => s.callHidePeople)
-  const strip = staged && !hidePeople
-  const stripTiles = speaker ? tiles.filter((t) => t.id !== speaker.id) : tiles
+  const stripTiles = tiles.filter((t) => t.id !== speaker?.id && !(selfFloating && t.self))
+  // Not an empty row either: sharing alone, you float over your screen
+  const strip = staged && !hidePeople && stripTiles.length > 0
   const showAll = call.showAllTiles
   const { shown, hidden } = pickTiles(
     stripTiles,
     showAll ? Number.POSITIVE_INFINITY : staged ? MAX_STRIP_TILES : MAX_TILES
   )
   const trimmed = stripTiles.length > (staged ? MAX_STRIP_TILES : MAX_TILES)
-  const count = shown.length + (hidden ? 1 : 0)
+  const count = shown.length + (hidden ? 1 : 0) + (inGrid ? 1 : 0)
 
   const presenting = staged
   const gridRef = useRef<HTMLDivElement>(null)
@@ -233,7 +255,9 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     if (!t.self && t.videoOn) layers[t.id] = layerForWidth(staged ? STRIP_TILE_WIDTH : tileWidth)
   }
   if (speaker?.videoOn) layers[speaker.id] = 2
-  if (presentation && !presentation.self && !boardShown) layers[presentation.key] = 2
+  if (presentation && !presentation.self && !boardShown && !(inGrid && onStage)) {
+    layers[presentation.key] = inGrid ? layerForWidth(tileWidth) : 2
+  }
   const visible = JSON.stringify(layers)
   useEffect(() => {
     setVisibleVideos(JSON.parse(visible) as Record<string, number>)
@@ -283,11 +307,19 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
 
   const people = (
     <>
+      {inGrid && (
+        <StageTile
+          presentation={onStage ? null : presentation}
+          board={onStage?.name ?? null}
+          onShow={() => updateCall((c) => void (c.stageInGrid = null))}
+        />
+      )}
       {shown.map((t) => (
         <TileView
           key={t.id}
           tile={t}
           accountId={call.accountId}
+          mirror={mirrorSelf}
           onContextMenu={participantMenu.onContextMenu(t)}
         />
       ))}
@@ -318,17 +350,27 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           </button>
         )}
         <span className="cv-layout" role="group" aria-label={t('view.layout')}>
+          {/* What is shown: with a screen or a whiteboard there, Grid puts it among the people and the
+              other button back on the stage */}
           <button
-            className={layout === 'grid' ? 'active' : ''}
-            title={t('view.grid')}
-            onClick={() => usePrefs.getState().set({ callLayout: 'grid' })}
+            className={staged ? '' : 'active'}
+            title={stageKey ? t('callsUx.gridWithStage') : t('view.grid')}
+            aria-pressed={!staged}
+            onClick={() => {
+              usePrefs.getState().set({ callLayout: 'grid' })
+              updateCall((c) => void (c.stageInGrid = stageKey))
+            }}
           >
             <LayoutGrid size={16} />
           </button>
           <button
-            className={layout === 'speaker' ? 'active' : ''}
-            title={t('view.speaker')}
-            onClick={() => usePrefs.getState().set({ callLayout: 'speaker' })}
+            className={staged ? 'active' : ''}
+            title={stageKey ? t('callsUx.stageLarge') : t('view.speaker')}
+            aria-pressed={staged}
+            onClick={() => {
+              usePrefs.getState().set({ callLayout: 'speaker' })
+              updateCall((c) => void (c.stageInGrid = null))
+            }}
           >
             <SquareUser size={16} />
           </button>
@@ -342,6 +384,14 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
               {hidePeople ? <PanelBottomOpen size={16} /> : <PanelBottomClose size={16} />}
             </button>
           )}
+          <button
+            className={selfFloating ? 'active' : ''}
+            title={selfFloating ? t('callsUx.selfView.hide') : t('callsUx.selfView.show')}
+            aria-pressed={selfFloating}
+            onClick={() => updateCall((c) => void (c.selfView = !selfFloating))}
+          >
+            <PictureInPicture2 size={16} />
+          </button>
           <button
             className={fullScreen ? 'active' : ''}
             title={fullScreen ? t('view.leaveFullScreen') : t('view.fullScreen')}
@@ -382,16 +432,17 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
             }}
           >
             <PanelLeftOpen size={16} />
-            {t('view.backToMain')}
+            <span className="cv-back-label">{t('view.backToMain')}</span>
           </button>
         ) : (
           <>
             <button className="cv-back" title={t('view.popOutTitle')} onClick={() => setCallPoppedOut(true)}>
               <ExternalLink size={16} />
-              {t('view.popOut')}
+              <span className="cv-back-label">{t('view.popOut')}</span>
             </button>
             <button
               className="cv-back"
+              title={t('view.backToChat')}
               onClick={() => {
                 setCallExpanded(false)
                 selectAccount(call.accountId)
@@ -399,7 +450,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
               }}
             >
               <MessageSquare size={16} />
-              {t('view.backToChat')}
+              <span className="cv-back-label">{t('view.backToChat')}</span>
             </button>
           </>
         )}
@@ -418,15 +469,15 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                   screen={presentation ? presentation.name : null}
                 />
               </div>
-              {strip && <div className="cv-strip">{people}</div>}
+              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
             </>
-          ) : presentation ? (
+          ) : presentation && !inGrid ? (
             <>
               <div className="cv-stage" onDoubleClick={toggleFullScreen}>
                 <ScreenStage presentation={presentation} board={board?.name ?? null} />
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
-              {strip && <div className="cv-strip">{people}</div>}
+              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
             </>
           ) : speaker ? (
             <>
@@ -434,21 +485,35 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                 <TileView
                   tile={speaker}
                   accountId={call.accountId}
+                  mirror={mirrorSelf}
                   stage
                   onContextMenu={participantMenu.onContextMenu(speaker)}
                 />
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
-              {strip && <div className="cv-strip">{people}</div>}
+              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
             </>
           ) : (
             <div
               className={`cv-grid${scrolling ? ' scrolling' : ''}`}
               ref={gridRef}
+              // Scrolled with the keyboard too, when everyone doesn't fit
+              tabIndex={scrolling ? 0 : undefined}
+              role={scrolling ? 'group' : undefined}
+              aria-label={scrolling ? t('callsUx.everyone') : undefined}
               style={{ gridTemplateColumns: `repeat(${cols}, ${tileWidth}px)`, gap: GAP }}
             >
               {people}
             </div>
+          )}
+          {selfFloating && (
+            <SelfView
+              tile={tiles[0]}
+              accountId={call.accountId}
+              mirror={mirrorSelf}
+              strip={strip}
+              onHide={() => updateCall((c) => void (c.selfView = false))}
+            />
           )}
         </div>
         {call.side && <CallSide call={call} people={sidePeople} />}
@@ -619,6 +684,43 @@ function ScreenStage({ presentation, board }: { presentation: Presentation; boar
   )
 }
 
+/** The shared screen or the whiteboard as a tile in the grid, which brings it back onto the stage */
+function StageTile({
+  presentation,
+  board,
+  onShow
+}: {
+  presentation: Presentation | null
+  board: string | null
+  onShow: () => void
+}) {
+  const { t } = useTranslation(['calls', 'common'])
+  const stream = presentation ? callStream(presentation.key) : undefined
+  const label = board
+    ? t('callsUx.boardTile', { name: board.replace(/\.whiteboard$/i, '') })
+    : presentation?.self
+      ? t('view.youAreSharing')
+      : t('controls.isSharing', { name: presentation?.name ?? '' })
+  return (
+    <div className="cv-tile cv-stage-tile">
+      {stream?.getVideoTracks().length ? (
+        <VideoStream stream={stream} version={presentation?.streamVersion ?? 0} contain />
+      ) : board ? (
+        <BoardIcon size={40} />
+      ) : (
+        <MonitorUp size={40} />
+      )}
+      <button className="cv-stage-tile-show" onClick={onShow}>
+        {t('callsUx.showLarge')}
+      </button>
+      <span className="cv-name">
+        {board ? <BoardIcon size={14} /> : <MonitorUp size={14} />}
+        {label}
+      </span>
+    </div>
+  )
+}
+
 /** A tile's name as shown, which says which one is you; the avatar takes the initials from the name alone */
 function tileLabel(t: TFunction<'calls'>, tile: Tile): string {
   return tile.self && !tile.anonymous ? t('view.selfName', { name: tile.name }) : tile.name
@@ -628,11 +730,14 @@ function TileView({
   tile,
   accountId,
   stage,
+  mirror = true,
   onContextMenu
 }: {
   tile: Tile
   accountId: string
   stage?: boolean
+  /** Our own video mirrored (Settings → Chat and calls) */
+  mirror?: boolean
   onContextMenu?: (e: MouseEvent) => void
 }) {
   const { t } = useTranslation(['calls', 'common'])
@@ -649,7 +754,12 @@ function TileView({
   return (
     <div className={className.filter(Boolean).join(' ')} onContextMenu={onContextMenu}>
       {hasVideo ? (
-        <VideoStream stream={stream!} version={tile.streamVersion} mirror={tile.self} contain={stage} />
+        <VideoStream
+          stream={stream!}
+          version={tile.streamVersion}
+          mirror={tile.self && mirror}
+          contain={stage}
+        />
       ) : (
         <Avatar accountId={accountId} name={tile.name} userId={tile.userId} size={stage ? 128 : 96} />
       )}
@@ -664,20 +774,6 @@ function TileView({
       </span>
     </div>
   )
-}
-
-function VideoStream(props: { stream: MediaStream; version: number; mirror?: boolean; contain?: boolean }) {
-  const { stream, version } = props
-  const ref = useRef<HTMLVideoElement>(null)
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    if (el.srcObject !== stream) el.srcObject = stream
-    void el.play().catch(() => undefined)
-  }, [stream, version])
-  const className = [props.mirror ? 'mirror' : '', props.contain ? 'contain' : ''].filter(Boolean).join(' ')
-  // Sound plays through the call's audio elements, so the video stays muted
-  return <video ref={ref} className={className || undefined} autoPlay playsInline muted />
 }
 
 function ReactionButton({ reactions }: { reactions: string[] }) {

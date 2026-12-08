@@ -125,6 +125,20 @@ All notable changes to Hubbub are documented here. The format follows
 - **The keyboard shortcuts list** (⌘/ or Ctrl+/) has the new keys: F6, the Menu key, a new part **Lists and
   menus**, and Files' new keys.
 
+- **Your own video in a small floating tile**: while you share your screen (or always, or never: **Settings
+  → Chat and calls**), your video floats in a corner of the call instead of taking a place among the
+  others. Drag it anywhere: it settles in the nearest corner, which Hubbub remembers, and stays clear of the
+  call's buttons (the arrow keys move it too). The new button in the call's header, or the eye on the tile,
+  shows or hides it. **Mirror your video** (on unless you switch it off) decides whether you see yourself as
+  in a mirror; the others always see you the right way round.
+- **A mini call window, like Teams'**: when you're in a call and Hubbub is hidden, minimised or behind
+  another app, a small window floats on top with whoever is talking (their video, or their picture and
+  name), the call's name and how long it has run, and buttons to mute, turn the camera on or off, stop
+  sharing, raise your hand, go back to the call and leave. It goes away when the call is in front again,
+  can be dragged anywhere (Hubbub remembers where), never shows while the popped-out call is on screen,
+  and is kept out of your own screen share where the system allows it (macOS, Windows 10 and later).
+  **Settings → Chat and calls → Mini call window** switches it off.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending
@@ -399,6 +413,18 @@ All notable changes to Hubbub are documented here. The format follows
   changes show up.
 - A deleted calendar or task list no longer stays in the list: Nextcloud keeps listing it while it's in its
   trash bin, and Hubbub now leaves it out (here, in Tasks and when choosing a calendar for a meeting).
+
+- **The buttons at the top of a call work while a screen is shared**: **Grid** now puts the shared screen (or
+  the whiteboard) into the grid as one tile among everyone, with **Show large** to bring it back; before,
+  Grid and Speaker did nothing while someone shared. In a narrow call (a small popped-out window) the
+  header's buttons drop their words and stay reachable, the buttons below wrap onto a second line instead
+  of running off the edge, and the People and Chat panel lies over the call. The screen picker and **Add
+  people** are dialogs like the others: Tab stays inside, Escape closes them, also in the popped-out window.
+- **Everyone in the row under a shared screen can be reached**: with many people the row scrolled only
+  part of the way (the first tiles were cut off), and tiles could be stretched out of shape. It now scrolls
+  from the first person to the last with any mouse wheel or trackpad, with the arrow keys, Home and End
+  once it has the focus, and with arrows at its ends that say how many people are out of sight that way.
+  Tiles keep their 16:9 shape. **Show everyone** in the grid scrolls with the keyboard too.
 
 ## [0.12.0] - 2026-12-04
 

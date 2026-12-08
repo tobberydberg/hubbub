@@ -359,5 +359,8 @@
       "manual": "Update through your package manager, or download the new version.",
       "noNotifications": "This system doesn’t support notifications."
     }
+  },
+  "callsUx": {
+    "miniWindow": "Hubbub call controls"
   }
 }

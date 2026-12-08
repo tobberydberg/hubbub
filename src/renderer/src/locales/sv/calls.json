@@ -257,5 +257,28 @@
     "tipWindow": "Om du vill dela en flik i webbläsaren delar du webbläsarfönstret och håller fliken längst fram.",
     "tipScreen": "Allt på skärmen delas, även notiser.",
     "share": "Dela"
+  },
+  "callsUx": {
+    "gridWithStage": "Rutnät: alla lika stora, även den delade skärmen",
+    "stageLarge": "Stort: det som delas, eller den som pratar",
+    "showLarge": "Visa stort",
+    "boardTile": "Whiteboarden ”{{name}}”",
+    "everyone": "Alla i samtalet",
+    "strip": "Personerna i samtalet",
+    "stripBefore_one": "{{count}} person till åt det här hållet",
+    "stripBefore_other": "{{count}} personer till åt det här hållet",
+    "stripAfter_one": "{{count}} person till åt det här hållet",
+    "stripAfter_other": "{{count}} personer till åt det här hållet",
+    "selfView": {
+      "show": "Visa dig själv i en liten ruta",
+      "hide": "Dölj din lilla ruta",
+      "label": "Din video",
+      "moveHint": "Dra för att flytta, eller använd piltangenterna"
+    },
+    "mini": {
+      "label": "Samtal i {{title}}",
+      "alone": "Bara du än så länge",
+      "back": "Tillbaka till samtalet"
+    }
   }
 }

@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { firstField, trapTab, useRestoreFocus } from './focus'
+import { PortalDocument } from './Menu'
 
 interface Props {
   title?: ReactNode
@@ -25,14 +26,16 @@ export function Modal({ title, onClose, children, footer, size }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
   const [me] = useState(() => Symbol('modal'))
-  useRestoreFocus(ref)
+  // Opened from the popped-out call, it shows in that window
+  const doc = useContext(PortalDocument) ?? document
+  useRestoreFocus(ref, doc)
 
   useEffect(() => {
     open.push(me)
     const el = ref.current
     if (el) {
       // Started in a field already (autoFocus), or a dialog opened from inside this one: leave it
-      if (!el.contains(document.activeElement)) (firstField(el) ?? el).focus({ preventScroll: true })
+      if (!el.contains(doc.activeElement)) (firstField(el) ?? el).focus({ preventScroll: true })
       // Named by its title, or by a heading of its own when it draws one; described by its text
       const heading = title ? null : el.querySelector('h1, h2, h3')
       if (heading) {
@@ -57,9 +60,9 @@ export function Modal({ title, onClose, children, footer, size }: Props) {
       e.stopPropagation()
       onClose()
     }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose, me])
+    doc.addEventListener('keydown', onKey)
+    return () => doc.removeEventListener('keydown', onKey)
+  }, [onClose, me, doc])
 
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -87,7 +90,7 @@ export function Modal({ title, onClose, children, footer, size }: Props) {
         {footer && <div className="modal-footer">{footer}</div>}
       </div>
     </div>,
-    document.body
+    doc.body
   )
 }
 

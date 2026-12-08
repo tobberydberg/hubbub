@@ -257,5 +257,28 @@
     "tipWindow": "To share a browser tab, share the browser window and keep that tab in front.",
     "tipScreen": "Everything on the screen is shared, including notifications.",
     "share": "Share"
+  },
+  "callsUx": {
+    "gridWithStage": "Grid: everyone the same size, the shared screen too",
+    "stageLarge": "Large: what is shared, or whoever is talking",
+    "showLarge": "Show large",
+    "boardTile": "Whiteboard “{{name}}”",
+    "everyone": "Everyone in the call",
+    "strip": "People in the call",
+    "stripBefore_one": "{{count}} more person this way",
+    "stripBefore_other": "{{count}} more people this way",
+    "stripAfter_one": "{{count}} more person this way",
+    "stripAfter_other": "{{count}} more people this way",
+    "selfView": {
+      "show": "Show yourself in a small tile",
+      "hide": "Hide your small tile",
+      "label": "Your video",
+      "moveHint": "Drag to move, or use the arrow keys"
+    },
+    "mini": {
+      "label": "Call in {{title}}",
+      "alone": "Only you so far",
+      "back": "Back to the call"
+    }
   }
 }

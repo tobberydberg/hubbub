@@ -14,6 +14,7 @@ import { ShortcutIcon } from '../../sidebar/ShortcutIcons'
 import { ChatLayoutSettings } from '../ChatLayoutSettings'
 import { FocusSettings } from '../FocusSettings'
 import { LanguageSection } from './LanguageSection'
+import { CallViewSettings } from './CallViewSettings'
 import { More, Row, Section } from './ui'
 
 // Settings → Appearance, Notifications, and Chat and calls.
@@ -301,6 +302,7 @@ export function ChatPage() {
             <option value="popout">{t('chat.callStartView.popout')}</option>
           </select>
         </Row>
+        <CallViewSettings />
         <More>
           <Row title={t('chat.shareRecordings.title')} sub={t('chat.shareRecordings.sub')}>
             <Toggle on={prefs.shareRecordings} onChange={(v) => prefs.set({ shareRecordings: v })} />

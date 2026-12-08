@@ -221,7 +221,13 @@ export function CallSetupModal({ modal }: { modal: Extract<ModalState, { type: '
       <div className="cs">
         <div className="cs-preview">
           {preview ? (
-            <video ref={videoRef} className="mirror" autoPlay playsInline muted />
+            <video
+              ref={videoRef}
+              className={prefs.callMirrorSelf ? 'mirror' : undefined}
+              autoPlay
+              playsInline
+              muted
+            />
           ) : (
             <div className="cs-nocam">
               <VideoOff size={32} />

@@ -15148,3 +15148,399 @@ main:focus-visible,
 .files-tile:focus-visible {
   outline-offset: -2px;
 }
+
+/* ---------- Calls (calls-ux lane) ---------- */
+
+/* The call adapts to its own width (the main window's middle, or a small popped-out window) */
+.call-view {
+  container: call / inline-size;
+}
+/* Everything in the header stays reachable: the buttons lose their words first, then it scrolls */
+.cv-header {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.cv-header > * {
+  flex-shrink: 0;
+}
+.cv-header .cv-title {
+  flex-shrink: 1;
+  min-width: 40px;
+}
+@container call (max-width: 960px) {
+  .cv-back-label {
+    display: none;
+  }
+  .cv-back {
+    padding: 0 9px;
+  }
+}
+@container call (max-width: 640px) {
+  .cv-header {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .cv-header .cv-sub {
+    display: none;
+  }
+  .cv-controls {
+    gap: 6px;
+    padding: 10px 10px 14px;
+  }
+  .cv-btn {
+    min-width: 44px;
+    padding: 0 10px;
+  }
+  .cv-btn.leave {
+    margin-left: 0;
+  }
+}
+/* The buttons below the call wrap onto a second line rather than disappear */
+.cv-controls {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+/* In a narrow call the side panel lies over the call instead of squeezing it */
+.cv-main {
+  position: relative;
+}
+@container call (max-width: 720px) {
+  .cv-side {
+    position: absolute;
+    z-index: 4;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(360px, calc(100% - 24px));
+    box-shadow: var(--elevation-5);
+  }
+}
+
+/* The shared screen or the whiteboard as one tile in the grid */
+.cv-stage-tile {
+  background: #000;
+}
+.cv-stage-tile .cv-name svg {
+  color: inherit;
+}
+.cv-stage-tile > svg {
+  color: rgba(255, 255, 255, 0.48);
+}
+.cv-stage-tile-show {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.64);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cv-stage-tile-show:hover {
+  background: var(--online-indicator);
+}
+
+/* The screen picker and "Add people" in the shared dialog: their parts without padding of their own */
+.modal .sp-tabs {
+  padding: 0;
+}
+.modal .sp-permission {
+  margin: 12px 0 0;
+}
+.modal .sp-grid {
+  padding: 16px 0 4px;
+}
+.modal-footer .sp-tip {
+  flex: 1;
+  text-align: left;
+}
+.modal .ap-body {
+  padding: 0;
+  overflow: visible;
+}
+
+/* The row of people: scrolls sideways to the first and the last tile, which keep their 16:9 */
+.cv-strip-wrap {
+  position: relative;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.cv-strip {
+  justify-content: safe center;
+  align-items: flex-start;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  overscroll-behavior-x: contain;
+}
+.cv-strip:focus-visible,
+.cv-grid:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.64);
+  outline-offset: -2px;
+}
+.cv-strip .cv-tile {
+  flex: none;
+  height: 108px;
+  aspect-ratio: auto;
+}
+.cv-strip-arrow {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  height: 108px;
+  width: 52px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cv-strip-arrow.before {
+  left: 0;
+  padding-left: 4px;
+  background: linear-gradient(to right, #111317 30%, rgba(17, 19, 23, 0));
+}
+.cv-strip-arrow.after {
+  right: 0;
+  padding-right: 4px;
+  justify-content: flex-end;
+  background: linear-gradient(to left, #111317 30%, rgba(17, 19, 23, 0));
+}
+.cv-strip-arrow:hover {
+  color: var(--online-indicator);
+}
+.cv-grid {
+  justify-content: safe center;
+}
+
+/* Your own video, floating in a corner of the call */
+.cv-area {
+  position: relative;
+}
+.cv-self {
+  position: absolute;
+  z-index: 3;
+  width: clamp(128px, 22%, 240px);
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #2a2d34;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+/* Top corners keep below the labels on a shared screen ("You are sharing", Stop sharing) */
+.cv-self.top-left {
+  top: 56px;
+  left: 20px;
+}
+.cv-self.top-right {
+  top: 56px;
+  right: 20px;
+}
+.cv-self.bottom-left {
+  bottom: 12px;
+  left: 20px;
+}
+.cv-self.bottom-right {
+  bottom: 12px;
+  right: 20px;
+}
+/* Above the row of people, not over it */
+.cv-self.over-strip.bottom-left,
+.cv-self.over-strip.bottom-right {
+  bottom: 136px;
+}
+.cv-self.dragging {
+  cursor: grabbing;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+.cv-self.speaking {
+  outline: 3px solid var(--online-indicator);
+  outline-offset: -3px;
+}
+.cv-self:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.cv-self video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.cv-self video.mirror {
+  transform: scaleX(-1);
+}
+.cv-self-name {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.56);
+  font-size: 11px;
+}
+.cv-self-name svg {
+  color: #f74343;
+}
+.cv-self-hide {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.56);
+  color: #fff;
+  opacity: 0;
+}
+.cv-self:hover .cv-self-hide,
+.cv-self:focus-within .cv-self-hide {
+  opacity: 1;
+}
+
+/* The mini call window, on top of other apps while Hubbub isn't in front (CallMini.tsx). It is dragged by
+   any part that isn't a button. */
+.mini-body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: #111317;
+  color: #fff;
+  font-family: var(--font);
+  font-size: 13px;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+.mini-root,
+.mini {
+  height: 100%;
+}
+.mini {
+  display: flex;
+  flex-direction: column;
+}
+.mini-video {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #1f2228;
+  box-shadow: inset 0 0 0 2px transparent;
+}
+.mini-video.speaking {
+  box-shadow: inset 0 0 0 3px var(--online-indicator);
+}
+.mini-video video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.mini-video video.mirror {
+  transform: scaleX(-1);
+}
+.mini-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px 14px;
+  background: linear-gradient(rgba(0, 0, 0, 0.64), rgba(0, 0, 0, 0));
+}
+.mini-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-time {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
+}
+.mini-name {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.56);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-name svg {
+  color: #f74343;
+  flex-shrink: 0;
+}
+.mini-controls {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+}
+.mini-btn {
+  -webkit-app-region: no-drag;
+  width: 40px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.mini-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+.mini-btn:disabled {
+  opacity: 0.4;
+}
+.mini-btn.off {
+  background: rgba(247, 67, 67, 0.2);
+}
+.mini-btn.active {
+  background: var(--online-indicator);
+}
+.mini-btn.hand {
+  background: #f5a623;
+  color: #1b1d22;
+}
+.mini-btn.leave {
+  background: var(--dnd-indicator);
+}
+.mini-btn.leave:hover {
+  background: var(--dnd-indicator);
+  filter: brightness(1.08);
+}
+.mini-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}

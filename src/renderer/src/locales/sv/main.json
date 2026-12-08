@@ -359,5 +359,8 @@
       "manual": "Uppdatera med din pakethanterare, eller ladda ner den nya versionen.",
       "noNotifications": "Systemet har inte stöd för notiser."
     }
+  },
+  "callsUx": {
+    "miniWindow": "Hubbub-samtalets knappar"
   }
 }

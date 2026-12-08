@@ -2,6 +2,7 @@ import {
   app,
   desktopCapturer,
   powerSaveBlocker,
+  screen,
   shell,
   systemPreferences,
   type BrowserWindow,
@@ -60,6 +61,70 @@ export function callWindowOptions(): BrowserWindowConstructorOptions {
 export function secureCallWindow(win: BrowserWindow): void {
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+}
+
+// --- The mini call window ----------------------------------------------------------
+// While Hubbub's window with the call is not in front, a small window on top of other apps shows who is
+// talking and the main call buttons. Like the popped-out call it is a child window the renderer draws into
+// (frame name below), so it shows the call's video without moving any media; the renderer opens it at the
+// place it was last left (window.open's left/top) and closes it when the call is in front again.
+
+/** Frame name the renderer uses for the mini call window */
+export const CALL_MINI_WINDOW = 'hubbub-call-mini'
+
+export const MINI_WIDTH = 320
+export const MINI_HEIGHT = 228
+
+export function miniWindowOptions(): BrowserWindowConstructorOptions {
+  return {
+    width: MINI_WIDTH,
+    height: MINI_HEIGHT,
+    title: mt('callsUx.miniWindow'),
+    backgroundColor: '#111317',
+    frame: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    // Shown without taking the focus from the app in front (see showMiniWindow)
+    show: false,
+    // macOS: a panel floats over other apps, also in full screen, and clicking it doesn't bring Hubbub's
+    // other windows forward
+    ...(process.platform === 'darwin' ? { type: 'panel' } : {})
+  }
+}
+
+/** Keeps a window of `size` at `at` on a screen: inside `area` (a display's work area), else in its corner */
+export function keepOnScreen(
+  at: { x: number; y: number; width: number; height: number },
+  area: { x: number; y: number; width: number; height: number }
+): { x: number; y: number } {
+  const inside =
+    at.x >= area.x - at.width / 2 &&
+    at.y >= area.y &&
+    at.x + at.width / 2 <= area.x + area.width &&
+    at.y + at.height / 2 <= area.y + area.height
+  if (inside) return { x: at.x, y: at.y }
+  return { x: area.x + area.width - at.width - 24, y: area.y + area.height - at.height - 24 }
+}
+
+export function showMiniWindow(win: BrowserWindow): void {
+  secureCallWindow(win)
+  // Not in your own screen share, where the system lets an app say so (macOS, Windows 10 2004 and later)
+  win.setContentProtection(true)
+  // Over other apps' windows; on macOS on every desktop (Space), also over an app in full screen
+  win.setAlwaysOnTop(true, 'floating')
+  if (process.platform === 'darwin') {
+    win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true })
+  }
+  // A place remembered on a screen that's no longer there
+  const bounds = win.getBounds()
+  const area = screen.getDisplayMatching(bounds).workArea
+  const at = keepOnScreen(bounds, area)
+  if (at.x !== bounds.x || at.y !== bounds.y) win.setPosition(at.x, at.y)
+  win.showInactive()
 }
 
 export function setCallActive(value: boolean, getWindow: () => BrowserWindow | null): void {
