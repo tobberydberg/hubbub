@@ -503,5 +503,15 @@
   "page": {
     "reload": "Reload",
     "openInWindow": "Open in a window"
+  },
+  "a11y": {
+    "mentions_one": "{{count}} mention",
+    "mentions_other": "{{count}} mentions",
+    "unread": "unread",
+    "muted": "muted",
+    "conversationOptions": "Conversation options",
+    "movedUp": "Moved up",
+    "movedDown": "Moved down",
+    "embeddedPage": "Page from the server. Press F6 to come back to Hubbub."
   }
 }

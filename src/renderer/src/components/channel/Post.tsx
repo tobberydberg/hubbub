@@ -327,6 +327,8 @@ export const Post = memo(function Post(props: PostProps) {
       <button
         className="icon-btn"
         title={t('post.more')}
+        aria-haspopup="menu"
+        data-row-menu
         onClick={(e) => setMenu(anchorFrom(e.currentTarget, 'right'))}
       >
         <MoreHorizontal size={18} />

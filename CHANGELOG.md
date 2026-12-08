@@ -70,6 +70,13 @@ All notable changes to Hubbub are documented here. The format follows
   and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
   in Swedish, and in English on a Swedish computer.
 
+- **Right-click menus from the keyboard**: the Menu key, or Shift+F10, opens the menu a right-click would
+  for what has the focus (a conversation, a message, a mail, a file, a folder, a list), right there and on
+  its first item; Escape puts you back where you were. **The sidebar's conversations** are one stop for
+  Tab: the arrow keys, Home and End move through them, typing a name jumps to it, Enter opens it, and ←
+  and → close and open a category. Screen readers hear which conversations are unread, mention you or
+  are muted.
+
 ### Security
 
 - **The mail password stays with your mail server**: it's used to send mail only with a server for sending

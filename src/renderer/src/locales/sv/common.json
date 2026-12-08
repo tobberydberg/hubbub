@@ -503,5 +503,15 @@
   "page": {
     "reload": "Läs in igen",
     "openInWindow": "Öppna i ett fönster"
+  },
+  "a11y": {
+    "mentions_one": "{{count}} omnämnande",
+    "mentions_other": "{{count}} omnämnanden",
+    "unread": "oläst",
+    "muted": "tystad",
+    "conversationOptions": "Alternativ för konversationen",
+    "movedUp": "Flyttad upp",
+    "movedDown": "Flyttad ner",
+    "embeddedPage": "Sida från servern. Tryck på F6 för att komma tillbaka till Hubbub."
   }
 }

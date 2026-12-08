@@ -3,10 +3,13 @@ import { useApp } from '@renderer/store/app'
 import { tabbables } from './focus'
 
 // For the keyboard and screen readers, across the window: F6 to go from one part of the window to the next,
-// what's said aloud when something happens (a toast, a new message), and the arrow keys in a list.
+// what's said aloud when something happens (a toast, a new message), the arrow keys in a list, and the
+// Menu key (or Shift+F10) for what a right-click opens.
 
 /** The parts of the window, in order: the header, the servers, the sidebar, the middle, the right panel */
 export const REGIONS = '.global-header, .server-rail, .sidebar, main, .rhs'
+/** A page of the server in a part (a whiteboard, an office document): a stop of its own, after that part */
+export const EMBEDDED = '.embedded-page[tabindex]'
 
 let live: HTMLElement | null = null
 
@@ -28,7 +31,9 @@ export function announce(text: string): void {
 
 /** Where F6 lands in a part: what's chosen there (the open conversation), else its first control, else itself */
 function landing(region: HTMLElement): HTMLElement {
-  const list = tabbables(region)
+  if (region.matches(EMBEDDED)) return region
+  // Not into a page of the server, which is a stop of its own
+  const list = tabbables(region).filter((el) => !el.matches(EMBEDDED))
   const chosen = list.find((el) =>
     el.matches('[aria-current]:not([aria-current="false"]), .active, .selected')
   )
@@ -37,26 +42,145 @@ function landing(region: HTMLElement): HTMLElement {
   return region
 }
 
-/** The next (or previous) part of the window from where the focus is, round */
-export function nextRegion(doc: Document, back: boolean): HTMLElement | null {
-  // In the order of REGIONS (as they show), not as they come in the page
+const showing = (el: HTMLElement): boolean => typeof el.checkVisibility !== 'function' || el.checkVisibility()
+
+/** The next (or previous) part of the window from where the focus is (or `from`), round */
+export function nextRegion(
+  doc: Document,
+  back: boolean,
+  from: Element | null = doc.activeElement
+): HTMLElement | null {
+  // In the order of REGIONS (as they show), not as they come in the page; a part's pages of the server after it
   const regions = REGIONS.split(',')
     .flatMap((part) => [...doc.querySelectorAll<HTMLElement>(part.trim())])
-    .filter(
-      (el) =>
-        !el.parentElement?.closest(REGIONS) &&
-        (typeof el.checkVisibility !== 'function' || el.checkVisibility())
-    )
+    .filter((el) => !el.parentElement?.closest(REGIONS) && showing(el))
+    .flatMap((el) => [el, ...[...el.querySelectorAll<HTMLElement>(EMBEDDED)].filter(showing)])
   if (!regions.length) return null
-  const here = regions.findIndex((el) => el.contains(doc.activeElement))
+  // The innermost that has it: a page rather than the part it's in
+  const here = regions.findLastIndex((el) => el.contains(from))
   const i =
     here < 0 ? (back ? regions.length - 1 : 0) : (here + (back ? -1 : 1) + regions.length) % regions.length
   return regions[i]
 }
 
+/** The keys for a context menu: the Menu key, and Shift+F10 (on every system, as on Windows) */
+export const isMenuKey = (
+  e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey'>
+): boolean =>
+  e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey)
+
+/** Where a menu opened from the keyboard shows: at the start of the element, a little inside it */
+export function menuPoint(el: Element): { x: number; y: number } {
+  const r = el.getBoundingClientRect()
+  const view = el.ownerDocument.defaultView
+  const y = r.top + Math.min(r.height, 32)
+  return {
+    x: Math.max(0, r.left + Math.min(r.width / 2, 24)),
+    y: Math.max(0, Math.min(y, (view?.innerHeight ?? y) - 8))
+  }
+}
+
+/**
+ * Opens the menu a right-click on `el` would open (or on the row it points at with aria-activedescendant),
+ * at the element. A row with no right-click of its own opens the menu of its ⋯ button (marked
+ * data-row-menu). Says whether it found one.
+ */
+export function openContextMenu(el: HTMLElement): boolean {
+  const doc = el.ownerDocument
+  const id = el.getAttribute('aria-activedescendant')
+  const target = (id && doc.getElementById(id)) || el
+  const { x, y } = menuPoint(target)
+  const View = doc.defaultView?.MouseEvent ?? MouseEvent
+  const click = new View('contextmenu', {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: y,
+    button: 2
+  })
+  if (!target.dispatchEvent(click)) return true
+  const button = target.querySelector<HTMLElement>('[data-row-menu]')
+  button?.click()
+  return !!button
+}
+
+/** When a context menu was last opened from the keys: the one the system then opens too is left out */
+let keyedAt = 0
+
+const isField = (el: Element): boolean =>
+  el.matches('input, textarea, select') || (el as HTMLElement).isContentEditable
+
+/** Opens the focused element's context menu on the Menu key or Shift+F10 */
+function onMenuKey(e: KeyboardEvent): void {
+  if (e.defaultPrevented || !isMenuKey(e)) return
+  const el = document.activeElement as HTMLElement | null
+  // A field keeps the system's menu (cut, copy, paste, spelling); in a menu there's nothing more to open
+  if (!el || el === document.body || isField(el) || el.closest('.menu, [role="menu"]')) return
+  e.preventDefault()
+  keyedAt = Date.now()
+  openContextMenu(el)
+}
+
+/**
+ * F6 pressed in a page of the server (`page`, its place in the window): the keyboard goes on to the next
+ * (or previous) part, or to what comes after the page where there are no parts (the popped-out call)
+ */
+export function leavePage(page: HTMLElement, back: boolean): void {
+  const doc = page.ownerDocument
+  const region = nextRegion(doc, back, page)
+  if (region && !region.isSameNode(page)) return landing(region).focus()
+  const list = tabbables(doc.body).filter((el) => !el.isSameNode(page))
+  const after = list.find((el) => page.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+  ;(back
+    ? list.findLast((el) => el.compareDocumentPosition(page) & Node.DOCUMENT_POSITION_FOLLOWING)
+    : after
+  )?.focus()
+}
+
+/** Keys that mean nothing in a message's frame (no scripts run there) go on to the window around it */
+const FRAME_KEYS = new Set([
+  'Tab',
+  'Enter',
+  ' ',
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End'
+])
+
+/**
+ * Sends the keys pressed in a frame (a message's text) on to `frame` in the window, as if pressed there:
+ * F6, the Menu key, Esc and a part's letters (Mail's R, J, K…) work with the focus on a link in the frame.
+ * The keys that move in the frame (Tab, the arrows, Space, Enter) stay there, and so does copying.
+ */
+export function forwardKeys(doc: Document, frame: HTMLElement): void {
+  doc.addEventListener('keydown', (e) => {
+    if (FRAME_KEYS.has(e.key) || ((e.metaKey || e.ctrlKey) && /^[acx]$/i.test(e.key))) return
+    const View = frame.ownerDocument.defaultView?.KeyboardEvent ?? KeyboardEvent
+    const copy = new View('keydown', {
+      key: e.key,
+      code: e.code,
+      shiftKey: e.shiftKey,
+      altKey: e.altKey,
+      ctrlKey: e.ctrlKey,
+      metaKey: e.metaKey,
+      bubbles: true,
+      cancelable: true
+    })
+    if (!frame.dispatchEvent(copy)) e.preventDefault()
+  })
+}
+
 let installed = false
 
-/** F6 and Shift+F6 go round the parts of the window; toasts are said aloud. Once, at start. */
+/**
+ * F6 and Shift+F6 go round the parts of the window, the Menu key opens what a right-click would, toasts are
+ * said aloud. Once, at start.
+ */
 export function installKeyboardAccess(): void {
   if (installed) return
   installed = true
@@ -69,6 +193,18 @@ export function installKeyboardAccess(): void {
     e.preventDefault()
     landing(region).focus()
   })
+  window.addEventListener('keydown', onMenuKey)
+  // The Menu key also makes the system send a right-click of its own (on Windows, as the key comes up)
+  window.addEventListener(
+    'contextmenu',
+    (e) => {
+      if (e.isTrusted && Date.now() - keyedAt < 800) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+      }
+    },
+    true
+  )
   useApp.subscribe((s, before) => {
     if (s.toast && s.toast !== before.toast) announce(s.toast.text)
   })
