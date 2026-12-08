@@ -620,6 +620,27 @@
     "confirm": {
       "title": "Slänga utkastet?",
       "keep": "Fortsätt skriva"
+    },
+    "headers": {
+      "more": "+{{count}} till",
+      "details": "Visa från vem och till vem",
+      "hideDetails": "Dölj detaljer",
+      "replyTo": "Svara till",
+      "date": "Datum",
+      "showAll": "Visa alla rubrikfält",
+      "title": "Rubrikfält i ”{{subject}}”",
+      "titleNoSubject": "Meddelandets rubrikfält",
+      "copy": "Kopiera",
+      "copied": "Rubrikfälten kopierades",
+      "sourceCopied": "Källkoden kopierades"
+    },
+    "address": {
+      "copy": "Kopiera adressen",
+      "copied": "Adressen kopierades",
+      "write": "Mejla",
+      "addContact": "Lägg till i kontakter",
+      "card": "Visa kort",
+      "actions": "{{address}}: åtgärder"
     }
   }
 }

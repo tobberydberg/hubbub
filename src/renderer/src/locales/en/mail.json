@@ -620,6 +620,27 @@
     "confirm": {
       "title": "Discard this draft?",
       "keep": "Keep editing"
+    },
+    "headers": {
+      "more": "+{{count}} more",
+      "details": "Show who it’s from and to",
+      "hideDetails": "Hide details",
+      "replyTo": "Reply to",
+      "date": "Date",
+      "showAll": "Show all headers",
+      "title": "Headers of “{{subject}}”",
+      "titleNoSubject": "Headers of the message",
+      "copy": "Copy",
+      "copied": "Headers copied",
+      "sourceCopied": "Source copied"
+    },
+    "address": {
+      "copy": "Copy address",
+      "copied": "Address copied",
+      "write": "Write mail",
+      "addContact": "Add to contacts",
+      "card": "Show card",
+      "actions": "{{address}}: actions"
     }
   }
 }

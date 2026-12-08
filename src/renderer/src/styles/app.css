@@ -15028,3 +15028,119 @@ main:focus-visible,
 .mail-compose-status.failed {
   color: var(--error-text-color, var(--dnd-indicator));
 }
+
+/* The reader: who a message is to, as a short line that opens to every address and header */
+button.mail-message-to {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 1px 4px;
+  margin-left: -4px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+button.mail-message-to:hover,
+button.mail-message-to[aria-expanded='true'] {
+  background: var(--cc-08);
+  color: var(--center-channel-color);
+}
+.mail-message-to-names {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-message-to-more {
+  flex: none;
+  font-weight: 600;
+  color: var(--link-color);
+}
+.mail-message-to > svg {
+  flex: none;
+}
+.mail-headers {
+  margin: 0 12px 10px 60px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--cc-04);
+  font-size: 12px;
+}
+.mail-headers dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 6px;
+}
+.mail-headers-row {
+  display: contents;
+}
+.mail-headers dt {
+  padding-top: 3px;
+  color: var(--cc-64);
+}
+.mail-headers dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  min-width: 0;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+.mail-headers-date {
+  padding-top: 3px;
+}
+.mail-address {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--cc-16);
+  border-radius: 12px;
+  background: var(--center-channel-bg);
+  color: var(--center-channel-color);
+  font: inherit;
+  cursor: pointer;
+}
+.mail-address:hover {
+  border-color: var(--cc-32, var(--cc-24));
+  background: var(--cc-08);
+}
+.mail-address-name,
+.mail-address-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-address-name {
+  font-weight: 600;
+}
+.mail-address-email {
+  color: var(--cc-64);
+}
+.mail-address-menu-title {
+  display: flex;
+  flex-direction: column;
+  max-width: 280px;
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
+.mail-address-menu-title strong {
+  color: var(--center-channel-color);
+}
+.mail-source-headers {
+  white-space: pre;
+  user-select: text;
+}
+@container mailview (max-width: 560px) {
+  .mail-headers {
+    margin-left: 12px;
+  }
+}

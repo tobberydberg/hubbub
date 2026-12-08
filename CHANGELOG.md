@@ -70,6 +70,13 @@ All notable changes to Hubbub are documented here. The format follows
   and the first day of the week follow the language and your region: a 24-hour clock and weeks from Monday
   in Swedish, and in English on a Swedish computer.
 
+- **Every address on a message, and all its headers**: the "to …" line above a message no longer runs out
+  of room. It names the first few people and says "+64 more"; click it for From, Reply to, To, Cc and Bcc
+  with every address, wrapping however many there are. Point at an address to see the name and address;
+  click it to copy the address, write to it, add it to your contacts (when it isn't there yet) or see the
+  person's card. **Show all headers** (there, and in the message's **⋯** menu) shows the message's header
+  lines as they came, to scroll through and copy; **View source** has a **Copy** button too.
+
 ### Changed
 
 - **The mail composer floats, and can be moved**: it no longer darkens Mail and holds it still: it sits in

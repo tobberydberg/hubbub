@@ -77,6 +77,7 @@ import { askPassphrase } from '@renderer/sync/passphrase'
 import { anchorFrom, useMenuState } from '../common/Menu'
 import { MessageMenu } from './MailMenus'
 import { MailFrame } from './MailFrame'
+import { MessageDetails, MessageRecipients } from './MessageHeaders'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
 
@@ -269,10 +270,11 @@ async function openSender(accountId: string, email: string, name: string, el: El
 function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary; read?: ReadMessage }) {
   const { t } = useTranslation(['mail', 'common'])
   const menu = useMenuState()
+  /** Every address and header shown */
+  const [details, setDetails] = useState(false)
   const body = read?.body
   const folder = folderOfMessage(accountId, m)
   const from = m.from[0]
-  const recipients = [...m.to, ...m.cc]
   return (
     <article className="mail-message">
       <header className="mail-message-head">
@@ -295,14 +297,7 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
             </button>
             {from?.name && <span className="mail-from-address">{from.email}</span>}
           </div>
-          <div className="mail-message-to" title={recipients.map((a) => a.email).join(', ')}>
-            {body?.bcc.length
-              ? t('message.toBcc', {
-                  names: recipients.map(shortName).join(', ') || t('message.nobody'),
-                  bcc: body.bcc.map(shortName).join(', ')
-                })
-              : t('message.to', { names: recipients.map(shortName).join(', ') || t('message.nobody') })}
-          </div>
+          <MessageRecipients m={m} body={body} open={details} onToggle={() => setDetails(!details)} />
         </div>
         <span className="mail-message-date">{fullDate(m.date)}</span>
         <button
@@ -327,6 +322,14 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
           <MoreHorizontal size={16} />
         </button>
       </header>
+      {details && (
+        <MessageDetails
+          accountId={accountId}
+          m={m}
+          body={body}
+          onOpenSender={(a, el) => void openSender(accountId, a.email, a.name ?? a.email, el)}
+        />
+      )}
       {m.draft && (
         <div className="mail-banner">
           <Pencil size={15} />

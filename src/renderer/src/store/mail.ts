@@ -152,8 +152,8 @@ export const useMail = create<{
   unread: Record<string, number>
   /** A mail thread being taken to a conversation (Discuss in chat) */
   discuss: { accountId: string; messages: MailSummary[] } | null
-  /** A message as it came, shown (View source) */
-  source: { subject: string; text: string } | null
+  /** A message as it came, shown (View source), or only its header lines (Show all headers) */
+  source: { subject: string; text: string; headers?: boolean } | null
   /** Keys looked up online for recipients without one, shown to keep */
   lookup: { emails: string[] } | null
 }>()(
