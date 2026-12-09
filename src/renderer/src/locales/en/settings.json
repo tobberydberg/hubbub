@@ -1,6 +1,7 @@
 {
   "nav": {
     "accounts": "Accounts",
+    "microsoft": "Microsoft 365",
     "features": "Features",
     "appearance": "Appearance",
     "notifications": "Notifications",
@@ -17,9 +18,13 @@
     "accounts": {
       "servers": "Servers",
       "mail-accounts": "Mail accounts",
-      "microsoft": "Microsoft 365 and Outlook.com",
       "other-calendars": "Calendars from elsewhere",
       "addresses": "Your email addresses"
+    },
+    "microsoft": {
+      "registration": "App registration",
+      "sign-in": "Sign in",
+      "signed-in": "Signed-in accounts"
     },
     "features": {
       "parts": "Parts of Hubbub"
@@ -176,10 +181,9 @@
     "keptWith": "Kept with",
     "keptWithSub": "Where what’s read is kept, to work offline",
     "inPartsOf": "In the parts of",
-    "add": "Add an account",
     "clientId": "Application (client) ID",
     "clientIdBuiltIn": "Leave empty to use Hubbub’s own.",
-    "clientIdOwn": "From your app registration in Microsoft Entra (see below).",
+    "clientIdOwn": "From the app registration in Microsoft Entra (see below).",
     "tenant": "Tenant",
     "tenantSub": "“common” for work, school and personal accounts; or your organization’s ID or domain.",
     "waiting": "Waiting for you to sign in in the browser…",
@@ -193,7 +197,11 @@
       "step5": "Under API permissions add Microsoft Graph delegated permissions: offline_access, User.Read, Mail.ReadWrite, Mail.Send, Calendars.ReadWrite and Contacts.ReadWrite (only those of the parts you use). An admin may need to grant consent for the organization.",
       "step6": "Copy the Application (client) ID from Overview into the field above.",
       "tenant": "The tenant is “common” for an app open to all accounts, “organizations” for work and school accounts only, “consumers” for Outlook.com only, or your directory’s ID for one organization."
-    }
+    },
+    "registrationIntro": "Signing in with Microsoft needs an app registered in Microsoft Entra, yours or your organization’s. Your IT department may already have one: ask for its Application (client) ID and tenant. They are kept on this computer and used for every account you sign in with here.",
+    "signInIntro": "Choose where the account shows and which of its parts you want, then sign in in your browser.",
+    "needsRegistration": "Fill in the Application (client) ID above first.",
+    "noAccounts": "No Microsoft account is signed in yet."
   },
   "keychain": {
     "title": "Passwords on this computer are not protected by the system keychain",
@@ -1022,7 +1030,9 @@
     "version": "version check for updates update download restart",
     "sourceCode": "github license open source",
     "exportDiagnostics": "problem report bug support crash error log file",
-    "log": "open log folder logs crash error problem"
+    "log": "open log folder logs crash error problem",
+    "msRegistration": "application client id tenant entra azure app registration microsoft",
+    "msAccounts": "microsoft outlook account sign in again remove hub parts"
   },
   "callsUx": {
     "selfView": {

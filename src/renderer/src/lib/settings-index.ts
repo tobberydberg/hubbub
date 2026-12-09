@@ -15,6 +15,7 @@ export type SettingsKey = ParseKeys<'settings'>
 
 export type SettingsPage =
   | 'accounts'
+  | 'microsoft'
   | 'features'
   | 'appearance'
   | 'notifications'
@@ -53,9 +54,17 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     sections: [
       { id: 'servers', title: 'sections.accounts.servers' },
       { id: 'mail-accounts', title: 'sections.accounts.mail-accounts' },
-      { id: 'microsoft', title: 'sections.accounts.microsoft' },
       { id: 'other-calendars', title: 'sections.accounts.other-calendars' },
       { id: 'addresses', title: 'sections.accounts.addresses' }
+    ]
+  },
+  {
+    id: 'microsoft',
+    label: 'nav.microsoft',
+    sections: [
+      { id: 'registration', title: 'sections.microsoft.registration' },
+      { id: 'sign-in', title: 'sections.microsoft.sign-in' },
+      { id: 'signed-in', title: 'sections.microsoft.signed-in' }
     ]
   },
   {
@@ -161,7 +170,7 @@ const LEGACY: Record<LegacyTab, { page: SettingsPage; section?: string }> = {
   display: { page: 'appearance' },
   sidebar: { page: 'appearance', section: 'conversation-list' },
   calls: { page: 'chat', section: 'calls' },
-  microsoft: { page: 'accounts', section: 'microsoft' }
+  microsoft: { page: 'microsoft' }
 }
 
 const isPage = (id: string): id is SettingsPage => SETTINGS_PAGES.some((p) => p.id === id)
@@ -219,7 +228,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['mailInvitationSource', 'imap:settings']
   ),
   e('accounts', 'mail-accounts', 'mailPrefs.identities.title', ['index.senders'], ['mailIdentities']),
-  e('accounts', 'microsoft', 'sections.accounts.microsoft', ['index.microsoft'], ['microsoft:accounts']),
   e(
     'accounts',
     'other-calendars',
@@ -228,6 +236,17 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['sources:calendars']
   ),
   e('accounts', 'addresses', 'sections.accounts.addresses', ['index.addresses']),
+
+  // Microsoft 365
+  e(
+    'microsoft',
+    'registration',
+    'sections.microsoft.registration',
+    ['index.msRegistration'],
+    ['msRegistration']
+  ),
+  e('microsoft', 'sign-in', 'sections.microsoft.sign-in', ['index.microsoft'], ['microsoft:accounts']),
+  e('microsoft', 'signed-in', 'sections.microsoft.signed-in', ['index.msAccounts']),
 
   // Features
   ...FEATURES.filter((f) => f.id !== 'menubar').map((f) =>

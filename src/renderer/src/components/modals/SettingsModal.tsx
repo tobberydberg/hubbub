@@ -12,6 +12,7 @@ import {
   Search,
   SlidersHorizontal,
   Sparkles,
+  LayoutGrid,
   UserRound,
   X
 } from 'lucide-react'
@@ -31,6 +32,7 @@ import { AccountsPage } from './settings/AccountsPage'
 import { CalendarPage } from './settings/CalendarPage'
 import { AppearancePage, ChatPage, NotificationsPage } from './settings/GeneralPages'
 import { MailPage } from './settings/MailPage'
+import { MicrosoftPage } from './MicrosoftSettings'
 import { AboutPage, AdvancedPage, DesktopPage, SearchPage } from './settings/SystemPages'
 import { Section, SettingsNavContext } from './settings/ui'
 
@@ -43,6 +45,7 @@ const isMac = window.hubbub.platform === 'darwin'
 
 const ICONS: Record<SettingsPage, React.ReactNode> = {
   accounts: <UserRound size={16} />,
+  microsoft: <LayoutGrid size={16} />,
   features: <Blocks size={16} />,
   appearance: <Palette size={16} />,
   notifications: <Bell size={16} />,
@@ -217,6 +220,8 @@ function Page({ page, onClose }: { page: SettingsPage; onClose: () => void }) {
   switch (page) {
     case 'accounts':
       return <AccountsPage />
+    case 'microsoft':
+      return <MicrosoftPage />
     case 'features':
       return (
         <Section page="features" id="parts">

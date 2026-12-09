@@ -279,6 +279,11 @@ export interface PrefsState {
   mailLinkLimitMb: number
   /** How much mail is kept on this computer to read offline: days, all of it, or none */
   mailOfflineKeep: MailOfflineKeep
+  /**
+   * The app registration in Microsoft Entra that signing in with Microsoft uses (Settings → Microsoft 365):
+   * its Application (client) ID and the tenant. Neither is a secret.
+   */
+  msRegistration: { clientId: string; tenant: string }
   /** Days a link to a large file works; 0 for no end */
   mailLinkDays: number
   /** Links to large files get a password */
@@ -418,6 +423,7 @@ export const usePrefs = create<PrefsState>()(
       mailPlainText: false,
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,
+      msRegistration: { clientId: '', tenant: 'common' },
       mailLinkDays: 30,
       mailLinkPassword: false,
       mailNotify: true,

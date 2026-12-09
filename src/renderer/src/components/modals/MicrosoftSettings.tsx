@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LogIn, Trash2 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import type { MsAccountInfo, MsMode, MsPart } from '@shared/microsoft'
 import { useApp } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
+import { usePrefs } from '@renderer/store/prefs'
 import { msErrorText, setAccounts } from '@renderer/sync/microsoft'
 import { Toggle } from '../common/Modal'
+import { Section } from './settings/ui'
 
-// Settings → Accounts → Microsoft 365: Outlook.com and Microsoft 365 accounts, signed in in the browser. Each shows
+// Settings → Microsoft 365: Outlook.com and Microsoft 365 accounts, signed in in the browser. Each shows
 // as its own hub in the left bar, or in one of your servers' Mail, Calendar and Contacts. Signing in needs
-// an app registration in Microsoft Entra (its Application ID), which this page explains.
+// an app registration in Microsoft Entra (its Application ID and tenant), which the page keeps and explains;
+// then the sign-in, and the accounts signed in with what each shows.
 
 // Their names are common:apps.<id>
 const PARTS: MsPart[] = ['mail', 'calendar', 'contacts']
@@ -43,13 +46,17 @@ function ServerSelect({ value, onChange }: { value: string; onChange: (id: strin
   )
 }
 
-export function MicrosoftSettings() {
+export function MicrosoftPage() {
   const { t } = useTranslation(['settings', 'common'])
   const accounts = useMicrosoft((s) => s.accounts)
   const servers = useApp((s) => s.accountOrder)
   const [builtIn, setBuiltIn] = useState('')
-  const [clientId, setClientId] = useState('')
-  const [tenant, setTenant] = useState('common')
+  const registration = usePrefs((s) => s.msRegistration)
+  const setPrefs = usePrefs((s) => s.set)
+  const { clientId } = registration
+  const tenant = registration.tenant || 'common'
+  const register = (patch: Partial<typeof registration>): void =>
+    setPrefs({ msRegistration: { ...registration, ...patch } })
   const [mode, setMode] = useState<MsMode>('hub')
   const [serverId, setServerId] = useState('')
   const [parts, setParts] = useState<Record<MsPart, boolean>>({ mail: true, calendar: true, contacts: true })
@@ -59,13 +66,16 @@ export function MicrosoftSettings() {
   useEffect(() => {
     void window.hubbub.microsoft.builtInClientId().then(setBuiltIn)
   }, [])
-  // The app registration used before, for the next account
+  // Accounts signed in before the registration was kept here: theirs is taken over, once (the field can
+  // be emptied afterwards)
+  const tookOver = useRef(false)
   useEffect(() => {
-    if (!clientId && accounts[0]) {
-      setClientId(accounts[0].clientId)
-      setTenant(accounts[0].tenant)
-    }
-  }, [accounts, clientId])
+    if (tookOver.current || !accounts[0]) return
+    tookOver.current = true
+    const kept = usePrefs.getState()
+    if (!kept.msRegistration.clientId)
+      kept.set({ msRegistration: { clientId: accounts[0].clientId, tenant: accounts[0].tenant } })
+  }, [accounts])
   const server = serverId || servers[0] || ''
 
   const signIn = async (replaces?: MsAccountInfo): Promise<void> => {
@@ -100,137 +110,144 @@ export function MicrosoftSettings() {
 
   return (
     <div className="ms-settings">
-      <p className="ms-intro">{t('microsoft.intro')}</p>
+      <Section page="microsoft" id="registration" beta intro={t('microsoft.intro')}>
+        <p className="ms-note">{t('microsoft.registrationIntro')}</p>
+        <Row
+          title={t('microsoft.clientId')}
+          sub={builtIn ? t('microsoft.clientIdBuiltIn') : t('microsoft.clientIdOwn')}
+        >
+          <input
+            className="input ms-input"
+            placeholder={builtIn || '00000000-0000-0000-0000-000000000000'}
+            value={clientId}
+            spellCheck={false}
+            onChange={(e) => register({ clientId: e.target.value.trim() })}
+          />
+        </Row>
+        <Row title={t('microsoft.tenant')} sub={t('microsoft.tenantSub')}>
+          <input
+            className="input ms-input"
+            value={registration.tenant}
+            placeholder="common"
+            spellCheck={false}
+            onChange={(e) => register({ tenant: e.target.value.trim() })}
+          />
+        </Row>
+        <details className="ms-help">
+          <summary>{t('microsoft.help.title')}</summary>
+          <ol>
+            <li>{t('microsoft.help.step1')}</li>
+            <li>{t('microsoft.help.step2')}</li>
+            <li>
+              <Trans t={t} i18nKey="microsoft.help.step3" components={{ code: <code /> }} />
+            </li>
+            <li>{t('microsoft.help.step4')}</li>
+            <li>{t('microsoft.help.step5')}</li>
+            <li>{t('microsoft.help.step6')}</li>
+          </ol>
+          <p>{t('microsoft.help.tenant')}</p>
+        </details>
+      </Section>
 
-      {accounts.map((a) => (
-        <div key={a.id} className="ms-account">
-          <div className="ms-account-head">
-            <span className="ms-account-dot" style={{ background: a.color }} />
-            <div className="ms-account-name">
-              <div className="sr-title">{a.name}</div>
-              <div className="sr-sub">{a.email}</div>
-            </div>
-            {(a.needsSignIn || a.missingScopes) && (
-              <button className="btn btn-primary" disabled={busy} onClick={() => void signIn(a)}>
-                <LogIn size={15} /> {t('microsoft.signInAgain')}
-              </button>
-            )}
-            <button
-              className="icon-btn"
-              title={t('microsoft.remove')}
-              onClick={() => void window.hubbub.microsoft.remove(a.id).then(setAccounts)}
-            >
-              <Trash2 size={16} />
-            </button>
-          </div>
-          {a.needsSignIn && <p className="ms-note error">{t('microsoft.signedOut')}</p>}
-          {a.missingScopes && !a.needsSignIn && <p className="ms-note">{t('microsoft.missingScopes')}</p>}
-          <Row title={t('microsoft.showIt')}>
-            <select
-              className="setting-select"
-              value={a.mode}
-              onChange={(e) => void update(a.id, { mode: e.target.value as MsMode })}
-            >
-              {MODES.map((m) => (
-                <option key={m} value={m}>
-                  {t(`microsoft.mode.${m}`)}
-                </option>
-              ))}
-            </select>
-          </Row>
-          <Row
-            title={a.mode === 'hub' ? t('microsoft.keptWith') : t('microsoft.inPartsOf')}
-            sub={a.mode === 'hub' ? t('microsoft.keptWithSub') : undefined}
-          >
-            <ServerSelect value={a.serverId} onChange={(id) => void update(a.id, { serverId: id })} />
-          </Row>
+      <Section page="microsoft" id="sign-in" intro={t('microsoft.signInIntro')}>
+        <Row title={t('microsoft.showIt')}>
+          <select className="setting-select" value={mode} onChange={(e) => setMode(e.target.value as MsMode)}>
+            {MODES.map((m) => (
+              <option key={m} value={m}>
+                {t(`microsoft.mode.${m}`)}
+              </option>
+            ))}
+          </select>
+        </Row>
+        <p className="ms-note">{t(`microsoft.mode.${mode}Sub`)}</p>
+        <Row title={mode === 'hub' ? t('microsoft.keptWith') : t('microsoft.inPartsOf')}>
+          <ServerSelect value={server} onChange={setServerId} />
+        </Row>
+        <div className="ms-parts">
           {PARTS.map((p) => (
-            <Row key={p} title={t(`common:apps.${p}`)}>
-              <Toggle
-                on={a.parts[p]}
-                onChange={(v) => void update(a.id, { parts: { ...a.parts, [p]: v } })}
-              />
-            </Row>
+            <label key={p} className="ms-part">
+              <input
+                type="checkbox"
+                checked={parts[p]}
+                onChange={(e) => setParts({ ...parts, [p]: e.target.checked })}
+              />{' '}
+              {t(`common:apps.${p}`)}
+            </label>
           ))}
         </div>
-      ))}
-
-      <h4 className="settings-minorhead">{t('microsoft.add')}</h4>
-      <Row
-        title={t('microsoft.clientId')}
-        sub={builtIn ? t('microsoft.clientIdBuiltIn') : t('microsoft.clientIdOwn')}
-      >
-        <input
-          className="input ms-input"
-          placeholder={builtIn || '00000000-0000-0000-0000-000000000000'}
-          value={clientId}
-          spellCheck={false}
-          onChange={(e) => setClientId(e.target.value.trim())}
-        />
-      </Row>
-      <Row title={t('microsoft.tenant')} sub={t('microsoft.tenantSub')}>
-        <input
-          className="input ms-input"
-          value={tenant}
-          spellCheck={false}
-          onChange={(e) => setTenant(e.target.value.trim())}
-        />
-      </Row>
-      <Row title={t('microsoft.showIt')}>
-        <select className="setting-select" value={mode} onChange={(e) => setMode(e.target.value as MsMode)}>
-          {MODES.map((m) => (
-            <option key={m} value={m}>
-              {t(`microsoft.mode.${m}`)}
-            </option>
-          ))}
-        </select>
-      </Row>
-      <p className="ms-note">{t(`microsoft.mode.${mode}Sub`)}</p>
-      <Row title={mode === 'hub' ? t('microsoft.keptWith') : t('microsoft.inPartsOf')}>
-        <ServerSelect value={server} onChange={setServerId} />
-      </Row>
-      <div className="ms-parts">
-        {PARTS.map((p) => (
-          <label key={p} className="ms-part">
-            <input
-              type="checkbox"
-              checked={parts[p]}
-              onChange={(e) => setParts({ ...parts, [p]: e.target.checked })}
-            />{' '}
-            {t(`common:apps.${p}`)}
-          </label>
-        ))}
-      </div>
-      <div className="ms-actions">
-        <button
-          className="btn btn-primary"
-          disabled={busy || !server || !(clientId || builtIn) || !Object.values(parts).some(Boolean)}
-          onClick={() => void signIn()}
-        >
-          <LogIn size={15} /> {busy ? t('microsoft.waiting') : t('microsoft.signIn')}
-        </button>
-        {busy && (
-          <button className="btn btn-tertiary" onClick={() => void window.hubbub.microsoft.cancelSignIn()}>
-            {t('common:actions.cancel')}
+        <div className="ms-actions">
+          <button
+            className="btn btn-primary"
+            disabled={busy || !server || !(clientId || builtIn) || !Object.values(parts).some(Boolean)}
+            onClick={() => void signIn()}
+          >
+            <LogIn size={15} /> {busy ? t('microsoft.waiting') : t('microsoft.signIn')}
           </button>
-        )}
-      </div>
-      {error && <p className="ms-note error">{error}</p>}
+          {busy && (
+            <button className="btn btn-tertiary" onClick={() => void window.hubbub.microsoft.cancelSignIn()}>
+              {t('common:actions.cancel')}
+            </button>
+          )}
+        </div>
+        {!(clientId || builtIn) && <p className="ms-note">{t('microsoft.needsRegistration')}</p>}
+        {error && <p className="ms-note error">{error}</p>}
+      </Section>
 
-      <details className="ms-help">
-        <summary>{t('microsoft.help.title')}</summary>
-        <ol>
-          <li>{t('microsoft.help.step1')}</li>
-          <li>{t('microsoft.help.step2')}</li>
-          <li>
-            <Trans t={t} i18nKey="microsoft.help.step3" components={{ code: <code /> }} />
-          </li>
-          <li>{t('microsoft.help.step4')}</li>
-          <li>{t('microsoft.help.step5')}</li>
-          <li>{t('microsoft.help.step6')}</li>
-        </ol>
-        <p>{t('microsoft.help.tenant')}</p>
-      </details>
+      <Section page="microsoft" id="signed-in">
+        {!accounts.length && <p className="ms-note">{t('microsoft.noAccounts')}</p>}
+        {accounts.map((a) => (
+          <div key={a.id} className="ms-account">
+            <div className="ms-account-head">
+              <span className="ms-account-dot" style={{ background: a.color }} />
+              <div className="ms-account-name">
+                <div className="sr-title">{a.name}</div>
+                <div className="sr-sub">{a.email}</div>
+              </div>
+              {(a.needsSignIn || a.missingScopes) && (
+                <button className="btn btn-primary" disabled={busy} onClick={() => void signIn(a)}>
+                  <LogIn size={15} /> {t('microsoft.signInAgain')}
+                </button>
+              )}
+              <button
+                className="icon-btn"
+                title={t('microsoft.remove')}
+                onClick={() => void window.hubbub.microsoft.remove(a.id).then(setAccounts)}
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+            {a.needsSignIn && <p className="ms-note error">{t('microsoft.signedOut')}</p>}
+            {a.missingScopes && !a.needsSignIn && <p className="ms-note">{t('microsoft.missingScopes')}</p>}
+            <Row title={t('microsoft.showIt')}>
+              <select
+                className="setting-select"
+                value={a.mode}
+                onChange={(e) => void update(a.id, { mode: e.target.value as MsMode })}
+              >
+                {MODES.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`microsoft.mode.${m}`)}
+                  </option>
+                ))}
+              </select>
+            </Row>
+            <Row
+              title={a.mode === 'hub' ? t('microsoft.keptWith') : t('microsoft.inPartsOf')}
+              sub={a.mode === 'hub' ? t('microsoft.keptWithSub') : undefined}
+            >
+              <ServerSelect value={a.serverId} onChange={(id) => void update(a.id, { serverId: id })} />
+            </Row>
+            {PARTS.map((p) => (
+              <Row key={p} title={t(`common:apps.${p}`)}>
+                <Toggle
+                  on={a.parts[p]}
+                  onChange={(v) => void update(a.id, { parts: { ...a.parts, [p]: v } })}
+                />
+              </Row>
+            ))}
+          </div>
+        ))}
+      </Section>
     </div>
   )
 }

@@ -17,7 +17,6 @@ import {
 } from '@renderer/sync/mail-invitations'
 import { AddAddress } from '../../calendar/AddAddress'
 import { MailIdentities } from '../MailPreferences'
-import { MicrosoftSettings } from '../MicrosoftSettings'
 import { KeychainWarning } from './KeychainWarning'
 import { GoTo, Row, Section } from './ui'
 
@@ -36,9 +35,6 @@ export function AccountsPage() {
       </Section>
       <Section page="accounts" id="mail-accounts" intro={t('accounts.mail.intro')}>
         <MailAccounts />
-      </Section>
-      <Section page="accounts" id="microsoft" beta>
-        <MicrosoftSettings />
       </Section>
       <Section page="accounts" id="other-calendars" intro={t('accounts.otherCalendars.intro')}>
         <OtherCalendars />

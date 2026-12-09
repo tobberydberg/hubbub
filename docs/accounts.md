@@ -51,14 +51,19 @@ into Hubbub. Hubbub talks to Microsoft directly, never through your Nextcloud.
 
 ### Adding the account
 
-1. In **Settings → Accounts → Microsoft 365 and Outlook.com**, fill in **Add an account**:
+1. In **Settings → Microsoft 365**, under **App registration**, fill in (once: Hubbub keeps them on this
+   computer for every Microsoft account you sign in with):
     - **Application (client) ID**: the ID of an app registered in Microsoft Entra (see below).
     - **Tenant**: `common` for work, school and personal accounts, `organizations` for work and school
       accounts only, `consumers` for Outlook.com only, or your organization's ID or domain.
+2. Under **Sign in**, choose:
     - **Show it**: **As its own hub** (a part of its own in the left bar) or **In my server's parts** (its
       mail, calendars and contacts beside your server's), and which server it's kept with.
     - **Mail**, **Calendar** and **Contacts**: the parts you want.
-2. Click **Sign in with Microsoft** and sign in in your browser.
+3. Click **Sign in with Microsoft** and sign in in your browser.
+
+The account then shows under **Signed-in accounts**, where you can change where it shows and its parts, or
+remove it.
 
 The sign-in is kept encrypted on this computer. If Microsoft asks you to sign in again, the account shows
 **Sign in again**.

@@ -6,6 +6,14 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Microsoft 365 has its own page in Settings**: what was a section at the bottom of Accounts is now
+  **Settings → Microsoft 365**, in three parts: **App registration** (the Application (client) ID and
+  tenant from Microsoft Entra, typed once and kept on this computer), **Sign in** (where the account
+  shows, its parts, and **Sign in with Microsoft**) and **Signed-in accounts**. Accounts you already
+  signed in with stay as they are, and their registration is filled in for you.
+
 ### Fixed
 
 - **A mail server can be set up with sending in one go**: adding a mail server (IMAP) together with a

@@ -116,6 +116,7 @@ const REACHABLE_BEFORE = [
   'mailto:handler',
   // Microsoft 365
   'microsoft:accounts',
+  'msRegistration',
   // AI
   'aiOptions',
   // Desktop
@@ -185,7 +186,7 @@ describe('Settings pages', () => {
       ['display', undefined, { page: 'appearance' }],
       ['sidebar', undefined, { page: 'appearance', section: 'conversation-list' }],
       ['calls', undefined, { page: 'chat', section: 'calls' }],
-      ['microsoft', undefined, { page: 'accounts', section: 'microsoft' }],
+      ['microsoft', undefined, { page: 'microsoft' }],
       ['mail', undefined, { page: 'mail' }],
       ['notifications', 'focus', { page: 'notifications', section: 'focus' }],
       ['ai', undefined, { page: 'ai' }],
