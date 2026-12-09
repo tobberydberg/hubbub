@@ -8,6 +8,7 @@ import {
   scheduledByClient,
   includesMe,
   withMe,
+  conflictHref,
   invitationFileName,
   parseMailInvitation,
   pendingChange,
@@ -228,5 +229,27 @@ describe('trashesInvitation', () => {
     expect(trashesInvitation('answered', 'TENTATIVE')).toBe(true)
     expect(trashesInvitation('answered', 'DECLINED')).toBe(true)
     expect(trashesInvitation('answered', 'NEEDS-ACTION')).toBe(false)
+  })
+})
+
+describe('conflictHref', () => {
+  const cal = '/remote.php/dav/calendars/anna/personal/'
+  const answer = (href: string): string =>
+    `<?xml version="1.0"?><d:error xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns"><s:message>Calendar object with uid already exists in this calendar collection.</s:message><cal:no-uid-conflict xmlns:cal="urn:ietf:params:xml:ns:caldav"><d:href>${href}</d:href></cal:no-uid-conflict></d:error>`
+
+  it('is the event the calendar names, as a file of the calendar written to', () => {
+    expect(conflictHref(answer(`${cal}other-name.ics`), cal)).toBe(`${cal}other-name.ics`)
+    expect(conflictHref(answer(`${cal}no%20ending`), cal.slice(0, -1))).toBe(`${cal}no%20ending`)
+    expect(conflictHref(answer(`${cal}a b&amp;c.ics`), cal)).toBe(`${cal}a%20b%26c.ics`)
+    expect(conflictHref(answer(`${cal}100%.ics`), cal)).toBe(`${cal}100%25.ics`)
+  })
+
+  it('never leaves the calendar written to', () => {
+    expect(conflictHref(answer('/remote.php/dav/calendars/other/shared/x.ics'), cal)).toBe(`${cal}x.ics`)
+  })
+
+  it('is nothing when the answer names no event', () => {
+    expect(conflictHref('<d:error><s:message>Bad Request</s:message></d:error>', cal)).toBeUndefined()
+    expect(conflictHref('', cal)).toBeUndefined()
   })
 })

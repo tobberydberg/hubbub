@@ -18,6 +18,7 @@ import { nextcloudFilter } from '@renderer/lib/mail-query'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { graphMailBackend } from './mail-graph'
+import { syncMailbox } from './mail-sync'
 
 // Mail's ways to the mail: Nextcloud Mail (its web API on the user's server), the mail server itself
 // (IMAP and SMTP, done by the main process) and Microsoft accounts (Graph, see mail-graph). All look the
@@ -373,13 +374,14 @@ function nextcloudBackend(accountId: string): MailBackend {
   }
 
   const sync = async (folder: MailFolder, init = false): Promise<void> => {
-    try {
-      await nc(accountId, 'POST', `/mailboxes/${folder.id}/sync`, { body: { init }, timeoutMs: 120_000 })
-    } catch (err) {
-      // Mail hasn't copied this folder yet
-      if (!init && err instanceof NcError && [409, 412, 428].includes(err.status)) return sync(folder, true)
-      throw err
-    }
+    // With what's already known, shared with the other parts that ask, and a folder Mail hasn't copied
+    // yet copied first: see api/mail-sync.ts
+    const r = await syncMailbox(accountId, Number(folder.id), { init })
+    if (!r.ok)
+      throw new NcError(
+        r.status === 404 ? t('notices:mailApi.notAvailable') : r.error || `HTTP ${r.status}`,
+        r.status
+      )
   }
 
   const each = async (ms: MailSummary[], fn: (m: MailSummary) => Promise<unknown>): Promise<void> => {

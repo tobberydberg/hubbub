@@ -139,6 +139,24 @@ export function invitationFileName(uid: string): string {
 }
 
 /**
+ * Where the calendar says it already keeps the event, from its answer to a refused new event: newer
+ * Nextcloud versions name the event with the same UID (CalDAV's no-uid-conflict). As a file in `folder`,
+ * the calendar written to; undefined when the answer names none.
+ */
+export function conflictHref(answer: string, folder: string): string | undefined {
+  const named = /<(?:[\w-]+:)?no-uid-conflict[^>]*>\s*<(?:[\w-]+:)?href[^>]*>([^<]+)</.exec(answer)?.[1]
+  const file = named?.trim().replace(/\/+$/, '').split('/').pop()
+  if (!file) return undefined
+  let name = file.replace(/&amp;/g, '&')
+  try {
+    name = decodeURIComponent(name)
+  } catch {
+    // Not encoded: taken as it is
+  }
+  return `${folder.replace(/\/?$/, '/')}${encodeURIComponent(name)}`
+}
+
+/**
  * The invitation with its organizer marked as scheduling it themselves (SCHEDULE-AGENT=CLIENT), or
  * without that mark. Saving an invitation as a new event makes Nextcloud tell the organizer the
  * user's answer: "needs action", which Outlook shows as accepted. Marked, Nextcloud sends nothing.

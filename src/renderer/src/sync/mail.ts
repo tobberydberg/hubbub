@@ -2201,6 +2201,9 @@ async function checkNewMail(accountId: string): Promise<void> {
 }
 
 let timer: ReturnType<typeof setInterval> | null = null
+/** How often new mail is looked for through Nextcloud Mail while Mail isn't on screen, and when it last was */
+const QUIET_CHECK_MS = 4 * 60_000
+const lastCheck = new Map<string, number>()
 
 /** Keeps Mail up to date while Hubbub runs, for servers where it's on and set up */
 export function startMailSync(): void {
@@ -2216,6 +2219,12 @@ export function startMailSync(): void {
         else continue
       } else if (a.view === 'mail' && useApp.getState().activeAccountId === id) await refreshMail(id)
       else await refreshFolders(id)
+      // Each look makes Nextcloud Mail sign in to the mail server: while Mail isn't on screen, it's asked
+      // for new mail less often
+      const onScreen = a.view === 'mail' && useApp.getState().activeAccountId === id
+      const quiet = mailOf(id)?.backend === 'nextcloud' && !onScreen
+      if (quiet && Date.now() - (lastCheck.get(id) ?? 0) < QUIET_CHECK_MS - 30_000) continue
+      lastCheck.set(id, Date.now())
       await checkNewMail(id)
     }
   }

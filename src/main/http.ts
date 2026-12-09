@@ -531,7 +531,8 @@ export async function davFindByUid(
   if (!res.ok && res.status !== 207) return null
   const xml = await res.text()
   for (const response of xml.split(/<\/(?:[\w-]+:)?response>/)) {
-    const href = /<(?:[\w-]+:)?href>([^<]+\.ics)<\/(?:[\w-]+:)?href>/.exec(response)?.[1]
+    // Under whatever name another app stored it: not every one ends its names in .ics
+    const href = /<(?:[\w-]+:)?href>([^<]+)<\/(?:[\w-]+:)?href>/.exec(response)?.[1]
     const data =
       /<(?:[\w-]+:)?calendar-data[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?calendar-data>/.exec(response)?.[1] ?? ''
     const unfolded = decodeXml(data).replace(/\r?\n[ \t]/g, '')

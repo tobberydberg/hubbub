@@ -21,6 +21,7 @@ import type {
   UserStatus
 } from '@shared/talk-types'
 import { retryAfterMs } from '@renderer/sync/backoff'
+import { syncMailbox } from './mail-sync'
 
 const SPREED = '/ocs/v2.php/apps/spreed/api'
 
@@ -840,13 +841,10 @@ export function talk(accountId: string) {
     /**
      * Brings Mail's copy of a mailbox up to date with the mail server, as Nextcloud Mail does while it
      * is open (it lists only what it has copied). `init` for a mailbox it hasn't copied yet (412, or 428 in newer versions).
-     * Nothing is marked read.
+     * Nothing is marked read. Light for the server, and shared with the other parts that ask: see mail-sync.ts.
      */
-    mailSync: (mailboxId: number, init = false) =>
-      raw<unknown>(accountId, 'POST', `/index.php/apps/mail/api/mailboxes/${mailboxId}/sync`, {
-        body: { init },
-        timeoutMs: 120_000
-      }),
+    mailSync: (mailboxId: number, init = false, minGapMs?: number) =>
+      syncMailbox(accountId, mailboxId, { init, minGapMs }),
     /**
      * Messages one by one (not by thread) since a time, newest first unless the user has Mail sort
      * the oldest first; continue after the last with its dateInt as `cursor`. Listing also makes Mail

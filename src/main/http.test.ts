@@ -1129,6 +1129,19 @@ describe('one event', () => {
     expect(last().init.body).toContain('a&#38;b&#60;c&#62;&#62;')
   })
 
+  it('is found under a name that doesn’t end in .ics', async () => {
+    serve.mockImplementationOnce(() =>
+      text(
+        `<d:response><d:href>${cal}from-another-app</d:href><c:calendar-data>BEGIN:VEVENT\r\nUID:abc-2\r\nEND:VEVENT</c:calendar-data></d:response>`,
+        207
+      )
+    )
+    expect(await davFindByUid(creds, 'anna', cal, 'abc-2')).toEqual({
+      href: `${cal}from-another-app`,
+      etag: null
+    })
+  })
+
   it('isn’t found when the server has none, or says no', async () => {
     serve.mockImplementationOnce(() => text('<d:multistatus/>', 207))
     expect(await davFindByUid(creds, 'anna', cal, 'x')).toBeNull()

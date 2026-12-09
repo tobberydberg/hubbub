@@ -2,6 +2,7 @@ import { talk, TalkError, type MailMailbox } from '@renderer/api/talk'
 import {
   cancellationOf,
   cancelledInvitation,
+  conflictHref,
   includesMe,
   myAnswerIn,
   organizedByMe,
@@ -18,6 +19,7 @@ import {
   type MailInvitation
 } from '@renderer/lib/invitations'
 import { organizerDoubt } from '@renderer/lib/mail-trust'
+import { statusVerdict } from '@renderer/lib/replay-status'
 import { t } from '@renderer/i18n'
 import { dateLocale } from '@renderer/lib/locale'
 import { showToast, useApp } from '@renderer/store/app'
@@ -245,7 +247,12 @@ async function apply(
   // Forwarded to you, or sent to an address your calendar doesn't know: you're added, unanswered
   const ics = withMe(inv.ics, me, me.emails)
   const added = ics !== inv.ics ? `; you were added to the invitees as ${me.email}` : ''
-  const status = await saveQuietly(accountId, href, ics, null)
+  const { status, body } = await saveQuietlyAnswer(accountId, href, ics, null)
+  if (status === 409 || status === 400) {
+    // The calendar already keeps this meeting, under a name the search didn't find: updated there
+    const kept = conflictHref(body, folder)
+    if (kept && kept !== href) return update(accountId, kept, inv, me, doubt)
+  }
   if (status === 412) {
     // The name is taken: by this meeting (kept where the search didn't find it), or by something else
     const there = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
@@ -402,16 +409,26 @@ export async function saveQuietly(
   ics: string,
   etag: string | null
 ): Promise<number> {
+  return (await saveQuietlyAnswer(accountId, href, ics, etag)).status
+}
+
+/** saveQuietly, with what the calendar answered the first save */
+async function saveQuietlyAnswer(
+  accountId: string,
+  href: string,
+  ics: string,
+  etag: string | null
+): Promise<{ status: number; body: string }> {
   const res = await window.hubbub.calendarObject(accountId, {
     method: 'PUT',
     href,
     body: scheduledByClient(ics, true),
     etag
   })
-  if (res.status < 200 || res.status >= 300) return res.status
+  if (res.status < 200 || res.status >= 300) return res
   // A meeting you organize keeps the mark: taking it off would make Nextcloud invite everyone.
   // Editing it in Hubbub takes it off, and then the invitees get your change as they should.
-  if (organizedByMe(ics, myAddresses(accountId))) return res.status
+  if (organizedByMe(ics, myAddresses(accountId))) return res
   const now = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
   if (now.status === 200) {
     // Left marked if this fails: answering in Hubbub takes the mark off
@@ -422,7 +439,7 @@ export async function saveQuietly(
       etag: now.etag
     })
   }
-  return res.status
+  return res
 }
 
 async function save(accountId: string, href: string, ics: string, etag: string | null): Promise<void> {
@@ -522,8 +539,7 @@ async function scanNextcloudMail(
       const folder = mailbox.name.toUpperCase() === 'INBOX' ? 'Inbox' : mailbox.name
       // Mail lists what it has copied from the mail server, which without its web page open may be
       // hours old: fetch what is new first
-      const synced = await api.mailSync(mailbox.databaseId)
-      if (notCopied(synced.status)) await api.mailSync(mailbox.databaseId, true)
+      await api.mailSync(mailbox.databaseId, false, POLL - 60_000)
       let cursor: number | undefined
       let listed = 0
       let invitations = 0
@@ -635,12 +651,17 @@ async function runScan(accountId: string): Promise<void> {
           if (result === 'added') added.push(inv.title)
           log('info', `${what}: ${note}`)
         } catch (err) {
-          ok = false
+          // An answer that will be the same next time (not valid, not allowed, a conflict) isn't asked
+          // for again every few minutes: the message counts as done, and the mail can still apply it.
+          // Anything that passes (no connection, a busy server, changed elsewhere meanwhile) is tried again.
+          const final =
+            err instanceof CalendarRefused && err.status !== 412 && statusVerdict(err.status) === 'drop'
+          if (!final) ok = false
           const reason = err instanceof Error ? err.message : String(err)
           failed.push(`“${inv.title}”: ${reason}`)
           log(
             'error',
-            `${what}: ${reason}${err instanceof CalendarRefused ? ` [${err.request} → HTTP ${err.status}]` : ''}; tried again next time`
+            `${what}: ${reason}${err instanceof CalendarRefused ? ` [${err.request} → HTTP ${err.status}]` : ''}; ${final ? 'not tried again: it can be applied from the mail' : 'tried again next time'}`
           )
         }
       }

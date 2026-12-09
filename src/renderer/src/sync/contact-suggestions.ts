@@ -45,7 +45,7 @@ async function nextcloudSenders(accountId: string): Promise<{ senders: MailSende
     own.push(account.emailAddress, ...(account.aliases ?? []).map((a) => a.alias))
     const { mailboxes } = await api.mailMailboxes(account.id)
     for (const inbox of mailboxes.filter((m) => m.specialRole === 'inbox')) {
-      await api.mailSync(inbox.databaseId).catch(() => undefined)
+      await api.mailSync(inbox.databaseId, false, 5 * 60_000).catch(() => undefined)
       let cursor: number | undefined
       for (let page = 0; page < PAGES; page++) {
         const messages = await api.mailMessages(inbox.databaseId, { limit: PAGE, since, cursor })

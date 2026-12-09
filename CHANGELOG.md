@@ -6,6 +6,20 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mail through Nextcloud is much lighter for the server**: each time Hubbub asked Nextcloud Mail to fetch
+  new mail, the server answered with every message in the mailbox, which took hundreds of MB of its memory
+  for a large one. Hubbub now says what it already has, as Nextcloud's own Mail page does, so the answer is
+  only what's new. It also asks less often while Mail isn't on screen (about every four minutes, not every
+  two), the parts that ask (new mail, invitations, contact suggestions) share one request, and after a
+  failure Hubbub waits longer and longer (up to half an hour) before trying again.
+- **An invitation the calendar refuses is no longer sent again every five minutes**: when the calendar
+  already had the meeting under another name, Hubbub tried to add it again at every check, for as long as
+  the mail was recent. It now finds the meeting whatever its file is called (also where the server itself
+  says where it is) and updates it there; and an invitation the calendar refuses for good is left alone,
+  noted once, and can still be applied from its mail.
+
 ## [0.13.0] - 2026-12-08
 
 ### Added
