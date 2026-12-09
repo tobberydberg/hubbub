@@ -15787,3 +15787,20 @@ button.mail-message-to[aria-expanded='true'] {
 .mail-message.collapsible .mail-message-head:hover {
   background: var(--cc-04);
 }
+/* mail-fb: the quoted earlier messages at the end of a reply, folded away behind a toggle */
+.mail-quoted-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--cc-16);
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--cc-72);
+  background: var(--cc-04);
+}
+.mail-quoted-toggle:hover {
+  background: var(--cc-08);
+  color: var(--center-channel-color);
+}

@@ -12,6 +12,11 @@ All notable changes to Hubbub are documented here. The format follows
   collapsed back to its line with a click on its header bar, as in Gmail and Outlook. Clicks on the
   bar's buttons and links still do what they did, and selecting text in it doesn't collapse anything.
   From the keyboard, the message's date is the button that collapses it.
+- **Quoted text folds away**: the earlier messages quoted at the end of a reply are hidden behind **Show
+  quoted text** (and **Hide quoted text** to fold them again), so a long chain of replies no longer buries
+  what was just written. Hubbub knows the quotes of Gmail, Outlook, Apple Mail, Thunderbird, Nextcloud Mail
+  and its own, and the "> " lines of plain text. Answers written between the quoted lines stay as they
+  are, a forwarded message is never hidden, and a message that is all quote is shown in full.
 
 ### Changed
 

@@ -647,6 +647,8 @@
     }
   },
   "mailFb": {
-    "collapse": "Fäll ihop meddelandet"
+    "collapse": "Fäll ihop meddelandet",
+    "showQuoted": "Visa citerad text",
+    "hideQuoted": "Dölj citerad text"
   }
 }

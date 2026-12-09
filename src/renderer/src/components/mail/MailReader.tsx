@@ -1,5 +1,5 @@
 import { t as translate } from '@renderer/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Archive,
   ArrowLeft,
@@ -38,6 +38,7 @@ import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-c
 import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
 import { collapsesOnClick } from '@renderer/lib/mail-reader'
+import { markQuoted } from '@renderer/lib/mail-quoted'
 import { organizerDoubt, parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast, useApp } from '@renderer/store/app'
@@ -295,6 +296,14 @@ function MessageCard({
   const body = read?.body
   const folder = folderOfMessage(accountId, m)
   const from = m.from[0]
+  // The earlier messages quoted at its end, folded away until asked for
+  const [showQuoted, setShowQuoted] = useState(false)
+  const html = body?.html
+  const plain = body?.plain ?? false
+  const quoted = useMemo(
+    () => (html === undefined ? null : markQuoted(html, { plain, subject: m.subject })),
+    [html, plain, m.subject]
+  )
   return (
     <article className={`mail-message${onCollapse ? ' collapsible' : ''}`}>
       {/* A click on the bar (not on its buttons, nor selecting text) collapses the message, as in Gmail and
@@ -405,8 +414,9 @@ function MessageCard({
           <Banners accountId={accountId} m={m} body={body} junk={folder?.role === 'junk'} />
           <div className="mail-message-body">
             <MailFrame
-              html={body.html}
+              html={quoted?.html ?? body.html}
               plain={body.plain}
+              showQuoted={showQuoted}
               onLink={(href) => {
                 const [to, query = ''] = href.slice(7).split('?')
                 const params = new URLSearchParams(query)
@@ -418,6 +428,16 @@ function MessageCard({
                 )
               }}
             />
+            {quoted?.found && (
+              <button
+                className="mail-quoted-toggle"
+                aria-expanded={showQuoted}
+                onClick={() => setShowQuoted(!showQuoted)}
+              >
+                <MoreHorizontal size={14} />
+                {showQuoted ? t('mailFb.hideQuoted') : t('mailFb.showQuoted')}
+              </button>
+            )}
           </div>
           <Attachments accountId={accountId} body={body} />
         </>

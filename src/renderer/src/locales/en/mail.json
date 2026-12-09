@@ -647,6 +647,8 @@
     }
   },
   "mailFb": {
-    "collapse": "Collapse this message"
+    "collapse": "Collapse this message",
+    "showQuoted": "Show quoted text",
+    "hideQuoted": "Hide quoted text"
   }
 }

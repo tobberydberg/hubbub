@@ -21,6 +21,9 @@ in **Settings → Accounts → Mail accounts**:
 - **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked
   until you show them (or always, for a sender or domain). Hubbub warns about senders your mail server
   couldn't confirm, names with another address in them, and links that go somewhere else than they say.
+- **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
+  shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
+  are shown in full.
 - **Read receipts** go out only when you say so. **Unsubscribe** with one click where the sender offers it.
 - **Attachments** open, save to your computer, or save into your Nextcloud files.
 - **Invitations** in a mail show the meeting with **Add to calendar**, and then **Yes**, **Maybe** and **No**.

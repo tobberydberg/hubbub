@@ -95,6 +95,19 @@ const TAGS = [
   'col'
 ]
 
+/** Outlook's: the quoted message comes after the box with one of these ids */
+const QUOTE_IDS = new Set(['divRplyFwdMsg', 'appendonsend', 'mail-editor-reference-message-container'])
+
+/** A blockquote's type and a div's id only when they mark a quote */
+function quoteMarks(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
+  const { type, id, ...rest } = attribs
+  return {
+    ...rest,
+    ...(type?.toLowerCase() === 'cite' ? { type: 'cite' } : {}),
+    ...(id && QUOTE_IDS.has(id) ? { id } : {})
+  }
+}
+
 const ATTRIBUTES: sanitizeHtml.IOptions['allowedAttributes'] = {
   '*': [
     'style',
@@ -118,6 +131,11 @@ const ATTRIBUTES: sanitizeHtml.IOptions['allowedAttributes'] = {
     'role'
   ],
   a: ['href', 'name', 'target', 'rel'],
+  // What marks the quoted earlier messages in a reply, for Mail to fold away (lib/mail-quoted.ts):
+  // Apple Mail's and Thunderbird's quote, and the boxes Outlook puts the quoted message after
+  // (only those values: see quoteMarks)
+  blockquote: ['type'],
+  div: ['id'],
   img: ['src', 'alt', 'width', 'height', 'border', 'data-hubbub-remote'],
   ol: ['start', 'type'],
   li: ['value']
@@ -147,6 +165,8 @@ const MAX_REMOTE = 60
 export async function safeHtml(html: string, remote: boolean): Promise<{ html: string; remote: number }> {
   const count = { n: 0 }
   const images: string[] = []
+  const styled = (attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes =>
+    attribs.style ? { ...attribs, style: cleanCss(attribs.style, count) } : attribs
   const clean = sanitizeHtml(html, {
     allowedTags: TAGS,
     allowedAttributes: ATTRIBUTES,
@@ -175,10 +195,9 @@ export async function safeHtml(html: string, remote: boolean): Promise<{ html: s
         }
         return { tagName, attribs }
       },
-      '*': (tagName, attribs) =>
-        attribs.style
-          ? { tagName, attribs: { ...attribs, style: cleanCss(attribs.style, count) } }
-          : { tagName, attribs }
+      '*': (tagName, attribs) => ({ tagName, attribs: styled(attribs) }),
+      blockquote: (tagName, attribs) => ({ tagName, attribs: styled(quoteMarks(attribs)) }),
+      div: (tagName, attribs) => ({ tagName, attribs: styled(quoteMarks(attribs)) })
     },
     textFilter: (text, tagName) => (tagName === 'style' ? cleanCss(text, count) : text)
   })

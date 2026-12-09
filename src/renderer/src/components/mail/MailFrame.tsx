@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { deceptiveLink } from '@renderer/lib/mail-trust'
 import { setApp } from '@renderer/store/app'
+import { QUOTED } from '@renderer/lib/mail-quoted'
 import { forwardKeys } from '../common/a11y'
 
 // A message's text, shown in a frame of its own: no scripts run in it (it's sandboxed, and its HTML was
@@ -11,18 +12,22 @@ import { forwardKeys } from '../common/a11y'
 
 const POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"
 
+/** On the frame's <html> while the quoted earlier messages are folded away (see lib/mail-quoted.ts) */
+const HIDE_QUOTED = 'hubbub-hide-quoted'
+
 function frameDoc(html: string, plain: boolean): string {
   const css = plain
     ? `body{font:14px/1.55 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif);color:${color('--center-channel-color', '#3f4350')};background:transparent;}
 a{color:${color('--link-color', '#386fe5')}}`
     : `body{font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#222;background:#fff;}`
-  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}">
+  return `<!doctype html><html class="${HIDE_QUOTED}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}">
 <style>html,body{margin:0;padding:0}body{padding:${plain ? '0' : '12px'};overflow-wrap:anywhere;word-break:break-word}
 ${css}
 img{max-width:100%;height:auto}pre{white-space:pre-wrap}
 blockquote[type=cite],blockquote{margin:0 0 0 4px;padding-left:10px;border-left:3px solid #c8cbd2;color:inherit}
 img[data-hubbub-remote]{display:none}
 a.hubbub-deceptive{outline:2px solid #d24b4e;outline-offset:1px;border-radius:2px}
+html.${HIDE_QUOTED} .${QUOTED}{display:none!important}
 </style></head><body>${html}</body></html>`
 }
 
@@ -33,16 +38,33 @@ function color(name: string, fallback: string): string {
 export function MailFrame({
   html,
   plain,
+  showQuoted = false,
   onLink
 }: {
   html: string
   plain: boolean
+  /** The quoted earlier messages marked in it shown (they're folded away otherwise) */
+  showQuoted?: boolean
   /** A mailto: link clicked */
   onLink?: (href: string) => void
 }) {
   const { t } = useTranslation(['mail', 'common'])
   const frame = useRef<HTMLIFrameElement>(null)
   const [height, setHeight] = useState(80)
+  const quotedShown = useRef(showQuoted)
+  quotedShown.current = showQuoted
+
+  useEffect(() => {
+    const el = frame.current
+    const doc = el?.contentDocument
+    if (!el || !doc?.body) return
+    doc.documentElement.classList.toggle(HIDE_QUOTED, !showQuoted)
+    // Measured with no height of its own: the text is shorter than the frame when the quote folds away
+    el.style.height = '0px'
+    const fits = Math.max(40, doc.documentElement.scrollHeight)
+    el.style.height = `${fits}px`
+    setHeight(fits)
+  }, [showQuoted])
 
   useEffect(() => {
     const el = frame.current
@@ -51,6 +73,7 @@ export function MailFrame({
     const ready = (): void => {
       const doc = el.contentDocument
       if (!doc?.body) return
+      doc.documentElement.classList.toggle(HIDE_QUOTED, !quotedShown.current)
       const fit = (): void => setHeight(Math.max(40, doc.documentElement.scrollHeight))
       fit()
       observer?.disconnect()
