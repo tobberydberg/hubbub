@@ -12,7 +12,8 @@ All notable changes to Hubbub are documented here. The format follows
   **Settings → Microsoft 365**, in three parts: **App registration** (the Application (client) ID and
   tenant from Microsoft Entra, typed once and kept on this computer), **Sign in** (where the account
   shows, its parts, and **Sign in with Microsoft**) and **Signed-in accounts**. Accounts you already
-  signed in with stay as they are, and their registration is filled in for you.
+  signed in with stay as they are, and their registration is filled in for you. The page sits just above
+  **About**.
 
 ### Fixed
 

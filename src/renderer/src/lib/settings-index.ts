@@ -15,7 +15,6 @@ export type SettingsKey = ParseKeys<'settings'>
 
 export type SettingsPage =
   | 'accounts'
-  | 'microsoft'
   | 'features'
   | 'appearance'
   | 'notifications'
@@ -26,6 +25,7 @@ export type SettingsPage =
   | 'ai'
   | 'desktop'
   | 'advanced'
+  | 'microsoft'
   | 'about'
 
 /** The tabs Settings had before, which other places in Hubbub may still open */
@@ -56,15 +56,6 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'mail-accounts', title: 'sections.accounts.mail-accounts' },
       { id: 'other-calendars', title: 'sections.accounts.other-calendars' },
       { id: 'addresses', title: 'sections.accounts.addresses' }
-    ]
-  },
-  {
-    id: 'microsoft',
-    label: 'nav.microsoft',
-    sections: [
-      { id: 'registration', title: 'sections.microsoft.registration' },
-      { id: 'sign-in', title: 'sections.microsoft.sign-in' },
-      { id: 'signed-in', title: 'sections.microsoft.signed-in' }
     ]
   },
   {
@@ -153,6 +144,15 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     sections: [
       { id: 'live-updates', title: 'sections.advanced.live-updates' },
       { id: 'certificates', title: 'sections.advanced.certificates' }
+    ]
+  },
+  {
+    id: 'microsoft',
+    label: 'nav.microsoft',
+    sections: [
+      { id: 'registration', title: 'sections.microsoft.registration' },
+      { id: 'sign-in', title: 'sections.microsoft.sign-in' },
+      { id: 'signed-in', title: 'sections.microsoft.signed-in' }
     ]
   },
   {

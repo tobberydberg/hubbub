@@ -45,7 +45,6 @@ const isMac = window.hubbub.platform === 'darwin'
 
 const ICONS: Record<SettingsPage, React.ReactNode> = {
   accounts: <UserRound size={16} />,
-  microsoft: <LayoutGrid size={16} />,
   features: <Blocks size={16} />,
   appearance: <Palette size={16} />,
   notifications: <Bell size={16} />,
@@ -56,6 +55,7 @@ const ICONS: Record<SettingsPage, React.ReactNode> = {
   ai: <Sparkles size={16} />,
   desktop: <Monitor size={16} />,
   advanced: <SlidersHorizontal size={16} />,
+  microsoft: <LayoutGrid size={16} />,
   about: <Info size={16} />
 }
 
