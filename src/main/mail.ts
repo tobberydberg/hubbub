@@ -446,7 +446,7 @@ export function registerMailIpc(handle: Handle): void {
     if (!offer) throw new Error(mt('polish2.mail.noOfferedKey'))
     keepAutocrypt(offer)
   })
-  handle('mail:testSmtp', (accountId: string, smtp: SmtpSettings, password?: string) =>
-    testSmtp(accountId, smtp, password)
+  handle('mail:testSmtp', (accountId: string, smtp: SmtpSettings, password?: string, mailUsername?: string) =>
+    testSmtp(accountId, smtp, password, typeof mailUsername === 'string' ? mailUsername : undefined)
   )
 }

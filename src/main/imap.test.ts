@@ -73,6 +73,36 @@ describe('the mail password and the server for sending', () => {
     expect(smtpCredentials('a').password).toBe('own')
   })
 
+  it('can be tried while mail is first set up, with what the form holds', () => {
+    // Nothing stored yet: the typed password and the form's user name are all there is
+    expect(smtpCredentials('new', smtp('smtp.example.com'), 'typed', ' anna@example.com ')).toEqual({
+      smtp: smtp('smtp.example.com'),
+      username: 'anna@example.com',
+      password: 'typed'
+    })
+    expect(
+      smtpCredentials(
+        'new',
+        smtp('smtp.example.com', { username: 'sender', ownPassword: true }),
+        'own',
+        'anna'
+      )
+    ).toMatchObject({ username: 'sender', password: 'own' })
+    expect(() => smtpCredentials('new', smtp('smtp.example.com'))).toThrow(/No mail server is set up/)
+    expect(() => smtpCredentials('new')).toThrow(/No mail server is set up/)
+  })
+
+  it('signs in as the user in the form only with the password typed for it', () => {
+    setImapSettings('a', settings('smtp.example.com'), 'secret')
+    expect(smtpCredentials('a', smtp('smtp.example.com'), 'typed', 'other@example.com').username).toBe(
+      'other@example.com'
+    )
+    expect(smtpCredentials('a', smtp('smtp.example.com'), undefined, 'other@example.com')).toMatchObject({
+      username: 'anna@example.com',
+      password: 'secret'
+    })
+  })
+
   it('keeps settings saved before this was kept working, and nothing more', () => {
     files.set('imap.json', {
       a: { ...settings('smtp.provider.test'), password: { value: 'secret', encrypted: false } }

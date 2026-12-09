@@ -150,8 +150,13 @@ function compile(opts: Mail.Options, keepBcc: boolean): Promise<Buffer> {
   return node.build()
 }
 
-function transport(accountId: string, smtp?: SmtpSettings, password?: string): Transporter {
-  const s = smtpCredentials(accountId, smtp, password)
+function transport(
+  accountId: string,
+  smtp?: SmtpSettings,
+  password?: string,
+  mailUsername?: string
+): Transporter {
+  const s = smtpCredentials(accountId, smtp, password, mailUsername)
   return nodemailer.createTransport(
     {
       host: s.smtp.host,
@@ -438,15 +443,19 @@ export async function saveDraft(
   return uid ? { folder, uid } : null
 }
 
-/** Tries the settings for sending: connects and signs in, sends nothing */
+/**
+ * Tries the settings for sending: connects and signs in, sends nothing. `mailUsername`: the mail server's
+ * user name in the form, used where sending has none of its own.
+ */
 export async function testSmtp(
   accountId: string,
   smtp: SmtpSettings,
-  password?: string
+  password?: string,
+  mailUsername?: string
 ): Promise<{ ok: boolean; error?: string }> {
   let t: Transporter
   try {
-    t = transport(accountId, smtp, password)
+    t = transport(accountId, smtp, password, mailUsername)
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) }
   }

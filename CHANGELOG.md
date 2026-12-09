@@ -6,6 +6,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A mail server can be set up with sending in one go**: adding a mail server (IMAP) together with a
+  server for sending (SMTP) for the first time failed at **Test connection** with "Reading works, but
+  sending doesn't: No mail server is set up", and so couldn't be saved either. The test for sending looked
+  for settings already saved, which a first setup doesn't have. It now uses what's in the form. It also
+  signs in to the server for sending as the user name in the form, not the one saved before, when that was
+  changed.
+
 ## [0.13.1] - 2026-12-09
 
 ### Fixed

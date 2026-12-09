@@ -230,27 +230,37 @@ function credentials(accountId: string): { settings: ImapSettings; password: str
   return { settings, password: decrypt(password) }
 }
 
-/** Where and how to send mail: the SMTP settings, with the user name and password to sign in with */
+/**
+ * Where and how to send mail: the SMTP settings, with the user name and password to sign in with.
+ * Settings being tried come with the password typed for them and the mail server's user name in the form
+ * (`mailUsername`): while mail is first set up nothing is stored yet, and both come from the form only.
+ */
 export function smtpCredentials(
   accountId: string,
   smtp?: SmtpSettings,
-  newPassword?: string
+  newPassword?: string,
+  mailUsername?: string
 ): { smtp: SmtpSettings; username: string; password: string } {
   const s = load()[accountId]
-  if (!s?.password) throw new Error(mt('polish2.imap.notSetUp'))
-  const settings = smtp ?? s.smtp
+  const kept = s?.password ? s : undefined
+  if (!kept && newPassword === undefined) throw new Error(mt('polish2.imap.notSetUp'))
+  const settings = smtp ?? kept?.smtp
   if (!settings) throw new Error(mt('polish2.imap.sendingNotSetUp'))
   let password: string
-  if (settings.ownPassword) {
-    if (newPassword !== undefined) password = newPassword
-    else if (s.smtpPassword && s.smtp && sameSmtpServer(s.smtp, settings)) password = decrypt(s.smtpPassword)
+  if (newPassword !== undefined) password = newPassword
+  else if (!kept) throw new Error(mt('polish2.imap.notSetUp'))
+  else if (settings.ownPassword) {
+    if (kept.smtpPassword && kept.smtp && sameSmtpServer(kept.smtp, settings))
+      password = decrypt(kept.smtpPassword)
     else throw new Error(mt('polish2.imap.enterSendingPassword'))
-  } else if (newPassword !== undefined) password = newPassword
+  }
   // The mail password goes only to the mail server's own domain, or to the server for sending it was
   // typed for: never to one the window just names
-  else if (mayReuse(s, settings)) password = decrypt(s.password)
+  else if (mayReuse(kept, settings)) password = decrypt(kept.password as Secret)
   else throw new Error(mt('polish2.imap.reuseRefused'))
-  return { smtp: settings, username: settings.username || s.username, password }
+  // The user name in the form counts with the password typed for it; a stored password keeps its own
+  const typedFor = newPassword !== undefined ? mailUsername?.trim() : undefined
+  return { smtp: settings, username: settings.username || typedFor || kept?.username || '', password }
 }
 
 /** The mail server's settings and password, for the filter server (ManageSieve) with the same login */

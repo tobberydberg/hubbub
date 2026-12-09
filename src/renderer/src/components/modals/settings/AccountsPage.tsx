@@ -276,7 +276,7 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
       return false
     }
     if (sending && smtp) {
-      const sent = await window.hubbub.mail.testSmtp(accountId, smtp, smtpPass)
+      const sent = await window.hubbub.mail.testSmtp(accountId, smtp, smtpPass, config.username)
       setBusy(null)
       if (!sent.ok) {
         setStatus({

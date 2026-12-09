@@ -138,7 +138,8 @@ const api: HubbubApi = {
     saveToNextcloud: (accountId, key, id, folder) =>
       invoke('mail:saveToNextcloud', accountId, key, id, folder),
     discover: (email) => invoke('mail:discover', email),
-    testSmtp: (accountId, smtp, password) => invoke('mail:testSmtp', accountId, smtp, password),
+    testSmtp: (accountId, smtp, password, mailUsername) =>
+      invoke('mail:testSmtp', accountId, smtp, password, mailUsername),
     onChanged: (cb) => {
       const listener = (_: unknown, accountId: string): void => cb(accountId)
       ipcRenderer.on('mail:changed', listener)

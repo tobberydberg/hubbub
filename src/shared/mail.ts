@@ -485,7 +485,13 @@ export interface MailApi {
   /** Finds the mail server settings for an address */
   discover(email: string): Promise<MailDiscovery | null>
   /** Tries sending settings (without sending anything) */
-  testSmtp(accountId: string, smtp: SmtpSettings, password?: string): Promise<{ ok: boolean; error?: string }>
+  testSmtp(
+    accountId: string,
+    smtp: SmtpSettings,
+    password?: string,
+    /** The mail server's user name in the form, for sending without one of its own */
+    mailUsername?: string
+  ): Promise<{ ok: boolean; error?: string }>
   /** Something changed that the window should read again (a scheduled message went, a snooze ended) */
   onChanged(cb: (accountId: string) => void): () => void
   /** The largest message the server for sending takes (SMTP SIZE), when it says */
