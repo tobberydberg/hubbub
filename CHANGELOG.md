@@ -14,6 +14,9 @@ All notable changes to Hubbub are documented here. The format follows
   for settings already saved, which a first setup doesn't have. It now uses what's in the form. It also
   signs in to the server for sending as the user name in the form, not the one saved before, when that was
   changed.
+- **Clearing the server for sending works**: with the name of the server for sending emptied, **Test
+  connection** and **Save** answered "Invalid server name for sending" instead of taking it as mail
+  without sending.
 
 ## [0.13.1] - 2026-12-09
 

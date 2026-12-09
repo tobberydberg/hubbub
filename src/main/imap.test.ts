@@ -103,6 +103,14 @@ describe('the mail password and the server for sending', () => {
     })
   })
 
+  it('takes a server for sending without a name as none', () => {
+    setImapSettings('a', { ...settings(), smtp: smtp('  ') }, 'secret')
+    expect(() => smtpCredentials('a')).toThrow(/Sending mail isn’t set up/)
+    expect(() => setImapSettings('a', { ...settings(), smtp: smtp('smtp example.com') }, 'secret')).toThrow(
+      /Invalid server name for sending/
+    )
+  })
+
   it('keeps settings saved before this was kept working, and nothing more', () => {
     files.set('imap.json', {
       a: { ...settings('smtp.provider.test'), password: { value: 'secret', encrypted: false } }

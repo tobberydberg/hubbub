@@ -158,7 +158,8 @@ function clean(s: ImapSettings): ImapSettings {
     folders: cleanFolders(s.folders),
     ...(email ? { email } : {}),
     ...(s.name?.trim() ? { name: s.name.trim() } : {}),
-    ...(s.smtp ? { smtp: cleanSmtp(s.smtp) } : {}),
+    // A server for sending without a name is none: the form keeps its other fields when the name is cleared
+    ...(s.smtp?.host?.trim() ? { smtp: cleanSmtp(s.smtp) } : {}),
     ...(s.saveSent === false ? { saveSent: false } : {})
   }
 }
