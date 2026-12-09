@@ -12,6 +12,9 @@ in **Settings → Accounts → Mail accounts**:
 
 - **Folders** with unread counts; make, rename and delete folders, mark one read, and empty Trash and Junk.
   Folders others share with you are grouped under **Shared**.
+- **Marked read** after 3 seconds of reading by default: the seconds count only while the message is open
+  and Hubbub's window is in front. Right away, after 10 seconds or only by hand (<kbd>U</kbd>) in
+  Settings → Mail.
 - **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
   In a conversation, the newest and the unread messages are open; click an earlier one to open it, and
   click an open message's header bar (or its date, from the keyboard) to collapse it again.

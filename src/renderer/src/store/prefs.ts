@@ -10,6 +10,7 @@ import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
 import type { Corner } from '@renderer/calls/selfview'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
+import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
 export type ThemeName =
@@ -269,8 +270,8 @@ export interface PrefsState {
   mailReceipts: 'ask' | 'never'
   /** Mail: an invitation's mail goes to Trash once you answer it from the mail (yes only, or any answer) */
   mailInviteTrash: InviteTrash
-  /** Mail: messages marked read when opened, or only by hand */
-  mailMarkRead: 'open' | 'manual'
+  /** Mail: when an opened message is marked read: right away, after 3 or 10 seconds, or only by hand */
+  mailMarkRead: MailMarkRead
   /** Mail: messages grouped into conversations in the list */
   mailConversations: boolean
   /** Mail: write new messages as plain text */
@@ -418,7 +419,7 @@ export const usePrefs = create<PrefsState>()(
       mailReceiptDefault: false,
       mailReceipts: 'ask',
       mailInviteTrash: 'off',
-      mailMarkRead: 'open',
+      mailMarkRead: '3s',
       mailConversations: true,
       mailPlainText: false,
       mailLinkLimitMb: 10,
@@ -471,13 +472,15 @@ export const usePrefs = create<PrefsState>()(
     }),
     {
       name: 'hubbub-prefs',
-      version: 3,
+      version: 4,
       migrate: (persisted, version) => {
         const prefs = persisted as Partial<PrefsState>
         // Past meetings stayed 3 days by default; now as long as Talk keeps them (about 30 days)
         if (version < 2 && prefs.hidePastMeetingsDays === 3) prefs.hidePastMeetingsDays = 30
         // Hubbub was in English only: it now follows the system's language until one is chosen
         if (version < 3 && !prefs.language) prefs.language = 'system'
+        // Marking read got seconds: "when opened" (the old default) becomes 3 seconds; "manually" stays
+        if (version < 4) prefs.mailMarkRead = migrateMarkRead(prefs.mailMarkRead)
         return prefs as PrefsState
       }
     }

@@ -22,6 +22,11 @@ All notable changes to Hubbub are documented here. The format follows
   in the mail that would be too dark to read become lighter (keeping their hue), and black and grey text
   takes the theme's colour. A mail with a design of its own, such as a newsletter with coloured
   backgrounds, is still shown as it was made, on white.
+- **Choose when a message is marked read**: Settings → Mail → **Mark messages read** offers **Right away**,
+  **After 3 seconds** (the new default), **After 10 seconds** and **Manually**. The seconds count only
+  while the message stays open on screen and Hubbub's window is in front, so flicking through messages
+  no longer marks them all read. If you had chosen not to mark messages read when opened, that stays;
+  the old "when opened" becomes 3 seconds.
 
 ### Changed
 

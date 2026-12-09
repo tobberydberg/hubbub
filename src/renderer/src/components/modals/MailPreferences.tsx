@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { MailIdentity } from '@shared/mail'
 import type { InviteTrash } from '@renderer/lib/invitations'
+import { MARK_READ_CHOICES, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import { isEmail } from '@renderer/lib/mail-compose'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
@@ -24,11 +25,18 @@ export function MailReading() {
   const p = usePrefs()
   return (
     <>
-      <Row title={t('mailPrefs.markRead.title')} sub={t('mailPrefs.markRead.sub')}>
-        <Toggle
-          on={p.mailMarkRead === 'open'}
-          onChange={(v) => p.set({ mailMarkRead: v ? 'open' : 'manual' })}
-        />
+      <Row title={t('mailFb.markRead.title')} sub={t('mailFb.markRead.sub')}>
+        <select
+          className="setting-select"
+          value={p.mailMarkRead}
+          onChange={(e) => p.set({ mailMarkRead: e.target.value as MailMarkRead })}
+        >
+          {MARK_READ_CHOICES.map((c) => (
+            <option key={c} value={c}>
+              {t(`mailFb.markRead.${c}`)}
+            </option>
+          ))}
+        </select>
       </Row>
       <Row title={t('mailPrefs.conversations.title')} sub={t('mailPrefs.conversations.sub')}>
         <Toggle on={p.mailConversations} onChange={(v) => p.set({ mailConversations: v })} />
