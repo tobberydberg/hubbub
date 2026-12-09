@@ -71,6 +71,9 @@ All notable changes to Hubbub are documented here. The format follows
   for a calendar file (Calendar's import, to add its events to the calendar you choose) or a picture (the
   viewer), **Open in** _the default app_ (such as Calendar or Outlook for a calendar file), or **Open
   with** another app on this computer that can open it. Clicking a calendar file's name asks the same.
+- **Quoted text folded or shown, as you like**: **Settings → Mail → Quoted text** chooses whether the
+  earlier messages quoted at the end of a reply are **Folded** behind **Show quoted text** (the default)
+  or **Shown** in full. Either way, the button under the message folds or shows them.
 
 ### Changed
 

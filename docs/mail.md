@@ -29,7 +29,7 @@ in **Settings → Accounts → Mail accounts**:
   was made, on white.
 - **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
   shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
-  are shown in full.
+  are shown in full. To always see them, choose **Shown** in **Settings → Mail → Quoted text**.
 - **Read receipts** go out only when you say so. **Unsubscribe** with one click where the sender offers it.
 - **Attachments** open, save to your computer, or save into your Nextcloud files. **Open** asks where: in
   Hubbub (a calendar file goes to Calendar's import, a picture to the viewer), in the default app, or

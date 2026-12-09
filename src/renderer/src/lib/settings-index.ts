@@ -344,6 +344,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
 
   // Mail
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
+  e('mail', 'reading', 'openwith.quoted.title', ['openwith.quoted.index'], ['mailQuotedText']),
   e('mail', 'reading', 'mailPrefs.conversations.title', ['index.mailConversations'], ['mailConversations']),
   e('mail', 'reading', 'mailPrefs.pictures.title', ['index.mailTrustedImages'], ['mailTrustedImages']),
   e('mail', 'writing', 'mailPrefs.plainText.title', ['index.mailPlainText'], ['mailPlainText']),

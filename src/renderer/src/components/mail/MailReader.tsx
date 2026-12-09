@@ -297,8 +297,8 @@ function MessageCard({
   const body = read?.body
   const folder = folderOfMessage(accountId, m)
   const from = m.from[0]
-  // The earlier messages quoted at its end, folded away until asked for
-  const [showQuoted, setShowQuoted] = useState(false)
+  // The earlier messages quoted at its end, folded away until asked for (unless Settings shows them)
+  const [showQuoted, setShowQuoted] = useState(() => usePrefs.getState().mailQuotedText === 'shown')
   const html = body?.html
   const plain = body?.plain ?? false
   const quoted = useMemo(

@@ -277,6 +277,8 @@ export interface PrefsState {
   mailInviteTrash: InviteTrash
   /** Mail: when an opened message is marked read: right away, after 3 or 10 seconds, or only by hand */
   mailMarkRead: MailMarkRead
+  /** Mail: the earlier messages quoted at the end of a reply, folded away (until asked for) or shown */
+  mailQuotedText: 'folded' | 'shown'
   /** Mail: messages grouped into conversations in the list */
   mailConversations: boolean
   /** Mail: write new messages as plain text */
@@ -427,6 +429,7 @@ export const usePrefs = create<PrefsState>()(
       mailReceipts: 'ask',
       mailInviteTrash: 'off',
       mailMarkRead: '3s',
+      mailQuotedText: 'folded',
       mailConversations: true,
       mailPlainText: false,
       mailLinkLimitMb: 10,

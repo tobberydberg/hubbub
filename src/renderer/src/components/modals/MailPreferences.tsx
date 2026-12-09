@@ -6,6 +6,7 @@ import type { InviteTrash } from '@renderer/lib/invitations'
 import { MARK_READ_CHOICES, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import { isEmail } from '@renderer/lib/mail-compose'
 import { usePrefs } from '@renderer/store/prefs'
+import { MailQuotedSetting } from './settings/MailQuotedSetting'
 import { useMail } from '@renderer/store/mail'
 import { forgetMail } from '@renderer/sync/mail'
 import { Toggle } from '../common/Modal'
@@ -40,6 +41,7 @@ export function MailReading() {
           ))}
         </select>
       </Row>
+      <MailQuotedSetting />
       <Row title={t('mailPrefs.conversations.title')} sub={t('mailPrefs.conversations.sub')}>
         <Toggle on={p.mailConversations} onChange={(v) => p.set({ mailConversations: v })} />
       </Row>

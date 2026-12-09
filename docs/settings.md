@@ -56,7 +56,7 @@ background. All are on to begin with; a part your server can't do says so.
 
 ## Mail
 
-- **Reading**: **Mark messages read** (right away, after 3 or 10 seconds of reading, or manually), **Group messages into conversations**, and the senders
+- **Reading**: **Mark messages read** (right away, after 3 or 10 seconds of reading, or manually), **Quoted text** (folded, the default, or shown), **Group messages into conversations**, and the senders
   whose **pictures from the internet** you always show.
 - **Writing**: **Write in plain text**, **Time to take back a sent message** (none to 30 seconds), your
   **Templates**, and read receipts (ask for them; and what to do when a message asks for one).

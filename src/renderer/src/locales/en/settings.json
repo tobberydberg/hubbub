@@ -1122,6 +1122,13 @@
     }
   },
   "openwith": {
-    "inDefaultNamed": "In the default app ({{app}})"
+    "inDefaultNamed": "In the default app ({{app}})",
+    "quoted": {
+      "title": "Quoted text",
+      "sub": "The earlier messages quoted at the end of a reply: folded away behind “Show quoted text”, or shown in full",
+      "folded": "Folded",
+      "shown": "Shown",
+      "index": "quoted quote reply earlier messages fold folded hide show collapse expand history"
+    }
   }
 }

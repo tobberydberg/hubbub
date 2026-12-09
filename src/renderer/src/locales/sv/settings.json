@@ -1122,6 +1122,13 @@
     }
   },
   "openwith": {
-    "inDefaultNamed": "I standardappen ({{app}})"
+    "inDefaultNamed": "I standardappen ({{app}})",
+    "quoted": {
+      "title": "Citerad text",
+      "sub": "Tidigare meddelanden som citeras i slutet av ett svar: dolda bakom ”Visa citerad text”, eller visade i sin helhet",
+      "folded": "Dold",
+      "shown": "Visad",
+      "index": "citerad citat svar tidigare meddelanden dölj visa fäll ihop expandera historik quoted"
+    }
   }
 }
