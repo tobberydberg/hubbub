@@ -521,5 +521,19 @@
     "movedUp": "Moved up",
     "movedDown": "Moved down",
     "embeddedPage": "Page from the server. Press F6 to come back to Hubbub."
+  },
+  "settingsTidy": {
+    "partSettings": {
+      "chat": "Chat settings…",
+      "calls": "Call settings…",
+      "mail": "Mail settings…",
+      "calendar": "Calendar settings…",
+      "contacts": "Contacts settings…",
+      "files": "Files settings…",
+      "notes": "Notes settings…",
+      "tasks": "Tasks settings…",
+      "deck": "Deck settings…",
+      "assistant": "AI settings…"
+    }
   }
 }

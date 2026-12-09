@@ -5,6 +5,14 @@ Settings to find a setting by its name or words you'd look for it by ("dark", "s
 "vacation"): choosing a result opens its page and highlights it. Rarely changed settings sit under **More
 options** on their page.
 
+To go straight to the settings of the part you're in, click the gear at the right of its sidebar's header
+(Mail, Calendar, Contacts, Files, Notes, Tasks, Deck and the Assistant), or right-click its button in the
+left bar and choose **Mail settings…**, **Calendar settings…** and so on. For the chat, it's **Chat
+settings…** in the menu under the server's name at the top of the sidebar, or the right-click on **Chat**.
+Settings opens at that part's page, or at the section its settings are in: Tasks and Deck at **Calendar →
+Tasks**, Notes at **Calendar → Meetings** (the meeting notes it makes), Contacts at **Mail → Suggested
+contacts**, Calls at **Chat and calls → Calls**.
+
 Settings marked *per server* show one row for each server.
 
 ## Accounts

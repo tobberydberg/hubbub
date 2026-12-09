@@ -52,6 +52,7 @@ import { showMail } from '@renderer/sync/mail'
 import { useSpringLoad } from '../common/drop'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { MicrosoftRail } from './MicrosoftRail'
+import { openPartSettings, usePartSettingsLabel } from '../common/PartSettings'
 import { announce } from '../common/a11y'
 import { useRovingList } from '../common/roving'
 
@@ -472,6 +473,9 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
   }
   const shownNow = menu?.mode ? shownModes() : []
   const at = menu?.mode ? shownNow.indexOf(menu.mode) : -1
+  // A part right-clicked (not a shortcut): the way to its settings
+  const part = menu?.mode && !menu.mode.startsWith('sc:') ? (menu.mode as ModeId) : null
+  const partSettingsLabel = usePartSettingsLabel()
 
   return (
     <div
@@ -546,6 +550,19 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
                 onClick={() => {
                   setMenu(null)
                   removeShortcut(id, menu.shortcut!.id)
+                }}
+              />
+              <MenuSeparator />
+            </>
+          )}
+          {part && (
+            <>
+              <MenuItem
+                icon={<Settings size={18} />}
+                label={partSettingsLabel(part)}
+                onClick={() => {
+                  setMenu(null)
+                  openPartSettings(part)
                 }}
               />
               <MenuSeparator />

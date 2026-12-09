@@ -76,6 +76,10 @@ All notable changes to Hubbub are documented here. The format follows
   tasks and Deck's boards in the calendar. **Opening files** moved from Desktop to a new **Settings →
   Files** page. Links and buttons that opened the old places open the new ones, and the search in Settings
   finds everything where it is now.
+- **A shortcut to the settings of the part you're in**: a small gear at the right of the sidebar header in
+  Mail, Calendar, Contacts, Files, Notes, Tasks, Deck and the Assistant opens Settings at that part's
+  settings; right-clicking a part's button in the left bar offers the same (**Mail settings…**, **Calendar
+  settings…**, …), and the chat has **Chat settings…** in the menu under the server's name.
 
 ### Fixed
 

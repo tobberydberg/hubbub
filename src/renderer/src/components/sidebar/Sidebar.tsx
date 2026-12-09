@@ -33,6 +33,7 @@ import {
   Plus,
   Search,
   Settings,
+  SlidersHorizontal,
   Star,
   Archive,
   ArrowDown,
@@ -107,6 +108,7 @@ import { VipBadge } from '../common/VipStar'
 import { useDropTarget } from '../common/drop'
 import { dropInConversation, dropInFollowUp } from '@renderer/sync/drops'
 import { useRovingList } from '../common/roving'
+import { openPartSettings } from '../common/PartSettings'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -266,6 +268,14 @@ export function Sidebar() {
             onClick={() => {
               headerMenu.close()
               setApp({ modal: { type: 'server-settings', accountId } })
+            }}
+          />
+          <MenuItem
+            icon={<SlidersHorizontal size={18} />}
+            label={t('settingsTidy.partSettings.chat')}
+            onClick={() => {
+              headerMenu.close()
+              openPartSettings('chat')
             }}
           />
           <MenuItem
