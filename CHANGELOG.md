@@ -20,6 +20,11 @@ All notable changes to Hubbub are documented here. The format follows
   says where it is) and updates it there; and an invitation the calendar refuses for good is left alone,
   noted once, and can still be applied from its mail.
 
+### Changed
+
+- **Mail servers see "Hubbub" and its version**: over IMAP, Hubbub introduced itself with the name of the
+  library it uses, so an administrator couldn't tell which app a connection came from.
+
 ## [0.13.0] - 2026-12-08
 
 ### Added

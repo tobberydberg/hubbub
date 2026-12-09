@@ -1,3 +1,4 @@
+import { app } from 'electron'
 import { ImapFlow, type MessageStructureObject } from 'imapflow'
 import type { SmtpSettings } from '@shared/mail'
 import {
@@ -204,6 +205,8 @@ export function imapClient(s: ImapSettings, password: string): ImapFlow {
     doSTARTTLS: s.security === 'starttls' ? true : s.security === 'none' ? false : undefined,
     auth: { user: s.username, pass: password },
     tls: { rejectUnauthorized: true, servername: s.host },
+    // Who is connecting, for the mail server's log: Hubbub, not the library it uses (the default)
+    clientInfo: { name: 'Hubbub', version: app.getVersion(), vendor: false, 'support-url': false },
     logger: false,
     disableAutoIdle: true,
     connectionTimeout: 20_000,
