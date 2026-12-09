@@ -17,6 +17,11 @@ All notable changes to Hubbub are documented here. The format follows
   what was just written. Hubbub knows the quotes of Gmail, Outlook, Apple Mail, Thunderbird, Nextcloud Mail
   and its own, and the "> " lines of plain text. Answers written between the quoted lines stay as they
   are, a forwarded message is never hidden, and a message that is all quote is shown in full.
+- **Reading mail follows a dark theme**: in a dark theme (Indigo, Onyx, Cleura AI Night) a message is no
+  longer a white page: it takes the theme's background and text colour, as writing already did. Colours
+  in the mail that would be too dark to read become lighter (keeping their hue), and black and grey text
+  takes the theme's colour. A mail with a design of its own, such as a newsletter with coloured
+  backgrounds, is still shown as it was made, on white.
 
 ### Changed
 

@@ -15804,3 +15804,7 @@ button.mail-message-to[aria-expanded='true'] {
   background: var(--cc-08);
   color: var(--center-channel-color);
 }
+/* mail-fb: in a dark theme, a message without a design of its own follows the theme */
+.mail-frame.themed {
+  background: transparent;
+}

@@ -21,6 +21,9 @@ in **Settings → Accounts → Mail accounts**:
 - **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked
   until you show them (or always, for a sender or domain). Hubbub warns about senders your mail server
   couldn't confirm, names with another address in them, and links that go somewhere else than they say.
+- **Dark themes**: in a dark theme, a message takes the theme's colours (too-dark colours in it are made
+  lighter); a mail with a design of its own, like a newsletter with coloured backgrounds, is shown as it
+  was made, on white.
 - **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
   shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
   are shown in full.
