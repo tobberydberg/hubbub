@@ -2,18 +2,20 @@ import { t } from '@renderer/i18n'
 import { deck } from '@renderer/api/deck'
 import {
   labelTaken,
+  moveStack,
   withLabel,
   type DeckBoard,
   type DeckLabel,
   type DeckShare,
+  type DeckStack,
   type ShareRights
 } from '@renderer/lib/deck'
 import { setApp, showToast } from '@renderer/store/app'
 import { deckOf, keep, loadBoard, online, patch, type BoardDialog } from './deck'
 
 // A board's own settings in Deck, besides its name and colour (see deck.ts): whom it's shared with and
-// what they may do, and its tags. They need the connection, as on the web; only those who may manage the
-// board change them (Deck refuses the others).
+// what they may do, its tags, the order of its lists and which is its "done" list. They need the
+// connection, as on the web; only those who may manage the board change them (Deck refuses the others).
 
 /** Opens one of a board's dialogs (null: closes it) */
 export function openBoardDialog(accountId: string, dialog: BoardDialog | null): void {
@@ -198,4 +200,60 @@ export function deleteTag(accountId: string, boardId: number, label: DeckLabel):
       }
     }
   })
+}
+
+// Lists: their order, and the "done" list
+
+const setStacks = (accountId: string, boardId: number, stacks: DeckStack[]): void => {
+  patch(accountId, (a) => ({ stacks: { ...a.stacks, [boardId]: stacks } }))
+  keep(accountId, boardId)
+}
+
+/** Moves a list to a place among the board's lists (as it ends up); whether it moved */
+export async function moveStackTo(
+  accountId: string,
+  boardId: number,
+  stackId: number,
+  index: number
+): Promise<boolean> {
+  const before = deckOf(accountId).stacks[boardId] ?? []
+  const after = moveStack(before, stackId, index)
+  if (after === before || after.every((s) => before.find((b) => b.id === s.id)?.order === s.order))
+    return false
+  // Shown at once; as it was when Deck refuses
+  setStacks(accountId, boardId, after)
+  const changed = after.filter((s) => before.find((b) => b.id === s.id)?.order !== s.order)
+  const moved = await online(accountId, async () => {
+    await deck(accountId).reorderStack(boardId, stackId, index, changed)
+    return true
+  })
+  if (!moved) {
+    setStacks(accountId, boardId, before)
+    return false
+  }
+  return true
+}
+
+/**
+ * Makes a list the board's "done" list, or no longer (Deck marks the cards in it done, and those moved
+ * into it later); the board is read again for its cards. Whether it changed.
+ */
+export async function setDoneList(accountId: string, stack: DeckStack, on: boolean): Promise<boolean> {
+  const done = await online(accountId, async () => {
+    await deck(accountId).setDoneStack(stack.boardId, stack.id, on)
+    return true
+  })
+  if (!done) return false
+  patch(accountId, (a) => ({
+    stacks: {
+      ...a.stacks,
+      [stack.boardId]: (a.stacks[stack.boardId] ?? []).map((s) => ({
+        ...s,
+        doneColumn: s.id === stack.id ? on : on ? false : s.doneColumn
+      }))
+    }
+  }))
+  keep(accountId, stack.boardId)
+  await loadBoard(accountId, stack.boardId)
+  return true
 }

@@ -186,6 +186,14 @@
       "menu": "Taggar…",
       "edit": "Ändra taggar",
       "make": "Skapa taggar"
+    },
+    "lists": {
+      "movedTo": "Flyttade listan {{list}} till plats {{n}} av {{count}}",
+      "grip": "Dra för att flytta ”{{title}}”, eller ← och → från tangentbordet",
+      "gripLabel": "Flytta listan {{title}}, plats {{n}} av {{count}}: vänster- och högerpil",
+      "moveLeft": "Flytta åt vänster",
+      "moveRight": "Flytta åt höger",
+      "doneList": "Klar-lista: kort här är klara"
     }
   }
 }

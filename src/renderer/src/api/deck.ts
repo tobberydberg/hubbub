@@ -132,6 +132,30 @@ export function deck(accountId: string) {
         await data<Raw>('PUT', `${REST}/boards/${s.boardId}/stacks/${s.id}`, { title, order: s.order })
       ),
     deleteStack: (s: DeckStack) => data<unknown>('DELETE', `${REST}/boards/${s.boardId}/stacks/${s.id}`),
+    /**
+     * Moves a list to a place among the board's lists (as it ends up): Deck numbers the others again
+     * around it. A Deck without that (older than its OCS API for lists) gets each list's place written.
+     */
+    reorderStack: async (
+      boardId: number,
+      stackId: number,
+      index: number,
+      all: DeckStack[]
+    ): Promise<void> => {
+      try {
+        await data<unknown>('PUT', `${OCS}/stacks/${stackId}/reorder`, { order: index, boardId })
+      } catch (err) {
+        if (!(err instanceof TalkError) || (err.status !== 404 && err.status !== 405)) throw err
+        for (const s of all)
+          await data<unknown>('PUT', `${REST}/boards/${boardId}/stacks/${s.id}`, {
+            title: s.title,
+            order: s.order
+          })
+      }
+    },
+    /** Makes a list the board's "done" list (cards in it, and moved into it, are done), or no longer */
+    setDoneStack: (boardId: number, stackId: number, isDone: boolean) =>
+      data<unknown>('PUT', `${OCS}/stacks/${stackId}/done`, { boardId, isDone }),
 
     getCard: async (b: number, s: number, c: number): Promise<DeckCard> =>
       cardFromApi(await data<Raw>('GET', card(b, s, c))),

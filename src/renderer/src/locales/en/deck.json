@@ -186,6 +186,14 @@
       "menu": "Tags…",
       "edit": "Edit tags",
       "make": "Make tags"
+    },
+    "lists": {
+      "movedTo": "Moved the list {{list}} to place {{n}} of {{count}}",
+      "grip": "Drag to move “{{title}}”, or ← and → from the keyboard",
+      "gripLabel": "Move the list {{title}}, place {{n}} of {{count}}: left and right arrow keys",
+      "moveLeft": "Move left",
+      "moveRight": "Move right",
+      "doneList": "Done list: cards here are done"
     }
   }
 }

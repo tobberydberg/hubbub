@@ -76,6 +76,10 @@ All notable changes to Hubbub are documented here. The format follows
   lists the board's tags to rename (where the name is written), give another colour, or delete (asks first,
   saying how many cards have it), and makes new ones. Changes show at once on every card with the tag. For
   those who may manage the board.
+- **Move a Deck board's lists**: drag a list by its heading to another place, or from the keyboard with the
+  handle beside its name (← and →; a screen reader hears where it went), or **Move left** / **Move right**
+  in its menu. The menu also sets or unsets the board's **Done list**: Deck marks the cards in it done, and
+  those moved into it later. For those who may manage the board.
 
 ### Changed
 

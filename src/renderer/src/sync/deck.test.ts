@@ -39,6 +39,8 @@ class FakeDeck {
   labels: Record<string, unknown>[] = [{ id: 5, title: 'Later', color: 'F1DB50' }]
   /** Per card: its attachments, as Deck 1.1 lists them */
   attachments = new Map<number, Record<string, unknown>[]>()
+  /** Deck's OCS API for lists (reorder, done list): not in an older Deck */
+  ocsStacks = true
   /** What the next upload answers */
   uploadAnswer: OcsResponse | null = null
   /** What you may do on the board */
@@ -189,6 +191,34 @@ class FakeDeck {
       }
       this.version++
       return ok(l)
+    }
+    const ocsStack = /^ocs:\/stacks\/(\d+)\/(reorder|done)$/.exec(path)
+    if (ocsStack) {
+      if (!this.ocsStacks) return no(404)
+      if (!this.rights.PERMISSION_MANAGE) return no(403)
+      const stack = this.stacks.find((x) => x.id === Number(ocsStack[1]))!
+      if (ocsStack[2] === 'done') {
+        const on = !!req.body?.isDone
+        if (on) for (const x of this.stacks) x.isDoneColumn = false
+        stack.isDoneColumn = on
+        if (on)
+          for (const c of this.cards.values())
+            if (c.stackId === stack.id && !c.done) c.done = '2026-12-09T10:00:00Z'
+      } else {
+        // As Deck does: the place it ends up, the others numbered again around it
+        const rest = [...this.stacks].sort((a, b) => a.order - b.order).filter((x) => x !== stack)
+        rest.splice(Number(req.body?.order), 0, stack)
+        rest.forEach((x, i) => (x.order = i))
+      }
+      this.version++
+      return ok(null)
+    }
+    const restStack = /^\/boards\/1\/stacks\/(\d+)$/.exec(path)
+    if (restStack && req.method === 'PUT') {
+      const stack = this.stacks.find((x) => x.id === Number(restStack[1]))!
+      Object.assign(stack, { title: req.body?.title, order: Number(req.body?.order) })
+      this.version++
+      return ok(stack)
     }
     const acl = /^\/boards\/1\/acl(?:\/(\d+))?$/.exec(path)
     if (acl) {
@@ -635,6 +665,55 @@ describe('sharing a board', () => {
     expect(await board2.shareBoard('acc', board(), 1, 'sales')).toBe(false)
     expect(server.acl).toEqual([])
     expect(h.toasts.join()).toMatch(/needs a connection/)
+  })
+})
+
+describe('a board’s lists', () => {
+  const lists = () => sortStacksOf(state().stacks[1] ?? [])
+  const serverLists = () => [...server.stacks].sort((a, b) => a.order - b.order).map((x) => x.title)
+  const sortStacksOf = (stacks: { title: string; order: number }[]) =>
+    [...stacks].sort((a, b) => a.order - b.order).map((x) => x.title)
+
+  it('moves a list, as Deck numbers them', async () => {
+    await openBoard()
+    expect(await board2.moveStackTo('acc', 1, 30, 0)).toBe(true)
+    expect(lists()).toEqual(['Done', 'To do', 'Doing'])
+    expect(serverLists()).toEqual(['Done', 'To do', 'Doing'])
+    expect(server.calls).toContain('PUT ocs:/stacks/30/reorder')
+    // Where it is already: nothing sent
+    server.calls = []
+    expect(await board2.moveStackTo('acc', 1, 30, 0)).toBe(false)
+    expect(server.calls).toEqual([])
+  })
+
+  it('writes each list’s place in a Deck without the API to move one', async () => {
+    server.ocsStacks = false
+    await openBoard()
+    expect(await board2.moveStackTo('acc', 1, 10, 2)).toBe(true)
+    expect(serverLists()).toEqual(['Doing', 'Done', 'To do'])
+    expect(lists()).toEqual(['Doing', 'Done', 'To do'])
+  })
+
+  it('puts the lists back when Deck refuses', async () => {
+    await openBoard()
+    server.rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: false, PERMISSION_SHARE: false }
+    expect(await board2.moveStackTo('acc', 1, 30, 0)).toBe(false)
+    expect(lists()).toEqual(['To do', 'Doing', 'Done'])
+    expect(h.toasts.join()).toMatch(/didn’t work/)
+  })
+
+  it('sets the board’s done list, and reads the cards Deck marked done', async () => {
+    await openBoard()
+    const doing = state().stacks[1].find((x) => x.id === 20)!
+    expect(await board2.setDoneList('acc', doing, true)).toBe(true)
+    expect(state().stacks[1].map((x) => [x.title, x.doneColumn])).toEqual([
+      ['To do', false],
+      ['Doing', true],
+      ['Done', false]
+    ])
+    expect(cardNamed('Review').done).not.toBeNull()
+    expect(await board2.setDoneList('acc', state().stacks[1][1], false)).toBe(true)
+    expect(server.stacks.every((x) => !x.isDoneColumn)).toBe(true)
   })
 })
 

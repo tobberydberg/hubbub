@@ -13,6 +13,7 @@ import {
   fieldsOf,
   findCard,
   isoDate,
+  hasDoneList,
   keyMove,
   labelTaken,
   LABEL_COLORS,
@@ -20,12 +21,14 @@ import {
   withLabel,
   mergeCardChange,
   moveCard,
+  moveStack,
   shareFromApi,
   shareKey,
   shownBoards,
   sortShares,
   sortStacks,
   stackFromApi,
+  stackKeyMove,
   userFromApi,
   withPendingCards,
   type CardFields,
@@ -296,6 +299,38 @@ describe('a change made to a card meets one made elsewhere', () => {
     expect(mergeCardChange({ ...base, done: 1 }, { done: null }, { ...base, done: 200 })).toEqual({
       conflict: ['done']
     })
+  })
+})
+
+describe('moving lists', () => {
+  const list = (id: number, order: number): DeckStack => ({
+    id,
+    boardId: 1,
+    title: `L${id}`,
+    order,
+    cards: []
+  })
+  const stacks = [list(3, 2), list(1, 0), list(2, 1)]
+  const titles = (s: DeckStack[]) => sortStacks(s).map((x) => `${x.title}@${x.order}`)
+
+  it('moves a list to the place it ends up, numbering them all again', () => {
+    expect(titles(moveStack(stacks, 3, 0))).toEqual(['L3@0', 'L1@1', 'L2@2'])
+    expect(titles(moveStack(stacks, 1, 2))).toEqual(['L2@0', 'L3@1', 'L1@2'])
+    expect(titles(moveStack(stacks, 1, 99))).toEqual(['L2@0', 'L3@1', 'L1@2'])
+    expect(moveStack(stacks, 7, 0)).toBe(stacks)
+  })
+
+  it('moves a list left or right by the keyboard, not past the ends', () => {
+    expect(stackKeyMove(stacks, 2, 'left')).toBe(0)
+    expect(stackKeyMove(stacks, 2, 'right')).toBe(2)
+    expect(stackKeyMove(stacks, 1, 'left')).toBeNull()
+    expect(stackKeyMove(stacks, 3, 'right')).toBeNull()
+    expect(stackKeyMove(stacks, 9, 'left')).toBeNull()
+  })
+
+  it('knows whether the server’s Deck has a done list to set', () => {
+    expect(hasDoneList([stackFromApi({ id: 1, isDoneColumn: false })])).toBe(true)
+    expect(hasDoneList([stackFromApi({ id: 1 })])).toBe(false)
   })
 })
 

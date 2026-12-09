@@ -94,7 +94,10 @@ export interface DeckStack {
   boardId: number
   title: string
   order: number
-  /** Cards moved here are marked done (Deck's "done column") */
+  /**
+   * Cards moved here are marked done (Deck's "done column"); undefined when the server's Deck doesn't
+   * tell (one without a done list)
+   */
   doneColumn?: boolean
   cards: DeckCard[]
 }
@@ -220,7 +223,7 @@ export function stackFromApi(r: Raw): DeckStack {
     boardId: num(r.boardId),
     title: str(r.title),
     order: num(r.order),
-    ...(r.isDoneColumn ? { doneColumn: true } : {}),
+    ...('isDoneColumn' in r ? { doneColumn: !!r.isDoneColumn } : {}),
     cards: sortCards(list(r.cards).map(cardFromApi))
   }
 }
@@ -309,6 +312,30 @@ export const sortCards = (cards: DeckCard[]): DeckCard[] => [...cards].sort(byOr
 
 /** The lists of a board in their order */
 export const sortStacks = (stacks: DeckStack[]): DeckStack[] => [...stacks].sort(byOrder)
+
+/** Whether the server's Deck has a "done" list to set (it tells for each list whether it's the one) */
+export const hasDoneList = (stacks: DeckStack[]): boolean => stacks.some((s) => s.doneColumn !== undefined)
+
+/**
+ * The lists after one moved to a place among them (`index`, as it ends up), numbered again from 0 as Deck
+ * numbers them. A list that isn't there: unchanged.
+ */
+export function moveStack(stacks: DeckStack[], stackId: number, index: number): DeckStack[] {
+  const ordered = sortStacks(stacks)
+  const moving = ordered.find((s) => s.id === stackId)
+  if (!moving) return stacks
+  const rest = ordered.filter((s) => s.id !== stackId)
+  rest.splice(Math.max(0, Math.min(index, rest.length)), 0, moving)
+  return rest.map((s, i) => (s.order === i ? s : { ...s, order: i }))
+}
+
+/** Where a list goes by the keyboard, left or right of where it is: its place, or null at the end */
+export function stackKeyMove(stacks: DeckStack[], stackId: number, way: 'left' | 'right'): number | null {
+  const at = sortStacks(stacks).findIndex((s) => s.id === stackId)
+  if (at < 0) return null
+  const to = at + (way === 'left' ? -1 : 1)
+  return to >= 0 && to < stacks.length ? to : null
+}
 
 /** Boards by name; archived ones only when asked for */
 export const shownBoards = (boards: DeckBoard[], archived: boolean): DeckBoard[] =>

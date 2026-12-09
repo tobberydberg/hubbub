@@ -16395,3 +16395,20 @@ button.deck2-attachment-name:hover {
   gap: 4px;
   font-size: 12px;
 }
+.deck-column-head[draggable='true'] {
+  cursor: grab;
+}
+.deck2-list-grip {
+  margin-left: -6px;
+  color: var(--cc-64);
+  cursor: grab;
+}
+.deck2-list-dragging {
+  opacity: 0.5;
+}
+.deck2-list-drop-before {
+  box-shadow: -3px 0 0 var(--button-bg);
+}
+.deck2-list-drop-after {
+  box-shadow: 3px 0 0 var(--button-bg);
+}
