@@ -263,6 +263,42 @@ export const fieldsOf = (card: DeckCard): CardFields => ({
   archived: card.archived
 })
 
+// A board's tags
+
+/** The colours Deck offers for tags (without the #) */
+export const LABEL_COLORS = ['31CC7C', '317CCC', 'FF7A66', 'F1DB50', '7C31CC', 'CC317C', '3A3B3D', 'CACBCD']
+
+/** A colour for a new tag: the first of Deck's the board doesn't use yet, else the next in turn */
+export function nextLabelColor(labels: DeckLabel[]): string {
+  const used = new Set(labels.map((l) => l.color.toUpperCase()))
+  return LABEL_COLORS.find((c) => !used.has(c)) ?? LABEL_COLORS[labels.length % LABEL_COLORS.length]
+}
+
+/** A tag name that's free on the board (Deck refuses two the same), other than the tag itself */
+export const labelTaken = (labels: DeckLabel[], title: string, except?: number): boolean =>
+  labels.some((l) => l.id !== except && l.title.trim().toLowerCase() === title.trim().toLowerCase())
+
+/** The cards with a tag as changed (renamed or recoloured), or without it (null: deleted) */
+export function withLabel(stacks: DeckStack[], labelId: number, label: DeckLabel | null): DeckStack[] {
+  return stacks.map((s) =>
+    s.cards.some((c) => c.labels.some((l) => l.id === labelId))
+      ? {
+          ...s,
+          cards: s.cards.map((c) =>
+            c.labels.some((l) => l.id === labelId)
+              ? {
+                  ...c,
+                  labels: label
+                    ? c.labels.map((l) => (l.id === labelId ? label : l))
+                    : c.labels.filter((l) => l.id !== labelId)
+                }
+              : c
+          )
+        }
+      : s
+  )
+}
+
 // Order
 
 const byOrder = <T extends { order: number; id: number }>(a: T, b: T): number =>

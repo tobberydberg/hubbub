@@ -165,6 +165,27 @@
       "remove": "Take off the card",
       "downloaded": "“{{name}}” is in your Downloads folder.",
       "downloadFailed": "“{{name}}” couldn’t be downloaded: {{error}}"
+    },
+    "tags": {
+      "title": "Tags of “{{title}}”",
+      "intro": "Rename a tag where it’s written, click its color for another, or delete it. Changes show on every card with the tag.",
+      "listLabel": "Tags",
+      "none": "This board has no tags yet.",
+      "newName": "New tag",
+      "newColor": "Color of the new tag",
+      "add": "Add tag",
+      "colorOf": "Color of “{{name}}”",
+      "nameOf": "Name of “{{name}}”",
+      "deleteName": "Delete “{{name}}”",
+      "deleteTitle": "Delete the tag “{{name}}”?",
+      "deleteBody": "No card has it.",
+      "deleteBodyCards_one": "It comes off the card that has it.",
+      "deleteBodyCards_other": "It comes off the {{count}} cards that have it.",
+      "delete": "Delete tag",
+      "taken": "The board has a tag called “{{name}}” already.",
+      "menu": "Tags…",
+      "edit": "Edit tags",
+      "make": "Make tags"
     }
   }
 }

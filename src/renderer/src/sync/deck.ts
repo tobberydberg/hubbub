@@ -76,7 +76,7 @@ export interface AccountDeck {
 }
 
 export interface BoardDialog {
-  kind: 'sharing'
+  kind: 'sharing' | 'tags'
   boardId: number
 }
 

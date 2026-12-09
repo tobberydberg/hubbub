@@ -36,6 +36,7 @@ class FakeDeck {
   ]
   config: Record<string, unknown> = { calendar: true }
   acl: Record<string, unknown>[] = []
+  labels: Record<string, unknown>[] = [{ id: 5, title: 'Later', color: 'F1DB50' }]
   /** Per card: its attachments, as Deck 1.1 lists them */
   attachments = new Map<number, Record<string, unknown>[]>()
   /** What the next upload answers */
@@ -133,7 +134,7 @@ class FakeDeck {
       owner: { uid: 'alice', displayname: 'Alice' },
       permissions: this.rights,
       acl: this.acl,
-      labels: [{ id: 5, title: 'Later', color: 'F1DB50' }],
+      labels: this.labels,
       users: [{ uid: 'bob', displayname: 'Bob' }],
       settings: { calendar: true },
       ETag: `v${this.version}`
@@ -165,6 +166,29 @@ class FakeDeck {
       const b = req.body ?? {}
       if (b.shareType !== 12) return no(400)
       return ok(this.attach(Number(b.shareWith), String(b.path)))
+    }
+    const label = /^\/boards\/1\/labels(?:\/(\d+))?$/.exec(path)
+    if (label) {
+      if (!this.rights.PERMISSION_MANAGE) return no(403)
+      const b = req.body ?? {}
+      const taken = this.labels.some((l) => l.title === b.title && l.id !== Number(label[1]))
+      if (req.method !== 'DELETE' && taken) return no(400)
+      if (req.method === 'POST') {
+        const made = { id: 40 + this.labels.length, title: b.title, color: b.color, boardId: 1 }
+        this.labels.push(made)
+        this.version++
+        return ok(made)
+      }
+      const l = this.labels.find((x) => x.id === Number(label[1]))
+      if (!l) return no(404)
+      if (req.method === 'PUT') Object.assign(l, { title: b.title, color: b.color })
+      else {
+        this.labels = this.labels.filter((x) => x !== l)
+        for (const c of this.cards.values())
+          c.labels = (c.labels as { id: number }[]).filter((x) => x.id !== l.id)
+      }
+      this.version++
+      return ok(l)
     }
     const acl = /^\/boards\/1\/acl(?:\/(\d+))?$/.exec(path)
     if (acl) {
@@ -611,6 +635,58 @@ describe('sharing a board', () => {
     expect(await board2.shareBoard('acc', board(), 1, 'sales')).toBe(false)
     expect(server.acl).toEqual([])
     expect(h.toasts.join()).toMatch(/needs a connection/)
+  })
+})
+
+describe('a board’s tags', () => {
+  const board = () => state().boards[0]
+  const tagsOf = (title: string) => cardNamed(title).labels.map((l) => `${l.title}:${l.color}`)
+
+  it('makes a tag, and refuses a name the board has already', async () => {
+    await openBoard()
+    const made = await board2.createTag('acc', 1, '  Urgent ', 'FF7A66')
+    expect(made).toMatchObject({ title: 'Urgent', color: 'FF7A66' })
+    expect(board().labels.map((l) => l.title)).toEqual(['Later', 'Urgent'])
+    expect(await board2.createTag('acc', 1, 'later', '31CC7C')).toBeNull()
+    expect(h.toasts.pop()).toMatch(/has a tag called “later” already/)
+    expect(server.labels).toHaveLength(2)
+  })
+
+  it('renames and recolours a tag on the board and on its cards', async () => {
+    server.add(10, 'Tagged', { labels: [{ id: 5, title: 'Later', color: 'F1DB50' }] })
+    await openBoard()
+    const later = board().labels[0]
+    expect(await board2.updateTag('acc', 1, later, { title: 'Someday' })).toBe(true)
+    expect(await board2.updateTag('acc', 1, board().labels[0], { color: '317CCC' })).toBe(true)
+    expect(server.labels[0]).toMatchObject({ title: 'Someday', color: '317CCC' })
+    expect(board().labels[0]).toMatchObject({ title: 'Someday', color: '317CCC' })
+    expect(tagsOf('Tagged')).toEqual(['Someday:317CCC'])
+    // Nothing changed: nothing sent
+    server.calls = []
+    expect(await board2.updateTag('acc', 1, board().labels[0], { title: 'Someday ' })).toBe(false)
+    expect(server.calls).toEqual([])
+  })
+
+  it('shows the tag as it was when Deck refuses the change', async () => {
+    server.add(10, 'Tagged', { labels: [{ id: 5, title: 'Later', color: 'F1DB50' }] })
+    await openBoard()
+    server.rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: false, PERMISSION_SHARE: false }
+    expect(await board2.updateTag('acc', 1, board().labels[0], { title: 'Never' })).toBe(false)
+    expect(board().labels[0].title).toBe('Later')
+    expect(tagsOf('Tagged')).toEqual(['Later:F1DB50'])
+  })
+
+  it('deletes a tag, asking first and saying how many cards have it, and takes it off them', async () => {
+    server.add(10, 'Tagged', { labels: [{ id: 5, title: 'Later', color: 'F1DB50' }] })
+    await openBoard()
+    board2.deleteTag('acc', 1, board().labels[0])
+    const modal = app.useApp.getState().modal
+    if (modal?.type !== 'confirm') throw new Error('No confirmation asked')
+    expect(modal.body).toMatch(/comes off the card that has it/)
+    await modal.onConfirm()
+    expect(server.labels).toEqual([])
+    expect(board().labels).toEqual([])
+    expect(tagsOf('Tagged')).toEqual([])
   })
 })
 

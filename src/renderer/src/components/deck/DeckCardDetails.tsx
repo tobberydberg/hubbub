@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Editor } from '@tiptap/core'
 import Placeholder from '@tiptap/extension-placeholder'
-import { Archive, ArchiveRestore, ExternalLink, Send, Tag, Trash2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, ExternalLink, Pencil, Send, Tag, Trash2, X } from 'lucide-react'
 import { docToMarkdown, markdownToHtml } from '@renderer/lib/collab/markdown'
 import { noteExtensions } from '@renderer/lib/collab/schema'
 import { findCard, sortStacks, type DeckBoard } from '@renderer/lib/deck'
@@ -22,6 +22,7 @@ import {
   toggleLabel,
   useDeck
 } from '@renderer/sync/deck'
+import { openBoardDialog } from '@renderer/sync/deck-board'
 import { Avatar } from '../common/Avatar'
 import { DeckAttachments } from './DeckAttachments'
 
@@ -135,6 +136,14 @@ export function DeckCardDetails({
               )
             })}
             {!board.labels.length && <span className="help">{t('deck.card.noTags')}</span>}
+            {board.permissions.manage && !board.archived && (
+              <button
+                className="link-btn deck2-edit-tags"
+                onClick={() => openBoardDialog(accountId, { kind: 'tags', boardId: board.id })}
+              >
+                <Pencil size={12} /> {board.labels.length ? t('deck2.tags.edit') : t('deck2.tags.make')}
+              </button>
+            )}
           </span>
         </div>
         <div className="task-field column">

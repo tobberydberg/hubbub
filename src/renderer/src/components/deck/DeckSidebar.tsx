@@ -10,6 +10,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  Tag,
   Trash2,
   Users
 } from 'lucide-react'
@@ -35,7 +36,7 @@ import { anchorFrom, Menu, MenuItem, MenuSeparator, Popover, type Anchor } from 
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 
 // Deck's sidebar: a new board, all boards, and your boards each with its color (marked when shared), to
-// rename, recolor, share, show in Calendar and Tasks or not, archive or delete; the archived ones behind
+// rename, recolor, edit its tags, share, show in Calendar and Tasks or not, archive or delete; the archived ones behind
 // a switch.
 
 /** Asks for a name, then makes a board (in the next of the calendar colors) and shows it */
@@ -160,6 +161,14 @@ export function DeckSidebar({ accountId }: { accountId: string }) {
                 onClick={() => {
                   setMenu(null)
                   setColoring({ anchor: menu.anchor, board: menu.board })
+                }}
+              />
+              <MenuItem
+                icon={<Tag size={18} />}
+                label={t('deck2.tags.menu')}
+                onClick={() => {
+                  setMenu(null)
+                  openBoardDialog(accountId, { kind: 'tags', boardId: menu.board.id })
                 }}
               />
             </>

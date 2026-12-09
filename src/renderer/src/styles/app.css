@@ -16355,3 +16355,43 @@ button.deck2-attachment-name:hover {
   align-items: center;
   gap: 4px;
 }
+.deck2-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0;
+}
+.deck2-tag,
+.deck2-tag-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.deck2-tag .input,
+.deck2-tag-new .input {
+  flex: 1;
+  min-width: 0;
+}
+.deck2-tag-swatch {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--cc-16);
+}
+.deck2-tag-swatch:hover,
+.deck2-tag-swatch:focus-visible {
+  border-color: var(--center-channel-color);
+}
+.deck2-tag-preview {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck2-edit-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}

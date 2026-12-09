@@ -14,6 +14,10 @@ import {
   findCard,
   isoDate,
   keyMove,
+  labelTaken,
+  LABEL_COLORS,
+  nextLabelColor,
+  withLabel,
   mergeCardChange,
   moveCard,
   shareFromApi,
@@ -292,6 +296,35 @@ describe('a change made to a card meets one made elsewhere', () => {
     expect(mergeCardChange({ ...base, done: 1 }, { done: null }, { ...base, done: 200 })).toEqual({
       conflict: ['done']
     })
+  })
+})
+
+describe('a board’s tags', () => {
+  const later = { id: 5, title: 'Later', color: 'F1DB50' }
+  it('picks a colour Deck offers that the board doesn’t use yet, else the next in turn', () => {
+    expect(nextLabelColor([])).toBe('31CC7C')
+    expect(nextLabelColor([{ id: 1, title: 'a', color: '31cc7c' }])).toBe('317CCC')
+    const all = LABEL_COLORS.map((color, id) => ({ id, title: `t${id}`, color }))
+    expect(nextLabelColor(all)).toBe(LABEL_COLORS[0])
+  })
+
+  it('knows a name taken on the board, whatever its case, but not by the tag itself', () => {
+    expect(labelTaken([later], ' later ')).toBe(true)
+    expect(labelTaken([later], 'Later', 5)).toBe(false)
+    expect(labelTaken([later], 'Soon')).toBe(false)
+  })
+
+  it('changes a tag on the cards that have it, or takes it off them', () => {
+    const stacks: DeckStack[] = [
+      { id: 1, boardId: 1, title: 'A', order: 0, cards: [card(1, 1, 0, { labels: [later] }), card(2, 1, 1)] },
+      { id: 2, boardId: 1, title: 'B', order: 1, cards: [card(3, 2, 0)] }
+    ]
+    const renamed = withLabel(stacks, 5, { ...later, title: 'Someday' })
+    expect(renamed[0].cards[0].labels).toEqual([{ id: 5, title: 'Someday', color: 'F1DB50' }])
+    // What doesn't have it stays as it was
+    expect(renamed[0].cards[1]).toBe(stacks[0].cards[1])
+    expect(renamed[1]).toBe(stacks[1])
+    expect(withLabel(stacks, 5, null)[0].cards[0].labels).toEqual([])
   })
 })
 

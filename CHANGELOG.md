@@ -72,6 +72,10 @@ All notable changes to Hubbub are documented here. The format follows
   from the computer onto the attachments) and **From Files** (or drag a file there from Files). A file too
   big for one upload says so, and how to attach it from Files instead. Older attachments Deck keeps itself
   are downloaded.
+- **A Deck board's tags, from Hubbub**: **Tags…** in a board's menu, or **Edit tags** under a card's tags,
+  lists the board's tags to rename (where the name is written), give another colour, or delete (asks first,
+  saying how many cards have it), and makes new ones. Changes show at once on every card with the tag. For
+  those who may manage the board.
 
 ### Changed
 

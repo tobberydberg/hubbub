@@ -50,6 +50,7 @@ import { openBoardDialog } from '@renderer/sync/deck-board'
 import { askNewBoard } from './DeckSidebar'
 import { DeckCardDetails } from './DeckCardDetails'
 import { DeckSharing } from './DeckSharing'
+import { DeckTags } from './DeckTags'
 
 // Deck: all your boards as tiles, or a board as its lists side by side, each with its cards (their tags,
 // due date, people, comments), to add to, drag between and into place, and open beside the board. From
@@ -89,6 +90,7 @@ export function DeckView({ accountId }: { accountId: string }) {
         <DeckCardDetails key={state.card} accountId={accountId} board={board} cardId={state.card} />
       )}
       {dialog?.kind === 'sharing' && dialogBoard && <DeckSharing accountId={accountId} board={dialogBoard} />}
+      {dialog?.kind === 'tags' && dialogBoard && <DeckTags accountId={accountId} board={dialogBoard} />}
     </main>
   )
 }

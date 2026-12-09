@@ -6,12 +6,14 @@ import {
   cardFromApi,
   commentFromApi,
   isoDate,
+  labelFromApi,
   shareFromApi,
   stackFromApi,
   type CardFields,
   type DeckBoard,
   type DeckCard,
   type DeckComment,
+  type DeckLabel,
   type DeckShare,
   type DeckStack,
   type ShareRights
@@ -103,6 +105,19 @@ export function deck(accountId: string) {
       ),
     removeShare: (boardId: number, shareId: number) =>
       data<unknown>('DELETE', `${REST}/boards/${boardId}/acl/${shareId}`),
+
+    /** A board's tags (Deck calls them labels); the colour without the # */
+    createLabel: async (boardId: number, title: string, color: string): Promise<DeckLabel> =>
+      labelFromApi(await data<Raw>('POST', `${REST}/boards/${boardId}/labels`, { title, color })),
+    updateLabel: async (boardId: number, label: DeckLabel): Promise<DeckLabel> =>
+      labelFromApi(
+        await data<Raw>('PUT', `${REST}/boards/${boardId}/labels/${label.id}`, {
+          title: label.title,
+          color: label.color
+        })
+      ),
+    deleteLabel: (boardId: number, labelId: number) =>
+      data<unknown>('DELETE', `${REST}/boards/${boardId}/labels/${labelId}`),
 
     /** A board's lists with their cards (not the archived ones) */
     stacks: async (boardId: number): Promise<DeckStack[]> =>

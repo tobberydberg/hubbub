@@ -165,6 +165,27 @@
       "remove": "Ta bort från kortet",
       "downloaded": "”{{name}}” finns i mappen Hämtade filer.",
       "downloadFailed": "”{{name}}” kunde inte laddas ner: {{error}}"
+    },
+    "tags": {
+      "title": "Taggar på ”{{title}}”",
+      "intro": "Byt namn på en tagg där det står, klicka på dess färg för en annan, eller ta bort den. Ändringarna syns på alla kort med taggen.",
+      "listLabel": "Taggar",
+      "none": "Tavlan har inga taggar än.",
+      "newName": "Ny tagg",
+      "newColor": "Den nya taggens färg",
+      "add": "Lägg till tagg",
+      "colorOf": "Färg på ”{{name}}”",
+      "nameOf": "Namn på ”{{name}}”",
+      "deleteName": "Ta bort ”{{name}}”",
+      "deleteTitle": "Ta bort taggen ”{{name}}”?",
+      "deleteBody": "Inget kort har den.",
+      "deleteBodyCards_one": "Den tas bort från kortet som har den.",
+      "deleteBodyCards_other": "Den tas bort från de {{count}} kort som har den.",
+      "delete": "Ta bort taggen",
+      "taken": "Tavlan har redan en tagg som heter ”{{name}}”.",
+      "menu": "Taggar…",
+      "edit": "Ändra taggar",
+      "make": "Skapa taggar"
     }
   }
 }
