@@ -12,6 +12,7 @@ describe('modeOrder', () => {
       'files',
       'notes',
       'tasks',
+      'deck',
       'assistant'
     ])
   })
@@ -26,6 +27,7 @@ describe('modeOrder', () => {
       'contacts',
       'notes',
       'tasks',
+      'deck',
       'assistant'
     ])
     expect(modeOrder(['whatever', 'files', 'files'])).toEqual([
@@ -37,6 +39,7 @@ describe('modeOrder', () => {
       'files',
       'notes',
       'tasks',
+      'deck',
       'assistant'
     ])
   })
@@ -51,6 +54,7 @@ describe('modeOrder', () => {
       'files',
       'notes',
       'tasks',
+      'deck',
       'assistant'
     ])
   })
@@ -66,6 +70,7 @@ describe('modeOrder', () => {
       'files',
       'notes',
       'tasks',
+      'deck',
       'assistant',
       'sc:b'
     ])

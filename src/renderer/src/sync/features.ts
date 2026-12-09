@@ -10,7 +10,8 @@ import { cacheGet } from './offline'
 import { msAccountsOf } from './microsoft'
 
 // Whether a part of Hubbub shows: it's switched on in Settings → Features, and the server has what it
-// needs (Notes needs the Notes app, Whiteboard the Whiteboard app, the Assistant an AI provider).
+// needs (Notes needs the Notes app, Deck the Deck app, Whiteboard the Whiteboard app, the Assistant an AI
+// provider).
 
 /** Whether a part is switched on (for all servers) */
 export const featureOn = (id: FeatureId): boolean => isOn(usePrefs.getState().features, id)
@@ -73,6 +74,9 @@ export function hasMail(accountId: string, again = false): Promise<boolean> {
 /** Whether the server can do it, as far as known yet (the checks that ask the server start false) */
 function useServerHas(accountId: string | undefined, id: FeatureId): boolean {
   const notes = useApp((s) => (accountId ? !!s.accounts[accountId]?.caps?.notes?.api_version : false))
+  const deck = useApp((s) =>
+    accountId ? !!s.accounts[accountId]?.caps?.deck?.apiVersions?.includes('1.0') : false
+  )
   const [asked, setAsked] = useState<{ key: string; has: boolean } | null>(null)
   const mailSource = usePrefs((s) => (accountId ? (s.mailInvitationSource[accountId] ?? 'nextcloud') : ''))
   const key = `${accountId}/${id}/${id === 'mail' ? mailSource : ''}`
@@ -92,6 +96,7 @@ function useServerHas(accountId: string | undefined, id: FeatureId): boolean {
   }, [accountId, id, key, mailSource])
   if (!accountId) return false
   if (id === 'notes') return notes && hasNotes(accountId)
+  if (id === 'deck') return deck
   if (id === 'whiteboard' || id === 'assistant' || id === 'mail') return asked?.key === key && asked.has
   return true
 }
@@ -114,6 +119,7 @@ const VIEW_FEATURE: Partial<Record<AccountView, FeatureId>> = {
   contacts: 'contacts',
   notes: 'notes',
   tasks: 'tasks',
+  deck: 'deck',
   whiteboard: 'whiteboard',
   calls: 'calls',
   mail: 'mail'

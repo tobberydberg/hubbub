@@ -41,6 +41,7 @@
     "mail": "E-post",
     "notes": "Anteckningar",
     "tasks": "Uppgifter",
+    "deck": "Deck",
     "today": "Idag",
     "whiteboards": "Whiteboards"
   },
@@ -77,6 +78,7 @@
     "contacts": "Kontakter",
     "notes": "Anteckningar",
     "tasks": "Uppgifter",
+    "deck": "Deck",
     "page": "Sidan",
     "calls": "Samtal",
     "mail": "E-post",

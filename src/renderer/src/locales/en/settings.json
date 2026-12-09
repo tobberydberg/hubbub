@@ -272,13 +272,18 @@
     "assistant": {
       "name": "Assistant (AI)",
       "description": "The server’s AI: the Assistant, summaries and writing help"
+    },
+    "deck": {
+      "name": "Deck",
+      "description": "Kanban boards from Nextcloud Deck: lists of cards to drag along, with due dates, tags, people and comments"
     }
   },
   "featureNeeds": {
     "mail": "Nextcloud Mail or a mail server",
     "notes": "Notes",
     "whiteboard": "Whiteboard",
-    "assistant": "an AI provider"
+    "assistant": "an AI provider",
+    "deck": "Deck"
   },
   "appearance": {
     "collapsedThreads": {
@@ -1089,5 +1094,14 @@
       }
     },
     "index": "open files default app computer office word excel powerpoint keynote pages numbers preview pdf pictures docx xlsx pptx external application program edit locally"
+  },
+  "deck": {
+    "calendar": {
+      "title": "Show Deck boards in Calendar and Tasks",
+      "titleOn": "Show Deck boards in Calendar and Tasks on {{server}}",
+      "sub": "Deck’s own setting, the same as in Deck in Nextcloud: each board is then a task list of its cards (in Tasks, and in Calendar when tasks show there), and on your phone. Turned off, they’re only in Deck. A board can be left out on its own, from its menu in Deck.",
+      "offline": "Needs a connection to the server to change."
+    },
+    "index": "deck kanban boards cards calendar tasks to-dos caldav hide show"
   }
 }

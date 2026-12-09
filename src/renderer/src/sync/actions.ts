@@ -105,10 +105,10 @@ export function showFollowUpView(accountId: string): void {
   })
 }
 
-/** One of the server's other views: Files, Contacts, Notes, Tasks, Calls or Mail */
+/** One of the server's other views: Files, Contacts, Notes, Tasks, Deck, Calls or Mail */
 export function showView(
   accountId: string,
-  view: 'files' | 'contacts' | 'notes' | 'tasks' | 'calls' | 'mail'
+  view: 'files' | 'contacts' | 'notes' | 'tasks' | 'deck' | 'calls' | 'mail'
 ): void {
   updateCall((c) => void (c.expanded = false))
   setApp((s) => {

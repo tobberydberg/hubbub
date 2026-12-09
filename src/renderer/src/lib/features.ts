@@ -16,12 +16,13 @@ export type FeatureId =
   | 'files'
   | 'notes'
   | 'tasks'
+  | 'deck'
   | 'whiteboard'
   | 'assistant'
   | 'menubar'
 
 /** What a part needs on the server, named in settings:featureNeeds.<id> */
-export type FeatureNeeds = 'mail' | 'notes' | 'whiteboard' | 'assistant'
+export type FeatureNeeds = 'mail' | 'notes' | 'deck' | 'whiteboard' | 'assistant'
 
 export interface Feature {
   id: FeatureId
@@ -43,6 +44,7 @@ export const FEATURES: Feature[] = [
   { id: 'files' },
   { id: 'notes', needs: 'notes' },
   { id: 'tasks' },
+  { id: 'deck', needs: 'deck' },
   { id: 'whiteboard', needs: 'whiteboard' },
   { id: 'menubar' },
   { id: 'assistant', needs: 'assistant' }

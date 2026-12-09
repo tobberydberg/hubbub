@@ -272,13 +272,18 @@
     "assistant": {
       "name": "Assistent (AI)",
       "description": "Serverns AI: Assistenten, sammanfattningar och skrivhjälp"
+    },
+    "deck": {
+      "name": "Deck",
+      "description": "Kanbantavlor från Nextcloud Deck: listor med kort att dra vidare, med förfallodatum, taggar, personer och kommentarer"
     }
   },
   "featureNeeds": {
     "mail": "Nextcloud Mail eller en e-postserver",
     "notes": "Notes",
     "whiteboard": "Whiteboard",
-    "assistant": "någon AI-leverantör"
+    "assistant": "någon AI-leverantör",
+    "deck": "Deck"
   },
   "appearance": {
     "collapsedThreads": {
@@ -1089,5 +1094,14 @@
       }
     },
     "index": "öppna filer standardapp standardprogram dator office word excel powerpoint keynote pages numbers förhandsvisning pdf bilder docx xlsx pptx extern app program redigera lokalt"
+  },
+  "deck": {
+    "calendar": {
+      "title": "Visa Deck-tavlor i Kalender och Uppgifter",
+      "titleOn": "Visa Deck-tavlor i Kalender och Uppgifter på {{server}}",
+      "sub": "Decks egen inställning, samma som i Deck i Nextcloud: varje tavla blir då en uppgiftslista med sina kort (i Uppgifter, och i Kalender när uppgifter visas där), och i din telefon. Avstängd finns de bara i Deck. En enskild tavla kan lämnas utanför från dess meny i Deck.",
+      "offline": "Kräver anslutning till servern för att ändras."
+    },
+    "index": "deck kanban tavlor kort kalender uppgifter att göra caldav dölj visa"
   }
 }

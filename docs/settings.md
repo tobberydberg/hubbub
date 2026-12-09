@@ -24,7 +24,7 @@ If this computer has no system keychain to protect passwords with, a warning at 
 
 Switch off any part of Hubbub besides the chat and calling: **Today**, **Threads**, **Activity**, **Follow
 up**, **Mail**, **Calls** (the list of calls), **Calendar**, **Contacts**, **Files**, **Notes**, **Tasks**,
-**Whiteboard** and **Assistant (AI)**. A part that's off doesn't show anywhere and does nothing in the
+**Deck**, **Whiteboard** and **Assistant (AI)**. A part that's off doesn't show anywhere and does nothing in the
 background. All are on to begin with; a part your server can't do says so.
 
 ## Appearance
@@ -75,8 +75,9 @@ background. All are on to begin with; a part your server can't do says so.
 
 - **What Hubbub may do** (*per server*): view and change, view and answer invitations, view only, or off;
   and the **Default calendar for new events**.
-- **View**: **Show week numbers**, **Show weekends in the week view**, **Show tasks with a due date**, and
-  **Count unanswered invitations**.
+- **View**: **Show week numbers**, **Show weekends in the week view**, **Show tasks with a due date**,
+  **Show Deck boards in Calendar and Tasks** (*per server with Deck*; Deck's own setting, see
+  [Deck](deck.md#calendar-and-tasks)), and **Count unanswered invitations**.
 - **Meetings**: **Next meeting in the chat sidebar**, **Create meeting notes automatically**, and **Let
   everyone invited edit the notes**.
 

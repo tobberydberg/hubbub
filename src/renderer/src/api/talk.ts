@@ -335,10 +335,14 @@ export function talk(accountId: string) {
   return {
     async capabilities(): Promise<TalkCapabilities> {
       const data = await get<{
-        capabilities: { spreed?: TalkCapabilities; notes?: TalkCapabilities['notes'] }
+        capabilities: {
+          spreed?: TalkCapabilities
+          notes?: TalkCapabilities['notes']
+          deck?: TalkCapabilities['deck']
+        }
       }>('/ocs/v2.php/cloud/capabilities')
       if (!data.capabilities.spreed) throw new TalkError(t('notices:talkApi.noTalk'), 404)
-      return { ...data.capabilities.spreed, notes: data.capabilities.notes }
+      return { ...data.capabilities.spreed, notes: data.capabilities.notes, deck: data.capabilities.deck }
     },
     currentUser: () => get<CurrentUser>('/ocs/v2.php/cloud/user'),
 

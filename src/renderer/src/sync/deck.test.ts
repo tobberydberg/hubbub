@@ -1,0 +1,479 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { OcsResponse } from '@shared/ipc'
+import { fakeOffline, memoryStorage, type FakeOffline } from './offline-test-kit'
+
+// Deck in Hubbub against a Deck that behaves as Nextcloud's does: the boards are read with their ETag
+// (nothing again when nothing changed), a card is changed over the card as the server has it now (a
+// field changed elsewhere meanwhile isn't overwritten), and cards made, changed, moved and deleted
+// offline are sent when the server can be reached again.
+
+const h = vi.hoisted(() => ({ toasts: [] as string[] }))
+
+vi.mock('@renderer/store/app', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@renderer/store/app')>()),
+  showToast: (text: string) => void h.toasts.push(text)
+}))
+
+interface Req {
+  method: string
+  path: string
+  body?: Record<string, unknown>
+  query?: Record<string, unknown>
+  ifNoneMatch?: string
+}
+
+type RawCard = Record<string, unknown> & { id: number; stackId: number; order: number; archived: boolean }
+
+/** Nextcloud Deck's REST API (one board, two lists and a done list), and its settings */
+class FakeDeck {
+  calls: string[] = []
+  version = 1
+  cards = new Map<number, RawCard>()
+  stacks = [
+    { id: 10, boardId: 1, title: 'To do', order: 0, isDoneColumn: false },
+    { id: 20, boardId: 1, title: 'Doing', order: 1, isDoneColumn: false },
+    { id: 30, boardId: 1, title: 'Done', order: 2, isDoneColumn: true }
+  ]
+  config: Record<string, unknown> = { calendar: true }
+  down = false
+  private ids = 100
+
+  add(stackId: number, title: string, more: Partial<RawCard> = {}): RawCard {
+    const id = ++this.ids
+    const order = [...this.cards.values()].filter((c) => c.stackId === stackId).length
+    const c: RawCard = {
+      id,
+      stackId,
+      title,
+      description: '',
+      type: 'plain',
+      owner: { uid: 'alice', displayname: 'Alice' },
+      order,
+      archived: false,
+      done: null,
+      duedate: null,
+      labels: [],
+      assignedUsers: [],
+      ...more
+    }
+    this.cards.set(id, c)
+    this.version++
+    return c
+  }
+
+  /** Someone changes a card elsewhere */
+  change(id: number, fields: Record<string, unknown>): void {
+    Object.assign(this.cards.get(id)!, fields)
+    this.version++
+  }
+
+  private inStack(stackId: number): RawCard[] {
+    return [...this.cards.values()]
+      .filter((c) => c.stackId === stackId && !c.archived)
+      .sort((a, b) => a.order - b.order)
+  }
+
+  async handle(req: Req): Promise<OcsResponse> {
+    const ok = (data: unknown, headers: Record<string, string> = {}): OcsResponse => ({
+      ok: true,
+      status: 200,
+      data: structuredClone(data),
+      headers
+    })
+    const no = (status: number): OcsResponse => ({
+      ok: false,
+      status,
+      data: null,
+      headers: {},
+      error: `HTTP ${status}`
+    })
+    if (this.down) return { ok: false, status: 0, data: null, headers: {}, error: 'fetch failed' }
+    const path = req.path
+      .replace('/index.php/apps/deck/api/v1.0', '')
+      .replace('/ocs/v2.php/apps/deck/api/v1.0', 'ocs:')
+    this.calls.push(`${req.method} ${path}${req.ifNoneMatch ? ` ${req.ifNoneMatch}` : ''}`)
+    const etag = `"v${this.version}"`
+    const board = {
+      id: 1,
+      title: 'deck-plans',
+      color: '0082c9',
+      archived: false,
+      owner: { uid: 'alice', displayname: 'Alice' },
+      permissions: { PERMISSION_EDIT: true, PERMISSION_MANAGE: true, PERMISSION_SHARE: true },
+      labels: [{ id: 5, title: 'Later', color: 'F1DB50' }],
+      users: [{ uid: 'bob', displayname: 'Bob' }],
+      settings: { calendar: true },
+      ETag: `v${this.version}`
+    }
+    if (path === 'ocs:/config') return req.method === 'GET' ? ok(this.config) : no(405)
+    const setting = /^ocs:\/config\/(.+)$/.exec(path)
+    if (setting) {
+      this.config[setting[1]] = req.body?.value
+      return ok(req.body?.value)
+    }
+    if (req.method === 'GET' && path === '/boards') {
+      if (req.ifNoneMatch === etag) return { ok: true, status: 304, data: null, headers: {} }
+      return ok([board], { etag })
+    }
+    if (req.method === 'GET' && path === '/boards/1') return ok(board, { etag })
+    if (req.method === 'GET' && path === '/boards/1/stacks')
+      return ok(this.stacks.map((s) => ({ ...s, cards: this.inStack(s.id) })))
+    const m = /^\/boards\/1\/stacks\/(\d+)\/cards(?:\/(\d+))?(\/reorder)?$/.exec(path)
+    if (!m) return no(404)
+    const stackId = Number(m[1])
+    if (req.method === 'POST') {
+      const b = req.body ?? {}
+      return ok(
+        this.add(stackId, String(b.title), {
+          order: Number(b.order),
+          description: b.description ?? '',
+          duedate: b.duedate ?? null
+        })
+      )
+    }
+    const c = this.cards.get(Number(m[2]))
+    if (!c) return no(404)
+    if (req.method === 'GET') return ok(c)
+    if (req.method === 'DELETE') {
+      this.cards.delete(c.id)
+      this.version++
+      return ok(c)
+    }
+    if (m[3]) {
+      // As Deck does: the list in the path is where it goes, the others are numbered again around it
+      const order = Number(req.body?.order)
+      const rest = this.inStack(stackId).filter((x) => x.id !== c.id)
+      rest.splice(order, 0, c)
+      c.stackId = stackId
+      rest.forEach((x, i) => (x.order = i))
+      this.version++
+      return ok(rest)
+    }
+    const b = req.body ?? {}
+    if (b.archived === true && c.archived) return no(400)
+    Object.assign(c, {
+      title: b.title,
+      description: b.description,
+      duedate: b.duedate,
+      done: b.done ?? null,
+      stackId,
+      ...('archived' in b ? { archived: b.archived } : {})
+    })
+    this.version++
+    return ok(c)
+  }
+}
+
+type Offline = typeof import('./offline')
+type Deck = typeof import('./deck')
+type App = typeof import('@renderer/store/app')
+
+let store: FakeOffline
+let server: FakeDeck
+let off: Offline
+let deck: Deck
+let app: App
+
+async function boot(status: 'online' | 'offline'): Promise<void> {
+  vi.resetModules()
+  vi.stubGlobal('window', {
+    hubbub: {
+      offline: store,
+      ocs: (req: Req) => server.handle(req),
+      app: { openNextcloud: async () => undefined }
+    },
+    addEventListener: () => undefined,
+    dispatchEvent: () => true
+  })
+  off = await import('./offline')
+  deck = await import('./deck')
+  app = await import('@renderer/store/app')
+  app.useApp.setState((s) => {
+    s.networkOnline = true
+    s.accounts.acc = {
+      status,
+      view: 'room',
+      info: { userId: 'alice', serverUrl: 'https://cloud.example.test/' },
+      rooms: {},
+      caps: { deck: { apiVersions: ['1.0', '1.1'] } }
+    } as never
+  })
+}
+
+const goOnline = (): void => app.useApp.setState((s) => void (s.accounts.acc.status = 'online'))
+const goOffline = (): void => app.useApp.setState((s) => void (s.accounts.acc.status = 'offline'))
+const state = (): ReturnType<Deck['deckOf']> => deck.deckOf('acc')
+const titles = (stackId: number): string[] =>
+  (state().stacks[1] ?? []).find((s) => s.id === stackId)?.cards.map((c) => c.title) ?? []
+const cardNamed = (title: string) =>
+  (state().stacks[1] ?? []).flatMap((s) => s.cards).find((c) => c.title === title)!
+const serverTitles = (stackId: number): string[] =>
+  [...server.cards.values()]
+    .filter((c) => c.stackId === stackId && !c.archived)
+    .sort((a, b) => a.order - b.order)
+    .map((c) => String(c.title))
+
+/** Deck shows the board, as read while online */
+async function openBoard(): Promise<void> {
+  goOnline()
+  await deck.loadBoards('acc')
+  deck.showBoard('acc', 1)
+  await vi.advanceTimersByTimeAsync(0)
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal('navigator', { onLine: true })
+  vi.stubGlobal('localStorage', memoryStorage())
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  h.toasts = []
+  store = fakeOffline()
+  server = new FakeDeck()
+  server.add(10, 'Plan')
+  server.add(10, 'Write')
+  server.add(20, 'Review')
+  await boot('online')
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('reading', () => {
+  it('reads the boards with their ETag, and nothing again until one changed', async () => {
+    expect(deck.hasDeck('acc')).toBe(true)
+    await openBoard()
+    expect(state().boards.map((b) => b.title)).toEqual(['deck-plans'])
+    expect(titles(10)).toEqual(['Plan', 'Write'])
+    expect(state().boards[0].users.map((u) => u.uid)).toEqual(['alice', 'bob'])
+    server.calls = []
+    await deck.loadBoards('acc')
+    expect(server.calls).toEqual([`GET /boards "v${server.version}"`])
+    // Changed elsewhere: the board shown is read again
+    server.add(20, 'Ship')
+    server.calls = []
+    await deck.loadBoards('acc')
+    expect(server.calls).toContain('GET /boards/1/stacks')
+    expect(titles(20)).toEqual(['Review', 'Ship'])
+  })
+
+  it('shows what was kept on this computer when the server can’t be reached', async () => {
+    await openBoard()
+    await vi.advanceTimersByTimeAsync(1500)
+    await boot('offline')
+    deck.showBoard('acc', 1)
+    await deck.loadBoards('acc')
+    expect(state().boards.map((b) => b.title)).toEqual(['deck-plans'])
+    expect(titles(10)).toEqual(['Plan', 'Write'])
+    expect(off.useOffline.getState().cached.acc).toContain('deck')
+  })
+
+  it('links a board and a card in Deck on the web', () => {
+    expect(deck.deckWebLink('acc')).toBe('https://cloud.example.test/apps/deck/')
+    expect(deck.deckWebLink('acc', 1, 7)).toBe('https://cloud.example.test/apps/deck/board/1/card/7')
+    expect(deck.deckWebLink('acc', 1, -3)).toBe('https://cloud.example.test/apps/deck/board/1')
+  })
+})
+
+describe('changing a card', () => {
+  it('writes the change over the card as the server has it, keeping what changed elsewhere', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.change(plan.id, { description: 'Written elsewhere' })
+    server.calls = []
+    expect(
+      await deck.saveCard('acc', 1, plan, { title: 'Plan it', due: Date.parse('2026-12-20T10:00:00Z') })
+    ).toBe(true)
+    expect(server.calls).toEqual([
+      `GET /boards/1/stacks/10/cards/${plan.id}`,
+      `PUT /boards/1/stacks/10/cards/${plan.id}`
+    ])
+    expect(server.cards.get(plan.id)).toMatchObject({
+      title: 'Plan it',
+      description: 'Written elsewhere',
+      duedate: '2026-12-20T10:00:00.000Z'
+    })
+    expect(cardNamed('Plan it').description).toBe('Written elsewhere')
+  })
+
+  it('doesn’t overwrite a field changed elsewhere meanwhile, and says so', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.change(plan.id, { title: 'Plan B' })
+    server.calls = []
+    expect(await deck.saveCard('acc', 1, plan, { title: 'Plan A' })).toBe(false)
+    expect(server.calls.filter((c) => c.startsWith('PUT'))).toEqual([])
+    expect(server.cards.get(plan.id)?.title).toBe('Plan B')
+    expect(h.toasts.join()).toMatch(/changed elsewhere/)
+  })
+
+  it('archives a card, and brings it back', async () => {
+    await openBoard()
+    const write = cardNamed('Write')
+    await deck.archiveCard('acc', 1, write, true)
+    expect(server.cards.get(write.id)?.archived).toBe(true)
+    await deck.archiveCard('acc', 1, { ...write, archived: true }, false)
+    expect(server.cards.get(write.id)?.archived).toBe(false)
+  })
+
+  it('marks a card done from Tasks, through Deck', async () => {
+    await openBoard()
+    const review = cardNamed('Review')
+    expect(await deck.setDeckCardDone('acc', 1, 20, review.id, true)).toBe(true)
+    expect(server.cards.get(review.id)?.done).toBeTruthy()
+    server.calls = []
+    // Already so: nothing written
+    expect(await deck.setDeckCardDone('acc', 1, 20, review.id, true)).toBe(true)
+    expect(server.calls.filter((c) => c.startsWith('PUT'))).toEqual([])
+  })
+})
+
+describe('moving cards', () => {
+  it('moves a card to another list, asking Deck by the list it goes to', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.calls = []
+    await deck.moveCardTo('acc', 1, plan.id, 20, 0)
+    expect(server.calls).toEqual([`PUT /boards/1/stacks/20/cards/${plan.id}/reorder`])
+    expect(titles(20)).toEqual(['Plan', 'Review'])
+    expect(serverTitles(20)).toEqual(['Plan', 'Review'])
+    // Into the done list it's done
+    await deck.moveCardTo('acc', 1, plan.id, 30, 0)
+    expect(cardNamed('Plan').done).not.toBeNull()
+    // Where it is already: nothing
+    server.calls = []
+    await deck.moveCardTo('acc', 1, plan.id, 30, 0)
+    expect(server.calls).toEqual([])
+  })
+  it('isn’t undone by a read of the board begun before the move', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    // The board is being read, and answers only after the card was moved
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    const answer = server.handle.bind(server)
+    server.handle = async (req) => {
+      if (req.method === 'GET' && req.path.endsWith('/boards/1/stacks')) {
+        const res = await answer(req)
+        await held
+        return res
+      }
+      return answer(req)
+    }
+    const reading = deck.loadBoard('acc', 1)
+    await vi.advanceTimersByTimeAsync(0)
+    await deck.moveCardTo('acc', 1, plan.id, 20, 0)
+    release()
+    await reading
+    expect(titles(20)).toEqual(['Plan', 'Review'])
+    // … and read again a moment later, as the server has it now
+    server.handle = answer
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(titles(20)).toEqual(['Plan', 'Review'])
+  })
+})
+
+describe('offline', () => {
+  it('makes, changes and moves a card offline, and sends it as one when the connection is back', async () => {
+    await openBoard()
+    goOffline()
+    server.calls = []
+    const id = await deck.createCard('acc', 1, 10, 'Buy milk')
+    expect(id).toBeLessThan(0)
+    expect(titles(10)).toEqual(['Plan', 'Write', 'Buy milk'])
+    await deck.saveCard('acc', 1, cardNamed('Buy milk'), { description: 'Two litres' })
+    await deck.moveCardTo('acc', 1, id!, 20, 0)
+    expect(titles(20)).toEqual(['Buy milk', 'Review'])
+    expect(server.calls).toEqual([])
+    // One change waits: making it, with what was changed
+    const queue = off.pendingChanges('acc')
+    expect(queue).toHaveLength(1)
+    expect(queue[0]).toMatchObject({
+      kind: 'deck.card',
+      op: 'create',
+      data: { stackId: 20, order: 0, fields: { title: 'Buy milk', description: 'Two litres' } }
+    })
+    goOnline()
+    await off.replayPending('acc')
+    expect(server.calls[0]).toBe('POST /boards/1/stacks/20/cards')
+    const made = [...server.cards.values()].find((c) => c.title === 'Buy milk')!
+    expect(made).toMatchObject({ description: 'Two litres', stackId: 20 })
+    // Shown with its own id now
+    expect(cardNamed('Buy milk').id).toBe(made.id)
+    expect(off.pendingChanges('acc')).toEqual([])
+  })
+
+  it('sends a change made offline over the card as it is then, and reports one that clashes', async () => {
+    await openBoard()
+    goOffline()
+    const plan = cardNamed('Plan')
+    const write = cardNamed('Write')
+    await deck.saveCard('acc', 1, plan, { title: 'Plan offline' })
+    await deck.saveCard('acc', 1, write, { description: 'Notes' })
+    await deck.moveCardTo('acc', 1, write.id, 20, 1)
+    expect(off.pendingChanges('acc').map((c) => c.kind)).toEqual(['deck.card', 'deck.card', 'deck.move'])
+    // Meanwhile, elsewhere
+    server.change(plan.id, { title: 'Plan elsewhere' })
+    server.change(write.id, { title: 'Write it' })
+    goOnline()
+    await off.replayPending('acc')
+    expect(server.cards.get(plan.id)?.title).toBe('Plan elsewhere')
+    expect(server.cards.get(write.id)).toMatchObject({ title: 'Write it', description: 'Notes', stackId: 20 })
+    expect(off.useOffline.getState().problems.acc?.map((p) => p.label)).toEqual([
+      'Changed the card “Plan offline”'
+    ])
+    expect(off.pendingChanges('acc')).toEqual([])
+  })
+
+  it('takes back a card made offline and deleted before it was sent', async () => {
+    await openBoard()
+    goOffline()
+    const id = await deck.createCard('acc', 1, 10, 'Oops')
+    await deck.removeCard('acc', 1, cardNamed('Oops'))
+    expect(titles(10)).toEqual(['Plan', 'Write'])
+    expect(off.pendingChanges('acc')).toEqual([])
+    expect(id).toBeLessThan(0)
+  })
+
+  it('deletes a card offline, and finds it gone already without a fuss', async () => {
+    await openBoard()
+    goOffline()
+    const write = cardNamed('Write')
+    await deck.removeCard('acc', 1, write)
+    expect(titles(10)).toEqual(['Plan'])
+    server.cards.delete(write.id)
+    goOnline()
+    await off.replayPending('acc')
+    expect(off.pendingChanges('acc')).toEqual([])
+    expect(off.useOffline.getState().problems.acc ?? []).toEqual([])
+  })
+
+  it('needs the connection for lists, tags and comments', async () => {
+    await openBoard()
+    goOffline()
+    expect(await deck.createStack('acc', 1, 'Later')).toBe(false)
+    expect(h.toasts.join()).toMatch(/needs a connection/)
+  })
+})
+
+describe('your Deck settings', () => {
+  it('reads and changes whether boards show in Calendar and Tasks', async () => {
+    expect(await deck.loadDeckConfig('acc')).toEqual({ calendar: true })
+    expect(await deck.setDeckCalendar('acc', false)).toBe(true)
+    expect(server.config.calendar).toBe(false)
+    expect(state().config?.calendar).toBe(false)
+    await openBoard()
+    expect(await deck.setBoardCalendar('acc', state().boards[0], false)).toBe(true)
+    expect(server.config['board:1:calendar']).toBe(false)
+    expect(state().boards[0].calendar).toBe(false)
+  })
+
+  it('keeps the setting as it was when it can’t be changed', async () => {
+    await deck.loadDeckConfig('acc')
+    goOffline()
+    expect(await deck.setDeckCalendar('acc', false)).toBe(false)
+    expect(state().config?.calendar).toBe(true)
+  })
+})

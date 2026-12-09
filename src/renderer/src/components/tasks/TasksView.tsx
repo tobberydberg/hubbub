@@ -54,6 +54,8 @@ import { t } from '@renderer/i18n'
 import { useTasksKeys } from '../keys/view-keys'
 import { useRovingList } from '../common/roving'
 import { announce } from '../common/a11y'
+import { deckBoardOfList, deckTask } from '@renderer/lib/deck'
+import { DeckTaskNote } from '../deck/DeckTaskNote'
 
 // Tasks: the tasks of a view or list, with subtasks under their task, sorted by due date, priority or by
 // hand (dragged into place), a line to add one ("Call Erik tomorrow !"), and the details of the one chosen
@@ -206,7 +208,9 @@ export function TasksView({ accountId }: { accountId: string }) {
             </select>
           </label>
         </header>
-        {list && !list.writable ? (
+        {list && deckBoardOfList(list.href) !== null ? (
+          <DeckTaskNote accountId={accountId} list={list} />
+        ) : list && !list.writable ? (
           <p className="tasks-view-only">
             <Eye size={14} />
             {list.sharedBy ? t('view.viewOnlySharedBy', { name: list.sharedBy }) : t('view.viewOnly')}
@@ -381,7 +385,7 @@ function TaskRows({
                 type="checkbox"
                 className="task-check"
                 checked={!!t.done}
-                disabled={viewOnly}
+                disabled={viewOnly && !deckTask(t)}
                 title={
                   viewOnly
                     ? list?.sharedBy
@@ -567,7 +571,7 @@ function TaskDetails({
           type="checkbox"
           className="task-check"
           checked={!!task.done}
-          disabled={readOnly}
+          disabled={readOnly && !deckTask(task)}
           aria-label={task.done ? t('details.notDone') : t('details.done')}
           style={{ accentColor: list?.color }}
           onChange={() => void setTaskDone(accountId, task, !task.done)}
@@ -590,13 +594,17 @@ function TaskDetails({
         </button>
       </div>
       <div className="task-details-body">
-        {readOnly && (
-          <p className="tasks-view-only small">
-            <Eye size={13} />
-            {list?.sharedBy
-              ? t('details.viewOnlySharedBy', { name: list.sharedBy, list: list.name })
-              : t('details.viewOnly')}
-          </p>
+        {list && deckBoardOfList(list.href) !== null ? (
+          <DeckTaskNote accountId={accountId} list={list} task={task} small />
+        ) : (
+          readOnly && (
+            <p className="tasks-view-only small">
+              <Eye size={13} />
+              {list?.sharedBy
+                ? t('details.viewOnlySharedBy', { name: list.sharedBy, list: list.name })
+                : t('details.viewOnly')}
+            </p>
+          )
         )}
         {parent && (
           <button className="link-btn task-parent" onClick={() => openTask(accountId, parent.href)}>

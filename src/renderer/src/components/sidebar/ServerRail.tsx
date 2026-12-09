@@ -8,6 +8,7 @@ import {
   FolderOpen,
   Globe,
   ListTodo,
+  SquareKanban,
   Mail,
   MessagesSquare,
   NotebookPen,
@@ -233,10 +234,11 @@ const VIEWS = {
   contacts: { icon: BookUser },
   files: { icon: FolderOpen },
   notes: { icon: NotebookPen },
-  tasks: { icon: ListTodo }
+  tasks: { icon: ListTodo },
+  deck: { icon: SquareKanban }
 }
 
-/** The switch to Contacts, Files, Notes or Tasks, when it's on (and the server has Notes) */
+/** The switch to Contacts, Files, Notes, Tasks or Deck, when it's on (and the server has Notes, Deck) */
 function ViewMode({ view, accountId, on, large, labels, drag }: ModeProps & { view: keyof typeof VIEWS }) {
   const { t } = useTranslation()
   const shown = useFeature(accountId, view)
@@ -381,6 +383,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     'contacts',
     'notes',
     'tasks',
+    'deck',
     'page',
     'calls',
     'mail'
@@ -396,6 +399,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
     files: a.view === 'files' || a.view === 'whiteboard' || a.view === 'office',
     notes: a.view === 'notes',
     tasks: a.view === 'tasks',
+    deck: a.view === 'deck',
     assistant: a.view === 'assistant'
   }
   const isOn = Object.fromEntries(Object.entries(shownOn).map(([k, v]) => [k, v && !inHub])) as Record<

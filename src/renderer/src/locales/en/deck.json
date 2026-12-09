@@ -1,0 +1,125 @@
+{
+  "deck": {
+    "untitled": "Untitled card",
+    "sidebar": {
+      "newBoard": "New board",
+      "boardName": "Board name",
+      "renameTitle": "Rename “{{title}}”",
+      "renameConfirm": "Rename",
+      "boards": "Boards",
+      "archivedBoards": "Archived boards",
+      "allBoards": "All boards",
+      "shared": "Shared",
+      "boardActions": "Board actions",
+      "noBoards": "No boards yet.",
+      "noArchived": "No archived boards.",
+      "showArchived": "Archived boards",
+      "hideArchived": "Back to your boards",
+      "openInNextcloud": "Open Deck in Nextcloud",
+      "colorOf": "Color of “{{title}}”",
+      "menu": {
+        "rename": "Rename",
+        "color": "Color",
+        "inCalendar": "Show in Calendar and Tasks",
+        "share": "Share",
+        "inNextcloud": "in Nextcloud",
+        "archive": "Archive board",
+        "unarchive": "Bring back from the archive",
+        "delete": "Delete board"
+      }
+    },
+    "board": {
+      "archived": "Archived",
+      "viewOnly": "View only",
+      "showArchived": "Archived cards",
+      "openInNextcloud": "Open in Nextcloud",
+      "openInNextcloudHint": "Sharing, attachments and the board’s other settings are in Deck in Nextcloud",
+      "addList": "Add list",
+      "listName": "List name",
+      "empty": "This board has no lists yet."
+    },
+    "list": {
+      "label_other": "{{title}}, {{count}} cards",
+      "label_one": "{{title}}, one card",
+      "actions": "List actions",
+      "rename": "Rename list",
+      "renameTitle": "Rename “{{title}}”",
+      "delete": "Delete list",
+      "doneList": "Cards moved here are done",
+      "addCard": "Add card",
+      "cardTitle": "Card title"
+    },
+    "card": {
+      "label": "Card: {{title}}",
+      "details": "Card details",
+      "title": "Card title",
+      "done": "Done",
+      "markDone": "Mark as done",
+      "markNotDone": "Mark as not done",
+      "archived": "Archived",
+      "archivedNote": "This card is archived. Bring it back to change it.",
+      "list": "List",
+      "due": "Due",
+      "dueDay": "Due day",
+      "dueTime": "Due time",
+      "noDue": "No due date",
+      "tags": "Tags",
+      "noTags": "This board has no tags.",
+      "assigned": "Assigned to",
+      "me": "{{name}} (you)",
+      "description": "Description",
+      "descriptionPlaceholder": "Add a description…",
+      "hasDescription": "Has a description",
+      "comments_other": "{{count}} comments",
+      "comments_one": "One comment",
+      "attachments_other": "{{count}} attachments",
+      "attachments_one": "One attachment",
+      "attachmentsInNextcloud_other": "{{count}} attachments, in Nextcloud",
+      "attachmentsInNextcloud_one": "One attachment, in Nextcloud",
+      "commentsTitle": "Comments",
+      "commentPlaceholder": "Write a comment…",
+      "sendComment": "Send comment (⌘ or Ctrl+Enter)",
+      "deleteComment": "Delete comment",
+      "archive": "Archive",
+      "unarchive": "Bring back",
+      "delete": "Delete",
+      "openInNextcloud": "Open the card in Nextcloud"
+    },
+    "confirm": {
+      "deleteBoardTitle": "Delete the board “{{title}}”?",
+      "deleteBoardBody": "Its lists and cards go with it, for everyone it’s shared with. Deck keeps it for a while, to bring back in Nextcloud.",
+      "deleteBoard": "Delete board",
+      "deleteListTitle": "Delete the list “{{title}}”?",
+      "deleteListBody": "The list is empty.",
+      "deleteListBodyCards_other": "Its {{count}} cards go with it.",
+      "deleteListBodyCards_one": "Its card goes with it.",
+      "deleteList": "Delete list",
+      "deleteCardTitle": "Delete the card “{{title}}”?",
+      "deleteCardBody": "It’s deleted for everyone on the board.",
+      "deleteCard": "Delete card"
+    },
+    "labels": {
+      "added": "Added the card “{{title}}”",
+      "changed": "Changed the card “{{title}}”",
+      "moved": "Moved the card “{{title}}”",
+      "deleted": "Deleted the card “{{title}}”"
+    },
+    "notices": {
+      "needsConnection": "That needs a connection to the server.",
+      "failed": "That didn’t work: {{error}}",
+      "changedElsewhere": "The card was changed elsewhere meanwhile. It shows as it is now: make your change again.",
+      "changedWhileOffline": "It was changed elsewhere meanwhile ({{fields}})",
+      "cardGone": "The card was deleted elsewhere.",
+      "boardGone": "That board was deleted, or is no longer shared with you."
+    },
+    "a11y": {
+      "movedTo": "Moved to {{list}}, place {{n}}"
+    },
+    "tasks": {
+      "fromDeck": "A board in Deck, “{{name}}”: its cards are changed in Deck. Ticking one off here works too.",
+      "openBoard": "Open the board",
+      "openCard": "Open the card",
+      "changeInDeck": "“{{name}}” is a board in Deck: change its cards in Deck."
+    }
+  }
+}

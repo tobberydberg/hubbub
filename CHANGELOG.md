@@ -16,6 +16,20 @@ All notable changes to Hubbub are documented here. The format follows
   the other app, Hubbub offers to save the changes to Nextcloud as a new version, never over a version
   someone else saved meanwhile (then it can save yours as a copy next to it). Programs, scripts and
   documents with macros are never opened.
+- **Deck**: Nextcloud Deck's kanban boards in a part of their own in the left bar, when the server has the
+  Deck app (on by default; Settings → Features turns it off). The sidebar lists your boards in their colours
+  (archived ones behind **Archived boards**), to make, rename, recolour, archive or delete. A board shows its
+  lists side by side with their cards: tags, due date, people, comments. Add cards and lists, drag cards into
+  place or to another list, or move them from the keyboard (arrow keys between cards, Alt with an arrow to
+  move one). A card's details: title, done, list, due date, tags, who it's assigned to, a Markdown
+  description written as in Notes, and comments; archive or delete it. Cards can be made, changed, moved and
+  deleted offline, and a change never overwrites one made elsewhere meanwhile. Sharing a board and
+  attachments open in Deck in Nextcloud.
+- **Deck's boards in Calendar and Tasks, or not**: **Settings → Calendar → Show Deck boards in Calendar and
+  Tasks** is Deck's own setting (the same as in Deck on the web, so it counts for your phone too), and a
+  board's menu in Deck leaves one board out. A board shown in Tasks says it's from Deck and opens it there;
+  its cards can be ticked off in Tasks (Hubbub marks them done in Deck), and a card clicked in the calendar
+  opens in Deck. Before, a Deck board in Tasks only said it was "view only".
 
 ### Changed
 

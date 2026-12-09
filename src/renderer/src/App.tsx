@@ -153,6 +153,7 @@ const WORKSPACE_NAMES: Record<WorkspaceKind, [string, PartKey]> = {
   contacts: ['Contacts', 'contacts'],
   notes: ['Notes', 'notes'],
   tasks: ['Tasks', 'tasks'],
+  deck: ['Deck', 'deck'],
   page: ['The page', 'page'],
   calls: ['Calls', 'calls'],
   mail: ['Mail', 'mail']
@@ -359,9 +360,18 @@ export function App() {
   const workspaceKey = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
     return a &&
-      ['files', 'whiteboard', 'office', 'contacts', 'notes', 'tasks', 'page', 'calls', 'mail'].includes(
-        a.view
-      )
+      [
+        'files',
+        'whiteboard',
+        'office',
+        'contacts',
+        'notes',
+        'tasks',
+        'deck',
+        'page',
+        'calls',
+        'mail'
+      ].includes(a.view)
       ? `${a.view}/${a.info.id}`
       : ''
   })

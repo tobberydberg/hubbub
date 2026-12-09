@@ -5,7 +5,17 @@ import type { AccountView } from '@renderer/store/app'
 // Activity are the chat's, a whiteboard is in Files.
 
 export type SidebarPart =
-  'chat' | 'mail' | 'calls' | 'calendar' | 'contacts' | 'files' | 'notes' | 'tasks' | 'assistant' | 'page'
+  | 'chat'
+  | 'mail'
+  | 'calls'
+  | 'calendar'
+  | 'contacts'
+  | 'files'
+  | 'notes'
+  | 'tasks'
+  | 'deck'
+  | 'assistant'
+  | 'page'
 
 export function sidebarPart(view: AccountView): SidebarPart {
   switch (view) {
@@ -16,6 +26,7 @@ export function sidebarPart(view: AccountView): SidebarPart {
     case 'files':
     case 'notes':
     case 'tasks':
+    case 'deck':
     case 'assistant':
     case 'page':
       return view

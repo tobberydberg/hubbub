@@ -1,0 +1,125 @@
+{
+  "deck": {
+    "untitled": "Kort utan namn",
+    "sidebar": {
+      "newBoard": "Ny tavla",
+      "boardName": "Tavlans namn",
+      "renameTitle": "Byt namn på ”{{title}}”",
+      "renameConfirm": "Byt namn",
+      "boards": "Tavlor",
+      "archivedBoards": "Arkiverade tavlor",
+      "allBoards": "Alla tavlor",
+      "shared": "Delad",
+      "boardActions": "Åtgärder för tavlan",
+      "noBoards": "Inga tavlor än.",
+      "noArchived": "Inga arkiverade tavlor.",
+      "showArchived": "Arkiverade tavlor",
+      "hideArchived": "Tillbaka till dina tavlor",
+      "openInNextcloud": "Öppna Deck i Nextcloud",
+      "colorOf": "Färg på ”{{title}}”",
+      "menu": {
+        "rename": "Byt namn",
+        "color": "Färg",
+        "inCalendar": "Visa i Kalender och Uppgifter",
+        "share": "Dela",
+        "inNextcloud": "i Nextcloud",
+        "archive": "Arkivera tavlan",
+        "unarchive": "Hämta tillbaka från arkivet",
+        "delete": "Ta bort tavlan"
+      }
+    },
+    "board": {
+      "archived": "Arkiverad",
+      "viewOnly": "Bara läsa",
+      "showArchived": "Arkiverade kort",
+      "openInNextcloud": "Öppna i Nextcloud",
+      "openInNextcloudHint": "Delning, bilagor och tavlans andra inställningar finns i Deck i Nextcloud",
+      "addList": "Lägg till lista",
+      "listName": "Listans namn",
+      "empty": "Tavlan har inga listor än."
+    },
+    "list": {
+      "label_other": "{{title}}, {{count}} kort",
+      "label_one": "{{title}}, ett kort",
+      "actions": "Åtgärder för listan",
+      "rename": "Byt namn på listan",
+      "renameTitle": "Byt namn på ”{{title}}”",
+      "delete": "Ta bort listan",
+      "doneList": "Kort som flyttas hit är klara",
+      "addCard": "Lägg till kort",
+      "cardTitle": "Kortets namn"
+    },
+    "card": {
+      "label": "Kort: {{title}}",
+      "details": "Kortdetaljer",
+      "title": "Kortets namn",
+      "done": "Klart",
+      "markDone": "Markera som klart",
+      "markNotDone": "Markera som ej klart",
+      "archived": "Arkiverat",
+      "archivedNote": "Kortet är arkiverat. Hämta tillbaka det för att ändra det.",
+      "list": "Lista",
+      "due": "Förfaller",
+      "dueDay": "Förfallodag",
+      "dueTime": "Förfallotid",
+      "noDue": "Inget förfallodatum",
+      "tags": "Taggar",
+      "noTags": "Tavlan har inga taggar.",
+      "assigned": "Tilldelat",
+      "me": "{{name}} (du)",
+      "description": "Beskrivning",
+      "descriptionPlaceholder": "Lägg till en beskrivning…",
+      "hasDescription": "Har en beskrivning",
+      "comments_other": "{{count}} kommentarer",
+      "comments_one": "En kommentar",
+      "attachments_other": "{{count}} bilagor",
+      "attachments_one": "En bilaga",
+      "attachmentsInNextcloud_other": "{{count}} bilagor, i Nextcloud",
+      "attachmentsInNextcloud_one": "En bilaga, i Nextcloud",
+      "commentsTitle": "Kommentarer",
+      "commentPlaceholder": "Skriv en kommentar…",
+      "sendComment": "Skicka kommentaren (⌘ eller Ctrl+Retur)",
+      "deleteComment": "Ta bort kommentaren",
+      "archive": "Arkivera",
+      "unarchive": "Hämta tillbaka",
+      "delete": "Ta bort",
+      "openInNextcloud": "Öppna kortet i Nextcloud"
+    },
+    "confirm": {
+      "deleteBoardTitle": "Ta bort tavlan ”{{title}}”?",
+      "deleteBoardBody": "Dess listor och kort följer med, för alla som den delas med. Deck sparar den en tid, så att den kan hämtas tillbaka i Nextcloud.",
+      "deleteBoard": "Ta bort tavlan",
+      "deleteListTitle": "Ta bort listan ”{{title}}”?",
+      "deleteListBody": "Listan är tom.",
+      "deleteListBodyCards_other": "Dess {{count}} kort följer med.",
+      "deleteListBodyCards_one": "Dess kort följer med.",
+      "deleteList": "Ta bort listan",
+      "deleteCardTitle": "Ta bort kortet ”{{title}}”?",
+      "deleteCardBody": "Det tas bort för alla på tavlan.",
+      "deleteCard": "Ta bort kortet"
+    },
+    "labels": {
+      "added": "La till kortet ”{{title}}”",
+      "changed": "Ändrade kortet ”{{title}}”",
+      "moved": "Flyttade kortet ”{{title}}”",
+      "deleted": "Tog bort kortet ”{{title}}”"
+    },
+    "notices": {
+      "needsConnection": "Det kräver anslutning till servern.",
+      "failed": "Det gick inte: {{error}}",
+      "changedElsewhere": "Kortet ändrades någon annanstans under tiden. Det visas som det är nu: gör din ändring igen.",
+      "changedWhileOffline": "Det ändrades någon annanstans under tiden ({{fields}})",
+      "cardGone": "Kortet togs bort någon annanstans.",
+      "boardGone": "Tavlan togs bort, eller delas inte längre med dig."
+    },
+    "a11y": {
+      "movedTo": "Flyttat till {{list}}, plats {{n}}"
+    },
+    "tasks": {
+      "fromDeck": "En tavla i Deck, ”{{name}}”: dess kort ändras i Deck. Att bocka av ett här fungerar också.",
+      "openBoard": "Öppna tavlan",
+      "openCard": "Öppna kortet",
+      "changeInDeck": "”{{name}}” är en tavla i Deck: ändra dess kort i Deck."
+    }
+  }
+}

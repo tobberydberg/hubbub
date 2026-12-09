@@ -65,6 +65,7 @@ nav:
       - Mail: mail.md
       - Calendar: calendar.md
       - Tasks: tasks.md
+      - Deck: deck.md
       - Notes: notes.md
       - Files, whiteboards and documents: files.md
       - Contacts: contacts.md

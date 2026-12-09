@@ -13,6 +13,7 @@ change meanwhile is sent once you're back. There's nothing to turn on: it just w
 | **Mail** | The last 30 days of every folder except Junk and Trash, with the messages' text, and attachments up to 2 MB. Choose 7, 30 or 90 days, all mail, or none in **Settings → Mail → Offline**. Encrypted mail is never kept. |
 | **Calendar** | Your calendars from a month back to three months ahead |
 | **Tasks** | All your task lists and tasks |
+| **Deck** | Your boards, and the cards of the boards you opened |
 | **Notes** | Your notes, and what you write in them |
 
 **Not kept, and so not available offline**: the chat, calls, Files, Contacts, and a Microsoft account's
@@ -27,6 +28,7 @@ These changes show at once, and wait to be sent, in order, until you're back:
   reached. Read a message there, take it back to edit, or don't send it.
 - **Calendar**: new, changed, moved and deleted events, and your answers to invitations.
 - **Tasks**: new, changed, ticked-off and deleted tasks.
+- **Deck**: new, changed, moved, archived and deleted cards.
 - **Notes**: new notes, writing, deleting, favorites and categories. A note written together is merged with
   what others wrote meanwhile.
 
