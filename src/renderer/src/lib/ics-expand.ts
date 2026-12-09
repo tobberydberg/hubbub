@@ -1,5 +1,6 @@
 import ICAL from 'ical.js'
 import { eventFrom, type CalendarEvent, type ParseContext } from './caldav'
+import { ianaZone } from './windows-zones'
 
 // Calendars Hubbub reads itself (a calendar link, iCloud) come as whole events with their repeat
 // rules, where Nextcloud hands over each occurrence. They're parsed once per change and expanded
@@ -67,21 +68,28 @@ export function parseCalendarObjects(objects: { href: string; ics: string }[]): 
 
 /**
  * Milliseconds for a time. A zone the calendar defines is known to ical.js; one it only names
- * (some servers leave the definitions out) is looked up by its name, and a name nobody knows is
- * taken as local time.
+ * (some servers leave the definitions out) is looked up by its name (also a Windows name, as Outlook
+ * writes them), and a name nobody knows is taken as local time. ical.js forgets such a name on the
+ * times it works out (a series' occurrences, an end from a DURATION): `named` is the event's, for those.
  */
-export function timeOf(t: ICAL.Time): number {
-  const tzid = (t as ICAL.Time & { timezone?: string }).timezone
+export function timeOf(t: ICAL.Time, named?: string): number {
+  const own = (t as ICAL.Time & { timezone?: string }).timezone
+  const tzid = own ?? (named && t.zone?.tzid === 'floating' ? named : undefined)
   if (t.isDate || !tzid || tzid === 'UTC' || tzid === 'Z' || ICAL.TimezoneService.has(tzid)) {
     return t.toJSDate().getTime()
   }
   const wall = Date.UTC(t.year, t.month - 1, t.day, t.hour, t.minute, t.second)
-  const first = offsetIn(tzid, wall)
+  const zone = ianaZone(tzid) ?? tzid
+  const first = offsetIn(zone, wall)
   if (first === null) return t.toJSDate().getTime()
   // Twice, for times near a daylight saving change
-  const second = offsetIn(tzid, wall - first)
+  const second = offsetIn(zone, wall - first)
   return wall - (second ?? first)
 }
+
+/** The zone an event's start names without the calendar defining it (ical.js knows nothing of it) */
+export const zoneNameOf = (event: ICAL.Event): string | undefined =>
+  (event.startDate as (ICAL.Time & { timezone?: string }) | null)?.timezone
 
 /** How far ahead of UTC a zone is at a moment, in ms; null for an unknown zone */
 function offsetIn(tzid: string, at: number): number | null {
@@ -122,8 +130,9 @@ export function expandCalendar(
     recurrenceId?: string
   ): void => {
     const allDay = startTime.isDate
-    const s = timeOf(startTime)
-    const e = endTime ? timeOf(endTime) : s + (allDay ? 86_400_000 : 0)
+    const named = zoneNameOf(item)
+    const s = timeOf(startTime, named)
+    const e = endTime ? timeOf(endTime, named) : s + (allDay ? 86_400_000 : 0)
     if (e <= start && !(e === s && s >= start)) return
     if (s >= end) return
     if (item.component.getFirstPropertyValue('status')?.toString().toUpperCase() === 'CANCELLED') return
@@ -145,7 +154,8 @@ export function expandCalendar(
       const id = details.recurrenceId.toString()
       seen.add(id)
       // Past the range: changed occurrences may still have been moved into it (below)
-      if (timeOf(next) >= end && timeOf(details.startDate) >= end) break
+      const named = zoneNameOf(event)
+      if (timeOf(next, named) >= end && timeOf(details.startDate, named) >= end) break
       add(details.item, href, details.startDate, details.endDate, id)
     }
     // An occurrence moved into the range from a date the loop above didn't reach

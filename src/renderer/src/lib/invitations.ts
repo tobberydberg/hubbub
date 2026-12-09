@@ -1,6 +1,8 @@
 import ICAL from 'ical.js'
 import { t } from '@renderer/i18n'
 import type { Answer } from './caldav'
+import { timeOf } from './ics-expand'
+import { repairIcs } from './ics-repair'
 
 // Invitations that arrive by mail (iMIP: an iCalendar part with METHOD:REQUEST or CANCEL), as
 // Hubbub puts them into a calendar: stored as a plain event, updated when the organizer sends a
@@ -32,7 +34,8 @@ export function parseMailInvitation(text: string, method: string): MailInvitatio
   if (m !== 'REQUEST' && m !== 'CANCEL') return null
   let calendar: ICAL.Component
   try {
-    calendar = new ICAL.Component(ICAL.parse(text))
+    // Set right where the calendar would misread it (times written otherwise, zones named the Windows way)
+    calendar = new ICAL.Component(ICAL.parse(repairIcs(text)))
   } catch {
     return null
   }
@@ -45,13 +48,16 @@ export function parseMailInvitation(text: string, method: string): MailInvitatio
   // A repeating series counts as current, whatever its first occurrence
   const end = master.hasProperty('rrule')
     ? Number.POSITIVE_INFINITY
-    : ((event.endDate ?? event.startDate)?.toJSDate().getTime() ?? 0)
+    : (() => {
+        const last = event.endDate ?? event.startDate
+        return last ? timeOf(last) : 0
+      })()
   return {
     method: m,
     uid,
     sequence: Number(master.getFirstPropertyValue('sequence') ?? 0),
     title: event.summary || t('calendar:untitledEvent'),
-    start: event.startDate?.toJSDate().getTime() ?? 0,
+    start: event.startDate ? timeOf(event.startDate) : 0,
     organizer: String(master.getFirstPropertyValue('organizer') ?? '').replace(/^mailto:/i, '') || undefined,
     end,
     ics: calendar.toString()
@@ -291,9 +297,14 @@ const EARLIEST = Date.UTC(1900, 0, 1)
 /**
  * A mail's invitation part at a glance: its UID, title and when it starts (ms), for the banner above the
  * message. A start that's missing, unreadable or a placeholder is null: the banner shows no date then.
+ * (The banner reads the time with ical.js, lib/mail-calendar.ts eventWhen; this start is for a file that
+ * can't be read so.) Only the event's own lines count: a time zone's definition before it has starts of
+ * its own (1601, 1970) that aren't the event's.
  */
 export function invitationGlance(ics: string): { uid?: string; summary?: string; start: number | null } {
-  const unfold = ics.replace(/\r?\n[ \t]/g, '')
+  const all = ics.replace(/\r?\n[ \t]/g, '')
+  const at = all.search(/^BEGIN:VEVENT\s*$/im)
+  const unfold = at < 0 ? all : all.slice(at)
   const uid = /^UID[^:]*:(.*)$/im.exec(unfold)?.[1]?.trim() || undefined
   const summary =
     /^SUMMARY[^:]*:(.*)$/im

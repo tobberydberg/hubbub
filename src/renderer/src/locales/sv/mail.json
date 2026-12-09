@@ -659,5 +659,10 @@
       "failed": "Den kunde inte läggas till: {{error}}",
       "inCalendar": "Finns i din kalender"
     }
+  },
+  "openwith": {
+    "calendar": {
+      "repeats": "nästa {{when}} (återkommande)"
+    }
   }
 }

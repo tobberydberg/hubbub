@@ -30,7 +30,7 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import type { MailAttachment, MailBody, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
-import { calendarItems, type MailCalendarItem } from '@renderer/lib/mail-calendar'
+import { calendarItems, eventWhen, type MailCalendarItem } from '@renderer/lib/mail-calendar'
 import type { Answer } from '@renderer/lib/caldav'
 import { invitationGlance, trashesInvitation } from '@renderer/lib/invitations'
 import { startDrag } from '@renderer/lib/drag'
@@ -737,6 +737,8 @@ function Invitation({
   const [outcome, setOutcome] = useState<string | null>(null)
   const ics = item.ics
   const glance = invitationGlance(ics)
+  // When it is, as the calendar will have it: the event's own time in its zone, a series' next time
+  const when = useMemo(() => eventWhen(ics), [ics])
   const summary = glance.summary
   // The event in the calendar, to answer there and for its date when the mail has none (or a placeholder)
   const event = useCalendar((st) => {
@@ -748,8 +750,13 @@ function Invitation({
         .find((e) => e.uid === glance.uid) ?? null
     )
   })
-  const known = glance.start == null ? (event?.start ?? null) : null
-  const startMs = glance.start ?? known
+  const known = when || glance.start != null ? null : (event?.start ?? null)
+  const startMs = when?.start ?? glance.start ?? known
+  const whenText = !startMs
+    ? ''
+    : when?.allDay
+      ? new Date(startMs).toLocaleDateString(dateLocale(), { dateStyle: 'medium' })
+      : fullDate(startMs)
   const method = item.method
   // A change or cancellation of a meeting in the calendar that hasn't been made: offered here. Hubbub
   // makes it by itself only when the mail provably comes from the organizer (see mail-invitations.ts)
@@ -867,7 +874,9 @@ function Invitation({
             values={{ summary: summary || t('invite.anEvent') }}
             components={{ b: <b /> }}
           />
-          {startMs ? ` · ${fullDate(startMs)}` : ''}
+          {whenText
+            ? ` · ${when?.repeats ? t('openwith.calendar.repeats', { when: whenText }) : whenText}`
+            : ''}
         </span>
         {access !== 'off' && (
           <button

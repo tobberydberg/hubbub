@@ -121,6 +121,26 @@ END:VCALENDAR`
     expect(call.start).toBe(utc('2026-07-02T13:00:00Z'))
   })
 
+  it('a repeating event in a Windows zone the calendar only names: each occurrence in that zone', () => {
+    const bare = parseCalendarObjects([
+      {
+        href: 'x.ics',
+        ics: `BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:weekly
+DTSTART;TZID=W. Europe Standard Time:20210913T100000
+DURATION:PT1H
+RRULE:FREQ=WEEKLY;BYDAY=MO
+SUMMARY:Weekly
+END:VEVENT
+END:VCALENDAR`
+      }
+    ])
+    const [monday] = expandCalendar(bare, utc('2026-12-14T00:00:00Z'), utc('2026-12-15T00:00:00Z'), ctx)
+    expect([monday.start, monday.end]).toEqual([utc('2026-12-14T09:00:00Z'), utc('2026-12-14T10:00:00Z')])
+  })
+
   it('reads CalDAV calendars object by object', () => {
     const objects = feed
       .split(/(?=BEGIN:VEVENT)/)

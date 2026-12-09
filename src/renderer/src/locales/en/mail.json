@@ -659,5 +659,10 @@
       "failed": "It couldn’t be added: {{error}}",
       "inCalendar": "In your calendar"
     }
+  },
+  "openwith": {
+    "calendar": {
+      "repeats": "next {{when}} (repeating)"
+    }
   }
 }

@@ -36,6 +36,8 @@ in **Settings → Accounts → Mail accounts**:
   as cards: the first two, then **N more invitations in this mail**. **Add to calendar** adds the event to
   the calendar you pick (the one for new events first), without telling the organizer; one already in
   your calendars is updated, not added twice. Invitations to you then offer **Yes**, **Maybe** and **No**.
+  The card shows when the event is in your time; for a repeating meeting, its next time (marked
+  "repeating"), and **Add to calendar** adds the whole series.
 - **VIPs** get a crown, and Mail can show only mail from VIPs.
 - **New mail** shows as a desktop notification (Settings → Notifications).
 

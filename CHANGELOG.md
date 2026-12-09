@@ -89,6 +89,15 @@ All notable changes to Hubbub are documented here. The format follows
   Hubbub put into your calendar (by itself, or with **Add to calendar**) made Nextcloud mail the organizer
   a "needs action" answer, which Outlook shows as accepted, despite Hubbub's care to save it quietly. Your
   real answers still reach the organizer.
+- **Calendar files in mail show the right date**: the card of a calendar file in a mail could show a date
+  years in the past. It read the first start in the file, which is often the start of a time zone's rules
+  (1601 in Outlook and Teams, 1970 in Google and Thunderbird) or the first meeting of a series that began
+  years ago. The card now reads the event itself, in the time zone it names (also Outlook's Windows names
+  such as "W. Europe Standard Time", when the file doesn't define them), all-day events by their date, and
+  for a repeating meeting shows its next time, marked as repeating; **Add to calendar** adds the whole
+  series. Dates written in other ways than calendars expect (2026-12-15T10:00:00, a day without its mark)
+  are set right before the event is added, and a zone the file only names is added by the name Nextcloud
+  knows, so the event isn't hours off in your calendar.
 
 ## [0.13.1] - 2026-12-09
 

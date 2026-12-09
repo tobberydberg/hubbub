@@ -1,5 +1,7 @@
 import ICAL from 'ical.js'
 import { t } from '@renderer/i18n'
+import { timeOf } from './ics-expand'
+import { repairIcs } from './ics-repair'
 
 // An .ics file split into the events a calendar stores one by one: each event (a series with its
 // changed occurrences) with the time zones it uses, as its own calendar object.
@@ -12,9 +14,12 @@ export interface ImportItem {
   ics: string
 }
 
-/** The events in an iCalendar file; throws when it isn't one */
+/**
+ * The events in an iCalendar file; throws when it isn't one. What calendars would misread (dates written
+ * otherwise, zones named without being defined) is set right first.
+ */
 export function splitIcs(text: string): ImportItem[] {
-  const root = new ICAL.Component(ICAL.parse(text))
+  const root = new ICAL.Component(ICAL.parse(repairIcs(text)))
   if (root.name !== 'vcalendar') throw new Error('Not a calendar file')
   const zones = root.getAllSubcomponents('vtimezone')
   const byUid = new Map<string, ICAL.Component[]>()
@@ -49,7 +54,7 @@ export function splitIcs(text: string): ImportItem[] {
     items.push({
       uid,
       title: event.summary || t('calendar:untitledEvent'),
-      start: event.startDate ? event.startDate.toJSDate().getTime() : 0,
+      start: event.startDate ? timeOf(event.startDate) : 0,
       ics: cal.toString()
     })
   }
