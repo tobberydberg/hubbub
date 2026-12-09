@@ -212,6 +212,10 @@ export async function filesText(
   }
 }
 
+/** A file's version (its ETag) as Files keeps it; null when it couldn't be told */
+export const fileEtag = (creds: Credentials, userId: string, path: string): Promise<string | null> =>
+  textEtag(creds, fileUrl(creds, userId, path))
+
 /** A file's version as Files keeps it (PROPFIND getetag) */
 async function textEtag(creds: Credentials, url: string): Promise<string | null> {
   const res = await dav(

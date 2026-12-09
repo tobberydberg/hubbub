@@ -362,5 +362,10 @@
   },
   "callsUx": {
     "miniWindow": "Hubbub-samtalets knappar"
+  },
+  "filesOpen": {
+    "notOpened": "Hubbub öppnar inte ”{{name}}” i en annan app: program, skript, dokument med makron och filer av okända slag kan köra kod på din dator. Ladda ner den i stället om du litar på den.",
+    "noCopy": "Den kopian finns inte längre",
+    "copySuffix": "redigerad kopia"
   }
 }

@@ -11,6 +11,7 @@ import { FeatureRow, SearchSettings } from '../FeatureSettings'
 import { MailtoSetting } from '../MailKeys'
 import { DiagnosticsSettings } from './Diagnostics'
 import { KeychainWarning } from './KeychainWarning'
+import { FilesOpenSettings } from './FilesOpenSettings'
 import { Row, Section } from './ui'
 import { dateLocale } from '@renderer/lib/locale'
 
@@ -73,6 +74,7 @@ function SwitcherScope() {
 export function DesktopPage() {
   const { t } = useTranslation('settings')
   const mailOn = usePrefs((s) => isOn(s.features, 'mail'))
+  const filesOn = usePrefs((s) => isOn(s.features, 'files'))
   const [settings, setSettings] = useState<DesktopSettings | null>(null)
   useEffect(() => {
     void window.hubbub.app.getSettings().then(setSettings)
@@ -109,6 +111,11 @@ export function DesktopPage() {
           >
             <Toggle on={settings.spellcheck} onChange={(v) => change({ spellcheck: v })} />
           </Row>
+        </Section>
+      )}
+      {filesOn && (
+        <Section page="desktop" id="files" intro={t('filesOpen.intro')}>
+          <FilesOpenSettings />
         </Section>
       )}
     </>

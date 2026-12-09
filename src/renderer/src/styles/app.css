@@ -15779,3 +15779,63 @@ button.mail-message-to[aria-expanded='true'] {
 .mail-compose-bar-open > svg {
   flex: none;
 }
+
+/* files-open: files changed in the computer's own app, offered to save back to Nextcloud (EditedCopies) */
+.edited-copies {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 390;
+  width: 360px;
+  max-width: calc(100vw - 40px);
+  max-height: 60vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.edited-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--cc-16);
+  border-radius: 8px;
+  background: var(--center-channel-bg);
+  color: var(--center-channel-color);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+.edited-copy-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+  color: var(--button-bg);
+}
+.edited-copy.conflict .edited-copy-icon,
+.edited-copy.gone .edited-copy-icon,
+.edited-copy.discard .edited-copy-icon {
+  color: var(--error-text-color);
+}
+.edited-copy-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.edited-copy-title {
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.edited-copy-sub {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.edited-copy-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}

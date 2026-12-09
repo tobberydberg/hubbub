@@ -98,6 +98,9 @@ server lets you choose. **Check again** asks the server anew.
 - **Hubbub as your mail app**: email links from other apps open in Hubbub.
 - **Check spelling**. On Linux, the spelling dictionaries are downloaded from Google the first time; turn
   this off to avoid that.
+- **Opening files**: for documents, spreadsheets, presentations, PDFs, pictures, and sound and video,
+  whether Files opens them **In Hubbub** or in this computer's own app for them. See
+  [Opening files in your computer's apps](files.md#opening-files-in-your-computers-apps).
 
 ## Advanced
 

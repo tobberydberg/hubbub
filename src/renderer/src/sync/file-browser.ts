@@ -11,6 +11,9 @@ import { trackedUpload } from '@renderer/store/uploads'
 import { fileLink, openInNextcloud } from './files'
 import { isWhiteboard, openWhiteboard } from './whiteboard'
 import { isOfficeDocument, openOfficeDocument } from './office'
+import { openOnComputer } from './files-outside'
+import { opensOutside } from '@renderer/lib/open-outside'
+import { usePrefs } from '@renderer/store/prefs'
 
 // Files in Hubbub: going to a folder or a list (Recent, Favorites, the shares, Whiteboards, a search),
 // opening files, and organizing them. Everything is done in Nextcloud right away; the list is read again
@@ -126,10 +129,13 @@ const isPicture = (f: FileRow): boolean => !!f.mime && /^image\/(png|jpe?g|gif|w
 
 /**
  * Opens a file: a folder in Files, a picture in the viewer, a whiteboard as one, an office document in the
- * server's office app, anything else in Nextcloud
+ * server's office app, anything else in Nextcloud; or, for the kinds chosen in Settings (unless `here`), in
+ * this computer's own app for it
  */
-export function openFile(accountId: string, f: FileRow): void {
+export function openFile(accountId: string, f: FileRow, opts: { here?: boolean } = {}): void {
   if (f.folder) return openPlace(accountId, { kind: 'folder', path: f.path })
+  if (!opts.here && f.path && opensOutside(f.name, usePrefs.getState().filesOpenOutside))
+    return void openOnComputer(accountId, f)
   if (!f.fileId) return showToast(t('notices:files.cantOpen'), 'error')
   if (isWhiteboard(f)) return openWhiteboard(accountId, { fileId: f.fileId, name: f.name, path: f.path })
   if (isOfficeDocument(f))

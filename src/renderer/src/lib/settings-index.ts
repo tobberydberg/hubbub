@@ -135,7 +135,8 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'startup', title: 'sections.desktop.startup' },
       { id: 'menubar', title: 'sections.desktop.menubar' },
       { id: 'mail-app', title: 'sections.desktop.mail-app' },
-      { id: 'spelling', title: 'sections.desktop.spelling' }
+      { id: 'spelling', title: 'sections.desktop.spelling' },
+      { id: 'files', title: 'filesOpen.section' }
     ]
   },
   {
@@ -439,6 +440,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('desktop', 'menubar', 'features.menubar.name', ['index.menubar'], ['features']),
   e('desktop', 'mail-app', 'mailKeys.mailto.title', ['index.mailto'], ['mailto:handler']),
   e('desktop', 'spelling', 'desktop.spellcheck.title', ['index.spellcheck'], ['desktop:spellcheck']),
+  e('desktop', 'files', 'filesOpen.section', ['filesOpen.index'], ['filesOpenOutside']),
 
   // Advanced
   e('advanced', 'live-updates', 'advanced.liveUpdates.title', ['index.liveUpdates']),

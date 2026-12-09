@@ -9,6 +9,7 @@ import {
   FolderInput,
   FolderOpen,
   Globe,
+  Laptop,
   LayoutGrid,
   Link,
   List,
@@ -47,6 +48,8 @@ import {
 } from '@renderer/sync/file-browser'
 import { copyPublicLink, downloadToComputer, fileLink, openInNextcloud } from '@renderer/sync/files'
 import { openDocumentInBrowser, openOfficeDocument, useOfficeApp } from '@renderer/sync/office'
+import { openOnComputer, useDefaultApp } from '@renderer/sync/files-outside'
+import { opensOutside } from '@renderer/lib/open-outside'
 import { isWhiteboard, openWhiteboardWindow } from '@renderer/sync/whiteboard'
 import { FileTypeIcon } from '../channel/Attachments'
 import { SharePanel } from './SharePanel'
@@ -561,6 +564,8 @@ function FileMenu({
   const { t } = useTranslation(['files', 'common'])
   const f = files[0]
   const office = useOfficeApp(accountId, f.folder ? null : f)
+  const computerApp = useDefaultApp(f.folder ? null : f.name)
+  const outside = usePrefs((s) => opensOutside(f.name, s.filesOpenOutside))
   const run = (fn: () => void) => () => {
     onClose()
     fn()
@@ -611,6 +616,23 @@ function FileMenu({
         label={t('common:actions.open')}
         onClick={run(() => openFile(accountId, f))}
       />
+      {!f.folder && !isWhiteboard(f) && (
+        // Both ways, whichever "Open" does (Settings → Desktop → Opening files)
+        <MenuItem
+          icon={<Laptop size={18} />}
+          label={
+            outside
+              ? t('filesOpen.openHere')
+              : computerApp
+                ? t('filesOpen.openIn', { app: computerApp })
+                : t('filesOpen.openInDefault')
+          }
+          hint={outside ? undefined : t('filesOpen.onComputer')}
+          onClick={run(() =>
+            outside ? openFile(accountId, f, { here: true }) : void openOnComputer(accountId, f)
+          )}
+        />
+      )}
       {isWhiteboard(f) && f.fileId && (
         <MenuItem
           icon={<ExternalLink size={18} />}

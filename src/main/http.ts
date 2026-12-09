@@ -157,9 +157,14 @@ export async function davUpload(
   remotePath: string,
   data: ArrayBuffer,
   contentType?: string,
-  opts: { onProgress?: (sent: number, total: number) => void; signal?: AbortSignal } = {}
-): Promise<{ ok: boolean; status: number; error?: string; cancelled?: boolean }> {
-  // If-None-Match: * makes the server refuse to overwrite an existing file (412)
+  opts: {
+    onProgress?: (sent: number, total: number) => void
+    signal?: AbortSignal
+    /** Replaces the file, only when it's still this version (an ETag): else 412 */
+    ifMatch?: string
+  } = {}
+): Promise<{ ok: boolean; status: number; error?: string; cancelled?: boolean; etag?: string | null }> {
+  // If-None-Match: * makes the server refuse to overwrite an existing file (412); If-Match only a newer one
   const parts = remotePath.split('/').filter(Boolean)
   // Kept in the user's own files: a ".." would take the request (and the password) elsewhere on the server
   if (!davPathOk(parts)) return { ok: false, status: 0, error: mt('polish2.common.invalidPath') }
@@ -174,11 +179,11 @@ export async function davUpload(
     for (const [k, v] of Object.entries({
       ...authHeaders(creds),
       'Content-Type': contentType || 'application/octet-stream',
-      'If-None-Match': '*'
+      ...(opts.ifMatch ? { 'If-Match': opts.ifMatch } : { 'If-None-Match': '*' })
     }))
       req.setHeader(k, v)
     let done = false
-    const finish = (result: { ok: boolean; status: number; error?: string; cancelled?: boolean }): void => {
+    const finish = (result: Awaited<ReturnType<typeof davUpload>>): void => {
       if (done) return
       done = true
       clearInterval(timer)
@@ -208,10 +213,14 @@ export async function davUpload(
       res.on('data', () => undefined)
       res.on('end', () => {
         const ok = res.statusCode >= 200 && res.statusCode < 300
+        // The version it is now (Nextcloud's OC-ETag is the one Files keeps)
+        const header = (k: string): string | undefined => [res.headers?.[k]].flat()[0]
+        const etag = ok ? cleanEtag(header('oc-etag') ?? header('etag')) : null
         finish({
           ok,
           status: res.statusCode,
-          error: ok ? undefined : mt('polish2.dav.uploadFailed', { status: res.statusCode })
+          error: ok ? undefined : mt('polish2.dav.uploadFailed', { status: res.statusCode }),
+          ...(etag ? { etag } : {})
         })
       })
       res.on('error', (err: Error) => finish({ ok: false, status: res.statusCode, error: err.message }))

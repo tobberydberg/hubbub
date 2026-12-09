@@ -62,8 +62,8 @@ class FakeUpload extends EventEmitter {
     this.body = body
   }
   /** The server answers with this status */
-  answer(statusCode: number): void {
-    const res = Object.assign(new EventEmitter(), { statusCode })
+  answer(statusCode: number, headers?: Record<string, string | string[]>): void {
+    const res = Object.assign(new EventEmitter(), { statusCode, headers })
     this.emit('response', res)
     res.emit('data', Buffer.from('x'))
     res.emit('end')
@@ -497,6 +497,21 @@ describe('uploading a file', () => {
     expect(uploads[0].headers['Content-Type']).toBe('image/png')
     uploads[0].answer(201)
     await done
+  })
+
+  it('replaces a file only when it is still the version given, and tells the version it is now', async () => {
+    const done = davUpload(creds, 'anna', 'Deck.pptx', data, undefined, { ifMatch: '"v1"' })
+    expect(uploads[0].headers['If-Match']).toBe('"v1"')
+    expect(uploads[0].headers['If-None-Match']).toBeUndefined()
+    uploads[0].answer(204, { 'oc-etag': 'W/"v2"', etag: '"other"' })
+    expect(await done).toEqual({ ok: true, status: 204, etag: '"v2"' })
+    // Without Nextcloud's own header, the plain one; a refusal has none
+    const plain = davUpload(creds, 'anna', 'Deck.pptx', data, undefined, { ifMatch: '"v2"' })
+    uploads[1].answer(201, { etag: ['"v3"'] })
+    expect((await plain).etag).toBe('"v3"')
+    const refused = davUpload(creds, 'anna', 'Deck.pptx', data, undefined, { ifMatch: '"v1"' })
+    uploads[2].answer(412, { etag: '"v3"' })
+    expect((await refused).etag).toBeUndefined()
   })
 
   it('reports the server’s refusal with its status', async () => {

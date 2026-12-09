@@ -178,5 +178,35 @@
   },
   "a11y": {
     "files": "Filer"
+  },
+  "filesOpen": {
+    "openIn": "Öppna i {{app}}",
+    "openInDefault": "Öppna i standardappen",
+    "onComputer": "på den här datorn",
+    "openHere": "Öppna i Hubbub",
+    "opening": "Öppnar ”{{name}}”…",
+    "opened": "”{{name}}” är öppen i {{app}}. När du sparar den där erbjuder Hubbub att spara ändringarna i Nextcloud.",
+    "openedDefault": "”{{name}}” är öppen i standardappen. När du sparar den där erbjuder Hubbub att spara ändringarna i Nextcloud.",
+    "reopenedEdited": "Öppnade din kopia av ”{{name}}”, med ändringarna som inte har sparats i Nextcloud än.",
+    "failed": "”{{name}}” kunde inte öppnas: {{error}}",
+    "region": "Filer som ändrats på den här datorn",
+    "changed": "”{{name}}” har ändrats på den här datorn",
+    "changedSub": "Spara ändringarna i Nextcloud som en ny version av filen?",
+    "save": "Spara i Nextcloud",
+    "saving": "Sparar…",
+    "later": "Inte nu",
+    "discard": "Släng ändringarna",
+    "discardTitle": "Släng dina ändringar i ”{{name}}”?",
+    "discardSub": "Kopian på den här datorn tas bort. Filen i Nextcloud förblir som den är.",
+    "discardYes": "Släng",
+    "back": "Tillbaka",
+    "conflict": "Någon har ändrat ”{{name}}” i Nextcloud efter att du öppnade den",
+    "conflictSub": "Spara din som en kopia bredvid, så att inget går förlorat?",
+    "gone": "”{{name}}” finns inte kvar där den var i Nextcloud",
+    "goneSub": "Den har flyttats, bytt namn eller tagits bort. Spara din som en kopia i dess mapp?",
+    "saveCopy": "Spara som kopia",
+    "saved": "Sparade ”{{name}}” i Nextcloud",
+    "savedAs": "Sparade dina ändringar som ”{{name}}”, bredvid filen",
+    "saveFailed": "”{{name}}” kunde inte sparas i Nextcloud: {{error}}"
   }
 }

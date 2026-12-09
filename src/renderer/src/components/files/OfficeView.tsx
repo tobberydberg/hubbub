@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Download, ExternalLink, FileX, RefreshCw } from 'lucide-react'
+import { ArrowLeft, Download, ExternalLink, FileX, Laptop, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useApp } from '@renderer/store/app'
 import { downloadToComputer } from '@renderer/sync/files'
@@ -9,6 +9,7 @@ import {
   openDocumentInBrowser,
   type OfficeApp
 } from '@renderer/sync/office'
+import { openOnComputer, useDefaultApp } from '@renderer/sync/files-outside'
 import { EmbeddedPage } from '../common/EmbeddedPage'
 import { FileTypeIcon } from '../channel/Attachments'
 
@@ -23,6 +24,7 @@ export function OfficeView({ accountId }: { accountId: string }) {
   // The editor's page (undefined while it's asked for, null without an office app for it)
   const [editor, setEditor] = useState<{ url: string; app: OfficeApp } | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
+  const computerApp = useDefaultApp(doc?.name)
   const fileId = doc?.fileId
   useEffect(() => {
     if (!doc) return
@@ -80,6 +82,20 @@ export function OfficeView({ accountId }: { accountId: string }) {
             }}
           >
             <RefreshCw size={17} />
+          </button>
+        )}
+        {doc.path && (
+          <button
+            className="icon-btn"
+            title={computerApp ? t('filesOpen.openIn', { app: computerApp }) : t('filesOpen.openInDefault')}
+            onClick={() =>
+              // There instead: this one closes (saved), so the two don't edit it at once
+              void openOnComputer(accountId, { path: doc.path!, name: doc.name, mime: doc.mime }).then(
+                (opened) => opened && closeOfficeDocument(accountId)
+              )
+            }
+          >
+            <Laptop size={18} />
           </button>
         )}
         {doc.path && (

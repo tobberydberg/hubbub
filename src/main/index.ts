@@ -129,6 +129,15 @@ import {
   ocsRequest
 } from './http'
 import { filesChange, filesFavorites, filesList, filesSearch, filesText } from './files'
+import {
+  defaultAppName,
+  discardOutside,
+  initFilesOutside,
+  listOutside,
+  openOutside as openFileOutside,
+  quitFilesOutside,
+  saveOutside
+} from './files-outside'
 import { saveSieveScript, sieveScripts } from './sieve'
 import {
   closeEmbed,
@@ -717,6 +726,13 @@ function registerIpc(): void {
   handle('downloads:open', (id: string) => openDownload(String(id)))
   handle('downloads:show', (id: string) => showDownload(String(id)))
   handle('downloads:openFolder', () => openDownloadsFolder())
+  handle('filesOutside:open', (accountId: string, remotePath: string, name: string, mime?: string) =>
+    openFileOutside(String(accountId), String(remotePath), String(name), mime)
+  )
+  handle('filesOutside:list', () => listOutside())
+  handle('filesOutside:save', (id: string, asCopy?: boolean) => saveOutside(String(id), asCopy === true))
+  handle('filesOutside:discard', (id: string) => discardOutside(String(id)))
+  handle('filesOutside:appName', (ext: string) => defaultAppName(String(ext)))
   handle('dav:upload', async (req: UploadRequest): Promise<UploadResult> => {
     const account = getAccount(req.accountId)
     if (!account) return { ok: false, status: 0, path: req.remotePath, error: 'Unknown account' }
@@ -859,6 +875,13 @@ app.whenReady().then(async () => {
   applySettings(() => mainWindow)
   initUpdater(() => mainWindow)
   initDownloads(() => mainWindow)
+  void initFilesOutside(
+    () => mainWindow,
+    (accountId) => {
+      const account = getAccount(accountId)
+      return account ? { creds: getCredentials(accountId), userId: account.userId } : null
+    }
+  )
   startMailLater(() => mainWindow)
   initTaskProgress(() => mainWindow)
   // The computer woke up, or was unlocked: the window is told, to catch up (app.onSystemResume)
@@ -888,6 +911,8 @@ app.on('before-quit', (e) => {
 // Copies of mail attachments opened in other apps don't outlive Hubbub
 app.on('will-quit', () => {
   if (app.hasSingleInstanceLock()) clearOpenedAttachments()
+  // Files opened in other apps: those with changes not saved to Nextcloud are kept for next time
+  if (app.hasSingleInstanceLock()) quitFilesOutside()
 })
 
 app.on('window-all-closed', () => {

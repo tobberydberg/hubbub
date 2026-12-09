@@ -131,6 +131,26 @@ export interface DownloadItem {
   missing?: boolean
 }
 
+/** A file of Files opened in this computer's own app, from a copy Hubbub watches (main/files-outside.ts) */
+export interface OutsideCopy {
+  id: string
+  accountId: string
+  /** Its path in the user's files (where saving puts it) */
+  remotePath: string
+  name: string
+  /** Changed in that app, and not saved to Nextcloud yet */
+  edited: boolean
+  openedAt: number
+  changedAt?: number
+}
+
+/** How saving a copy's changes to Nextcloud went: done, someone changed the file meanwhile, or it's gone */
+export interface OutsideSave {
+  status: 'saved' | 'conflict' | 'gone'
+  /** The copy's name, when saved as a copy next to the file */
+  savedAs?: string
+}
+
 export interface UploadResult {
   ok: boolean
   status: number
@@ -462,6 +482,24 @@ export interface HubbubApi {
     openFolder(): Promise<void>
     /** The list, whenever it changes (also while a download goes on) */
     onChange(cb: (items: DownloadItem[]) => void): () => void
+  }
+  /** Files opened in this computer's own app (PowerPoint, Preview, …), and saving their changes back */
+  filesOutside: {
+    /** Opens it from a copy; refuses programs and scripts. The app's name when the system tells it */
+    open(
+      accountId: string,
+      remotePath: string,
+      name: string,
+      mime?: string
+    ): Promise<{ app: string | null; edited: boolean }>
+    list(): Promise<OutsideCopy[]>
+    /** Saves the changes as a new version (only over the version it was made from), or as a copy */
+    save(id: string, asCopy?: boolean): Promise<OutsideSave>
+    /** Throws the copy and its changes away */
+    discard(id: string): Promise<void>
+    /** The name of the app the computer opens files with this extension in; null when it can't tell */
+    appName(ext: string): Promise<string | null>
+    onChange(cb: (copies: OutsideCopy[]) => void): () => void
   }
   /** The user's calendars, as the raw CalDAV response */
   calendars(accountId: string): Promise<string>

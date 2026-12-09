@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   DownloadItem,
   HubbubApi,
+  OutsideCopy,
   MenuBarAction,
   MenuCommand,
   SystemResumeReason,
@@ -59,6 +60,19 @@ const api: HubbubApi = {
       const listener = (_: unknown, items: DownloadItem[]): void => cb(items)
       ipcRenderer.on('downloads:changed', listener)
       return () => ipcRenderer.removeListener('downloads:changed', listener)
+    }
+  },
+  filesOutside: {
+    open: (accountId, remotePath, name, mime) =>
+      invoke('filesOutside:open', accountId, remotePath, name, mime),
+    list: () => invoke('filesOutside:list'),
+    save: (id, asCopy) => invoke('filesOutside:save', id, asCopy),
+    discard: (id) => invoke('filesOutside:discard', id),
+    appName: (ext) => invoke('filesOutside:appName', ext),
+    onChange: (cb) => {
+      const listener = (_: unknown, copies: OutsideCopy[]): void => cb(copies)
+      ipcRenderer.on('filesOutside:changed', listener)
+      return () => ipcRenderer.removeListener('filesOutside:changed', listener)
     }
   },
   calendars: (accountId) => invoke('dav:calendars', accountId),

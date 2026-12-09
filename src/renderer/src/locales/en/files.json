@@ -178,5 +178,35 @@
   },
   "a11y": {
     "files": "Files"
+  },
+  "filesOpen": {
+    "openIn": "Open in {{app}}",
+    "openInDefault": "Open in the default app",
+    "onComputer": "on this computer",
+    "openHere": "Open in Hubbub",
+    "opening": "Opening “{{name}}”…",
+    "opened": "“{{name}}” is open in {{app}}. When you save it there, Hubbub offers to save the changes to Nextcloud.",
+    "openedDefault": "“{{name}}” is open in the default app. When you save it there, Hubbub offers to save the changes to Nextcloud.",
+    "reopenedEdited": "Opened your copy of “{{name}}”, with the changes not saved to Nextcloud yet.",
+    "failed": "“{{name}}” couldn’t be opened: {{error}}",
+    "region": "Files changed on this computer",
+    "changed": "“{{name}}” changed on this computer",
+    "changedSub": "Save the changes to Nextcloud as a new version of the file?",
+    "save": "Save to Nextcloud",
+    "saving": "Saving…",
+    "later": "Not now",
+    "discard": "Throw away changes",
+    "discardTitle": "Throw away your changes to “{{name}}”?",
+    "discardSub": "The copy on this computer is deleted. The file in Nextcloud stays as it is.",
+    "discardYes": "Throw away",
+    "back": "Back",
+    "conflict": "Someone changed “{{name}}” in Nextcloud after you opened it",
+    "conflictSub": "Save yours as a copy next to it, so nothing is lost?",
+    "gone": "“{{name}}” isn’t in Nextcloud where it was",
+    "goneSub": "It was moved, renamed or deleted. Save yours as a copy in its folder?",
+    "saveCopy": "Save as a copy",
+    "saved": "Saved “{{name}}” to Nextcloud",
+    "savedAs": "Saved your changes as “{{name}}”, next to the file",
+    "saveFailed": "“{{name}}” couldn’t be saved to Nextcloud: {{error}}"
   }
 }

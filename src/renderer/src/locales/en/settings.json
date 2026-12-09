@@ -1055,5 +1055,39 @@
       "mirror": "mirror flip camera self view",
       "mini": "mini window compact floating always on top picture in picture call"
     }
+  },
+  "filesOpen": {
+    "section": "Opening files",
+    "intro": "Files opens documents, PDFs and pictures inside Hubbub. Choose the kinds you’d rather open in this computer’s own app for them, such as PowerPoint or Preview: changes you save there can be saved back to Nextcloud. Text and Markdown files always open in Hubbub, and every file’s menu in Files offers both.",
+    "inHubbub": "In Hubbub",
+    "inApp": "In {{app}}",
+    "inDefaultApp": "In the default app",
+    "groups": {
+      "documents": {
+        "title": "Documents",
+        "sub": "Word, Pages and OpenDocument text"
+      },
+      "spreadsheets": {
+        "title": "Spreadsheets",
+        "sub": "Excel, Numbers and OpenDocument spreadsheets"
+      },
+      "presentations": {
+        "title": "Presentations",
+        "sub": "PowerPoint, Keynote and OpenDocument presentations"
+      },
+      "pdf": {
+        "title": "PDFs",
+        "sub": "PDF documents"
+      },
+      "images": {
+        "title": "Pictures",
+        "sub": "Photos and images"
+      },
+      "media": {
+        "title": "Sound and video",
+        "sub": "Music, recordings and videos"
+      }
+    },
+    "index": "open files default app computer office word excel powerpoint keynote pages numbers preview pdf pictures docx xlsx pptx external application program edit locally"
   }
 }

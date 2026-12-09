@@ -6,6 +6,17 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Open files in your computer's own apps**: a file's menu in Files has **Open in** _the app_ (for
+  example **Open in Microsoft PowerPoint**, or **Open in the default app** where the app's name can't be
+  told), and the Office view has the same button. **Settings → Desktop → Opening files** chooses, for
+  documents, spreadsheets, presentations, PDFs, pictures, and sound and video, whether they open in Hubbub
+  (as before) or in the computer's app; text and Markdown always open in Hubbub. When you save the file in
+  the other app, Hubbub offers to save the changes to Nextcloud as a new version, never over a version
+  someone else saved meanwhile (then it can save yours as a copy next to it). Programs, scripts and
+  documents with macros are never opened.
+
 ### Changed
 
 - **Microsoft 365 has its own page in Settings**: what was a section at the bottom of Accounts is now

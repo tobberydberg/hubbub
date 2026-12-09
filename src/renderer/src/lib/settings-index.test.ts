@@ -123,6 +123,8 @@ const REACHABLE_BEFORE = [
   'desktop:openAtLogin',
   'desktop:runInBackground',
   'desktop:spellcheck',
+  // Opening files (added after the regrouping)
+  'filesOpenOutside',
   // Advanced
   'sendOnCtrlEnter',
   'convertEmoticons',
@@ -270,6 +272,8 @@ describe('Searching Settings', () => {
     expect(first('menu bar')).toBe('desktop#menubar:Menu bar icon')
     expect(first('Look up other people’s keys')).toBe('mail#security:Look up other people’s keys')
     expect(first("look up other people's")).toBe('mail#security:Look up other people’s keys')
+    expect(first('powerpoint')).toBe('desktop#files:Opening files')
+    expect(titles('default app')).toContain('Opening files')
   })
 
   it('puts names that start with what is typed first', () => {
@@ -298,6 +302,7 @@ describe('Searching Settings', () => {
       expect(first('dark')).toBe('appearance#theme:Theme')
       expect(first('tema')).toBe('appearance#theme:Theme')
       expect(first('stavning')).toBe('desktop#spelling:Check spelling')
+      expect(first('standardapp')).toBe('desktop#files:Opening files')
       expect(first('fokustid')).toBe('notifications#focus:Focus time')
       expect(first('semester')).toBe('notifications#out-of-office:Out of office')
       expect(first('imap')).toBe('accounts#mail-accounts:Mail account')

@@ -10,6 +10,7 @@ import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
 import type { Corner } from '@renderer/calls/selfview'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
+import type { OpenGroup } from '@renderer/lib/open-outside'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
 export type ThemeName =
@@ -237,6 +238,8 @@ export interface PrefsState {
   searchParts: Partial<Record<SearchPart, boolean>>
   /** Files: a list or a grid of pictures */
   filesLayout: 'list' | 'grid'
+  /** Files: the kinds of files opened in the computer's own app rather than in Hubbub (Settings → Desktop) */
+  filesOpenOutside: Partial<Record<OpenGroup, boolean>>
   /** Suggested contacts from who sends you mail, per server (off unless switched on) */
   contactSuggestions: Record<string, boolean>
   /** Suggested contacts you said no to, per server (their addresses) */
@@ -408,6 +411,7 @@ export const usePrefs = create<PrefsState>()(
       tasksSort: 'due',
       calendarTasks: false,
       filesLayout: 'list',
+      filesOpenOutside: {},
       contactSuggestions: {},
       dismissedSuggestions: {},
       sieveServers: {},

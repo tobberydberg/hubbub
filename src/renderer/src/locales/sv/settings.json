@@ -1055,5 +1055,39 @@
       "mirror": "spegel spegelvänd vänd kamera",
       "mini": "litet fönster kompakt svävande alltid överst bild i bild samtal"
     }
+  },
+  "filesOpen": {
+    "section": "Öppna filer",
+    "intro": "Filer öppnar dokument, PDF:er och bilder i Hubbub. Välj de slag du hellre öppnar i datorns egen app för dem, till exempel PowerPoint eller Förhandsvisning: ändringar du sparar där kan sparas tillbaka i Nextcloud. Text- och Markdown-filer öppnas alltid i Hubbub, och varje fils meny i Filer erbjuder båda.",
+    "inHubbub": "I Hubbub",
+    "inApp": "I {{app}}",
+    "inDefaultApp": "I standardappen",
+    "groups": {
+      "documents": {
+        "title": "Dokument",
+        "sub": "Word, Pages och OpenDocument-text"
+      },
+      "spreadsheets": {
+        "title": "Kalkylblad",
+        "sub": "Excel, Numbers och OpenDocument-kalkylblad"
+      },
+      "presentations": {
+        "title": "Presentationer",
+        "sub": "PowerPoint, Keynote och OpenDocument-presentationer"
+      },
+      "pdf": {
+        "title": "PDF:er",
+        "sub": "PDF-dokument"
+      },
+      "images": {
+        "title": "Bilder",
+        "sub": "Foton och bilder"
+      },
+      "media": {
+        "title": "Ljud och video",
+        "sub": "Musik, inspelningar och videor"
+      }
+    },
+    "index": "öppna filer standardapp standardprogram dator office word excel powerpoint keynote pages numbers förhandsvisning pdf bilder docx xlsx pptx extern app program redigera lokalt"
   }
 }
