@@ -10,7 +10,7 @@ All notable changes to Hubbub are documented here. The format follows
 
 - **Open files in your computer's own apps**: a file's menu in Files has **Open in** _the app_ (for
   example **Open in Microsoft PowerPoint**, or **Open in the default app** where the app's name can't be
-  told), and the Office view has the same button. **Settings → Desktop → Opening files** chooses, for
+  told), and the Office view has the same button. **Settings → Files → Opening files** chooses, for
   documents, spreadsheets, presentations, PDFs, pictures, and sound and video, whether they open in Hubbub
   (as before) or in the computer's app; text and Markdown always open in Hubbub. When you save the file in
   the other app, Hubbub offers to save the changes to Nextcloud as a new version, never over a version
@@ -25,8 +25,8 @@ All notable changes to Hubbub are documented here. The format follows
   description written as in Notes, and comments; archive or delete it. Cards can be made, changed, moved and
   deleted offline, and a change never overwrites one made elsewhere meanwhile. Sharing a board and
   attachments open in Deck in Nextcloud.
-- **Deck's boards in Calendar and Tasks, or not**: **Settings → Calendar → Show Deck boards in Calendar and
-  Tasks** is Deck's own setting (the same as in Deck on the web, so it counts for your phone too), and a
+- **Deck's boards in Calendar and Tasks, or not**: **Settings → Calendar → Tasks → Show Deck boards in
+  Calendar and Tasks** is Deck's own setting (the same as in Deck on the web, so it counts for your phone too), and a
   board's menu in Deck leaves one board out. A board shown in Tasks says it's from Deck and opens it there;
   its cards can be ticked off in Tasks (Hubbub marks them done in Deck), and a card clicked in the calendar
   opens in Deck. Before, a Deck board in Tasks only said it was "view only".
@@ -50,7 +50,7 @@ All notable changes to Hubbub are documented here. The format follows
   no longer marks them all read. If you had chosen not to mark messages read when opened, that stays;
   the old "when opened" becomes 3 seconds.
 - **Signatures in Nextcloud Mail, from Hubbub**: with Nextcloud Mail as the mail account, Settings →
-  Accounts now lists its sender addresses (the account's own and its aliases) and lets you change their
+  Mail now lists its sender addresses (the account's own and its aliases) and lets you change their
   signatures, saved in Nextcloud Mail. With a mail server (IMAP), changing a sender address's signature
   offers **Also save in Nextcloud Mail** when Nextcloud Mail has an account or alias with that same
   address, so both sign the same.
@@ -69,6 +69,13 @@ All notable changes to Hubbub are documented here. The format follows
   shows, its parts, and **Sign in with Microsoft**) and **Signed-in accounts**. Accounts you already
   signed in with stay as they are, and their registration is filled in for you. The page sits just above
   **About**.
+- **Settings are on the page of the part they're about**: Accounts now holds only your servers. The mail
+  account (Nextcloud Mail or your mail server, with its IMAP and SMTP settings), sender addresses and
+  signatures are at the top of **Settings → Mail**, under **Account**. **Calendars from elsewhere** and
+  **Your email addresses** are in **Settings → Calendar**, which also has a **Tasks** section for showing
+  tasks and Deck's boards in the calendar. **Opening files** moved from Desktop to a new **Settings →
+  Files** page. Links and buttons that opened the old places open the new ones, and the search in Settings
+  finds everything where it is now.
 
 ### Fixed
 
@@ -81,7 +88,7 @@ All notable changes to Hubbub are documented here. The format follows
 - **Clearing the server for sending works**: with the name of the server for sending emptied, **Test
   connection** and **Save** answered "Invalid server name for sending" instead of taking it as mail
   without sending.
-- **Mail stays in the left bar when you change its account**: switching Settings → Accounts → Mail account
+- **Mail stays in the left bar when you change its account**: switching Settings → Mail → Mail account
   between Nextcloud Mail and a mail server (IMAP) made the Mail icon disappear while Hubbub asked the
   server again whether there is mail to show, which on a busy server could take a long while. The icon now
   stays while it asks, and goes only if the new choice has no mail.

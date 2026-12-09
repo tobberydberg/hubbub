@@ -9,10 +9,11 @@ import { calendarAccess, mayChange } from '@renderer/sync/calendar-access'
 import { Toggle } from '../../common/Modal'
 import { GoTo, More, Row, Section } from './ui'
 import { DeckCalendarSetting } from './DeckCalendarSetting'
+import { MyAddresses, OtherCalendars } from './CalendarSources'
 
-// Settings → Calendar: what Hubbub may do with each server's calendars and where new events go, how the
-// calendar looks, and meetings. Calendars from elsewhere and your addresses are in Accounts; invitations
-// that come by mail in Mail.
+// Settings → Calendar: what Hubbub may do with each server's calendars and where new events go, calendars
+// from elsewhere, how the calendar looks, tasks and Deck's boards in it, meetings, and the addresses that
+// are yours. Invitations that come by mail are in Mail, as they're read from the mail account there.
 
 /** The choices, in order; their names and what they mean are calendar.access.<value>.label and .sub */
 const ACCESS: CalendarAccess[] = ['full', 'answer', 'view', 'off']
@@ -21,6 +22,9 @@ export function CalendarPage() {
   const { t } = useTranslation('settings')
   const prefs = usePrefs()
   const tasksOn = isOn(prefs.features, 'tasks')
+  const deck = useApp((s) =>
+    s.accountOrder.some((id) => s.accounts[id]?.caps?.deck?.apiVersions?.includes('1.0'))
+  )
   return (
     <>
       <Section page="calendar" id="access">
@@ -29,13 +33,8 @@ export function CalendarPage() {
         <p className="help settings-see">
           <Trans
             t={t}
-            i18nKey="calendar.seeElsewhere"
+            i18nKey="settingsTidy.calendarSee"
             components={{
-              accounts: (
-                <GoTo page="accounts" section="other-calendars">
-                  {null}
-                </GoTo>
-              ),
               mail: (
                 <GoTo page="mail" section="invitations">
                   {null}
@@ -45,6 +44,9 @@ export function CalendarPage() {
           />
         </p>
       </Section>
+      <Section page="calendar" id="other-calendars" intro={t('accounts.otherCalendars.intro')}>
+        <OtherCalendars />
+      </Section>
       <Section page="calendar" id="view">
         <Row title={t('calendar.weekNumbers.title')} sub={t('calendar.weekNumbers.sub')}>
           <Toggle on={prefs.calendarWeekNumbers} onChange={(v) => prefs.set({ calendarWeekNumbers: v })} />
@@ -52,18 +54,22 @@ export function CalendarPage() {
         <Row title={t('calendar.weekends.title')} sub={t('calendar.weekends.sub')}>
           <Toggle on={prefs.calendarWeekends} onChange={(v) => prefs.set({ calendarWeekends: v })} />
         </Row>
-        {tasksOn && (
-          <Row title={t('calendar.tasks.title')} sub={t('calendar.tasks.sub')}>
-            <Toggle on={prefs.calendarTasks} onChange={(v) => prefs.set({ calendarTasks: v })} />
-          </Row>
-        )}
-        <DeckCalendarSetting />
         <More>
           <Row title={t('calendar.invitationBadge.title')} sub={t('calendar.invitationBadge.sub')}>
             <Toggle on={prefs.invitationBadge} onChange={(v) => prefs.set({ invitationBadge: v })} />
           </Row>
         </More>
       </Section>
+      {(tasksOn || deck) && (
+        <Section page="calendar" id="tasks">
+          {tasksOn && (
+            <Row title={t('calendar.tasks.title')} sub={t('calendar.tasks.sub')}>
+              <Toggle on={prefs.calendarTasks} onChange={(v) => prefs.set({ calendarTasks: v })} />
+            </Row>
+          )}
+          <DeckCalendarSetting />
+        </Section>
+      )}
       <Section page="calendar" id="meetings">
         <Row title={t('calendar.meetingStrip.title')} sub={t('calendar.meetingStrip.sub')}>
           <Toggle on={prefs.meetingStrip} onChange={(v) => prefs.set({ meetingStrip: v })} />
@@ -74,6 +80,9 @@ export function CalendarPage() {
         <Row title={t('calendar.meetingNotesEditable.title')} sub={t('calendar.meetingNotesEditable.sub')}>
           <Toggle on={prefs.meetingNotesEditable} onChange={(v) => prefs.set({ meetingNotesEditable: v })} />
         </Row>
+      </Section>
+      <Section page="calendar" id="addresses" intro={t('accounts.addresses.intro')}>
+        <MyAddresses />
       </Section>
     </>
   )

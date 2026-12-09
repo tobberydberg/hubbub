@@ -1,7 +1,7 @@
 import type { NcSenderAddress } from '@renderer/lib/mail-signature'
 
 // Nextcloud Mail's sender addresses and their signatures, read and changed through its API: also when Mail
-// in Hubbub reads a mail server directly (Settings → Accounts), to keep a signature the same in both.
+// in Hubbub reads a mail server directly (Settings → Mail), to keep a signature the same in both.
 
 const MAIL = '/index.php/apps/mail/api'
 

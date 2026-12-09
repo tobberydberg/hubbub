@@ -21,6 +21,7 @@ export type SettingsPage =
   | 'chat'
   | 'mail'
   | 'calendar'
+  | 'files'
   | 'search'
   | 'ai'
   | 'desktop'
@@ -51,12 +52,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
   {
     id: 'accounts',
     label: 'nav.accounts',
-    sections: [
-      { id: 'servers', title: 'sections.accounts.servers' },
-      { id: 'mail-accounts', title: 'sections.accounts.mail-accounts' },
-      { id: 'other-calendars', title: 'sections.accounts.other-calendars' },
-      { id: 'addresses', title: 'sections.accounts.addresses' }
-    ]
+    sections: [{ id: 'servers', title: 'sections.accounts.servers' }]
   },
   {
     id: 'features',
@@ -96,6 +92,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     id: 'mail',
     label: 'nav.mail',
     sections: [
+      { id: 'account', title: 'settingsTidy.sections.account' },
       { id: 'reading', title: 'sections.mail.reading' },
       { id: 'writing', title: 'sections.mail.writing' },
       { id: 'large-files', title: 'sections.mail.large-files' },
@@ -111,9 +108,17 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     label: 'nav.calendar',
     sections: [
       { id: 'access', title: 'sections.calendar.access' },
+      { id: 'other-calendars', title: 'settingsTidy.sections.otherCalendars' },
       { id: 'view', title: 'sections.calendar.view' },
-      { id: 'meetings', title: 'sections.calendar.meetings' }
+      { id: 'tasks', title: 'settingsTidy.sections.tasks' },
+      { id: 'meetings', title: 'sections.calendar.meetings' },
+      { id: 'addresses', title: 'settingsTidy.sections.addresses' }
     ]
+  },
+  {
+    id: 'files',
+    label: 'settingsTidy.nav.files',
+    sections: [{ id: 'open', title: 'filesOpen.section' }]
   },
   {
     id: 'search',
@@ -135,8 +140,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'startup', title: 'sections.desktop.startup' },
       { id: 'menubar', title: 'sections.desktop.menubar' },
       { id: 'mail-app', title: 'sections.desktop.mail-app' },
-      { id: 'spelling', title: 'sections.desktop.spelling' },
-      { id: 'files', title: 'filesOpen.section' }
+      { id: 'spelling', title: 'sections.desktop.spelling' }
     ]
   },
   {
@@ -174,17 +178,26 @@ const LEGACY: Record<LegacyTab, { page: SettingsPage; section?: string }> = {
   microsoft: { page: 'microsoft' }
 }
 
+/** Where sections moved to from the page they were on before ("page#section") */
+const MOVED: Record<string, { page: SettingsPage; section: string }> = {
+  'accounts#mail-accounts': { page: 'mail', section: 'account' },
+  'accounts#other-calendars': { page: 'calendar', section: 'other-calendars' },
+  'accounts#addresses': { page: 'calendar', section: 'addresses' },
+  'desktop#files': { page: 'files', section: 'open' }
+}
+
 const isPage = (id: string): id is SettingsPage => SETTINGS_PAGES.some((p) => p.id === id)
 
-/** The page (and section) to open for a tab, an old tab, or nothing (the first page) */
+/** The page (and section) to open for a tab, an old tab, or nothing (the first page); a moved section where it went */
 export function resolveSettingsTarget(
   tab?: string,
   section?: string
 ): { page: SettingsPage; section?: string } {
-  if (tab && isPage(tab)) return { page: tab, ...(section ? { section } : {}) }
-  const old = tab ? LEGACY[tab as LegacyTab] : undefined
-  if (old) return { page: old.page, ...(section || old.section ? { section: section ?? old.section } : {}) }
-  return { page: SETTINGS_PAGES[0].id }
+  const old = tab && !isPage(tab) ? LEGACY[tab as LegacyTab] : undefined
+  const page = tab && isPage(tab) ? tab : old?.page
+  if (!page) return { page: SETTINGS_PAGES[0].id }
+  const at = section ?? old?.section
+  return MOVED[`${page}#${at}`] ?? { page, ...(at ? { section: at } : {}) }
 }
 
 export const pageInfo = (id: SettingsPage): SettingsPageInfo => SETTINGS_PAGES.find((p) => p.id === id)!
@@ -221,22 +234,6 @@ const e = (
 export const SETTINGS_INDEX: SettingEntry[] = [
   // Accounts
   e('accounts', 'servers', 'sections.accounts.servers', ['index.servers'], ['server:accounts']),
-  e(
-    'accounts',
-    'mail-accounts',
-    'accounts.mail.account',
-    ['index.mailAccount'],
-    ['mailInvitationSource', 'imap:settings']
-  ),
-  e('accounts', 'mail-accounts', 'mailPrefs.identities.title', ['index.senders'], ['mailIdentities']),
-  e(
-    'accounts',
-    'other-calendars',
-    'sections.accounts.other-calendars',
-    ['index.otherCalendars'],
-    ['sources:calendars']
-  ),
-  e('accounts', 'addresses', 'sections.accounts.addresses', ['index.addresses']),
 
   // Microsoft 365
   e(
@@ -343,6 +340,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('chat', 'devices', 'chat.pushToTalk.title', ['index.pushToTalk'], ['pushToTalk']),
 
   // Mail
+  e(
+    'mail',
+    'account',
+    'accounts.mail.account',
+    ['index.mailAccount'],
+    ['mailInvitationSource', 'imap:settings']
+  ),
+  e('mail', 'account', 'mailPrefs.identities.title', ['index.senders'], ['mailIdentities']),
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'mailPrefs.conversations.title', ['index.mailConversations'], ['mailConversations']),
   e('mail', 'reading', 'mailPrefs.pictures.title', ['index.mailTrustedImages'], ['mailTrustedImages']),
@@ -400,11 +405,18 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // Calendar
   e('calendar', 'access', 'calendar.access.title', ['index.calendarAccess'], ['calendarAccess']),
   e('calendar', 'access', 'calendar.defaultCalendar', ['index.defaultCalendars'], ['defaultCalendars']),
+  e(
+    'calendar',
+    'other-calendars',
+    'settingsTidy.sections.otherCalendars',
+    ['index.otherCalendars'],
+    ['sources:calendars']
+  ),
   e('calendar', 'view', 'calendar.weekNumbers.title', ['index.weekNumbers'], ['calendarWeekNumbers']),
   e('calendar', 'view', 'calendar.weekends.title', ['index.weekends'], ['calendarWeekends']),
-  e('calendar', 'view', 'calendar.tasks.title', ['index.calendarTasks'], ['calendarTasks']),
   e('calendar', 'view', 'calendar.invitationBadge.title', ['index.invitationBadge'], ['invitationBadge']),
-  e('calendar', 'view', 'deck.calendar.title', ['deck.index'], ['deck:calendar']),
+  e('calendar', 'tasks', 'calendar.tasks.title', ['index.calendarTasks'], ['calendarTasks']),
+  e('calendar', 'tasks', 'deck.calendar.title', ['deck.index'], ['deck:calendar']),
   e('calendar', 'meetings', 'calendar.meetingStrip.title', ['index.meetingStrip'], ['meetingStrip']),
   e(
     'calendar',
@@ -420,6 +432,10 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['index.meetingNotesEditable'],
     ['meetingNotesEditable']
   ),
+  e('calendar', 'addresses', 'settingsTidy.sections.addresses', ['index.addresses']),
+
+  // Files
+  e('files', 'open', 'filesOpen.section', ['filesOpen.index'], ['filesOpenOutside']),
 
   // Search
   e('search', 'find-channel', 'searchPage.switcher.title', ['index.switcherSearch'], ['switcherSearch']),
@@ -441,7 +457,6 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('desktop', 'menubar', 'features.menubar.name', ['index.menubar'], ['features']),
   e('desktop', 'mail-app', 'mailKeys.mailto.title', ['index.mailto'], ['mailto:handler']),
   e('desktop', 'spelling', 'desktop.spellcheck.title', ['index.spellcheck'], ['desktop:spellcheck']),
-  e('desktop', 'files', 'filesOpen.section', ['filesOpen.index'], ['filesOpenOutside']),
 
   // Advanced
   e('advanced', 'live-updates', 'advanced.liveUpdates.title', ['index.liveUpdates']),

@@ -313,7 +313,7 @@
     "dragWidth": "Drag to change the width"
   },
   "setup": {
-    "text": "Read and write your mail in Hubbub, through Nextcloud Mail on your server or straight from your mail server (IMAP and SMTP). Choose which in Settings → Accounts.",
+    "text": "Read and write your mail in Hubbub, through Nextcloud Mail on your server or straight from your mail server (IMAP and SMTP). Choose which in Settings → Mail.",
     "setUp": "Set up mail",
     "nowImap": "Now: your mail server (IMAP)",
     "nowNextcloud": "Now: Nextcloud Mail"

@@ -81,7 +81,7 @@ These lists are read-only: change a card in Deck. Ticking a card off in Tasks wo
 done in Deck. A card's details in Tasks say which board it's on, with **Open the card**, and a card clicked
 in the calendar opens in Deck.
 
-**Settings → Calendar → Show Deck boards in Calendar and Tasks** turns this on or off for all your boards.
+**Settings → Calendar → Tasks → Show Deck boards in Calendar and Tasks** turns this on or off for all your boards.
 It's Deck's own setting, the same as **Show boards in calendar/tasks** in Deck's settings on the web, so it
 counts for your phone too. One board can be left out on its own, from its menu in Hubbub's Deck sidebar.
 

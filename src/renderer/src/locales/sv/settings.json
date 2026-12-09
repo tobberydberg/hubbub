@@ -16,10 +16,7 @@
   },
   "sections": {
     "accounts": {
-      "servers": "Servrar",
-      "mail-accounts": "E-postkonton",
-      "other-calendars": "Kalendrar från annat håll",
-      "addresses": "Dina e-postadresser"
+      "servers": "Servrar"
     },
     "microsoft": {
       "registration": "Appregistrering",
@@ -110,7 +107,6 @@
       "accountSub": "Där Hubbub läser och skickar din e-post",
       "nextcloudUnavailable": "Nextcloud Mail (inte tillgängligt)",
       "imap": "E-postserver (IMAP)",
-      "seeMail": "Inbjudningar, regler och föreslagna kontakter från den här e-posten finns under <go>E-post</go>.",
       "nextcloudNote": "E-post använder dina konton, avsändaradresser och signaturer i Nextcloud Mail.",
       "nextcloudChange": "Ändra dem i Nextcloud Mail"
     },
@@ -235,7 +231,7 @@
     },
     "mail": {
       "name": "E-post",
-      "description": "Läs, skriv och organisera din e-post, via Nextcloud Mail eller din e-postserver (Inställningar → Konton)"
+      "description": "Läs, skriv och organisera din e-post, via Nextcloud Mail eller din e-postserver (Inställningar → E-post)"
     },
     "calls": {
       "name": "Samtal",
@@ -473,7 +469,6 @@
   },
   "mail": {
     "intro": {
-      "accounts": "Dina e-postkonton (Nextcloud Mail eller din egen e-postserver) ställs in under <go>Konton</go>; det du ställer in här gäller för alla.",
       "mailOff": "E-post är avstängt under <go>Funktioner</go>, så bara det som fungerar utan det visas."
     },
     "rulesIntro": "Sortera e-post på e-postservern när den kommer in (Sieve): flytta, kopiera, markera, stjärnmärk eller tagga den, vidarebefordra den, svara automatiskt eller ta bort den, efter avsändare, mottagare, ämne, e-postlista, valfri rubrik, text eller storlek.",
@@ -564,7 +559,7 @@
   "invitations": {
     "title": "Inbjudningar från e-post",
     "sub": "Mötesinbjudningar i din inkorg och i andra mappar du väljer (från Microsoft Teams, Outlook, Google med flera) läggs till i din standardkalender, så att du kan se och svara på dem. Meddelandena förblir olästa. Kontrolleras med några minuters mellanrum medan Hubbub körs.",
-    "readFrom": "Läses från <from/>, e-postkontot under <go>Konton</go>.",
+    "readFrom": "Läses från <from/>, <go>e-postkontot</go> ovan.",
     "nextcloudMail": "Nextcloud Mail",
     "yourServer": "din e-postserver",
     "yourServerNotSetUp": "din e-postserver (inte inställd än)",
@@ -816,7 +811,6 @@
       }
     },
     "defaultCalendar": "Standardkalender för nya händelser",
-    "seeElsewhere": "Kalendrar från Google, iCloud och andra läggs till under <accounts>Konton</accounts>; inbjudningar som kommer med e-post under <mail>E-post</mail>.",
     "weekNumbers": {
       "title": "Visa veckonummer",
       "sub": "I den lilla månaden, och i vecko- och månadsvyerna"
@@ -1120,5 +1114,19 @@
       "saved": "Sparad i Nextcloud Mail.",
       "failed": "Sparades inte i Nextcloud Mail: {{error}}"
     }
+  },
+  "settingsTidy": {
+    "nav": {
+      "files": "Filer"
+    },
+    "sections": {
+      "account": "Konto",
+      "otherCalendars": "Kalendrar från annat håll",
+      "addresses": "Dina e-postadresser",
+      "tasks": "Uppgifter"
+    },
+    "accountsSee": "E-postkontot Hubbub använder ställs in under <mail>E-post</mail>, Microsoft-konton under <microsoft>Microsoft 365</microsoft>, och kalendrar från Google, iCloud och andra under <calendar>Kalender</calendar>.",
+    "calendarSee": "Inbjudningar som kommer med e-post läggs till från <mail>E-post → Inbjudningar</mail>.",
+    "filesOff": "Filer är avstängt under <go>Funktioner</go>. Slå på det för att välja hur filer öppnas."
   }
 }

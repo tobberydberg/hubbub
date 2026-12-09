@@ -36,7 +36,7 @@ Preview**; **Open in the default app** where Hubbub can't tell the app's name, a
 opens a copy of the file in the app your computer uses for that kind of file. The Office view has the
 same button at the top, next to **Download**.
 
-To always open some kinds this way, choose them in **Settings → Desktop → Opening files**: documents,
+To always open some kinds this way, choose them in **Settings → Files → Opening files**: documents,
 spreadsheets, presentations, PDFs, pictures, and sound and video, each **In Hubbub** (as before) or in the
 computer's app. Text and Markdown files always open in Hubbub. When a kind opens in the computer's app,
 its files' menu has **Open in Hubbub** instead.

@@ -1,7 +1,7 @@
 # Mail
 
 Mail in Hubbub reads and sends your mail next to the chat. It works in one of three ways, chosen per server
-in **Settings → Accounts → Mail accounts**:
+in **Settings → Mail → Account**:
 
 - **Nextcloud Mail** on your server: Hubbub uses the accounts, addresses and signatures you have there.
 - **Your mail server directly** (IMAP to read, SMTP to send): **Find settings** fills in the servers from

@@ -19,7 +19,7 @@
 example under **Personal settings → Security → Devices & sessions** on the web) or has expired. Click
 **Sign in again**: your settings and categories are kept.
 
-A Microsoft account that needs you to sign in again shows **Sign in again** in **Settings → Accounts**.
+A Microsoft account that needs you to sign in again shows **Sign in again** in **Settings → Microsoft 365**.
 
 ## Calls
 
@@ -37,7 +37,7 @@ A Microsoft account that needs you to sign in again shows **Sign in again** in *
 
 ## Mail
 
-- **Test connection** in **Settings → Accounts → Mail accounts** checks your mail server and says what went
+- **Test connection** in **Settings → Mail → Account** checks your mail server and says what went
   wrong ("The server stopped answering", a wrong password, …).
 - Sent mail missing in Sent: if your mail server puts it there itself (Gmail does), turn off **Keep a copy of
   sent mail in Sent**; if it doesn't, turn it on.

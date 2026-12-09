@@ -313,7 +313,7 @@
     "dragWidth": "Dra för att ändra bredden"
   },
   "setup": {
-    "text": "Läs och skriv din e-post i Hubbub, via Nextcloud Mail på din server eller direkt från din e-postserver (IMAP och SMTP). Välj vilket under Inställningar → Konton.",
+    "text": "Läs och skriv din e-post i Hubbub, via Nextcloud Mail på din server eller direkt från din e-postserver (IMAP och SMTP). Välj vilket under Inställningar → E-post.",
     "setUp": "Konfigurera e-post",
     "nowImap": "Nu: din e-postserver (IMAP)",
     "nowNextcloud": "Nu: Nextcloud Mail"

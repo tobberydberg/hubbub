@@ -4,6 +4,7 @@ import {
   Bell,
   Blocks,
   CalendarDays,
+  FolderOpen,
   Info,
   Mail,
   MessageSquare,
@@ -30,6 +31,7 @@ import { AiSettings } from './AiSettings'
 import { FeatureSettings } from './FeatureSettings'
 import { AccountsPage } from './settings/AccountsPage'
 import { CalendarPage } from './settings/CalendarPage'
+import { FilesPage } from './settings/FilesPage'
 import { AppearancePage, ChatPage, NotificationsPage } from './settings/GeneralPages'
 import { MailPage } from './settings/MailPage'
 import { MicrosoftPage } from './MicrosoftSettings'
@@ -51,6 +53,7 @@ const ICONS: Record<SettingsPage, React.ReactNode> = {
   chat: <MessageSquare size={16} />,
   mail: <Mail size={16} />,
   calendar: <CalendarDays size={16} />,
+  files: <FolderOpen size={16} />,
   search: <Search size={16} />,
   ai: <Sparkles size={16} />,
   desktop: <Monitor size={16} />,
@@ -238,6 +241,8 @@ function Page({ page, onClose }: { page: SettingsPage; onClose: () => void }) {
       return <MailPage />
     case 'calendar':
       return <CalendarPage />
+    case 'files':
+      return <FilesPage />
     case 'search':
       return <SearchPage />
     case 'ai':

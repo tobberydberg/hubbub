@@ -8,12 +8,13 @@ import { MailFilters } from '../MailFilters'
 import { MailKeys } from '../MailKeys'
 import { InvitationTrashRow, MailLargeFiles, MailReading, MailWriting } from '../MailPreferences'
 import { OfflineMailSettings } from '../OfflineMailSettings'
+import { MailAccounts } from './MailAccountSettings'
 import { MailInvitations } from './MailInvitations'
 import { GoTo, Row, Section } from './ui'
 
-// Settings → Mail: how Mail reads and writes, and what Hubbub does with your mail besides: invitations,
-// rules, suggested contacts. The mail accounts themselves are in Accounts. With Mail off in Features only
-// what works without it shows (invitations, rules and suggested contacts read the mail account all the same).
+// Settings → Mail: the mail account Hubbub uses for each server, how Mail reads and writes, and what Hubbub
+// does with your mail besides: invitations, rules, suggested contacts. With Mail off in Features only what
+// works without it shows (the account, and invitations, rules and suggested contacts, which read it).
 
 export function MailPage() {
   const { t } = useTranslation(['settings', 'common'])
@@ -21,35 +22,24 @@ export function MailPage() {
   const contactsOn = usePrefs((s) => isOn(s.features, 'contacts'))
   return (
     <>
-      <p className="settings-intro">
-        <Trans
-          t={t}
-          i18nKey="mail.intro.accounts"
-          components={{
-            go: (
-              <GoTo page="accounts" section="mail-accounts">
-                {null}
-              </GoTo>
-            )
-          }}
-        />
-        {!mailOn && (
-          <>
-            {' '}
-            <Trans
-              t={t}
-              i18nKey="mail.intro.mailOff"
-              components={{
-                go: (
-                  <GoTo page="features" title={featureName('mail')}>
-                    {null}
-                  </GoTo>
-                )
-              }}
-            />
-          </>
-        )}
-      </p>
+      {!mailOn && (
+        <p className="settings-intro">
+          <Trans
+            t={t}
+            i18nKey="mail.intro.mailOff"
+            components={{
+              go: (
+                <GoTo page="features" title={featureName('mail')}>
+                  {null}
+                </GoTo>
+              )
+            }}
+          />
+        </p>
+      )}
+      <Section page="mail" id="account" intro={t('accounts.mail.intro')}>
+        <MailAccounts />
+      </Section>
       {mailOn && (
         <>
           <Section page="mail" id="reading">

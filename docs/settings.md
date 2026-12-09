@@ -11,12 +11,10 @@ Settings marked *per server* show one row for each server.
 
 - **Servers**: your Nextcloud servers with their state; **Change…** (name, colour, sign out) and **Add a
   server…**.
-- **Mail accounts** (*per server*): Nextcloud Mail or your mail server (IMAP and SMTP), with sender
-  addresses and signatures. See [Accounts](accounts.md#mail-accounts).
-- **Microsoft 365 and Outlook.com**: your Microsoft accounts, how each shows, and which parts it brings. See
-  [Accounts](accounts.md#microsoft-365-and-outlookcom).
-- **Calendars from elsewhere** (*per server*): calendar links, iCloud and CalDAV calendars.
-- **Your email addresses** (*per server*): the addresses whose invitations are yours.
+
+The accounts each part uses are with that part: the mail account in [Mail](#mail), calendars from elsewhere
+and your email addresses in [Calendar](#calendar), and Microsoft accounts in
+[Microsoft 365](#microsoft-365).
 
 If this computer has no system keychain to protect passwords with, a warning at the top says so.
 
@@ -56,6 +54,10 @@ background. All are on to begin with; a part your server can't do says so.
 
 ## Mail
 
+- **Account** (*per server*): the mail account Hubbub uses, **Nextcloud Mail** or your **Mail server
+  (IMAP)** with its incoming (IMAP) and outgoing (SMTP) servers, and your **Sender addresses and
+  signatures** (in Nextcloud Mail's case, its signatures). Mail, invitations from mail, suggested contacts
+  and mail rules all use it. See [Accounts](accounts.md#mail-accounts).
 - **Reading**: **Mark messages read** (right away, after 3 or 10 seconds of reading, or manually), **Group messages into conversations**, and the senders
   whose **pictures from the internet** you always show.
 - **Writing**: **Write in plain text**, **Time to take back a sent message** (none to 30 seconds), your
@@ -74,12 +76,22 @@ background. All are on to begin with; a part your server can't do says so.
 ## Calendar
 
 - **What Hubbub may do** (*per server*): view and change, view and answer invitations, view only, or off;
-  and the **Default calendar for new events**.
-- **View**: **Show week numbers**, **Show weekends in the week view**, **Show tasks with a due date**,
-  **Show Deck boards in Calendar and Tasks** (*per server with Deck*; Deck's own setting, see
-  [Deck](deck.md#calendar-and-tasks)), and **Count unanswered invitations**.
+  and the **Default calendar for new events**. Invitations that come by mail are set up in
+  [Mail → Invitations](#mail), as they're read from the mail account there.
+- **Calendars from elsewhere** (*per server*): calendar links, iCloud and CalDAV calendars. See
+  [Calendar](calendar.md).
+- **View**: **Show week numbers**, **Show weekends in the week view**, and **Count unanswered invitations**.
+- **Tasks**: **Show tasks with a due date** in the calendar, and **Show Deck boards in Calendar and Tasks**
+  (*per server with Deck*; Deck's own setting, see [Deck](deck.md#calendar-and-tasks)).
 - **Meetings**: **Next meeting in the chat sidebar**, **Create meeting notes automatically**, and **Let
   everyone invited edit the notes**.
+- **Your email addresses** (*per server*): the addresses whose invitations are yours.
+
+## Files
+
+- **Opening files**: for documents, spreadsheets, presentations, PDFs, pictures, and sound and video,
+  whether Files opens them **In Hubbub** or in this computer's own app for them. See
+  [Opening files in your computer's apps](files.md#opening-files-in-your-computers-apps).
 
 ## Search
 
@@ -99,14 +111,17 @@ server lets you choose. **Check again** asks the server anew.
 - **Hubbub as your mail app**: email links from other apps open in Hubbub.
 - **Check spelling**. On Linux, the spelling dictionaries are downloaded from Google the first time; turn
   this off to avoid that.
-- **Opening files**: for documents, spreadsheets, presentations, PDFs, pictures, and sound and video,
-  whether Files opens them **In Hubbub** or in this computer's own app for them. See
-  [Opening files in your computer's apps](files.md#opening-files-in-your-computers-apps).
 
 ## Advanced
 
 - **Live updates**: whether each server's push server (notify_push) is connected.
 - **Trusted certificates**: the servers' certificates you trusted, to remove.
+
+## Microsoft 365
+
+Your Microsoft 365 and Outlook.com accounts: the **App registration**, **Sign in**, and the **Signed-in
+accounts** with how each shows and which parts it brings. See
+[Accounts](accounts.md#microsoft-365-and-outlookcom).
 
 ## About
 

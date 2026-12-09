@@ -350,7 +350,7 @@ function MailSetup({ accountId, error }: { accountId: string; error?: string }) 
       <div className="mail-setup-actions">
         <button
           className="btn btn-primary"
-          onClick={() => setApp({ modal: { type: 'settings', tab: 'accounts', section: 'mail-accounts' } })}
+          onClick={() => setApp({ modal: { type: 'settings', tab: 'mail', section: 'account' } })}
         >
           <Settings size={16} /> {t('setup.setUp')}
         </button>
