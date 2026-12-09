@@ -32,6 +32,12 @@ All notable changes to Hubbub are documented here. The format follows
   signatures, saved in Nextcloud Mail. With a mail server (IMAP), changing a sender address's signature
   offers **Also save in Nextcloud Mail** when Nextcloud Mail has an account or alias with that same
   address, so both sign the same.
+- **Add a mail's calendar files to your calendar**: every calendar file in a mail now gets its own card,
+  also several in one mail and those inside a forwarded message. The first two show, and **N more
+  invitations in this mail** shows the rest. **Add to calendar** asks which of your calendars (the one for
+  new events is chosen first) and adds the event as it is, also one you aren't invited to, without telling
+  the organizer anything. An event your calendars already have is updated where it is, never added twice,
+  and the card says what happened.
 
 ### Changed
 
@@ -57,6 +63,10 @@ All notable changes to Hubbub are documented here. The format follows
   between Nextcloud Mail and a mail server (IMAP) made the Mail icon disappear while Hubbub asked the
   server again whether there is mail to show, which on a busy server could take a long while. The icon now
   stays while it asks, and goes only if the new choice has no mail.
+- **Adding an invitation from mail no longer answers the organizer**: an invitation from mail that
+  Hubbub put into your calendar (by itself, or with **Add to calendar**) made Nextcloud mail the organizer
+  a "needs action" answer, which Outlook shows as accepted, despite Hubbub's care to save it quietly. Your
+  real answers still reach the organizer.
 
 ## [0.13.1] - 2026-12-09
 

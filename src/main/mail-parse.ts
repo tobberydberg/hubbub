@@ -72,6 +72,41 @@ const isCalendar = (a: Attachment): boolean =>
   ['text/calendar', 'application/ics'].includes(a.contentType.toLowerCase()) ||
   /\.ics$/i.test(a.filename ?? '')
 
+/** A calendar part as the reader gets it: its method (from the part's type, or the file) and its text */
+function calendarPart(a: Attachment): MailBody['calendar'][number] {
+  const ics = a.content.toString('utf8')
+  const method = (
+    /method=([\w-]+)/i.exec(String(a.headers.get('content-type') ?? ''))?.[1] ??
+    /^METHOD:(\w+)/im.exec(ics)?.[1] ??
+    ''
+  ).toUpperCase()
+  return { method, ics }
+}
+
+const isMessage = (a: Attachment): boolean => a.contentType.toLowerCase() === 'message/rfc822'
+
+/** How deep forwarded messages are looked into for calendar parts */
+const NESTED_DEPTH = 3
+
+/**
+ * The calendar parts of a message attached to this one (a forwarded mail with invitations), and of the
+ * messages attached to that, a few deep
+ */
+async function nestedCalendars(raw: Buffer, depth = 1): Promise<MailBody['calendar']> {
+  if (depth > NESTED_DEPTH) return []
+  try {
+    const parsed = await simpleParser(raw, { skipHtmlToText: true, skipTextToHtml: true })
+    const out: MailBody['calendar'] = []
+    for (const a of parsed.attachments) {
+      if (isCalendar(a)) out.push(calendarPart(a))
+      else if (isMessage(a)) out.push(...(await nestedCalendars(a.content, depth + 1)))
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
 // HTML in a message: kept as it looks, without anything that runs or loads
 
 const TAGS = [
@@ -283,17 +318,11 @@ export async function parseMessage(raw: Buffer | string, opts: { remote: boolean
       a.filename ||
       (type === 'message/rfc822' ? 'message.eml' : isCalendar(a) ? 'invite.ics' : `attachment-${i + 1}`)
     store.set(id, { name, type, content: a.content })
-    if (isCalendar(a)) {
-      const ics = a.content.toString('utf8')
-      const method = (
-        /method=([\w-]+)/i.exec(String(a.headers.get('content-type') ?? ''))?.[1] ??
-        /^METHOD:(\w+)/im.exec(ics)?.[1] ??
-        ''
-      ).toUpperCase()
-      calendar.push({ method, ics })
-    }
+    if (isCalendar(a)) calendar.push(calendarPart(a))
     attachments.push({ id, name, type, size: a.size ?? a.content.length, inline: !!a.related })
   })
+  // Every calendar part, also those in forwarded messages (after the message's own)
+  for (const a of parsed.attachments) if (isMessage(a)) calendar.push(...(await nestedCalendars(a.content)))
   const plain = !parsed.html
   const source = parsed.html || parsed.textAsHtml || ''
   const safe = await safeHtml(source, opts.remote)

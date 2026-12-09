@@ -118,6 +118,15 @@ describe('mail invitations', () => {
     expect(read(clean)[0].myAnswer).toBe('NEEDS-ACTION')
   })
 
+  it('marks only the organizer of a meeting you are invited to, so your answer is remembered', () => {
+    // Nextcloud skips a marked invitee: taking the mark off then looked like a first answer, and was mailed
+    const stored = parseMailInvitation(teams(0), 'REQUEST')!.ics
+    const marked = scheduledByClient(stored, true, false)
+    expect(marked).toMatch(/ORGANIZER[^:]*SCHEDULE-AGENT=CLIENT/)
+    expect(marked).not.toMatch(/ATTENDEE[^:]*SCHEDULE-AGENT/)
+    expect(scheduledByClient(marked, false)).not.toContain('SCHEDULE-AGENT')
+  })
+
   it('adds you to an invitation that doesn’t list you, unanswered', () => {
     const stored = parseMailInvitation(teams(0), 'REQUEST')!.ics
     const me = { email: 'tobias@example.test', name: 'Tobias' }

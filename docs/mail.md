@@ -32,7 +32,10 @@ in **Settings → Accounts → Mail accounts**:
   are shown in full.
 - **Read receipts** go out only when you say so. **Unsubscribe** with one click where the sender offers it.
 - **Attachments** open, save to your computer, or save into your Nextcloud files.
-- **Invitations** in a mail show the meeting with **Add to calendar**, and then **Yes**, **Maybe** and **No**.
+- **Invitations** and other calendar files in a mail (also several, and those in a forwarded message) show
+  as cards: the first two, then **N more invitations in this mail**. **Add to calendar** adds the event to
+  the calendar you pick (the one for new events first), without telling the organizer; one already in
+  your calendars is updated, not added twice. Invitations to you then offer **Yes**, **Maybe** and **No**.
 - **VIPs** get a crown, and Mail can show only mail from VIPs.
 - **New mail** shows as a desktop notification (Settings → Notifications).
 
