@@ -1060,6 +1060,17 @@
       "3s": "Efter 3 sekunder",
       "10s": "Efter 10 sekunder",
       "manual": "Manuellt"
+    },
+    "signatures": {
+      "also": "Spara även i Nextcloud Mail",
+      "alsoTitle": "Nextcloud Mail har också {{email}}: signaturen där ersätts med den här",
+      "savedToo": "Signaturen sparades i Nextcloud Mail också.",
+      "notToo": "Signaturen sparades här, men inte i Nextcloud Mail: {{error}}",
+      "ncSub": "Signaturerna som E-post skriver med, sparade i Nextcloud Mail. Ändrar du dem här ändras de där.",
+      "change": "Ändra signatur",
+      "saveInNextcloud": "Spara i Nextcloud Mail",
+      "saved": "Sparad i Nextcloud Mail.",
+      "failed": "Sparades inte i Nextcloud Mail: {{error}}"
     }
   }
 }

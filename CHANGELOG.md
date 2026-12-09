@@ -27,6 +27,11 @@ All notable changes to Hubbub are documented here. The format follows
   while the message stays open on screen and Hubbub's window is in front, so flicking through messages
   no longer marks them all read. If you had chosen not to mark messages read when opened, that stays;
   the old "when opened" becomes 3 seconds.
+- **Signatures in Nextcloud Mail, from Hubbub**: with Nextcloud Mail as the mail account, Settings →
+  Accounts now lists its sender addresses (the account's own and its aliases) and lets you change their
+  signatures, saved in Nextcloud Mail. With a mail server (IMAP), changing a sender address's signature
+  offers **Also save in Nextcloud Mail** when Nextcloud Mail has an account or alias with that same
+  address, so both sign the same.
 
 ### Changed
 

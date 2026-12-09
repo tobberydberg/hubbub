@@ -18,6 +18,7 @@ import {
 import { AddAddress } from '../../calendar/AddAddress'
 import { MailIdentities } from '../MailPreferences'
 import { KeychainWarning } from './KeychainWarning'
+import { NextcloudSignatures } from './NextcloudSignatures'
 import { GoTo, Row, Section } from './ui'
 
 // Settings → Accounts: everything you sign in to or connect, in one place. Your servers; per server the
@@ -129,6 +130,7 @@ function MailAccounts() {
             )}
             {source === 'imap' && <ImapSettingsForm accountId={id} />}
             {source === 'nextcloud' && st?.available && <NextcloudMailNote accountId={id} />}
+            {source === 'nextcloud' && st?.available && <NextcloudSignatures accountId={id} />}
           </div>
         )
       })}

@@ -1060,6 +1060,17 @@
       "3s": "After 3 seconds",
       "10s": "After 10 seconds",
       "manual": "Manually"
+    },
+    "signatures": {
+      "also": "Also save in Nextcloud Mail",
+      "alsoTitle": "Nextcloud Mail has {{email}} too: its signature there is replaced with this one",
+      "savedToo": "The signature was saved in Nextcloud Mail too.",
+      "notToo": "The signature was saved here, but not in Nextcloud Mail: {{error}}",
+      "ncSub": "The signatures Mail writes with, kept in Nextcloud Mail. Changed here, they change there.",
+      "change": "Change signature",
+      "saveInNextcloud": "Save in Nextcloud Mail",
+      "saved": "Saved in Nextcloud Mail.",
+      "failed": "Not saved in Nextcloud Mail: {{error}}"
     }
   }
 }

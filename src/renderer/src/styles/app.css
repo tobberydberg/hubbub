@@ -15808,3 +15808,11 @@ button.mail-message-to[aria-expanded='true'] {
 .mail-frame.themed {
   background: transparent;
 }
+/* mail-fb: "Also save in Nextcloud Mail" under a sender address's signature */
+.mail-identity-also {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+}
