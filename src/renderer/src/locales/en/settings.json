@@ -261,6 +261,10 @@
       "name": "Tasks",
       "description": "Your to-dos in task lists, as in Nextcloud Tasks: subtasks, dates, priorities and tags; what’s due shows in Today"
     },
+    "deck": {
+      "name": "Deck",
+      "description": "Kanban boards from Nextcloud Deck: lists of cards to drag along, with due dates, tags, people and comments"
+    },
     "whiteboard": {
       "name": "Whiteboard",
       "description": "Draw together: open whiteboards in Hubbub and in calls"
@@ -277,6 +281,7 @@
   "featureNeeds": {
     "mail": "Nextcloud Mail or a mail server",
     "notes": "Notes",
+    "deck": "Deck",
     "whiteboard": "Whiteboard",
     "assistant": "an AI provider"
   },

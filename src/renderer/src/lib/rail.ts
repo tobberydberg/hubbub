@@ -2,7 +2,7 @@
 // order or as dragged into.
 
 export type ModeId =
-  'chat' | 'mail' | 'calls' | 'calendar' | 'contacts' | 'files' | 'notes' | 'tasks' | 'assistant'
+  'chat' | 'mail' | 'calls' | 'calendar' | 'contacts' | 'files' | 'notes' | 'tasks' | 'deck' | 'assistant'
 const DEFAULT_ORDER: ModeId[] = [
   'chat',
   'mail',
@@ -12,6 +12,7 @@ const DEFAULT_ORDER: ModeId[] = [
   'files',
   'notes',
   'tasks',
+  'deck',
   'assistant'
 ]
 

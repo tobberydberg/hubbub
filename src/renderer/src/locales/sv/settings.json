@@ -261,6 +261,10 @@
       "name": "Uppgifter",
       "description": "Dina att göra-saker i uppgiftslistor, som i Nextcloud Tasks: deluppgifter, datum, prioriteter och taggar; det som förfaller syns i Idag"
     },
+    "deck": {
+      "name": "Deck",
+      "description": "Kanbantavlor från Nextcloud Deck: listor med kort att dra vidare, med förfallodatum, taggar, personer och kommentarer"
+    },
     "whiteboard": {
       "name": "Whiteboard",
       "description": "Rita tillsammans: öppna whiteboards i Hubbub och i samtal"
@@ -277,6 +281,7 @@
   "featureNeeds": {
     "mail": "Nextcloud Mail eller en e-postserver",
     "notes": "Notes",
+    "deck": "Deck",
     "whiteboard": "Whiteboard",
     "assistant": "någon AI-leverantör"
   },

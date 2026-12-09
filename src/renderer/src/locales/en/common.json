@@ -41,6 +41,7 @@
     "mail": "Mail",
     "notes": "Notes",
     "tasks": "Tasks",
+    "deck": "Deck",
     "today": "Today",
     "whiteboards": "Whiteboards"
   },
@@ -77,6 +78,7 @@
     "contacts": "Contacts",
     "notes": "Notes",
     "tasks": "Tasks",
+    "deck": "Deck",
     "page": "The page",
     "calls": "Calls",
     "mail": "Mail",
