@@ -60,6 +60,11 @@ All notable changes to Hubbub are documented here. The format follows
   new events is chosen first) and adds the event as it is, also one you aren't invited to, without telling
   the organizer anything. An event your calendars already have is updated where it is, never added twice,
   and the card says what happened.
+- **Share a Deck board from Hubbub**: **Share** in a board's heading or menu lists whom the board is shared
+  with (people, groups and teams, where the server has teams). If you may manage the board, add people,
+  groups and teams from the same search as sharing a file, tick what each may do (**Can edit**, **Can
+  share**, **Can manage**), or stop sharing with them. Others see whom it's shared with and what they may
+  do.
 
 ### Changed
 

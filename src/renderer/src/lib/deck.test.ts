@@ -16,7 +16,10 @@ import {
   keyMove,
   mergeCardChange,
   moveCard,
+  shareFromApi,
+  shareKey,
   shownBoards,
+  sortShares,
   sortStacks,
   stackFromApi,
   userFromApi,
@@ -77,7 +80,16 @@ describe('reading Deck’s API', () => {
       color: '#0082c9',
       archived: false,
       owner: { primaryKey: 'alice', uid: 'alice', displayname: 'Alice', type: 0 },
-      acl: [{ id: 1 }],
+      acl: [
+        {
+          id: 1,
+          type: 1,
+          participant: { primaryKey: 'sales', uid: 'sales', displayname: 'Sales team', type: 1 },
+          permissionEdit: true,
+          permissionShare: false,
+          permissionManage: false
+        }
+      ],
       shared: 0,
       permissions: {
         PERMISSION_READ: true,
@@ -105,7 +117,17 @@ describe('reading Deck’s API', () => {
         { uid: 'bob', name: 'Bob', type: 0 }
       ],
       etag: 'e1',
-      calendar: false
+      calendar: false,
+      shares: [
+        {
+          id: 1,
+          type: 1,
+          who: { uid: 'sales', name: 'Sales team', type: 1 },
+          edit: true,
+          share: false,
+          manage: false
+        }
+      ]
     })
   })
 
@@ -115,10 +137,34 @@ describe('reading Deck’s API', () => {
     expect(b.users).toEqual([])
     expect(b.calendar).toBeUndefined()
     expect(b.shared).toBe(false)
+    // Not read: not "shared with no one"
+    expect(b.shares).toBeUndefined()
     expect(b.permissions).toEqual({ edit: false, manage: false, share: false })
     // The owner already among the people
     const c = boardFromApi({ id: 3, owner: { uid: 'a' }, users: [{ uid: 'a' }] })
     expect(c.users).toEqual([{ uid: 'a', name: 'a', type: 0 }])
+  })
+
+  it('reads whom a board is shared with: people first, then groups and teams, each by name', () => {
+    const shares = sortShares(
+      [
+        { id: 1, type: 7, participant: { uid: 'circle1', displayname: 'Design' } },
+        { id: 2, type: 0, participant: { uid: 'carol', displayname: 'Carol' }, permissionManage: true },
+        { id: 3, type: 1, participant: { uid: 'sales', displayname: 'Sales' } },
+        { id: 4, type: 0, participant: { primaryKey: 'bob', displayname: 'Bob' }, permissionEdit: 1 }
+      ].map(shareFromApi)
+    )
+    expect(shares.map((s) => s.who.name)).toEqual(['Bob', 'Carol', 'Sales', 'Design'])
+    expect(shares[0]).toEqual({
+      id: 4,
+      type: 0,
+      who: { uid: 'bob', name: 'Bob', type: 0 },
+      edit: true,
+      share: false,
+      manage: false
+    })
+    expect(shares[1].manage).toBe(true)
+    expect(shareKey(shares[2].type, shares[2].who.uid)).toBe('1/sales')
   })
 
   it('reads a list with its cards in their order, and Deck’s done list', () => {

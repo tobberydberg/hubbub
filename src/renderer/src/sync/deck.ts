@@ -71,6 +71,13 @@ export interface AccountDeck {
   comments: Record<number, DeckComment[]>
   /** Your Deck settings, once read */
   config?: DeckConfig
+  /** A board's dialog open (whom it's shared with, or its tags) */
+  dialog?: BoardDialog | null
+}
+
+export interface BoardDialog {
+  kind: 'sharing'
+  boardId: number
 }
 
 const empty = (): AccountDeck => ({
@@ -90,7 +97,7 @@ export const useDeck = create<{ accounts: Record<string, AccountDeck> }>(() => (
 
 export const deckOf = (accountId: string): AccountDeck => useDeck.getState().accounts[accountId] ?? empty()
 
-const patch = (
+export const patch = (
   accountId: string,
   p: Partial<AccountDeck> | ((a: AccountDeck) => Partial<AccountDeck>)
 ): void =>
@@ -126,7 +133,7 @@ const changeCount = (accountId: string, boardId: number): number =>
   changes.get(`${accountId}/${boardId}`) ?? 0
 
 /** Keeps the boards and a board's lists as shown (a moment later: changes come in runs) */
-function keep(accountId: string, boardId?: number): void {
+export function keep(accountId: string, boardId?: number): void {
   const key = `${accountId}/${boardId ?? ''}`
   if (boardId !== undefined) changes.set(key, changeCount(accountId, boardId) + 1)
   clearTimeout(keepTimers.get(key))
@@ -326,7 +333,7 @@ export async function setShowArchivedCards(accountId: string, on: boolean): Prom
 // Changes that need the connection: boards, lists, labels, people, comments
 
 /** Makes a change on the server, saying why when it can't; whether it was made */
-async function online<T>(accountId: string, what: () => Promise<T>): Promise<T | null> {
+export async function online<T>(accountId: string, what: () => Promise<T>): Promise<T | null> {
   if (!serverReachable(accountId)) {
     showToast(t('deck:deck.notices.needsConnection'), 'error')
     return null
@@ -583,7 +590,7 @@ export async function setDeckCardDone(
 class Changed extends Error {}
 
 /** Puts a card as it is now in place of the one before, wherever it is on the board */
-function replaceCard(
+export function replaceCard(
   accountId: string,
   boardId: number,
   cardId: number,

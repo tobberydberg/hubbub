@@ -46,8 +46,10 @@ import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
 import { OfflineNotice } from '../common/PendingChanges'
 import { announce } from '../common/a11y'
 import { whenText } from '../tasks/TasksView'
+import { openBoardDialog } from '@renderer/sync/deck-board'
 import { askNewBoard } from './DeckSidebar'
 import { DeckCardDetails } from './DeckCardDetails'
+import { DeckSharing } from './DeckSharing'
 
 // Deck: all your boards as tiles, or a board as its lists side by side, each with its cards (their tags,
 // due date, people, comments), to add to, drag between and into place, and open beside the board. From
@@ -60,6 +62,8 @@ export function DeckView({ accountId }: { accountId: string }) {
   const state = useDeck((s) => s.accounts[accountId])
   const open = state?.open ?? null
   const board = state?.boards.find((b) => b.id === open)
+  const dialog = state?.dialog
+  const dialogBoard = dialog && state?.boards.find((b) => b.id === dialog.boardId)
 
   // Read again now and then while Deck shows (only what changed is read)
   useEffect(() => {
@@ -84,6 +88,7 @@ export function DeckView({ accountId }: { accountId: string }) {
       {board && state?.card != null && (
         <DeckCardDetails key={state.card} accountId={accountId} board={board} cardId={state.card} />
       )}
+      {dialog?.kind === 'sharing' && dialogBoard && <DeckSharing accountId={accountId} board={dialogBoard} />}
     </main>
   )
 }
@@ -238,6 +243,16 @@ function BoardColumns({
           />
           {t('deck.board.showArchived')}
         </label>
+        <button
+          className="btn btn-tertiary small"
+          title={t('deck2.sharing.button')}
+          onClick={() => openBoardDialog(accountId, { kind: 'sharing', boardId: board.id })}
+        >
+          <Users size={14} />{' '}
+          {board.shares?.length
+            ? t('deck2.sharing.count', { count: board.shares.length })
+            : t('deck2.sharing.shareButton')}
+        </button>
         <button
           className="btn btn-tertiary small"
           title={t('deck.board.openInNextcloudHint')}

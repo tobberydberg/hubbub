@@ -121,5 +121,31 @@
       "openCard": "Open the card",
       "changeInDeck": "“{{name}}” is a board in Deck: change its cards in Deck."
     }
+  },
+  "deck2": {
+    "sharing": {
+      "title": "Share “{{title}}”",
+      "intro": "Share the board with people, groups and teams, and choose what each may do. Everyone it’s shared with can see all its cards.",
+      "introViewOnly": "Whom the board is shared with. Only those who may manage it can change this.",
+      "search": "Add people, groups or teams…",
+      "listLabel": "Shared with",
+      "owner": "Owner",
+      "none": "Not shared with anyone yet.",
+      "edit": "Can edit",
+      "share": "Can share",
+      "manage": "Can manage",
+      "viewOnly": "Can view",
+      "rightsOf": "What {{name}} may do",
+      "removeName": "Stop sharing with {{name}}",
+      "removeTitle": "Stop sharing with {{name}}?",
+      "removeBodyPerson": "{{name}} can no longer see “{{board}}”, and its cards are no longer assigned to them.",
+      "removeBodyGroup": "{{name}} can no longer see “{{board}}”.",
+      "remove": "Stop sharing",
+      "button": "Whom the board is shared with",
+      "count_one": "Shared with one",
+      "count_other": "Shared with {{count}}",
+      "sharedWith": "Shared with",
+      "shareButton": "Share"
+    }
   }
 }

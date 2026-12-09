@@ -6,12 +6,15 @@ import {
   cardFromApi,
   commentFromApi,
   isoDate,
+  shareFromApi,
   stackFromApi,
   type CardFields,
   type DeckBoard,
   type DeckCard,
   type DeckComment,
-  type DeckStack
+  type DeckShare,
+  type DeckStack,
+  type ShareRights
 } from '@renderer/lib/deck'
 import { TalkError } from './talk'
 
@@ -72,6 +75,28 @@ export function deck(accountId: string) {
         })
       ),
     deleteBoard: (id: number) => data<unknown>('DELETE', `${REST}/boards/${id}`),
+
+    /** Shares a board with a person (0), a group (1) or a team (7) */
+    addShare: async (boardId: number, type: number, uid: string, rights: ShareRights): Promise<DeckShare> =>
+      shareFromApi(
+        await data<Raw>('POST', `${REST}/boards/${boardId}/acl`, {
+          type,
+          participant: uid,
+          permissionEdit: rights.edit,
+          permissionShare: rights.share,
+          permissionManage: rights.manage
+        })
+      ),
+    updateShare: async (boardId: number, shareId: number, rights: ShareRights): Promise<DeckShare> =>
+      shareFromApi(
+        await data<Raw>('PUT', `${REST}/boards/${boardId}/acl/${shareId}`, {
+          permissionEdit: rights.edit,
+          permissionShare: rights.share,
+          permissionManage: rights.manage
+        })
+      ),
+    removeShare: (boardId: number, shareId: number) =>
+      data<unknown>('DELETE', `${REST}/boards/${boardId}/acl/${shareId}`),
 
     /** A board's lists with their cards (not the archived ones) */
     stacks: async (boardId: number): Promise<DeckStack[]> =>

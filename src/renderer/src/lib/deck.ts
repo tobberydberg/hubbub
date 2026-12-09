@@ -44,7 +44,26 @@ export interface DeckBoard {
   etag: string
   /** Shown in Calendar and Tasks (Deck's own setting for this board); undefined: as the setting for all */
   calendar?: boolean
+  /** Whom it's shared with (Deck's ACL), as read; undefined in what was kept before this was read */
+  shares?: DeckShare[]
 }
+
+/** Whom a board is shared with, and what they may do on it (one of Deck's ACL entries) */
+export interface DeckShare {
+  id: number
+  /** 0 a person, 1 a group, 7 a team, 6 someone on another server */
+  type: number
+  who: DeckUser
+  /** Change cards and lists */
+  edit: boolean
+  /** Share the board on */
+  share: boolean
+  /** Change the board itself: its name, lists, tags and whom it's shared with */
+  manage: boolean
+}
+
+/** What a share allows, as changed */
+export type ShareRights = Pick<DeckShare, 'edit' | 'share' | 'manage'>
 
 export interface DeckCard {
   id: number
@@ -126,6 +145,30 @@ export const labelFromApi = (r: Raw): DeckLabel => ({
   color: str(r.color).replace(/^#/, '') || '888888'
 })
 
+export function shareFromApi(r: Raw): DeckShare {
+  const who = userFromApi(r.participant)
+  return {
+    id: num(r.id),
+    type: num(r.type ?? who.type),
+    who: { ...who, type: num(r.type ?? who.type) },
+    edit: !!r.permissionEdit,
+    share: !!r.permissionShare,
+    manage: !!r.permissionManage
+  }
+}
+
+/** Shares in the order they show: people, then groups, then teams, each by name */
+export const sortShares = (shares: DeckShare[]): DeckShare[] =>
+  [...shares].sort(
+    (a, b) =>
+      (a.type === 0 ? 0 : 1) - (b.type === 0 ? 0 : 1) ||
+      a.type - b.type ||
+      a.who.name.localeCompare(b.who.name)
+  )
+
+/** Whom a search result is, as a share: "type/uid", to leave out those it's shared with already */
+export const shareKey = (type: number, uid: string): string => `${type}/${uid}`
+
 export function boardFromApi(r: Raw): DeckBoard {
   const p = (r.permissions ?? {}) as Raw
   const settings = (r.settings && !Array.isArray(r.settings) ? r.settings : {}) as Raw
@@ -146,7 +189,8 @@ export function boardFromApi(r: Raw): DeckBoard {
     labels: list(r.labels).map(labelFromApi),
     users: users.some((u) => u.uid === owner.uid) || !owner.uid ? users : [owner, ...users],
     etag: str(r.ETag),
-    ...(typeof settings.calendar === 'boolean' ? { calendar: settings.calendar } : {})
+    ...(typeof settings.calendar === 'boolean' ? { calendar: settings.calendar } : {}),
+    ...(Array.isArray(r.acl) ? { shares: list(r.acl).map(shareFromApi) } : {})
   }
 }
 

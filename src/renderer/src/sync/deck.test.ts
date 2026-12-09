@@ -35,6 +35,9 @@ class FakeDeck {
     { id: 30, boardId: 1, title: 'Done', order: 2, isDoneColumn: true }
   ]
   config: Record<string, unknown> = { calendar: true }
+  acl: Record<string, unknown>[] = []
+  /** What you may do on the board */
+  rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: true, PERMISSION_SHARE: true }
   down = false
   private ids = 100
 
@@ -99,7 +102,8 @@ class FakeDeck {
       color: '0082c9',
       archived: false,
       owner: { uid: 'alice', displayname: 'Alice' },
-      permissions: { PERMISSION_EDIT: true, PERMISSION_MANAGE: true, PERMISSION_SHARE: true },
+      permissions: this.rights,
+      acl: this.acl,
       labels: [{ id: 5, title: 'Later', color: 'F1DB50' }],
       users: [{ uid: 'bob', displayname: 'Bob' }],
       settings: { calendar: true },
@@ -116,6 +120,34 @@ class FakeDeck {
       return ok([board], { etag })
     }
     if (req.method === 'GET' && path === '/boards/1') return ok(board, { etag })
+    const acl = /^\/boards\/1\/acl(?:\/(\d+))?$/.exec(path)
+    if (acl) {
+      if (!this.rights.PERMISSION_SHARE) return no(403)
+      const b = req.body ?? {}
+      const rights = {
+        permissionEdit: !!b.permissionEdit,
+        permissionShare: !!b.permissionShare,
+        permissionManage: !!b.permissionManage
+      }
+      if (req.method === 'POST') {
+        const who = String(b.participant)
+        const entry = {
+          id: 200 + this.acl.length,
+          type: b.type,
+          participant: { uid: who, displayname: who.toUpperCase(), type: b.type },
+          ...rights
+        }
+        this.acl.push(entry)
+        this.version++
+        return ok(entry)
+      }
+      const entry = this.acl.find((x) => x.id === Number(acl[1]))
+      if (!entry) return no(404)
+      if (req.method === 'PUT') Object.assign(entry, rights)
+      else this.acl = this.acl.filter((x) => x !== entry)
+      this.version++
+      return ok(entry)
+    }
     if (req.method === 'GET' && path === '/boards/1/stacks')
       return ok(this.stacks.map((s) => ({ ...s, cards: this.inStack(s.id) })))
     const m = /^\/boards\/1\/stacks\/(\d+)\/cards(?:\/(\d+))?(\/reorder)?$/.exec(path)
@@ -166,12 +198,14 @@ class FakeDeck {
 
 type Offline = typeof import('./offline')
 type Deck = typeof import('./deck')
+type Board = typeof import('./deck-board')
 type App = typeof import('@renderer/store/app')
 
 let store: FakeOffline
 let server: FakeDeck
 let off: Offline
 let deck: Deck
+let board2: Board
 let app: App
 
 async function boot(status: 'online' | 'offline'): Promise<void> {
@@ -187,6 +221,7 @@ async function boot(status: 'online' | 'offline'): Promise<void> {
   })
   off = await import('./offline')
   deck = await import('./deck')
+  board2 = await import('./deck-board')
   app = await import('@renderer/store/app')
   app.useApp.setState((s) => {
     s.networkOnline = true
@@ -454,6 +489,73 @@ describe('offline', () => {
     await openBoard()
     goOffline()
     expect(await deck.createStack('acc', 1, 'Later')).toBe(false)
+    expect(h.toasts.join()).toMatch(/needs a connection/)
+  })
+})
+
+describe('sharing a board', () => {
+  const board = () => state().boards[0]
+  const confirm = async (): Promise<void> => {
+    const modal = app.useApp.getState().modal
+    if (modal?.type !== 'confirm') throw new Error('No confirmation asked')
+    await modal.onConfirm()
+  }
+
+  it('shares a board to see only, changes what they may do, and stops sharing', async () => {
+    await openBoard()
+    expect(board().shares).toEqual([])
+    expect(await board2.shareBoard('acc', board(), 0, 'bob')).toBe(true)
+    expect(server.acl).toMatchObject([
+      { type: 0, participant: { uid: 'bob' }, permissionEdit: false, permissionManage: false }
+    ])
+    expect(board().shares?.map((s) => s.who.uid)).toEqual(['bob'])
+    expect(board().shared).toBe(true)
+    // Read again: the people to assign cards to changed
+    expect(server.calls).toContain('GET /boards/1')
+
+    const bob = board().shares![0]
+    expect(await board2.changeShare('acc', board(), bob, { edit: true, share: false, manage: true })).toBe(
+      true
+    )
+    expect(server.acl[0]).toMatchObject({
+      permissionEdit: true,
+      permissionShare: false,
+      permissionManage: true
+    })
+    expect(board().shares![0]).toMatchObject({ edit: true, manage: true })
+
+    board2.unshareBoard('acc', board(), board().shares![0])
+    expect(server.acl).toHaveLength(1)
+    await confirm()
+    expect(server.acl).toEqual([])
+    expect(board().shares).toEqual([])
+    expect(board().shared).toBe(false)
+  })
+
+  it('shows what a share allowed again when Deck refuses the change', async () => {
+    server.acl.push({
+      id: 7,
+      type: 1,
+      participant: { uid: 'sales', displayname: 'Sales' },
+      permissionEdit: false,
+      permissionShare: false,
+      permissionManage: false
+    })
+    await openBoard()
+    server.rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: false, PERMISSION_SHARE: false }
+    const sales = board().shares![0]
+    expect(await board2.changeShare('acc', board(), sales, { edit: true, share: false, manage: false })).toBe(
+      false
+    )
+    expect(board().shares![0].edit).toBe(false)
+    expect(h.toasts.join()).toMatch(/didn’t work/)
+  })
+
+  it('needs the connection', async () => {
+    await openBoard()
+    goOffline()
+    expect(await board2.shareBoard('acc', board(), 1, 'sales')).toBe(false)
+    expect(server.acl).toEqual([])
     expect(h.toasts.join()).toMatch(/needs a connection/)
   })
 })

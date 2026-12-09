@@ -16269,3 +16269,18 @@ button.mail-message-to[aria-expanded='true'] {
 .mail-invite-more:hover {
   text-decoration: underline;
 }
+
+/* ── Deck, more (deck2 lane): sharing a board, a card's attachments, a board's tags, moving lists ── */
+.deck2-shares {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+.deck2-rights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 4px 0 4px 40px;
+  font-size: 13px;
+}

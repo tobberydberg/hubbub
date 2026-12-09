@@ -121,5 +121,31 @@
       "openCard": "Öppna kortet",
       "changeInDeck": "”{{name}}” är en tavla i Deck: ändra dess kort i Deck."
     }
+  },
+  "deck2": {
+    "sharing": {
+      "title": "Dela ”{{title}}”",
+      "intro": "Dela tavlan med personer, grupper och team, och välj vad var och en får göra. Alla som den delas med ser alla dess kort.",
+      "introViewOnly": "Vilka tavlan delas med. Bara de som får hantera den kan ändra det.",
+      "search": "Lägg till personer, grupper eller team…",
+      "listLabel": "Delad med",
+      "owner": "Ägare",
+      "none": "Inte delad med någon än.",
+      "edit": "Får ändra",
+      "share": "Får dela",
+      "manage": "Får hantera",
+      "viewOnly": "Får se",
+      "rightsOf": "Vad {{name}} får göra",
+      "removeName": "Sluta dela med {{name}}",
+      "removeTitle": "Sluta dela med {{name}}?",
+      "removeBodyPerson": "{{name}} ser inte längre ”{{board}}”, och dess kort är inte längre tilldelade hen.",
+      "removeBodyGroup": "{{name}} ser inte längre ”{{board}}”.",
+      "remove": "Sluta dela",
+      "button": "Vilka tavlan delas med",
+      "count_one": "Delad med en",
+      "count_other": "Delad med {{count}}",
+      "sharedWith": "Delad med",
+      "shareButton": "Dela"
+    }
   }
 }
