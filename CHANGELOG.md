@@ -67,6 +67,10 @@ All notable changes to Hubbub are documented here. The format follows
   just installed shows up; if a chosen app is gone or can't open a particular file, the file opens in the
   default app. On macOS the apps come from the system's own list; on Windows and Linux from the registry
   and the desktop's app list.
+- **Open a mail's attachment where you want**: **Open** on an attachment now asks where: **Open in Hubbub**
+  for a calendar file (Calendar's import, to add its events to the calendar you choose) or a picture (the
+  viewer), **Open in** _the default app_ (such as Calendar or Outlook for a calendar file), or **Open
+  with** another app on this computer that can open it. Clicking a calendar file's name asks the same.
 
 ### Changed
 

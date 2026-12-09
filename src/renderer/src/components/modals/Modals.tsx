@@ -66,7 +66,7 @@ export function ModalHost() {
     case 'status':
       return <StatusModal accountId={modal.accountId} />
     case 'calendar-io':
-      return <CalendarIoDialog accountId={modal.accountId} mode={modal.mode} />
+      return <CalendarIoDialog accountId={modal.accountId} mode={modal.mode} file={modal.file} />
     case 'calendar-source':
       return (
         <CalendarSourceDialog

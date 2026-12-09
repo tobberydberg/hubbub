@@ -216,7 +216,13 @@ export type ModalState =
     }
   | { type: 'call-setup'; accountId: string; token: string }
   | { type: 'status'; accountId: string }
-  | { type: 'calendar-io'; accountId: string; mode: 'import' | 'export' }
+  | {
+      type: 'calendar-io'
+      accountId: string
+      mode: 'import' | 'export'
+      /** A calendar file to import, already chosen (a mail's attachment) */
+      file?: { name: string; text: string }
+    }
   /** Adding a calendar from elsewhere, or changing one */
   | { type: 'calendar-source'; accountId: string; sourceId?: string }
   | { type: 'out-of-office'; accountId: string }

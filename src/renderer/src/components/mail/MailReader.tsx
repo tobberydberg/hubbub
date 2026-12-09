@@ -78,6 +78,7 @@ import { userOf } from '@renderer/sync/person'
 import { askPassphrase } from '@renderer/sync/passphrase'
 import { anchorFrom, useMenuState } from '../common/Menu'
 import { MessageMenu } from './MailMenus'
+import { AttachmentOpenMenu, hasOpenChoice, isCalendarFile } from './AttachmentOpenMenu'
 import { MailFrame } from './MailFrame'
 import { MessageDetails, MessageRecipients } from './MessageHeaders'
 import { dateLocale } from '@renderer/lib/locale'
@@ -960,6 +961,8 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
   const { t } = useTranslation(['mail', 'common'])
   const list = body.attachments.filter((a) => !a.inline)
   const filesOn = useApp((s) => !!s.accounts[accountId])
+  // "Open": in Hubbub, in the default app, or with another app on this computer
+  const openMenu = useMenuState<MailAttachment>()
   if (!list.length) return null
   const preview = async (a: MailAttachment): Promise<void> => {
     if (notKept(a)) return
@@ -1052,7 +1055,12 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
             <button
               className="mail-attachment-open"
               title={t('attachments.open', { name: a.name })}
-              onClick={() => void preview(a)}
+              onClick={(e) =>
+                // A calendar file: where to open it is asked (Hubbub's calendar or the computer's app)
+                isCalendarFile(a)
+                  ? !notKept(a) && openMenu.open(anchorFrom(e.currentTarget), a)
+                  : void preview(a)
+              }
             >
               {a.type.startsWith('image/') ? <Image size={18} /> : <FileText size={18} />}
               <span className="mail-attachment-name">{a.name}</span>
@@ -1084,11 +1092,14 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
             <button
               className="icon-btn small"
               title={t('common:actions.open')}
-              onClick={() =>
+              aria-haspopup={hasOpenChoice(a) ? 'menu' : undefined}
+              onClick={(e) =>
                 !notKept(a) &&
-                void window.hubbub.mail
-                  .openAttachment(body.key, a.id)
-                  .catch((err) => showToast(errorText(err), 'error'))
+                (hasOpenChoice(a)
+                  ? openMenu.open(anchorFrom(e.currentTarget, 'right'), a)
+                  : void window.hubbub.mail
+                      .openAttachment(body.key, a.id)
+                      .catch((err) => showToast(errorText(err), 'error')))
               }
             >
               <ExternalLink size={15} />
@@ -1096,6 +1107,16 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
           </div>
         ))}
       </div>
+      {openMenu.state && (
+        <AttachmentOpenMenu
+          accountId={accountId}
+          bodyKey={body.key}
+          attachment={openMenu.state.data}
+          anchor={openMenu.state.anchor}
+          onPreview={() => void preview(openMenu.state!.data)}
+          onClose={openMenu.close}
+        />
+      )}
     </div>
   )
 }

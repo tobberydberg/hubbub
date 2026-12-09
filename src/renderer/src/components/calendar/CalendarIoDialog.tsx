@@ -13,7 +13,16 @@ import { Modal } from '../common/Modal'
 
 const close = (): void => setApp({ modal: null })
 
-export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode: 'import' | 'export' }) {
+export function CalendarIoDialog({
+  accountId,
+  mode,
+  file: given
+}: {
+  accountId: string
+  mode: 'import' | 'export'
+  /** A file already chosen (a mail's attachment, opened in Hubbub) */
+  file?: { name: string; text: string }
+}) {
   const { t } = useTranslation(['calendar', 'common'])
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const preferred = usePrefs((s) => s.defaultCalendars[accountId])
@@ -26,8 +35,21 @@ export function CalendarIoDialog({ accountId, mode }: { accountId: string; mode:
       (choices.find((c) => c.href === preferred) ?? choices.find((c) => !c.sharedBy) ?? choices[0])?.href ??
       ''
   )
-  const [file, setFile] = useState<{ name: string; items: ImportItem[] } | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [first] = useState(() => {
+    if (!given) return { file: null, error: null }
+    try {
+      const items = splitIcs(given.text)
+      if (!items.length) throw new Error(t('io.noEvents'))
+      return { file: { name: given.name, items }, error: null }
+    } catch (err) {
+      return {
+        file: null,
+        error: t('io.cantImport', { error: err instanceof Error ? err.message : String(err) })
+      }
+    }
+  })
+  const [file, setFile] = useState<{ name: string; items: ImportItem[] } | null>(first.file)
+  const [error, setError] = useState<string | null>(first.error)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(0)
   const [result, setResult] = useState<ImportResult | null>(null)

@@ -663,6 +663,8 @@
   "openwith": {
     "calendar": {
       "repeats": "nästa {{when}} (återkommande)"
-    }
+    },
+    "toCalendar": "importera till en kalender",
+    "openedIn": "”{{name}}” öppnades i {{app}}"
   }
 }

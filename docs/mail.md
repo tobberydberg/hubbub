@@ -31,7 +31,9 @@ in **Settings → Accounts → Mail accounts**:
   shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
   are shown in full.
 - **Read receipts** go out only when you say so. **Unsubscribe** with one click where the sender offers it.
-- **Attachments** open, save to your computer, or save into your Nextcloud files.
+- **Attachments** open, save to your computer, or save into your Nextcloud files. **Open** asks where: in
+  Hubbub (a calendar file goes to Calendar's import, a picture to the viewer), in the default app, or
+  **Open with** another app on your computer that can open it.
 - **Invitations** and other calendar files in a mail (also several, and those in a forwarded message) show
   as cards: the first two, then **N more invitations in this mail**. **Add to calendar** adds the event to
   the calendar you pick (the one for new events first), without telling the organizer; one already in

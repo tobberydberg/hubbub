@@ -663,6 +663,8 @@
   "openwith": {
     "calendar": {
       "repeats": "next {{when}} (repeating)"
-    }
+    },
+    "toCalendar": "import into a calendar",
+    "openedIn": "“{{name}}” opened in {{app}}"
   }
 }
