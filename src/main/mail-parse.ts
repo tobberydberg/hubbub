@@ -72,6 +72,41 @@ const isCalendar = (a: Attachment): boolean =>
   ['text/calendar', 'application/ics'].includes(a.contentType.toLowerCase()) ||
   /\.ics$/i.test(a.filename ?? '')
 
+/** A calendar part as the reader gets it: its method (from the part's type, or the file) and its text */
+function calendarPart(a: Attachment): MailBody['calendar'][number] {
+  const ics = a.content.toString('utf8')
+  const method = (
+    /method=([\w-]+)/i.exec(String(a.headers.get('content-type') ?? ''))?.[1] ??
+    /^METHOD:(\w+)/im.exec(ics)?.[1] ??
+    ''
+  ).toUpperCase()
+  return { method, ics }
+}
+
+const isMessage = (a: Attachment): boolean => a.contentType.toLowerCase() === 'message/rfc822'
+
+/** How deep forwarded messages are looked into for calendar parts */
+const NESTED_DEPTH = 3
+
+/**
+ * The calendar parts of a message attached to this one (a forwarded mail with invitations), and of the
+ * messages attached to that, a few deep
+ */
+async function nestedCalendars(raw: Buffer, depth = 1): Promise<MailBody['calendar']> {
+  if (depth > NESTED_DEPTH) return []
+  try {
+    const parsed = await simpleParser(raw, { skipHtmlToText: true, skipTextToHtml: true })
+    const out: MailBody['calendar'] = []
+    for (const a of parsed.attachments) {
+      if (isCalendar(a)) out.push(calendarPart(a))
+      else if (isMessage(a)) out.push(...(await nestedCalendars(a.content, depth + 1)))
+    }
+    return out
+  } catch {
+    return []
+  }
+}
+
 // HTML in a message: kept as it looks, without anything that runs or loads
 
 const TAGS = [
@@ -94,6 +129,19 @@ const TAGS = [
   'colgroup',
   'col'
 ]
+
+/** Outlook's: the quoted message comes after the box with one of these ids */
+const QUOTE_IDS = new Set(['divRplyFwdMsg', 'appendonsend', 'mail-editor-reference-message-container'])
+
+/** A blockquote's type and a div's id only when they mark a quote */
+function quoteMarks(attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes {
+  const { type, id, ...rest } = attribs
+  return {
+    ...rest,
+    ...(type?.toLowerCase() === 'cite' ? { type: 'cite' } : {}),
+    ...(id && QUOTE_IDS.has(id) ? { id } : {})
+  }
+}
 
 const ATTRIBUTES: sanitizeHtml.IOptions['allowedAttributes'] = {
   '*': [
@@ -118,6 +166,11 @@ const ATTRIBUTES: sanitizeHtml.IOptions['allowedAttributes'] = {
     'role'
   ],
   a: ['href', 'name', 'target', 'rel'],
+  // What marks the quoted earlier messages in a reply, for Mail to fold away (lib/mail-quoted.ts):
+  // Apple Mail's and Thunderbird's quote, and the boxes Outlook puts the quoted message after
+  // (only those values: see quoteMarks)
+  blockquote: ['type'],
+  div: ['id'],
   img: ['src', 'alt', 'width', 'height', 'border', 'data-hubbub-remote'],
   ol: ['start', 'type'],
   li: ['value']
@@ -147,6 +200,8 @@ const MAX_REMOTE = 60
 export async function safeHtml(html: string, remote: boolean): Promise<{ html: string; remote: number }> {
   const count = { n: 0 }
   const images: string[] = []
+  const styled = (attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes =>
+    attribs.style ? { ...attribs, style: cleanCss(attribs.style, count) } : attribs
   const clean = sanitizeHtml(html, {
     allowedTags: TAGS,
     allowedAttributes: ATTRIBUTES,
@@ -175,10 +230,9 @@ export async function safeHtml(html: string, remote: boolean): Promise<{ html: s
         }
         return { tagName, attribs }
       },
-      '*': (tagName, attribs) =>
-        attribs.style
-          ? { tagName, attribs: { ...attribs, style: cleanCss(attribs.style, count) } }
-          : { tagName, attribs }
+      '*': (tagName, attribs) => ({ tagName, attribs: styled(attribs) }),
+      blockquote: (tagName, attribs) => ({ tagName, attribs: styled(quoteMarks(attribs)) }),
+      div: (tagName, attribs) => ({ tagName, attribs: styled(quoteMarks(attribs)) })
     },
     textFilter: (text, tagName) => (tagName === 'style' ? cleanCss(text, count) : text)
   })
@@ -264,17 +318,11 @@ export async function parseMessage(raw: Buffer | string, opts: { remote: boolean
       a.filename ||
       (type === 'message/rfc822' ? 'message.eml' : isCalendar(a) ? 'invite.ics' : `attachment-${i + 1}`)
     store.set(id, { name, type, content: a.content })
-    if (isCalendar(a)) {
-      const ics = a.content.toString('utf8')
-      const method = (
-        /method=([\w-]+)/i.exec(String(a.headers.get('content-type') ?? ''))?.[1] ??
-        /^METHOD:(\w+)/im.exec(ics)?.[1] ??
-        ''
-      ).toUpperCase()
-      calendar.push({ method, ics })
-    }
+    if (isCalendar(a)) calendar.push(calendarPart(a))
     attachments.push({ id, name, type, size: a.size ?? a.content.length, inline: !!a.related })
   })
+  // Every calendar part, also those in forwarded messages (after the message's own)
+  for (const a of parsed.attachments) if (isMessage(a)) calendar.push(...(await nestedCalendars(a.content)))
   const plain = !parsed.html
   const source = parsed.html || parsed.textAsHtml || ''
   const safe = await safeHtml(source, opts.remote)

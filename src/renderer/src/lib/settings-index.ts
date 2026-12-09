@@ -343,7 +343,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('chat', 'devices', 'chat.pushToTalk.title', ['index.pushToTalk'], ['pushToTalk']),
 
   // Mail
-  e('mail', 'reading', 'mailPrefs.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
+  e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'mailPrefs.conversations.title', ['index.mailConversations'], ['mailConversations']),
   e('mail', 'reading', 'mailPrefs.pictures.title', ['index.mailTrustedImages'], ['mailTrustedImages']),
   e('mail', 'writing', 'mailPrefs.plainText.title', ['index.mailPlainText'], ['mailPlainText']),

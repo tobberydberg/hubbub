@@ -492,9 +492,6 @@
   "invite": {
     "maybe": "Maybe",
     "noCalendar": "You have no calendar to add it to",
-    "added": "Added to your calendar",
-    "alreadyThere": "It’s in your calendar already",
-    "notAdded": "It couldn’t be added",
     "answered": "Answered",
     "trashed": "{{said}}. The invitation went to Trash",
     "trashedOffline": "{{said}}. The invitation went to Trash. You’re offline: both are done when you’re back",
@@ -644,6 +641,23 @@
       "addContact": "Add to contacts",
       "card": "Show card",
       "actions": "{{address}}: actions"
+    }
+  },
+  "mailFb": {
+    "collapse": "Collapse this message",
+    "showQuoted": "Show quoted text",
+    "hideQuoted": "Hide quoted text",
+    "calendar": {
+      "which": "Calendar to add it to",
+      "more_one": "{{count}} more invitation in this mail",
+      "more_other": "{{count}} more invitations in this mail",
+      "fewer": "Show fewer invitations",
+      "added": "Added to {{calendar}}.",
+      "updated": "Updated in {{calendar}}.",
+      "same": "Already in {{calendar}}, as it is in the mail.",
+      "newer": "{{calendar}} has a newer version already; it was left as it is.",
+      "failed": "It couldn’t be added: {{error}}",
+      "inCalendar": "In your calendar"
     }
   }
 }

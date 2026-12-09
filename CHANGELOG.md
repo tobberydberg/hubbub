@@ -30,6 +30,36 @@ All notable changes to Hubbub are documented here. The format follows
   board's menu in Deck leaves one board out. A board shown in Tasks says it's from Deck and opens it there;
   its cards can be ticked off in Tasks (Hubbub marks them done in Deck), and a card clicked in the calendar
   opens in Deck. Before, a Deck board in Tasks only said it was "view only".
+- **Collapse a message again in a conversation**: an earlier message you opened in a conversation can be
+  collapsed back to its line with a click on its header bar, as in Gmail and Outlook. Clicks on the
+  bar's buttons and links still do what they did, and selecting text in it doesn't collapse anything.
+  From the keyboard, the message's date is the button that collapses it.
+- **Quoted text folds away**: the earlier messages quoted at the end of a reply are hidden behind **Show
+  quoted text** (and **Hide quoted text** to fold them again), so a long chain of replies no longer buries
+  what was just written. Hubbub knows the quotes of Gmail, Outlook, Apple Mail, Thunderbird, Nextcloud Mail
+  and its own, and the "> " lines of plain text. Answers written between the quoted lines stay as they
+  are, a forwarded message is never hidden, and a message that is all quote is shown in full.
+- **Reading mail follows a dark theme**: in a dark theme (Indigo, Onyx, Cleura AI Night) a message is no
+  longer a white page: it takes the theme's background and text colour, as writing already did. Colours
+  in the mail that would be too dark to read become lighter (keeping their hue), and black and grey text
+  takes the theme's colour. A mail with a design of its own, such as a newsletter with coloured
+  backgrounds, is still shown as it was made, on white.
+- **Choose when a message is marked read**: Settings → Mail → **Mark messages read** offers **Right away**,
+  **After 3 seconds** (the new default), **After 10 seconds** and **Manually**. The seconds count only
+  while the message stays open on screen and Hubbub's window is in front, so flicking through messages
+  no longer marks them all read. If you had chosen not to mark messages read when opened, that stays;
+  the old "when opened" becomes 3 seconds.
+- **Signatures in Nextcloud Mail, from Hubbub**: with Nextcloud Mail as the mail account, Settings →
+  Accounts now lists its sender addresses (the account's own and its aliases) and lets you change their
+  signatures, saved in Nextcloud Mail. With a mail server (IMAP), changing a sender address's signature
+  offers **Also save in Nextcloud Mail** when Nextcloud Mail has an account or alias with that same
+  address, so both sign the same.
+- **Add a mail's calendar files to your calendar**: every calendar file in a mail now gets its own card,
+  also several in one mail and those inside a forwarded message. The first two show, and **N more
+  invitations in this mail** shows the rest. **Add to calendar** asks which of your calendars (the one for
+  new events is chosen first) and adds the event as it is, also one you aren't invited to, without telling
+  the organizer anything. An event your calendars already have is updated where it is, never added twice,
+  and the card says what happened.
 
 ### Changed
 
@@ -51,6 +81,14 @@ All notable changes to Hubbub are documented here. The format follows
 - **Clearing the server for sending works**: with the name of the server for sending emptied, **Test
   connection** and **Save** answered "Invalid server name for sending" instead of taking it as mail
   without sending.
+- **Mail stays in the left bar when you change its account**: switching Settings → Accounts → Mail account
+  between Nextcloud Mail and a mail server (IMAP) made the Mail icon disappear while Hubbub asked the
+  server again whether there is mail to show, which on a busy server could take a long while. The icon now
+  stays while it asks, and goes only if the new choice has no mail.
+- **Adding an invitation from mail no longer answers the organizer**: an invitation from mail that
+  Hubbub put into your calendar (by itself, or with **Add to calendar**) made Nextcloud mail the organizer
+  a "needs action" answer, which Outlook shows as accepted, despite Hubbub's care to save it quietly. Your
+  real answers still reach the organizer.
 
 ## [0.13.1] - 2026-12-09
 

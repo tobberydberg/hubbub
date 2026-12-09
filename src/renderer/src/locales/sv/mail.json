@@ -492,9 +492,6 @@
   "invite": {
     "maybe": "Kanske",
     "noCalendar": "Du har ingen kalender att lägga till den i",
-    "added": "Tillagd i din kalender",
-    "alreadyThere": "Den finns redan i din kalender",
-    "notAdded": "Det gick inte att lägga till den",
     "answered": "Besvarad",
     "trashed": "{{said}}. Inbjudan flyttades till papperskorgen",
     "trashedOffline": "{{said}}. Inbjudan flyttades till papperskorgen. Du är offline: båda görs när du är tillbaka",
@@ -644,6 +641,23 @@
       "addContact": "Lägg till i kontakter",
       "card": "Visa kort",
       "actions": "{{address}}: åtgärder"
+    }
+  },
+  "mailFb": {
+    "collapse": "Fäll ihop meddelandet",
+    "showQuoted": "Visa citerad text",
+    "hideQuoted": "Dölj citerad text",
+    "calendar": {
+      "which": "Kalender att lägga till den i",
+      "more_one": "{{count}} inbjudan till i meddelandet",
+      "more_other": "{{count}} inbjudningar till i meddelandet",
+      "fewer": "Visa färre inbjudningar",
+      "added": "Lades till i {{calendar}}.",
+      "updated": "Uppdaterades i {{calendar}}.",
+      "same": "Finns redan i {{calendar}}, som i meddelandet.",
+      "newer": "{{calendar}} har redan en nyare version; den lämnades som den är.",
+      "failed": "Den kunde inte läggas till: {{error}}",
+      "inCalendar": "Finns i din kalender"
     }
   }
 }

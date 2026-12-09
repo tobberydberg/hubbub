@@ -129,7 +129,7 @@ function targetCalendar(accountId: string): string | undefined {
 }
 
 /** The stored event with this UID in any of the user's calendars */
-async function findStored(
+export async function findStored(
   accountId: string,
   uid: string
 ): Promise<{ href: string; etag: string | null } | null> {
@@ -419,16 +419,18 @@ async function saveQuietlyAnswer(
   ics: string,
   etag: string | null
 ): Promise<{ status: number; body: string }> {
+  const mine = organizedByMe(ics, myAddresses(accountId))
+  // The invitees are marked only in a meeting you organize (see scheduledByClient)
   const res = await window.hubbub.calendarObject(accountId, {
     method: 'PUT',
     href,
-    body: scheduledByClient(ics, true),
+    body: scheduledByClient(ics, true, mine),
     etag
   })
   if (res.status < 200 || res.status >= 300) return res
   // A meeting you organize keeps the mark: taking it off would make Nextcloud invite everyone.
   // Editing it in Hubbub takes it off, and then the invitees get your change as they should.
-  if (organizedByMe(ics, myAddresses(accountId))) return res
+  if (mine) return res
   const now = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
   if (now.status === 200) {
     // Left marked if this fails: answering in Hubbub takes the mark off

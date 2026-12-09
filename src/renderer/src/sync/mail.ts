@@ -32,6 +32,7 @@ import { parseMailto } from '@renderer/lib/mailto'
 import { readStoredList, withStrings } from '@renderer/lib/stored-state'
 import { conversations, mailKey, singles, type Conversation } from '@renderer/lib/mail-threads'
 import { imagesTrusted } from '@renderer/lib/mail-trust'
+import { markReadDelay, startReadTimer } from '@renderer/lib/mail-mark-read'
 import { t } from '@renderer/i18n'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import {
@@ -349,6 +350,39 @@ export function listRows(accountId: string): Conversation[] {
 
 // Reading
 
+/** What stops the count to marking the open conversation read */
+let stopReading: (() => void) | null = null
+
+/**
+ * Marks the unread messages of a conversation just opened read, as Settings → Mail says: right away, or
+ * after some seconds of reading it (while it stays open on screen and the window has focus), or never
+ */
+function markReadWhenRead(accountId: string, key: string, unseen: MailSummary[]): void {
+  stopReading?.()
+  stopReading = null
+  const delay = markReadDelay(usePrefs.getState().mailMarkRead)
+  if (delay === null || !unseen.length) return
+  const mark = (): void => {
+    // Those still unread (one may have been marked by hand meanwhile)
+    const open = mailOf(accountId)?.open
+    const keys = new Set(unseen.map(mailKey))
+    const still = (open?.messages ?? unseen).filter((x) => keys.has(mailKey(x)) && !x.seen)
+    if (still.length) void setSeen(accountId, still, true, true)
+  }
+  if (!delay) return mark()
+  stopReading = startReadTimer({
+    delay,
+    gone: () => mailOf(accountId)?.open?.key !== key,
+    counting: () => {
+      const app = useApp.getState()
+      return (
+        document.hasFocus() && app.activeAccountId === accountId && app.accounts[accountId]?.view === 'mail'
+      )
+    },
+    done: mark
+  })
+}
+
 /** Opens a conversation: shows its newest message (and those unread), and marks them read */
 export function openConversation(accountId: string, conv: Conversation): void {
   const messages = conv.messages.slice().sort((a, b) => a.date - b.date)
@@ -361,10 +395,11 @@ export function openConversation(accountId: string, conv: Conversation): void {
   })
   for (const x of messages) if (expanded.includes(mailKey(x))) void loadBody(accountId, x)
   void loadThread(accountId, latest, conv.key)
-  if (usePrefs.getState().mailMarkRead === 'open') {
-    const unseen = messages.filter((x) => !x.seen && !x.draft)
-    if (unseen.length) void setSeen(accountId, unseen, true, true)
-  }
+  markReadWhenRead(
+    accountId,
+    conv.key,
+    messages.filter((x) => !x.seen && !x.draft)
+  )
 }
 
 /** The rest of the conversation, from other folders (Sent) and pages */
@@ -424,6 +459,8 @@ export function toggleExpanded(accountId: string, m: MailSummary): void {
 }
 
 export function closeConversation(accountId: string): void {
+  stopReading?.()
+  stopReading = null
   updateMail(accountId, (m) => {
     m.open = null
   })

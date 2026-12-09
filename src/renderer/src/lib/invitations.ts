@@ -161,12 +161,15 @@ export function conflictHref(answer: string, folder: string): string | undefined
  * without that mark. Saving an invitation as a new event makes Nextcloud tell the organizer the
  * user's answer: "needs action", which Outlook shows as accepted. Marked, Nextcloud sends nothing.
  */
-export function scheduledByClient(ics: string, on: boolean): string {
+export function scheduledByClient(ics: string, on: boolean, invitees = true): string {
   const calendar = new ICAL.Component(ICAL.parse(ics))
   for (const v of calendar.getAllSubcomponents('vevent')) {
     // The organizer's mark keeps your answers to yourself; the invitees' marks keep a meeting you
-    // organize from inviting them
-    for (const p of [...v.getAllProperties('organizer'), ...v.getAllProperties('attendee')]) {
+    // organize from inviting them. Only for a meeting you organize: Nextcloud leaves a marked invitee's
+    // answer out of what it remembers, so taking the marks off later looked like your first answer
+    // ("needs action") and was mailed to the organizer.
+    const marked = on && !invitees ? [] : v.getAllProperties('attendee')
+    for (const p of [...v.getAllProperties('organizer'), ...marked]) {
       if (on) p.setParameter('schedule-agent', 'CLIENT')
       else p.removeParameter('schedule-agent')
     }

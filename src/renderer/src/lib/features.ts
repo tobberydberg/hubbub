@@ -66,3 +66,22 @@ export const isOn = (features: Partial<Record<FeatureId, boolean>>, id: FeatureI
 
 /** The menu bar icon starts on in macOS; on Windows and Linux, where it's the tray, when you turn it on */
 const MENU_BAR_DEFAULT = typeof window !== 'undefined' && window.hubbub?.platform === 'darwin'
+
+/** A server's answer to whether it has what a part needs, for one question (`server/part/choice`) */
+export interface ServerAnswer {
+  key: string
+  has: boolean
+}
+
+/**
+ * Whether a part shows, from the server's last answer: the answer to what's asked now, or while that is
+ * still being asked, the same server's answer before. Changing Mail's account between Nextcloud Mail and
+ * a mail server asks again; Mail stays in the left bar meanwhile, and goes only if the answer is no.
+ */
+export function shownFromAnswer(answer: ServerAnswer | null, key: string): boolean {
+  if (!answer) return false
+  if (answer.key === key) return answer.has
+  // The same server and part: the key without its last piece (the choice asked about)
+  const part = (k: string): string => k.slice(0, k.lastIndexOf('/'))
+  return part(answer.key) === part(key) && answer.has
+}

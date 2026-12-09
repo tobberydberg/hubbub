@@ -12,16 +12,30 @@ in **Settings → Accounts → Mail accounts**:
 
 - **Folders** with unread counts; make, rename and delete folders, mark one read, and empty Trash and Junk.
   Folders others share with you are grouped under **Shared**.
+- **Marked read** after 3 seconds of reading by default: the seconds count only while the message is open
+  and Hubbub's window is in front. Right away, after 10 seconds or only by hand (<kbd>U</kbd>) in
+  Settings → Mail.
 - **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
+  In a conversation, the newest and the unread messages are open; click an earlier one to open it, and
+  click an open message's header bar (or its date, from the keyboard) to collapse it again.
 - **Choose several**: ⌘-click (Ctrl-click) and Shift-click, then act on all of them from the bar above.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
 - **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked
   until you show them (or always, for a sender or domain). Hubbub warns about senders your mail server
   couldn't confirm, names with another address in them, and links that go somewhere else than they say.
+- **Dark themes**: in a dark theme, a message takes the theme's colours (too-dark colours in it are made
+  lighter); a mail with a design of its own, like a newsletter with coloured backgrounds, is shown as it
+  was made, on white.
+- **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
+  shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
+  are shown in full.
 - **Read receipts** go out only when you say so. **Unsubscribe** with one click where the sender offers it.
 - **Attachments** open, save to your computer, or save into your Nextcloud files.
-- **Invitations** in a mail show the meeting with **Add to calendar**, and then **Yes**, **Maybe** and **No**.
+- **Invitations** and other calendar files in a mail (also several, and those in a forwarded message) show
+  as cards: the first two, then **N more invitations in this mail**. **Add to calendar** adds the event to
+  the calendar you pick (the one for new events first), without telling the organizer; one already in
+  your calendars is updated, not added twice. Invitations to you then offer **Yes**, **Maybe** and **No**.
 - **VIPs** get a crown, and Mail can show only mail from VIPs.
 - **New mail** shows as a desktop notification (Settings → Notifications).
 

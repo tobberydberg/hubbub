@@ -484,10 +484,6 @@
     "titleOnServer": "{{title}} · {{server}}"
   },
   "mailPrefs": {
-    "markRead": {
-      "title": "Markera meddelanden som lästa när de öppnas",
-      "sub": "Av: de förblir olästa tills du markerar dem (U)."
-    },
     "conversations": {
       "title": "Gruppera meddelanden i konversationer",
       "sub": "Svar visas tillsammans med meddelandena de svarar på."
@@ -990,7 +986,7 @@
     "backgroundBlur": "bakgrund suddig sudda oskärpa kamera",
     "noiseSuppression": "mikrofon brus brusreducering filter",
     "pushToTalk": "mellanslag tryck tala ljud av",
-    "mailMarkRead": "oläst läst markera",
+    "mailMarkRead": "oläst läst markera sekunder fördröjning",
     "mailConversations": "trådar konversationer gruppera",
     "mailTrustedImages": "bilder externt innehåll betrodda avsändare spårning",
     "mailPlainText": "html formatering ren text oformaterad",
@@ -1103,5 +1099,26 @@
       "offline": "Kräver anslutning till servern för att ändras."
     },
     "index": "deck kanban tavlor kort kalender uppgifter att göra caldav dölj visa"
+  },
+  "mailFb": {
+    "markRead": {
+      "title": "Markera meddelanden som lästa",
+      "sub": "När ett öppnat meddelande räknas som läst. Sekunderna räknas bara medan det är öppet och Hubbubs fönster är aktivt; öppnar du ett annat meddelande börjar det om.",
+      "open": "Direkt",
+      "3s": "Efter 3 sekunder",
+      "10s": "Efter 10 sekunder",
+      "manual": "Manuellt"
+    },
+    "signatures": {
+      "also": "Spara även i Nextcloud Mail",
+      "alsoTitle": "Nextcloud Mail har också {{email}}: signaturen där ersätts med den här",
+      "savedToo": "Signaturen sparades i Nextcloud Mail också.",
+      "notToo": "Signaturen sparades här, men inte i Nextcloud Mail: {{error}}",
+      "ncSub": "Signaturerna som E-post skriver med, sparade i Nextcloud Mail. Ändrar du dem här ändras de där.",
+      "change": "Ändra signatur",
+      "saveInNextcloud": "Spara i Nextcloud Mail",
+      "saved": "Sparad i Nextcloud Mail.",
+      "failed": "Sparades inte i Nextcloud Mail: {{error}}"
+    }
   }
 }

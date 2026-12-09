@@ -25,7 +25,8 @@ add button.
 Each server has one mail account, chosen in **Settings → Accounts → Mail accounts**:
 
 - **Nextcloud Mail**: Hubbub uses the accounts, sender addresses and signatures you have in Nextcloud Mail.
-  Change them there ("Change them in Nextcloud Mail").
+  Change them there ("Change them in Nextcloud Mail"); the signatures can also be changed right here, under
+  **Sender addresses and signatures** (**Change signature** saves them in Nextcloud Mail).
 - **Mail server (IMAP)**: Hubbub connects to your mail server itself.
     1. Type your name and email address, and click **Find settings**. Hubbub asks only your address's own
        domain for its settings.
@@ -35,7 +36,8 @@ Each server has one mail account, chosen in **Settings → Accounts → Mail acc
     4. **Test connection**, then **Save**.
 
     Once saved, **Sender addresses and signatures** lets you add more addresses you send from, each with
-    its signature and a reply-to address.
+    its signature and a reply-to address. When Nextcloud Mail has an account or alias with the same
+    address, **Also save in Nextcloud Mail** saves the signature there too.
 
 Mail, invitations from mail, suggested contacts and mail rules all use this account. The password is kept in
 your system's keychain, and is only used for that server and user name.

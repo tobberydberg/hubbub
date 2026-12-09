@@ -3,12 +3,15 @@ import { useTranslation } from 'react-i18next'
 import { Pencil, Plus, Trash2, X } from 'lucide-react'
 import type { MailIdentity } from '@shared/mail'
 import type { InviteTrash } from '@renderer/lib/invitations'
+import { MARK_READ_CHOICES, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import { isEmail } from '@renderer/lib/mail-compose'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { forgetMail } from '@renderer/sync/mail'
 import { Toggle } from '../common/Modal'
 import { More, Row } from './settings/ui'
+import { AlsoInNextcloud, alsoInNextcloud, useNcSenderAddresses } from './settings/NextcloudSignatures'
+import { matchNcAddress } from '@renderer/lib/mail-signature'
 
 // Settings → Mail, for Mail itself: how messages are read and written (for all servers), large files, the
 // pictures loaded for senders you trust, your templates; and (in Accounts) per mail server account the
@@ -24,11 +27,18 @@ export function MailReading() {
   const p = usePrefs()
   return (
     <>
-      <Row title={t('mailPrefs.markRead.title')} sub={t('mailPrefs.markRead.sub')}>
-        <Toggle
-          on={p.mailMarkRead === 'open'}
-          onChange={(v) => p.set({ mailMarkRead: v ? 'open' : 'manual' })}
-        />
+      <Row title={t('mailFb.markRead.title')} sub={t('mailFb.markRead.sub')}>
+        <select
+          className="setting-select"
+          value={p.mailMarkRead}
+          onChange={(e) => p.set({ mailMarkRead: e.target.value as MailMarkRead })}
+        >
+          {MARK_READ_CHOICES.map((c) => (
+            <option key={c} value={c}>
+              {t(`mailFb.markRead.${c}`)}
+            </option>
+          ))}
+        </select>
       </Row>
       <Row title={t('mailPrefs.conversations.title')} sub={t('mailPrefs.conversations.sub')}>
         <Toggle on={p.mailConversations} onChange={(v) => p.set({ mailConversations: v })} />
@@ -231,6 +241,10 @@ export function MailIdentities({
   const { t } = useTranslation(['settings', 'common'])
   const stored = usePrefs((s) => s.mailIdentities[accountId] ?? NONE)
   const [editing, setEditing] = useState<MailIdentity | null>(null)
+  // Nextcloud Mail's addresses: a signature changed here can be saved there too, for the same address
+  const [ncAddresses] = useNcSenderAddresses(accountId)
+  const [alsoNc, setAlsoNc] = useState(false)
+  const [ncStatus, setNcStatus] = useState<{ ok: boolean; text: string } | null>(null)
   const own = stored.find((i) => i.id === 'account')
   const list: MailIdentity[] = [
     { ...own, id: 'account', name, email },
@@ -238,6 +252,11 @@ export function MailIdentities({
   ]
 
   useEffect(() => setEditing(null), [accountId])
+  const edit = (i: MailIdentity | null): void => {
+    setEditing(i)
+    setAlsoNc(false)
+    if (i) setNcStatus(null)
+  }
 
   const save = (next: MailIdentity[]): void => {
     const prefs = usePrefs.getState()
@@ -247,6 +266,18 @@ export function MailIdentities({
   }
   const commit = (): void => {
     if (!editing) return
+    const ncMatch =
+      alsoNc && ncAddresses
+        ? matchNcAddress(ncAddresses, editing.id === 'account' ? email : editing.email)
+        : undefined
+    if (ncMatch)
+      void alsoInNextcloud(accountId, ncMatch, editing.signature).then((error) =>
+        setNcStatus(
+          error
+            ? { ok: false, text: t('mailFb.signatures.notToo', { error }) }
+            : { ok: true, text: t('mailFb.signatures.savedToo') }
+        )
+      )
     if (editing.id === 'account') {
       // The account's own address and name come from its settings: only the signature and Reply-To here
       const entry: MailIdentity = {
@@ -261,7 +292,7 @@ export function MailIdentities({
       const known = stored.some((i) => i.id === editing.id)
       save(known ? stored.map((i) => (i.id === editing.id ? editing : i)) : [...stored, editing])
     }
-    setEditing(null)
+    edit(null)
   }
   const valid = editing && (editing.id === 'account' || (isEmail(editing.email) && !!editing.name.trim()))
   /** "Name <address>", or the address, and whether it has a signature */
@@ -278,7 +309,7 @@ export function MailIdentities({
         editing?.id === i.id ? null : (
           <div key={i.id} className="shortcut-row">
             <span className="shortcut-row-name">{describe(i)}</span>
-            <button className="link-btn" onClick={() => setEditing({ ...i })}>
+            <button className="link-btn" onClick={() => edit({ ...i })}>
               <Pencil size={12} /> {t('common:actions.change')}
             </button>
             {i.id !== 'account' && (
@@ -329,8 +360,14 @@ export function MailIdentities({
               onChange={(e) => setEditing({ ...editing, signature: e.target.value || undefined })}
             />
           </label>
+          <AlsoInNextcloud
+            list={ncAddresses}
+            email={editing.id === 'account' ? email : editing.email}
+            on={alsoNc}
+            onChange={setAlsoNc}
+          />
           <div className="imap-actions">
-            <button className="btn btn-tertiary small" onClick={() => setEditing(null)}>
+            <button className="btn btn-tertiary small" onClick={() => edit(null)}>
               <X size={13} /> {t('common:actions.cancel')}
             </button>
             <button className="btn btn-primary small" disabled={!valid} onClick={commit}>
@@ -339,8 +376,9 @@ export function MailIdentities({
           </div>
         </div>
       )}
+      {ncStatus && <p className={`imap-status${ncStatus.ok ? ' ok' : ' error'}`}>{ncStatus.text}</p>}
       {!editing && (
-        <button className="btn btn-tertiary small" onClick={() => setEditing(blank())}>
+        <button className="btn btn-tertiary small" onClick={() => edit(blank())}>
           <Plus size={13} /> {t('mailPrefs.identities.add')}
         </button>
       )}

@@ -484,10 +484,6 @@
     "titleOnServer": "{{title}} · {{server}}"
   },
   "mailPrefs": {
-    "markRead": {
-      "title": "Mark messages read when opened",
-      "sub": "Off: they stay unread until you mark them (U)."
-    },
     "conversations": {
       "title": "Group messages into conversations",
       "sub": "Replies are shown with the messages they answer."
@@ -990,7 +986,7 @@
     "backgroundBlur": "background blur camera",
     "noiseSuppression": "microphone noise filter",
     "pushToTalk": "space mute",
-    "mailMarkRead": "unread read",
+    "mailMarkRead": "unread read seconds delay timer",
     "mailConversations": "threads threading",
     "mailTrustedImages": "images remote content trusted senders tracking",
     "mailPlainText": "html formatting",
@@ -1103,5 +1099,26 @@
       "offline": "Needs a connection to the server to change."
     },
     "index": "deck kanban boards cards calendar tasks to-dos caldav hide show"
+  },
+  "mailFb": {
+    "markRead": {
+      "title": "Mark messages read",
+      "sub": "When an opened message counts as read. The seconds count only while it's open and Hubbub's window is in front; opening another message starts again.",
+      "open": "Right away",
+      "3s": "After 3 seconds",
+      "10s": "After 10 seconds",
+      "manual": "Manually"
+    },
+    "signatures": {
+      "also": "Also save in Nextcloud Mail",
+      "alsoTitle": "Nextcloud Mail has {{email}} too: its signature there is replaced with this one",
+      "savedToo": "The signature was saved in Nextcloud Mail too.",
+      "notToo": "The signature was saved here, but not in Nextcloud Mail: {{error}}",
+      "ncSub": "The signatures Mail writes with, kept in Nextcloud Mail. Changed here, they change there.",
+      "change": "Change signature",
+      "saveInNextcloud": "Save in Nextcloud Mail",
+      "saved": "Saved in Nextcloud Mail.",
+      "failed": "Not saved in Nextcloud Mail: {{error}}"
+    }
   }
 }

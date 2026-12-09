@@ -1,5 +1,5 @@
 import { t as translate } from '@renderer/i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   Archive,
   ArrowLeft,
@@ -30,13 +30,15 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import type { MailAttachment, MailBody, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
-import { splitIcs } from '@renderer/lib/ics-import'
+import { calendarItems, type MailCalendarItem } from '@renderer/lib/mail-calendar'
 import type { Answer } from '@renderer/lib/caldav'
 import { invitationGlance, trashesInvitation } from '@renderer/lib/invitations'
 import { startDrag } from '@renderer/lib/drag'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
 import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
+import { collapsesOnClick } from '@renderer/lib/mail-reader'
+import { markQuoted } from '@renderer/lib/mail-quoted'
 import { organizerDoubt, parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast, useApp } from '@renderer/store/app'
@@ -46,7 +48,7 @@ import { useMail, type ReadMessage } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { calendarAccess, mayAnswer } from '@renderer/sync/calendar-access'
 import { answerInvitation } from '@renderer/sync/calendar-edit'
-import { importEvents } from '@renderer/sync/calendar-io'
+import { addMailEvent, addTargets } from '@renderer/sync/mail-calendar'
 import { refreshCalendars, setCalendarDate, showCalendar } from '@renderer/sync/calendar'
 import { applyMailChange, mailChangePending } from '@renderer/sync/mail-invitations'
 import {
@@ -213,10 +215,18 @@ export function MailReader({ accountId }: { accountId: string }) {
         {messages.map((m) => {
           const key = mailKey(m)
           return open.expanded.includes(key) ? (
-            <MessageCard key={key} accountId={accountId} m={m} read={open.read[key]} />
+            <MessageCard
+              key={key}
+              accountId={accountId}
+              m={m}
+              read={open.read[key]}
+              onCollapse={messages.length > 1 ? () => toggleExpanded(accountId, m) : undefined}
+            />
           ) : (
             <button
               key={key}
+              data-key={key}
+              aria-expanded={false}
               className={`mail-collapsed${m.seen ? '' : ' unread'}`}
               onClick={() => toggleExpanded(accountId, m)}
             >
@@ -267,7 +277,18 @@ async function openSender(accountId: string, email: string, name: string, el: El
   else openContactCard(accountId, email, name, el)
 }
 
-function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary; read?: ReadMessage }) {
+function MessageCard({
+  accountId,
+  m,
+  read,
+  onCollapse
+}: {
+  accountId: string
+  m: MailSummary
+  read?: ReadMessage
+  /** Collapses it back to a line, in a conversation of more than one message */
+  onCollapse?: () => void
+}) {
   const { t } = useTranslation(['mail', 'common'])
   const menu = useMenuState()
   /** Every address and header shown */
@@ -275,9 +296,26 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
   const body = read?.body
   const folder = folderOfMessage(accountId, m)
   const from = m.from[0]
+  // The earlier messages quoted at its end, folded away until asked for
+  const [showQuoted, setShowQuoted] = useState(false)
+  const html = body?.html
+  const plain = body?.plain ?? false
+  const quoted = useMemo(
+    () => (html === undefined ? null : markQuoted(html, { plain, subject: m.subject })),
+    [html, plain, m.subject]
+  )
   return (
-    <article className="mail-message">
-      <header className="mail-message-head">
+    <article className={`mail-message${onCollapse ? ' collapsible' : ''}`}>
+      {/* A click on the bar (not on its buttons, nor selecting text) collapses the message, as in Gmail and
+          Outlook; from the keyboard, its date */}
+      <header
+        className="mail-message-head"
+        onClick={
+          onCollapse
+            ? (e) => collapsesOnClick(e.target, window.getSelection()?.toString() ?? '') && onCollapse()
+            : undefined
+        }
+      >
         <Avatar accountId={accountId} name={shortName(from) || '?'} size={36} />
         <div className="mail-message-who">
           <div className="mail-message-from">
@@ -299,7 +337,27 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
           </div>
           <MessageRecipients m={m} body={body} open={details} onToggle={() => setDetails(!details)} />
         </div>
-        <span className="mail-message-date">{fullDate(m.date)}</span>
+        {onCollapse ? (
+          // The date is the bar's own button: the keyboard's way to collapse the message
+          <button
+            className="mail-message-date"
+            title={t('mailFb.collapse')}
+            aria-expanded
+            onClick={(e) => {
+              e.stopPropagation()
+              const key = mailKey(m)
+              onCollapse()
+              // On to its line, to open it again or go on from there
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>(`.mail-collapsed[data-key="${CSS.escape(key)}"]`)?.focus()
+              )
+            }}
+          >
+            {fullDate(m.date)}
+          </button>
+        ) : (
+          <span className="mail-message-date">{fullDate(m.date)}</span>
+        )}
         <button
           className={`icon-btn small${m.flagged ? ' active' : ''}`}
           title={m.flagged ? t('list.unstar') : t('list.star')}
@@ -356,8 +414,9 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
           <Banners accountId={accountId} m={m} body={body} junk={folder?.role === 'junk'} />
           <div className="mail-message-body">
             <MailFrame
-              html={body.html}
+              html={quoted?.html ?? body.html}
               plain={body.plain}
+              showQuoted={showQuoted}
               onLink={(href) => {
                 const [to, query = ''] = href.slice(7).split('?')
                 const params = new URLSearchParams(query)
@@ -369,6 +428,16 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
                 )
               }}
             />
+            {quoted?.found && (
+              <button
+                className="mail-quoted-toggle"
+                aria-expanded={showQuoted}
+                onClick={() => setShowQuoted(!showQuoted)}
+              >
+                <MoreHorizontal size={14} />
+                {showQuoted ? t('mailFb.hideQuoted') : t('mailFb.showQuoted')}
+              </button>
+            )}
           </div>
           <Attachments accountId={accountId} body={body} />
         </>
@@ -499,9 +568,7 @@ function Banners({
           </button>
         </div>
       )}
-      {body.calendar.length > 0 && (
-        <Invitation accountId={accountId} m={m} calendar={body.calendar} headers={body.headers} />
-      )}
+      <CalendarCards accountId={accountId} m={m} body={body} />
     </>
   )
 }
@@ -624,22 +691,51 @@ const ANSWERS = [
   { answer: 'DECLINED', labelKey: 'common:actions.no', className: 'ans-no' }
 ] as const satisfies readonly { answer: Answer; labelKey: string; className: string }[]
 
+/** How many of a mail's calendar files show before "N more invitations in this mail" */
+const CARDS_SHOWN = 2
+
+/** Every event in the mail's calendar parts (also in forwarded messages): a card each, the first two shown */
+function CalendarCards({ accountId, m, body }: { accountId: string; m: MailSummary; body: MailBody }) {
+  const { t } = useTranslation('mail')
+  const items = useMemo(() => calendarItems(body.calendar), [body.calendar])
+  const [all, setAll] = useState(false)
+  if (!items.length) return null
+  const shown = all ? items : items.slice(0, CARDS_SHOWN)
+  return (
+    <>
+      {shown.map((item, i) => (
+        <Invitation key={`${item.uid}/${i}`} accountId={accountId} m={m} item={item} headers={body.headers} />
+      ))}
+      {items.length > CARDS_SHOWN && (
+        <button className="mail-invite-more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all
+            ? t('mailFb.calendar.fewer')
+            : t('mailFb.calendar.more', { count: items.length - CARDS_SHOWN })}
+        </button>
+      )}
+    </>
+  )
+}
+
 function Invitation({
   accountId,
   m,
-  calendar,
+  item,
   headers
 }: {
   accountId: string
   m: MailSummary
-  calendar: MailBody['calendar']
+  item: MailCalendarItem
   headers: MailBody['headers']
 }) {
   const { t } = useTranslation(['mail', 'common'])
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const access = calendarAccess(accountId)
   const [busy, setBusy] = useState(false)
-  const ics = calendar[0].ics
+  // The calendar to add it to (the default for new events until another is chosen), and what came of it
+  const [target, setTarget] = useState<string | null>(null)
+  const [outcome, setOutcome] = useState<string | null>(null)
+  const ics = item.ics
   const glance = invitationGlance(ics)
   const summary = glance.summary
   // The event in the calendar, to answer there and for its date when the mail has none (or a placeholder)
@@ -654,7 +750,7 @@ function Invitation({
   })
   const known = glance.start == null ? (event?.start ?? null) : null
   const startMs = glance.start ?? known
-  const method = calendar[0].method
+  const method = item.method
   // A change or cancellation of a meeting in the calendar that hasn't been made: offered here. Hubbub
   // makes it by itself only when the mail provably comes from the organizer (see mail-invitations.ts)
   const [pending, setPending] = useState<{ change: 'update' | 'cancel'; organizer: string } | null>(null)
@@ -690,24 +786,26 @@ function Invitation({
     showToast(r.text, r.done ? 'info' : 'error')
     setLooked((n) => n + 1)
   }
+  // The calendars to choose from, read once when the mail offers to add something
+  const addable = mayAnswer(access) && !!item.uid && method !== 'CANCEL' && method !== 'REPLY'
+  useEffect(() => {
+    if (addable && !calendars) void refreshCalendars(accountId)
+  }, [addable, calendars, accountId])
+  const targets = addTargets(accountId)
+  const chosen = target ?? targets.preferred
   const add = async (): Promise<void> => {
     setBusy(true)
     try {
       if (!calendars) await refreshCalendars(accountId)
-      const all = useCalendar.getState().accounts[accountId]?.calendars ?? []
-      const chosen = usePrefs.getState().defaultCalendars[accountId]
-      const writable = all.filter((c) => c.writable)
-      const target = (
-        writable.find((c) => c.href === chosen) ??
-        writable.find((c) => !c.sharedBy) ??
-        writable[0]
-      )?.href
-      if (!target) throw new Error(t('invite.noCalendar'))
-      const r = await importEvents(accountId, target, splitIcs(ics))
-      showToast(r.added ? t('invite.added') : r.skipped ? t('invite.alreadyThere') : t('invite.notAdded'))
-      void refreshCalendars(accountId, true)
+      const into = target ?? addTargets(accountId).preferred
+      if (!into) throw new Error(t('invite.noCalendar'))
+      // Added as it is, also when you aren't invited: you asked for it. Nobody is told.
+      const r = await addMailEvent(accountId, into, item)
+      const said = t(`mailFb.calendar.${r.result}`, { calendar: r.calendar })
+      setOutcome(said)
+      showToast(said)
     } catch (err) {
-      showToast(errorText(err), 'error')
+      showToast(t('mailFb.calendar.failed', { error: errorText(err) }), 'error')
     }
     setBusy(false)
   }
@@ -799,13 +897,39 @@ function Invitation({
             ))}
           </div>
         ) : (
-          mayAnswer(access) &&
-          method === 'REQUEST' &&
+          addable &&
           !event && (
-            <button className="btn btn-tertiary small" disabled={busy} onClick={() => void add()}>
-              {t('invite.add')}
-            </button>
+            <span className="mail-invite-add">
+              <button className="btn btn-tertiary small" disabled={busy} onClick={() => void add()}>
+                {t('invite.add')}
+              </button>
+              {targets.calendars.length > 1 && (
+                <select
+                  className="mail-invite-calendar"
+                  aria-label={t('mailFb.calendar.which')}
+                  title={t('mailFb.calendar.which')}
+                  value={chosen}
+                  disabled={busy}
+                  onChange={(e) => setTarget(e.target.value)}
+                >
+                  {targets.calendars.map((c) => (
+                    <option key={c.href} value={c.href}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </span>
           )
+        )}
+        {outcome ? (
+          <span className="mail-invite-outcome" role="status">
+            {outcome}
+          </span>
+        ) : (
+          addable &&
+          !!event &&
+          !canAnswer && <span className="mail-invite-outcome">{t('mailFb.calendar.inCalendar')}</span>
         )}
       </div>
     </>
