@@ -416,7 +416,8 @@ export interface MailApi {
   attachment(key: string, id: string, to: 'data'): Promise<Uint8Array>
   attachment(key: string, id: string, to: 'downloads'): Promise<string>
   /** Opens an attachment with the app the system has for it (from a temporary copy) */
-  openAttachment(key: string, id: string): Promise<void>
+  /** Opens it in the app given (one the system lists for its kind) or else the default app; the app's name */
+  openAttachment(key: string, id: string, appId?: string): Promise<string | null>
   /**
    * Keeps a message's small attachments (up to 2 MB) on this computer, with its text kept to read offline
    * (`bodyKey`, by the key they're kept under while open); the ids kept

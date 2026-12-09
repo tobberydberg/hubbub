@@ -1,4 +1,4 @@
-import { app, shell } from 'electron'
+import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { promises as fs, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,6 +7,7 @@ import { getAccount, getCredentials } from './accounts'
 import { saveToDownloads } from './downloads'
 import { safeFileName } from './file-name'
 import { opensInApp } from './open-file'
+import { openIn } from './open-with'
 import { accountSession, authHeaders, buildUrl, davUpload, ocsRequest } from './http'
 import { discover } from './mail-discover'
 import {
@@ -125,7 +126,7 @@ export function clearOpenedAttachments(): void {
  * Opens an attachment in its app, from a copy in the temporary folder. Only documents, pictures, sound,
  * video, archives and plain text are; anything else (a program, a script, a shortcut) is to be saved.
  */
-async function openAttachment(key: string, id: string): Promise<void> {
+async function openAttachment(key: string, id: string, appId?: string): Promise<string | null> {
   const a = keptAttachment(key, id)
   const name = safeFileName(a.name)
   if (!opensInApp(name)) throw new Error(mt('polish2.mail.notOpenedHere'))
@@ -133,8 +134,8 @@ async function openAttachment(key: string, id: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true, mode: 0o700 })
   const path = join(dir, name)
   await fs.writeFile(path, a.content, { mode: 0o600 })
-  const error = await shell.openPath(path)
-  if (error) throw new Error(error)
+  // In the app chosen when it's one the system lists for the kind, else the default app
+  return openIn(path, typeof appId === 'string' ? appId : undefined)
 }
 
 /**
@@ -300,7 +301,7 @@ export function registerMailIpc(handle: Handle): void {
     if (to === 'downloads') return saveToDownloads('', a.name, a.content)
     return new Uint8Array(a.content)
   })
-  handle('mail:openAttachment', (key: string, id: string) => openAttachment(key, id))
+  handle('mail:openAttachment', (key: string, id: string, appId?: string) => openAttachment(key, id, appId))
   handle('mail:keepFiles', (accountId: string, bodyKey: string, key: string, ids: string[], date?: number) =>
     getAccount(accountId)
       ? keepFiles(

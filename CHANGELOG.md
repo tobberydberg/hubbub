@@ -60,6 +60,13 @@ All notable changes to Hubbub are documented here. The format follows
   new events is chosen first) and adds the event as it is, also one you aren't invited to, without telling
   the organizer anything. An event your calendars already have is updated where it is, never added twice,
   and the card says what happened.
+- **Open files in the app you choose**: **Settings → Desktop → Opening files** now lists, for each kind of
+  file, the apps on this computer that can open it (for example LibreOffice, Pages or TextEdit next to
+  Word), as well as **In Hubbub** and **In the default app**. A file's menu in Files has **Open with**,
+  listing the same apps with their icons. The list is read again whenever Settings opens, so an app you
+  just installed shows up; if a chosen app is gone or can't open a particular file, the file opens in the
+  default app. On macOS the apps come from the system's own list; on Windows and Linux from the registry
+  and the desktop's app list.
 
 ### Changed
 

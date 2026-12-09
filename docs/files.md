@@ -34,12 +34,16 @@ again.
 A file's menu in Files has **Open in** *the app* (for example **Open in Microsoft PowerPoint** or **Open in
 Preview**; **Open in the default app** where Hubbub can't tell the app's name, as on Windows and Linux). It
 opens a copy of the file in the app your computer uses for that kind of file. The Office view has the
-same button at the top, next to **Download**.
+same button at the top, next to **Download**. **Open with** lists the other apps on your computer that
+can open the file (for example LibreOffice, Pages or TextEdit), with the default one marked.
 
 To always open some kinds this way, choose them in **Settings → Desktop → Opening files**: documents,
-spreadsheets, presentations, PDFs, pictures, and sound and video, each **In Hubbub** (as before) or in the
-computer's app. Text and Markdown files always open in Hubbub. When a kind opens in the computer's app,
-its files' menu has **Open in Hubbub** instead.
+spreadsheets, presentations, PDFs, pictures, and sound and video, each **In Hubbub** (as before), **In the
+default app**, or in one of the apps on your computer that can open them, listed by name. The list is
+read again each time you open Settings, so an app you just installed shows up. If the chosen app is no
+longer there, or can't open a particular file of that kind, the file opens in the default app. Text and
+Markdown files always open in Hubbub. When a kind opens in the computer's app, its files' menu has **Open
+in Hubbub** instead.
 
 **Saving your changes back.** Hubbub watches the copy. When you save it in the other app, a card at the
 bottom right says the file changed on this computer:

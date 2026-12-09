@@ -208,5 +208,10 @@
     "saved": "Sparade ”{{name}}” i Nextcloud",
     "savedAs": "Sparade dina ändringar som ”{{name}}”, bredvid filen",
     "saveFailed": "”{{name}}” kunde inte sparas i Nextcloud: {{error}}"
+  },
+  "openwith": {
+    "openWith": "Öppna med",
+    "openWithMenu": "Öppna med",
+    "default": "standardapp"
   }
 }

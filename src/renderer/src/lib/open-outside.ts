@@ -47,3 +47,9 @@ export const canOpenOutside = (name: string): boolean => opensInApp(name)
 
 /** The extension the computer's app for a file is looked up by */
 export const extensionOf = (name: string): string => openExtension(name)
+
+/** The app a file opens in outside Hubbub, as chosen in Settings: an app's id, or undefined for the default */
+export const chosenApp = (name: string, apps: Partial<Record<OpenGroup, string>>): string | undefined => {
+  const group = openGroupOf(name)
+  return (group && apps[group]) || undefined
+}

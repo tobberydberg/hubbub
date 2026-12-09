@@ -138,6 +138,7 @@ import {
   quitFilesOutside,
   saveOutside
 } from './files-outside'
+import { appsFor, refreshApps } from './open-with'
 import { saveSieveScript, sieveScripts } from './sieve'
 import {
   closeEmbed,
@@ -726,13 +727,17 @@ function registerIpc(): void {
   handle('downloads:open', (id: string) => openDownload(String(id)))
   handle('downloads:show', (id: string) => showDownload(String(id)))
   handle('downloads:openFolder', () => openDownloadsFolder())
-  handle('filesOutside:open', (accountId: string, remotePath: string, name: string, mime?: string) =>
-    openFileOutside(String(accountId), String(remotePath), String(name), mime)
+  handle(
+    'filesOutside:open',
+    (accountId: string, remotePath: string, name: string, mime?: string, appId?: string) =>
+      openFileOutside(String(accountId), String(remotePath), String(name), mime, appId)
   )
   handle('filesOutside:list', () => listOutside())
   handle('filesOutside:save', (id: string, asCopy?: boolean) => saveOutside(String(id), asCopy === true))
   handle('filesOutside:discard', (id: string) => discardOutside(String(id)))
   handle('filesOutside:appName', (ext: string) => defaultAppName(String(ext)))
+  handle('filesOutside:apps', (ext: string) => appsFor(String(ext)))
+  handle('filesOutside:refreshApps', () => refreshApps())
   handle('dav:upload', async (req: UploadRequest): Promise<UploadResult> => {
     const account = getAccount(req.accountId)
     if (!account) return { ok: false, status: 0, path: req.remotePath, error: 'Unknown account' }

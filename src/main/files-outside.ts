@@ -1,4 +1,4 @@
-import { app, shell, type BrowserWindow } from 'electron'
+import { app, type BrowserWindow } from 'electron'
 import { execFile } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { createReadStream, promises as fs, rmSync, statSync, watch, type FSWatcher } from 'node:fs'
@@ -13,6 +13,8 @@ import { safeFileName } from './file-name'
 import { fileEtag, fileUrl } from './files'
 import { accountSession, authHeaders, davUpload, type Credentials } from './http'
 import { mt } from './i18n'
+import { openIn } from './open-with'
+import { macAppName } from './open-with-parse'
 import { readJson, writeJson } from './storage'
 
 // Files of the user's Nextcloud opened in this computer's own app for them (PowerPoint, Preview, …), from
@@ -219,7 +221,9 @@ export function openOutside(
   accountId: string,
   remotePath: string,
   name: string,
-  mime?: string
+  mime?: string,
+  /** An app from the system's list for the file's kind (main/open-with.ts); else the default app */
+  appId?: string
 ): Promise<OpenedOutside> {
   const key = `${accountId}\n${remotePath}`
   let p = opening.get(key)
@@ -229,7 +233,8 @@ export function openOutside(
       accountId,
       String(remotePath),
       String(name),
-      typeof mime === 'string' ? mime : undefined
+      typeof mime === 'string' ? mime : undefined,
+      typeof appId === 'string' ? appId : undefined
     ).finally(() => opening.delete(key))
     opening.set(key, p)
   }
@@ -240,7 +245,8 @@ async function open(
   accountId: string,
   remotePath: string,
   name: string,
-  mime?: string
+  mime?: string,
+  appId?: string
 ): Promise<OpenedOutside> {
   const safe = safeFileName(name)
   if (!opensInApp(safe)) throw new Error(mt('filesOpen.notOpened', { name: safe }))
@@ -255,8 +261,8 @@ async function open(
     // (its app may have it open still)
     const same = !before.edited && (await fileEtag(creds, userId, remotePath)) === before.etag
     if (before.edited || (same && before.etag)) {
-      await openPath(pathOf(before))
-      return { app: await defaultAppName(extension(safe)), edited: !!before.edited }
+      const chosen = await openPath(pathOf(before), appId)
+      return { app: chosen ?? (await defaultAppName(extension(safe))), edited: !!before.edited }
     }
     forget(before)
     await fs.rm(before.dir, { recursive: true, force: true }).catch(() => undefined)
@@ -307,27 +313,25 @@ async function open(
   copies.push(copy)
   watchCopy(copy)
   changed()
+  let chosen: string | null
   try {
-    await openPath(path)
+    chosen = await openPath(path, appId)
   } catch (err) {
     forget(copy)
     await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined)
     changed()
     throw err
   }
-  return { app: await defaultAppName(extension(safe)), edited: false }
+  return { app: chosen ?? (await defaultAppName(extension(safe))), edited: false }
 }
 
 const extension = (name: string): string => /\.([^.]+)$/.exec(name)?.[1]?.toLowerCase() ?? ''
 
-async function openPath(path: string): Promise<void> {
+/** Opens a copy in the app chosen, else the default app; the chosen app's name when it opened in it */
+async function openPath(path: string, appId?: string): Promise<string | null> {
   // Checked again right before: only ever a copy of Hubbub's, of a kind that's opened
   if (!isCopyDir(dirname(path)) || !opensInApp(path)) throw new Error(mt('polish2.common.invalidPath'))
-  // For the automated checks (development builds only): listed in this file rather than opened
-  const testLog = !app.isPackaged && process.env.HUBBUB_TEST_OPEN_LOG
-  if (testLog) return fs.appendFile(testLog, `${path}\n`)
-  const error = await shell.openPath(path)
-  if (error) throw new Error(error)
+  return openIn(path, appId)
 }
 
 /**
@@ -435,6 +439,6 @@ async function askAppName(ext: string): Promise<string | null> {
       (err, stdout) => (err ? reject(err) : resolve(String(stdout)))
     )
   )
-  const name = out.trim().replace(/\.app$/i, '')
+  const name = macAppName(out.trim().replace(/\.app$/i, ''))
   return name && name.length <= 60 && !/[\n\r]/.test(name) ? name : null
 }

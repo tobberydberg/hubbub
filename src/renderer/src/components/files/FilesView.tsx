@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent } from 'react'
 import {
+  AppWindow,
   ChevronRight,
   Copy,
   Download,
@@ -48,7 +49,7 @@ import {
 } from '@renderer/sync/file-browser'
 import { copyPublicLink, downloadToComputer, fileLink, openInNextcloud } from '@renderer/sync/files'
 import { openDocumentInBrowser, openOfficeDocument, useOfficeApp } from '@renderer/sync/office'
-import { openOnComputer, useDefaultApp } from '@renderer/sync/files-outside'
+import { openOnComputer, useApps, useDefaultApp } from '@renderer/sync/files-outside'
 import { opensOutside } from '@renderer/lib/open-outside'
 import { isWhiteboard, openWhiteboardWindow } from '@renderer/sync/whiteboard'
 import { FileTypeIcon } from '../channel/Attachments'
@@ -56,6 +57,7 @@ import { SharePanel } from './SharePanel'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { UploadProgressList } from '../common/UploadProgress'
 import { Menu, MenuItem, MenuSeparator, type Anchor } from '../common/Menu'
+import { OpenWithItems } from '../common/OpenWithItems'
 import { dateLocale } from '@renderer/lib/locale'
 import { useRovingList } from '../common/roving'
 
@@ -566,10 +568,22 @@ function FileMenu({
   const office = useOfficeApp(accountId, f.folder ? null : f)
   const computerApp = useDefaultApp(f.folder ? null : f.name)
   const outside = usePrefs((s) => opensOutside(f.name, s.filesOpenOutside))
+  // "Open with": the apps on this computer for the file, in the same menu
+  const apps = useApps(f.folder || isWhiteboard(f) || files.length > 1 ? null : f.name)
+  const [openWith, setOpenWith] = useState(false)
   const run = (fn: () => void) => () => {
     onClose()
     fn()
   }
+  if (openWith)
+    return (
+      <Menu anchor={anchor} onClose={onClose}>
+        <OpenWithItems
+          apps={apps}
+          onPick={(appId) => run(() => void openOnComputer(accountId, f, appId))()}
+        />
+      </Menu>
+    )
   if (files.length > 1) {
     return (
       <Menu anchor={anchor} onClose={onClose}>
@@ -631,6 +645,14 @@ function FileMenu({
           onClick={run(() =>
             outside ? openFile(accountId, f, { here: true }) : void openOnComputer(accountId, f)
           )}
+        />
+      )}
+      {apps.length > 1 && (
+        <MenuItem
+          icon={<AppWindow size={18} />}
+          label={t('openwith.openWithMenu')}
+          hint="›"
+          onClick={() => setOpenWith(true)}
         />
       )}
       {isWhiteboard(f) && f.fileId && (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
-import type { OutsideCopy, OutsideSave } from '@shared/ipc'
+import type { OpenApp, OutsideCopy, OutsideSave } from '@shared/ipc'
 import { t } from '@renderer/i18n'
 import { extensionOf } from '@renderer/lib/open-outside'
 import { showToast } from '@renderer/store/app'
@@ -27,14 +27,18 @@ export function followOutsideCopies(): () => void {
   return window.hubbub.filesOutside.onChange(set)
 }
 
-/** Opens a file of yours in this computer's app for it, from a copy whose changes can be saved back */
+/**
+ * Opens a file of yours in this computer's app for it (the one given, from `useApps`, else the default
+ * app), from a copy whose changes can be saved back
+ */
 export async function openOnComputer(
   accountId: string,
-  f: { path: string; name: string; mime?: string }
+  f: { path: string; name: string; mime?: string },
+  appId?: string
 ): Promise<boolean> {
   showToast(t('files:filesOpen.opening', { name: f.name }))
   try {
-    const opened = await window.hubbub.filesOutside.open(accountId, f.path, f.name, f.mime)
+    const opened = await window.hubbub.filesOutside.open(accountId, f.path, f.name, f.mime, appId)
     showToast(
       opened.edited
         ? t('files:filesOpen.reopenedEdited', { name: f.name })
@@ -92,4 +96,32 @@ export function useDefaultApp(name: string | null | undefined): string | null {
     }
   }, [ext])
   return app
+}
+
+const appLists = new Map<string, Promise<OpenApp[]>>()
+
+/** Lists the apps afresh (Settings opened: one may have been installed or taken away) */
+export async function refreshAppLists(): Promise<void> {
+  await window.hubbub.filesOutside.refreshApps().catch(() => undefined)
+  appLists.clear()
+}
+
+/** The apps on this computer that open a file like this one, the default first; [] until known */
+export function useApps(name: string | null | undefined, version = 0): OpenApp[] {
+  const ext = name ? extensionOf(name) : ''
+  const [apps, setApps] = useState<OpenApp[]>([])
+  useEffect(() => {
+    if (!ext) return setApps([])
+    let current = true
+    let asked = appLists.get(ext)
+    if (!asked) {
+      asked = window.hubbub.filesOutside.apps(ext).catch(() => [])
+      appLists.set(ext, asked)
+    }
+    void asked.then((a) => current && setApps(a))
+    return () => {
+      current = false
+    }
+  }, [ext, version])
+  return apps
 }

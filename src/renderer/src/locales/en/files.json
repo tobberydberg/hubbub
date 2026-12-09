@@ -208,5 +208,10 @@
     "saved": "Saved “{{name}}” to Nextcloud",
     "savedAs": "Saved your changes as “{{name}}”, next to the file",
     "saveFailed": "“{{name}}” couldn’t be saved to Nextcloud: {{error}}"
+  },
+  "openwith": {
+    "openWith": "Open with",
+    "openWithMenu": "Open with",
+    "default": "default app"
   }
 }

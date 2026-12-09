@@ -63,12 +63,14 @@ const api: HubbubApi = {
     }
   },
   filesOutside: {
-    open: (accountId, remotePath, name, mime) =>
-      invoke('filesOutside:open', accountId, remotePath, name, mime),
+    open: (accountId, remotePath, name, mime, appId) =>
+      invoke('filesOutside:open', accountId, remotePath, name, mime, appId),
     list: () => invoke('filesOutside:list'),
     save: (id, asCopy) => invoke('filesOutside:save', id, asCopy),
     discard: (id) => invoke('filesOutside:discard', id),
     appName: (ext) => invoke('filesOutside:appName', ext),
+    apps: (ext) => invoke('filesOutside:apps', ext),
+    refreshApps: () => invoke('filesOutside:refreshApps'),
     onChange: (cb) => {
       const listener = (_: unknown, copies: OutsideCopy[]): void => cb(copies)
       ipcRenderer.on('filesOutside:changed', listener)
@@ -120,7 +122,7 @@ const api: HubbubApi = {
     saveEml: (accountId, source, name) => invoke('mail:saveEml', accountId, source, name),
     attachment: ((key: string, id: string, to: 'data' | 'downloads') =>
       invoke('mail:attachment', key, id, to)) as HubbubApi['mail']['attachment'],
-    openAttachment: (key, id) => invoke('mail:openAttachment', key, id),
+    openAttachment: (key, id, appId) => invoke('mail:openAttachment', key, id, appId),
     keepFiles: (accountId, bodyKey, key, ids, date) =>
       invoke('mail:keepFiles', accountId, bodyKey, key, ids, date),
     restoreFiles: (accountId, bodyKey, ids) => invoke('mail:restoreFiles', accountId, bodyKey, ids),

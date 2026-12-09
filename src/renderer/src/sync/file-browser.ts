@@ -12,7 +12,7 @@ import { fileLink, openInNextcloud } from './files'
 import { isWhiteboard, openWhiteboard } from './whiteboard'
 import { isOfficeDocument, openOfficeDocument } from './office'
 import { openOnComputer } from './files-outside'
-import { opensOutside } from '@renderer/lib/open-outside'
+import { chosenApp, opensOutside } from '@renderer/lib/open-outside'
 import { usePrefs } from '@renderer/store/prefs'
 
 // Files in Hubbub: going to a folder or a list (Recent, Favorites, the shares, Whiteboards, a search),
@@ -135,7 +135,7 @@ const isPicture = (f: FileRow): boolean => !!f.mime && /^image\/(png|jpe?g|gif|w
 export function openFile(accountId: string, f: FileRow, opts: { here?: boolean } = {}): void {
   if (f.folder) return openPlace(accountId, { kind: 'folder', path: f.path })
   if (!opts.here && f.path && opensOutside(f.name, usePrefs.getState().filesOpenOutside))
-    return void openOnComputer(accountId, f)
+    return void openOnComputer(accountId, f, chosenApp(f.name, usePrefs.getState().filesOpenWith))
   if (!f.fileId) return showToast(t('notices:files.cantOpen'), 'error')
   if (isWhiteboard(f)) return openWhiteboard(accountId, { fileId: f.fileId, name: f.name, path: f.path })
   if (isOfficeDocument(f))

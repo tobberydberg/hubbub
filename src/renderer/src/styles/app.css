@@ -16269,3 +16269,11 @@ button.mail-message-to[aria-expanded='true'] {
 .mail-invite-more:hover {
   text-decoration: underline;
 }
+
+/* openwith lane: "Open with" app icons in menus */
+.menu-item .open-with-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  object-fit: contain;
+}

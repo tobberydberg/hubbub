@@ -241,6 +241,8 @@ export interface PrefsState {
   filesLayout: 'list' | 'grid'
   /** Files: the kinds of files opened in the computer's own app rather than in Hubbub (Settings → Desktop) */
   filesOpenOutside: Partial<Record<OpenGroup, boolean>>
+  /** Files: for those kinds, the app chosen (an id from the computer's list), else the default app */
+  filesOpenWith: Partial<Record<OpenGroup, string>>
   /** Suggested contacts from who sends you mail, per server (off unless switched on) */
   contactSuggestions: Record<string, boolean>
   /** Suggested contacts you said no to, per server (their addresses) */
@@ -413,6 +415,7 @@ export const usePrefs = create<PrefsState>()(
       calendarTasks: false,
       filesLayout: 'list',
       filesOpenOutside: {},
+      filesOpenWith: {},
       contactSuggestions: {},
       dismissedSuggestions: {},
       sieveServers: {},

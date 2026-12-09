@@ -131,6 +131,17 @@ export interface DownloadItem {
   missing?: boolean
 }
 
+/** An app on this computer that opens a kind of file, as the system lists it (main/open-with.ts) */
+export interface OpenApp {
+  /** What the app is chosen by (its path on macOS): only ever one from the system's list */
+  id: string
+  name: string
+  /** The app the system opens the kind in */
+  isDefault?: boolean
+  /** Its icon, as a data: URL */
+  icon?: string
+}
+
 /** A file of Files opened in this computer's own app, from a copy Hubbub watches (main/files-outside.ts) */
 export interface OutsideCopy {
   id: string
@@ -485,12 +496,16 @@ export interface HubbubApi {
   }
   /** Files opened in this computer's own app (PowerPoint, Preview, …), and saving their changes back */
   filesOutside: {
-    /** Opens it from a copy; refuses programs and scripts. The app's name when the system tells it */
+    /**
+     * Opens it from a copy, in the app given (one of `apps`) or else the default app; refuses programs and
+     * scripts. The app's name when the system tells it
+     */
     open(
       accountId: string,
       remotePath: string,
       name: string,
-      mime?: string
+      mime?: string,
+      appId?: string
     ): Promise<{ app: string | null; edited: boolean }>
     list(): Promise<OutsideCopy[]>
     /** Saves the changes as a new version (only over the version it was made from), or as a copy */
@@ -499,6 +514,10 @@ export interface HubbubApi {
     discard(id: string): Promise<void>
     /** The name of the app the computer opens files with this extension in; null when it can't tell */
     appName(ext: string): Promise<string | null>
+    /** The apps on this computer that open files with this extension, the default first ([] if unknown) */
+    apps(ext: string): Promise<OpenApp[]>
+    /** Lists the apps afresh from now on (they're kept otherwise) */
+    refreshApps(): Promise<void>
     onChange(cb: (copies: OutsideCopy[]) => void): () => void
   }
   /** The user's calendars, as the raw CalDAV response */

@@ -1120,5 +1120,8 @@
       "saved": "Sparad i Nextcloud Mail.",
       "failed": "Sparades inte i Nextcloud Mail: {{error}}"
     }
+  },
+  "openwith": {
+    "inDefaultNamed": "I standardappen ({{app}})"
   }
 }
