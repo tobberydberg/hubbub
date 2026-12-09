@@ -74,8 +74,6 @@
       "comments_one": "En kommentar",
       "attachments_other": "{{count}} bilagor",
       "attachments_one": "En bilaga",
-      "attachmentsInNextcloud_other": "{{count}} bilagor, i Nextcloud",
-      "attachmentsInNextcloud_one": "En bilaga, i Nextcloud",
       "commentsTitle": "Kommentarer",
       "commentPlaceholder": "Skriv en kommentar…",
       "sendComment": "Skicka kommentaren (⌘ eller Ctrl+Retur)",
@@ -146,6 +144,27 @@
       "count_other": "Delad med {{count}}",
       "sharedWith": "Delad med",
       "shareButton": "Dela"
+    },
+    "attachments": {
+      "title": "Bilagor",
+      "offline": "Bilagor kräver anslutning till servern.",
+      "open": "Öppna ”{{name}}”",
+      "actions": "Åtgärder för ”{{name}}”",
+      "uploading": "Laddar upp…",
+      "upload": "Ladda upp",
+      "fromFiles": "Från Filer",
+      "pickTitle": "Bifoga till ”{{title}}”",
+      "attach": "Bifoga",
+      "tooBigHere": "”{{name}}” är för stor för att laddas upp från Hubbub (över 1 GB). Lägg den i Filer först och bifoga den sedan därifrån.",
+      "tooBigServer": "”{{name}}” är större än servern tar emot i en uppladdning. Lägg den i Filer först och bifoga den sedan därifrån.",
+      "refused": "Du kan inte lägga till bilagor på det här kortet.",
+      "uploadFailed": "”{{name}}” kunde inte bifogas: {{error}}",
+      "removeTitle": "Ta bort ”{{name}}” från kortet?",
+      "removeBodyFile": "Filen finns kvar i Filer; den delas inte längre med kortet.",
+      "removeBodyDeck": "Alla på tavlan förlorar den.",
+      "remove": "Ta bort från kortet",
+      "downloaded": "”{{name}}” finns i mappen Hämtade filer.",
+      "downloadFailed": "”{{name}}” kunde inte laddas ner: {{error}}"
     }
   }
 }

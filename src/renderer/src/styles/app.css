@@ -16284,3 +16284,74 @@ button.mail-message-to[aria-expanded='true'] {
   margin: 4px 0 4px 40px;
   font-size: 13px;
 }
+.deck2-attachments {
+  border-radius: var(--radius);
+}
+.deck2-attachments.drop-target {
+  outline: 2px dashed var(--button-bg);
+  outline-offset: 4px;
+}
+.deck2-attachment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.deck2-attachment {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px 4px 0;
+  border-radius: var(--radius);
+}
+.deck2-attachment:hover {
+  background: var(--cc-08);
+}
+.deck2-attachment-icon {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  overflow: hidden;
+  color: var(--cc-64);
+}
+.deck2-attachment-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.deck2-attachment-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.deck2-attachment-name {
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--center-channel-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.deck2-attachment-name:hover {
+  text-decoration: underline;
+}
+.deck2-attachment-sub {
+  font-size: 12px;
+  color: var(--cc-64);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.deck2-attachment-add {
+  display: flex;
+  gap: 16px;
+}
+.deck2-attachment-add .link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

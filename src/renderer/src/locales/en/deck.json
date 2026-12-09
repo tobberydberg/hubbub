@@ -74,8 +74,6 @@
       "comments_one": "One comment",
       "attachments_other": "{{count}} attachments",
       "attachments_one": "One attachment",
-      "attachmentsInNextcloud_other": "{{count}} attachments, in Nextcloud",
-      "attachmentsInNextcloud_one": "One attachment, in Nextcloud",
       "commentsTitle": "Comments",
       "commentPlaceholder": "Write a comment…",
       "sendComment": "Send comment (⌘ or Ctrl+Enter)",
@@ -146,6 +144,27 @@
       "count_other": "Shared with {{count}}",
       "sharedWith": "Shared with",
       "shareButton": "Share"
+    },
+    "attachments": {
+      "title": "Attachments",
+      "offline": "Attachments need a connection to the server.",
+      "open": "Open “{{name}}”",
+      "actions": "Actions for “{{name}}”",
+      "uploading": "Uploading…",
+      "upload": "Upload",
+      "fromFiles": "From Files",
+      "pickTitle": "Attach to “{{title}}”",
+      "attach": "Attach",
+      "tooBigHere": "“{{name}}” is too big to upload from Hubbub (over 1 GB). Put it in Files first, then attach it from Files.",
+      "tooBigServer": "“{{name}}” is bigger than the server takes in one upload. Put it in Files first, then attach it from Files.",
+      "refused": "You can’t add attachments to this card.",
+      "uploadFailed": "“{{name}}” couldn’t be attached: {{error}}",
+      "removeTitle": "Take “{{name}}” off the card?",
+      "removeBodyFile": "The file stays in Files; it’s no longer shared with the card.",
+      "removeBodyDeck": "Everyone on the board loses it.",
+      "remove": "Take off the card",
+      "downloaded": "“{{name}}” is in your Downloads folder.",
+      "downloadFailed": "“{{name}}” couldn’t be downloaded: {{error}}"
     }
   }
 }

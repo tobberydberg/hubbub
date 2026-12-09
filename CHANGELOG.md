@@ -65,6 +65,13 @@ All notable changes to Hubbub are documented here. The format follows
   groups and teams from the same search as sharing a file, tick what each may do (**Can edit**, **Can
   share**, **Can manage**), or stop sharing with them. Others see whom it's shared with and what they may
   do.
+- **Attachments on Deck cards**: a card's details list its attachments with a picture or the file's kind,
+  its size, who attached it and when. Click one to open it as Files does (in Hubbub's viewer, the server's
+  office app, or this computer's app, as chosen in Settings); its menu also opens it the other way,
+  downloads it, or takes it off the card (the file stays in Files). Add files with **Upload** (or drop them
+  from the computer onto the attachments) and **From Files** (or drag a file there from Files). A file too
+  big for one upload says so, and how to attach it from Files instead. Older attachments Deck keeps itself
+  are downloaded.
 
 ### Changed
 

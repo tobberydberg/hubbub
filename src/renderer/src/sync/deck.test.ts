@@ -36,6 +36,10 @@ class FakeDeck {
   ]
   config: Record<string, unknown> = { calendar: true }
   acl: Record<string, unknown>[] = []
+  /** Per card: its attachments, as Deck 1.1 lists them */
+  attachments = new Map<number, Record<string, unknown>[]>()
+  /** What the next upload answers */
+  uploadAnswer: OcsResponse | null = null
   /** What you may do on the board */
   rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: true, PERMISSION_SHARE: true }
   down = false
@@ -62,6 +66,29 @@ class FakeDeck {
     this.cards.set(id, c)
     this.version++
     return c
+  }
+
+  /** A file shared with a card (uploaded, or from Files) */
+  attach(cardId: number, path: string): Record<string, unknown> {
+    const list = this.attachments.get(cardId) ?? []
+    const a = {
+      id: 60 + list.length,
+      cardId,
+      type: 'file',
+      data: path.split('/').pop(),
+      createdAt: 1796851859 + list.length,
+      createdBy: 'alice',
+      deletedAt: 0,
+      extendedData: { path, fileid: 900 + list.length, filesize: 10, mimetype: 'text/plain' }
+    }
+    this.attachments.set(cardId, [...list, a])
+    return a
+  }
+
+  /** Deck's upload (through the main process) */
+  upload(cardId: number, name: string): OcsResponse {
+    if (this.uploadAnswer) return this.uploadAnswer
+    return { ok: true, status: 200, data: this.attach(cardId, `/Deck/${name}`), headers: {} }
   }
 
   /** Someone changes a card elsewhere */
@@ -92,6 +119,8 @@ class FakeDeck {
     })
     if (this.down) return { ok: false, status: 0, data: null, headers: {}, error: 'fetch failed' }
     const path = req.path
+      .replace('/index.php/apps/deck/api/v1.1', 'v1.1:')
+      .replace('/ocs/v2.php/apps/files_sharing/api/v1/shares', 'shares:')
       .replace('/index.php/apps/deck/api/v1.0', '')
       .replace('/ocs/v2.php/apps/deck/api/v1.0', 'ocs:')
     this.calls.push(`${req.method} ${path}${req.ifNoneMatch ? ` ${req.ifNoneMatch}` : ''}`)
@@ -120,6 +149,23 @@ class FakeDeck {
       return ok([board], { etag })
     }
     if (req.method === 'GET' && path === '/boards/1') return ok(board, { etag })
+    const att = /^v1\.1:\/boards\/1\/stacks\/\d+\/cards\/(\d+)\/attachments(?:\/(\w+)\/(\d+))?$/.exec(path)
+    if (att) {
+      const list = this.attachments.get(Number(att[1])) ?? []
+      if (req.method === 'GET') return ok(list)
+      const gone = list.find((a) => a.type === att[2] && a.id === Number(att[3]))
+      if (!gone) return no(404)
+      this.attachments.set(
+        Number(att[1]),
+        list.filter((a) => a !== gone)
+      )
+      return ok(gone)
+    }
+    if (path === 'shares:' && req.method === 'POST') {
+      const b = req.body ?? {}
+      if (b.shareType !== 12) return no(400)
+      return ok(this.attach(Number(b.shareWith), String(b.path)))
+    }
     const acl = /^\/boards\/1\/acl(?:\/(\d+))?$/.exec(path)
     if (acl) {
       if (!this.rights.PERMISSION_SHARE) return no(403)
@@ -199,6 +245,7 @@ class FakeDeck {
 type Offline = typeof import('./offline')
 type Deck = typeof import('./deck')
 type Board = typeof import('./deck-board')
+type Attachments = typeof import('./deck-attachments')
 type App = typeof import('@renderer/store/app')
 
 let store: FakeOffline
@@ -206,6 +253,7 @@ let server: FakeDeck
 let off: Offline
 let deck: Deck
 let board2: Board
+let attach: Attachments
 let app: App
 
 async function boot(status: 'online' | 'offline'): Promise<void> {
@@ -214,6 +262,11 @@ async function boot(status: 'online' | 'offline'): Promise<void> {
     hubbub: {
       offline: store,
       ocs: (req: Req) => server.handle(req),
+      deckAttachments: {
+        upload: async (_a: string, card: { cardId: number }, name: string) =>
+          server.upload(card.cardId, name),
+        download: async () => '/Downloads/x'
+      },
       app: { openNextcloud: async () => undefined }
     },
     addEventListener: () => undefined,
@@ -222,6 +275,7 @@ async function boot(status: 'online' | 'offline'): Promise<void> {
   off = await import('./offline')
   deck = await import('./deck')
   board2 = await import('./deck-board')
+  attach = await import('./deck-attachments')
   app = await import('@renderer/store/app')
   app.useApp.setState((s) => {
     s.networkOnline = true
@@ -556,6 +610,73 @@ describe('sharing a board', () => {
     goOffline()
     expect(await board2.shareBoard('acc', board(), 1, 'sales')).toBe(false)
     expect(server.acl).toEqual([])
+    expect(h.toasts.join()).toMatch(/needs a connection/)
+  })
+})
+
+describe('a card’s attachments', () => {
+  const listed = (cardId: number) =>
+    (attach.useDeckAttachments.getState().byCard[`acc/${cardId}`] ?? []).map((a) => a.name)
+  const file = (name: string, size = 10): File =>
+    new File([new Uint8Array(size)], name, { type: 'text/plain' })
+
+  it('reads them, uploads from the computer and attaches from Files, counting them on the card', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.attach(plan.id, '/Deck/old.txt')
+    await attach.loadAttachments('acc', 1, plan)
+    expect(listed(plan.id)).toEqual(['old.txt'])
+    expect(cardNamed('Plan').attachments).toBe(1)
+
+    expect(await attach.uploadAttachments('acc', 1, cardNamed('Plan'), [file('notes.txt')])).toBe(1)
+    expect(
+      await attach.attachFromFiles('acc', 1, cardNamed('Plan'), [
+        { path: '/Documents/spec.pdf', name: 'spec.pdf', folder: false, hasPreview: false, shareable: true }
+      ])
+    ).toBe(1)
+    // Newest first
+    expect(listed(plan.id)).toEqual(['spec.pdf', 'notes.txt', 'old.txt'])
+    expect(cardNamed('Plan').attachments).toBe(3)
+    expect(attach.useDeckAttachments.getState().uploading[`acc/${plan.id}`]).toEqual([])
+  })
+
+  it('says when a file is too big, for Hubbub or for the server, and what else went wrong', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    const big = file('huge.iso')
+    Object.defineProperty(big, 'size', { value: 2 * 1024 ** 3 })
+    expect(await attach.uploadAttachments('acc', 1, plan, [big])).toBe(0)
+    expect(h.toasts.pop()).toMatch(/too big to upload from Hubbub/)
+    server.uploadAnswer = { ok: false, status: 413, data: null, headers: {}, error: 'HTTP 413' }
+    expect(await attach.uploadAttachments('acc', 1, plan, [file('big.zip')])).toBe(0)
+    expect(h.toasts.pop()).toMatch(/bigger than the server takes/)
+    server.uploadAnswer = { ok: false, status: 400, data: null, headers: {}, error: 'Invalid file name' }
+    expect(await attach.uploadAttachments('acc', 1, plan, [file('x.txt')])).toBe(0)
+    expect(h.toasts.pop()).toMatch(/couldn’t be attached: Invalid file name/)
+    expect(server.attachments.get(plan.id)).toBeUndefined()
+  })
+
+  it('takes one off the card, asking first', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.attach(plan.id, '/Deck/a.txt')
+    server.attach(plan.id, '/Deck/b.txt')
+    await attach.loadAttachments('acc', 1, plan)
+    const a = attach.useDeckAttachments.getState().byCard[`acc/${plan.id}`]!.find((x) => x.name === 'a.txt')!
+    attach.removeAttachment('acc', 1, cardNamed('Plan'), a)
+    const modal = app.useApp.getState().modal
+    if (modal?.type !== 'confirm') throw new Error('No confirmation asked')
+    expect(modal.body).toMatch(/stays in Files/)
+    await modal.onConfirm()
+    expect(listed(plan.id)).toEqual(['b.txt'])
+    expect(server.attachments.get(plan.id)?.map((x) => x.data)).toEqual(['b.txt'])
+    expect(cardNamed('Plan').attachments).toBe(1)
+  })
+
+  it('needs the connection', async () => {
+    await openBoard()
+    goOffline()
+    expect(await attach.uploadAttachments('acc', 1, cardNamed('Plan'), [file('a.txt')])).toBe(0)
     expect(h.toasts.join()).toMatch(/needs a connection/)
   })
 })

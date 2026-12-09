@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Editor } from '@tiptap/core'
 import Placeholder from '@tiptap/extension-placeholder'
-import { Archive, ArchiveRestore, ExternalLink, Paperclip, Send, Tag, Trash2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, ExternalLink, Send, Tag, Trash2, X } from 'lucide-react'
 import { docToMarkdown, markdownToHtml } from '@renderer/lib/collab/markdown'
 import { noteExtensions } from '@renderer/lib/collab/schema'
 import { findCard, sortStacks, type DeckBoard } from '@renderer/lib/deck'
@@ -23,10 +23,10 @@ import {
   useDeck
 } from '@renderer/sync/deck'
 import { Avatar } from '../common/Avatar'
+import { DeckAttachments } from './DeckAttachments'
 
 // A card's details beside the board: its title, whether it's done, its list, due date, tags, the people
-// it's assigned to, its description (Markdown, written as in Notes) and its comments. Attachments are in
-// Deck on the web.
+// it's assigned to, its description (Markdown, written as in Notes), its attachments and its comments.
 
 export function DeckCardDetails({
   accountId,
@@ -168,11 +168,12 @@ export function DeckCardDetails({
             onSave={(description) => void saveCard(accountId, board.id, card, { description })}
           />
         </div>
-        {card.attachments > 0 && (
-          <button className="link-btn task-link" onClick={() => openInDeckWeb(accountId, board.id, card.id)}>
-            <Paperclip size={13} /> {t('deck.card.attachmentsInNextcloud', { count: card.attachments })}
-          </button>
-        )}
+        <DeckAttachments
+          accountId={accountId}
+          boardId={board.id}
+          card={card}
+          editable={board.permissions.edit && !board.archived}
+        />
         <div className="deck-comments">
           <div className="task-field-label">{t('deck.card.commentsTitle')}</div>
           {card.id > 0 && (

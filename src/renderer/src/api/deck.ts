@@ -16,6 +16,7 @@ import {
   type DeckStack,
   type ShareRights
 } from '@renderer/lib/deck'
+import { attachmentFromApi, type DeckAttachment } from '@renderer/lib/deck-attachments'
 import { TalkError } from './talk'
 
 // Nextcloud Deck's API: its REST API (v1.0) for boards, lists and cards, and its OCS API for comments and
@@ -24,6 +25,11 @@ import { TalkError } from './talk'
 
 const REST = '/index.php/apps/deck/api/v1.0'
 const OCS = '/ocs/v2.php/apps/deck/api/v1.0'
+/** Attachments: 1.1 has the files shared with a card from Files too */
+const REST11 = '/index.php/apps/deck/api/v1.1'
+const SHARES = '/ocs/v2.php/apps/files_sharing/api/v1/shares'
+/** How Nextcloud shares a file with a Deck card */
+const SHARE_TYPE_DECK = 12
 
 type Raw = Record<string, unknown>
 
@@ -140,6 +146,21 @@ export function deck(accountId: string) {
       data<unknown>('PUT', `${card(b, s, c)}/${on ? 'assignLabel' : 'removeLabel'}`, { labelId }),
     assignUser: (b: number, s: number, c: number, userId: string, on: boolean) =>
       data<unknown>('PUT', `${card(b, s, c)}/${on ? 'assignUser' : 'unassignUser'}`, { userId, type: 0 }),
+
+    /** A card's attachments (not those deleted) */
+    attachments: async (b: number, s: number, c: number): Promise<DeckAttachment[]> =>
+      ((await data<Raw[]>('GET', `${REST11}/boards/${b}/stacks/${s}/cards/${c}/attachments`)) ?? [])
+        .map(attachmentFromApi)
+        .filter((a): a is DeckAttachment => a !== null),
+    /** Takes an attachment off a card: a file from Files stays in Files (only its share with the card goes) */
+    deleteAttachment: (b: number, s: number, c: number, a: Pick<DeckAttachment, 'type' | 'id'>) =>
+      data<unknown>(
+        'DELETE',
+        `${REST11}/boards/${b}/stacks/${s}/cards/${c}/attachments/${encodeURIComponent(a.type)}/${a.id}`
+      ),
+    /** Attaches a file of yours in Files to a card: shares it with the card, as Deck on the web does */
+    attachFromFiles: (cardId: number, path: string) =>
+      data<unknown>('POST', SHARES, { path, shareType: SHARE_TYPE_DECK, shareWith: String(cardId) }),
 
     /** A card's comments, newest first */
     comments: async (cardId: number): Promise<DeckComment[]> =>
