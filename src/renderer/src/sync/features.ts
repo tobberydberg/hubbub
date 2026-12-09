@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { nextcloud } from '@renderer/api/nextcloud'
-import { isOn, type FeatureId } from '@renderer/lib/features'
+import { isOn, shownFromAnswer, type FeatureId, type ServerAnswer } from '@renderer/lib/features'
 import { setApp, useApp, type AccountView } from '@renderer/store/app'
 import { usePrefs, type PrefsState } from '@renderer/store/prefs'
 import { aiTaskTypes } from './ai'
@@ -73,7 +73,7 @@ export function hasMail(accountId: string, again = false): Promise<boolean> {
 /** Whether the server can do it, as far as known yet (the checks that ask the server start false) */
 function useServerHas(accountId: string | undefined, id: FeatureId): boolean {
   const notes = useApp((s) => (accountId ? !!s.accounts[accountId]?.caps?.notes?.api_version : false))
-  const [asked, setAsked] = useState<{ key: string; has: boolean } | null>(null)
+  const [asked, setAsked] = useState<ServerAnswer | null>(null)
   const mailSource = usePrefs((s) => (accountId ? (s.mailInvitationSource[accountId] ?? 'nextcloud') : ''))
   const key = `${accountId}/${id}/${id === 'mail' ? mailSource : ''}`
   useEffect(() => {
@@ -92,7 +92,8 @@ function useServerHas(accountId: string | undefined, id: FeatureId): boolean {
   }, [accountId, id, key, mailSource])
   if (!accountId) return false
   if (id === 'notes') return notes && hasNotes(accountId)
-  if (id === 'whiteboard' || id === 'assistant' || id === 'mail') return asked?.key === key && asked.has
+  if (id === 'mail') return shownFromAnswer(asked, key)
+  if (id === 'whiteboard' || id === 'assistant') return asked?.key === key && asked.has
   return true
 }
 

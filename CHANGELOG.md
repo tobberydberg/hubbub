@@ -43,6 +43,10 @@ All notable changes to Hubbub are documented here. The format follows
 - **Clearing the server for sending works**: with the name of the server for sending emptied, **Test
   connection** and **Save** answered "Invalid server name for sending" instead of taking it as mail
   without sending.
+- **Mail stays in the left bar when you change its account**: switching Settings → Accounts → Mail account
+  between Nextcloud Mail and a mail server (IMAP) made the Mail icon disappear while Hubbub asked the
+  server again whether there is mail to show, which on a busy server could take a long while. The icon now
+  stays while it asks, and goes only if the new choice has no mail.
 
 ## [0.13.1] - 2026-12-09
 
