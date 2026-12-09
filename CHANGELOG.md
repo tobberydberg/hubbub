@@ -6,6 +6,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-09
+
 ### Fixed
 
 - **Mail through Nextcloud is much lighter for the server**: each time Hubbub asked Nextcloud Mail to fetch
@@ -24,6 +26,7 @@ All notable changes to Hubbub are documented here. The format follows
 
 - **Mail servers see "Hubbub" and its version**: over IMAP, Hubbub introduced itself with the name of the
   library it uses, so an administrator couldn't tell which app a connection came from.
+- **Updated parts**: Electron 45.5 and the mail library (imapflow 2.12.2).
 
 ## [0.13.0] - 2026-12-08
 
@@ -1630,7 +1633,8 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.13.1...HEAD
+[0.13.1]: https://github.com/tobberydberg/hubbub/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/tobberydberg/hubbub/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/tobberydberg/hubbub/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/tobberydberg/hubbub/compare/v0.10.1...v0.11.0

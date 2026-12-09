@@ -1,7 +1,7 @@
 {
   "name": "hubbub-desktop",
   "productName": "Hubbub",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "A Mattermost-style desktop app for Nextcloud: chat, calls, mail, calendar, tasks, notes and files",
   "main": "./out/main/index.js",
   "desktopName": "io.github.tobberydberg.hubbub.desktop",
