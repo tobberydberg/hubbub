@@ -49,6 +49,7 @@ export type AccountView =
   | 'contacts'
   | 'notes'
   | 'tasks'
+  | 'deck'
   | 'whiteboard'
   | 'office'
   | 'page'
