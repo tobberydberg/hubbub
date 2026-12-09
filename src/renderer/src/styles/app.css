@@ -15779,3 +15779,11 @@ button.mail-message-to[aria-expanded='true'] {
 .mail-compose-bar-open > svg {
   flex: none;
 }
+
+/* mail-fb: an open message in a conversation collapses again with a click on its header bar */
+.mail-message.collapsible .mail-message-head {
+  cursor: pointer;
+}
+.mail-message.collapsible .mail-message-head:hover {
+  background: var(--cc-04);
+}

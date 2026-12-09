@@ -645,5 +645,8 @@
       "card": "Show card",
       "actions": "{{address}}: actions"
     }
+  },
+  "mailFb": {
+    "collapse": "Collapse this message"
   }
 }

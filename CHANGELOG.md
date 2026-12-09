@@ -6,6 +6,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Collapse a message again in a conversation**: an earlier message you opened in a conversation can be
+  collapsed back to its line with a click on its header bar, as in Gmail and Outlook. Clicks on the
+  bar's buttons and links still do what they did, and selecting text in it doesn't collapse anything.
+  From the keyboard, the message's date is the button that collapses it.
+
 ### Changed
 
 - **Microsoft 365 has its own page in Settings**: what was a section at the bottom of Accounts is now

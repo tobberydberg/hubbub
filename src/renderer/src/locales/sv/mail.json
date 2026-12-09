@@ -645,5 +645,8 @@
       "card": "Visa kort",
       "actions": "{{address}}: åtgärder"
     }
+  },
+  "mailFb": {
+    "collapse": "Fäll ihop meddelandet"
   }
 }

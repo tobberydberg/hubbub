@@ -37,6 +37,7 @@ import { startDrag } from '@renderer/lib/drag'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
 import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
+import { collapsesOnClick } from '@renderer/lib/mail-reader'
 import { organizerDoubt, parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast, useApp } from '@renderer/store/app'
@@ -213,10 +214,18 @@ export function MailReader({ accountId }: { accountId: string }) {
         {messages.map((m) => {
           const key = mailKey(m)
           return open.expanded.includes(key) ? (
-            <MessageCard key={key} accountId={accountId} m={m} read={open.read[key]} />
+            <MessageCard
+              key={key}
+              accountId={accountId}
+              m={m}
+              read={open.read[key]}
+              onCollapse={messages.length > 1 ? () => toggleExpanded(accountId, m) : undefined}
+            />
           ) : (
             <button
               key={key}
+              data-key={key}
+              aria-expanded={false}
               className={`mail-collapsed${m.seen ? '' : ' unread'}`}
               onClick={() => toggleExpanded(accountId, m)}
             >
@@ -267,7 +276,18 @@ async function openSender(accountId: string, email: string, name: string, el: El
   else openContactCard(accountId, email, name, el)
 }
 
-function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary; read?: ReadMessage }) {
+function MessageCard({
+  accountId,
+  m,
+  read,
+  onCollapse
+}: {
+  accountId: string
+  m: MailSummary
+  read?: ReadMessage
+  /** Collapses it back to a line, in a conversation of more than one message */
+  onCollapse?: () => void
+}) {
   const { t } = useTranslation(['mail', 'common'])
   const menu = useMenuState()
   /** Every address and header shown */
@@ -276,8 +296,17 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
   const folder = folderOfMessage(accountId, m)
   const from = m.from[0]
   return (
-    <article className="mail-message">
-      <header className="mail-message-head">
+    <article className={`mail-message${onCollapse ? ' collapsible' : ''}`}>
+      {/* A click on the bar (not on its buttons, nor selecting text) collapses the message, as in Gmail and
+          Outlook; from the keyboard, its date */}
+      <header
+        className="mail-message-head"
+        onClick={
+          onCollapse
+            ? (e) => collapsesOnClick(e.target, window.getSelection()?.toString() ?? '') && onCollapse()
+            : undefined
+        }
+      >
         <Avatar accountId={accountId} name={shortName(from) || '?'} size={36} />
         <div className="mail-message-who">
           <div className="mail-message-from">
@@ -299,7 +328,27 @@ function MessageCard({ accountId, m, read }: { accountId: string; m: MailSummary
           </div>
           <MessageRecipients m={m} body={body} open={details} onToggle={() => setDetails(!details)} />
         </div>
-        <span className="mail-message-date">{fullDate(m.date)}</span>
+        {onCollapse ? (
+          // The date is the bar's own button: the keyboard's way to collapse the message
+          <button
+            className="mail-message-date"
+            title={t('mailFb.collapse')}
+            aria-expanded
+            onClick={(e) => {
+              e.stopPropagation()
+              const key = mailKey(m)
+              onCollapse()
+              // On to its line, to open it again or go on from there
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>(`.mail-collapsed[data-key="${CSS.escape(key)}"]`)?.focus()
+              )
+            }}
+          >
+            {fullDate(m.date)}
+          </button>
+        ) : (
+          <span className="mail-message-date">{fullDate(m.date)}</span>
+        )}
         <button
           className={`icon-btn small${m.flagged ? ' active' : ''}`}
           title={m.flagged ? t('list.unstar') : t('list.star')}
