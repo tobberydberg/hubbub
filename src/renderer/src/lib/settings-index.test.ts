@@ -84,6 +84,7 @@ const REACHABLE_BEFORE = [
   'eventReminders',
   'invitationBadge',
   'sources:calendars',
+  'deck:calendar',
   // Mail
   'mailInvitationSource',
   'imap:settings',
@@ -141,7 +142,8 @@ const NEEDLE: Record<string, string> = {
   'desktop:runInBackground': 'change({ runInBackground',
   'desktop:spellcheck': 'change({ spellcheck',
   'certs:trusted': 'window.hubbub.certificates.remove(',
-  'server:accounts': "type: 'server-settings'"
+  'server:accounts': "type: 'server-settings'",
+  'deck:calendar': 'setDeckCalendar('
 }
 
 const here = dirname(fileURLToPath(import.meta.url))

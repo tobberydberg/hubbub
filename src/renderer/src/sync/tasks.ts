@@ -26,6 +26,9 @@ import { errorText, isConnectionError } from '@renderer/lib/connection'
 import { refusedOrRetry, shouldRetry } from '@renderer/lib/replay-status'
 import type { ReplayOutcome } from '@renderer/lib/offline-queue'
 import { calendarListXml } from './calendar-offline'
+import { deckBoardOfList, deckTask } from '@renderer/lib/deck'
+import { isOn } from '@renderer/lib/features'
+import { hasDeck, setDeckCardDone, showDeckCard } from './deck'
 import {
   cacheGet,
   cachePut,
@@ -78,9 +81,18 @@ export const tasksOf = (accountId: string): AccountTasks => useTasks.getState().
 export const showTasksPlace = (accountId: string, place: TasksPlace): void =>
   patch(accountId, { place, open: null, sharing: null })
 
-/** Shows a task in Tasks: its list, with its details */
+/** Whether Deck shows in Hubbub for the server (else Deck's cards open in Tasks) */
+const deckShown = (accountId: string): boolean =>
+  isOn(usePrefs.getState().features, 'deck') && hasDeck(accountId)
+
+/** Shows a task in Tasks: its list, with its details. A card from Deck shows in Deck. */
 export function showTask(accountId: string, href: string): void {
   const task = [...tasksOf(accountId).tasks, ...tasksOf(accountId).done].find((t) => t.href === href)
+  const card = task && deckTask(task)
+  if (card && deckShown(accountId)) {
+    showDeckCard(accountId, card.boardId, card.cardId)
+    return
+  }
   setApp((s) => {
     const a = s.accounts[accountId]
     if (!a) return
@@ -129,6 +141,11 @@ export function listOrigin(list: CalendarInfo): string {
 function viewOnly(accountId: string, listHref: string): boolean {
   const list = tasksOf(accountId).lists.find((l) => l.href === listHref)
   if (!list || list.writable) return false
+  // A board in Deck: its cards are changed there
+  if (deckBoardOfList(listHref) !== null) {
+    showToast(t('deck:deck.tasks.changeInDeck', { name: list.name.replace(/^Deck: /, '') }), 'error')
+    return true
+  }
   showToast(
     list.sharedBy
       ? t('notices:tasks.viewOnlyShared', { name: list.name, owner: list.sharedBy })
@@ -686,6 +703,13 @@ export async function saveTask(accountId: string, task: Task, change: TaskChange
 /** Ticks a task off (with its open subtasks, as Nextcloud Tasks does) or opens it again (and the task
  *  it is a subtask of) */
 export async function setTaskDone(accountId: string, task: Task, done: boolean): Promise<void> {
+  // A card from Deck: marked done through Deck, then read again here
+  const card = deckTask(task)
+  if (card) {
+    if (await setDeckCardDone(accountId, card.boardId, card.stackId, card.cardId, done))
+      await loadTasks(accountId)
+    return
+  }
   if (viewOnly(accountId, task.listHref)) return
   const a = tasksOf(accountId)
   const all = [...a.tasks, ...a.done]

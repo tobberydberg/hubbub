@@ -8,6 +8,7 @@ import { refreshCalendars, setCalendarAccess } from '@renderer/sync/calendar'
 import { calendarAccess, mayChange } from '@renderer/sync/calendar-access'
 import { Toggle } from '../../common/Modal'
 import { GoTo, More, Row, Section } from './ui'
+import { DeckCalendarSetting } from './DeckCalendarSetting'
 
 // Settings → Calendar: what Hubbub may do with each server's calendars and where new events go, how the
 // calendar looks, and meetings. Calendars from elsewhere and your addresses are in Accounts; invitations
@@ -56,6 +57,7 @@ export function CalendarPage() {
             <Toggle on={prefs.calendarTasks} onChange={(v) => prefs.set({ calendarTasks: v })} />
           </Row>
         )}
+        <DeckCalendarSetting />
         <More>
           <Row title={t('calendar.invitationBadge.title')} sub={t('calendar.invitationBadge.sub')}>
             <Toggle on={prefs.invitationBadge} onChange={(v) => prefs.set({ invitationBadge: v })} />

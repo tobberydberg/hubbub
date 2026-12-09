@@ -1060,5 +1060,14 @@
       "mirror": "mirror flip camera self view",
       "mini": "mini window compact floating always on top picture in picture call"
     }
+  },
+  "deck": {
+    "calendar": {
+      "title": "Show Deck boards in Calendar and Tasks",
+      "titleOn": "Show Deck boards in Calendar and Tasks on {{server}}",
+      "sub": "Deck’s own setting, the same as in Deck in Nextcloud: each board is then a task list of its cards (in Tasks, and in Calendar when tasks show there), and on your phone. Turned off, they’re only in Deck. A board can be left out on its own, from its menu in Deck.",
+      "offline": "Needs a connection to the server to change."
+    },
+    "index": "deck kanban boards cards calendar tasks to-dos caldav hide show"
   }
 }

@@ -403,6 +403,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('calendar', 'view', 'calendar.weekends.title', ['index.weekends'], ['calendarWeekends']),
   e('calendar', 'view', 'calendar.tasks.title', ['index.calendarTasks'], ['calendarTasks']),
   e('calendar', 'view', 'calendar.invitationBadge.title', ['index.invitationBadge'], ['invitationBadge']),
+  e('calendar', 'view', 'deck.calendar.title', ['deck.index'], ['deck:calendar']),
   e('calendar', 'meetings', 'calendar.meetingStrip.title', ['index.meetingStrip'], ['meetingStrip']),
   e(
     'calendar',
