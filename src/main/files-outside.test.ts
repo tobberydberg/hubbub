@@ -111,7 +111,8 @@ describe('opening a file in the computer’s app', () => {
     expect(basename(path)).toBe('Deck.pptx')
     expect(dirname(dirname(path))).toBe(root)
     expect(readFileSync(path, 'utf8')).toBe('v1 content')
-    if (process.platform !== 'win32') {
+    // Windows has no such modes (the test pretends to be on Linux, so the real system is asked)
+    if (platform !== 'win32') {
       expect(statSync(path).mode & 0o777).toBe(0o600)
       expect(statSync(dirname(path)).mode & 0o777).toBe(0o700)
     }
