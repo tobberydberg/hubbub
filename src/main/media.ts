@@ -52,12 +52,26 @@ function sniff(body: ArrayBuffer): string | null {
   return null
 }
 
-function resolveTarget(url: URL): { path: string; ttl: number; accept?: RegExp } | null {
+/**
+ * Whether a user's picture is one Nextcloud drew itself (letters on a colour) rather than one they
+ * uploaded. Its letters can be out of date or come from the user id, so Hubbub draws the initials of the
+ * name it shows instead. Servers that don't say are taken as uploaded.
+ */
+export const generatedAvatar = (headers: { get(name: string): string | null }): boolean =>
+  headers.get('x-nc-iscustomavatar') === '0'
+
+function resolveTarget(
+  url: URL
+): { path: string; ttl: number; accept?: RegExp; userAvatar?: boolean } | null {
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
   const [kind, ...rest] = parts
   if (kind === 'avatar' && rest[0] === 'user' && rest[1]) {
     const size = Math.min(Number(rest[2]) || 64, 512)
-    return { path: `/index.php/avatar/${encodeURIComponent(rest[1])}/${size}`, ttl: 10 * 60_000 }
+    return {
+      path: `/index.php/avatar/${encodeURIComponent(rest[1])}/${size}`,
+      ttl: 10 * 60_000,
+      userAvatar: true
+    }
   }
   if (kind === 'avatar' && rest[0] === 'room' && rest[1]) {
     const dark = url.searchParams.get('dark') ? '/dark' : ''
@@ -133,6 +147,16 @@ export function handleMediaProtocol(): void {
       const res = await accountSession(accountId).fetch(creds.serverUrl.replace(/\/+$/, '') + target.path, {
         headers: { ...authHeaders(creds), Accept: target.accept ? '*/*' : 'image/*' }
       })
+      // A picture the server drew is left out: the window shows the initials of the name instead
+      if (res.ok && target.userAvatar && generatedAvatar(res.headers)) {
+        remember(key, {
+          body: new ArrayBuffer(0),
+          type: 'text/plain',
+          status: 404,
+          expires: Date.now() + target.ttl
+        })
+        return new Response('Not found', { status: 404 })
+      }
       const body = await res.arrayBuffer()
       let type = res.headers.get('content-type') || 'application/octet-stream'
       if (target.accept && type.startsWith('application/octet-stream')) type = sniff(body) ?? type

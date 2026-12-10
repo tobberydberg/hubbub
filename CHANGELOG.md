@@ -117,6 +117,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **The right initials for people without a picture**: where someone hasn't uploaded a picture, Nextcloud
+  draws one with letters that can be out of date or taken from the user's id (a "C", a "2"). Hubbub now
+  shows such people with the initials of their name instead, in conversations, the sidebar and calls.
 - **A mail server can be set up with sending in one go**: adding a mail server (IMAP) together with a
   server for sending (SMTP) for the first time failed at **Test connection** with "Reading works, but
   sending doesn't: No mail server is set up", and so couldn't be saved either. The test for sending looked
