@@ -2,10 +2,37 @@
 
 ## Desktop notifications
 
-Hubbub shows desktop notifications for direct messages and mentions, new mail, event reminders and incoming
-calls, and puts a badge on the Dock or taskbar icon. Turn each kind on or off in **Settings →
-Notifications**; **Send test** there checks that your system lets Hubbub notify you, and opens your system's
-notification settings when it doesn't.
+Hubbub shows desktop notifications and puts a badge on the Dock or taskbar icon. **Settings → Notifications
+→ Desktop notifications** turns them all on or off, **Notification sound** their sound, and **Send test**
+checks that your system lets Hubbub notify you (and opens your system's notification settings when it
+doesn't).
+
+### What you're notified about
+
+**Settings → Notifications → What you're notified about** turns each kind on or off:
+
+| Kind | What it tells you | At first |
+| --- | --- | --- |
+| **Messages** | Direct messages, mentions, threads you follow, conversations set to notify for every message | On |
+| **Incoming calls** | Rings and shows a notification when a call starts (not on Do not disturb) | On |
+| **New mail** | Messages arriving in your inbox, also of a Microsoft 365 account | On |
+| **Event reminders** | The reminders of your events (see [Event reminders](#event-reminders)) | On |
+| **New invitations** | Invitations from mail, when Hubbub adds them to your calendar | On |
+| **Message reminders** | A "Remind me" you set on a message is due | On |
+| **Call recordings** | A recording of a call is ready to share | On |
+| **Deck** | Cards assigned to you, due, or commented on | Off |
+| **Shared with you** | Files and folders others share with you | Off |
+| **Mentions in comments and Text** | Someone mentions you in a file's comments or a Text document | Off |
+| **Other Nextcloud notifications** | Everything else Nextcloud tells you about, such as app updates | Off |
+
+The last four are Nextcloud's own notifications, which are in the bell's list either way; clicking one
+opens what it's about and dismisses it there. Each conversation's own level, focus time and your VIPs still
+decide on top of these switches.
+
+Every notification says what it is: "Event reminder", "New mail", "Message", "Mention", "Incoming call",
+"Invitation", "Reminder", "Call recording", "Deck", "Shared with you", … On macOS that's the line under the
+title; on Windows and Linux it comes before the title ("New mail · Anna Berg"). Several new mails at once
+are summed up in one notification ("4 new messages", from whom).
 
 Per conversation, the conversation's **Info** panel sets what notifies you (every message, mentions only, or
 nothing). There you can also mark a conversation:
@@ -16,6 +43,47 @@ nothing). There you can also mark a conversation:
 
 Notifications follow Mattermost's habits: group messages notify like direct messages, and a reply in a
 thread you started or replied in notifies you. Unfollow a thread to stop that.
+
+## Event reminders
+
+When a reminder of one of your events is due, Hubbub tells you with a notification and puts it in the
+**Reminders** window: a small window that floats over your other apps, also when Hubbub's window is hidden,
+like Outlook's reminders and macOS Calendar's alerts. It stays until you handle each reminder:
+
+- **Snooze**: 5, 10 or 15 minutes, an hour, or **Until it starts**. A snoozed reminder comes back.
+- **Dismiss**: it's done, and never comes back, also after a restart. **Dismiss all** clears the window.
+- **Open**: the event in Hubbub's calendar.
+- **Join**: for an event with a Talk call, or a Teams, Zoom, Google Meet or Webex meeting.
+
+Each reminder says when the event is ("In 5 minutes", "Now", "Started 3 minutes ago"), its time and where it
+is. Drag the window by its top bar to put it elsewhere; it opens there next time.
+
+Reminders come from your events' own reminders, in your Nextcloud calendars and your Microsoft 365
+calendars, on time to the minute, and from Nextcloud's reminder notifications. The same reminder from both
+shows once. Dismissing a reminder in Hubbub also dismisses Nextcloud's notification about it, in the
+browser and on your phone; dismissing that notification elsewhere (or in Hubbub's bell) dismisses the
+reminder in Hubbub. A reminder that came while Hubbub wasn't running shows when it starts, until the event
+is over.
+
+The notification has **Snooze 5 minutes** and **Dismiss** buttons where your system shows them, and
+clicking it brings the Reminders window forward.
+
+**Settings → Notifications → Event reminders stay** chooses:
+
+- **Until dismissed** (the default): in the Reminders window, as above;
+- **As a notification only**: a notification, which goes away as your system's notifications do. Clicking it
+  opens the event.
+
+!!! note "Notifications that stay on screen on macOS"
+    A notification itself stays on screen only if your Mac shows Hubbub's notifications as **Alerts**:
+    **System Settings → Notifications → Hubbub → Alert style: Alerts**. With **Banners** (the default) they
+    slide away after a few seconds into Notification Center, and their **Snooze** and **Dismiss** buttons
+    show when you point at one (**Options**). The Reminders window stays either way. That setting counts
+    for all of Hubbub's notifications.
+
+!!! note "The Reminders window and screen sharing"
+    The Reminders window is kept out of your own screen share, so the people you share your screen with
+    don't see what's on your calendar.
 
 ## Focus time
 

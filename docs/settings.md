@@ -46,8 +46,14 @@ background. All are on to begin with; a part your server can't do says so.
 ## Notifications
 
 - **Out of office**: set or change it. See [Out of office](notifications.md#out-of-office).
-- **What notifies you**: **Desktop notifications** (direct messages and mentions), **Notification sound**,
-  **Ring for incoming calls**, **Notify me of new mail**, **Event reminders**, and **Send test**.
+- **Desktop notifications**: **Desktop notifications** (all of them on or off), **Notification sound**,
+  and **Send test**.
+- **What you're notified about**: each kind on or off: **Messages**, **Incoming calls**, **New mail**,
+  **Event reminders** (and **Event reminders stay**: **Until dismissed** in the Reminders window, or **As
+  a notification only**), **New invitations**, **Message reminders**, **Call recordings**, **Deck**,
+  **Shared with you**, **Mentions in comments and Text**, and **Other Nextcloud notifications**. See
+  [What you're notified about](notifications.md#what-youre-notified-about) and
+  [Event reminders](notifications.md#event-reminders).
 - **Focus time**: in meetings, in calls, with Do not disturb, **Quiet hours**, **Mentions get through**, and
   **Sum up when it ends**. See [Focus time](notifications.md#focus-time).
 
