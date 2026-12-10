@@ -66,6 +66,7 @@ import {
 import { usePrefs } from '@renderer/store/prefs'
 import { loadAddressBooks } from '@renderer/sync/contact-book'
 import { correspondentsFor } from '@renderer/sync/correspondents'
+import { useMsSuggestions } from '@renderer/sync/ms-directory'
 import {
   backendOf,
   changeCompose,
@@ -1069,6 +1070,8 @@ function RecipientRow({
   const [remote, setRemote] = useState<MailAddress[]>([])
   const books = useContacts((s) => s.accounts[accountId]?.books)
   const contacts = useContacts((s) => s.accounts[accountId]?.contacts)
+  // The company directories of Microsoft accounts: the people you work with, then everyone else
+  const fromDirectory = useMsSuggestions(accountId, text)
 
   useEffect(() => {
     if (!books) void loadAddressBooks(accountId)
@@ -1108,9 +1111,10 @@ function RecipientRow({
     for (const r of correspondentsFor(accountId, q, taken)) add(r)
     for (const r of recentRecipients())
       if (r.email.toLowerCase().includes(q) || r.name?.toLowerCase().includes(q)) add(r)
+    for (const r of fromDirectory) add({ name: r.name, email: r.email })
     for (const r of remote) add(r)
     return out.slice(0, 8)
-  }, [text, list, contacts, accountId, remote])
+  }, [text, list, contacts, accountId, remote, fromDirectory])
 
   const commit = (input = text): boolean => {
     const found = parseAddresses(input)

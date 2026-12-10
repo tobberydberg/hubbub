@@ -107,6 +107,9 @@ All notable changes to Hubbub are documented here. The format follows
   Someone's card shows their picture (or initials), address, and for the people you work with their job
   title, department, office and phones; from it you can write to them, invite them to a meeting, and message
   or call them when they're on your Nextcloud server too. Read-only.
+- **Suggestions from the directory**: writing mail (To, Cc, Bcc), inviting people to an event and Find a
+  time also suggest the people you work with and others in your organization's directory, after your own
+  contacts, each address once. Hubbub waits while you type, and waits longer when Microsoft asks it to.
 
 ### Changed
 

@@ -27,6 +27,7 @@ import { generatePassword, passwordsForced } from '@renderer/sync/meeting-passwo
 import { passwordProblem } from '@renderer/lib/meeting-password'
 import { usePeopleSearch } from '@renderer/sync/people'
 import { useContactSearch } from '@renderer/sync/contacts'
+import { useMsSuggestions } from '@renderer/sync/ms-directory'
 import { Avatar } from '../common/Avatar'
 import { Modal, Toggle } from '../common/Modal'
 import { RepeatEditor } from './RepeatEditor'
@@ -588,6 +589,17 @@ export function GuestPicker({
     .flatMap((c) => c.emails.map((e) => ({ name: c.name, email: e.value, type: e.type, photo: c.photo })))
     .filter((c) => !taken.has(c.email.toLowerCase()) && !userEmails.has(c.email.toLowerCase()))
     .slice(0, 6)
+  // The company directories of Microsoft accounts, after your contacts
+  const directoryMatches = useMsSuggestions(
+    accountId,
+    query,
+    new Set<string>([
+      ...taken,
+      ...([...userEmails].filter(Boolean) as string[]),
+      ...contactMatches.map((c) => c.email.toLowerCase())
+    ]),
+    5
+  )
   const email = EMAIL.test(query.trim()) && !taken.has(query.trim().toLowerCase()) ? query.trim() : null
 
   const addUser = async (id: string, name: string): Promise<void> => {
@@ -631,13 +643,16 @@ export function GuestPicker({
           else if (contactMatches[0]) {
             onChange([...guests, { name: contactMatches[0].name, email: contactMatches[0].email }])
             setQuery('')
+          } else if (directoryMatches[0]) {
+            onChange([...guests, { name: directoryMatches[0].name ?? '', email: directoryMatches[0].email }])
+            setQuery('')
           } else if (email) {
             onChange([...guests, { name: '', email }])
             setQuery('')
           }
         }}
       />
-      {(matches.length > 0 || contactMatches.length > 0 || email) && (
+      {(matches.length > 0 || contactMatches.length > 0 || directoryMatches.length > 0 || email) && (
         <div className="guest-results">
           {matches.map((p) => (
             <button
@@ -673,18 +688,37 @@ export function GuestPicker({
               </span>
             </button>
           ))}
-          {email && !contactMatches.some((c) => c.email.toLowerCase() === email.toLowerCase()) && (
+          {directoryMatches.map((c) => (
             <button
+              key={c.email}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
-                onChange([...guests, { name: '', email }])
+                onChange([...guests, { name: c.name ?? '', email: c.email }])
                 setQuery('')
               }}
             >
-              <span>{t('dialog.inviteEmail', { email })}</span>
-              <span className="sub">{t('dialog.byEmail')}</span>
+              <Avatar accountId={accountId} name={c.name || c.email} size={24} />
+              <span>{c.name || c.email}</span>
+              <span className="sub">
+                {c.email}
+                {c.title ? ` · ${c.title}` : ''}
+              </span>
             </button>
-          )}
+          ))}
+          {email &&
+            !contactMatches.some((c) => c.email.toLowerCase() === email.toLowerCase()) &&
+            !directoryMatches.some((c) => c.email.toLowerCase() === email.toLowerCase()) && (
+              <button
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  onChange([...guests, { name: '', email }])
+                  setQuery('')
+                }}
+              >
+                <span>{t('dialog.inviteEmail', { email })}</span>
+                <span className="sub">{t('dialog.byEmail')}</span>
+              </button>
+            )}
         </div>
       )}
     </div>

@@ -71,6 +71,26 @@ remove it.
 The sign-in is kept encrypted on this computer. If Microsoft asks you to sign in again, the account shows
 **Sign in again**.
 
+### Company directory
+
+A work or school account can also bring your organization's directory: everyone in it in Contacts, and the
+people you work with and everyone else as suggestions when you write mail (To, Cc, Bcc), invite people to an
+event or use **Find a time**. It's off at first. To turn it on:
+
+1. In **Settings → Microsoft 365**, under the account, turn on **Company directory**.
+2. Click **Sign in again** and sign in in your browser. Hubbub now asks Microsoft for two more permissions:
+   `User.ReadBasic.All` (the names, addresses and pictures of everyone in the organization) and
+   `People.Read` (the people you work with, with their job title, department, office and phone).
+
+!!! warning "Your administrator may need to agree first"
+    `User.ReadBasic.All` usually needs an administrator to grant consent for the organization. Until then,
+    Microsoft refuses the whole sign-in. Hubbub says so, and **Turn the directory off** puts the account
+    back as it was: it keeps working with the permissions it had. Ask your IT department to add the two
+    permissions to the app registration and grant consent (see below), then turn the directory on again.
+
+The switch isn't there for personal Microsoft accounts (Outlook.com, Hotmail): they have no company
+directory. Hubbub tells them apart by the tenant Microsoft signs them in with.
+
 ### Registering the app in Microsoft Entra
 
 Hubbub needs the Application (client) ID of an app registered in your organization's Microsoft Entra (or
@@ -87,6 +107,10 @@ your own, for Outlook.com). Your IT department may already have one for you. To 
 5. Under **API permissions**, add these Microsoft Graph **delegated** permissions: `offline_access`,
    `User.Read`, `Mail.ReadWrite`, `Mail.Send`, `Calendars.ReadWrite` and `Contacts.ReadWrite` (only those of
    the parts you use). An administrator may need to grant consent for the organization.
+
+    For the [company directory](#company-directory) (optional), also add `User.ReadBasic.All` and
+    `People.Read`, and click **Grant admin consent for** _your organization_: `User.ReadBasic.All` usually
+    needs it. Hubbub asks for no broader permission (not `User.Read.All` or `Directory.Read.All`).
 6. Copy the **Application (client) ID** from **Overview** into Hubbub.
 
 ### What works
@@ -98,6 +122,9 @@ your own, for Outlook.com). Your IT department may already have one for you. To 
   invitations (Microsoft tells the people invited). An existing Microsoft event's repeating is kept as it
   is: change that in Outlook.
 - **Contacts**: shown as "Microsoft contacts", to add, change and delete.
+- **Company directory** (work and school accounts, when turned on): everyone in the organization in
+  Contacts, read-only, and as suggestions when writing mail and inviting people. See
+  [Contacts](contacts.md#company-directory).
 
 ## Calendars from elsewhere
 

@@ -26,6 +26,28 @@ months, on this computer. You can also add senders from here to a [mail rule](ma
 A Microsoft 365 or Outlook.com account's contacts show as **Microsoft contacts**, and in All contacts. They
 can be added, changed and deleted. See [Accounts](accounts.md#microsoft-365-and-outlookcom).
 
+## Company directory
+
+With a Microsoft 365 work or school account and its **Company directory** turned on (see
+[Accounts](accounts.md#company-directory)), the sidebar's Microsoft section has your organization's
+directory, for example **Contoso directory**. It lists everyone in the organization by name: the first
+people at once and more as you scroll, so a large organization is never read all at once. Type in the
+search box to find someone by their name or address.
+
+Click someone to see what the directory tells of them, with their picture (or the initials of their name).
+From there you can **email** them, invite them to a **meeting**, and **message** or **call** them when they
+are on your Nextcloud server too (found by their email address). The directory is read-only: to keep
+someone, add them as a contact of your own.
+
+!!! note "What the directory shows"
+    The permission Hubbub uses (`User.ReadBasic.All`) gives names, email addresses and pictures only. Job
+    title, department, office and phone numbers show for the people you work with, which Microsoft tells
+    Hubbub with `People.Read`. For others they aren't shown: Hubbub doesn't ask for the broader permissions
+    that would read them.
+
+When you write mail, invite people to an event or use **Find a time**, the directory adds suggestions after
+your own contacts: first the people you work with, then everyone else who matches, each address once.
+
 ## Offline
 
 Contacts need the connection: they aren't kept on this computer.
