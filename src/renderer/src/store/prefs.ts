@@ -173,8 +173,12 @@ export interface PrefsState {
   meetingNoteShares: Record<string, { on: boolean; made: Record<string, string> }>
   /** What Hubbub may do with each server's calendars; a server left out has 'full' */
   calendarAccess: Record<string, CalendarAccess>
-  /** Nextcloud's event reminders as desktop notifications */
+  /** Event reminders (from Nextcloud, and of the events' own reminders) */
   eventReminders: boolean
+  /** Event reminders stay in the Reminders window until handled, or show as a notification only */
+  eventReminderStyle: 'window' | 'notification'
+  /** Where the Reminders window was moved to; null: the top right corner of the screen */
+  remindersPos: { x: number; y: number } | null
   /** The number of unanswered invitations on the calendar switch */
   invitationBadge: boolean
   /** ":-)" becomes 🙂 and ":tada:" 🎉 while typing */
@@ -389,6 +393,8 @@ export const usePrefs = create<PrefsState>()(
       meetingNoteShares: {},
       calendarAccess: {},
       eventReminders: true,
+      eventReminderStyle: 'window',
+      remindersPos: null,
       invitationBadge: true,
       startWithCamera: false,
       startMuted: false,

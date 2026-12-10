@@ -15,6 +15,7 @@ import { ChatLayoutSettings } from '../ChatLayoutSettings'
 import { FocusSettings } from '../FocusSettings'
 import { LanguageSection } from './LanguageSection'
 import { CallViewSettings } from './CallViewSettings'
+import { EventReminderStyle } from './EventReminderStyle'
 import { More, Row, Section } from './ui'
 
 // Settings → Appearance, Notifications, and Chat and calls.
@@ -180,6 +181,7 @@ export function NotificationsPage() {
         <Row title={t('notifications.eventReminders.title')} sub={t('notifications.eventReminders.sub')}>
           <Toggle on={prefs.eventReminders} onChange={(v) => prefs.set({ eventReminders: v })} />
         </Row>
+        <EventReminderStyle />
         <TestNotification />
       </Section>
       <Section page="notifications" id="focus">

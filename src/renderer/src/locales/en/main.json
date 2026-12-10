@@ -367,5 +367,8 @@
     "notOpened": "Hubbub doesn’t open “{{name}}” in another app: programs, scripts, documents with macros and files of kinds it doesn’t know could run code on your computer. Download it instead if you trust it.",
     "noCopy": "That copy isn’t there any more",
     "copySuffix": "edited copy"
+  },
+  "notify": {
+    "remindersWindow": "Hubbub reminders"
   }
 }

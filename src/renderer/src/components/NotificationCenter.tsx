@@ -19,6 +19,7 @@ import { useActiveAccount } from '@renderer/store/app'
 import {
   dismissAllNotifications,
   dismissNotification,
+  isEventReminder,
   openNotification,
   runNotificationAction
 } from '@renderer/sync/notifications'
@@ -130,7 +131,7 @@ function NotificationRow({
 }) {
   const { t } = useTranslation()
   const actions = (n.actions ?? []).slice(0, 3)
-  const openable = !!n.link || (n.app === 'dav' && n.object_type === 'calendar_reminder')
+  const openable = !!n.link || isEventReminder(n)
   return (
     <div className={`notif-row${openable ? ' openable' : ''}`} onClick={openable ? onOpen : undefined}>
       <span className="notif-icon">{APP_ICONS[n.app] ?? <Bell size={18} />}</span>

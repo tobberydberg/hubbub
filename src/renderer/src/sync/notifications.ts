@@ -70,11 +70,17 @@ export async function runNotificationAction(
 }
 
 /**
+ * Nextcloud's reminder of an event: from its calendar app ("dav"), about the event by its UID's hash
+ * (Nextcloud has no object type "calendar_reminder"; that is the notification's subject)
+ */
+export const isEventReminder = (n: Pick<ServerNotification, 'app'>): boolean => n.app === 'dav'
+
+/**
  * Opens what a notification is about (Talk conversations and messages in Hubbub, the rest in the
  * browser) and dismisses it: once opened, it has been seen, everywhere
  */
 export function openNotification(accountId: string, n: ServerNotification): void {
-  if (n.app === 'dav' && n.object_type === 'calendar_reminder' && calendarOn(accountId)) {
+  if (isEventReminder(n) && calendarOn(accountId)) {
     selectAccount(accountId)
     showCalendar(accountId, true)
   } else if (n.link) {

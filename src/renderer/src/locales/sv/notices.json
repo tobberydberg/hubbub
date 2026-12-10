@@ -1037,5 +1037,40 @@
   },
   "presence": {
     "guest": "Gäst"
+  },
+  "notify": {
+    "kind": {
+      "event": "Händelsepåminnelse"
+    },
+    "when": {
+      "now": "Nu",
+      "today": "Idag",
+      "tomorrow": "Imorgon",
+      "inMinutes_one": "Om {{count}} minut",
+      "inMinutes_other": "Om {{count}} minuter",
+      "minutesAgo_one": "Började för {{count}} minut sedan",
+      "minutesAgo_other": "Började för {{count}} minuter sedan",
+      "inHours_one": "Om {{count}} timme",
+      "inHours_other": "Om {{count}} timmar",
+      "hoursAgo_one": "Började för {{count}} timme sedan",
+      "hoursAgo_other": "Började för {{count}} timmar sedan"
+    },
+    "reminders": {
+      "title": "Påminnelser",
+      "count_one": "{{count}} påminnelse",
+      "count_other": "{{count}} påminnelser",
+      "dismissAll": "Avfärda alla",
+      "snooze": "Skjut upp",
+      "snooze5": "Skjut upp 5 minuter",
+      "snoozeFor": "Skjut upp i",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "hour": "1 timme",
+      "untilStart": "Tills den börjar",
+      "dismiss": "Avfärda",
+      "open": "Öppna",
+      "join": "Gå med",
+      "joinIn": "Gå med i {{service}}"
+    }
   }
 }

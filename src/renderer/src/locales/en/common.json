@@ -535,5 +535,8 @@
       "deck": "Deck settings…",
       "assistant": "AI settings…"
     }
+  },
+  "notify": {
+    "remindersWindow": "The Reminders window"
   }
 }

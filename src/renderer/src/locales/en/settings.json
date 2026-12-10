@@ -1145,5 +1145,16 @@
     "refused": "Microsoft didn’t allow the company directory: your organization’s administrator needs to grant consent for “User.ReadBasic.All” and “People.Read” to the app registration. Until then, turn the directory off to use the account as before.",
     "turnOff": "Turn the directory off",
     "helpDirectory": "For the company directory (optional): also add User.ReadBasic.All and People.Read. User.ReadBasic.All usually needs an administrator to grant consent for the organization (Grant admin consent)."
+  },
+  "notify": {
+    "reminderStyle": {
+      "title": "Event reminders stay",
+      "sub": "In the Reminders window, on top of other apps, until you snooze or dismiss them, like Outlook and macOS Calendar. Or only as a notification, which the system puts away.",
+      "window": "Until dismissed",
+      "notification": "As a notification only"
+    },
+    "index": {
+      "reminderStyle": "reminders window snooze dismiss sticky stay outlook alert"
+    }
   }
 }

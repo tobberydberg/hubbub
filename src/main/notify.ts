@@ -26,6 +26,19 @@ function refusal(message: string): string {
   return message
 }
 
+/**
+ * Where a notification says what it is: macOS shows a subtitle under the title, the others don't, so
+ * there it goes before the title ("Event reminder · Sprint review")
+ */
+export function withKind(
+  opts: Pick<NotifyOptions, 'title' | 'kind'>,
+  platform: NodeJS.Platform = process.platform
+): { title: string; subtitle?: string } {
+  if (!opts.kind) return { title: opts.title }
+  if (platform === 'darwin') return { title: opts.title, subtitle: opts.kind }
+  return { title: `${opts.kind} · ${opts.title}` }
+}
+
 export function showNotification(
   id: string,
   opts: NotifyOptions,
@@ -39,10 +52,19 @@ export function showNotification(
     if (older) live.get(older)?.close()
     tagged.set(opts.tag, id)
   }
-  const n = new Notification({ title: opts.title, body: opts.body ?? '', silent: !!opts.silent })
+  const n = new Notification({
+    ...withKind(opts),
+    body: opts.body ?? '',
+    silent: !!opts.silent,
+    ...(opts.actions?.length ? { actions: opts.actions.map((text) => ({ type: 'button', text })) } : {})
+  })
   live.set(id, n)
   n.on('click', () => {
     getWindow()?.webContents.send('notify:click', id)
+    forget(id)
+  })
+  n.on('action', (details) => {
+    getWindow()?.webContents.send('notify:action', id, details.actionIndex)
     forget(id)
   })
   n.on('close', () => forget(id))
@@ -60,6 +82,14 @@ export function showNotification(
     })
     n.show()
   })
+}
+
+/** Takes the notification shown with this tag away, from the screen and the Notification Center */
+export function closeNotification(tag: string): void {
+  const id = tagged.get(tag)
+  if (!id) return
+  live.get(id)?.close()
+  forget(id)
 }
 
 /** The system's notification settings */

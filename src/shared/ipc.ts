@@ -239,6 +239,13 @@ export interface NotifyOptions {
   silent?: boolean
   /** A newer notification with the same tag replaces the older one */
   tag?: string
+  /**
+   * What it is ("Event reminder", "New mail", …): the subtitle on macOS, before the title elsewhere
+   * (see withKind in main/notify.ts)
+   */
+  kind?: string
+  /** Buttons (where the system shows them: macOS, Windows, Linux with a server that can); see onAction */
+  actions?: string[]
 }
 
 export type NotifyResult = { shown: true } | { shown: false; reason: string }
@@ -801,6 +808,10 @@ export interface HubbubApi {
   notify: {
     show(id: string, opts: NotifyOptions): Promise<NotifyResult>
     onClick(cb: (id: string) => void): () => void
+    /** One of its actions was chosen: its index in NotifyOptions.actions */
+    onAction(cb: (id: string, index: number) => void): () => void
+    /** Takes the notification shown with this tag away (also from the Notification Center on macOS) */
+    close(tag: string): Promise<void>
     openSettings(): Promise<void>
   }
   /** Live updates from the server's push server (notify_push), when it has one */

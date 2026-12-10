@@ -5,7 +5,8 @@ import { registerMicrosoftIpc } from './microsoft-ipc'
 import { forgetMeetingPasswordsOf, registerMeetingPasswordIpc } from './meeting-passwords'
 import { mailtoState, setMailtoHandler } from './mailto'
 import { startMailLater } from './mail-later'
-import { openNotificationSettings, showNotification } from './notify'
+import { closeNotification, openNotificationSettings, showNotification } from './notify'
+import { REMINDERS_WINDOW, remindersWindowOptions, showRemindersWindow } from './reminders-window'
 import {
   app,
   BrowserWindow,
@@ -348,6 +349,9 @@ function createWindow(): void {
     if (url === 'about:blank' && frameName === CALL_MINI_WINDOW) {
       return { action: 'allow', overrideBrowserWindowOptions: miniWindowOptions() }
     }
+    if (url === 'about:blank' && frameName === REMINDERS_WINDOW) {
+      return { action: 'allow', overrideBrowserWindowOptions: remindersWindowOptions() }
+    }
     // A Hubbub link in a message opens in Hubbub, like one from another app; an email link in Mail when
     // it's on (the window decides, and hands it to the system's mail app otherwise)
     if (isHubbubLink(url) || isMailtoLink(url)) receiveLink(url)
@@ -362,6 +366,7 @@ function createWindow(): void {
       child.on('close', () => closeEmbeds(child))
       child.on('closed', () => callWindow === child && (callWindow = null))
     } else if (frameName === CALL_MINI_WINDOW) showMiniWindow(child)
+    else if (frameName === REMINDERS_WINDOW) showRemindersWindow(child)
     else child.close()
   })
   mainWindow.webContents.on('will-navigate', (e, url) => {
@@ -622,6 +627,7 @@ function registerIpc(): void {
     }
   )
   handle('notify:show', (id: string, opts: NotifyOptions) => showNotification(id, opts, () => mainWindow))
+  handle('notify:close', (tag: string) => closeNotification(tag))
   handle('notify:openSettings', () => openNotificationSettings())
   handle('push:start', (accountId: string, url: string) => startPush(accountId, url, () => mainWindow))
   handle('push:stop', (accountId: string) => stopPush(accountId))

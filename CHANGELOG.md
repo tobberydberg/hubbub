@@ -6,6 +6,28 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Event reminders stay until you handle them**, like Outlook's and macOS Calendar's: a due reminder goes
+  into a small **Reminders** window that floats over your other apps (also when Hubbub is hidden) and stays
+  there until you **Snooze** it (5, 10 or 15 minutes, an hour, or until the event starts) or **Dismiss** it.
+  Each reminder shows when the event is ("In 5 minutes", "Now", "Started 3 minutes ago"), its time and place,
+  **Open** (the event in Hubbub's calendar) and **Join** for an event with a Talk call or a Teams, Zoom,
+  Meet or Webex meeting; **Dismiss all** clears the window. Snoozed reminders come back; dismissed ones
+  never do, also after a restart. Reminders come from your events' own reminders (Nextcloud's calendars
+  and Microsoft 365's, on time to the minute) and from Nextcloud's reminder notifications; the same
+  reminder from both is shown once, and dismissing it in Hubbub dismisses Nextcloud's notification too
+  (in the browser and on your phone), as dismissing it elsewhere dismisses it in Hubbub. A notification
+  still tells you, with **Snooze 5 minutes** and **Dismiss** buttons where the system shows them, and
+  clicking it brings the Reminders window forward. **Settings → Notifications → Event reminders stay**
+  chooses **Until dismissed** (the default) or **As a notification only**. The window stays out of your
+  own screen share.
+
+### Fixed
+
+- Opening a calendar reminder from the notifications list (the bell) or Today now opens the calendar;
+  Hubbub looked for a kind of notification Nextcloud doesn't send, so nothing happened.
+
 ## [0.14.0] - 2026-12-10
 
 ### Added

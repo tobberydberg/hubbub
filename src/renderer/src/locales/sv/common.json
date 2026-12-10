@@ -535,5 +535,8 @@
       "deck": "Deck-inställningar…",
       "assistant": "AI-inställningar…"
     }
+  },
+  "notify": {
+    "remindersWindow": "Påminnelsefönstret"
   }
 }

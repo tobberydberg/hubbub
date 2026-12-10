@@ -22,6 +22,7 @@ import { startOfferHoldWatch } from './sync/offer-holds'
 import { startMenuBar } from './sync/menubar'
 import { startFollowUp } from './sync/followup'
 import { startFocus } from './sync/focus'
+import { startEventReminders } from './sync/event-reminders'
 import { startVip } from './sync/vip'
 import { App } from './App'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
@@ -49,6 +50,7 @@ startMenuBar()
 startFollowUp()
 startVip()
 startFocus()
+startEventReminders()
 // F6 between the parts of the window, and toasts said aloud for screen readers
 installKeyboardAccess()
 // The computer woke up or was unlocked: everything is asked for again right away

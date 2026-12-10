@@ -45,10 +45,7 @@ import {
   scanRecentConversations,
   unreadThreads
 } from './threads'
-import { formatEventTime } from '@renderer/lib/calendar-time'
-import { useCalendar } from '@renderer/store/calendar'
-import { nextcloudCalendarUrl, openEvent, showCalendar, upcomingEvents } from './calendar'
-import { calendarOn } from './calendar-access'
+import { serverReminder, serverRemindersLeft } from './event-reminders'
 import { startLivePush } from './push'
 import { desktopNotify } from './desktop-notify'
 import { focusAllows } from './focus'
@@ -120,48 +117,6 @@ class AccountSync {
     )
   }
 
-  /**
-   * Nextcloud's own calendar reminders ("Standup (in 10 minutes)"). The notification doesn't say which
-   * event, so it is matched by title among the coming events; clicking opens it in the calendar.
-   */
-  private showEventReminder(n: ServerNotification): void {
-    if (!usePrefs.getState().eventReminders) return
-    const title = n.subject.replace(/\s*\([^()]*\)\s*$/, '')
-    const event = upcomingEvents(this.accountId).find((e) => e.title === title)
-    const calendar = useCalendar
-      .getState()
-      .accounts[this.accountId]?.calendars?.find((c) => c.href === event?.calendarHref)
-    const body = event
-      ? [
-          formatEventTime(event),
-          calendar?.name,
-          event.talkToken ? t('notices:notifications.eventJoin') : undefined
-        ]
-          .filter(Boolean)
-          .join(' · ')
-      : (n.message ?? '').split(/\r?\n/)[0]
-    const onClick = (): void => {
-      // The calendar turned off in Hubbub: Nextcloud Calendar on the web
-      if (!calendarOn(this.accountId)) {
-        void window.hubbub.app.openExternal(nextcloudCalendarUrl(this.accountId, Date.now()))
-        return
-      }
-      void window.hubbub.app.focusWindow()
-      selectAccount(this.accountId)
-      showCalendar(this.accountId, true)
-      if (event) openEvent(this.accountId, event)
-    }
-    void desktopNotify(
-      {
-        title: n.subject || t('notices:notifications.reminder'),
-        body,
-        silent: !usePrefs.getState().notifySound,
-        tag: `event-reminder/${n.notification_id}`
-      },
-      onClick
-    )
-  }
-
   /** False when the server has no notifications to ask for */
   private async checkNotifications(): Promise<boolean> {
     try {
@@ -179,10 +134,11 @@ class AccountSync {
             if (n.object_type === 'reminder') this.showReminder(n)
             else if (isRecordingNotice(n)) void onRecordingNotice(this.accountId, n)
           }
-          if (last !== null) {
-            for (const n of res.list)
-              if (n.app === 'dav' && n.notification_id > last) this.showEventReminder(n)
-          }
+          // Nextcloud's event reminders: new ones show, all are joined to the reminders Hubbub shows
+          for (const n of res.list)
+            if (n.app === 'dav')
+              void serverReminder(this.accountId, n, last !== null && n.notification_id > last)
+          serverRemindersLeft(this.accountId, new Set(res.list.map((n) => n.notification_id)))
           this.lastNotificationId = Math.max(last ?? 0, ...res.list.map((n) => n.notification_id))
           if (fresh) await this.poke()
         }

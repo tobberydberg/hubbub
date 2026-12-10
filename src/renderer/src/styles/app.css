@@ -16462,3 +16462,152 @@ button.deck2-attachment-name:hover {
   margin: 0;
   color: inherit;
 }
+
+/* --- notify lane: the Reminders window (components/reminders/RemindersWindow.tsx) and notification
+   settings. The window is dragged by its header. */
+.reminders-body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--center-channel-bg);
+  color: var(--center-channel-color);
+  font-family: var(--font);
+  font-size: 13px;
+  user-select: none;
+}
+.reminders-root,
+.reminders {
+  height: 100%;
+}
+.reminders {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--cc-16);
+  box-sizing: border-box;
+}
+.reminders-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  flex: none;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--cc-12);
+  background: var(--cc-04);
+  -webkit-app-region: drag;
+}
+.reminders-head svg {
+  color: var(--button-bg);
+}
+.reminders-title {
+  flex: 1;
+  font-weight: 600;
+  font-family: var(--font-heading);
+}
+.reminders-link {
+  -webkit-app-region: no-drag;
+  border: 0;
+  background: none;
+  color: var(--link-color);
+  font: inherit;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: var(--radius);
+}
+.reminders-link:hover {
+  background: var(--button-bg-08);
+}
+.reminders-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+.reminder {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--cc-08);
+}
+.reminder:last-child {
+  border-bottom: 0;
+}
+.reminder-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.reminder-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reminder-when {
+  flex: none;
+  font-size: 12px;
+  color: var(--button-bg);
+  font-weight: 600;
+}
+.reminder-when.started {
+  color: var(--error-text-color);
+}
+.reminder-place {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  color: var(--cc-64);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.reminder-place span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reminder-place svg {
+  flex: none;
+}
+.reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.reminder-btn,
+.reminder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--cc-16);
+  background: var(--center-channel-bg);
+  color: var(--center-channel-color);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.reminder-btn:hover,
+.reminder-chip:hover {
+  background: var(--cc-08);
+}
+.reminder-btn.primary {
+  background: var(--button-bg);
+  border-color: var(--button-bg);
+  color: var(--button-color);
+}
+.reminder-btn.primary:hover {
+  filter: brightness(1.1);
+}
+.reminder-chip {
+  border-radius: 999px;
+}
+.reminder-chip.quiet {
+  border-color: transparent;
+  color: var(--cc-64);
+}
+/* --- end notify lane */

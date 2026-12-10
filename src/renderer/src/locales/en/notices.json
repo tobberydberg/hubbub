@@ -1037,5 +1037,40 @@
   },
   "presence": {
     "guest": "Guest"
+  },
+  "notify": {
+    "kind": {
+      "event": "Event reminder"
+    },
+    "when": {
+      "now": "Now",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "inMinutes_one": "In {{count}} minute",
+      "inMinutes_other": "In {{count}} minutes",
+      "minutesAgo_one": "Started {{count}} minute ago",
+      "minutesAgo_other": "Started {{count}} minutes ago",
+      "inHours_one": "In {{count}} hour",
+      "inHours_other": "In {{count}} hours",
+      "hoursAgo_one": "Started {{count}} hour ago",
+      "hoursAgo_other": "Started {{count}} hours ago"
+    },
+    "reminders": {
+      "title": "Reminders",
+      "count_one": "{{count}} reminder",
+      "count_other": "{{count}} reminders",
+      "dismissAll": "Dismiss all",
+      "snooze": "Snooze",
+      "snooze5": "Snooze 5 minutes",
+      "snoozeFor": "Snooze for",
+      "minutes_one": "{{count}} min",
+      "minutes_other": "{{count}} min",
+      "hour": "1 hour",
+      "untilStart": "Until it starts",
+      "dismiss": "Dismiss",
+      "open": "Open",
+      "join": "Join",
+      "joinIn": "Join in {{service}}"
+    }
   }
 }

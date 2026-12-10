@@ -1145,5 +1145,16 @@
     "refused": "Microsoft tillät inte företagskatalogen: din organisations administratör behöver ge medgivande för ”User.ReadBasic.All” och ”People.Read” i appregistreringen. Slå av katalogen så länge, så fungerar kontot som förut.",
     "turnOff": "Slå av katalogen",
     "helpDirectory": "För företagskatalogen (valfritt): lägg också till User.ReadBasic.All och People.Read. User.ReadBasic.All behöver oftast att en administratör ger medgivande för organisationen (Grant admin consent)."
+  },
+  "notify": {
+    "reminderStyle": {
+      "title": "Händelsepåminnelser stannar",
+      "sub": "I påminnelsefönstret, ovanpå andra appar, tills du skjuter upp eller avfärdar dem, som i Outlook och macOS Kalender. Eller bara som en notis, som systemet tar bort.",
+      "window": "Tills de avfärdas",
+      "notification": "Bara som en notis"
+    },
+    "index": {
+      "reminderStyle": "påminnelser fönster skjut upp avfärda stanna outlook"
+    }
   }
 }

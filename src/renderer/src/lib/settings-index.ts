@@ -307,6 +307,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['index.eventReminders'],
     ['eventReminders']
   ),
+  e(
+    'notifications',
+    'desktop',
+    'notify.reminderStyle.title',
+    ['notify.index.reminderStyle'],
+    ['eventReminderStyle']
+  ),
   e('notifications', 'desktop', 'notifications.ringForCalls.title', ['index.ringForCalls'], ['ringForCalls']),
   e('notifications', 'desktop', 'notifications.test.title', ['index.testNotification']),
   e('notifications', 'focus', 'sections.notifications.focus', ['index.focusTime'], []),

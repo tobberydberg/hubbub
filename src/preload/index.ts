@@ -321,6 +321,12 @@ const api: HubbubApi = {
       ipcRenderer.on('notify:click', listener)
       return () => ipcRenderer.removeListener('notify:click', listener)
     },
+    onAction: (cb) => {
+      const listener = (_e: unknown, id: string, index: number): void => cb(id, index)
+      ipcRenderer.on('notify:action', listener)
+      return () => ipcRenderer.removeListener('notify:action', listener)
+    },
+    close: (tag) => invoke('notify:close', tag),
     openSettings: () => invoke('notify:openSettings')
   },
   push: {
