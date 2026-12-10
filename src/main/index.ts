@@ -200,6 +200,7 @@ import { initLog, logFromWindow } from './log'
 import { readJson, secretProtection, writeJson } from './storage'
 import { checkForUpdates, initUpdater, installUpdate } from './updater'
 import { mt } from './i18n'
+import { deckAttachmentDownload, deckAttachmentUpload, type DeckCardRef } from './deck-attachments'
 
 const APP_ID = 'io.github.tobberydberg.hubbub'
 
@@ -497,6 +498,16 @@ function registerIpc(): void {
   )
   handle('mail:invitationAttachment', (accountId: string, ics: string) =>
     mailInvitationAttachment(getCredentials(accountId), String(ics))
+  )
+  handle(
+    'deck:attachmentUpload',
+    (accountId: string, card: DeckCardRef, name: string, data: Uint8Array, type: string) =>
+      deckAttachmentUpload(getCredentials(accountId), card, String(name), data, String(type ?? ''))
+  )
+  handle(
+    'deck:attachmentDownload',
+    (accountId: string, card: DeckCardRef, type: string, id: number, name: string) =>
+      deckAttachmentDownload(getCredentials(accountId), card, String(type), Number(id), String(name))
   )
 
   handle('dav:calendars', (accountId: string) => {

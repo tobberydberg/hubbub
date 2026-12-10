@@ -10,6 +10,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  Tag,
   Trash2,
   Users
 } from 'lucide-react'
@@ -27,6 +28,7 @@ import {
   updateBoard,
   useDeck
 } from '@renderer/sync/deck'
+import { openBoardDialog } from '@renderer/sync/deck-board'
 import { loadTasks } from '@renderer/sync/tasks'
 import { CallWidget } from '../calls/CallWidget'
 import { ColorPicker } from '../common/ColorPicker'
@@ -34,8 +36,8 @@ import { anchorFrom, Menu, MenuItem, MenuSeparator, Popover, type Anchor } from 
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 
 // Deck's sidebar: a new board, all boards, and your boards each with its color (marked when shared), to
-// rename, recolor, show in Calendar and Tasks or not, archive or delete; the archived ones behind a
-// switch. Sharing a board is done in Deck on the web.
+// rename, recolor, edit its tags, share, show in Calendar and Tasks or not, archive or delete; the archived ones behind
+// a switch.
 
 /** Asks for a name, then makes a board (in the next of the calendar colors) and shows it */
 export function askNewBoard(accountId: string): void {
@@ -161,6 +163,14 @@ export function DeckSidebar({ accountId }: { accountId: string }) {
                   setColoring({ anchor: menu.anchor, board: menu.board })
                 }}
               />
+              <MenuItem
+                icon={<Tag size={18} />}
+                label={t('deck2.tags.menu')}
+                onClick={() => {
+                  setMenu(null)
+                  openBoardDialog(accountId, { kind: 'tags', boardId: menu.board.id })
+                }}
+              />
             </>
           )}
           <MenuItem
@@ -176,11 +186,12 @@ export function DeckSidebar({ accountId }: { accountId: string }) {
           />
           <MenuItem
             icon={<Users size={18} />}
-            label={t('deck.sidebar.menu.share')}
-            hint={t('deck.sidebar.menu.inNextcloud')}
+            label={
+              menu.board.permissions.manage ? t('deck.sidebar.menu.share') : t('deck2.sharing.sharedWith')
+            }
             onClick={() => {
               setMenu(null)
-              openInDeckWeb(accountId, menu.board.id)
+              openBoardDialog(accountId, { kind: 'sharing', boardId: menu.board.id })
             }}
           />
           {menu.board.permissions.manage && (

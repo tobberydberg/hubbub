@@ -74,6 +74,26 @@ All notable changes to Hubbub are documented here. The format follows
 - **Quoted text folded or shown, as you like**: **Settings → Mail → Quoted text** chooses whether the
   earlier messages quoted at the end of a reply are **Folded** behind **Show quoted text** (the default)
   or **Shown** in full. Either way, the button under the message folds or shows them.
+- **Share a Deck board from Hubbub**: **Share** in a board's heading or menu lists whom the board is shared
+  with (people, groups and teams, where the server has teams). If you may manage the board, add people,
+  groups and teams from the same search as sharing a file, tick what each may do (**Can edit**, **Can
+  share**, **Can manage**), or stop sharing with them. Others see whom it's shared with and what they may
+  do.
+- **Attachments on Deck cards**: a card's details list its attachments with a picture or the file's kind,
+  its size, who attached it and when. Click one to open it as Files does (in Hubbub's viewer, the server's
+  office app, or this computer's app, as chosen in Settings); its menu also opens it the other way,
+  downloads it, or takes it off the card (the file stays in Files). Add files with **Upload** (or drop them
+  from the computer onto the attachments) and **From Files** (or drag a file there from Files). A file too
+  big for one upload says so, and how to attach it from Files instead. Older attachments Deck keeps itself
+  are downloaded.
+- **A Deck board's tags, from Hubbub**: **Tags…** in a board's menu, or **Edit tags** under a card's tags,
+  lists the board's tags to rename (where the name is written), give another colour, or delete (asks first,
+  saying how many cards have it), and makes new ones. Changes show at once on every card with the tag. For
+  those who may manage the board.
+- **Move a Deck board's lists**: drag a list by its heading to another place, or from the keyboard with the
+  handle beside its name (← and →; a screen reader hears where it went), or **Move left** / **Move right**
+  in its menu. The menu also sets or unsets the board's **Done list**: Deck marks the cards in it done, and
+  those moved into it later. For those who may manage the board.
 
 ### Changed
 
@@ -1694,6 +1714,9 @@ Calls in Hubbub, group messages and in-app updates.
   the release's checksums, swapped in when Hubbub quits or restarts), and Linux .deb and .rpm installs update
   from inside the app too (asking for the administrator password). Settings → About shows progress, a "What's
   new" link and Restart now; the banner can be dismissed until quitting.
+- **Deck's guide** covers sharing a board, a card's attachments, a board's tags, moving lists and the "done"
+  list, and its "Not in Hubbub yet" is down to card colours, start dates, a board's other settings and
+  Upcoming cards. The hint on a board's **Open in Nextcloud** says the same.
 
 ### Fixed
 

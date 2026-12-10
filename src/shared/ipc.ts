@@ -537,6 +537,24 @@ export interface HubbubApi {
   roomAvatar(accountId: string, token: string, data: Uint8Array, type: string): Promise<OcsResponse>
   /** Uploads an invitation (.ics, METHOD:REQUEST) to Nextcloud Mail; resolves with the attachment id */
   mailInvitationAttachment(accountId: string, ics: string): Promise<number>
+  /** A Deck card's attachments: a file from the computer uploaded through Deck, and one downloaded */
+  deckAttachments: {
+    upload(
+      accountId: string,
+      card: { boardId: number; stackId: number; cardId: number },
+      name: string,
+      data: Uint8Array,
+      type: string
+    ): Promise<OcsResponse>
+    /** To Downloads; where it was saved */
+    download(
+      accountId: string,
+      card: { boardId: number; stackId: number; cardId: number },
+      type: string,
+      id: number,
+      name: string
+    ): Promise<string>
+  }
   /** Sets the color of one of the user's calendars in Nextcloud */
   setCalendarColor(accountId: string, href: string, color: string): Promise<void>
   /** Saves a whole calendar as an .ics file where the user chooses; the path, or null when cancelled */

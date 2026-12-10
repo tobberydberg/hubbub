@@ -6,13 +6,19 @@ import {
   cardFromApi,
   commentFromApi,
   isoDate,
+  labelFromApi,
+  shareFromApi,
   stackFromApi,
   type CardFields,
   type DeckBoard,
   type DeckCard,
   type DeckComment,
-  type DeckStack
+  type DeckLabel,
+  type DeckShare,
+  type DeckStack,
+  type ShareRights
 } from '@renderer/lib/deck'
+import { attachmentFromApi, type DeckAttachment } from '@renderer/lib/deck-attachments'
 import { TalkError } from './talk'
 
 // Nextcloud Deck's API: its REST API (v1.0) for boards, lists and cards, and its OCS API for comments and
@@ -21,6 +27,11 @@ import { TalkError } from './talk'
 
 const REST = '/index.php/apps/deck/api/v1.0'
 const OCS = '/ocs/v2.php/apps/deck/api/v1.0'
+/** Attachments: 1.1 has the files shared with a card from Files too */
+const REST11 = '/index.php/apps/deck/api/v1.1'
+const SHARES = '/ocs/v2.php/apps/files_sharing/api/v1/shares'
+/** How Nextcloud shares a file with a Deck card */
+const SHARE_TYPE_DECK = 12
 
 type Raw = Record<string, unknown>
 
@@ -73,6 +84,41 @@ export function deck(accountId: string) {
       ),
     deleteBoard: (id: number) => data<unknown>('DELETE', `${REST}/boards/${id}`),
 
+    /** Shares a board with a person (0), a group (1) or a team (7) */
+    addShare: async (boardId: number, type: number, uid: string, rights: ShareRights): Promise<DeckShare> =>
+      shareFromApi(
+        await data<Raw>('POST', `${REST}/boards/${boardId}/acl`, {
+          type,
+          participant: uid,
+          permissionEdit: rights.edit,
+          permissionShare: rights.share,
+          permissionManage: rights.manage
+        })
+      ),
+    updateShare: async (boardId: number, shareId: number, rights: ShareRights): Promise<DeckShare> =>
+      shareFromApi(
+        await data<Raw>('PUT', `${REST}/boards/${boardId}/acl/${shareId}`, {
+          permissionEdit: rights.edit,
+          permissionShare: rights.share,
+          permissionManage: rights.manage
+        })
+      ),
+    removeShare: (boardId: number, shareId: number) =>
+      data<unknown>('DELETE', `${REST}/boards/${boardId}/acl/${shareId}`),
+
+    /** A board's tags (Deck calls them labels); the colour without the # */
+    createLabel: async (boardId: number, title: string, color: string): Promise<DeckLabel> =>
+      labelFromApi(await data<Raw>('POST', `${REST}/boards/${boardId}/labels`, { title, color })),
+    updateLabel: async (boardId: number, label: DeckLabel): Promise<DeckLabel> =>
+      labelFromApi(
+        await data<Raw>('PUT', `${REST}/boards/${boardId}/labels/${label.id}`, {
+          title: label.title,
+          color: label.color
+        })
+      ),
+    deleteLabel: (boardId: number, labelId: number) =>
+      data<unknown>('DELETE', `${REST}/boards/${boardId}/labels/${labelId}`),
+
     /** A board's lists with their cards (not the archived ones) */
     stacks: async (boardId: number): Promise<DeckStack[]> =>
       ((await data<Raw[]>('GET', `${REST}/boards/${boardId}/stacks`)) ?? []).map(stackFromApi),
@@ -86,6 +132,30 @@ export function deck(accountId: string) {
         await data<Raw>('PUT', `${REST}/boards/${s.boardId}/stacks/${s.id}`, { title, order: s.order })
       ),
     deleteStack: (s: DeckStack) => data<unknown>('DELETE', `${REST}/boards/${s.boardId}/stacks/${s.id}`),
+    /**
+     * Moves a list to a place among the board's lists (as it ends up): Deck numbers the others again
+     * around it. A Deck without that (older than its OCS API for lists) gets each list's place written.
+     */
+    reorderStack: async (
+      boardId: number,
+      stackId: number,
+      index: number,
+      all: DeckStack[]
+    ): Promise<void> => {
+      try {
+        await data<unknown>('PUT', `${OCS}/stacks/${stackId}/reorder`, { order: index, boardId })
+      } catch (err) {
+        if (!(err instanceof TalkError) || (err.status !== 404 && err.status !== 405)) throw err
+        for (const s of all)
+          await data<unknown>('PUT', `${REST}/boards/${boardId}/stacks/${s.id}`, {
+            title: s.title,
+            order: s.order
+          })
+      }
+    },
+    /** Makes a list the board's "done" list (cards in it, and moved into it, are done), or no longer */
+    setDoneStack: (boardId: number, stackId: number, isDone: boolean) =>
+      data<unknown>('PUT', `${OCS}/stacks/${stackId}/done`, { boardId, isDone }),
 
     getCard: async (b: number, s: number, c: number): Promise<DeckCard> =>
       cardFromApi(await data<Raw>('GET', card(b, s, c))),
@@ -115,6 +185,21 @@ export function deck(accountId: string) {
       data<unknown>('PUT', `${card(b, s, c)}/${on ? 'assignLabel' : 'removeLabel'}`, { labelId }),
     assignUser: (b: number, s: number, c: number, userId: string, on: boolean) =>
       data<unknown>('PUT', `${card(b, s, c)}/${on ? 'assignUser' : 'unassignUser'}`, { userId, type: 0 }),
+
+    /** A card's attachments (not those deleted) */
+    attachments: async (b: number, s: number, c: number): Promise<DeckAttachment[]> =>
+      ((await data<Raw[]>('GET', `${REST11}/boards/${b}/stacks/${s}/cards/${c}/attachments`)) ?? [])
+        .map(attachmentFromApi)
+        .filter((a): a is DeckAttachment => a !== null),
+    /** Takes an attachment off a card: a file from Files stays in Files (only its share with the card goes) */
+    deleteAttachment: (b: number, s: number, c: number, a: Pick<DeckAttachment, 'type' | 'id'>) =>
+      data<unknown>(
+        'DELETE',
+        `${REST11}/boards/${b}/stacks/${s}/cards/${c}/attachments/${encodeURIComponent(a.type)}/${a.id}`
+      ),
+    /** Attaches a file of yours in Files to a card: shares it with the card, as Deck on the web does */
+    attachFromFiles: (cardId: number, path: string) =>
+      data<unknown>('POST', SHARES, { path, shareType: SHARE_TYPE_DECK, shareWith: String(cardId) }),
 
     /** A card's comments, newest first */
     comments: async (cardId: number): Promise<DeckComment[]> =>

@@ -44,7 +44,26 @@ export interface DeckBoard {
   etag: string
   /** Shown in Calendar and Tasks (Deck's own setting for this board); undefined: as the setting for all */
   calendar?: boolean
+  /** Whom it's shared with (Deck's ACL), as read; undefined in what was kept before this was read */
+  shares?: DeckShare[]
 }
+
+/** Whom a board is shared with, and what they may do on it (one of Deck's ACL entries) */
+export interface DeckShare {
+  id: number
+  /** 0 a person, 1 a group, 7 a team, 6 someone on another server */
+  type: number
+  who: DeckUser
+  /** Change cards and lists */
+  edit: boolean
+  /** Share the board on */
+  share: boolean
+  /** Change the board itself: its name, lists, tags and whom it's shared with */
+  manage: boolean
+}
+
+/** What a share allows, as changed */
+export type ShareRights = Pick<DeckShare, 'edit' | 'share' | 'manage'>
 
 export interface DeckCard {
   id: number
@@ -75,7 +94,10 @@ export interface DeckStack {
   boardId: number
   title: string
   order: number
-  /** Cards moved here are marked done (Deck's "done column") */
+  /**
+   * Cards moved here are marked done (Deck's "done column"); undefined when the server's Deck doesn't
+   * tell (one without a done list)
+   */
   doneColumn?: boolean
   cards: DeckCard[]
 }
@@ -126,6 +148,30 @@ export const labelFromApi = (r: Raw): DeckLabel => ({
   color: str(r.color).replace(/^#/, '') || '888888'
 })
 
+export function shareFromApi(r: Raw): DeckShare {
+  const who = userFromApi(r.participant)
+  return {
+    id: num(r.id),
+    type: num(r.type ?? who.type),
+    who: { ...who, type: num(r.type ?? who.type) },
+    edit: !!r.permissionEdit,
+    share: !!r.permissionShare,
+    manage: !!r.permissionManage
+  }
+}
+
+/** Shares in the order they show: people, then groups, then teams, each by name */
+export const sortShares = (shares: DeckShare[]): DeckShare[] =>
+  [...shares].sort(
+    (a, b) =>
+      (a.type === 0 ? 0 : 1) - (b.type === 0 ? 0 : 1) ||
+      a.type - b.type ||
+      a.who.name.localeCompare(b.who.name)
+  )
+
+/** Whom a search result is, as a share: "type/uid", to leave out those it's shared with already */
+export const shareKey = (type: number, uid: string): string => `${type}/${uid}`
+
 export function boardFromApi(r: Raw): DeckBoard {
   const p = (r.permissions ?? {}) as Raw
   const settings = (r.settings && !Array.isArray(r.settings) ? r.settings : {}) as Raw
@@ -146,7 +192,8 @@ export function boardFromApi(r: Raw): DeckBoard {
     labels: list(r.labels).map(labelFromApi),
     users: users.some((u) => u.uid === owner.uid) || !owner.uid ? users : [owner, ...users],
     etag: str(r.ETag),
-    ...(typeof settings.calendar === 'boolean' ? { calendar: settings.calendar } : {})
+    ...(typeof settings.calendar === 'boolean' ? { calendar: settings.calendar } : {}),
+    ...(Array.isArray(r.acl) ? { shares: list(r.acl).map(shareFromApi) } : {})
   }
 }
 
@@ -176,7 +223,7 @@ export function stackFromApi(r: Raw): DeckStack {
     boardId: num(r.boardId),
     title: str(r.title),
     order: num(r.order),
-    ...(r.isDoneColumn ? { doneColumn: true } : {}),
+    ...('isDoneColumn' in r ? { doneColumn: !!r.isDoneColumn } : {}),
     cards: sortCards(list(r.cards).map(cardFromApi))
   }
 }
@@ -219,6 +266,42 @@ export const fieldsOf = (card: DeckCard): CardFields => ({
   archived: card.archived
 })
 
+// A board's tags
+
+/** The colours Deck offers for tags (without the #) */
+export const LABEL_COLORS = ['31CC7C', '317CCC', 'FF7A66', 'F1DB50', '7C31CC', 'CC317C', '3A3B3D', 'CACBCD']
+
+/** A colour for a new tag: the first of Deck's the board doesn't use yet, else the next in turn */
+export function nextLabelColor(labels: DeckLabel[]): string {
+  const used = new Set(labels.map((l) => l.color.toUpperCase()))
+  return LABEL_COLORS.find((c) => !used.has(c)) ?? LABEL_COLORS[labels.length % LABEL_COLORS.length]
+}
+
+/** A tag name that's free on the board (Deck refuses two the same), other than the tag itself */
+export const labelTaken = (labels: DeckLabel[], title: string, except?: number): boolean =>
+  labels.some((l) => l.id !== except && l.title.trim().toLowerCase() === title.trim().toLowerCase())
+
+/** The cards with a tag as changed (renamed or recoloured), or without it (null: deleted) */
+export function withLabel(stacks: DeckStack[], labelId: number, label: DeckLabel | null): DeckStack[] {
+  return stacks.map((s) =>
+    s.cards.some((c) => c.labels.some((l) => l.id === labelId))
+      ? {
+          ...s,
+          cards: s.cards.map((c) =>
+            c.labels.some((l) => l.id === labelId)
+              ? {
+                  ...c,
+                  labels: label
+                    ? c.labels.map((l) => (l.id === labelId ? label : l))
+                    : c.labels.filter((l) => l.id !== labelId)
+                }
+              : c
+          )
+        }
+      : s
+  )
+}
+
 // Order
 
 const byOrder = <T extends { order: number; id: number }>(a: T, b: T): number =>
@@ -229,6 +312,30 @@ export const sortCards = (cards: DeckCard[]): DeckCard[] => [...cards].sort(byOr
 
 /** The lists of a board in their order */
 export const sortStacks = (stacks: DeckStack[]): DeckStack[] => [...stacks].sort(byOrder)
+
+/** Whether the server's Deck has a "done" list to set (it tells for each list whether it's the one) */
+export const hasDoneList = (stacks: DeckStack[]): boolean => stacks.some((s) => s.doneColumn !== undefined)
+
+/**
+ * The lists after one moved to a place among them (`index`, as it ends up), numbered again from 0 as Deck
+ * numbers them. A list that isn't there: unchanged.
+ */
+export function moveStack(stacks: DeckStack[], stackId: number, index: number): DeckStack[] {
+  const ordered = sortStacks(stacks)
+  const moving = ordered.find((s) => s.id === stackId)
+  if (!moving) return stacks
+  const rest = ordered.filter((s) => s.id !== stackId)
+  rest.splice(Math.max(0, Math.min(index, rest.length)), 0, moving)
+  return rest.map((s, i) => (s.order === i ? s : { ...s, order: i }))
+}
+
+/** Where a list goes by the keyboard, left or right of where it is: its place, or null at the end */
+export function stackKeyMove(stacks: DeckStack[], stackId: number, way: 'left' | 'right'): number | null {
+  const at = sortStacks(stacks).findIndex((s) => s.id === stackId)
+  if (at < 0) return null
+  const to = at + (way === 'left' ? -1 : 1)
+  return to >= 0 && to < stacks.length ? to : null
+}
 
 /** Boards by name; archived ones only when asked for */
 export const shownBoards = (boards: DeckBoard[], archived: boolean): DeckBoard[] =>

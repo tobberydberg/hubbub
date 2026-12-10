@@ -5,7 +5,11 @@ import {
   Archive,
   CheckSquare,
   Clock,
+  ArrowLeft,
+  ArrowRight,
   ExternalLink,
+  GripVertical,
+  ListChecks,
   MessageSquare,
   MoreHorizontal,
   Paperclip,
@@ -18,9 +22,11 @@ import {
 } from 'lucide-react'
 import {
   dropIndex,
+  hasDoneList,
   keyMove,
   shownBoards,
   sortStacks,
+  stackKeyMove,
   type DeckBoard,
   type DeckCard,
   type DeckStack
@@ -41,25 +47,32 @@ import {
   useDeck,
   type AccountDeck
 } from '@renderer/sync/deck'
+import { moveStackTo, openBoardDialog, setDoneList } from '@renderer/sync/deck-board'
 import { Avatar } from '../common/Avatar'
-import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
+import { Menu, MenuItem, MenuSeparator, anchorFrom, type Anchor } from '../common/Menu'
 import { OfflineNotice } from '../common/PendingChanges'
 import { announce } from '../common/a11y'
 import { whenText } from '../tasks/TasksView'
 import { askNewBoard } from './DeckSidebar'
 import { DeckCardDetails } from './DeckCardDetails'
+import { DeckSharing } from './DeckSharing'
+import { DeckTags } from './DeckTags'
 
 // Deck: all your boards as tiles, or a board as its lists side by side, each with its cards (their tags,
 // due date, people, comments), to add to, drag between and into place, and open beside the board. From
 // the keyboard: the arrow keys go from card to card (← → to the list beside), Enter opens one, and Alt
-// with an arrow moves it as dragging does.
+// with an arrow moves it as dragging does. Those who may manage the board move lists too: by their
+// heading, or by the handle beside a list's name with ← and →.
 
 const DRAG_TYPE = 'application/x-hubbub-deck-card'
+const LIST_DRAG_TYPE = 'application/x-hubbub-deck-list'
 
 export function DeckView({ accountId }: { accountId: string }) {
   const state = useDeck((s) => s.accounts[accountId])
   const open = state?.open ?? null
   const board = state?.boards.find((b) => b.id === open)
+  const dialog = state?.dialog
+  const dialogBoard = dialog && state?.boards.find((b) => b.id === dialog.boardId)
 
   // Read again now and then while Deck shows (only what changed is read)
   useEffect(() => {
@@ -84,6 +97,8 @@ export function DeckView({ accountId }: { accountId: string }) {
       {board && state?.card != null && (
         <DeckCardDetails key={state.card} accountId={accountId} board={board} cardId={state.card} />
       )}
+      {dialog?.kind === 'sharing' && dialogBoard && <DeckSharing accountId={accountId} board={dialogBoard} />}
+      {dialog?.kind === 'tags' && dialogBoard && <DeckTags accountId={accountId} board={dialogBoard} />}
     </main>
   )
 }
@@ -159,7 +174,21 @@ function BoardColumns({
   const [dragging, setDragging] = useState<number | null>(null)
   const [over, setOver] = useState<{ stackId: number; before: number | null } | null>(null)
   const [focusId, setFocusId] = useState<number | null>(null)
+  const [listDrag, setListDrag] = useState<number | null>(null)
+  const [listOver, setListOver] = useState<number | null>(null)
   const root = useRef<HTMLDivElement>(null)
+  const manage = board.permissions.manage && !board.archived
+  const doneSupported = hasDoneList(stacks)
+
+  /** Moves a list to a place, says where for a screen reader, and keeps the focus on its handle */
+  const moveList = (stack: DeckStack, index: number): void =>
+    void moveStackTo(accountId, board.id, stack.id, index).then((moved) => {
+      if (!moved) return
+      requestAnimationFrame(() =>
+        root.current?.querySelector<HTMLElement>(`[data-list-grip="${stack.id}"]`)?.focus()
+      )
+      announce(t('deck2.lists.movedTo', { list: stack.title, n: index + 1, count: stacks.length }))
+    })
 
   const focusCard = (id: number): void =>
     void requestAnimationFrame(() =>
@@ -240,6 +269,16 @@ function BoardColumns({
         </label>
         <button
           className="btn btn-tertiary small"
+          title={t('deck2.sharing.button')}
+          onClick={() => openBoardDialog(accountId, { kind: 'sharing', boardId: board.id })}
+        >
+          <Users size={14} />{' '}
+          {board.shares?.length
+            ? t('deck2.sharing.count', { count: board.shares.length })
+            : t('deck2.sharing.shareButton')}
+        </button>
+        <button
+          className="btn btn-tertiary small"
           title={t('deck.board.openInNextcloudHint')}
           onClick={() => openInDeckWeb(accountId, board.id)}
         >
@@ -284,6 +323,53 @@ function BoardColumns({
                 onDrop={drop}
                 onCardKey={onCardKey}
                 onCardFocus={setFocusId}
+                lists={
+                  manage
+                    ? {
+                        index: stacks.indexOf(s),
+                        count: stacks.length,
+                        doneSupported,
+                        dragging: listDrag === s.id,
+                        // The side a list dragged here goes to: after it when coming from the left
+                        dropSide:
+                          listOver === s.id && listDrag !== null && listDrag !== s.id
+                            ? stacks.findIndex((x) => x.id === listDrag) < stacks.indexOf(s)
+                              ? 'after'
+                              : 'before'
+                            : null,
+                        onDragStart: (e) => {
+                          e.dataTransfer.setData(LIST_DRAG_TYPE, String(s.id))
+                          e.dataTransfer.effectAllowed = 'move'
+                          setListDrag(s.id)
+                        },
+                        onDragEnd: () => {
+                          setListDrag(null)
+                          setListOver(null)
+                        },
+                        onDragOver: (e) => {
+                          if (!e.dataTransfer.types.includes(LIST_DRAG_TYPE)) return false
+                          e.preventDefault()
+                          e.dataTransfer.dropEffect = 'move'
+                          if (listOver !== s.id) setListOver(s.id)
+                          return true
+                        },
+                        onDrop: (e) => {
+                          if (!e.dataTransfer.types.includes(LIST_DRAG_TYPE)) return false
+                          e.preventDefault()
+                          const id = Number(e.dataTransfer.getData(LIST_DRAG_TYPE))
+                          setListDrag(null)
+                          setListOver(null)
+                          const moving = stacks.find((x) => x.id === id)
+                          if (moving && id !== s.id) moveList(moving, stacks.indexOf(s))
+                          return true
+                        },
+                        onMove: (way) => {
+                          const to = stackKeyMove(stacks, s.id, way)
+                          if (to !== null) moveList(s, to)
+                        }
+                      }
+                    : null
+                }
               />
             ))}
             {board.permissions.manage && !board.archived && (
@@ -351,12 +437,31 @@ interface ColumnProps {
   onDrop: (e: DragEvent, stack: DeckStack, before: number | null) => void
   onCardKey: (e: KeyboardEvent<HTMLElement>, card: DeckCard) => void
   onCardFocus: (id: number) => void
+  /** Moving the list and its "done" setting, for those who may manage the board (else null) */
+  lists: ListMoves | null
+}
+
+interface ListMoves {
+  /** Its place among the board's lists, and how many there are */
+  index: number
+  count: number
+  /** The server's Deck has a "done" list to set */
+  doneSupported: boolean
+  dragging: boolean
+  /** Where a list dragged over this one would go */
+  dropSide: 'before' | 'after' | null
+  onDragStart: (e: DragEvent) => void
+  onDragEnd: () => void
+  /** Whether it was a list dragged (else it's for the cards) */
+  onDragOver: (e: DragEvent) => boolean
+  onDrop: (e: DragEvent) => boolean
+  onMove: (way: 'left' | 'right') => void
 }
 
 /** A list: its name, its cards, and a line to add one */
 function Column(p: ColumnProps) {
   const { t } = useTranslation(['deck', 'common'])
-  const { accountId, board, stack, editable } = p
+  const { accountId, board, stack, editable, lists } = p
   const [menu, setMenu] = useState<Anchor | null>(null)
   const [adding, setAdding] = useState(false)
   const [title, setTitle] = useState('')
@@ -379,12 +484,41 @@ function Column(p: ColumnProps) {
     })
   return (
     <section
-      className={`deck-column${p.over === null ? ' drop-end' : ''}`}
+      className={`deck-column${p.over === null ? ' drop-end' : ''}${lists?.dragging ? ' deck2-list-dragging' : ''}${lists?.dropSide ? ` deck2-list-drop-${lists.dropSide}` : ''}`}
       aria-label={t('deck.list.label', { title: stack.title, count: stack.cards.length })}
-      onDragOver={(e) => p.onDragOver(e, null)}
-      onDrop={(e) => p.onDrop(e, stack, null)}
+      onDragOver={(e) => lists?.onDragOver(e) || p.onDragOver(e, null)}
+      onDrop={(e) => lists?.onDrop(e) || p.onDrop(e, stack, null)}
     >
-      <div className="deck-column-head">
+      <div
+        className="deck-column-head"
+        draggable={!!lists}
+        onDragStart={(e) => {
+          if (e.target !== e.currentTarget) return
+          lists?.onDragStart(e)
+        }}
+        onDragEnd={lists?.onDragEnd}
+      >
+        {lists && (
+          <button
+            className="icon-btn small deck2-list-grip"
+            data-list-grip={stack.id}
+            title={t('deck2.lists.grip', { title: stack.title })}
+            aria-label={t('deck2.lists.gripLabel', {
+              title: stack.title,
+              n: lists.index + 1,
+              count: lists.count
+            })}
+            onKeyDown={(e) => {
+              const way = { ArrowLeft: 'left', ArrowRight: 'right' }[e.key] as 'left' | 'right' | undefined
+              if (!way || e.ctrlKey || e.metaKey || e.shiftKey) return
+              e.preventDefault()
+              e.stopPropagation()
+              lists.onMove(way)
+            }}
+          >
+            <GripVertical size={14} />
+          </button>
+        )}
         <h3 className="deck-column-title" title={stack.title}>
           {stack.title}
         </h3>
@@ -469,6 +603,40 @@ function Column(p: ColumnProps) {
               rename()
             }}
           />
+          {lists && (
+            <>
+              <MenuItem
+                icon={<ArrowLeft size={18} />}
+                label={t('deck2.lists.moveLeft')}
+                disabled={lists.index === 0}
+                onClick={() => {
+                  setMenu(null)
+                  lists.onMove('left')
+                }}
+              />
+              <MenuItem
+                icon={<ArrowRight size={18} />}
+                label={t('deck2.lists.moveRight')}
+                disabled={lists.index === lists.count - 1}
+                onClick={() => {
+                  setMenu(null)
+                  lists.onMove('right')
+                }}
+              />
+              {lists.doneSupported && (
+                <MenuItem
+                  icon={<ListChecks size={18} />}
+                  label={t('deck2.lists.doneList')}
+                  checked={!!stack.doneColumn}
+                  onClick={() => {
+                    setMenu(null)
+                    void setDoneList(accountId, stack, !stack.doneColumn)
+                  }}
+                />
+              )}
+            </>
+          )}
+          <MenuSeparator />
           <MenuItem
             icon={<Trash2 size={18} />}
             label={t('deck.list.delete')}

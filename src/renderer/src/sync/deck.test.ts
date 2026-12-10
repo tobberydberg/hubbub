@@ -14,6 +14,21 @@ vi.mock('@renderer/store/app', async (importOriginal) => ({
   showToast: (text: string) => void h.toasts.push(text)
 }))
 
+// Files' own openers (how an attachment opens and downloads): not what these tests are about, and a large
+// part of Hubbub to load before each test
+const opened = vi.hoisted(() => [] as string[])
+vi.mock('./file-browser', () => ({
+  openFile: (_a: string, f: { path: string }) => void opened.push(`open ${f.path}`),
+  openPlace: (_a: string, p: { path: string }) => void opened.push(`folder ${p.path}`)
+}))
+vi.mock('./actions', () => ({ showView: (_a: string, v: string) => void opened.push(`view ${v}`) }))
+vi.mock('./files', () => ({
+  downloadToComputer: async (_a: string, path: string) => void opened.push(`download ${path}`)
+}))
+vi.mock('./files-outside', () => ({
+  openOnComputer: async (_a: string, f: { path: string }) => void opened.push(`computer ${f.path}`)
+}))
+
 interface Req {
   method: string
   path: string
@@ -35,6 +50,16 @@ class FakeDeck {
     { id: 30, boardId: 1, title: 'Done', order: 2, isDoneColumn: true }
   ]
   config: Record<string, unknown> = { calendar: true }
+  acl: Record<string, unknown>[] = []
+  labels: Record<string, unknown>[] = [{ id: 5, title: 'Later', color: 'F1DB50' }]
+  /** Per card: its attachments, as Deck 1.1 lists them */
+  attachments = new Map<number, Record<string, unknown>[]>()
+  /** Deck's OCS API for lists (reorder, done list): not in an older Deck */
+  ocsStacks = true
+  /** What the next upload answers */
+  uploadAnswer: OcsResponse | null = null
+  /** What you may do on the board */
+  rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: true, PERMISSION_SHARE: true }
   down = false
   private ids = 100
 
@@ -59,6 +84,29 @@ class FakeDeck {
     this.cards.set(id, c)
     this.version++
     return c
+  }
+
+  /** A file shared with a card (uploaded, or from Files) */
+  attach(cardId: number, path: string): Record<string, unknown> {
+    const list = this.attachments.get(cardId) ?? []
+    const a = {
+      id: 60 + list.length,
+      cardId,
+      type: 'file',
+      data: path.split('/').pop(),
+      createdAt: 1796851859 + list.length,
+      createdBy: 'alice',
+      deletedAt: 0,
+      extendedData: { path, fileid: 900 + list.length, filesize: 10, mimetype: 'text/plain' }
+    }
+    this.attachments.set(cardId, [...list, a])
+    return a
+  }
+
+  /** Deck's upload (through the main process) */
+  upload(cardId: number, name: string): OcsResponse {
+    if (this.uploadAnswer) return this.uploadAnswer
+    return { ok: true, status: 200, data: this.attach(cardId, `/Deck/${name}`), headers: {} }
   }
 
   /** Someone changes a card elsewhere */
@@ -89,6 +137,8 @@ class FakeDeck {
     })
     if (this.down) return { ok: false, status: 0, data: null, headers: {}, error: 'fetch failed' }
     const path = req.path
+      .replace('/index.php/apps/deck/api/v1.1', 'v1.1:')
+      .replace('/ocs/v2.php/apps/files_sharing/api/v1/shares', 'shares:')
       .replace('/index.php/apps/deck/api/v1.0', '')
       .replace('/ocs/v2.php/apps/deck/api/v1.0', 'ocs:')
     this.calls.push(`${req.method} ${path}${req.ifNoneMatch ? ` ${req.ifNoneMatch}` : ''}`)
@@ -99,8 +149,9 @@ class FakeDeck {
       color: '0082c9',
       archived: false,
       owner: { uid: 'alice', displayname: 'Alice' },
-      permissions: { PERMISSION_EDIT: true, PERMISSION_MANAGE: true, PERMISSION_SHARE: true },
-      labels: [{ id: 5, title: 'Later', color: 'F1DB50' }],
+      permissions: this.rights,
+      acl: this.acl,
+      labels: this.labels,
       users: [{ uid: 'bob', displayname: 'Bob' }],
       settings: { calendar: true },
       ETag: `v${this.version}`
@@ -116,6 +167,102 @@ class FakeDeck {
       return ok([board], { etag })
     }
     if (req.method === 'GET' && path === '/boards/1') return ok(board, { etag })
+    const att = /^v1\.1:\/boards\/1\/stacks\/\d+\/cards\/(\d+)\/attachments(?:\/(\w+)\/(\d+))?$/.exec(path)
+    if (att) {
+      const list = this.attachments.get(Number(att[1])) ?? []
+      if (req.method === 'GET') return ok(list)
+      const gone = list.find((a) => a.type === att[2] && a.id === Number(att[3]))
+      if (!gone) return no(404)
+      this.attachments.set(
+        Number(att[1]),
+        list.filter((a) => a !== gone)
+      )
+      return ok(gone)
+    }
+    if (path === 'shares:' && req.method === 'POST') {
+      const b = req.body ?? {}
+      if (b.shareType !== 12) return no(400)
+      return ok(this.attach(Number(b.shareWith), String(b.path)))
+    }
+    const label = /^\/boards\/1\/labels(?:\/(\d+))?$/.exec(path)
+    if (label) {
+      if (!this.rights.PERMISSION_MANAGE) return no(403)
+      const b = req.body ?? {}
+      const taken = this.labels.some((l) => l.title === b.title && l.id !== Number(label[1]))
+      if (req.method !== 'DELETE' && taken) return no(400)
+      if (req.method === 'POST') {
+        const made = { id: 40 + this.labels.length, title: b.title, color: b.color, boardId: 1 }
+        this.labels.push(made)
+        this.version++
+        return ok(made)
+      }
+      const l = this.labels.find((x) => x.id === Number(label[1]))
+      if (!l) return no(404)
+      if (req.method === 'PUT') Object.assign(l, { title: b.title, color: b.color })
+      else {
+        this.labels = this.labels.filter((x) => x !== l)
+        for (const c of this.cards.values())
+          c.labels = (c.labels as { id: number }[]).filter((x) => x.id !== l.id)
+      }
+      this.version++
+      return ok(l)
+    }
+    const ocsStack = /^ocs:\/stacks\/(\d+)\/(reorder|done)$/.exec(path)
+    if (ocsStack) {
+      if (!this.ocsStacks) return no(404)
+      if (!this.rights.PERMISSION_MANAGE) return no(403)
+      const stack = this.stacks.find((x) => x.id === Number(ocsStack[1]))!
+      if (ocsStack[2] === 'done') {
+        const on = !!req.body?.isDone
+        if (on) for (const x of this.stacks) x.isDoneColumn = false
+        stack.isDoneColumn = on
+        if (on)
+          for (const c of this.cards.values())
+            if (c.stackId === stack.id && !c.done) c.done = '2026-12-09T10:00:00Z'
+      } else {
+        // As Deck does: the place it ends up, the others numbered again around it
+        const rest = [...this.stacks].sort((a, b) => a.order - b.order).filter((x) => x !== stack)
+        rest.splice(Number(req.body?.order), 0, stack)
+        rest.forEach((x, i) => (x.order = i))
+      }
+      this.version++
+      return ok(null)
+    }
+    const restStack = /^\/boards\/1\/stacks\/(\d+)$/.exec(path)
+    if (restStack && req.method === 'PUT') {
+      const stack = this.stacks.find((x) => x.id === Number(restStack[1]))!
+      Object.assign(stack, { title: req.body?.title, order: Number(req.body?.order) })
+      this.version++
+      return ok(stack)
+    }
+    const acl = /^\/boards\/1\/acl(?:\/(\d+))?$/.exec(path)
+    if (acl) {
+      if (!this.rights.PERMISSION_SHARE) return no(403)
+      const b = req.body ?? {}
+      const rights = {
+        permissionEdit: !!b.permissionEdit,
+        permissionShare: !!b.permissionShare,
+        permissionManage: !!b.permissionManage
+      }
+      if (req.method === 'POST') {
+        const who = String(b.participant)
+        const entry = {
+          id: 200 + this.acl.length,
+          type: b.type,
+          participant: { uid: who, displayname: who.toUpperCase(), type: b.type },
+          ...rights
+        }
+        this.acl.push(entry)
+        this.version++
+        return ok(entry)
+      }
+      const entry = this.acl.find((x) => x.id === Number(acl[1]))
+      if (!entry) return no(404)
+      if (req.method === 'PUT') Object.assign(entry, rights)
+      else this.acl = this.acl.filter((x) => x !== entry)
+      this.version++
+      return ok(entry)
+    }
     if (req.method === 'GET' && path === '/boards/1/stacks')
       return ok(this.stacks.map((s) => ({ ...s, cards: this.inStack(s.id) })))
     const m = /^\/boards\/1\/stacks\/(\d+)\/cards(?:\/(\d+))?(\/reorder)?$/.exec(path)
@@ -166,12 +313,16 @@ class FakeDeck {
 
 type Offline = typeof import('./offline')
 type Deck = typeof import('./deck')
+type Board = typeof import('./deck-board')
+type Attachments = typeof import('./deck-attachments')
 type App = typeof import('@renderer/store/app')
 
 let store: FakeOffline
 let server: FakeDeck
 let off: Offline
 let deck: Deck
+let board2: Board
+let attach: Attachments
 let app: App
 
 async function boot(status: 'online' | 'offline'): Promise<void> {
@@ -180,6 +331,11 @@ async function boot(status: 'online' | 'offline'): Promise<void> {
     hubbub: {
       offline: store,
       ocs: (req: Req) => server.handle(req),
+      deckAttachments: {
+        upload: async (_a: string, card: { cardId: number }, name: string) =>
+          server.upload(card.cardId, name),
+        download: async () => '/Downloads/x'
+      },
       app: { openNextcloud: async () => undefined }
     },
     addEventListener: () => undefined,
@@ -187,6 +343,8 @@ async function boot(status: 'online' | 'offline'): Promise<void> {
   })
   off = await import('./offline')
   deck = await import('./deck')
+  board2 = await import('./deck-board')
+  attach = await import('./deck-attachments')
   app = await import('@renderer/store/app')
   app.useApp.setState((s) => {
     s.networkOnline = true
@@ -454,6 +612,279 @@ describe('offline', () => {
     await openBoard()
     goOffline()
     expect(await deck.createStack('acc', 1, 'Later')).toBe(false)
+    expect(h.toasts.join()).toMatch(/needs a connection/)
+  })
+})
+
+describe('sharing a board', () => {
+  const board = () => state().boards[0]
+  const confirm = async (): Promise<void> => {
+    const modal = app.useApp.getState().modal
+    if (modal?.type !== 'confirm') throw new Error('No confirmation asked')
+    await modal.onConfirm()
+  }
+
+  it('shares a board to see only, changes what they may do, and stops sharing', async () => {
+    await openBoard()
+    expect(board().shares).toEqual([])
+    expect(await board2.shareBoard('acc', board(), 0, 'bob')).toBe(true)
+    expect(server.acl).toMatchObject([
+      { type: 0, participant: { uid: 'bob' }, permissionEdit: false, permissionManage: false }
+    ])
+    expect(board().shares?.map((s) => s.who.uid)).toEqual(['bob'])
+    expect(board().shared).toBe(true)
+    // Read again: the people to assign cards to changed
+    expect(server.calls).toContain('GET /boards/1')
+
+    const bob = board().shares![0]
+    expect(await board2.changeShare('acc', board(), bob, { edit: true, share: false, manage: true })).toBe(
+      true
+    )
+    expect(server.acl[0]).toMatchObject({
+      permissionEdit: true,
+      permissionShare: false,
+      permissionManage: true
+    })
+    expect(board().shares![0]).toMatchObject({ edit: true, manage: true })
+
+    board2.unshareBoard('acc', board(), board().shares![0])
+    expect(server.acl).toHaveLength(1)
+    await confirm()
+    expect(server.acl).toEqual([])
+    expect(board().shares).toEqual([])
+    expect(board().shared).toBe(false)
+  })
+
+  it('shows what a share allowed again when Deck refuses the change', async () => {
+    server.acl.push({
+      id: 7,
+      type: 1,
+      participant: { uid: 'sales', displayname: 'Sales' },
+      permissionEdit: false,
+      permissionShare: false,
+      permissionManage: false
+    })
+    await openBoard()
+    server.rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: false, PERMISSION_SHARE: false }
+    const sales = board().shares![0]
+    expect(await board2.changeShare('acc', board(), sales, { edit: true, share: false, manage: false })).toBe(
+      false
+    )
+    expect(board().shares![0].edit).toBe(false)
+    expect(h.toasts.join()).toMatch(/didn’t work/)
+  })
+
+  it('needs the connection', async () => {
+    await openBoard()
+    goOffline()
+    expect(await board2.shareBoard('acc', board(), 1, 'sales')).toBe(false)
+    expect(server.acl).toEqual([])
+    expect(h.toasts.join()).toMatch(/needs a connection/)
+  })
+})
+
+describe('a board’s lists', () => {
+  const lists = () => sortStacksOf(state().stacks[1] ?? [])
+  const serverLists = () => [...server.stacks].sort((a, b) => a.order - b.order).map((x) => x.title)
+  const sortStacksOf = (stacks: { title: string; order: number }[]) =>
+    [...stacks].sort((a, b) => a.order - b.order).map((x) => x.title)
+
+  it('moves a list, as Deck numbers them', async () => {
+    await openBoard()
+    expect(await board2.moveStackTo('acc', 1, 30, 0)).toBe(true)
+    expect(lists()).toEqual(['Done', 'To do', 'Doing'])
+    expect(serverLists()).toEqual(['Done', 'To do', 'Doing'])
+    expect(server.calls).toContain('PUT ocs:/stacks/30/reorder')
+    // Where it is already: nothing sent
+    server.calls = []
+    expect(await board2.moveStackTo('acc', 1, 30, 0)).toBe(false)
+    expect(server.calls).toEqual([])
+  })
+
+  it('writes each list’s place in a Deck without the API to move one', async () => {
+    server.ocsStacks = false
+    await openBoard()
+    expect(await board2.moveStackTo('acc', 1, 10, 2)).toBe(true)
+    expect(serverLists()).toEqual(['Doing', 'Done', 'To do'])
+    expect(lists()).toEqual(['Doing', 'Done', 'To do'])
+  })
+
+  it('puts the lists back when Deck refuses', async () => {
+    await openBoard()
+    server.rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: false, PERMISSION_SHARE: false }
+    expect(await board2.moveStackTo('acc', 1, 30, 0)).toBe(false)
+    expect(lists()).toEqual(['To do', 'Doing', 'Done'])
+    expect(h.toasts.join()).toMatch(/didn’t work/)
+  })
+
+  it('sets the board’s done list, and reads the cards Deck marked done', async () => {
+    await openBoard()
+    const doing = state().stacks[1].find((x) => x.id === 20)!
+    expect(await board2.setDoneList('acc', doing, true)).toBe(true)
+    expect(state().stacks[1].map((x) => [x.title, x.doneColumn])).toEqual([
+      ['To do', false],
+      ['Doing', true],
+      ['Done', false]
+    ])
+    expect(cardNamed('Review').done).not.toBeNull()
+    expect(await board2.setDoneList('acc', state().stacks[1][1], false)).toBe(true)
+    expect(server.stacks.every((x) => !x.isDoneColumn)).toBe(true)
+  })
+})
+
+describe('a board’s tags', () => {
+  const board = () => state().boards[0]
+  const tagsOf = (title: string) => cardNamed(title).labels.map((l) => `${l.title}:${l.color}`)
+
+  it('reads the board for its tags when its dialog opens (the list of boards hasn’t them)', async () => {
+    await openBoard()
+    deck.patch('acc', (a) => ({ boards: a.boards.map((b) => ({ ...b, labels: [] })) }))
+    board2.openBoardDialog('acc', { kind: 'tags', boardId: 1 })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(state().dialog).toEqual({ kind: 'tags', boardId: 1 })
+    expect(board().labels.map((l) => l.title)).toEqual(['Later'])
+    board2.openBoardDialog('acc', null)
+    expect(state().dialog).toBeNull()
+  })
+
+  it('makes a tag, and refuses a name the board has already', async () => {
+    await openBoard()
+    const made = await board2.createTag('acc', 1, '  Urgent ', 'FF7A66')
+    expect(made).toMatchObject({ title: 'Urgent', color: 'FF7A66' })
+    expect(board().labels.map((l) => l.title)).toEqual(['Later', 'Urgent'])
+    expect(await board2.createTag('acc', 1, 'later', '31CC7C')).toBeNull()
+    expect(h.toasts.pop()).toMatch(/has a tag called “later” already/)
+    expect(server.labels).toHaveLength(2)
+  })
+
+  it('renames and recolours a tag on the board and on its cards', async () => {
+    server.add(10, 'Tagged', { labels: [{ id: 5, title: 'Later', color: 'F1DB50' }] })
+    await openBoard()
+    const later = board().labels[0]
+    expect(await board2.updateTag('acc', 1, later, { title: 'Someday' })).toBe(true)
+    expect(await board2.updateTag('acc', 1, board().labels[0], { color: '317CCC' })).toBe(true)
+    expect(server.labels[0]).toMatchObject({ title: 'Someday', color: '317CCC' })
+    expect(board().labels[0]).toMatchObject({ title: 'Someday', color: '317CCC' })
+    expect(tagsOf('Tagged')).toEqual(['Someday:317CCC'])
+    // Nothing changed: nothing sent
+    server.calls = []
+    expect(await board2.updateTag('acc', 1, board().labels[0], { title: 'Someday ' })).toBe(false)
+    expect(server.calls).toEqual([])
+  })
+
+  it('shows the tag as it was when Deck refuses the change', async () => {
+    server.add(10, 'Tagged', { labels: [{ id: 5, title: 'Later', color: 'F1DB50' }] })
+    await openBoard()
+    server.rights = { PERMISSION_EDIT: true, PERMISSION_MANAGE: false, PERMISSION_SHARE: false }
+    expect(await board2.updateTag('acc', 1, board().labels[0], { title: 'Never' })).toBe(false)
+    expect(board().labels[0].title).toBe('Later')
+    expect(tagsOf('Tagged')).toEqual(['Later:F1DB50'])
+  })
+
+  it('deletes a tag, asking first and saying how many cards have it, and takes it off them', async () => {
+    server.add(10, 'Tagged', { labels: [{ id: 5, title: 'Later', color: 'F1DB50' }] })
+    await openBoard()
+    board2.deleteTag('acc', 1, board().labels[0])
+    const modal = app.useApp.getState().modal
+    if (modal?.type !== 'confirm') throw new Error('No confirmation asked')
+    expect(modal.body).toMatch(/comes off the card that has it/)
+    await modal.onConfirm()
+    expect(server.labels).toEqual([])
+    expect(board().labels).toEqual([])
+    expect(tagsOf('Tagged')).toEqual([])
+  })
+})
+
+describe('a card’s attachments', () => {
+  const listed = (cardId: number) =>
+    (attach.useDeckAttachments.getState().byCard[`acc/${cardId}`] ?? []).map((a) => a.name)
+  const file = (name: string, size = 10): File =>
+    new File([new Uint8Array(size)], name, { type: 'text/plain' })
+
+  it('reads them, uploads from the computer and attaches from Files, counting them on the card', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.attach(plan.id, '/Deck/old.txt')
+    await attach.loadAttachments('acc', 1, plan)
+    expect(listed(plan.id)).toEqual(['old.txt'])
+    expect(cardNamed('Plan').attachments).toBe(1)
+
+    expect(await attach.uploadAttachments('acc', 1, cardNamed('Plan'), [file('notes.txt')])).toBe(1)
+    expect(
+      await attach.attachFromFiles('acc', 1, cardNamed('Plan'), [
+        { path: '/Documents/spec.pdf', name: 'spec.pdf', folder: false, hasPreview: false, shareable: true }
+      ])
+    ).toBe(1)
+    // Newest first
+    expect(listed(plan.id)).toEqual(['spec.pdf', 'notes.txt', 'old.txt'])
+    expect(cardNamed('Plan').attachments).toBe(3)
+    expect(attach.useDeckAttachments.getState().uploading[`acc/${plan.id}`]).toEqual([])
+  })
+
+  it('says when a file is too big, for Hubbub or for the server, and what else went wrong', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    const big = file('huge.iso')
+    Object.defineProperty(big, 'size', { value: 2 * 1024 ** 3 })
+    expect(await attach.uploadAttachments('acc', 1, plan, [big])).toBe(0)
+    expect(h.toasts.pop()).toMatch(/too big to upload from Hubbub/)
+    server.uploadAnswer = { ok: false, status: 413, data: null, headers: {}, error: 'HTTP 413' }
+    expect(await attach.uploadAttachments('acc', 1, plan, [file('big.zip')])).toBe(0)
+    expect(h.toasts.pop()).toMatch(/bigger than the server takes/)
+    server.uploadAnswer = { ok: false, status: 400, data: null, headers: {}, error: 'Invalid file name' }
+    expect(await attach.uploadAttachments('acc', 1, plan, [file('x.txt')])).toBe(0)
+    expect(h.toasts.pop()).toMatch(/couldn’t be attached: Invalid file name/)
+    expect(server.attachments.get(plan.id)).toBeUndefined()
+  })
+
+  it('takes one off the card, asking first', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.attach(plan.id, '/Deck/a.txt')
+    server.attach(plan.id, '/Deck/b.txt')
+    await attach.loadAttachments('acc', 1, plan)
+    const a = attach.useDeckAttachments.getState().byCard[`acc/${plan.id}`]!.find((x) => x.name === 'a.txt')!
+    attach.removeAttachment('acc', 1, cardNamed('Plan'), a)
+    const modal = app.useApp.getState().modal
+    if (modal?.type !== 'confirm') throw new Error('No confirmation asked')
+    expect(modal.body).toMatch(/stays in Files/)
+    await modal.onConfirm()
+    expect(listed(plan.id)).toEqual(['b.txt'])
+    expect(server.attachments.get(plan.id)?.map((x) => x.data)).toEqual(['b.txt'])
+    expect(cardNamed('Plan').attachments).toBe(1)
+  })
+
+  it('opens one as Files does, a folder in Files, and downloads one Deck keeps itself through Deck', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.attach(plan.id, '/Deck/a.txt')
+    await attach.loadAttachments('acc', 1, plan)
+    const [a] = attach.useDeckAttachments.getState().byCard[`acc/${plan.id}`]!
+    opened.length = 0
+    attach.openAttachment('acc', 1, plan, a)
+    attach.openAttachmentOnComputer('acc', a)
+    await attach.downloadAttachment('acc', 1, plan, a)
+    attach.openAttachment('acc', 1, plan, { ...a, mime: 'httpd/unix-directory', path: '/Shared' })
+    expect(opened).toEqual([
+      'open /Deck/a.txt',
+      'computer /Deck/a.txt',
+      'download /Deck/a.txt',
+      'folder /Shared',
+      'view files'
+    ])
+    await attach.downloadAttachment('acc', 1, plan, {
+      ...a,
+      type: 'deck_file',
+      path: undefined,
+      name: 'old.txt'
+    })
+    expect(h.toasts.pop()).toMatch(/“old.txt” is in your Downloads folder/)
+  })
+
+  it('needs the connection', async () => {
+    await openBoard()
+    goOffline()
+    expect(await attach.uploadAttachments('acc', 1, cardNamed('Plan'), [file('a.txt')])).toBe(0)
     expect(h.toasts.join()).toMatch(/needs a connection/)
   })
 })

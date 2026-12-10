@@ -13,12 +13,22 @@ import {
   fieldsOf,
   findCard,
   isoDate,
+  hasDoneList,
   keyMove,
+  labelTaken,
+  LABEL_COLORS,
+  nextLabelColor,
+  withLabel,
   mergeCardChange,
   moveCard,
+  moveStack,
+  shareFromApi,
+  shareKey,
   shownBoards,
+  sortShares,
   sortStacks,
   stackFromApi,
+  stackKeyMove,
   userFromApi,
   withPendingCards,
   type CardFields,
@@ -77,7 +87,16 @@ describe('reading Deck’s API', () => {
       color: '#0082c9',
       archived: false,
       owner: { primaryKey: 'alice', uid: 'alice', displayname: 'Alice', type: 0 },
-      acl: [{ id: 1 }],
+      acl: [
+        {
+          id: 1,
+          type: 1,
+          participant: { primaryKey: 'sales', uid: 'sales', displayname: 'Sales team', type: 1 },
+          permissionEdit: true,
+          permissionShare: false,
+          permissionManage: false
+        }
+      ],
       shared: 0,
       permissions: {
         PERMISSION_READ: true,
@@ -105,7 +124,17 @@ describe('reading Deck’s API', () => {
         { uid: 'bob', name: 'Bob', type: 0 }
       ],
       etag: 'e1',
-      calendar: false
+      calendar: false,
+      shares: [
+        {
+          id: 1,
+          type: 1,
+          who: { uid: 'sales', name: 'Sales team', type: 1 },
+          edit: true,
+          share: false,
+          manage: false
+        }
+      ]
     })
   })
 
@@ -115,10 +144,34 @@ describe('reading Deck’s API', () => {
     expect(b.users).toEqual([])
     expect(b.calendar).toBeUndefined()
     expect(b.shared).toBe(false)
+    // Not read: not "shared with no one"
+    expect(b.shares).toBeUndefined()
     expect(b.permissions).toEqual({ edit: false, manage: false, share: false })
     // The owner already among the people
     const c = boardFromApi({ id: 3, owner: { uid: 'a' }, users: [{ uid: 'a' }] })
     expect(c.users).toEqual([{ uid: 'a', name: 'a', type: 0 }])
+  })
+
+  it('reads whom a board is shared with: people first, then groups and teams, each by name', () => {
+    const shares = sortShares(
+      [
+        { id: 1, type: 7, participant: { uid: 'circle1', displayname: 'Design' } },
+        { id: 2, type: 0, participant: { uid: 'carol', displayname: 'Carol' }, permissionManage: true },
+        { id: 3, type: 1, participant: { uid: 'sales', displayname: 'Sales' } },
+        { id: 4, type: 0, participant: { primaryKey: 'bob', displayname: 'Bob' }, permissionEdit: 1 }
+      ].map(shareFromApi)
+    )
+    expect(shares.map((s) => s.who.name)).toEqual(['Bob', 'Carol', 'Sales', 'Design'])
+    expect(shares[0]).toEqual({
+      id: 4,
+      type: 0,
+      who: { uid: 'bob', name: 'Bob', type: 0 },
+      edit: true,
+      share: false,
+      manage: false
+    })
+    expect(shares[1].manage).toBe(true)
+    expect(shareKey(shares[2].type, shares[2].who.uid)).toBe('1/sales')
   })
 
   it('reads a list with its cards in their order, and Deck’s done list', () => {
@@ -246,6 +299,67 @@ describe('a change made to a card meets one made elsewhere', () => {
     expect(mergeCardChange({ ...base, done: 1 }, { done: null }, { ...base, done: 200 })).toEqual({
       conflict: ['done']
     })
+  })
+})
+
+describe('moving lists', () => {
+  const list = (id: number, order: number): DeckStack => ({
+    id,
+    boardId: 1,
+    title: `L${id}`,
+    order,
+    cards: []
+  })
+  const stacks = [list(3, 2), list(1, 0), list(2, 1)]
+  const titles = (s: DeckStack[]) => sortStacks(s).map((x) => `${x.title}@${x.order}`)
+
+  it('moves a list to the place it ends up, numbering them all again', () => {
+    expect(titles(moveStack(stacks, 3, 0))).toEqual(['L3@0', 'L1@1', 'L2@2'])
+    expect(titles(moveStack(stacks, 1, 2))).toEqual(['L2@0', 'L3@1', 'L1@2'])
+    expect(titles(moveStack(stacks, 1, 99))).toEqual(['L2@0', 'L3@1', 'L1@2'])
+    expect(moveStack(stacks, 7, 0)).toBe(stacks)
+  })
+
+  it('moves a list left or right by the keyboard, not past the ends', () => {
+    expect(stackKeyMove(stacks, 2, 'left')).toBe(0)
+    expect(stackKeyMove(stacks, 2, 'right')).toBe(2)
+    expect(stackKeyMove(stacks, 1, 'left')).toBeNull()
+    expect(stackKeyMove(stacks, 3, 'right')).toBeNull()
+    expect(stackKeyMove(stacks, 9, 'left')).toBeNull()
+  })
+
+  it('knows whether the server’s Deck has a done list to set', () => {
+    expect(hasDoneList([stackFromApi({ id: 1, isDoneColumn: false })])).toBe(true)
+    expect(hasDoneList([stackFromApi({ id: 1 })])).toBe(false)
+  })
+})
+
+describe('a board’s tags', () => {
+  const later = { id: 5, title: 'Later', color: 'F1DB50' }
+  it('picks a colour Deck offers that the board doesn’t use yet, else the next in turn', () => {
+    expect(nextLabelColor([])).toBe('31CC7C')
+    expect(nextLabelColor([{ id: 1, title: 'a', color: '31cc7c' }])).toBe('317CCC')
+    const all = LABEL_COLORS.map((color, id) => ({ id, title: `t${id}`, color }))
+    expect(nextLabelColor(all)).toBe(LABEL_COLORS[0])
+  })
+
+  it('knows a name taken on the board, whatever its case, but not by the tag itself', () => {
+    expect(labelTaken([later], ' later ')).toBe(true)
+    expect(labelTaken([later], 'Later', 5)).toBe(false)
+    expect(labelTaken([later], 'Soon')).toBe(false)
+  })
+
+  it('changes a tag on the cards that have it, or takes it off them', () => {
+    const stacks: DeckStack[] = [
+      { id: 1, boardId: 1, title: 'A', order: 0, cards: [card(1, 1, 0, { labels: [later] }), card(2, 1, 1)] },
+      { id: 2, boardId: 1, title: 'B', order: 1, cards: [card(3, 2, 0)] }
+    ]
+    const renamed = withLabel(stacks, 5, { ...later, title: 'Someday' })
+    expect(renamed[0].cards[0].labels).toEqual([{ id: 5, title: 'Someday', color: 'F1DB50' }])
+    // What doesn't have it stays as it was
+    expect(renamed[0].cards[1]).toBe(stacks[0].cards[1])
+    expect(renamed[1]).toBe(stacks[1])
+    expect(withLabel(stacks, 5, null)[0].cards[0].labels).toEqual([])
   })
 })
 
