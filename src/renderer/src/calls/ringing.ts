@@ -1,7 +1,7 @@
 import { t } from '@renderer/i18n'
 import { RoomType, type Room } from '@shared/talk-types'
 import { selectAccount, openRoom } from '@renderer/sync/actions'
-import { desktopNotify } from '@renderer/sync/desktop-notify'
+import { desktopNotify, kindLabel } from '@renderer/sync/desktop-notify'
 import { useApp, type AccountState } from '@renderer/store/app'
 import { isInCall, useCall, type IncomingCall } from '@renderer/store/call'
 import { usePrefs } from '@renderer/store/prefs'
@@ -51,6 +51,7 @@ function ring(account: AccountState, room: Room, caller: string): void {
       title: direct
         ? t('notices:ringing.isCalling', { name: room.displayName })
         : t('notices:ringing.callIn', { name: room.displayName }),
+      kind: kindLabel('call'),
       body: [
         direct ? t('notices:ringing.incoming') : caller && t('notices:ringing.startedCall', { name: caller }),
         multi ? account.info.label : ''

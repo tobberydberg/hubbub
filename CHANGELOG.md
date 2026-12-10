@@ -22,11 +22,22 @@ All notable changes to Hubbub are documented here. The format follows
   clicking it brings the Reminders window forward. **Settings → Notifications → Event reminders stay**
   chooses **Until dismissed** (the default) or **As a notification only**. The window stays out of your
   own screen share.
+- **Choose what you're notified about**: **Settings → Notifications → What you're notified about** lists
+  each kind with its own switch: messages, incoming calls, new mail, event reminders, new invitations
+  (added to your calendar from mail), message reminders ("Remind me"), call recordings, and Nextcloud's
+  own notifications of Deck cards, files shared with you, mentions in comments and Text, and everything
+  else. The kinds that were there keep your choices; the Nextcloud ones are new and start off (they're in
+  the bell's list either way). Each conversation's own level, focus time and VIPs still apply.
+- **Every notification says what it is**: "Event reminder", "New mail", "Message", "Mention", "Incoming
+  call", "Invitation", … as the subtitle on macOS and before the title on Windows and Linux. Several new
+  mails at once are still summed up in one, which now says who they're from.
 
 ### Fixed
 
 - Opening a calendar reminder from the notifications list (the bell) or Today now opens the calendar;
   Hubbub looked for a kind of notification Nextcloud doesn't send, so nothing happened.
+- New-mail notifications follow **Notification sound**, and Talk's message reminders follow **Desktop
+  notifications**, like the other notifications.
 
 ## [0.14.0] - 2026-12-10
 

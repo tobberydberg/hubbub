@@ -1153,8 +1153,69 @@
       "window": "Tills de avfärdas",
       "notification": "Bara som en notis"
     },
+    "sections": {
+      "kinds": "Vad du får notiser om"
+    },
+    "kindsIntro": "Varje notis säger vilket slag den är. Varje konversations egen notisnivå, fokustid och dina VIP:ar gäller fortfarande.",
+    "kindsOff": "Skrivbordsnotiser är avstängda: av dessa ringer bara inkommande samtal, och händelsepåminnelser hamnar fortfarande i påminnelsefönstret.",
+    "kinds": {
+      "chat": {
+        "title": "Meddelanden",
+        "sub": "Direktmeddelanden, omnämnanden, trådar du följer och konversationer som ska ge notis för varje meddelande."
+      },
+      "calls": {
+        "title": "Inkommande samtal",
+        "sub": "Ringer och visar en notis när ett samtal börjar. Inte när du har Stör ej."
+      },
+      "mail": {
+        "title": "Ny e-post",
+        "sub": "Meddelanden som kommer till din inkorg. Flera samtidigt sammanfattas i en notis."
+      },
+      "events": {
+        "title": "Händelsepåminnelser",
+        "sub": "Påminnelserna för dina händelser, från dina kalendrar och från Nextcloud."
+      },
+      "invitations": {
+        "title": "Nya inbjudningar",
+        "sub": "Inbjudningar via e-post, när Hubbub lägger in dem i din kalender."
+      },
+      "messageReminders": {
+        "title": "Påminnelser om meddelanden",
+        "sub": "När en ”Påminn mig” som du satt på ett meddelande infaller."
+      },
+      "recordings": {
+        "title": "Samtalsinspelningar",
+        "sub": "När en inspelning av ett samtal är klar att dela."
+      },
+      "deck": {
+        "title": "Deck",
+        "sub": "Kort som tilldelats dig, som ska vara klara eller som fått kommentarer."
+      },
+      "shares": {
+        "title": "Delat med dig",
+        "sub": "Filer och mappar som andra delar med dig."
+      },
+      "mentions": {
+        "title": "Omnämnanden i kommentarer och Text",
+        "sub": "När någon nämner dig i en fils kommentarer eller i ett Text-dokument."
+      },
+      "nextcloud": {
+        "title": "Andra notiser från Nextcloud",
+        "sub": "Allt annat som Nextcloud meddelar, till exempel appuppdateringar. Alla finns i klockans lista i vilket fall."
+      }
+    },
     "index": {
-      "reminderStyle": "påminnelser fönster skjut upp avfärda stanna outlook"
+      "reminderStyle": "påminnelser fönster skjut upp avfärda stanna outlook",
+      "kinds": "slag typer vad notiser inkludera",
+      "chat": "chatt meddelanden talk direkt omnämnanden",
+      "invitations": "inbjudningar möten e-post",
+      "messageReminders": "påminn mig senare meddelande påminnelser",
+      "recordings": "samtal inspelning",
+      "deck": "deck kort tavlor tilldelade",
+      "shares": "delningar delat filer mappar",
+      "mentions": "omnämnanden kommentarer text dokument",
+      "nextcloud": "nextcloud notiser andra uppdateringar klocka",
+      "mail": "meddela notis ny e-post"
     }
   }
 }

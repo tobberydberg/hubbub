@@ -1040,7 +1040,19 @@
   },
   "notify": {
     "kind": {
-      "event": "Event reminder"
+      "event": "Event reminder",
+      "message": "Message",
+      "mention": "Mention",
+      "call": "Incoming call",
+      "mail": "New mail",
+      "invitation": "Invitation",
+      "reminder": "Reminder",
+      "recording": "Call recording",
+      "deck": "Deck",
+      "share": "Shared with you",
+      "nextcloud": "Nextcloud",
+      "focus": "Focus time",
+      "account": "Account"
     },
     "when": {
       "now": "Now",
@@ -1071,6 +1083,11 @@
       "open": "Open",
       "join": "Join",
       "joinIn": "Join in {{service}}"
-    }
+    },
+    "invitationsAdded": "Added to your calendar. Answer it there.",
+    "invitationsMany_one": "{{count}} invitation added to your calendar",
+    "invitationsMany_other": "{{count}} invitations added to your calendar",
+    "mailFrom": "From {{names}}",
+    "andMore": "{{names}} and {{count}} more"
   }
 }

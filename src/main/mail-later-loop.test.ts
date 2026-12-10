@@ -304,7 +304,8 @@ describe('trying again', () => {
     expect(opts).toEqual({
       title: '“Later” hasn’t been sent yet',
       body: 'The server for sending didn’t answer. Hubbub keeps trying; it’s in Scheduled.',
-      tag: id
+      tag: id,
+      kind: 'Scheduled mail'
     })
   })
 

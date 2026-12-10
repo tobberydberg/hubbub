@@ -296,7 +296,7 @@ describe('Searching Settings', () => {
   })
 
   it('needs every word, in any order', () => {
-    expect(titles('mail notify')).toContain('Notify me of new mail')
+    expect(titles('mail notify')).toContain('New mail')
     expect(searchSettings('zzz notify', true)).toEqual([])
     expect(searchSettings('   ', true)).toEqual([])
   })

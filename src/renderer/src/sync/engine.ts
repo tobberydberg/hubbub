@@ -46,8 +46,9 @@ import {
   unreadThreads
 } from './threads'
 import { serverReminder, serverRemindersLeft } from './event-reminders'
+import { notifyFromServer } from './server-notify'
 import { startLivePush } from './push'
-import { desktopNotify } from './desktop-notify'
+import { desktopNotify, kindLabel } from './desktop-notify'
 import { focusAllows } from './focus'
 import { isRecordingNotice, onRecordingNotice } from './recordings'
 import { startDeepLinks } from './deep-link'
@@ -101,9 +102,12 @@ class AccountSync {
     const account = useApp.getState().accounts[this.accountId]
     if (!account || !token) return
     const room = account.rooms[token]
+    const prefs = usePrefs.getState()
+    if (!prefs.notificationsEnabled || !prefs.notifyMessageReminders) return
     void desktopNotify(
       {
         title: n.subject || t('notices:notifications.reminder'),
+        kind: kindLabel('reminder'),
         body: room?.isSensitive ? undefined : n.message,
         silent: !usePrefs.getState().notifySound,
         tag: `reminder/${n.notification_id}`
@@ -134,6 +138,9 @@ class AccountSync {
             if (n.object_type === 'reminder') this.showReminder(n)
             else if (isRecordingNotice(n)) void onRecordingNotice(this.accountId, n)
           }
+          // The server's other notifications, for the kinds turned on (Deck, shares, mentions, …)
+          if (last !== null)
+            for (const n of res.list) if (n.notification_id > last) notifyFromServer(this.accountId, n)
           // Nextcloud's event reminders: new ones show, all are joined to the reminders Hubbub shows
           for (const n of res.list)
             if (n.app === 'dav')
@@ -273,6 +280,7 @@ class AccountSync {
       this.toldSignedOut = true
       void desktopNotify({
         title: t('notices:notifications.signedOutTitle', { name: before.info.label }),
+        kind: kindLabel('account'),
         body: t('notices:notifications.signedOutBody'),
         silent: !usePrefs.getState().notifySound
       })
@@ -711,7 +719,7 @@ const directMessage = (room: Room): boolean => room.type === RoomType.OneToOne |
 
 function detectNotifications(prev: AccountState, rooms: Room[]): void {
   const prefs = usePrefs.getState()
-  if (!prefs.notificationsEnabled) return
+  if (!prefs.notificationsEnabled || !prefs.notifyChat) return
   const s = useApp.getState()
   for (const room of rooms) {
     const before = prev.rooms[room.token]
@@ -795,6 +803,7 @@ function showNotification(
   void desktopNotify(
     {
       title,
+      kind: kindLabel(mention ? 'mention' : 'message'),
       body: body.length > 200 ? `${body.slice(0, 197)}…` : body,
       silent: !usePrefs.getState().notifySound,
       tag: `${account.id}/${room.token}`

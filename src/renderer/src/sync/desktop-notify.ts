@@ -1,6 +1,7 @@
 import { t } from '@renderer/i18n'
 import { create } from 'zustand'
 import type { NotifyOptions, NotifyResult } from '@shared/ipc'
+import type { KindLabel } from '@renderer/lib/notify-kinds'
 import { showToast } from '@renderer/store/app'
 import { announce } from '@renderer/components/common/a11y'
 
@@ -13,6 +14,25 @@ const KEEP_HANDLERS = 200
 
 /** Why the system refused the last notification; null once one was shown again */
 export const useNotifyBlocked = create<{ reason: string | null }>(() => ({ reason: null }))
+
+const LABELS: Record<KindLabel, () => string> = {
+  event: () => t('notices:notify.kind.event'),
+  message: () => t('notices:notify.kind.message'),
+  mention: () => t('notices:notify.kind.mention'),
+  call: () => t('notices:notify.kind.call'),
+  mail: () => t('notices:notify.kind.mail'),
+  invitation: () => t('notices:notify.kind.invitation'),
+  reminder: () => t('notices:notify.kind.reminder'),
+  recording: () => t('notices:notify.kind.recording'),
+  deck: () => t('notices:notify.kind.deck'),
+  share: () => t('notices:notify.kind.share'),
+  nextcloud: () => t('notices:notify.kind.nextcloud'),
+  focus: () => t('notices:notify.kind.focus'),
+  account: () => t('notices:notify.kind.account')
+}
+
+/** What a notification is, as it says it ("Event reminder", "New mail", …; see NotifyOptions.kind) */
+export const kindLabel = (kind: KindLabel): string => LABELS[kind]()
 
 let listening = false
 let told = false

@@ -51,7 +51,7 @@ import { usePrefs } from '@renderer/store/prefs'
 import { showView } from './actions'
 import { myAddresses as calendarAddressesOf } from './calendar'
 import { noteMail, noteSent, scanCorrespondents } from './correspondents'
-import { desktopNotify } from './desktop-notify'
+import { desktopNotify, kindLabel } from './desktop-notify'
 import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
 import { withPassphrases } from './passphrase'
@@ -2223,10 +2223,22 @@ async function checkNewMail(accountId: string): Promise<void> {
         })
       }
       if (news.length > 3) {
+        // Several at once: summed up in one
+        const names = [...new Set(news.map((x) => shortName(x.from[0])).filter(Boolean))]
         void desktopNotify(
           {
-            title: t('notices:mail.newMail'),
-            body: t('notices:mail.newMessages', { count: news.length }),
+            title: t('notices:mail.newMessages', { count: news.length }),
+            kind: kindLabel('mail'),
+            silent: !prefs.notifySound,
+            body: t('notices:notify.mailFrom', {
+              names:
+                names.length > 3
+                  ? t('notices:notify.andMore', {
+                      names: names.slice(0, 3).join(', '),
+                      count: names.length - 3
+                    })
+                  : names.join(', ')
+            }),
             tag: `mail-${accountId}`
           },
           open()
@@ -2236,6 +2248,8 @@ async function checkNewMail(accountId: string): Promise<void> {
           void desktopNotify(
             {
               title: shortName(x.from[0]) || t('notices:mail.newMail'),
+              kind: kindLabel('mail'),
+              silent: !prefs.notifySound,
               body: x.subject || t('notices:mail.noSubject')
             },
             open(x)

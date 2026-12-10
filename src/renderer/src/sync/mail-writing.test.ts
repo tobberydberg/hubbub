@@ -47,7 +47,7 @@ vi.mock('./correspondents', () => ({
   noteSent: () => undefined,
   scanCorrespondents: async () => undefined
 }))
-vi.mock('./desktop-notify', () => ({ desktopNotify: () => undefined }))
+vi.mock('./desktop-notify', () => ({ desktopNotify: () => undefined, kindLabel: (k: string) => k }))
 vi.mock('./focus', () => ({ focusAllows: () => true }))
 vi.mock('./features', () => ({ featureOn: () => true, hasMail: async () => true }))
 vi.mock('./mail-invitations', () => ({ onMailSourceChanged: () => undefined, sourceOf: () => 'nextcloud' }))

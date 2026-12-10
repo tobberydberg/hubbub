@@ -1153,8 +1153,69 @@
       "window": "Until dismissed",
       "notification": "As a notification only"
     },
+    "sections": {
+      "kinds": "What you’re notified about"
+    },
+    "kindsIntro": "Each notification says which kind it is. Each conversation’s own notification level, focus time and your VIPs still apply.",
+    "kindsOff": "Desktop notifications are off: of these, only incoming calls ring and event reminders still go into the Reminders window.",
+    "kinds": {
+      "chat": {
+        "title": "Messages",
+        "sub": "Direct messages, mentions, threads you follow, and conversations set to notify for every message."
+      },
+      "calls": {
+        "title": "Incoming calls",
+        "sub": "Rings and shows a notification when a call starts. Not while you are on Do not disturb."
+      },
+      "mail": {
+        "title": "New mail",
+        "sub": "Messages arriving in your inbox. Several at once are summed up in one notification."
+      },
+      "events": {
+        "title": "Event reminders",
+        "sub": "The reminders of your events, from your calendars and from Nextcloud."
+      },
+      "invitations": {
+        "title": "New invitations",
+        "sub": "Invitations from mail, when Hubbub adds them to your calendar."
+      },
+      "messageReminders": {
+        "title": "Message reminders",
+        "sub": "When a “Remind me” you set on a message is due."
+      },
+      "recordings": {
+        "title": "Call recordings",
+        "sub": "When a recording of a call is ready to share."
+      },
+      "deck": {
+        "title": "Deck",
+        "sub": "Cards assigned to you, due, or commented on."
+      },
+      "shares": {
+        "title": "Shared with you",
+        "sub": "Files and folders others share with you."
+      },
+      "mentions": {
+        "title": "Mentions in comments and Text",
+        "sub": "When someone mentions you in a file’s comments or in a Text document."
+      },
+      "nextcloud": {
+        "title": "Other Nextcloud notifications",
+        "sub": "Everything else Nextcloud tells you about, such as app updates. All of them are in the bell’s list either way."
+      }
+    },
     "index": {
-      "reminderStyle": "reminders window snooze dismiss sticky stay outlook alert"
+      "reminderStyle": "reminders window snooze dismiss sticky stay outlook alert",
+      "kinds": "kinds types what notify notifications include",
+      "chat": "chat messages talk direct mentions",
+      "invitations": "invitations invites meeting requests mail",
+      "messageReminders": "remind me later message reminders",
+      "recordings": "call recording transcript",
+      "deck": "deck cards boards assigned due",
+      "shares": "shares shared files folders",
+      "mentions": "mentions comments text documents",
+      "nextcloud": "nextcloud notifications other updates bell",
+      "mail": "notify notification new mail"
     }
   }
 }

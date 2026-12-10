@@ -369,6 +369,7 @@
     "copySuffix": "redigerad kopia"
   },
   "notify": {
-    "remindersWindow": "Hubbub-påminnelser"
+    "remindersWindow": "Hubbub-påminnelser",
+    "scheduledMail": "Schemalagd e-post"
   }
 }

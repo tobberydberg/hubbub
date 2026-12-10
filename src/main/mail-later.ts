@@ -200,9 +200,11 @@ const update = (id: string, fn: (s: StoredScheduled) => StoredScheduled): void =
 
 /** A notification about a message that waits; the window shows Scheduled when it's told the list changed */
 function tell(s: StoredScheduled, title: string, body: string): void {
-  void showNotification(`mail-later-${s.id}`, { title, body, tag: `mail-later-${s.id}` }, getWindow).catch(
-    () => undefined
-  )
+  void showNotification(
+    `mail-later-${s.id}`,
+    { title, body, tag: `mail-later-${s.id}`, kind: mt('notify.scheduledMail') },
+    getWindow
+  ).catch(() => undefined)
 }
 
 /** Sends one now, or takes it back (to edit) */

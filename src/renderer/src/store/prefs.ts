@@ -12,6 +12,7 @@ import type { Corner } from '@renderer/calls/selfview'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
+import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailIdentity, SecurityRequest } from '@shared/mail'
 
 export type ThemeName =
@@ -179,6 +180,16 @@ export interface PrefsState {
   eventReminderStyle: 'window' | 'notification'
   /** Where the Reminders window was moved to; null: the top right corner of the screen */
   remindersPos: { x: number; y: number } | null
+  /** What else notifies (lib/notify-kinds.ts): chat messages, invitations from mail, Talk's message
+   * reminders, call recordings, and Nextcloud's own notifications of Deck, shares and mentions, and others */
+  notifyChat: boolean
+  notifyInvitations: boolean
+  notifyMessageReminders: boolean
+  notifyRecordings: boolean
+  notifyDeck: boolean
+  notifyShares: boolean
+  notifyMentions: boolean
+  notifyNextcloud: boolean
   /** The number of unanswered invitations on the calendar switch */
   invitationBadge: boolean
   /** ":-)" becomes 🙂 and ":tada:" 🎉 while typing */
@@ -395,6 +406,7 @@ export const usePrefs = create<PrefsState>()(
       eventReminders: true,
       eventReminderStyle: 'window',
       remindersPos: null,
+      ...NOTIFY_DEFAULTS,
       invitationBadge: true,
       startWithCamera: false,
       startMuted: false,

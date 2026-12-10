@@ -24,6 +24,8 @@ const h = vi.hoisted(() => {
     markRead: vi.fn<(token: string, id: number) => Promise<unknown>>(),
     tags: vi.fn<() => Promise<unknown>>(),
     notify: vi.fn<(opts: Record<string, unknown>, onClick?: () => void) => Promise<void>>(),
+    fromServer: vi.fn<(accountId: string, n: Record<string, unknown>) => void>(),
+    serverReminder: vi.fn<(accountId: string, n: Record<string, unknown>, fresh: boolean) => Promise<void>>(),
     cacheGet: vi.fn<() => Promise<unknown>>(),
     abort: vi.fn<(id: string) => Promise<void>>(),
     setBadge: vi.fn<(n: number, unread: boolean) => Promise<void>>(),
@@ -70,7 +72,15 @@ vi.mock('./actions', () => ({
   selectAccount: (...a: unknown[]) => h.actions.selectAccount(...a)
 }))
 vi.mock('./desktop-notify', () => ({
-  desktopNotify: (o: Record<string, unknown>, onClick?: () => void) => h.notify(o, onClick)
+  desktopNotify: (o: Record<string, unknown>, onClick?: () => void) => h.notify(o, onClick),
+  kindLabel: (k: string) => `kind:${k}`
+}))
+vi.mock('./server-notify', () => ({
+  notifyFromServer: (a: string, n: Record<string, unknown>) => h.fromServer(a, n)
+}))
+vi.mock('./event-reminders', () => ({
+  serverReminder: (a: string, n: Record<string, unknown>, fresh: boolean) => h.serverReminder(a, n, fresh),
+  serverRemindersLeft: () => undefined
 }))
 vi.mock('./offline', () => ({ cacheGet: () => h.cacheGet(), cachePut: later, startOffline: noop }))
 vi.mock('./features', () => ({ startFeatureWatch: noop }))
@@ -177,6 +187,8 @@ beforeEach(async () => {
     h.markRead,
     h.tags,
     h.notify,
+    h.fromServer,
+    h.serverReminder,
     h.cacheGet,
     h.abort,
     h.setBadge,
@@ -191,6 +203,7 @@ beforeEach(async () => {
   h.messages.mockImplementation(() => waiting())
   h.markRead.mockResolvedValue(undefined)
   h.notify.mockResolvedValue(undefined)
+  h.serverReminder.mockResolvedValue(undefined)
   h.cacheGet.mockResolvedValue(undefined)
   h.abort.mockResolvedValue(undefined)
   const on = (type: string, fn: () => void): void => void (h.listeners[type] ??= []).push(fn)
@@ -427,7 +440,7 @@ describe('Nextcloud notifications', () => {
     await vi.advanceTimersByTimeAsync(4000)
     expect(h.notify).toHaveBeenCalledTimes(1)
     const [shown, onClick] = h.notify.mock.calls[0]
-    expect(shown).toMatchObject({ body: 'Lunch?', tag: 'reminder/9' })
+    expect(shown).toMatchObject({ body: 'Lunch?', tag: 'reminder/9', kind: 'kind:reminder' })
     onClick?.()
     expect(h.actions.selectAccount).toHaveBeenCalledWith('acc')
     expect(h.actions.jumpToMessage).toHaveBeenCalledWith('acc', 'room1', 42)
@@ -442,6 +455,52 @@ describe('Nextcloud notifications', () => {
     })
     await vi.advanceTimersByTimeAsync(4000)
     expect(h.notify.mock.calls[0][0].body).toBeUndefined()
+  })
+
+  it('show no “remind me later” reminders when they are turned off', async () => {
+    prefs.getState().set({ notifyMessageReminders: false })
+    await connected()
+    await vi.advanceTimersByTimeAsync(4000)
+    h.notifications.mockResolvedValueOnce({
+      list: [spreed(9, { object_type: 'reminder', object_id: 'room1/42' })],
+      notModified: false
+    })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.notify).not.toHaveBeenCalled()
+  })
+
+  it('hand calendar reminders to the Reminders window, new ones as new', async () => {
+    const dav = (id: number): Record<string, unknown> => ({
+      notification_id: id,
+      app: 'dav',
+      object_type: 'dav',
+      object_id: 'abc',
+      subject: 'Standup (in 5 minutes)'
+    })
+    h.notifications.mockResolvedValueOnce({ list: [dav(3)], notModified: false })
+    await connected()
+    await vi.advanceTimersByTimeAsync(4000)
+    h.notifications.mockResolvedValueOnce({ list: [dav(3), dav(4)], notModified: false })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.serverReminder.mock.calls.map(([, n, fresh]) => [n.notification_id, fresh])).toEqual([
+      [3, false],
+      [3, false],
+      [4, true]
+    ])
+  })
+
+  it('hand the server’s other new notifications (Deck, shares, …) to be shown by kind', async () => {
+    const deck = { notification_id: 7, app: 'deck', object_type: 'card', object_id: '1', subject: 'Card' }
+    h.notifications.mockResolvedValueOnce({ list: [deck], notModified: false })
+    await connected()
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.fromServer).not.toHaveBeenCalled()
+    h.notifications.mockResolvedValueOnce({
+      list: [deck, { ...deck, notification_id: 8 }],
+      notModified: false
+    })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(h.fromServer.mock.calls.map(([, n]) => n.notification_id)).toEqual([8])
   })
 
   it('show no reminders that were there before Hubbub started', async () => {
@@ -701,14 +760,18 @@ describe('notifications of new messages', () => {
     await arrives({ type: RoomType.OneToOne, displayName: 'Bob' }, { type: RoomType.OneToOne })
     expect(h.notify).toHaveBeenCalledTimes(1)
     const [shown, onClick] = h.notify.mock.calls[0]
-    expect(shown).toMatchObject({ title: 'Bob', body: 'm11', tag: 'acc/room1' })
+    expect(shown).toMatchObject({ title: 'Bob', body: 'm11', tag: 'acc/room1', kind: 'kind:message' })
     onClick?.()
     expect(h.actions.openRoom).toHaveBeenCalledWith('acc', 'room1')
   })
 
   it('tell you who wrote in a channel when it mentions you', async () => {
     await arrives({ unreadMention: true })
-    expect(h.notify.mock.calls[0][0]).toMatchObject({ title: 'Room room1', body: 'Bob: m11' })
+    expect(h.notify.mock.calls[0][0]).toMatchObject({
+      title: 'Room room1',
+      body: 'Bob: m11',
+      kind: 'kind:mention'
+    })
   })
 
   it('stay quiet for a message in a channel that doesn’t mention you', async () => {
@@ -746,6 +809,12 @@ describe('notifications of new messages', () => {
   it('leave the text out for a sensitive conversation', async () => {
     await arrives({ type: RoomType.OneToOne, isSensitive: true })
     expect(h.notify.mock.calls[0][0].body).toBe('New message')
+  })
+
+  it('stay quiet when messages are turned off as a kind', async () => {
+    prefs.getState().set({ notifyChat: false })
+    await arrives({ type: RoomType.OneToOne })
+    expect(h.notify).not.toHaveBeenCalled()
   })
 
   it('stay quiet when notifications are off', async () => {

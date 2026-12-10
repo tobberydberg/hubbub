@@ -369,6 +369,7 @@
     "copySuffix": "edited copy"
   },
   "notify": {
-    "remindersWindow": "Hubbub reminders"
+    "remindersWindow": "Hubbub reminders",
+    "scheduledMail": "Scheduled mail"
   }
 }

@@ -22,10 +22,11 @@ import { organizerDoubt } from '@renderer/lib/mail-trust'
 import { statusVerdict } from '@renderer/lib/replay-status'
 import { t } from '@renderer/i18n'
 import { dateLocale } from '@renderer/lib/locale'
-import { showToast, useApp } from '@renderer/store/app'
+import { setApp, showToast, useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
-import { calendarAddresses, myAddresses, refreshCalendars } from './calendar'
+import { calendarAddresses, myAddresses, refreshCalendars, showCalendar } from './calendar'
+import { desktopNotify, kindLabel } from './desktop-notify'
 import { logMailDebug } from './mail-debug'
 import { calendarAccess, mayAnswer } from './calendar-access'
 
@@ -738,6 +739,7 @@ async function runScan(accountId: string): Promise<void> {
         ? t('notices:invitations.added', { name: added[0] })
         : t('notices:invitations.addedMany', { count: added.length })
     )
+    void tellAdded(accountId, added)
   }
   if (held.length) {
     // Said once per mail: it's handled now, and its banner offers to apply it
@@ -748,6 +750,35 @@ async function runScan(accountId: string): Promise<void> {
     )
   }
   if (changed) void refreshCalendars(accountId, true)
+}
+
+/** New invitations put into the calendar, as a notification (Settings → Notifications → Invitations) */
+async function tellAdded(accountId: string, added: string[]): Promise<void> {
+  const prefs = usePrefs.getState()
+  if (!prefs.notificationsEnabled || !prefs.notifyInvitations) return
+  // Focus time holds them back: they wait in the calendar (focus.ts, loaded here when needed: it leads
+  // back to this module through Mail)
+  const { useFocus } = await import('./focus')
+  if (useFocus.getState().reason) return
+  const one = added.length === 1
+  void desktopNotify(
+    {
+      title: one ? added[0] : t('notices:notify.invitationsMany', { count: added.length }),
+      kind: kindLabel('invitation'),
+      body: one
+        ? t('notices:notify.invitationsAdded')
+        : added.length > 3
+          ? t('notices:notify.andMore', { names: added.slice(0, 3).join(', '), count: added.length - 3 })
+          : added.join(', '),
+      silent: !prefs.notifySound,
+      tag: `invitations-${accountId}`
+    },
+    () => {
+      void window.hubbub.app.focusWindow()
+      setApp((s) => void (s.activeAccountId = accountId))
+      showCalendar(accountId, true)
+    }
+  )
 }
 
 let timer: ReturnType<typeof setInterval> | null = null

@@ -76,6 +76,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     sections: [
       { id: 'out-of-office', title: 'sections.notifications.out-of-office' },
       { id: 'desktop', title: 'sections.notifications.desktop' },
+      { id: 'kinds', title: 'notify.sections.kinds' },
       { id: 'focus', title: 'sections.notifications.focus' }
     ]
   },
@@ -299,22 +300,55 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['notificationsEnabled']
   ),
   e('notifications', 'desktop', 'notifications.sound.title', ['index.notifySound'], ['notifySound']),
-  e('notifications', 'desktop', 'notifications.mailNotify.title', ['index.mailNotify'], ['mailNotify']),
+  e('notifications', 'kinds', 'notify.sections.kinds', ['notify.index.kinds'], []),
+  e('notifications', 'kinds', 'notify.kinds.chat.title', ['notify.index.chat'], ['notifyChat']),
+  e('notifications', 'kinds', 'notify.kinds.calls.title', ['index.ringForCalls'], ['ringForCalls']),
   e(
     'notifications',
-    'desktop',
-    'notifications.eventReminders.title',
-    ['index.eventReminders'],
-    ['eventReminders']
+    'kinds',
+    'notify.kinds.mail.title',
+    ['index.mailNotify', 'notify.index.mail'],
+    ['mailNotify']
   ),
+  e('notifications', 'kinds', 'notify.kinds.events.title', ['index.eventReminders'], ['eventReminders']),
   e(
     'notifications',
-    'desktop',
+    'kinds',
     'notify.reminderStyle.title',
     ['notify.index.reminderStyle'],
     ['eventReminderStyle']
   ),
-  e('notifications', 'desktop', 'notifications.ringForCalls.title', ['index.ringForCalls'], ['ringForCalls']),
+  e(
+    'notifications',
+    'kinds',
+    'notify.kinds.invitations.title',
+    ['notify.index.invitations'],
+    ['notifyInvitations']
+  ),
+  e(
+    'notifications',
+    'kinds',
+    'notify.kinds.messageReminders.title',
+    ['notify.index.messageReminders'],
+    ['notifyMessageReminders']
+  ),
+  e(
+    'notifications',
+    'kinds',
+    'notify.kinds.recordings.title',
+    ['notify.index.recordings'],
+    ['notifyRecordings']
+  ),
+  e('notifications', 'kinds', 'notify.kinds.deck.title', ['notify.index.deck'], ['notifyDeck']),
+  e('notifications', 'kinds', 'notify.kinds.shares.title', ['notify.index.shares'], ['notifyShares']),
+  e('notifications', 'kinds', 'notify.kinds.mentions.title', ['notify.index.mentions'], ['notifyMentions']),
+  e(
+    'notifications',
+    'kinds',
+    'notify.kinds.nextcloud.title',
+    ['notify.index.nextcloud'],
+    ['notifyNextcloud']
+  ),
   e('notifications', 'desktop', 'notifications.test.title', ['index.testNotification']),
   e('notifications', 'focus', 'sections.notifications.focus', ['index.focusTime'], []),
   e('notifications', 'focus', 'focus.busy.title', ['index.focusBusy'], ['focusBusy']),

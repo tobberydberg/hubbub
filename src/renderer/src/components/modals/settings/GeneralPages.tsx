@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { THEMES, themeLabel } from '@renderer/lib/themes'
 import type { RailShortcut } from '@renderer/lib/rail'
-import { isOn } from '@renderer/lib/features'
 import { setApp, useApp } from '@renderer/store/app'
 import { usePrefs, type ThemeName } from '@renderer/store/prefs'
 import { setBackgroundBlur, switchCamera, switchMicrophone, switchSpeaker } from '@renderer/calls/call'
@@ -15,7 +14,7 @@ import { ChatLayoutSettings } from '../ChatLayoutSettings'
 import { FocusSettings } from '../FocusSettings'
 import { LanguageSection } from './LanguageSection'
 import { CallViewSettings } from './CallViewSettings'
-import { EventReminderStyle } from './EventReminderStyle'
+import { NotificationKinds } from './NotificationKinds'
 import { More, Row, Section } from './ui'
 
 // Settings → Appearance, Notifications, and Chat and calls.
@@ -159,7 +158,6 @@ function Shortcuts() {
 export function NotificationsPage() {
   const { t } = useTranslation('settings')
   const prefs = usePrefs()
-  const mailOn = isOn(prefs.features, 'mail')
   return (
     <>
       <OutOfOffice />
@@ -170,19 +168,10 @@ export function NotificationsPage() {
         <Row title={t('notifications.sound.title')} sub={t('notifications.sound.sub')}>
           <Toggle on={prefs.notifySound} onChange={(v) => prefs.set({ notifySound: v })} />
         </Row>
-        <Row title={t('notifications.ringForCalls.title')} sub={t('notifications.ringForCalls.sub')}>
-          <Toggle on={prefs.ringForCalls} onChange={(v) => prefs.set({ ringForCalls: v })} />
-        </Row>
-        {mailOn && (
-          <Row title={t('notifications.mailNotify.title')} sub={t('notifications.mailNotify.sub')}>
-            <Toggle on={prefs.mailNotify} onChange={(v) => prefs.set({ mailNotify: v })} />
-          </Row>
-        )}
-        <Row title={t('notifications.eventReminders.title')} sub={t('notifications.eventReminders.sub')}>
-          <Toggle on={prefs.eventReminders} onChange={(v) => prefs.set({ eventReminders: v })} />
-        </Row>
-        <EventReminderStyle />
         <TestNotification />
+      </Section>
+      <Section page="notifications" id="kinds" intro={t('notify.kindsIntro')}>
+        <NotificationKinds />
       </Section>
       <Section page="notifications" id="focus">
         <FocusSettings />

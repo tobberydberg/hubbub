@@ -42,7 +42,8 @@ vi.mock('./notifications', () => ({
 }))
 vi.mock('./desktop-notify', () => ({
   desktopNotify: (o: Record<string, unknown>, onClick?: () => void, onAction?: (i: number) => void) =>
-    h.notify(o, onClick, onAction)
+    h.notify(o, onClick, onAction),
+  kindLabel: (k: string) => `kind:${k}`
 }))
 
 const MIN = 60_000
@@ -128,7 +129,7 @@ describe('event reminders', () => {
     expect(h.notify).toHaveBeenCalledTimes(1)
     expect(h.notify.mock.calls[0][0]).toMatchObject({
       title: 'Sprint review',
-      kind: 'Event reminder',
+      kind: 'kind:event',
       actions: ['Snooze 5 minutes', 'Dismiss']
     })
     expect(String(h.notify.mock.calls[0][0].body)).toMatch(/^In 10 minutes · /)

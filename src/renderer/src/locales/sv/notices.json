@@ -1040,7 +1040,19 @@
   },
   "notify": {
     "kind": {
-      "event": "Händelsepåminnelse"
+      "event": "Händelsepåminnelse",
+      "message": "Meddelande",
+      "mention": "Omnämnande",
+      "call": "Inkommande samtal",
+      "mail": "Ny e-post",
+      "invitation": "Inbjudan",
+      "reminder": "Påminnelse",
+      "recording": "Samtalsinspelning",
+      "deck": "Deck",
+      "share": "Delat med dig",
+      "nextcloud": "Nextcloud",
+      "focus": "Fokustid",
+      "account": "Konto"
     },
     "when": {
       "now": "Nu",
@@ -1071,6 +1083,11 @@
       "open": "Öppna",
       "join": "Gå med",
       "joinIn": "Gå med i {{service}}"
-    }
+    },
+    "invitationsAdded": "Tillagd i din kalender. Svara där.",
+    "invitationsMany_one": "{{count}} inbjudan tillagd i din kalender",
+    "invitationsMany_other": "{{count}} inbjudningar tillagda i din kalender",
+    "mailFrom": "Från {{names}}",
+    "andMore": "{{names}} och {{count}} till"
   }
 }

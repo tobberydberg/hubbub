@@ -3,7 +3,7 @@ import type { NotificationAction, ServerNotification } from '@renderer/api/talk'
 import { showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { openRoom, selectAccount } from './actions'
-import { desktopNotify } from './desktop-notify'
+import { desktopNotify, kindLabel } from './desktop-notify'
 import { runNotificationAction } from './notifications'
 
 // Call recordings: when the recording server has uploaded one (or its transcript or summary), Talk
@@ -49,10 +49,11 @@ export async function onRecordingNotice(accountId: string, n: ServerNotification
     )
     return
   }
-  if (!usePrefs.getState().notificationsEnabled) return
+  if (!usePrefs.getState().notificationsEnabled || !usePrefs.getState().notifyRecordings) return
   void desktopNotify(
     {
       title: n.subject || t('notices:recordings.callRecording'),
+      kind: kindLabel('recording'),
       body: [room?.displayName, share ? t('notices:recordings.clickToShare') : n.message?.split('\n')[0]]
         .filter(Boolean)
         .join(' · '),

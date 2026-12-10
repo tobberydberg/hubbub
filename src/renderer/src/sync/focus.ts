@@ -5,7 +5,7 @@ import { useApp } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
 import { usePrefs } from '@renderer/store/prefs'
 import { upcomingEvents } from './calendar'
-import { desktopNotify } from './desktop-notify'
+import { desktopNotify, kindLabel } from './desktop-notify'
 import { isVip } from './vip'
 
 // Focus time (Settings → Notifications): during a busy meeting, a call, Do not disturb or your quiet hours,
@@ -63,6 +63,7 @@ function compute(): void {
       void desktopNotify(
         {
           title: t('notices:focus.over'),
+          kind: kindLabel('focus'),
           body: text,
           silent: !p.notifySound,
           tag: 'focus-summary'

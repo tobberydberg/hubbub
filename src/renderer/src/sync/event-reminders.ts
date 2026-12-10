@@ -32,7 +32,7 @@ import {
   upcomingEvents
 } from './calendar'
 import { calendarOn } from './calendar-access'
-import { desktopNotify } from './desktop-notify'
+import { desktopNotify, kindLabel } from './desktop-notify'
 import { dismissNotification } from './notifications'
 
 // Event reminders that stay until handled (Settings → Notifications → Event reminders). Due reminders come
@@ -132,7 +132,7 @@ function tell(item: ReminderItem): void {
   void desktopNotify(
     {
       title: item.title,
-      kind: t('notices:notify.kind.event'),
+      kind: kindLabel('event'),
       body: [when, placeText(item)].filter(Boolean).join(' · '),
       silent: !prefs.notifySound,
       tag: tagOf(item),
