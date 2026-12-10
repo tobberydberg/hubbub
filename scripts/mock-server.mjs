@@ -8,11 +8,13 @@
 // Sign in from Hubbub with server http://localhost:8686, login "alice" and any app password,
 // or use the browser login flow (the mock login page has a "Grant access" button).
 // Set MOCK_CHATTY=1 to have Bob answer your direct messages.
+// Under /ms/ it also stands in for Microsoft 365 (sign-in and Graph): see mock-microsoft.mjs.
 
 import { createServer } from 'node:http'
 import { createServer as createTlsServer } from 'node:https'
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { microsoft } from './mock-microsoft.mjs'
 
 const PORT = Number(process.env.PORT || 8686)
 const NAME = process.env.MOCK_NAME || 'Mock Cloud'
@@ -403,6 +405,8 @@ const handler = async (req, res) => {
   const q = url.searchParams
   const m = req.method
   try {
+    // A stand-in for Microsoft's sign-in and Graph (see mock-microsoft.mjs)
+    if (p.startsWith('/ms/')) return void (await microsoft(req, res, url))
     // Login flow v2
     if (m === 'POST' && p === '/index.php/login/v2') {
       const token = randomBytes(16).toString('hex')

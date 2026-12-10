@@ -13,6 +13,8 @@ export type ContactsFilter =
   | { kind: 'group'; name: string }
   | { kind: 'server' }
   | { kind: 'suggested' }
+  /** A Microsoft account's company directory (read from Graph as it's looked at, not kept here) */
+  | { kind: 'directory'; ms: string }
 
 export interface ContactsAccount {
   books: AddressBook[] | null

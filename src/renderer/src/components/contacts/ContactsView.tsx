@@ -62,6 +62,7 @@ import {
 } from '@renderer/sync/server-people'
 import { dateLocale } from '@renderer/lib/locale'
 import { useRovingList } from '../common/roving'
+import { DirectoryView } from './DirectoryView'
 
 // Contacts: everyone (the people in your address books and on the server, as one list), with search; the
 // one chosen on the right, with what you can do with them, or the form for writing a contact.
@@ -142,6 +143,7 @@ export function ContactsView({ accountId }: { accountId: string }) {
     name: '.contacts-row-name'
   })
   if (state?.filter.kind === 'suggested') return <Suggestions accountId={accountId} />
+  if (state?.filter.kind === 'directory') return <DirectoryView accountId={accountId} ms={state.filter.ms} />
 
   return (
     <main className={`center contacts-view${drop.over ? ' drop-target' : ''}`} {...drop.props}>

@@ -88,5 +88,23 @@
     "dontSuggest": "Don’t suggest",
     "emptyTitle": "Suggested contacts",
     "emptyText": "People who send you mail and aren’t in your contacts, the most mails first. Add them with one click."
+  },
+  "msPeople": {
+    "directory": "Directory",
+    "directoryOf": "{{org}} directory",
+    "directoryOfAccount": "Directory ({{email}})",
+    "search": "Search the directory",
+    "searchIn": "Search: {{name}}",
+    "reading": "Reading the directory…",
+    "empty": "No one in the directory.",
+    "error": "The directory can’t be read: {{error}}",
+    "emptyText": "Everyone in your organization. Search by name or address, or scroll through everyone by name.",
+    "emptyTextCount_one": "One person in your organization. Search by name or address.",
+    "emptyTextCount_other": "{{count}} people in your organization. Search by name or address, or scroll through everyone by name.",
+    "readOnly": "From your organization’s directory (read-only).",
+    "readOnlyOf": "From the {{org}} directory (read-only).",
+    "basicOnly": "The directory gives Hubbub names, addresses and pictures only: job title, department, office and phone numbers show for the people you work with.",
+    "throttled": "Microsoft asked Hubbub to wait a moment. Try again shortly.",
+    "noMatch": "No one in the directory matches"
   }
 }

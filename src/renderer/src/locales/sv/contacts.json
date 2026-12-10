@@ -88,5 +88,23 @@
     "dontSuggest": "Föreslå inte",
     "emptyTitle": "Föreslagna kontakter",
     "emptyText": "Personer som skickar e-post till dig och inte finns bland dina kontakter, de som skickar mest först. Lägg till dem med ett klick."
+  },
+  "msPeople": {
+    "directory": "Katalog",
+    "directoryOf": "Katalogen för {{org}}",
+    "directoryOfAccount": "Katalog ({{email}})",
+    "search": "Sök i katalogen",
+    "searchIn": "Sök: {{name}}",
+    "reading": "Läser katalogen…",
+    "empty": "Ingen i katalogen.",
+    "error": "Katalogen kan inte läsas: {{error}}",
+    "emptyText": "Alla i din organisation. Sök på namn eller adress, eller bläddra bland alla efter namn.",
+    "emptyTextCount_one": "En person i din organisation. Sök på namn eller adress.",
+    "emptyTextCount_other": "{{count}} personer i din organisation. Sök på namn eller adress, eller bläddra bland alla efter namn.",
+    "readOnly": "Från din organisations katalog (skrivskyddad).",
+    "readOnlyOf": "Från katalogen för {{org}} (skrivskyddad).",
+    "basicOnly": "Katalogen ger Hubbub bara namn, adresser och bilder: titel, avdelning, kontor och telefonnummer visas för dem du arbetar med.",
+    "throttled": "Microsoft bad Hubbub vänta en stund. Försök igen strax.",
+    "noMatch": "Ingen i katalogen matchar"
   }
 }

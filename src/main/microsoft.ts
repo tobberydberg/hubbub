@@ -526,9 +526,11 @@ export function graphPhoto(id: string, userId: string): Promise<string | null> {
     let url: string | null = null
     let keep = PHOTO_AGE
     try {
-      // A small one; someone whose picture is only in the directory (no mailbox) has just the original
+      // A small one; someone whose picture is only in the directory (no mailbox) has just the original.
+      // "ImageNotFound" is someone without a picture: not asked again
       let res = await graphBuffer(id, { method: 'GET', path: `/users/${user}/photos/96x96/$value` })
-      if (res.status === 404)
+      const code = (res.data as { error?: { code?: string } } | null)?.error?.code
+      if (res.status === 404 && code !== 'ImageNotFound')
         res = await graphBuffer(id, { method: 'GET', path: `/users/${user}/photo/$value` })
       const type = res.buffer ? imageType(res.buffer, res.type) : null
       if (res.buffer && type && res.buffer.length <= PHOTO_MAX_BYTES)

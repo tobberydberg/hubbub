@@ -244,7 +244,10 @@ describe('pictures from the directory', () => {
     const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
     graphFetch.mockImplementation(async (url) => {
       if (url.includes('/token')) return json({ access_token: 'at', expires_in: 3600 })
-      if (url.endsWith('/users/u1/photos/96x96/$value')) return json({ error: { message: 'none' } }, 404)
+      if (url.endsWith('/users/u1/photos/96x96/$value'))
+        return json({ error: { code: 'ResourceNotFound', message: 'none' } }, 404)
+      if (url.endsWith('/users/u2/photos/96x96/$value'))
+        return json({ error: { code: 'ImageNotFound', message: 'none' } }, 404)
       if (url.endsWith('/users/u1/photo/$value'))
         return new Response(jpeg, { headers: { 'Content-Type': 'application/octet-stream' } })
       return json({ error: { message: 'none' } }, 404)
@@ -254,7 +257,13 @@ describe('pictures from the directory', () => {
     const calls = graphFetch.mock.calls.length
     expect(await ms.graphPhoto('acc1', 'u1')).toBe(url)
     expect(graphFetch.mock.calls.length).toBe(calls)
-    // Someone without one: null, also kept
+    // Someone without one: null, also kept, and the original isn't asked for
+    const before = graphFetch.mock.calls.length
     expect(await ms.graphPhoto('acc1', 'u2')).toBeNull()
+    expect(graphFetch.mock.calls.slice(before).map(([u]) => u)).toEqual([
+      'http://graph.test/v1.0/users/u2/photos/96x96/$value'
+    ])
+    expect(await ms.graphPhoto('acc1', 'u2')).toBeNull()
+    expect(graphFetch.mock.calls.length).toBe(before + 1)
   })
 })

@@ -20,6 +20,18 @@ MOCK_CHATTY=1 npm run mock-server                     # Bob replies to your dire
 Add the server in Hubbub with login `alice` and any app password. The browser login flow works too: the
 mock login page has a **Grant access** button.
 
+The mock server also stands in for Microsoft 365 (sign-in and Microsoft Graph: contacts, a company
+directory of a few hundred people, the people you work with, pictures, an empty mailbox) under `/ms/`. Point
+a development build at it, then sign in in **Settings → Microsoft 365** with any client ID:
+
+```bash
+HUBBUB_MS_LOGIN_URL=http://127.0.0.1:8686/ms/login HUBBUB_MS_GRAPH_URL=http://127.0.0.1:8686/ms/graph/v1.0 npm run dev
+```
+
+`MOCK_MS_PERSONAL=1` makes it a personal (Outlook.com) account, `MOCK_MS_CONSENT=refuse` refuses the company
+directory's permissions as a tenant without admin consent does, and `MOCK_MS_THROTTLE=n` throttles every
+n-th directory request (see `scripts/mock-microsoft.mjs`).
+
 To keep your development data separate from an installed Hubbub, set a separate profile directory:
 
 ```bash

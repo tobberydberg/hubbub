@@ -16437,3 +16437,28 @@ button.deck2-attachment-name:hover {
   background: var(--sb-08);
   color: var(--sidebar-text);
 }
+
+/* ms-people: a Microsoft account's company directory in Contacts, and its switch in Settings */
+.ms-directory-note {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin: 18px 0 0;
+  color: var(--cc-64);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.ms-directory-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.ms-directory-refused {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ms-directory-refused p {
+  margin: 0;
+  color: inherit;
+}

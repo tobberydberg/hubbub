@@ -101,6 +101,12 @@ All notable changes to Hubbub are documented here. The format follows
   organization's administrator may need to grant consent for these first; if Microsoft refuses the sign-in
   for that reason, Hubbub says so and offers to turn the directory off again, and the account keeps working
   as before. The help for registering the app lists the two permissions.
+- **Your organization's directory in Contacts**: with the company directory on, Contacts' sidebar has
+  **_Organization_ directory** next to the account's own contacts. It lists everyone by name, more as you
+  scroll (a large organization is never read all at once), and finds people by name or address as you type.
+  Someone's card shows their picture (or initials), address, and for the people you work with their job
+  title, department, office and phones; from it you can write to them, invite them to a meeting, and message
+  or call them when they're on your Nextcloud server too. Read-only.
 
 ### Changed
 

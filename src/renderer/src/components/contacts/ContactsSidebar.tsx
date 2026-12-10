@@ -12,6 +12,7 @@ import { useMsShown } from '@renderer/sync/microsoft'
 import { loadMsContacts, msBooks } from '@renderer/sync/ms-contacts'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { PartSettingsButton } from '../common/PartSettings'
+import { DirectoryItem } from './DirectoryItem'
 
 // Contacts' sidebar: a new contact, and which contacts to show: everyone (your contacts and the people on
 // the server), one address book, the people on the server, or a group.
@@ -24,6 +25,7 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const state = useContacts((s) => s.accounts[accountId])
   const ms = useMsShown(accountId, 'contacts')
+  const directories = useMsShown(accountId, 'directory').accounts
   // In a Microsoft account's hub, its contacts alone (read whatever the server's address books do)
   const msLoaded = useContacts((s) => ms.accounts.every((id) => !!s.accounts[accountId]?.ms?.[id]))
   const loaded = ms.onlyMs ? msLoaded : !!state?.books
@@ -58,7 +60,9 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
         ? everyone.all.length
         : f.kind === 'server'
           ? everyone.server.length
-          : saved.filter((c) => (f.kind === 'book' ? c.book === f.href : c.groups.includes(f.name))).length
+          : saved.filter((c) =>
+              f.kind === 'book' ? c.book === f.href : f.kind === 'group' && c.groups.includes(f.name)
+            ).length
   const show = (f: ContactsFilter) => () => {
     updateContacts(accountId, (c) => {
       c.filter = f
@@ -125,12 +129,21 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
             suggestions &&
             item({ kind: 'suggested' }, <MailPlus size={16} />, t('sidebar.suggestedFromMail'))}
         </div>
-        {ms.accounts.length > 0 && (
+        {(ms.accounts.length > 0 || directories.length > 0) && (
           <div className="cal-section">
             <div className="cal-section-title">{t('sidebar.microsoft')}</div>
             {msBooks(ms.accounts).map((b) =>
               item({ kind: 'book', href: b.href }, <Cloud size={16} />, b.name)
             )}
+            {directories.map((id) => (
+              <DirectoryItem
+                key={id}
+                accountId={accountId}
+                ms={id}
+                many={directories.length > 1}
+                active={filter.kind === 'directory' && filter.ms === id}
+              />
+            ))}
           </div>
         )}
         {!ms.onlyMs && groups.length > 0 && (
