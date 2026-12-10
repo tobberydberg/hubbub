@@ -1691,6 +1691,9 @@ Calls in Hubbub, group messages and in-app updates.
   the release's checksums, swapped in when Hubbub quits or restarts), and Linux .deb and .rpm installs update
   from inside the app too (asking for the administrator password). Settings → About shows progress, a "What's
   new" link and Restart now; the banner can be dismissed until quitting.
+- **Deck's guide** covers sharing a board, a card's attachments, a board's tags, moving lists and the "done"
+  list, and its "Not in Hubbub yet" is down to card colours, start dates, a board's other settings and
+  Upcoming cards. The hint on a board's **Open in Nextcloud** says the same.
 
 ### Fixed
 
