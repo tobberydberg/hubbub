@@ -10,7 +10,7 @@ import {
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Files opened in the computer's own app: a fake server (its fetch, uploads and versions), Electron's
@@ -108,7 +108,7 @@ describe('opening a file in the computer’s app', () => {
     const m = await start()
     expect(await m.openOutside('acc', '/Talks/Deck.pptx', 'Deck.pptx')).toEqual({ app: null, edited: false })
     const path = opened()
-    expect(path.endsWith('/Deck.pptx')).toBe(true)
+    expect(basename(path)).toBe('Deck.pptx')
     expect(dirname(dirname(path))).toBe(root)
     expect(readFileSync(path, 'utf8')).toBe('v1 content')
     if (process.platform !== 'win32') {
@@ -147,7 +147,7 @@ describe('opening a file in the computer’s app', () => {
     const m = await start()
     await m.openOutside('acc', '/x/Deck.pptx', '../../Library/a:b?.pptx')
     expect(dirname(dirname(opened()))).toBe(root)
-    expect(opened().endsWith('/a_b_.pptx')).toBe(true)
+    expect(basename(opened())).toBe('a_b_.pptx')
     // A path that climbs out of the user's files isn't fetched
     await expect(m.openOutside('acc', '/../other/Deck.pptx', 'Deck.pptx')).rejects.toThrow('Invalid path')
   })
