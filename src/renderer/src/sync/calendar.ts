@@ -1,4 +1,5 @@
 import { t } from '@renderer/i18n'
+import { serverHasTalk } from '@renderer/lib/server-parts'
 import { loadMsRanges, msEventsIn, refreshMsCalendars } from './ms-calendar'
 import {
   parseCalendarList,
@@ -147,7 +148,8 @@ function context(accountId: string, calendarHref: string): Parameters<typeof par
   return {
     calendarHref,
     serverUrl: account?.info.serverUrl ?? '',
-    myEmails: myAddresses(accountId)
+    myEmails: myAddresses(accountId),
+    talk: serverHasTalk(account)
   }
 }
 
@@ -460,7 +462,7 @@ export function openEvent(accountId: string, event: CalendarEvent): void {
 export function joinEventCall(accountId: string, event: CalendarEvent): void {
   const token = event.talkToken
   const account = useApp.getState().accounts[accountId]
-  if (!token || !account) return
+  if (!token || !account || !serverHasTalk(account)) return
   if (account.rooms[token]) void requestCall(accountId, token)
   // Not in it (any more): join it through its link, as the link in the invitation would
   else
@@ -472,7 +474,7 @@ export function joinEventCall(accountId: string, event: CalendarEvent): void {
 /** Opens the event's Talk conversation in the chat. */
 export function openEventChat(accountId: string, event: CalendarEvent): void {
   const token = event.talkToken
-  if (!token) return
+  if (!token || !serverHasTalk(useApp.getState().accounts[accountId])) return
   showCalendar(accountId, false)
   if (useApp.getState().accounts[accountId]?.rooms[token]) openRoom(accountId, token)
   else void reopenByLink(accountId, token, event.title)

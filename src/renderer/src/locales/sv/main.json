@@ -330,7 +330,6 @@
       "notNextcloud": "Det här ser inte ut som en Nextcloud-server (inloggningsflödet hittades inte).",
       "serverHttp": "Servern svarade med HTTP {{status}}",
       "flowGone": "Inloggningsflödet hittades inte",
-      "noTalk": "Nextcloud Talk är inte aktiverat på den här servern.",
       "badAnswer": "Serverns svar på inloggningen är inte giltigt.",
       "badProtocol": "Servern bad om att öppna en {{protocol}}-adress för att logga in, vilket Hubbub inte gör.",
       "otherSite": "Servern bad om inloggning på en annan webbplats ({{host}}), vilket Hubbub inte gör.",
@@ -371,5 +370,8 @@
   "notify": {
     "remindersWindow": "Hubbub-påminnelser",
     "scheduledMail": "Schemalagd e-post"
+  },
+  "noTalk": {
+    "notNextcloud": "Det här ser inte ut som en Nextcloud-server: den berättade inte vad den har."
   }
 }

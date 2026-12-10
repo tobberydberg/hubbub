@@ -37,7 +37,7 @@ import {
 import { initials } from '@renderer/lib/messages'
 import { useContacts, updateContacts, contactKey, type ContactsAccount } from '@renderer/store/contacts'
 import { callPeople, openDirectMessage } from '@renderer/sync/actions'
-import { useFeature } from '@renderer/sync/features'
+import { useFeature, useHasTalk } from '@renderer/sync/features'
 import { VipToggle } from '../common/VipStar'
 import { useDropTarget } from '../common/drop'
 import { dropInContacts } from '@renderer/sync/drops'
@@ -254,6 +254,7 @@ function ContactAvatar({ accountId, contact, size }: { accountId: string; contac
 
 function ContactCard({ accountId, contact }: { accountId: string; contact: Contact }) {
   const { t } = useTranslation(['contacts', 'common'])
+  const talk = useHasTalk(accountId)
   const calendar = useCalendarAccess(accountId)
   const writable = writableBooks(accountId).includes(contact.book)
   const email = contact.emails[0]?.value
@@ -303,7 +304,7 @@ function ContactCard({ accountId, contact }: { accountId: string; contact: Conta
         )}
       </div>
       <div className="pc-actions contact-actions">
-        {contact.userId && (
+        {contact.userId && talk && (
           <>
             <button className="ev-btn" onClick={() => void openDirectMessage(accountId, contact.userId!)}>
               <MessageSquare size={15} /> {t('card.message')}

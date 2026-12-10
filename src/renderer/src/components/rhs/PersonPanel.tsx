@@ -26,7 +26,7 @@ import { absenceOf, absenceUntil } from '@renderer/sync/absence'
 import { callPeople, openDirectMessage, openRoom } from '@renderer/sync/actions'
 import { openEvent } from '@renderer/sync/calendar'
 import { contactByEmail } from '@renderer/sync/contacts'
-import { useFeature } from '@renderer/sync/features'
+import { useFeature, useHasTalk } from '@renderer/sync/features'
 import { openFile } from '@renderer/sync/file-browser'
 import { writeTo } from '@renderer/sync/mail'
 import {
@@ -101,6 +101,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
   const { t } = useTranslation('chat')
   const mailOn = useFeature(accountId, 'mail')
   const callsOn = useFeature(accountId, 'calls')
+  const talk = useHasTalk(accountId)
   const key = `${accountId}/${person.userId ?? ''}/${person.email ?? ''}`
   const card = useLoad<PersonCard>(
     () => (person.userId ? loadPersonCard(accountId, person.userId) : Promise.resolve(null)),
@@ -178,7 +179,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
         </div>
       )}
       <div className="pc-actions person-actions">
-        {person.userId && (
+        {person.userId && talk && (
           <button className="ev-btn" onClick={() => void openDirectMessage(accountId, person.userId!)}>
             <MessageSquare size={15} /> {t('person.message')}
           </button>
@@ -195,7 +196,7 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
             <Mail size={15} /> {t('person.mail')}
           </button>
         )}
-        {person.userId && (
+        {person.userId && talk && (
           <button
             className="ev-btn light"
             onClick={() => void callPeople(accountId, [{ id: person.userId!, name }])}

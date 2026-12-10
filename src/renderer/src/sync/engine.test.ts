@@ -30,6 +30,8 @@ const h = vi.hoisted(() => {
     abort: vi.fn<(id: string) => Promise<void>>(),
     setBadge: vi.fn<(n: number, unread: boolean) => Promise<void>>(),
     accountsList: vi.fn<() => Promise<unknown[]>>(),
+    missingApps: vi.fn<(accountId: string, has: Record<string, boolean>) => void>(),
+    ownStatus: vi.fn<(accountId: string) => Promise<void>>(),
     actions: {
       jumpToMessage: vi.fn(),
       openRoom: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock('@renderer/api/talk', () => ({
     markRead: (token: string, id: number) => h.markRead(token, id),
     tags: () => h.tags()
   }),
+  setMissingApps: (accountId: string, has: Record<string, boolean>) => h.missingApps(accountId, has),
   TalkError: class TalkError extends Error {
     constructor(
       message: string,
@@ -83,11 +86,15 @@ vi.mock('./event-reminders', () => ({
   serverRemindersLeft: () => undefined
 }))
 vi.mock('./offline', () => ({ cacheGet: () => h.cacheGet(), cachePut: later, startOffline: noop }))
-vi.mock('./features', () => ({ startFeatureWatch: noop }))
+vi.mock('./features', () => ({ startFeatureWatch: noop, startTalkWatch: noop }))
 vi.mock('@renderer/store/downloads', () => ({ startDownloads: noop }))
 vi.mock('./statuses', () => ({ startStatuses: noop }))
 vi.mock('./call-log', () => ({ startCallLog: noop }))
-vi.mock('./status', () => ({ notePresenceInRooms: noop, refreshOwnStatus: later, startHeartbeat: noop }))
+vi.mock('./status', () => ({
+  notePresenceInRooms: noop,
+  refreshOwnStatus: (accountId: string) => h.ownStatus(accountId),
+  startHeartbeat: noop
+}))
 vi.mock('./absence', () => ({ loadOwnAbsence: later }))
 vi.mock('./visited', () => ({ rememberVisited: noop }))
 vi.mock('./threads', () => ({
@@ -193,6 +200,8 @@ beforeEach(async () => {
     h.abort,
     h.setBadge,
     h.accountsList,
+    h.missingApps,
+    h.ownStatus,
     ...Object.values(h.actions)
   ] as ReturnType<typeof vi.fn<Fn>>[])
     f.mockReset()
@@ -206,6 +215,7 @@ beforeEach(async () => {
   h.serverReminder.mockResolvedValue(undefined)
   h.cacheGet.mockResolvedValue(undefined)
   h.abort.mockResolvedValue(undefined)
+  h.ownStatus.mockResolvedValue(undefined)
   const on = (type: string, fn: () => void): void => void (h.listeners[type] ??= []).push(fn)
   vi.stubGlobal('window', {
     localStorage,
@@ -388,6 +398,85 @@ describe('connecting to a server', () => {
     await flush()
     expect(h.currentUser.mock.calls).toEqual([['down']])
     expect(h.rooms).not.toHaveBeenCalled()
+  })
+})
+
+describe('a server without Talk', () => {
+  const noTalk = (extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    features: [],
+    config: {},
+    talk: false,
+    userStatus: true,
+    ...extra
+  })
+
+  it('is online without conversations, and Talk is never asked', async () => {
+    h.capabilities.mockResolvedValue(noTalk())
+    await connected('acc')
+    expect(acc()).toMatchObject({ status: 'online', roomsLoaded: true, rooms: {}, activeToken: null })
+    expect(h.rooms).not.toHaveBeenCalled()
+    expect(h.tags).not.toHaveBeenCalled()
+    expect(h.missingApps).toHaveBeenCalledWith('acc', { talk: false, userStatus: true })
+    // Its status, as with Talk: the User status app is a different one
+    expect(h.ownStatus).toHaveBeenCalledWith('acc')
+  })
+
+  it('without the User status app, your status isn’t asked for either', async () => {
+    h.capabilities.mockResolvedValue(noTalk({ userStatus: false }))
+    await connected('acc')
+    expect(h.missingApps).toHaveBeenCalledWith('acc', { talk: false, userStatus: false })
+    expect(h.ownStatus).not.toHaveBeenCalled()
+  })
+
+  it('is asked what it has instead of its conversations, and connects as usual once Talk is there', async () => {
+    h.capabilities.mockResolvedValue(noTalk())
+    await connected('acc', [room('room1')])
+    h.capabilities.mockClear()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(h.capabilities).toHaveBeenCalledTimes(1)
+    expect(h.rooms).not.toHaveBeenCalled()
+    // Talk installed meanwhile
+    h.capabilities.mockResolvedValue(caps())
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(acc().status).toBe('online')
+    expect(Object.keys(acc().rooms)).toEqual(['room1'])
+    expect(acc().caps?.talk).not.toBe(false)
+  })
+
+  it('goes on without Talk when Talk is removed, instead of failing', async () => {
+    await connected('acc', [room('room1')])
+    h.rooms.mockRejectedValue(new TalkError('Not Found', 404))
+    h.capabilities.mockResolvedValue(noTalk())
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(acc()).toMatchObject({ status: 'online', rooms: {}, error: undefined })
+    expect(h.missingApps).toHaveBeenLastCalledWith('acc', { talk: false, userStatus: true })
+    // And isn't asked for conversations again
+    h.rooms.mockClear()
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(h.rooms).not.toHaveBeenCalled()
+  })
+
+  it('a conversation list that isn’t found while Talk is still there fails as before', async () => {
+    await connected('acc', [room('room1')])
+    h.rooms.mockRejectedValue(new TalkError('Not Found', 404))
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(acc()).toMatchObject({ status: 'offline', errorStatus: 404 })
+  })
+
+  it('shows as offline when it can’t be reached, and signed out when it says so', async () => {
+    h.capabilities.mockResolvedValue(noTalk())
+    await connected('acc')
+    h.capabilities.mockRejectedValue(new TalkError('Unauthorized', 401))
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(acc().status).toBe('unauthorized')
+  })
+
+  it('still has its Nextcloud notifications checked', async () => {
+    h.capabilities.mockResolvedValue(noTalk())
+    await connected('acc')
+    h.notifications.mockClear()
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(h.notifications).toHaveBeenCalledTimes(2)
   })
 })
 

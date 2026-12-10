@@ -1089,5 +1089,8 @@
     "invitationsMany_other": "{{count}} invitations added to your calendar",
     "mailFrom": "From {{names}}",
     "andMore": "{{names}} and {{count}} more"
+  },
+  "noTalk": {
+    "notOnServer": "This server doesn’t have that app"
   }
 }

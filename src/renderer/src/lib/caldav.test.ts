@@ -264,6 +264,10 @@ describe('parseEvents', () => {
     expect(events.find((e) => e.uid === 'review')?.talkToken).toBeUndefined()
   })
 
+  it('finds no conversation on a server without Talk', () => {
+    expect(parseEvents(report, { ...ctx, talk: false }).every((e) => e.talkToken === undefined)).toBe(true)
+  })
+
   it('reads invitations: organizer, attendees and the user’s own answer', () => {
     const review = events.find((e) => e.uid === 'review')!
     expect(review.title).toBe('Architecture review & planning')

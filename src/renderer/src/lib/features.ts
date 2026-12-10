@@ -2,7 +2,8 @@ import { t } from '@renderer/i18n'
 
 // The parts of Hubbub besides the chat, which can each be turned off in Settings → Features. A part that
 // is off doesn't show anywhere (its switch, its sidebar entry, its menu items, its links) and does no
-// work in the background. The chat itself and calling are always there; the list of calls can be off.
+// work in the background. The chat itself and calling are always there on a server with Talk; the list
+// of calls can be off. A part a server doesn't have doesn't show for it, even when on.
 
 export type FeatureId =
   | 'calls'
@@ -22,7 +23,7 @@ export type FeatureId =
   | 'menubar'
 
 /** What a part needs on the server, named in settings:featureNeeds.<id> */
-export type FeatureNeeds = 'mail' | 'notes' | 'deck' | 'whiteboard' | 'assistant'
+export type FeatureNeeds = 'talk' | 'mail' | 'notes' | 'deck' | 'whiteboard' | 'assistant'
 
 export interface Feature {
   id: FeatureId
@@ -34,11 +35,11 @@ export interface Feature {
 // (features.<id>.name and .description), asked for when shown: featureName(), featureDescription().
 export const FEATURES: Feature[] = [
   { id: 'today' },
-  { id: 'threads' },
+  { id: 'threads', needs: 'talk' },
   { id: 'activity' },
   { id: 'followup' },
   { id: 'mail', needs: 'mail' },
-  { id: 'calls' },
+  { id: 'calls', needs: 'talk' },
   { id: 'calendar' },
   { id: 'contacts' },
   { id: 'files' },

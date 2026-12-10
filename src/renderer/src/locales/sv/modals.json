@@ -269,5 +269,8 @@
   "certificate": {
     "title": "Certifikat som inte är betrott",
     "trust": "Lita på certifikatet"
+  },
+  "noTalk": {
+    "serverWithoutTalk": "Den här servern har inte Talk, så Hubbub visar dess andra delar utan chatt och samtal. Om Talk installeras senare dyker chatten upp av sig själv."
   }
 }

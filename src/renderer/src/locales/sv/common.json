@@ -538,5 +538,11 @@
   },
   "notify": {
     "remindersWindow": "Påminnelsefönstret"
+  },
+  "noTalk": {
+    "sidebarNote": "Den här servern har inte Talk, så här finns ingen chatt. Dess andra delar finns i fältet till vänster.",
+    "nothingTitle": "Inget från {{server}} att visa",
+    "nothingText": "Den här servern har inte Talk, och de delar av Hubbub som den har är avstängda.",
+    "openFeatures": "Välj funktioner"
   }
 }

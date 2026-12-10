@@ -1,4 +1,5 @@
 import { RoomType } from '@shared/talk-types'
+import { serverHasUserStatus } from '@renderer/lib/server-parts'
 import { useApp } from '@renderer/store/app'
 import { setStatuses, type PersonStatus } from '@renderer/store/statuses'
 
@@ -39,6 +40,8 @@ let lastAccount: string | null = null
 function tick(): void {
   const accountId = useApp.getState().activeAccountId
   if (!accountId || document.hidden) return
+  // A server without the User status app has no statuses to read
+  if (!serverHasUserStatus(useApp.getState().accounts[accountId])) return
   if (accountId === lastAccount && Date.now() - last < EVERY) return
   last = Date.now()
   lastAccount = accountId

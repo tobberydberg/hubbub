@@ -28,6 +28,7 @@ import {
   X
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useHasTalk } from '@renderer/sync/features'
 import { media } from '@shared/ipc'
 import { crumbs } from '@renderer/lib/files'
 import { startDrag } from '@renderer/lib/drag'
@@ -564,6 +565,7 @@ function FileMenu({
   onClose: () => void
 }) {
   const { t } = useTranslation(['files', 'common'])
+  const talk = useHasTalk(accountId)
   const f = files[0]
   const office = useOfficeApp(accountId, f.folder ? null : f)
   const computerApp = useDefaultApp(f.folder ? null : f.name)
@@ -712,7 +714,7 @@ function FileMenu({
           onClick={run(() => openSharing(accountId, f))}
         />
       )}
-      {f.shareable && (
+      {f.shareable && talk && (
         <MenuItem
           icon={<Share2 size={18} />}
           label={t('menu.shareInConversation')}

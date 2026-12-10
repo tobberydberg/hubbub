@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useHasTalk } from '@renderer/sync/features'
 import {
   CalendarDays,
   ChevronLeft,
@@ -72,6 +73,7 @@ export function EventMenu({
   onClose: () => void
 }) {
   const { t } = useTranslation(['calendar', 'common'])
+  const talk = useHasTalk(accountId)
   const { event, anchor } = state
   const [sub, setSub] = useState<'calendar' | 'delete' | null>(null)
   const rights = eventRights(accountId, event)
@@ -277,7 +279,7 @@ export function EventMenu({
               onClick={act(() => emailParticipants(accountId, event))}
             />
           )}
-          {users.length > 0 && (
+          {users.length > 0 && talk && (
             <MenuItem
               icon={<MessagesSquare size={18} />}
               label={

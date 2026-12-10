@@ -44,12 +44,34 @@ interface CallOptions {
   ifNoneMatch?: string
 }
 
+/** Where the apps' APIs are that a server may not have: Talk and User status */
+const APP_PATHS = { talk: SPREED, userStatus: '/ocs/v2.php/apps/user_status/' }
+type OptionalApp = keyof typeof APP_PATHS
+
+/** Per server, the apps it doesn't have, as its capabilities last said (see setMissingApps) */
+const missingApps = new Map<string, Set<OptionalApp>>()
+
+/** What the server has, as its capabilities said: the APIs of apps it doesn't have aren't asked */
+export function setMissingApps(accountId: string, has: Record<OptionalApp, boolean>): void {
+  const missing = (Object.keys(APP_PATHS) as OptionalApp[]).filter((app) => !has[app])
+  if (missing.length) missingApps.set(accountId, new Set(missing))
+  else missingApps.delete(accountId)
+}
+
+/** A request to an app the server doesn't have: answered here as the server would (404), never sent */
+export function appMissing(accountId: string, path: string): boolean {
+  const missing = missingApps.get(accountId)
+  return !!missing && [...missing].some((app) => path.startsWith(APP_PATHS[app]))
+}
+
 async function raw<T>(
   accountId: string,
   method: HttpMethod,
   path: string,
   opts: CallOptions = {}
 ): Promise<OcsResponse<T>> {
+  if (appMissing(accountId, path))
+    return { ok: false, status: 404, error: t('notices:noTalk.notOnServer'), data: null, headers: {} }
   const req: OcsRequest = { accountId, method, path, ...opts }
   return window.hubbub.ocs<T>(req)
 }
@@ -333,16 +355,24 @@ export function talk(accountId: string) {
     call<T>(accountId, 'DELETE', path, { query })
 
   return {
+    /** What the server can do: Talk's capabilities (empty, with `talk: false`, without Talk) and others' */
     async capabilities(): Promise<TalkCapabilities> {
       const data = await get<{
         capabilities: {
           spreed?: TalkCapabilities
           notes?: TalkCapabilities['notes']
           deck?: TalkCapabilities['deck']
+          user_status?: { enabled?: boolean }
         }
       }>('/ocs/v2.php/cloud/capabilities')
-      if (!data.capabilities.spreed) throw new TalkError(t('notices:talkApi.noTalk'), 404)
-      return { ...data.capabilities.spreed, notes: data.capabilities.notes, deck: data.capabilities.deck }
+      const caps = data.capabilities ?? {}
+      return {
+        ...(caps.spreed ?? { features: [], config: {} }),
+        talk: !!caps.spreed,
+        userStatus: !!caps.user_status && caps.user_status.enabled !== false,
+        notes: caps.notes,
+        deck: caps.deck
+      }
     },
     currentUser: () => get<CurrentUser>('/ocs/v2.php/cloud/user'),
 

@@ -28,6 +28,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
+import { useHasTalk } from '@renderer/sync/features'
 import type { MailAttachment, MailBody, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { calendarItems, eventWhen, type MailCalendarItem } from '@renderer/lib/mail-calendar'
@@ -96,6 +97,7 @@ const fullDate = (ms: number): string =>
 
 export function MailReader({ accountId }: { accountId: string }) {
   const { t } = useTranslation('mail')
+  const talk = useHasTalk(accountId)
   const open = useMail((s) => s.accounts[accountId]?.open)
   const selectedCount = useMail((s) => s.accounts[accountId]?.selected.length ?? 0)
   const menu = useMenuState()
@@ -167,13 +169,15 @@ export function MailReader({ accountId }: { accountId: string }) {
           >
             <Forward size={18} />
           </button>
-          <button
-            className="icon-btn"
-            title={t('discuss.title')}
-            onClick={() => useMail.setState((st) => void (st.discuss = { accountId, messages }))}
-          >
-            <MessagesSquare size={18} />
-          </button>
+          {talk && (
+            <button
+              className="icon-btn"
+              title={t('discuss.title')}
+              onClick={() => useMail.setState((st) => void (st.discuss = { accountId, messages }))}
+            >
+              <MessagesSquare size={18} />
+            </button>
+          )}
           <span className="mail-reader-sep" />
           <button
             className="icon-btn"

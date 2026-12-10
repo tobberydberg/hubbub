@@ -164,16 +164,18 @@ async function finishLogin(
   const capData = caps.data as {
     capabilities?: { spreed?: unknown; theming?: { color?: string; name?: string } }
   } | null
-  if (!capData?.capabilities?.spreed) {
-    return { ok: false, error: mt('polish2.accounts.noTalk') }
+  // Any Nextcloud will do: what it has (Talk, Mail, Notes, …) decides which parts of Hubbub show for it
+  if (!caps.ok || !capData?.capabilities) {
+    return { ok: false, error: mt('noTalk.notNextcloud') }
   }
+  const talk = !!capData.capabilities.spreed
 
   const u = user.data as { id: string; displayname: string }
   const existing = accounts.find((a) => a.serverUrl === serverUrl && a.userId === u.id)
   if (existing) {
     // Re-login: replace the credentials of the existing account
     const secret = encryptSecret(appPassword)
-    Object.assign(existing, { loginName, secret: secret.value, secretEncrypted: secret.encrypted })
+    Object.assign(existing, { loginName, talk, secret: secret.value, secretEncrypted: secret.encrypted })
     credentialCache.delete(existing.id)
     save()
     return { ok: true, account: publicInfo(existing) }
@@ -189,6 +191,7 @@ async function finishLogin(
     displayName: u.displayname || u.id,
     label: label.trim() || capData.capabilities.theming?.name || host,
     color: capData.capabilities.theming?.color || COLORS[accounts.length % COLORS.length],
+    talk,
     secret: secret.value,
     secretEncrypted: secret.encrypted
   }

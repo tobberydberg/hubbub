@@ -266,6 +266,13 @@ export interface AutocompleteResult {
 
 export interface TalkCapabilities {
   features: string[]
+  /**
+   * Not Talk's: false when the server doesn't have Talk (then `features` and `config` are empty and the
+   * chat, calls and threads don't show for it). Missing (from before) means it has.
+   */
+  talk?: boolean
+  /** Not Talk's: whether the server has the User status app; missing (from before) means it has */
+  userStatus?: boolean
   /** Not Talk's: Nextcloud Notes on the server, when it has it (from the server's capabilities) */
   notes?: { api_version?: string[]; version?: string; notes_path?: string }
   /** Not Talk's: Nextcloud Deck on the server, when it has it (from the server's capabilities) */

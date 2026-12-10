@@ -10,6 +10,7 @@ import { setApp, showToast } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { openDirectMessage } from '@renderer/sync/actions'
+import { useHasTalk } from '@renderer/sync/features'
 import { calendarAddresses, showCalendar } from '@renderer/sync/calendar'
 import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { inviteeFor } from '@renderer/sync/calendar-edit'
@@ -68,6 +69,7 @@ function PersonCalendars({
   onClose: () => void
 }) {
   const { t } = useTranslation(['calendar', 'common'])
+  const talk = useHasTalk(accountId)
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const hidden = usePrefs((s) => s.hiddenCalendars[accountId]) ?? NONE
   const changes = mayChange(useCalendarAccess(accountId))
@@ -149,9 +151,11 @@ function PersonCalendars({
           <div>
             <p>{t('calendar.person.notShared', { name: person.name })}</p>
             <p>{t('calendar.person.howToShare', { name: person.name })}</p>
-            <button className="btn btn-secondary small" onClick={() => void message()}>
-              <MessageSquare size={14} /> {t('calendar.person.message', { name: person.name })}
-            </button>
+            {talk && (
+              <button className="btn btn-secondary small" onClick={() => void message()}>
+                <MessageSquare size={14} /> {t('calendar.person.message', { name: person.name })}
+              </button>
+            )}
           </div>
         </div>
       )}
