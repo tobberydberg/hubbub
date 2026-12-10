@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import { create } from 'zustand'
 import {
@@ -87,16 +87,15 @@ function Overlay() {
   const { t } = useTranslation('shortcuts')
   const first = useOverlay((s) => s.area)
   const [query, setQuery] = useState('')
-  const groups = useMemo(() => {
-    const found = searchShortcuts(query, platform)
-    const areas = first
-      ? [...SHORTCUT_AREAS].sort((a, b) => +(b.id === first) - +(a.id === first))
-      : SHORTCUT_AREAS
-    return areas
-      .map((a) => ({ ...a, items: found.filter((s) => s.area === a.id) }))
-      .filter((g) => g.items.length)
-    // Searched again in a new language
-  }, [query, first, t])
+  // Worked out on every render (a hundred or so shortcuts): a new language renders again, and the search
+  // then matches the new words
+  const found = searchShortcuts(query, platform)
+  const areas = first
+    ? [...SHORTCUT_AREAS].sort((a, b) => +(b.id === first) - +(a.id === first))
+    : SHORTCUT_AREAS
+  const groups = areas
+    .map((a) => ({ ...a, items: found.filter((s) => s.area === a.id) }))
+    .filter((g) => g.items.length)
 
   return (
     <Modal title={t('overlay.title')} size="large" onClose={closeShortcuts}>
