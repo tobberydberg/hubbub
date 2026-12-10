@@ -14,6 +14,21 @@ vi.mock('@renderer/store/app', async (importOriginal) => ({
   showToast: (text: string) => void h.toasts.push(text)
 }))
 
+// Files' own openers (how an attachment opens and downloads): not what these tests are about, and a large
+// part of Hubbub to load before each test
+const opened = vi.hoisted(() => [] as string[])
+vi.mock('./file-browser', () => ({
+  openFile: (_a: string, f: { path: string }) => void opened.push(`open ${f.path}`),
+  openPlace: (_a: string, p: { path: string }) => void opened.push(`folder ${p.path}`)
+}))
+vi.mock('./actions', () => ({ showView: (_a: string, v: string) => void opened.push(`view ${v}`) }))
+vi.mock('./files', () => ({
+  downloadToComputer: async (_a: string, path: string) => void opened.push(`download ${path}`)
+}))
+vi.mock('./files-outside', () => ({
+  openOnComputer: async (_a: string, f: { path: string }) => void opened.push(`computer ${f.path}`)
+}))
+
 interface Req {
   method: string
   path: string
@@ -826,6 +841,33 @@ describe('a card’s attachments', () => {
     expect(listed(plan.id)).toEqual(['b.txt'])
     expect(server.attachments.get(plan.id)?.map((x) => x.data)).toEqual(['b.txt'])
     expect(cardNamed('Plan').attachments).toBe(1)
+  })
+
+  it('opens one as Files does, a folder in Files, and downloads one Deck keeps itself through Deck', async () => {
+    await openBoard()
+    const plan = cardNamed('Plan')
+    server.attach(plan.id, '/Deck/a.txt')
+    await attach.loadAttachments('acc', 1, plan)
+    const [a] = attach.useDeckAttachments.getState().byCard[`acc/${plan.id}`]!
+    opened.length = 0
+    attach.openAttachment('acc', 1, plan, a)
+    attach.openAttachmentOnComputer('acc', a)
+    await attach.downloadAttachment('acc', 1, plan, a)
+    attach.openAttachment('acc', 1, plan, { ...a, mime: 'httpd/unix-directory', path: '/Shared' })
+    expect(opened).toEqual([
+      'open /Deck/a.txt',
+      'computer /Deck/a.txt',
+      'download /Deck/a.txt',
+      'folder /Shared',
+      'view files'
+    ])
+    await attach.downloadAttachment('acc', 1, plan, {
+      ...a,
+      type: 'deck_file',
+      path: undefined,
+      name: 'old.txt'
+    })
+    expect(h.toasts.pop()).toMatch(/“old.txt” is in your Downloads folder/)
   })
 
   it('needs the connection', async () => {
