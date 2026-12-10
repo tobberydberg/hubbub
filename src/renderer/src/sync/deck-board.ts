@@ -17,9 +17,13 @@ import { deckOf, keep, loadBoard, online, patch, type BoardDialog } from './deck
 // what they may do, its tags, the order of its lists and which is its "done" list. They need the
 // connection, as on the web; only those who may manage the board change them (Deck refuses the others).
 
-/** Opens one of a board's dialogs (null: closes it) */
+/**
+ * Opens one of a board's dialogs (null: closes it). The board is read for it: Deck's list of boards has
+ * whom each is shared with, but not its tags.
+ */
 export function openBoardDialog(accountId: string, dialog: BoardDialog | null): void {
   patch(accountId, { dialog })
+  if (dialog) void loadBoard(accountId, dialog.boardId)
 }
 
 /** Puts a board as changed in place of the one before */

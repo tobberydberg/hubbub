@@ -150,7 +150,9 @@ export function DeckAttachments({
                   a.by.name,
                   a.at
                     ? new Date(a.at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
-                    : ''
+                    : '',
+                  // Not in anyone's Files: downloaded through Deck
+                  a.type === 'file' ? '' : t('deck2.attachments.keptByDeck')
                 ]
                   .filter(Boolean)
                   .join(' · ')}

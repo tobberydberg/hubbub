@@ -736,6 +736,17 @@ describe('a board’s tags', () => {
   const board = () => state().boards[0]
   const tagsOf = (title: string) => cardNamed(title).labels.map((l) => `${l.title}:${l.color}`)
 
+  it('reads the board for its tags when its dialog opens (the list of boards hasn’t them)', async () => {
+    await openBoard()
+    deck.patch('acc', (a) => ({ boards: a.boards.map((b) => ({ ...b, labels: [] })) }))
+    board2.openBoardDialog('acc', { kind: 'tags', boardId: 1 })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(state().dialog).toEqual({ kind: 'tags', boardId: 1 })
+    expect(board().labels.map((l) => l.title)).toEqual(['Later'])
+    board2.openBoardDialog('acc', null)
+    expect(state().dialog).toBeNull()
+  })
+
   it('makes a tag, and refuses a name the board has already', async () => {
     await openBoard()
     const made = await board2.createTag('acc', 1, '  Urgent ', 'FF7A66')

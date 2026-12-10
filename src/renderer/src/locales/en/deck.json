@@ -22,7 +22,6 @@
         "color": "Color",
         "inCalendar": "Show in Calendar and Tasks",
         "share": "Share",
-        "inNextcloud": "in Nextcloud",
         "archive": "Archive board",
         "unarchive": "Bring back from the archive",
         "delete": "Delete board"
@@ -33,7 +32,7 @@
       "viewOnly": "View only",
       "showArchived": "Archived cards",
       "openInNextcloud": "Open in Nextcloud",
-      "openInNextcloudHint": "Sharing, attachments and the board’s other settings are in Deck in Nextcloud",
+      "openInNextcloudHint": "Card colors, start dates, Upcoming cards and the board’s other settings are in Deck in Nextcloud",
       "addList": "Add list",
       "listName": "List name",
       "empty": "This board has no lists yet."
@@ -164,7 +163,8 @@
       "removeBodyDeck": "Everyone on the board loses it.",
       "remove": "Take off the card",
       "downloaded": "“{{name}}” is in your Downloads folder.",
-      "downloadFailed": "“{{name}}” couldn’t be downloaded: {{error}}"
+      "downloadFailed": "“{{name}}” couldn’t be downloaded: {{error}}",
+      "keptByDeck": "kept by Deck"
     },
     "tags": {
       "title": "Tags of “{{title}}”",

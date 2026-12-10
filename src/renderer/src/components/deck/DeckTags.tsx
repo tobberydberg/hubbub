@@ -115,9 +115,10 @@ function TagRow({
   const [title, setTitle] = useState(label.title)
   // The name as changed elsewhere, or put back when the change was refused
   useEffect(() => setTitle(label.title), [label.title])
-  const save = (): void => {
-    if (!title.trim()) setTitle(label.title)
-    else if (title.trim() !== label.title) onRename(title)
+  // What the field has as it's left (a change typed just before isn't in `title` yet)
+  const save = (value: string): void => {
+    if (!value.trim()) setTitle(label.title)
+    else if (value.trim() !== label.title) onRename(value)
   }
   return (
     <div className="deck2-tag" role="listitem">
@@ -134,7 +135,7 @@ function TagRow({
         aria-label={t('deck2.tags.nameOf', { name: label.title })}
         maxLength={100}
         onChange={(e) => setTitle(e.target.value)}
-        onBlur={save}
+        onBlur={(e) => save(e.currentTarget.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') e.currentTarget.blur()
           if (e.key === 'Escape' && title !== label.title) {
@@ -143,11 +144,13 @@ function TagRow({
           }
         }}
       />
-      <span
-        className="deck-label deck2-tag-preview"
-        style={{ ['--label-color' as string]: `#${label.color}` }}
-      >
-        {label.title}
+      <span className="deck2-tag-preview-slot" aria-hidden>
+        <span
+          className="deck-label deck2-tag-preview"
+          style={{ ['--label-color' as string]: `#${label.color}` }}
+        >
+          {label.title}
+        </span>
       </span>
       <button
         className="icon-btn small"

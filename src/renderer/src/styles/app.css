@@ -16383,6 +16383,12 @@ button.deck2-attachment-name:hover {
 .deck2-tag-swatch:focus-visible {
   border-color: var(--center-channel-color);
 }
+.deck2-tag-preview-slot {
+  flex: 0 0 120px;
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
 .deck2-tag-preview {
   max-width: 120px;
   overflow: hidden;

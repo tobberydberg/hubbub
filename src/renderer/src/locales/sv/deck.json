@@ -22,7 +22,6 @@
         "color": "Färg",
         "inCalendar": "Visa i Kalender och Uppgifter",
         "share": "Dela",
-        "inNextcloud": "i Nextcloud",
         "archive": "Arkivera tavlan",
         "unarchive": "Hämta tillbaka från arkivet",
         "delete": "Ta bort tavlan"
@@ -33,7 +32,7 @@
       "viewOnly": "Bara läsa",
       "showArchived": "Arkiverade kort",
       "openInNextcloud": "Öppna i Nextcloud",
-      "openInNextcloudHint": "Delning, bilagor och tavlans andra inställningar finns i Deck i Nextcloud",
+      "openInNextcloudHint": "Kortfärger, startdatum, Kommande kort och tavlans andra inställningar finns i Deck i Nextcloud",
       "addList": "Lägg till lista",
       "listName": "Listans namn",
       "empty": "Tavlan har inga listor än."
@@ -164,7 +163,8 @@
       "removeBodyDeck": "Alla på tavlan förlorar den.",
       "remove": "Ta bort från kortet",
       "downloaded": "”{{name}}” finns i mappen Hämtade filer.",
-      "downloadFailed": "”{{name}}” kunde inte laddas ner: {{error}}"
+      "downloadFailed": "”{{name}}” kunde inte laddas ner: {{error}}",
+      "keptByDeck": "sparad i Deck"
     },
     "tags": {
       "title": "Taggar på ”{{title}}”",
