@@ -1161,7 +1161,7 @@ export async function openMailto(link: string): Promise<void> {
     if (!handler.isDefault) return void window.hubbub.app.openExternal(link)
     showToast(t('notices:mail.setUpToWrite'), 'error', {
       label: t('notices:mail.setUp'),
-      run: () => setApp({ modal: { type: 'settings', tab: 'accounts', section: 'mail-accounts' } })
+      run: () => setApp({ modal: { type: 'settings', tab: 'mail', section: 'account' } })
     })
     return
   }

@@ -198,7 +198,15 @@ describe('Settings pages', () => {
       ['desktop', undefined, { page: 'desktop' }],
       ['advanced', undefined, { page: 'advanced' }],
       ['about', undefined, { page: 'about' }],
-      ['calendar', undefined, { page: 'calendar' }]
+      ['calendar', undefined, { page: 'calendar' }],
+      ['files', undefined, { page: 'files' }],
+      // Sections that moved to the page of the part they're about
+      ['accounts', 'mail-accounts', { page: 'mail', section: 'account' }],
+      ['accounts', 'other-calendars', { page: 'calendar', section: 'other-calendars' }],
+      ['accounts', 'addresses', { page: 'calendar', section: 'addresses' }],
+      ['accounts', 'servers', { page: 'accounts', section: 'servers' }],
+      ['desktop', 'files', { page: 'files', section: 'open' }],
+      ['desktop', 'spelling', { page: 'desktop', section: 'spelling' }]
     ]
     for (const [tab, section, want] of cases)
       expect(resolveSettingsTarget(tab, section), String(tab)).toEqual(want)
@@ -264,9 +272,11 @@ describe('Searching Settings', () => {
   it('finds settings by name, by other words, and by their page', () => {
     expect(first('dark')).toBe('appearance#theme:Theme')
     expect(first('cmd+k')).toBe('search#find-channel:Find channel also finds')
-    expect(first('imap')).toBe('accounts#mail-accounts:Mail account')
-    expect(first('smtp')).toBe('accounts#mail-accounts:Mail account')
-    expect(first('signature')).toBe('accounts#mail-accounts:Sender addresses and signatures')
+    expect(first('imap')).toBe('mail#account:Mail account')
+    expect(first('smtp')).toBe('mail#account:Mail account')
+    expect(first('signature')).toBe('mail#account:Sender addresses and signatures')
+    expect(first('icloud')).toBe('calendar#other-calendars:Calendars from elsewhere')
+    expect(first('organizer')).toBe('calendar#addresses:Your email addresses')
     expect(first('teams')).toBe('appearance#conversations:Message layout')
     expect(first('push to talk')).toBe('chat#devices:Push to talk')
     expect(first('vip')).toBe('notifications#focus:Focus time')
@@ -274,7 +284,7 @@ describe('Searching Settings', () => {
     expect(first('menu bar')).toBe('desktop#menubar:Menu bar icon')
     expect(first('Look up other people’s keys')).toBe('mail#security:Look up other people’s keys')
     expect(first("look up other people's")).toBe('mail#security:Look up other people’s keys')
-    expect(first('powerpoint')).toBe('desktop#files:Opening files')
+    expect(first('powerpoint')).toBe('files#open:Opening files')
     expect(titles('default app')).toContain('Opening files')
   })
 
@@ -304,10 +314,10 @@ describe('Searching Settings', () => {
       expect(first('dark')).toBe('appearance#theme:Theme')
       expect(first('tema')).toBe('appearance#theme:Theme')
       expect(first('stavning')).toBe('desktop#spelling:Check spelling')
-      expect(first('standardapp')).toBe('desktop#files:Opening files')
+      expect(first('standardapp')).toBe('files#open:Opening files')
       expect(first('fokustid')).toBe('notifications#focus:Focus time')
       expect(first('semester')).toBe('notifications#out-of-office:Out of office')
-      expect(first('imap')).toBe('accounts#mail-accounts:Mail account')
+      expect(first('imap')).toBe('mail#account:Mail account')
       expect(titles('inbjudan')).toContain('After answering an invitation in a mail')
       expect(titles('läskvitto')).toEqual(['Ask for read receipts', 'When a message asks for a read receipt'])
     } finally {

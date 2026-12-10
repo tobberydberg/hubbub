@@ -57,6 +57,7 @@ import { dateLocale } from '@renderer/lib/locale'
 import { answerPendingShare, loadPendingShares, usePendingShares } from '@renderer/sync/calendar-manage'
 import { CalendarSettingsDialog, NewCalendarDialog } from './CalendarSettingsDialog'
 import { PersonCalendarDialog } from './PersonCalendarDialog'
+import { PartSettingsButton } from '../common/PartSettings'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
 
@@ -75,6 +76,7 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
       {person && <PersonCalendarDialog accountId={accountId} onClose={() => setPerson(false)} />}
       <div className="sidebar-header">
         <span className="sidebar-header-title static">{label}</span>
+        <PartSettingsButton part="calendar" />
       </div>
       <div className="sidebar-scroll cal-side">
         {changes ? (

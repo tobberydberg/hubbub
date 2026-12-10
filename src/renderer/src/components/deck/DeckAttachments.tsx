@@ -250,7 +250,7 @@ function AttachmentMenu({
         onClick={run(() => openAttachment(accountId, boardId, card, a))}
       />
       {file && (
-        // Both ways, whichever "Open" does (Settings → Desktop → Opening files)
+        // Both ways, whichever "Open" does (Settings → Files → Opening files)
         <MenuItem
           icon={<Laptop size={18} />}
           label={

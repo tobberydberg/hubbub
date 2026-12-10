@@ -36,6 +36,7 @@ import { CallWidget } from '../calls/CallWidget'
 import { ColorPicker } from '../common/ColorPicker'
 import { anchorFrom, Menu, MenuItem, Popover, type Anchor } from '../common/Menu'
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
+import { PartSettingsButton } from '../common/PartSettings'
 
 // Tasks' sidebar: a new task, the views (All, Today, Upcoming, Important, Completed) and the task lists,
 // each with its color, to rename, share, recolor or delete: your own, then those shared with you (with
@@ -139,6 +140,7 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
     <aside className="sidebar">
       <div className="sidebar-header">
         <span className="sidebar-header-title static">{label}</span>
+        <PartSettingsButton part="tasks" />
       </div>
       <div className="sidebar-scroll cal-side ws-side">
         <button className="cal-new" onClick={() => window.dispatchEvent(new Event('hubbub:new-task'))}>

@@ -1,7 +1,8 @@
 # Accounts
 
-Everything about your accounts is in **Settings → Accounts**: your Nextcloud servers, your mail accounts,
-Microsoft 365 accounts, calendars from elsewhere and your email addresses.
+Your Nextcloud servers are in **Settings → Accounts**. The accounts each part uses are with that part:
+the mail account in **Settings → Mail → Account**, calendars from elsewhere and your email addresses in
+**Settings → Calendar**, and Microsoft accounts in **Settings → Microsoft 365**.
 
 ## Several Nextcloud servers
 
@@ -22,7 +23,7 @@ add button.
 
 ## Mail accounts
 
-Each server has one mail account, chosen in **Settings → Accounts → Mail accounts**:
+Each server has one mail account, chosen in **Settings → Mail → Account**:
 
 - **Nextcloud Mail**: Hubbub uses the accounts, sender addresses and signatures you have in Nextcloud Mail.
   Change them there ("Change them in Nextcloud Mail"); the signatures can also be changed right here, under

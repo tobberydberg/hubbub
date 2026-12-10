@@ -1,7 +1,7 @@
 {
   "mail": {
-    "noNextcloudAccount": "You have no account in Nextcloud Mail. Add one there, or set up your mail server in Settings → Accounts.",
-    "noMailServer": "No mail server is set up. Set it up in Settings → Accounts.",
+    "noNextcloudAccount": "You have no account in Nextcloud Mail. Add one there, or set up your mail server in Settings → Mail.",
+    "noMailServer": "No mail server is set up. Set it up in Settings → Mail.",
     "notSetUp": "Mail isn’t set up",
     "setUpToWrite": "Set up Mail to write email from Hubbub",
     "setUp": "Set up",
@@ -236,7 +236,7 @@
   },
   "contactSuggestions": {
     "serverUnread": "The mail server couldn’t be read: {{error}}",
-    "nextcloudUnread": "Nextcloud Mail couldn’t be read: {{error}}. Choose the mail account in Settings → Accounts."
+    "nextcloudUnread": "Nextcloud Mail couldn’t be read: {{error}}. Choose the mail account in Settings → Mail."
   },
   "microsoft": {
     "noMoveBetweenCalendars": "Events can’t be moved between calendars of a Microsoft account here",
@@ -972,7 +972,7 @@
       "toDo": "To do",
       "later": "Later"
     },
-    "noPgp": "OpenPGP mail can’t be sent through Nextcloud Mail. Use S/MIME, or set up your mail server in Settings → Accounts.",
+    "noPgp": "OpenPGP mail can’t be sent through Nextcloud Mail. Use S/MIME, or set up your mail server in Settings → Mail.",
     "noSmimeCertificate": "Nextcloud Mail has no S/MIME certificate for {{email}}. Add it in Nextcloud Mail’s account settings.",
     "notTaken": "Nextcloud Mail didn’t take the message",
     "labelNotMade": "Nextcloud Mail didn’t make the label",

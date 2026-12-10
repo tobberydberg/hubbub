@@ -1,7 +1,7 @@
 import { openExtension, opensInApp } from '@shared/open-file'
 
 // The kinds of files Files can open in this computer's own app instead of inside Hubbub (Settings →
-// Desktop → Opening files), by their extension. Plain text and Markdown aren't among them: they always open
+// Files → Opening files), by their extension. Plain text and Markdown aren't among them: they always open
 // in Hubbub (any file's menu still offers the computer's app). Programs and scripts never open outside.
 
 export type OpenGroup = 'documents' | 'spreadsheets' | 'presentations' | 'pdf' | 'images' | 'media'

@@ -48,6 +48,7 @@ import { sourceOf } from '@renderer/sync/mail-invitations'
 import { CallWidget } from '../calls/CallWidget'
 import { OutboxFolder } from './Outbox'
 import { Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
+import { PartSettingsButton } from '../common/PartSettings'
 
 // Mail's sidebar: a new message, each mail account's folders (special ones first, with how many are
 // unread), messages waiting to be sent, labels and saved searches. Messages dragged onto a folder move
@@ -119,6 +120,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
     <aside className="sidebar">
       <div className="sidebar-header">
         <span className="sidebar-header-title static">{label}</span>
+        <PartSettingsButton part="mail" />
       </div>
       <div className="sidebar-scroll cal-side ws-side mail-side">
         <button className="cal-new" onClick={() => void newMessage(accountId)}>

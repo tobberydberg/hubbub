@@ -11,7 +11,7 @@ import {
 import { useMail } from '@renderer/store/mail'
 import { forgetMail } from '@renderer/sync/mail'
 
-// Signatures in Nextcloud Mail, from Settings → Accounts. With Nextcloud Mail as the mail account, its
+// Signatures in Nextcloud Mail, from Settings → Mail. With Nextcloud Mail as the mail account, its
 // sender addresses' signatures are changed here (Mail writes with them). With a mail server, a signature
 // changed in Hubbub can be saved in Nextcloud Mail too, when Nextcloud Mail has that same address.
 

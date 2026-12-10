@@ -16,10 +16,7 @@
   },
   "sections": {
     "accounts": {
-      "servers": "Servers",
-      "mail-accounts": "Mail accounts",
-      "other-calendars": "Calendars from elsewhere",
-      "addresses": "Your email addresses"
+      "servers": "Servers"
     },
     "microsoft": {
       "registration": "App registration",
@@ -110,7 +107,6 @@
       "accountSub": "Where Hubbub reads and sends your mail",
       "nextcloudUnavailable": "Nextcloud Mail (not available)",
       "imap": "Mail server (IMAP)",
-      "seeMail": "Invitations, rules and suggested contacts from this mail are in <go>Mail</go>.",
       "nextcloudNote": "Mail uses your accounts, sender addresses and signatures in Nextcloud Mail.",
       "nextcloudChange": "Change them in Nextcloud Mail"
     },
@@ -235,7 +231,7 @@
     },
     "mail": {
       "name": "Mail",
-      "description": "Read, write and organize your mail, through Nextcloud Mail or your mail server (Settings → Accounts)"
+      "description": "Read, write and organize your mail, through Nextcloud Mail or your mail server (Settings → Mail)"
     },
     "calls": {
       "name": "Calls",
@@ -473,7 +469,6 @@
   },
   "mail": {
     "intro": {
-      "accounts": "Your mail accounts (Nextcloud Mail, or your own mail server) are set up in <go>Accounts</go>; what you set here is for all of them.",
       "mailOff": "Mail itself is off in <go>Features</go>, so only what works without it shows."
     },
     "rulesIntro": "Sort mail on the mail server as it arrives (Sieve): move, copy, mark, star or tag it, forward it, reply automatically, or delete it, by who sent it, who it’s to, the subject, a mailing list, any header, its text or size.",
@@ -564,7 +559,7 @@
   "invitations": {
     "title": "Invitations from mail",
     "sub": "Meeting invitations in your inbox, and in other folders you choose (from Microsoft Teams, Outlook, Google and others), are added to your default calendar, so you can see and answer them. The mails stay unread. Checked every few minutes while Hubbub runs.",
-    "readFrom": "Read from <from/>, the mail account in <go>Accounts</go>.",
+    "readFrom": "Read from <from/>, the <go>mail account</go> above.",
     "nextcloudMail": "Nextcloud Mail",
     "yourServer": "your mail server",
     "yourServerNotSetUp": "your mail server (not set up yet)",
@@ -816,7 +811,6 @@
       }
     },
     "defaultCalendar": "Default calendar for new events",
-    "seeElsewhere": "Calendars from Google, iCloud and others are added in <accounts>Accounts</accounts>; invitations that come by mail in <mail>Mail</mail>.",
     "weekNumbers": {
       "title": "Show week numbers",
       "sub": "In the small month, and in the week and month views"
@@ -1130,5 +1124,19 @@
       "shown": "Shown",
       "index": "quoted quote reply earlier messages fold folded hide show collapse expand history"
     }
+  },
+  "settingsTidy": {
+    "nav": {
+      "files": "Files"
+    },
+    "sections": {
+      "account": "Account",
+      "otherCalendars": "Calendars from elsewhere",
+      "addresses": "Your email addresses",
+      "tasks": "Tasks"
+    },
+    "accountsSee": "The mail account Hubbub uses is set up in <mail>Mail</mail>, Microsoft accounts in <microsoft>Microsoft 365</microsoft>, and calendars from Google, iCloud and others in <calendar>Calendar</calendar>.",
+    "calendarSee": "Invitations that come by mail are added from <mail>Mail → Invitations</mail>.",
+    "filesOff": "Files is off in <go>Features</go>. Turn it on to choose how files open."
   }
 }

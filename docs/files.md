@@ -37,7 +37,7 @@ opens a copy of the file in the app your computer uses for that kind of file. Th
 same button at the top, next to **Download**. **Open with** lists the other apps on your computer that
 can open the file (for example LibreOffice, Pages or TextEdit), with the default one marked.
 
-To always open some kinds this way, choose them in **Settings → Desktop → Opening files**: documents,
+To always open some kinds this way, choose them in **Settings → Files → Opening files**: documents,
 spreadsheets, presentations, PDFs, pictures, and sound and video, each **In Hubbub** (as before), **In the
 default app**, or in one of the apps on your computer that can open them, listed by name. The list is
 read again each time you open Settings, so an app you just installed shows up. If the chosen app is no

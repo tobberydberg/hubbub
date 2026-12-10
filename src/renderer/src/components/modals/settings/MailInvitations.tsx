@@ -24,7 +24,7 @@ import { t as tr } from '@renderer/i18n'
 
 // Settings → Mail → Invitations: per server, whether meeting invitations in the mail are added to the
 // calendar, and which folders are looked through. They're read from the server's mail account as set up in
-// Accounts (Nextcloud Mail, or the mail server over IMAP), never from a second set of server settings; and
+// Mail → Account (Nextcloud Mail, or the mail server over IMAP), never from a second set of server settings; and
 // nothing is sent from here: answers go through the calendar, and Nextcloud mails them to the organizer.
 
 export function MailInvitations() {
@@ -78,7 +78,7 @@ export function MailInvitations() {
                       <ImapName accountId={id} />
                     ),
                   go: (
-                    <GoTo page="accounts" section="mail-accounts">
+                    <GoTo page="mail" section="account">
                       {null}
                     </GoTo>
                   )

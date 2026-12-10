@@ -631,7 +631,7 @@ function FileMenu({
         onClick={run(() => openFile(accountId, f))}
       />
       {!f.folder && !isWhiteboard(f) && (
-        // Both ways, whichever "Open" does (Settings → Desktop → Opening files)
+        // Both ways, whichever "Open" does (Settings → Files → Opening files)
         <MenuItem
           icon={<Laptop size={18} />}
           label={

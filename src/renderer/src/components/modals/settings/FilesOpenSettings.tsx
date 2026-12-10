@@ -5,7 +5,7 @@ import { usePrefs } from '@renderer/store/prefs'
 import { refreshAppLists, useApps } from '@renderer/sync/files-outside'
 import { Row } from './ui'
 
-// Settings → Desktop → Opening files: which kinds of files Files opens in this computer's own apps
+// Settings → Files → Opening files: which kinds of files Files opens in this computer's own apps
 // rather than inside Hubbub, and in which: the default app for the kind, or another app on this computer
 // that opens it (LibreOffice, Pages, …, as the system lists them). Inside Hubbub unless chosen; plain text
 // and Markdown always are. Any file's menu offers the other ways too.

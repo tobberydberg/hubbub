@@ -521,5 +521,19 @@
     "movedUp": "Flyttad upp",
     "movedDown": "Flyttad ner",
     "embeddedPage": "Sida från servern. Tryck på F6 för att komma tillbaka till Hubbub."
+  },
+  "settingsTidy": {
+    "partSettings": {
+      "chat": "Chattinställningar…",
+      "calls": "Samtalsinställningar…",
+      "mail": "E-postinställningar…",
+      "calendar": "Kalenderinställningar…",
+      "contacts": "Kontaktinställningar…",
+      "files": "Filinställningar…",
+      "notes": "Anteckningsinställningar…",
+      "tasks": "Uppgiftsinställningar…",
+      "deck": "Deck-inställningar…",
+      "assistant": "AI-inställningar…"
+    }
   }
 }

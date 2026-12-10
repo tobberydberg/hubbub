@@ -22,6 +22,7 @@ import { CallWidget } from '../calls/CallWidget'
 import { anchorFrom, Menu, MenuItem, useMenuState, type Anchor } from '../common/Menu'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import type { ShortcutTarget } from '@renderer/lib/rail'
+import { PartSettingsButton } from '../common/PartSettings'
 
 // Files' sidebar: New (a folder, files from the computer, a whiteboard), and where to look: all your
 // files, recent ones, favorites, what's shared with you and by you, and your whiteboards.
@@ -61,6 +62,7 @@ export function FilesSidebar({ accountId }: { accountId: string }) {
     <aside className="sidebar">
       <div className="sidebar-header">
         <span className="sidebar-header-title static">{label}</span>
+        <PartSettingsButton part="files" />
       </div>
       <div className="sidebar-scroll cal-side ws-side">
         <button className="cal-new" onClick={(e) => menu.open(anchorFrom(e.currentTarget), true)}>

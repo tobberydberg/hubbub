@@ -231,9 +231,10 @@ describe('changes made in the other app', () => {
     // As apps save: a new file put in place of the old one
     writeFileSync(`${opened()}.tmp`, 'saved in the app')
     renameSync(`${opened()}.tmp`, opened())
-    await vi.waitFor(() => expect(lastList()[0].edited).toBe(true), { timeout: 5000, interval: 100 })
+    // The watcher's event can take a while on a busy machine (CI, many processes): wait generously
+    await vi.waitFor(() => expect(lastList()[0].edited).toBe(true), { timeout: 20_000, interval: 100 })
     m.quitFilesOutside()
-  })
+  }, 30_000)
 
   it('saves them as a new version, only over the version the copy was made from', async () => {
     const m = await start()

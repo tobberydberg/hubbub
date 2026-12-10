@@ -11,6 +11,7 @@ import { useEveryone } from '@renderer/sync/server-people'
 import { useMsShown } from '@renderer/sync/microsoft'
 import { loadMsContacts, msBooks } from '@renderer/sync/ms-contacts'
 import { useMicrosoft } from '@renderer/store/microsoft'
+import { PartSettingsButton } from '../common/PartSettings'
 
 // Contacts' sidebar: a new contact, and which contacts to show: everyone (your contacts and the people on
 // the server), one address book, the people on the server, or a group.
@@ -84,6 +85,7 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
     <aside className="sidebar">
       <div className="sidebar-header">
         <span className="sidebar-header-title static">{hubName ?? label}</span>
+        <PartSettingsButton part="contacts" />
       </div>
       <div className="sidebar-scroll cal-side ws-side">
         <button

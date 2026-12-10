@@ -1,7 +1,7 @@
 {
   "mail": {
-    "noNextcloudAccount": "Du har inget konto i Nextcloud Mail. Lägg till ett där, eller ställ in din e-postserver i Inställningar → Konton.",
-    "noMailServer": "Ingen e-postserver är inställd. Ställ in den i Inställningar → Konton.",
+    "noNextcloudAccount": "Du har inget konto i Nextcloud Mail. Lägg till ett där, eller ställ in din e-postserver i Inställningar → E-post.",
+    "noMailServer": "Ingen e-postserver är inställd. Ställ in den i Inställningar → E-post.",
     "notSetUp": "E-post är inte inställt",
     "setUpToWrite": "Ställ in E-post för att skriva e-post från Hubbub",
     "setUp": "Ställ in",
@@ -236,7 +236,7 @@
   },
   "contactSuggestions": {
     "serverUnread": "E-postservern kunde inte läsas: {{error}}",
-    "nextcloudUnread": "Nextcloud Mail kunde inte läsas: {{error}}. Välj e-postkontot i Inställningar → Konton."
+    "nextcloudUnread": "Nextcloud Mail kunde inte läsas: {{error}}. Välj e-postkontot i Inställningar → E-post."
   },
   "microsoft": {
     "noMoveBetweenCalendars": "Händelser kan inte flyttas mellan kalendrar i ett Microsoft-konto här",
@@ -972,7 +972,7 @@
       "toDo": "Att göra",
       "later": "Senare"
     },
-    "noPgp": "OpenPGP-e-post kan inte skickas via Nextcloud Mail. Använd S/MIME, eller lägg till din e-postserver i Inställningar → Konton.",
+    "noPgp": "OpenPGP-e-post kan inte skickas via Nextcloud Mail. Använd S/MIME, eller lägg till din e-postserver i Inställningar → E-post.",
     "noSmimeCertificate": "Nextcloud Mail har inget S/MIME-certifikat för {{email}}. Lägg till det i kontoinställningarna i Nextcloud Mail.",
     "notTaken": "Nextcloud Mail tog inte emot meddelandet",
     "labelNotMade": "Nextcloud Mail skapade inte etiketten",

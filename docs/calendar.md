@@ -58,7 +58,7 @@ otherwise the mail says so and offers **Apply to calendar**.
 ## Calendars from elsewhere
 
 Add a calendar link (Google's secret address, an iCloud public calendar, an Outlook published calendar), an
-iCloud account or another CalDAV server from the calendar's sidebar or **Settings → Accounts → Calendars
+iCloud account or another CalDAV server from the calendar's sidebar or **Settings → Calendar → Calendars
 from elsewhere**. Hubbub reads them on your computer, so private calendars never go through Nextcloud.
 They're read-only. Optionally, the busy times from such a calendar are copied into a Nextcloud calendar of
 your choice (only the time and "Busy"), so colleagues see when you're busy.

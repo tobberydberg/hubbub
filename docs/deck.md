@@ -102,7 +102,7 @@ A card's attachments show in its details, newest first, each with a picture (or 
 who attached it and when.
 
 - **Click one** to open it as Files does: a picture in Hubbub's viewer, a document in the server's office
-  app, or in this computer's own app for the kinds you chose in **Settings → Desktop → Opening files**.
+  app, or in this computer's own app for the kinds you chose in **Settings → Files → Opening files**.
 - Its **…** opens it the other way (**Open in** *the app*, or **Open in Hubbub**), **Download**s it to your
   Downloads folder, or **Take off the card**. Taking a file off the card asks first; the file stays in your
   Files, it's only no longer shared with the card.
@@ -147,7 +147,7 @@ These lists are read-only: change a card in Deck. Ticking a card off in Tasks wo
 done in Deck. A card's details in Tasks say which board it's on, with **Open the card**, and a card clicked
 in the calendar opens in Deck.
 
-**Settings → Calendar → Show Deck boards in Calendar and Tasks** turns this on or off for all your boards.
+**Settings → Calendar → Tasks → Show Deck boards in Calendar and Tasks** turns this on or off for all your boards.
 It's Deck's own setting, the same as **Show boards in calendar/tasks** in Deck's settings on the web, so it
 counts for your phone too. One board can be left out on its own, from its menu in Hubbub's Deck sidebar.
 

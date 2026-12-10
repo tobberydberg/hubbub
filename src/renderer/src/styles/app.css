@@ -16426,3 +16426,14 @@ button.deck2-attachment-name:hover {
 .deck2-list-drop-after {
   box-shadow: 3px 0 0 var(--button-bg);
 }
+
+/* settings-tidy: the gear to a part's settings, at the end of its sidebar header; quiet until pointed at */
+.part-settings-btn {
+  background: transparent;
+  color: var(--sb-64);
+}
+.part-settings-btn:hover,
+.part-settings-btn:focus-visible {
+  background: var(--sb-08);
+  color: var(--sidebar-text);
+}
