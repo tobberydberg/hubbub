@@ -35,7 +35,8 @@ vi.mock('@renderer/api/mail', async (importOriginal) => ({
 }))
 vi.mock('@renderer/api/mail-graph', () => ({
   withMicrosoftMail: (own: unknown) => own,
-  isMsMail: () => false
+  isMsMail: () => false,
+  msMailGone: () => false
 }))
 vi.mock('./microsoft', () => ({ msAccountsOf: () => [], msShown: () => false }))
 vi.mock('./passphrase', () => ({ withPassphrases: (fn: () => unknown) => fn() }))

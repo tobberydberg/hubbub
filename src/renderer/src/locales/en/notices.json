@@ -78,6 +78,7 @@
     "couldNotForward": "Couldn’t forward: {{error}}",
     "draftNotOpened": "The draft couldn’t be opened: {{error}}",
     "draftNotSaved": "The draft couldn’t be saved: {{error}}",
+    "draftAccountGone": "This message is from a Microsoft account that was removed from Hubbub, so its draft can’t be saved. Choose another address under From; until then it’s kept on this computer.",
     "savedInDrafts": "Saved in Drafts",
     "pgpThroughNextcloud": "OpenPGP mail can’t be sent through Nextcloud Mail; choose S/MIME.",
     "noSignKey": {

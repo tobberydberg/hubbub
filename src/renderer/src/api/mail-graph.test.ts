@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MailFolder, MailSummary } from '@shared/mail'
 import type { MailBackend } from './mail'
-import { withMicrosoftMail } from './mail-graph'
+import type { MsAccountInfo } from '@shared/microsoft'
+import { useMicrosoft } from '@renderer/store/microsoft'
+import { msMailGone, withMicrosoftMail } from './mail-graph'
 
 // The server's own mail and its Microsoft accounts' as one backend: each request goes to the one the
 // account, folder or message belongs to.
@@ -76,5 +78,16 @@ describe('withMicrosoftMail', () => {
     expect(calls(ms).at(-1)?.[0]).toBe('list')
     await both.deleteDraft({ kind: 'graph', account: 'ms:a', id: 'd' })
     expect(calls(ms).at(-1)?.[0]).toBe('deleteDraft')
+  })
+})
+
+describe('msMailGone', () => {
+  it('is a Microsoft account’s mail whose account was removed', () => {
+    useMicrosoft.setState({ accounts: [{ id: 'a' } as MsAccountInfo] })
+    expect(msMailGone('ms:a')).toBe(false)
+    expect(msMailGone('ms:b')).toBe(true)
+    // Other mail accounts are never "gone" this way
+    expect(msMailGone('3')).toBe(false)
+    useMicrosoft.setState({ accounts: [] })
   })
 })

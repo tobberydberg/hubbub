@@ -7,7 +7,7 @@ import type {
   SecurityRequest
 } from '@shared/mail'
 import type { MailBackend, Sending } from '@renderer/api/mail'
-import { isMsMail } from '@renderer/api/mail-graph'
+import { isMsMail, msMailGone } from '@renderer/api/mail-graph'
 import {
   escapeHtml,
   forwardHeader,
@@ -1453,6 +1453,16 @@ async function saveComposeNow(id: string): Promise<boolean> {
   const mail = sending(c)
   if (!mail) return false
   // What's read from the editor now is what this save holds: more may be typed while it runs
+  // Written from a Microsoft account that has been removed since: there's nowhere to save it, and trying
+  // again won't change that. It stays on this computer until another From is chosen.
+  if (msMailGone(mail.account)) {
+    saveTries.delete(id)
+    updateComposeById(id, (x) => {
+      x.saved = 'failed'
+      x.error = t('notices:mail.draftAccountGone')
+    })
+    return false
+  }
   const complete = editsOf(id).begin()
   const failedBefore = saveTries.has(id)
   updateComposeById(id, (x) => void (x.saved = 'saving'))

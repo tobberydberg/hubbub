@@ -133,6 +133,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **A draft from a removed Microsoft account no longer retries forever**: a message being written from a
+  Microsoft account that has since been removed tried to save its draft again and again. It now says the
+  account is gone and to choose another address under From, and keeps the message on this computer.
 - **The right initials for people without a picture**: where someone hasn't uploaded a picture, Nextcloud
   draws one with letters that can be out of date or taken from the user's id (a "C", a "2"). Hubbub now
   shows such people with the initials of their name instead, in conversations, the sidebar and calls.

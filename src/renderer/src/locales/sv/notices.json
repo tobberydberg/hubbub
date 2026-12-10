@@ -78,6 +78,7 @@
     "couldNotForward": "Det gick inte att vidarebefordra: {{error}}",
     "draftNotOpened": "Utkastet kunde inte öppnas: {{error}}",
     "draftNotSaved": "Utkastet kunde inte sparas: {{error}}",
+    "draftAccountGone": "Meddelandet är från ett Microsoft-konto som har tagits bort från Hubbub, så utkastet kan inte sparas. Välj en annan adress under Från; tills dess sparas det på den här datorn.",
     "savedInDrafts": "Sparat i Utkast",
     "pgpThroughNextcloud": "OpenPGP-post kan inte skickas via Nextcloud Mail; välj S/MIME.",
     "noSignKey": {

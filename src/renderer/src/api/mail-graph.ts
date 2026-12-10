@@ -23,6 +23,9 @@ export const MS_MAIL = 'ms:'
 export const isMsMail = (account: string): boolean => account.startsWith(MS_MAIL)
 const msOf = (account: string): string => account.slice(MS_MAIL.length)
 
+/** Whether a mail account is a Microsoft account's that has been removed from Hubbub since */
+export const msMailGone = (account: string): boolean => isMsMail(account) && !msAccount(msOf(account))
+
 const PAGE = 50
 
 const unsupported = (message: string): Error => new Error(message)
