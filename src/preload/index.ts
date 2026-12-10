@@ -110,6 +110,7 @@ const api: HubbubApi = {
     update: (id, patch) => invoke('ms:update', id, patch),
     remove: (id) => invoke('ms:remove', id),
     graph: (id, req) => invoke('ms:graph', id, req),
+    photo: (id, userId) => invoke('ms:photo', id, userId),
     sendMail: (id, hostAccountId, mail) => invoke('ms:sendMail', id, hostAccountId, mail),
     saveDraft: (id, hostAccountId, mail, replaces) =>
       invoke('ms:saveDraft', id, hostAccountId, mail, replaces),

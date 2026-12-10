@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { LogIn, Trash2 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
-import type { MsAccountInfo, MsMode, MsPart } from '@shared/microsoft'
+import type { MsAccountInfo, MsMode, MsPart, MsParts } from '@shared/microsoft'
 import { useApp } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { usePrefs } from '@renderer/store/prefs'
 import { msErrorText, setAccounts } from '@renderer/sync/microsoft'
 import { Toggle } from '../common/Modal'
 import { Section } from './settings/ui'
+import { MsDirectorySetting } from './MsDirectorySetting'
 
 // Settings → Microsoft 365: Outlook.com and Microsoft 365 accounts, signed in in the browser. Each shows
 // as its own hub in the left bar, or in one of your servers' Mail, Calendar and Contacts. Signing in needs
 // an app registration in Microsoft Entra (its Application ID and tenant), which the page keeps and explains;
 // then the sign-in, and the accounts signed in with what each shows.
 
-// Their names are common:apps.<id>
-const PARTS: MsPart[] = ['mail', 'calendar', 'contacts']
+// Their names are common:apps.<id> (the company directory has a switch of its own, once signed in)
+const PARTS: Exclude<MsPart, 'directory'>[] = ['mail', 'calendar', 'contacts']
 
 // Their names are microsoft.mode.<id> and microsoft.mode.<id>Sub
 const MODES: MsMode[] = ['hub', 'integrated']
@@ -59,9 +60,11 @@ export function MicrosoftPage() {
     setPrefs({ msRegistration: { ...registration, ...patch } })
   const [mode, setMode] = useState<MsMode>('hub')
   const [serverId, setServerId] = useState('')
-  const [parts, setParts] = useState<Record<MsPart, boolean>>({ mail: true, calendar: true, contacts: true })
+  const [parts, setParts] = useState<MsParts>({ mail: true, calendar: true, contacts: true })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // The account whose sign-in Microsoft refused for want of consent to the company directory
+  const [refused, setRefused] = useState<string | null>(null)
 
   useEffect(() => {
     void window.hubbub.microsoft.builtInClientId().then(setBuiltIn)
@@ -81,6 +84,7 @@ export function MicrosoftPage() {
   const signIn = async (replaces?: MsAccountInfo): Promise<void> => {
     setBusy(true)
     setError(null)
+    setRefused(null)
     try {
       const r = await window.hubbub.microsoft.signIn(
         replaces
@@ -95,7 +99,8 @@ export function MicrosoftPage() {
           : { clientId: clientId || builtIn, tenant, mode, serverId: server, parts }
       )
       if (!r.ok) {
-        if (r.error !== 'cancelled') setError(r.error)
+        if (r.consent && replaces) setRefused(replaces.id)
+        else if (r.error !== 'cancelled') setError(r.error)
       } else setAccounts(await window.hubbub.microsoft.list())
     } catch (err) {
       setError(msErrorText(err))
@@ -143,6 +148,7 @@ export function MicrosoftPage() {
             </li>
             <li>{t('microsoft.help.step4')}</li>
             <li>{t('microsoft.help.step5')}</li>
+            <li>{t('msPeople.helpDirectory')}</li>
             <li>{t('microsoft.help.step6')}</li>
           </ol>
           <p>{t('microsoft.help.tenant')}</p>
@@ -245,6 +251,7 @@ export function MicrosoftPage() {
                 />
               </Row>
             ))}
+            <MsDirectorySetting account={a} refused={refused === a.id} onDone={() => setRefused(null)} />
           </div>
         ))}
       </Section>

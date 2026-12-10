@@ -1138,5 +1138,12 @@
     "accountsSee": "The mail account Hubbub uses is set up in <mail>Mail</mail>, Microsoft accounts in <microsoft>Microsoft 365</microsoft>, and calendars from Google, iCloud and others in <calendar>Calendar</calendar>.",
     "calendarSee": "Invitations that come by mail are added from <mail>Mail → Invitations</mail>.",
     "filesOff": "Files is off in <go>Features</go>. Turn it on to choose how files open."
+  },
+  "msPeople": {
+    "directory": "Company directory",
+    "directorySub": "Everyone in your organization in Contacts, and as suggestions when you write mail or invite people. Turning it on asks you to sign in again; your administrator may need to grant consent for “User.ReadBasic.All”.",
+    "refused": "Microsoft didn’t allow the company directory: your organization’s administrator needs to grant consent for “User.ReadBasic.All” and “People.Read” to the app registration. Until then, turn the directory off to use the account as before.",
+    "turnOff": "Turn the directory off",
+    "helpDirectory": "For the company directory (optional): also add User.ReadBasic.All and People.Read. User.ReadBasic.All usually needs an administrator to grant consent for the organization (Grant admin consent)."
   }
 }

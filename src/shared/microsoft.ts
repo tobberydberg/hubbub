@@ -4,8 +4,21 @@
 
 import type { OutgoingMail } from './mail'
 
-/** The parts of a Microsoft account Hubbub can show */
-export type MsPart = 'mail' | 'calendar' | 'contacts'
+/**
+ * The parts of a Microsoft account Hubbub can show. The company directory (everyone in the organization,
+ * and the people you work with) is optional and off until turned on: its permissions often need an
+ * administrator's consent, and a sign-in asking for permissions not consented to fails as a whole.
+ */
+export type MsPart = 'mail' | 'calendar' | 'contacts' | 'directory'
+
+/** Which parts are on (accounts signed in before the directory came have no `directory`: off) */
+export type MsParts = Record<Exclude<MsPart, 'directory'>, boolean> & { directory?: boolean }
+
+/** The tenant of personal Microsoft accounts (Outlook.com, Hotmail): they have no company directory */
+export const CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'
+
+/** What the company directory asks for: everyone's name, address and picture, and the people you work with */
+export const DIRECTORY_SCOPES = ['User.ReadBasic.All', 'People.Read']
 
 /**
  * How it shows: as its own hub in the left bar (with its own Mail, Calendar and Contacts), or in the parts
@@ -25,7 +38,9 @@ export interface MsAccountInfo {
   mode: MsMode
   /** The server it shows with (integrated), or keeps what it reads with (its own hub) */
   serverId: string
-  parts: Record<MsPart, boolean>
+  parts: MsParts
+  /** A personal Microsoft account (Outlook.com): no company directory. Unknown until Microsoft said */
+  personal?: boolean
   /** Its color in the left bar */
   color: string
   /** Signed out (the sign-in was taken back or ran out): sign in again */
@@ -39,12 +54,15 @@ export interface MsSignInInput {
   tenant: string
   mode: MsMode
   serverId: string
-  parts: Record<MsPart, boolean>
+  parts: MsParts
   /** Signing in again to this account */
   replaces?: string
 }
 
-export type MsSignInResult = { ok: true; account: MsAccountInfo } | { ok: false; error: string }
+export type MsSignInResult =
+  | { ok: true; account: MsAccountInfo }
+  /** `consent`: refused for want of an administrator's consent to the company directory's permissions */
+  | { ok: false; error: string; consent?: boolean }
 
 export interface GraphRequest {
   method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
@@ -60,6 +78,8 @@ export interface GraphResponse<T = unknown> {
   status: number
   data: T | null
   error?: string
+  /** Throttled (429) still after waiting once: the seconds Graph asks to wait */
+  retryAfter?: number
 }
 
 export interface MicrosoftApi {
@@ -77,6 +97,11 @@ export interface MicrosoftApi {
   remove(id: string): Promise<MsAccountInfo[]>
   /** A request to Microsoft Graph as the account */
   graph<T = unknown>(id: string, req: GraphRequest): Promise<GraphResponse<T>>
+  /**
+   * A person's picture in the organization's directory, as a data: URL (small), or null when they have
+   * none; kept a while, so asking again is cheap
+   */
+  photo(id: string, userId: string): Promise<string | null>
   /** Sends a message as the account (put together here, as for a mail server), kept in Sent Items */
   sendMail(id: string, hostAccountId: string, mail: OutgoingMail): Promise<void>
   /** Saves a draft in Drafts, replacing the one before; its id */
@@ -85,8 +110,8 @@ export interface MicrosoftApi {
   onChanged(cb: (accounts: MsAccountInfo[]) => void): () => void
 }
 
-/** What to ask for: only what the parts turned on need */
-export function msScopes(parts: Record<MsPart, boolean>): string[] {
+/** What to ask for: only what the parts turned on need (never the directory for a personal account) */
+export function msScopes(parts: MsParts, personal?: boolean): string[] {
   return [
     'offline_access',
     'openid',
@@ -94,6 +119,54 @@ export function msScopes(parts: Record<MsPart, boolean>): string[] {
     'User.Read',
     ...(parts.mail ? ['Mail.ReadWrite', 'Mail.Send'] : []),
     ...(parts.calendar ? ['Calendars.ReadWrite'] : []),
-    ...(parts.contacts ? ['Contacts.ReadWrite'] : [])
+    ...(parts.contacts ? ['Contacts.ReadWrite'] : []),
+    ...(parts.directory && !personal ? DIRECTORY_SCOPES : [])
   ]
+}
+
+/** The parts asked for, as booleans (from the window, or as kept: no directory is off) */
+export function cleanParts(parts: Partial<Record<MsPart, unknown>> | undefined, personal?: boolean): MsParts {
+  return {
+    mail: !!parts?.mail,
+    calendar: !!parts?.calendar,
+    contacts: !!parts?.contacts,
+    directory: !!parts?.directory && !personal
+  }
+}
+
+/** The tenant an ID token was given in (its "tid"), or undefined. Not checked: it's read only to tell */
+export function tenantOfIdToken(idToken: string | undefined): string | undefined {
+  const payload = idToken?.split('.')[1]
+  if (!payload) return undefined
+  try {
+    const claims = JSON.parse(
+      atob(
+        payload
+          .replace(/-/g, '+')
+          .replace(/_/g, '/')
+          .padEnd(Math.ceil(payload.length / 4) * 4, '=')
+      )
+    ) as { tid?: unknown }
+    return typeof claims.tid === 'string' ? claims.tid : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Whether an account is a personal one: signed in with the consumers tenant, or Microsoft said its tenant
+ * is the one of personal accounts. Undefined while unknown.
+ */
+export function isPersonal(tenant: string, tenantId?: string): boolean | undefined {
+  if (tenant.toLowerCase() === 'consumers') return true
+  if (!tenantId) return undefined
+  return tenantId.toLowerCase() === CONSUMER_TENANT
+}
+
+/**
+ * Whether a sign-in failed for want of consent to a permission: an administrator must grant it (AADSTS65001
+ * not consented, 90094/90095/900941 admin approval needed), or it was declined (65004)
+ */
+export function consentRefused(error: string | undefined, description: string | undefined): boolean {
+  return error === 'consent_required' || /\bAADSTS(65001|65004|90094|90095|900941)\b/.test(description ?? '')
 }

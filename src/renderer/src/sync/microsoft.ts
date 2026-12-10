@@ -15,7 +15,9 @@ const errorText = (err: unknown): string =>
 export class GraphError extends Error {
   constructor(
     message: string,
-    readonly status: number
+    readonly status: number,
+    /** Throttled: the seconds Graph asks to wait */
+    readonly retryAfter?: number
   ) {
     super(message)
   }
@@ -29,7 +31,7 @@ export async function graph<T>(ms: string, req: GraphRequest): Promise<T> {
   } catch (err) {
     throw new Error(errorText(err))
   }
-  if (!res.ok) throw new GraphError(res.error || `HTTP ${res.status}`, res.status)
+  if (!res.ok) throw new GraphError(res.error || `HTTP ${res.status}`, res.status, res.retryAfter)
   return res.data as T
 }
 
@@ -98,7 +100,9 @@ export function enterHub(ms: string, show: () => void): void {
   }
 }
 
-const usable = (a: MsAccountInfo, part: MsPart): boolean => a.parts[part] && !a.needsSignIn
+/** The company directory also needs a work account that agreed to its permissions (signed in again) */
+const usable = (a: MsAccountInfo, part: MsPart): boolean =>
+  !!a.parts[part] && !a.needsSignIn && (part !== 'directory' || (a.personal === false && !a.missingScopes))
 
 /** The Microsoft accounts read with a server for a part (integrated, and hubs kept with it) */
 export function msAccountsOf(serverId: string, part: MsPart): MsAccountInfo[] {

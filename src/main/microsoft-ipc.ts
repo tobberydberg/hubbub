@@ -1,12 +1,13 @@
 import type { BrowserWindow } from 'electron'
 import type { OutgoingMail } from '@shared/mail'
-import type { GraphRequest, MsAccountInfo, MsSignInInput } from '@shared/microsoft'
+import { cleanParts, type GraphRequest, type MsAccountInfo, type MsSignInInput } from '@shared/microsoft'
 import { getAccount } from './accounts'
 import { mimeOf } from './mail-send'
 import {
   builtInClientId,
   cancelSignIn,
   graph,
+  graphPhoto,
   knownMicrosoft,
   listMicrosoft,
   removeMicrosoft,
@@ -62,11 +63,7 @@ export function registerMicrosoftIpc(handle: Handle, getWindow: () => BrowserWin
       tenant: String(input.tenant ?? 'common'),
       mode: input.mode === 'hub' ? 'hub' : 'integrated',
       serverId: input.serverId,
-      parts: {
-        mail: !!input.parts?.mail,
-        calendar: !!input.parts?.calendar,
-        contacts: !!input.parts?.contacts
-      },
+      parts: cleanParts(input.parts),
       ...(typeof input.replaces === 'string' ? { replaces: input.replaces } : {})
     })
   })
@@ -77,6 +74,10 @@ export function registerMicrosoftIpc(handle: Handle, getWindow: () => BrowserWin
   })
   handle('ms:remove', (id: string) => removeMicrosoft(account(id)))
   handle('ms:graph', (id: string, req: GraphRequest) => graph(account(id), request(req)))
+  // Someone in the directory: their id (or sign-in name)
+  handle('ms:photo', (id: string, userId: string) =>
+    typeof userId === 'string' && /^[\w.@'+-]{1,200}$/.test(userId) ? graphPhoto(account(id), userId) : null
+  )
   handle('ms:sendMail', async (id: string, hostId: string, mail: OutgoingMail) => {
     const raw = await mimeOf(host(hostId), mail)
     const res = await graph(account(id), {

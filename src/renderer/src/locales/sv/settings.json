@@ -1138,5 +1138,12 @@
     "accountsSee": "E-postkontot Hubbub använder ställs in under <mail>E-post</mail>, Microsoft-konton under <microsoft>Microsoft 365</microsoft>, och kalendrar från Google, iCloud och andra under <calendar>Kalender</calendar>.",
     "calendarSee": "Inbjudningar som kommer med e-post läggs till från <mail>E-post → Inbjudningar</mail>.",
     "filesOff": "Filer är avstängt under <go>Funktioner</go>. Slå på det för att välja hur filer öppnas."
+  },
+  "msPeople": {
+    "directory": "Företagskatalog",
+    "directorySub": "Alla i din organisation i Kontakter, och som förslag när du skriver e-post eller bjuder in. När du slår på den loggar du in igen; din administratör kan behöva ge medgivande för ”User.ReadBasic.All”.",
+    "refused": "Microsoft tillät inte företagskatalogen: din organisations administratör behöver ge medgivande för ”User.ReadBasic.All” och ”People.Read” i appregistreringen. Slå av katalogen så länge, så fungerar kontot som förut.",
+    "turnOff": "Slå av katalogen",
+    "helpDirectory": "För företagskatalogen (valfritt): lägg också till User.ReadBasic.All och People.Read. User.ReadBasic.All behöver oftast att en administratör ger medgivande för organisationen (Grant admin consent)."
   }
 }

@@ -3,14 +3,18 @@ import { createHash, randomBytes } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import {
+  cleanParts,
+  consentRefused,
+  isPersonal,
   msScopes,
+  tenantOfIdToken,
   type GraphRequest,
   type GraphResponse,
   type MsAccountInfo,
-  type MsPart,
   type MsSignInInput,
   type MsSignInResult
 } from '@shared/microsoft'
+import { retryAfterSeconds } from '@shared/retry-after'
 import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
 import { userAgent } from './http'
 import { mt } from './i18n'
@@ -45,6 +49,8 @@ interface Stored extends MsAccountInfo {
   refresh: { value: string; encrypted: boolean }
   /** The scopes agreed to */
   scopes: string[]
+  /** The tenant Microsoft signed it in with (from the ID token): tells a personal account */
+  tenantId?: string
 }
 
 let accounts: Stored[] | null = null
@@ -58,17 +64,25 @@ const save = (): void => {
   notify?.(listMicrosoft())
 }
 
+const personalOf = (a: Pick<Stored, 'tenant' | 'tenantId'>): boolean | undefined =>
+  isPersonal(a.tenant, a.tenantId)
+
 const missing = (a: Stored): boolean => {
   const have = new Set(a.scopes.map((s) => s.toLowerCase()))
-  return msScopes(a.parts).some(
+  return msScopes(a.parts, personalOf(a)).some(
     (s) => !['openid', 'profile', 'offline_access'].includes(s) && !have.has(s.toLowerCase())
   )
 }
 
-const publicInfo = ({ refresh: _r, scopes: _s, ...a }: Stored): MsAccountInfo => ({
-  ...a,
-  ...(missing({ refresh: _r, scopes: _s, ...a }) ? { missingScopes: true } : {})
-})
+const publicInfo = (stored: Stored): MsAccountInfo => {
+  const { refresh: _r, scopes: _s, tenantId: _t, ...a } = stored
+  const personal = personalOf(stored)
+  return {
+    ...a,
+    ...(personal !== undefined ? { personal } : {}),
+    ...(missing(stored) ? { missingScopes: true } : {})
+  }
+}
 
 export function listMicrosoft(): MsAccountInfo[] {
   return load().map(publicInfo)
@@ -120,16 +134,15 @@ function listen(state: string): Promise<{ port: number; code: Promise<string>; s
         }</body>`
       )
       if (ok) done(got.get('code')!)
-      else
-        fail(
-          new Error(
-            got.get('state') !== state
-              ? 'The answer from Microsoft didn’t match: try again'
-              : got.get('error_description')?.split(/\r?\n/)[0] ||
-                  got.get('error') ||
-                  'Signing in didn’t work'
-          )
-        )
+      else {
+        const err = new Error(
+          got.get('state') !== state
+            ? 'The answer from Microsoft didn’t match: try again'
+            : got.get('error_description')?.split(/\r?\n/)[0] || got.get('error') || 'Signing in didn’t work'
+        ) as Error & { code?: string }
+        if (got.get('state') === state) err.code = got.get('error') ?? undefined
+        fail(err)
+      }
     })
     server.on('error', rejectListen)
     server.listen(0, '127.0.0.1', () =>
@@ -142,6 +155,7 @@ function listen(state: string): Promise<{ port: number; code: Promise<string>; s
 interface TokenAnswer {
   access_token?: string
   refresh_token?: string
+  id_token?: string
   expires_in?: number
   scope?: string
   error?: string
@@ -169,6 +183,9 @@ export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInRes
   const clientId = (input.clientId || BUILT_IN_CLIENT_ID).trim()
   if (!/^[0-9a-f-]{36}$/i.test(clientId)) return { ok: false, error: mt('polish2.microsoft.clientId') }
   let server: Server | null = null
+  // Signing in again: whether it's a personal account is known (they never ask for the directory)
+  const before = load().find((a) => a.id === input.replaces)
+  const parts = cleanParts(input.parts, before ? personalOf(before) : undefined)
   try {
     const tenant = tenantOf(input.tenant)
     const verifier = b64url(randomBytes(32))
@@ -177,7 +194,7 @@ export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInRes
     const listening = await listen(state)
     server = listening.server
     const redirect = `http://localhost:${listening.port}`
-    const scope = msScopes(input.parts).join(' ')
+    const scope = msScopes(parts).join(' ')
     const authorize = new URL(`${loginBase()}/${tenant}/oauth2/v2.0/authorize`)
     for (const [k, v] of Object.entries({
       client_id: clientId,
@@ -216,6 +233,7 @@ export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInRes
     const user = me.data as { mail?: string | null; userPrincipalName?: string; displayName?: string } | null
     if (!me.ok || !user) throw new Error(me.error || mt('polish2.microsoft.accountUnreadable'))
     const email = (user.mail || user.userPrincipalName || '').trim()
+    const tenantId = tenantOfIdToken(answer.id_token)
     const list = load()
     const existing =
       list.find((a) => a.id === input.replaces) ??
@@ -228,9 +246,10 @@ export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInRes
       clientId,
       mode: input.mode,
       serverId: input.serverId,
-      parts: input.parts,
+      parts: cleanParts(parts, isPersonal(tenant, tenantId)),
       refresh: secret,
       scopes,
+      ...(tenantId ? { tenantId } : {}),
       needsSignIn: undefined
     }
     let account: Stored
@@ -254,7 +273,10 @@ export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInRes
     save()
     return { ok: true, account: publicInfo(account) }
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    const error = err instanceof Error ? err.message : String(err)
+    // Asked for the company directory, and the organization hasn't allowed it
+    const consent = !!parts.directory && consentRefused((err as { code?: string }).code, error)
+    return { ok: false, error, ...(consent ? { consent } : {}) }
   } finally {
     server?.close()
     pending = null
@@ -278,8 +300,11 @@ export function updateMicrosoft(
     if (typeof patch.name === 'string' && patch.name.trim()) a.name = patch.name.trim().slice(0, 80)
     if (typeof patch.color === 'string' && /^#[0-9a-f]{6}$/i.test(patch.color)) a.color = patch.color
     if (patch.parts && typeof patch.parts === 'object') {
-      for (const p of ['mail', 'calendar', 'contacts'] as MsPart[])
+      for (const p of ['mail', 'calendar', 'contacts'] as const)
         if (typeof patch.parts[p] === 'boolean') a.parts[p] = patch.parts[p]
+      // Only for a work or school account (Outlook.com has no company directory), known to be one
+      if (typeof patch.parts.directory === 'boolean')
+        a.parts.directory = patch.parts.directory && personalOf(a) === false
     }
     save()
   }
@@ -289,6 +314,7 @@ export function updateMicrosoft(
 export function removeMicrosoft(id: string): MsAccountInfo[] {
   accounts = load().filter((a) => a.id !== id)
   tokens.delete(id)
+  for (const k of [...photos.keys()]) if (k.startsWith(`${id}/`)) photos.delete(k)
   save()
   return listMicrosoft()
 }
@@ -316,9 +342,16 @@ async function accessToken(id: string): Promise<string> {
         client_id: a.clientId,
         grant_type: 'refresh_token',
         refresh_token: decryptSecret(a.refresh.value, a.refresh.encrypted),
-        scope: a.scopes.join(' ')
+        // With openid, an ID token comes too: it tells a personal account from a work one
+        scope: [...new Set([...a.scopes, 'openid'])].join(' ')
       })
       if (answer.refresh_token) a.refresh = encryptSecret(answer.refresh_token)
+      const tenantId = tenantOfIdToken(answer.id_token)
+      if (tenantId && tenantId !== a.tenantId) {
+        a.tenantId = tenantId
+        if (personalOf(a)) a.parts.directory = false
+        notify?.(listMicrosoft())
+      }
       tokens.set(id, {
         token: answer.access_token!,
         expires: Date.now() + (answer.expires_in ?? 3600) * 1000 - 60_000
@@ -360,7 +393,7 @@ async function rawGraph<T>(
   token: string,
   req: GraphRequest,
   raw?: 'buffer'
-): Promise<GraphResponse<T> & { buffer?: Buffer }> {
+): Promise<GraphResponse<T> & { buffer?: Buffer; type?: string }> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
     'User-Agent': userAgent(),
@@ -384,7 +417,13 @@ async function rawGraph<T>(
       continue
     }
     if (raw === 'buffer' && res.ok) {
-      return { ok: true, status: res.status, data: null, buffer: Buffer.from(await res.arrayBuffer()) }
+      return {
+        ok: true,
+        status: res.status,
+        data: null,
+        buffer: Buffer.from(await res.arrayBuffer()),
+        type: res.headers.get('content-type') ?? undefined
+      }
     }
     const text = await res.text()
     let data: unknown = null
@@ -396,7 +435,14 @@ async function rawGraph<T>(
     const error = res.ok
       ? undefined
       : ((data as { error?: { message?: string } } | null)?.error?.message ?? `HTTP ${res.status}`)
-    return { ok: res.ok, status: res.status, data: data as T, ...(error ? { error } : {}) }
+    const retryAfter = res.status === 429 ? retryAfterSeconds(res.headers.get('retry-after')) : undefined
+    return {
+      ok: res.ok,
+      status: res.status,
+      data: data as T,
+      ...(error ? { error } : {}),
+      ...(retryAfter !== undefined ? { retryAfter } : {})
+    }
   }
 }
 
@@ -410,14 +456,18 @@ export async function graph<T = unknown>(id: string, req: GraphRequest): Promise
   return res
 }
 
+/** A request for something that isn't JSON (a message's MIME, a picture) */
+async function graphBuffer(id: string, req: GraphRequest): ReturnType<typeof rawGraph> {
+  const res = await rawGraph(await accessToken(id), req, 'buffer')
+  if (res.status !== 401) return res
+  tokens.delete(id)
+  return rawGraph(await accessToken(id), req, 'buffer')
+}
+
 /** A message as it came (MIME), to read it as any other */
 export async function graphMessageSource(id: string, messageId: string): Promise<Buffer> {
   const req: GraphRequest = { method: 'GET', path: `/me/messages/${encodeURIComponent(messageId)}/$value` }
-  let res = await rawGraph(await accessToken(id), req, 'buffer')
-  if (res.status === 401) {
-    tokens.delete(id)
-    res = await rawGraph(await accessToken(id), req, 'buffer')
-  }
+  const res = await graphBuffer(id, req)
   if (!res.buffer)
     throw new Error(
       res.status === 404
@@ -429,4 +479,69 @@ export async function graphMessageSource(id: string, messageId: string): Promise
 
 export function knownMicrosoft(id: string): boolean {
   return load().some((a) => a.id === id)
+}
+
+// Pictures of the people in the organization's directory: read a few at a time (a list shows many), kept
+// an hour (those without one too), as small data: URLs the window can show without a token
+
+const PHOTO_AGE = 60 * 60_000
+/** Asked again sooner when reading it failed (throttled, say) */
+const PHOTO_RETRY = 5 * 60_000
+const PHOTO_KEEP = 1500
+const PHOTO_MAX_BYTES = 400_000
+const PHOTO_AT_ONCE = 4
+const photos = new Map<string, { url: string | null; until: number }>()
+const photoRuns = new Map<string, Promise<string | null>>()
+let photosBusy = 0
+const photoWaiting: (() => void)[] = []
+
+async function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
+  if (photosBusy >= PHOTO_AT_ONCE) await new Promise<void>((r) => photoWaiting.push(r))
+  photosBusy++
+  try {
+    return await fn()
+  } finally {
+    photosBusy--
+    photoWaiting.shift()?.()
+  }
+}
+
+/** A picture's type, from what it says or its first bytes */
+const imageType = (buf: Buffer, said?: string): string | null => {
+  if (said && /^image\/(jpeg|png|gif|webp)$/i.test(said.split(';')[0].trim()))
+    return said.split(';')[0].trim()
+  if (buf[0] === 0xff && buf[1] === 0xd8) return 'image/jpeg'
+  if (buf.subarray(0, 4).toString('latin1') === '\x89PNG') return 'image/png'
+  return null
+}
+
+export function graphPhoto(id: string, userId: string): Promise<string | null> {
+  const key = `${id}/${userId}`
+  const had = photos.get(key)
+  if (had && had.until > Date.now()) return Promise.resolve(had.url)
+  const busy = photoRuns.get(key)
+  if (busy) return busy
+  const run = oneAtATime(async () => {
+    const user = encodeURIComponent(userId)
+    let url: string | null = null
+    let keep = PHOTO_AGE
+    try {
+      // A small one; someone whose picture is only in the directory (no mailbox) has just the original
+      let res = await graphBuffer(id, { method: 'GET', path: `/users/${user}/photos/96x96/$value` })
+      if (res.status === 404)
+        res = await graphBuffer(id, { method: 'GET', path: `/users/${user}/photo/$value` })
+      const type = res.buffer ? imageType(res.buffer, res.type) : null
+      if (res.buffer && type && res.buffer.length <= PHOTO_MAX_BYTES)
+        url = `data:${type};base64,${res.buffer.toString('base64')}`
+      else if (res.status !== 404 && !res.ok) keep = PHOTO_RETRY
+    } catch {
+      keep = PHOTO_RETRY
+    }
+    photos.delete(key)
+    photos.set(key, { url, until: Date.now() + keep })
+    while (photos.size > PHOTO_KEEP) photos.delete(photos.keys().next().value!)
+    return url
+  }).finally(() => photoRuns.delete(key))
+  photoRuns.set(key, run)
+  return run
 }

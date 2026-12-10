@@ -94,6 +94,13 @@ All notable changes to Hubbub are documented here. The format follows
   handle beside its name (← and →; a screen reader hears where it went), or **Move left** / **Move right**
   in its menu. The menu also sets or unsets the board's **Done list**: Deck marks the cards in it done, and
   those moved into it later. For those who may manage the board.
+- **Company directory for Microsoft 365 accounts**: a work or school account has a **Company directory**
+  switch in **Settings → Microsoft 365** (off at first, also for accounts already signed in; not offered for
+  personal Outlook.com accounts). Turned on, Hubbub asks you to sign in again to allow reading the
+  organization's directory (User.ReadBasic.All) and the people you work with (People.Read). Your
+  organization's administrator may need to grant consent for these first; if Microsoft refuses the sign-in
+  for that reason, Hubbub says so and offers to turn the directory off again, and the account keeps working
+  as before. The help for registering the app lists the two permissions.
 
 ### Changed
 
