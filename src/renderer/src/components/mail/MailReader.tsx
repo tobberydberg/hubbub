@@ -49,8 +49,9 @@ import { usePrefs } from '@renderer/store/prefs'
 import { calendarAccess, mayAnswer } from '@renderer/sync/calendar-access'
 import { answerInvitation } from '@renderer/sync/calendar-edit'
 import { addMailEvent, addTargets } from '@renderer/sync/mail-calendar'
-import { refreshCalendars, setCalendarDate, showCalendar } from '@renderer/sync/calendar'
+import { refreshCalendars } from '@renderer/sync/calendar'
 import { applyMailChange, mailChangePending } from '@renderer/sync/mail-invitations'
+import { openMailEvent } from '@renderer/sync/mail-event-open'
 import {
   allowImages,
   archive,
@@ -883,9 +884,8 @@ function Invitation({
           <button
             className="btn btn-tertiary small"
             onClick={() => {
-              if (startMs) setCalendarDate(accountId, startMs)
-              showCalendar(accountId, true)
               setApp((s) => void (s.activeAccountId = accountId))
+              void openMailEvent(accountId, glance.uid, startMs)
             }}
           >
             {t('invite.openCalendar')}

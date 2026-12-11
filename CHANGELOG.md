@@ -34,6 +34,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **"Open the calendar" on an invitation in a mail opens the event**: it only went to the calendar, on
+  the event's day. It now opens the event itself (at the occurrence the card shows, for a repeating one)
+  when your calendars have it, and the day as before when they don't.
 - Opening a calendar reminder from the notifications list (the bell) or Today now opens the calendar;
   Hubbub looked for a kind of notification Nextcloud doesn't send, so nothing happened.
 - New-mail notifications follow **Notification sound**, and Talk's message reminders follow **Desktop
