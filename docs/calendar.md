@@ -20,8 +20,9 @@ that day. With the keyboard:
 | <kbd>?</kbd> | All the keys |
 
 In the sidebar you can hide calendars, change a calendar's colour (it changes in Nextcloud too), import and
-export `.ics` files, and see the invitations you haven't answered. Week numbers, weekends in the week view
-and tasks with a due date can be shown (Settings → Calendar).
+export `.ics` files, and see the invitations you haven't answered. Click a group's heading (**My calendars**,
+**Shared with me**, **Microsoft**, **Other calendars**, …) to fold it away; the events of its calendars still
+show. Week numbers, weekends in the week view and tasks with a due date can be shown (Settings → Calendar).
 
 ## Events
 

@@ -8,6 +8,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Fold the calendar groups in the sidebar**: click **My calendars**, **Shared with me**,
+  **Subscriptions**, **Microsoft** or **Other calendars** to fold the group away, and again to bring it back.
+  Hubbub remembers it per server, and the folded calendars' events still show.
 - **Move and resize events with the mouse**, as in Apple Calendar and Outlook: drag the top or bottom edge
   of an event in the day or week view to change when it starts or ends, or hold the mouse button down on
   an event and drag it to another time or day (also in the month view and the all-day row). Times snap to

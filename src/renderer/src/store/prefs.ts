@@ -205,6 +205,8 @@ export interface PrefsState {
   sidebarWidth: number | null
   /** The left sidebar hidden, per part (chat, mail, calendar, …; see lib/sidebar.ts) */
   sidebarHidden: Partial<Record<SidebarPart, boolean>>
+  /** Calendar's sidebar: the groups of calendars folded away, per server ('mine', 'shared', …) */
+  calendarGroupsFolded: Record<string, string[]>
   /** Previews of the first link in messages, from Nextcloud */
   linkPreviews: boolean
   /** Conversations: everyone on the left (Mattermost), or your own messages on the right (Teams) */
@@ -380,6 +382,7 @@ export const usePrefs = create<PrefsState>()(
       callStartView: 'sidebar',
       sidebarWidth: null,
       sidebarHidden: {},
+      calendarGroupsFolded: {},
       linkPreviews: true,
       chatLayout: 'standard',
       chatBubbles: false,

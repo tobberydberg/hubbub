@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t } from '@renderer/i18n'
 import {
   CalendarPlus,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -438,13 +439,12 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
   }
   // Microsoft accounts' calendars: alone in an account's hub, else those shown with the server in an account's hub, else those shown with the server
   const msSection = microsoft.filter((c) => ms.accounts.includes(c.source?.id ?? '')).length > 0 && (
-    <div className="cal-section">
-      <div className="cal-section-title">Microsoft</div>
+    <CalendarGroup accountId={accountId} id="microsoft" title="Microsoft">
       {microsoft
         .filter((c) => ms.accounts.includes(c.source?.id ?? ''))
         .map((c) => item(c, c.writable ? '' : t('sidebar.readOnly')))}
       {msErrors && <p className="cal-side-note error">{msErrors}</p>}
-    </div>
+    </CalendarGroup>
   )
   if (ms.onlyMs) return msSection || (msErrors ? <p className="cal-side-note error">{msErrors}</p> : null)
   if (!calendars)
@@ -475,10 +475,12 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
         <CalendarSettingsDialog accountId={accountId} href={settings} onClose={() => setSettings(null)} />
       )}
       {creating && <NewCalendarDialog accountId={accountId} onClose={() => setCreating(false)} />}
-      <div className="cal-section">
-        <div className="cal-section-title with-action">
-          <span>{t('sidebar.mine')}</span>
-          {changes && (
+      <CalendarGroup
+        accountId={accountId}
+        id="mine"
+        title={t('sidebar.mine')}
+        action={
+          changes && (
             <button
               className="mini-btn"
               title={t('calendar.manage.newTitle')}
@@ -487,26 +489,24 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
             >
               <Plus size={14} />
             </button>
-          )}
-        </div>
+          )
+        }
+      >
         {own.length ? own.map((c) => item(c)) : <p className="cal-side-note">{t('sidebar.noCalendars')}</p>}
-      </div>
+      </CalendarGroup>
       {shared.length > 0 && (
-        <div className="cal-section">
-          <div className="cal-section-title">{t('sidebar.shared')}</div>
+        <CalendarGroup accountId={accountId} id="shared" title={t('sidebar.shared')}>
           {shared.map((c) => item(c))}
-        </div>
+        </CalendarGroup>
       )}
       {subscriptions.length > 0 && (
-        <div className="cal-section">
-          <div className="cal-section-title">{t('sidebar.subscriptions')}</div>
+        <CalendarGroup accountId={accountId} id="subscriptions" title={t('sidebar.subscriptions')}>
           {subscriptions.map((c) => item(c))}
-        </div>
+        </CalendarGroup>
       )}
       {msSection}
       {mine.length > 0 && (
-        <div className="cal-section">
-          <div className="cal-section-title">{t('sidebar.other')}</div>
+        <CalendarGroup accountId={accountId} id="other" title={t('sidebar.other')}>
           {mine.map((source) => {
             const list = external.filter((c) => c.source?.id === source.id)
             const failed = status[source.id]?.error
@@ -553,9 +553,51 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
               </Fragment>
             )
           })}
-        </div>
+        </CalendarGroup>
       )}
     </>
+  )
+}
+
+/**
+ * A group of calendars under a heading that folds it away, remembered per server. Only the list
+ * folds: the calendars' events still show.
+ */
+function CalendarGroup({
+  accountId,
+  id,
+  title,
+  action,
+  children
+}: {
+  accountId: string
+  id: string
+  title: string
+  action?: ReactNode
+  children: ReactNode
+}) {
+  const folded = usePrefs((s) => !!s.calendarGroupsFolded[accountId]?.includes(id))
+  const toggle = (): void => {
+    const prefs = usePrefs.getState()
+    const list = prefs.calendarGroupsFolded[accountId] ?? []
+    prefs.set({
+      calendarGroupsFolded: {
+        ...prefs.calendarGroupsFolded,
+        [accountId]: folded ? list.filter((x) => x !== id) : [...list, id]
+      }
+    })
+  }
+  return (
+    <div className={`cal-section${folded ? ' folded' : ''}`}>
+      <div className="cal-section-title with-action">
+        <button className="cal-section-toggle" aria-expanded={!folded} onClick={toggle}>
+          {folded ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+          <span>{title}</span>
+        </button>
+        {action}
+      </div>
+      {!folded && children}
+    </div>
   )
 }
 
