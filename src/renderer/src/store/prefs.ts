@@ -152,6 +152,11 @@ export interface PrefsState {
   defaultCalendars: Record<string, string>
   /** A strip in the chat sidebar for the next meeting with a call, from 10 minutes before */
   meetingStrip: boolean
+  /**
+   * Calendars others share with you also remind you, and count in Today, Follow up, the meeting strip, the
+   * menu bar and being busy. Off: they only show in the calendar.
+   */
+  sharedCalendarAlerts: boolean
   /** Focus time: when it is, and what gets through */
   focusBusy: boolean
   focusCalls: boolean
@@ -390,6 +395,7 @@ export const usePrefs = create<PrefsState>()(
       mailInvitationMailboxes: {},
       mailInvitationCheck: {},
       meetingStrip: true,
+      sharedCalendarAlerts: false,
       focusBusy: true,
       focusCalls: true,
       focusDnd: true,

@@ -223,7 +223,16 @@ const CALENDAR_COLORS: Record<string, string> = {
   auto: '#0f6cbd'
 }
 
-export function graphCalendar(c: GraphCalendar, ms: string, accountName: string, i: number): CalendarInfo {
+export function graphCalendar(
+  c: GraphCalendar,
+  ms: string,
+  accountName: string,
+  i: number,
+  /** The account's own address: a calendar another owner has is shared with the user */
+  ownEmail?: string
+): CalendarInfo {
+  const owner = c.owner?.address?.trim().toLowerCase()
+  const others = !!owner && !!ownEmail && owner !== ownEmail.trim().toLowerCase()
   return {
     href: msCalendarHref(ms, c.id),
     name: c.name,
@@ -233,7 +242,8 @@ export function graphCalendar(c: GraphCalendar, ms: string, accountName: string,
     order: c.isDefaultCalendar ? -1 : i,
     writable: c.canEdit !== false,
     ctag: c.changeKey ?? '',
-    source: { id: ms, name: accountName }
+    source: { id: ms, name: accountName },
+    ...(others ? { sharedBy: c.owner?.name || c.owner?.address } : {})
   }
 }
 

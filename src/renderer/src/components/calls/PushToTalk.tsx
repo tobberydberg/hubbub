@@ -6,9 +6,23 @@ import { usePrefs } from '@renderer/store/prefs'
 // Push to talk, as in Talk on the web: while you're muted in a call, holding Space unmutes you until
 // you let go. Not while typing, so Space still makes spaces in the message box.
 
-const typing = (el: EventTarget | null): boolean =>
-  el instanceof HTMLElement &&
-  (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(el.tagName))
+/**
+ * Whether a key goes to something being typed in (or a button). Not by `instanceof HTMLElement`: in the
+ * call's own window the elements are of that window, which the main window's HTMLElement doesn't know, so
+ * Space in the chat there unmuted instead of typing.
+ */
+export const typing = (el: EventTarget | null): boolean => {
+  const node = el as {
+    nodeType?: number
+    closest?: (selector: string) => unknown
+    isContentEditable?: boolean
+  }
+  if (node?.nodeType !== 1 || typeof node.closest !== 'function') return false
+  return (
+    !!node.isContentEditable ||
+    !!node.closest('input, textarea, select, button, [contenteditable]:not([contenteditable="false"])')
+  )
+}
 
 export function PushToTalk({ doc = document }: { doc?: Document }) {
   const inCall = useCall((s) => !!s.active)

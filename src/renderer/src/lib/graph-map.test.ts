@@ -257,6 +257,20 @@ describe('events', () => {
       source: { id: 'acc' }
     })
   })
+
+  it('knows a calendar of another owner as shared with the user', () => {
+    const cal = (address?: string) =>
+      graphCalendar(
+        { id: 'c', name: 'Boss', owner: { name: 'Anna Berg', address } },
+        'acc',
+        'Me',
+        0,
+        'Me@Example.com'
+      )
+    expect(cal('anna@example.com').sharedBy).toBe('Anna Berg')
+    expect(cal('me@example.com').sharedBy).toBeUndefined()
+    expect(cal(undefined).sharedBy).toBeUndefined()
+  })
 })
 
 describe('contacts', () => {

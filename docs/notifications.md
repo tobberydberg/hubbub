@@ -65,6 +65,11 @@ browser and on your phone; dismissing that notification elsewhere (or in Hubbub'
 reminder in Hubbub. A reminder that came while Hubbub wasn't running shows when it starts, until the event
 is over.
 
+Calendars that others have shared with you don't remind you: they only show in the calendar, and their
+events don't count in Today, Follow up, the meeting strip, the menu bar or your busy status. Nextcloud's own
+reminders for them aren't shown either. To have them remind you too, turn on **Settings → Calendar →
+Reminders from calendars shared with you**.
+
 The notification has **Snooze 5 minutes** and **Dismiss** buttons where your system shows them, and
 clicking it brings the Reminders window forward.
 

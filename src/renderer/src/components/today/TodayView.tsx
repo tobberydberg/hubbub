@@ -64,6 +64,7 @@ import {
   openEvent,
   openInvitations,
   refreshCalendars,
+  remindsOf,
   showCalendar
 } from '@renderer/sync/calendar'
 import { answerInvitation } from '@renderer/sync/calendar-edit'
@@ -170,7 +171,7 @@ export function TodayView({ account }: { account: AccountState }) {
 
   // Meetings: the rest of today, and tomorrow's
   const events = Object.entries(cal?.upcoming?.byCalendar ?? {})
-    .filter(([href]) => !(hidden ?? []).includes(href))
+    .filter(([href]) => !(hidden ?? []).includes(href) && remindsOf(accountId, href))
     .flatMap(([, list]) => list)
     .filter((e) => e.end > now && e.start < dayStart(now, 2) && e.status !== 'CANCELLED')
     .sort((a, b) => a.start - b.start)

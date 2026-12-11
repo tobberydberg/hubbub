@@ -832,6 +832,10 @@
       "title": "Next meeting in the chat sidebar",
       "sub": "From 10 minutes before a meeting with a call until it ends, with Join"
     },
+    "sharedAlerts": {
+      "title": "Reminders from calendars shared with you",
+      "sub": "Off: someone else's calendar only shows in the calendar. No reminders, and its events don't count in Today, Follow up, the meeting strip or your busy status."
+    },
     "meetingNotesAuto": {
       "title": "Create meeting notes automatically",
       "sub": "Opening a meeting’s hub makes its notes in Notes (category Meetings, from the template “Meeting notes”) when it has none yet. Off: the hub has a button for them."
@@ -1028,7 +1032,8 @@
     "exportDiagnostics": "problem report bug support crash error log file",
     "log": "open log folder logs crash error problem",
     "msRegistration": "application client id tenant entra azure app registration microsoft",
-    "msAccounts": "microsoft outlook account sign in again remove hub parts"
+    "msAccounts": "microsoft outlook account sign in again remove hub parts",
+    "sharedAlerts": "shared calendar someone else others reminders notifications today follow up busy"
   },
   "callsUx": {
     "selfView": {

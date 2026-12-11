@@ -28,6 +28,7 @@ import {
   joinEventCall,
   nextcloudCalendarUrl,
   openEvent,
+  remindsOf,
   showCalendar,
   upcomingEvents
 } from './calendar'
@@ -264,9 +265,12 @@ export async function serverReminder(
   fresh: boolean
 ): Promise<void> {
   if (!usePrefs.getState().eventReminders) return
-  const events = upcomingEvents(accountId)
+  // Matched against every calendar, so that Nextcloud's reminder of an event in someone else's shared
+  // calendar is known as such: it isn't shown (Nextcloud sends those to the people it's shared with too)
+  const events = upcomingEvents(accountId, true)
   await hashUids(events.map((e) => e.uid))
   const match = matchServerReminder(n, events, (uid) => hashes.get(uid))
+  if (match && !remindsOf(accountId, match.event.calendarHref)) return
   const item = match
     ? itemFor(accountId, match.event, match.alarmAt, calendarName(accountId, match.event.calendarHref))
     : serverOnly(accountId, n)

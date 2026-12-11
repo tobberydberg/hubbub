@@ -16,6 +16,7 @@ const h = vi.hoisted(() => {
   return {
     kept,
     events: [] as CalendarEvent[],
+    shared: new Set<string>(),
     notify:
       vi.fn<(opts: Record<string, unknown>, onClick?: () => void, onAction?: (i: number) => void) => void>(),
     dismissNotification: vi.fn<(accountId: string, id: number) => Promise<void>>(),
@@ -28,7 +29,9 @@ const h = vi.hoisted(() => {
 })
 
 vi.mock('./calendar', () => ({
-  upcomingEvents: () => h.events,
+  upcomingEvents: (_a: string, all = false) =>
+    all ? h.events : h.events.filter((e) => !h.shared.has(e.calendarHref)),
+  remindsOf: (_a: string, href: string) => !h.shared.has(href),
   findEvent: (_a: string, id: string) => h.events.find((e) => e.id === id),
   joinEventCall: (...a: unknown[]) => h.joinEventCall(...a),
   nextcloudCalendarUrl: () => 'https://cloud.example.com/apps/calendar',
@@ -215,6 +218,18 @@ describe('event reminders', () => {
     await start()
     expect(reminders.getState().items).toHaveLength(1)
     expect(h.notify).toHaveBeenCalledTimes(1)
+  })
+
+  it("leaves Nextcloud's reminder of an event in someone else's shared calendar alone", async () => {
+    h.events = [event()]
+    h.shared = new Set([h.events[0].calendarHref])
+    vi.setSystemTime(NOW)
+    await mod.serverReminder('s1', await serverNotice(12, NOW), true)
+    await start()
+    expect(reminders.getState().items).toEqual([])
+    expect(h.notify).not.toHaveBeenCalled()
+    expect(h.dismissNotification).not.toHaveBeenCalled()
+    h.shared = new Set()
   })
 
   it('shows a reminder only Nextcloud knows of, by what its notification says', async () => {

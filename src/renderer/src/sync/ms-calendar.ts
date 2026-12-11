@@ -51,7 +51,7 @@ export async function refreshMsCalendars(serverId: string, force = false): Promi
       try {
         const list = await graphAll<GraphCalendar>(a.id, '/me/calendars', { $top: 100 })
         setMsError(`${a.id}/calendar`, undefined)
-        return list.map((c, i) => graphCalendar(c, a.id, a.name, i))
+        return list.map((c, i) => graphCalendar(c, a.id, a.name, i, a.email))
       } catch (err) {
         setMsError(`${a.id}/calendar`, msErrorText(err))
         // What was read before stays

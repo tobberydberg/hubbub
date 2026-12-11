@@ -832,6 +832,10 @@
       "title": "Nästa möte i chattens sidofält",
       "sub": "Från 10 minuter före ett möte med samtal tills det slutar, med Gå med"
     },
+    "sharedAlerts": {
+      "title": "Påminnelser från kalendrar som delats med dig",
+      "sub": "Av: någon annans kalender visas bara i kalendern. Inga påminnelser, och dess händelser räknas inte i Idag, Följ upp, mötesremsan eller din upptagen-status."
+    },
     "meetingNotesAuto": {
       "title": "Skapa mötesanteckningar automatiskt",
       "sub": "När du öppnar möteshubben för ett möte skapas mötets anteckningar i Anteckningar (kategori Meetings, från mallen ”Meeting notes”) om det inte har några än. Av: möteshubben har en knapp för dem."
@@ -1028,7 +1032,8 @@
     "exportDiagnostics": "problem rapport rapportera bugg fel support krasch logg fil exportera",
     "log": "öppna logg loggar mapp krasch fel problem",
     "msRegistration": "program-id klient-id tenant klientorganisation entra azure appregistrering microsoft",
-    "msAccounts": "microsoft outlook konto logga in igen ta bort hubb delar"
+    "msAccounts": "microsoft outlook konto logga in igen ta bort hubb delar",
+    "sharedAlerts": "delad kalender någon annans andras påminnelser notiser idag följ upp upptagen"
   },
   "callsUx": {
     "selfView": {

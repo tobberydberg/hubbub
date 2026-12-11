@@ -74,6 +74,9 @@ export function CalendarPage() {
         <Row title={t('calendar.meetingStrip.title')} sub={t('calendar.meetingStrip.sub')}>
           <Toggle on={prefs.meetingStrip} onChange={(v) => prefs.set({ meetingStrip: v })} />
         </Row>
+        <Row title={t('calendar.sharedAlerts.title')} sub={t('calendar.sharedAlerts.sub')}>
+          <Toggle on={prefs.sharedCalendarAlerts} onChange={(v) => prefs.set({ sharedCalendarAlerts: v })} />
+        </Row>
         <Row title={t('calendar.meetingNotesAuto.title')} sub={t('calendar.meetingNotesAuto.sub')}>
           <Toggle on={prefs.meetingNotesAuto} onChange={(v) => prefs.set({ meetingNotesAuto: v })} />
         </Row>

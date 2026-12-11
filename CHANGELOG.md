@@ -43,6 +43,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Space types a space in a call's own window**: in a call popped out to its own window, Space in the chat
+  there unmuted you (push to talk) instead of typing a space.
+- **Calendars shared with you no longer remind you**: someone else's calendar shared with you (in Nextcloud
+  or Microsoft 365) gave you their reminders, Nextcloud's reminder notifications, and their events in
+  Today, Follow up, the meeting strip, the menu bar and your busy status. Now it only shows in the calendar.
+  **Settings → Calendar → Reminders from calendars shared with you** turns that back on.
 - **Two meetings at the same time both show**: the strip above the chat list showed only one of two
   meetings at the same time; each now has its own strip (up to three, then "and 2 more meetings now").
 - **Today's meeting chat stays in the list**: the chat of a repeating meeting set up a while ago carries

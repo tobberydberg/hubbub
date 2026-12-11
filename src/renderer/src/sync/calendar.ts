@@ -319,8 +319,9 @@ export function openInvitations(accountId: string): CalendarEvent[] {
   if (!set || !calendarOn(accountId)) return []
   const now = Date.now()
   const seen = new Set<string>()
-  return Object.values(set.byCalendar)
-    .flat()
+  return Object.entries(set.byCalendar)
+    .filter(([href]) => remindsOf(accountId, href))
+    .flatMap(([, events]) => events)
     .filter((e) => e.myAnswer === 'NEEDS-ACTION' && e.end > now)
     .sort((a, b) => a.start - b.start)
     .filter((e) => (seen.has(e.uid) ? false : (seen.add(e.uid), true)))
@@ -430,13 +431,29 @@ export function startCalendarSync(): void {
 }
 
 /** The events of the next day in shown calendars, for strips and reminders */
-export function upcomingEvents(accountId: string): CalendarEvent[] {
+/** Whether a calendar is someone else's, shared with the user (a Nextcloud share, or a Microsoft calendar of another owner) */
+export function sharedWithMe(accountId: string, href: string): boolean {
+  const a = useCalendar.getState().accounts[accountId]
+  const c = [...(a?.calendars ?? []), ...(a?.microsoft ?? [])].find((x) => x.href === href)
+  return !!c?.sharedBy
+}
+
+/**
+ * Whether a calendar's events remind the user and count in Today, Follow up, the meeting strip, the menu
+ * bar and being busy: not those of calendars shared with them, unless they chose so (Settings → Calendar)
+ */
+export function remindsOf(accountId: string, href: string): boolean {
+  return usePrefs.getState().sharedCalendarAlerts || !sharedWithMe(accountId, href)
+}
+
+/** The events of the coming day in shown calendars; with `all`, also those of calendars shared with the user */
+export function upcomingEvents(accountId: string, all = false): CalendarEvent[] {
   const a = useCalendar.getState().accounts[accountId]
   const hidden = usePrefs.getState().hiddenCalendars[accountId] ?? []
   if (!a?.upcoming || !calendarOn(accountId)) return []
   const now = Date.now()
   return Object.entries(a.upcoming.byCalendar)
-    .filter(([href]) => !hidden.includes(href))
+    .filter(([href]) => !hidden.includes(href) && (all || remindsOf(accountId, href)))
     .flatMap(([, events]) => events)
     .filter((e) => e.end > now && e.start < addDays(now, 1))
     .sort((x, y) => x.start - y.start)
