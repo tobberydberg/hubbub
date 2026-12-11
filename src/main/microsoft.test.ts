@@ -138,6 +138,33 @@ describe('the company directory part', () => {
   })
 })
 
+describe('busy time settings', () => {
+  const busy = { calendarHref: '/remote.php/dav/calendars/ann/personal/', title: '  Upptagen ', allDay: true }
+
+  it('are kept per calendar, cleaned, and turned off one at a time', async () => {
+    const ms = await fresh([stored()])
+    ms.updateMicrosoft('acc1', { busy: { cal1: busy, cal2: { ...busy, title: '' } } })
+    expect(ms.listMicrosoft()[0].busy).toEqual({
+      cal1: { ...busy, title: 'Upptagen' },
+      cal2: { ...busy, title: 'Busy' }
+    })
+    ms.updateMicrosoft('acc1', { busy: { cal1: null, bad: { title: 'x' } as never } })
+    expect(ms.listMicrosoft()[0].busy).toEqual({ cal2: { ...busy, title: 'Busy' } })
+    ms.updateMicrosoft('acc1', { busy: { cal2: null } })
+    expect(ms.listMicrosoft()[0].busy).toBeUndefined()
+  })
+
+  it('go when the account moves to another server (they name its calendars)', async () => {
+    const ms = await fresh([stored()])
+    ms.updateMicrosoft('acc1', { busy: { cal1: busy } })
+    ms.updateMicrosoft('acc1', { serverId: 'srv' })
+    expect(ms.listMicrosoft()[0].busy).toBeDefined()
+    ms.updateMicrosoft('acc1', { serverId: 'srv2' })
+    expect(ms.listMicrosoft()[0]).toMatchObject({ serverId: 'srv2' })
+    expect(ms.listMicrosoft()[0].busy).toBeUndefined()
+  })
+})
+
 describe('signing in', () => {
   const realFetch = globalThis.fetch
   beforeEach(() => {

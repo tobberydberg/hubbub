@@ -1,5 +1,5 @@
 import { t } from '@renderer/i18n'
-import type { CalendarSourceConfig } from '@shared/ipc'
+import type { BusyBlocking, CalendarSourceConfig } from '@shared/ipc'
 import {
   busyIcs,
   busyPrefix,
@@ -8,10 +8,10 @@ import {
   type BusyBlock,
   type StoredBlock
 } from '@renderer/lib/busy'
-import { parseEvents, utcStamp } from '@renderer/lib/caldav'
+import { parseEvents, utcStamp, type CalendarEvent } from '@renderer/lib/caldav'
 import { addDays, startOfDay } from '@renderer/lib/calendar-time'
 import { useCalendar } from '@renderer/store/calendar'
-import { setSourceStatus } from '@renderer/store/external'
+import { setSourceStatus, type BusyStatus } from '@renderer/store/external'
 import { sourceEvents } from './external'
 import { calendarAccess, mayChange } from './calendar-access'
 
@@ -47,29 +47,52 @@ const put = async (accountId: string, href: string, ics: string, etag: string | 
   (await window.hubbub.calendarObject(accountId, { method: 'PUT', href, body: ics, etag })).status
 
 /** Brings a source's busy copies in its Nextcloud calendar up to date */
-export async function syncBusy(source: CalendarSourceConfig): Promise<void> {
+export function syncBusy(source: CalendarSourceConfig): Promise<void> {
   const busy = source.busy
-  if (!busy || !mayChange(calendarAccess(source.accountId))) return
+  if (!busy) return Promise.resolve()
+  return copyBusy({
+    accountId: source.accountId,
+    sourceId: source.id,
+    busy,
+    events: (from, to) => sourceEvents(source.id, from, to),
+    report: (status) => setSourceStatus(source.id, { busy: status })
+  })
+}
+
+export interface BusyCopying {
+  /** The Hubbub server whose calendar the copies go into */
+  accountId: string
+  /** Where they come from: a calendar from elsewhere, or a Microsoft calendar (msBusySourceId) */
+  sourceId: string
+  busy: BusyBlocking
+  /** The source's events between two times */
+  events: (from: number, to: number) => CalendarEvent[] | Promise<CalendarEvent[]>
+  /** How it went, for the settings and the sidebar */
+  report: (status: BusyStatus) => void
+}
+
+/** Brings the busy copies of a source in a Nextcloud calendar up to date with the source's events */
+export async function copyBusy({ accountId, sourceId, busy, events, report }: BusyCopying): Promise<void> {
+  if (!mayChange(calendarAccess(accountId))) return
   const target = useCalendar
     .getState()
-    .accounts[source.accountId]?.calendars?.find((c) => c.href === busy.calendarHref)
+    .accounts[accountId]?.calendars?.find((c) => c.href === busy.calendarHref)
   if (!target?.writable) {
     // The list may not be loaded yet; an error only when it is and the calendar isn't in it
-    if (useCalendar.getState().accounts[source.accountId]?.calendars) {
-      setSourceStatus(source.id, {
-        busy: { at: Date.now(), count: 0, error: t('notices:busyTime.calendarGone') }
-      })
+    if (useCalendar.getState().accounts[accountId]?.calendars) {
+      report({ at: Date.now(), count: 0, error: t('notices:busyTime.calendarGone') })
     }
     return
   }
   const from = startOfDay(Date.now())
   const to = addDays(from, BUSY_DAYS)
-  const wanted = wantedBlocks(source.id, sourceEvents(source.id, from, to), busy.allDay)
-  const signature = JSON.stringify([busy, wanted.map((b) => [b.uid, b.start, b.end])])
-  const last = done.get(source.id)
-  if (last && last.signature === signature && Date.now() - last.at < 3_600_000) return
+  let wanted: BusyBlock[] = []
   try {
-    const stored = await storedBlocks(source.accountId, busy.calendarHref, source.id, from, to)
+    wanted = wantedBlocks(sourceId, await events(from, to), busy.allDay)
+    const signature = JSON.stringify([busy, wanted.map((b) => [b.uid, b.start, b.end])])
+    const last = done.get(sourceId)
+    if (last && last.signature === signature && Date.now() - last.at < 3_600_000) return
+    const stored = await storedBlocks(accountId, busy.calendarHref, sourceId, from, to)
     const plan = planBusy(wanted, stored)
     const retitled = stored.filter(
       (s) => s.title !== busy.title && !plan.update.some((u) => u.href === s.href) && !plan.remove.includes(s)
@@ -78,28 +101,26 @@ export async function syncBusy(source: CalendarSourceConfig): Promise<void> {
     const write = async (block: BusyBlock, href: string | null): Promise<void> => {
       const ics = busyIcs(block, busy.title)
       if (!href) {
-        const status = await put(source.accountId, `${folder}${block.uid}.ics`, ics, null)
+        const status = await put(accountId, `${folder}${block.uid}.ics`, ics, null)
         // 412: already there (made from another computer meanwhile)
         if (status >= 300 && status !== 412) throw new Error(`HTTP ${status} adding busy time`)
         return
       }
-      const now = await window.hubbub.calendarObject(source.accountId, { method: 'GET', href })
+      const now = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
       if (now.status !== 200) return
-      const status = await put(source.accountId, href, ics, now.etag)
+      const status = await put(accountId, href, ics, now.etag)
       if (status >= 300 && status !== 412) throw new Error(`HTTP ${status} changing busy time`)
     }
     for (const block of plan.create) await write(block, null)
     for (const { block, href } of plan.update) await write(block, href)
     for (const s of retitled) await write(s, s.href)
     for (const s of plan.remove) {
-      await window.hubbub.calendarObject(source.accountId, { method: 'DELETE', href: s.href })
+      await window.hubbub.calendarObject(accountId, { method: 'DELETE', href: s.href })
     }
-    done.set(source.id, { signature, at: Date.now() })
-    setSourceStatus(source.id, { busy: { at: Date.now(), count: wanted.length } })
+    done.set(sourceId, { signature, at: Date.now() })
+    report({ at: Date.now(), count: wanted.length })
   } catch (err) {
-    setSourceStatus(source.id, {
-      busy: { at: Date.now(), count: wanted.length, error: err instanceof Error ? err.message : String(err) }
-    })
+    report({ at: Date.now(), count: wanted.length, error: err instanceof Error ? err.message : String(err) })
   }
 }
 

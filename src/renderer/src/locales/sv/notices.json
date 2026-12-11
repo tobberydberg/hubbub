@@ -581,7 +581,8 @@
     "notKept": "Lösenordet är satt, men den här datorn kan inte spara det säkert för att visa det igen. Skriv upp det."
   },
   "busyTime": {
-    "calendarGone": "Nextcloud-kalendern för upptagen tid är inte tillgänglig"
+    "calendarGone": "Nextcloud-kalendern för upptagen tid är inte tillgänglig",
+    "throttled": "Microsoft bad Hubbub vänta en stund"
   },
   "offerHolds": {
     "noCalendar": "Du har ingen kalender att reservera tiderna i",

@@ -143,7 +143,8 @@ your own, for Outlook.com). Your IT department may already have one for you. To 
   your files. Sent mail is kept in Sent Items. The last 30 days are kept for offline reading.
 - **Calendar**: each occurrence of repeating events; make, change, move and delete events, and answer
   invitations (Microsoft tells the people invited). An existing Microsoft event's repeating is kept as it
-  is: change that in Outlook.
+  is: change that in Outlook. A Microsoft calendar's busy time can be copied into a Nextcloud calendar
+  (see [Calendar](calendar.md#busy-time-in-nextcloud)).
 - **Contacts**: shown as "Microsoft contacts", to add, change and delete.
 - **Company directory** (work and school accounts, when turned on): everyone in the organization in
   Contacts, read-only, and as suggestions when writing mail and inviting people. See

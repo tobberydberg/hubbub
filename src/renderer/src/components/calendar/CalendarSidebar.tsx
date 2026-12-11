@@ -58,6 +58,9 @@ import { dateLocale } from '@renderer/lib/locale'
 import { answerPendingShare, loadPendingShares, usePendingShares } from '@renderer/sync/calendar-manage'
 import { CalendarSettingsDialog, NewCalendarDialog } from './CalendarSettingsDialog'
 import { PersonCalendarDialog } from './PersonCalendarDialog'
+import { MsBusyDialog } from './MsBusyDialog'
+import { msBusySourceId } from '@renderer/lib/busy'
+import { parseMsHref } from '@renderer/lib/graph-map'
 import { PartSettingsButton } from '../common/PartSettings'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
@@ -336,10 +339,14 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
   // The settings of a calendar (by its path), or a new one
   const [settings, setSettings] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  // A Microsoft calendar's busy time setting, by its path
+  const [msBusy, setMsBusy] = useState<string | null>(null)
   const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const external = useCalendar((s) => s.accounts[accountId]?.external) ?? NONE_CALENDARS
   const microsoft = useCalendar((s) => s.accounts[accountId]?.microsoft) ?? NONE_CALENDARS
   const ms = useMsShown(accountId, 'calendar')
+  const msBusyStatus = useMicrosoft((s) => s.busy)
+  const msAccounts = useMicrosoft((s) => s.accounts)
   const msErrors = useMicrosoft((s) =>
     ms.accounts
       .map((id) => s.errors[`${id}/calendar`])
@@ -437,20 +444,50 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
       </div>
     )
   }
+  // A Microsoft calendar's settings (its busy time copied into Nextcloud), and what went wrong copying it
+  const msEditing = msBusy ? microsoft.find((c) => c.href === msBusy) : undefined
+  const msBusyError = (c: CalendarInfo): string | undefined => {
+    const ref = parseMsHref(c.href)
+    if (!ref?.id || !msAccounts.find((a) => a.id === ref.ms)?.busy?.[ref.id]) return undefined
+    return msBusyStatus[msBusySourceId(ref.ms, ref.id)]?.error
+  }
   // Microsoft accounts' calendars: alone in an account's hub, else those shown with the server in an account's hub, else those shown with the server
   const msSection = microsoft.filter((c) => ms.accounts.includes(c.source?.id ?? '')).length > 0 && (
     <CalendarGroup accountId={accountId} id="microsoft" title="Microsoft">
       {microsoft
         .filter((c) => ms.accounts.includes(c.source?.id ?? ''))
-        .map((c) => item(c, c.writable ? '' : t('sidebar.readOnly')))}
+        .map((c) => {
+          const problem = msBusyError(c)
+          return (
+            <Fragment key={c.href}>
+              {item(c, c.writable ? '' : t('sidebar.readOnly'), () => setMsBusy(c.href))}
+              {problem && (
+                <p className="cal-side-note error" title={problem}>
+                  {t('sidebar.busyFailed', { error: problem })}
+                </p>
+              )}
+            </Fragment>
+          )
+        })}
       {msErrors && <p className="cal-side-note error">{msErrors}</p>}
     </CalendarGroup>
   )
-  if (ms.onlyMs) return msSection || (msErrors ? <p className="cal-side-note error">{msErrors}</p> : null)
+  // Outside the list, which folds away
+  const msDialog = msEditing && (
+    <MsBusyDialog accountId={accountId} calendar={msEditing} onClose={() => setMsBusy(null)} />
+  )
+  if (ms.onlyMs)
+    return (
+      <>
+        {msDialog}
+        {msSection || (msErrors ? <p className="cal-side-note error">{msErrors}</p> : null)}
+      </>
+    )
   if (!calendars)
     return (
       <>
         {error && <p className="cal-side-note">{error}</p>}
+        {msDialog}
         {msSection}
       </>
     )
@@ -504,6 +541,7 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
           {subscriptions.map((c) => item(c))}
         </CalendarGroup>
       )}
+      {msDialog}
       {msSection}
       {mine.length > 0 && (
         <CalendarGroup accountId={accountId} id="other" title={t('sidebar.other')}>

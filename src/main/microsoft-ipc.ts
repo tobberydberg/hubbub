@@ -1,6 +1,6 @@
 import type { BrowserWindow } from 'electron'
 import type { OutgoingMail } from '@shared/mail'
-import { cleanParts, type GraphRequest, type MsAccountInfo, type MsSignInInput } from '@shared/microsoft'
+import { cleanParts, type GraphRequest, type MsAccountPatch, type MsSignInInput } from '@shared/microsoft'
 import { getAccount } from './accounts'
 import { mimeOf } from './mail-send'
 import {
@@ -68,7 +68,7 @@ export function registerMicrosoftIpc(handle: Handle, getWindow: () => BrowserWin
     })
   })
   handle('ms:cancelSignIn', () => cancelSignIn())
-  handle('ms:update', (id: string, patch: Partial<MsAccountInfo>) => {
+  handle('ms:update', (id: string, patch: MsAccountPatch) => {
     if (patch?.serverId !== undefined) host(patch.serverId)
     return updateMicrosoft(account(id), patch ?? {})
   })

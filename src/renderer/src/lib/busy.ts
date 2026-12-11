@@ -24,6 +24,13 @@ export interface StoredBlock extends BusyBlock {
 /** The UID prefix of a source's copies */
 export const busyPrefix = (sourceId: string): string => `${PREFIX}${sourceId}-`
 
+/**
+ * The source of a Microsoft calendar's copies: "ms_<account>_<calendar>" (the calendar's long id hashed),
+ * never a calendar from elsewhere's (those are hex) and without "-", which ends a source in a UID
+ */
+export const msBusySourceId = (ms: string, calendarId: string): string =>
+  `ms_${ms.replace(/\W/g, 'x')}_${hash(calendarId).slice(0, 10)}`
+
 /** Whether an event is a busy copy Hubbub made, and from which source */
 export function busySourceOf(uid: string): string | null {
   return uid.startsWith(PREFIX) ? (uid.slice(PREFIX.length).split('-')[0] ?? null) : null

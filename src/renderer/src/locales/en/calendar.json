@@ -266,6 +266,8 @@
     "shownAs": "Shown as",
     "allDay": "All-day events too (they block the whole day)",
     "freeHelp": "Events marked as free don’t block anything.",
+    "freeHelpMs": "Events shown as free or working elsewhere don’t block anything; tentative and away do.",
+    "msFrom": "Microsoft account: {{name}}",
     "lastCheckFailed": "Last check failed: {{error}}",
     "checked_one": "Checked {{time}}: {{count}} event",
     "checked_other": "Checked {{time}}: {{count}} events",

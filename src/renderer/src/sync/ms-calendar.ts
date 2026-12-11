@@ -19,6 +19,7 @@ import { useMicrosoft } from '@renderer/store/microsoft'
 import { usePrefs } from '@renderer/store/prefs'
 import { updateCalendars, useCalendar } from '@renderer/store/calendar'
 import { graph, graphAll, msAccount, msAccountsOf, msErrorText, setMsError, useMsShown } from './microsoft'
+import { syncMsBusy } from './ms-busy'
 
 // A Microsoft account's calendars in Calendar: read from Graph (calendarView, which gives each occurrence
 // of a repeating event), kept here by the range read, and put into the server's event sets like the
@@ -64,6 +65,8 @@ export async function refreshMsCalendars(serverId: string, force = false): Promi
   updateCalendars(serverId, (a) => {
     a.microsoft = calendars
   })
+  // Busy time copied into Nextcloud, read on its own (a while apart)
+  void syncMsBusy(serverId)
   await fillSets(serverId)
 }
 

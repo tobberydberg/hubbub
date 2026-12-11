@@ -581,7 +581,8 @@
     "notKept": "The password is set, but this computer can’t keep it safely to show it again. Note it down."
   },
   "busyTime": {
-    "calendarGone": "The Nextcloud calendar for busy time isn’t available"
+    "calendarGone": "The Nextcloud calendar for busy time isn’t available",
+    "throttled": "Microsoft asked Hubbub to wait a moment"
   },
   "offerHolds": {
     "noCalendar": "You have no calendar to hold the times in",

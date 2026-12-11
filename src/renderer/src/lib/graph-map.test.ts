@@ -11,6 +11,9 @@ import {
   graphMessage,
   graphRecurrence,
   graphTime,
+  hubbubCopyMarks,
+  isHubbubCopy,
+  msBusyEvents,
   msCalendarHref,
   occurrenceIdOf,
   parseMsHref,
@@ -18,6 +21,7 @@ import {
   type GraphEvent
 } from './graph-map'
 import { draftOf } from './contacts'
+import { wantedBlocks } from './busy'
 import type { RepeatRule } from './repeat'
 
 describe('paths', () => {
@@ -337,5 +341,95 @@ describe('contacts', () => {
       homePhones: ['+1 557'],
       birthday: null
     })
+  })
+})
+
+describe('busy time from a Microsoft calendar', () => {
+  const href = msCalendarHref('ms1', 'cal1')
+  const ev = (over: Partial<GraphEvent>): GraphEvent => ({
+    id: over.id ?? 'e',
+    iCalUId: `uid-${over.id ?? 'e'}`,
+    subject: 'Board meeting',
+    start: { dateTime: '2026-12-14T09:00:00.0000000', timeZone: 'UTC' },
+    end: { dateTime: '2026-12-14T10:00:00.0000000', timeZone: 'UTC' },
+    showAs: 'busy',
+    ...over
+  })
+
+  it('tells Hubbub’s own copies by their mark, their transactionId or their UID', () => {
+    const marks = hubbubCopyMarks('hubbub-busy-abc-123')
+    expect(isHubbubCopy(ev(marks))).toBe(true)
+    // Graph may give the property's id in another case
+    expect(
+      isHubbubCopy(
+        ev({
+          singleValueExtendedProperties: [
+            { id: marks.singleValueExtendedProperties[0].id.toUpperCase(), value: 'x' }
+          ]
+        })
+      )
+    ).toBe(true)
+    expect(isHubbubCopy(ev({ transactionId: 'hubbub-busy-abc-123' }))).toBe(true)
+    expect(isHubbubCopy(ev({ iCalUId: 'hubbub-busy-abc-123' }))).toBe(true)
+    expect(isHubbubCopy(ev({}))).toBe(false)
+    expect(isHubbubCopy(ev({ transactionId: 'outlook-123', singleValueExtendedProperties: [] }))).toBe(false)
+    expect(
+      isHubbubCopy(
+        ev({
+          singleValueExtendedProperties: [{ id: 'String {00000000-0000-0000-0000-000000000000} Name Other' }]
+        })
+      )
+    ).toBe(false)
+  })
+
+  it('blocks busy, tentative and away; not free, working elsewhere, cancelled, declined or Hubbub’s own', () => {
+    const events = msBusyEvents(
+      [
+        ev({ id: 'busy' }),
+        ev({ id: 'tentative', showAs: 'tentative' }),
+        ev({ id: 'oof', showAs: 'oof' }),
+        ev({ id: 'unknown', showAs: 'unknown' }),
+        ev({ id: 'free', showAs: 'free' }),
+        ev({ id: 'elsewhere', showAs: 'workingElsewhere' }),
+        ev({ id: 'cancelled', isCancelled: true }),
+        ev({
+          id: 'declined',
+          isOrganizer: false,
+          organizer: { emailAddress: { address: 'carol@example.test' } },
+          responseStatus: { response: 'declined' }
+        }),
+        ev({ id: 'copy', ...hubbubCopyMarks('hubbub-busy-x-1') })
+      ],
+      href
+    )
+    expect(events.map((e) => e.calendarHref)).toEqual(Array(8).fill(href))
+    const blocks = wantedBlocks('ms_ms1_0123456789', events, false)
+    expect(blocks).toHaveLength(4)
+    expect(blocks[0]).toMatchObject({
+      start: Date.parse('2026-12-14T09:00:00Z'),
+      end: Date.parse('2026-12-14T10:00:00Z'),
+      allDay: false
+    })
+  })
+
+  it('gives each occurrence of a series its own copy, the same every time', () => {
+    const occurrence = (id: string, day: string): GraphEvent =>
+      ev({
+        id,
+        iCalUId: 'series-uid',
+        type: 'occurrence',
+        seriesMasterId: 'master',
+        originalStart: `2026-12-${day}T09:00:00Z`,
+        start: { dateTime: `2026-12-${day}T09:00:00`, timeZone: 'UTC' },
+        end: { dateTime: `2026-12-${day}T09:30:00`, timeZone: 'UTC' }
+      })
+    const once = wantedBlocks(
+      'src',
+      msBusyEvents([occurrence('o1', '14'), occurrence('o2', '15')], href),
+      false
+    )
+    const again = wantedBlocks('src', msBusyEvents([occurrence('o2', '15')], href), false)
+    expect(new Set(once.map((b) => b.uid)).size).toBe(2)
+    expect(once[1].uid).toBe(again[0].uid)
   })
 })

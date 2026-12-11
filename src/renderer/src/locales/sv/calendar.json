@@ -252,6 +252,8 @@
     "shownAs": "Visas som",
     "allDay": "Även heldagshändelser (de blockerar hela dagen)",
     "freeHelp": "Händelser som är markerade som lediga blockerar ingenting.",
+    "freeHelpMs": "Händelser som visas som lediga eller arbetar på annan plats blockerar ingenting; preliminära och borta gör det.",
+    "msFrom": "Microsoft-konto: {{name}}",
     "lastCheckFailed": "Senaste kontrollen misslyckades: {{error}}",
     "checked_one": "Kontrollerad {{time}}: {{count}} händelse",
     "checked_other": "Kontrollerad {{time}}: {{count}} händelser",

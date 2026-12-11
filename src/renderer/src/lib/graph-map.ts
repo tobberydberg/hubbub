@@ -277,6 +277,8 @@ export interface GraphEvent {
   onlineMeetingProvider?: string
   allowNewTimeProposals?: boolean
   recurrence?: GraphRecurrence | null
+  transactionId?: string | null
+  singleValueExtendedProperties?: { id: string; value?: string | null }[]
 }
 
 const RESPONSES: Record<string, Answer> = {
@@ -357,6 +359,46 @@ export function graphEvent(e: GraphEvent, calendarHref: string, myEmails: string
           return found ? { onlineMeeting: found } : {}
         })())
   }
+}
+
+// Busy time from a Microsoft calendar, copied into Nextcloud (sync/ms-busy.ts). Events Hubbub itself makes
+// as busy copies in a Microsoft calendar carry a property of Hubbub's own (read back with the $expand below)
+// and a transactionId like their UID, so they're never copied back the other way.
+
+const HUBBUB_COPY = 'String {6c4c83df-5317-4114-a65f-1df103bb652a} Name HubbubBusyCopy'
+const COPY_UID = /^hubbub-busy-/
+
+/** Only what busy time needs: times, free or busy, cancelled, my answer, and which occurrence */
+export const BUSY_EVENT_FIELDS =
+  'id,iCalUId,start,end,isAllDay,isCancelled,isOrganizer,showAs,organizer,responseStatus,type,seriesMasterId,originalStart,transactionId'
+/** Reads Hubbub's mark on an event along with it */
+export const BUSY_EVENT_EXPAND = `singleValueExtendedProperties($filter=id eq '${HUBBUB_COPY}')`
+
+/** What marks an event Hubbub makes as a busy copy (with the copy's UID) */
+export const hubbubCopyMarks = (
+  uid: string
+): Required<Pick<GraphEvent, 'transactionId' | 'singleValueExtendedProperties'>> => ({
+  transactionId: uid,
+  singleValueExtendedProperties: [{ id: HUBBUB_COPY, value: uid }]
+})
+
+/** Whether a Microsoft event is a busy copy Hubbub made */
+export const isHubbubCopy = (e: GraphEvent): boolean =>
+  !!e.singleValueExtendedProperties?.some((p) => p.id.toLowerCase() === HUBBUB_COPY.toLowerCase()) ||
+  COPY_UID.test(e.transactionId ?? '') ||
+  COPY_UID.test(e.iCalUId ?? '')
+
+/**
+ * A Microsoft calendar's events as busy time sees them: Hubbub's own copies left out, and "working
+ * elsewhere" free like "free" (you can be booked). Tentative and away (oof) block time, as in Outlook.
+ */
+export function msBusyEvents(list: GraphEvent[], calendarHref: string): CalendarEvent[] {
+  return list
+    .filter((g) => !isHubbubCopy(g))
+    .map((g) => {
+      const e = graphEvent(g, calendarHref, [])
+      return g.showAs === 'workingElsewhere' ? { ...e, free: true } : e
+    })
 }
 
 /** The occurrence's own id, from an event's id ("<series path>#<occurrence id>") */

@@ -2,6 +2,7 @@
 // Microsoft account (signed in with OAuth, read and written through Microsoft Graph). The window maps
 // Graph's mail, events and contacts to Hubbub's own; the main process keeps the tokens.
 
+import type { BusyBlocking } from './ipc'
 import type { OutgoingMail } from './mail'
 
 /**
@@ -47,6 +48,15 @@ export interface MsAccountInfo {
   needsSignIn?: boolean
   /** A part was turned on that wasn't agreed to at sign-in: sign in again to allow it */
   missingScopes?: boolean
+  /** Calendars whose busy time is copied into a Nextcloud calendar of its server, by Graph's calendar id */
+  busy?: Record<string, BusyBlocking>
+}
+
+/** A change to an account; `busy` changes only the calendars named (null turns one off) */
+export type MsAccountPatch = Partial<
+  Pick<MsAccountInfo, 'mode' | 'serverId' | 'parts' | 'color' | 'name'>
+> & {
+  busy?: Record<string, BusyBlocking | null>
 }
 
 export interface MsSignInInput {
@@ -89,10 +99,8 @@ export interface MicrosoftApi {
   /** Signs in in the browser (authorization code with PKCE) and keeps the account */
   signIn(input: MsSignInInput): Promise<MsSignInResult>
   cancelSignIn(): Promise<void>
-  update(
-    id: string,
-    patch: Partial<Pick<MsAccountInfo, 'mode' | 'serverId' | 'parts' | 'color' | 'name'>>
-  ): Promise<MsAccountInfo[]>
+  /** Moved to another server, its busy time settings are dropped (they name that server's calendars) */
+  update(id: string, patch: MsAccountPatch): Promise<MsAccountInfo[]>
   /** Signs out and forgets the account */
   remove(id: string): Promise<MsAccountInfo[]>
   /** A request to Microsoft Graph as the account */

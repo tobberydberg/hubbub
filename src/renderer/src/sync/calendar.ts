@@ -18,6 +18,7 @@ import { talk } from '@renderer/api/talk'
 import { openRoom } from './actions'
 import { busySourceOf } from '@renderer/lib/busy'
 import { externalEventsIn, knownSource } from './external'
+import { knownMsBusy } from './ms-busy'
 import { reopenByLink } from './visited'
 import { isConnectionError } from '@renderer/lib/connection'
 import { withPendingEvents } from '@renderer/lib/calendar-offline'
@@ -194,9 +195,10 @@ export async function fetchEvents(
   if (pending.length) events = withPendingEvents(events, calendar.href, pending, start, end)
   return events.filter((e) => {
     if (e.status === 'CANCELLED') return false
-    // Busy time Hubbub copied from a calendar from elsewhere: that calendar's own event shows instead
+    // Busy time Hubbub copied from a calendar from elsewhere or a Microsoft calendar: that calendar's own
+    // event shows instead
     const busy = busySourceOf(e.uid)
-    return !busy || !knownSource(busy)
+    return !busy || !(knownSource(busy) || knownMsBusy(accountId, busy))
   })
 }
 

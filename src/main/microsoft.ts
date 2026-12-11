@@ -11,9 +11,11 @@ import {
   type GraphRequest,
   type GraphResponse,
   type MsAccountInfo,
+  type MsAccountPatch,
   type MsSignInInput,
   type MsSignInResult
 } from '@shared/microsoft'
+import type { BusyBlocking } from '@shared/ipc'
 import { retryAfterSeconds } from '@shared/retry-after'
 import { decryptSecret, encryptSecret, readJson, writeJson, type SecretKeeper } from './storage'
 import { userAgent } from './http'
@@ -304,14 +306,38 @@ export function cancelSignIn(): void {
   pending = null
 }
 
-export function updateMicrosoft(
-  id: string,
-  patch: Partial<Pick<MsAccountInfo, 'mode' | 'serverId' | 'parts' | 'color' | 'name'>>
-): MsAccountInfo[] {
+/** A calendar's busy time setting as kept, or null to turn it off */
+function cleanBusy(v: unknown): BusyBlocking | null {
+  if (!v || typeof v !== 'object') return null
+  const b = v as Partial<BusyBlocking>
+  if (typeof b.calendarHref !== 'string' || !b.calendarHref) return null
+  return {
+    calendarHref: b.calendarHref,
+    title: (typeof b.title === 'string' ? b.title.trim().slice(0, 100) : '') || 'Busy',
+    allDay: !!b.allDay
+  }
+}
+
+export function updateMicrosoft(id: string, patch: MsAccountPatch): MsAccountInfo[] {
   const a = load().find((x) => x.id === id)
   if (a) {
     if (patch.mode === 'hub' || patch.mode === 'integrated') a.mode = patch.mode
-    if (typeof patch.serverId === 'string' && patch.serverId) a.serverId = patch.serverId
+    if (typeof patch.serverId === 'string' && patch.serverId && patch.serverId !== a.serverId) {
+      a.serverId = patch.serverId
+      // Busy time went into the other server's calendars
+      delete a.busy
+    }
+    if (patch.busy && typeof patch.busy === 'object') {
+      const busy = { ...a.busy }
+      for (const [calendar, v] of Object.entries(patch.busy)) {
+        if (!calendar || calendar.length > 1000) continue
+        const clean = cleanBusy(v)
+        if (clean) busy[calendar] = clean
+        else delete busy[calendar]
+      }
+      if (Object.keys(busy).length) a.busy = busy
+      else delete a.busy
+    }
     if (typeof patch.name === 'string' && patch.name.trim()) a.name = patch.name.trim().slice(0, 80)
     if (typeof patch.color === 'string' && /^#[0-9a-f]{6}$/i.test(patch.color)) a.color = patch.color
     if (patch.parts && typeof patch.parts === 'object') {

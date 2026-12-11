@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { LogIn, Trash2 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
-import type { MsAccountInfo, MsMode, MsPart, MsParts } from '@shared/microsoft'
-import { useApp } from '@renderer/store/app'
+import type { MsAccountInfo, MsAccountPatch, MsMode, MsPart, MsParts } from '@shared/microsoft'
+import { t as tr } from '@renderer/i18n'
+import { showToast, useApp } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { usePrefs } from '@renderer/store/prefs'
 import { msErrorText, setAccounts } from '@renderer/sync/microsoft'
+import { removeMsAccount, updateMsAccount } from '@renderer/sync/ms-busy'
 import { Toggle } from '../common/Modal'
 import { Section } from './settings/ui'
 import { MsDirectorySetting } from './MsDirectorySetting'
@@ -108,10 +110,12 @@ export function MicrosoftPage() {
       setBusy(false)
     }
   }
-  const update = async (
-    id: string,
-    patch: Parameters<typeof window.hubbub.microsoft.update>[1]
-  ): Promise<void> => setAccounts(await window.hubbub.microsoft.update(id, patch))
+  // Busy time an account copied into Nextcloud goes when it moves to another server, or goes away
+  const busyGone = ({ busyLeft }: { busyLeft: boolean }): void => {
+    if (busyLeft) showToast(tr('calendar:source.busyLeft'), 'error')
+  }
+  const update = async (id: string, patch: MsAccountPatch): Promise<void> =>
+    busyGone(await updateMsAccount(id, patch))
 
   return (
     <div className="ms-settings">
@@ -217,7 +221,7 @@ export function MicrosoftPage() {
               <button
                 className="icon-btn"
                 title={t('microsoft.remove')}
-                onClick={() => void window.hubbub.microsoft.remove(a.id).then(setAccounts)}
+                onClick={() => void removeMsAccount(a.id).then(busyGone)}
               >
                 <Trash2 size={16} />
               </button>

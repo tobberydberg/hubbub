@@ -1,7 +1,7 @@
 import ICAL from 'ical.js'
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from './caldav'
-import { busyIcs, busyPrefix, busySourceOf, planBusy, wantedBlocks } from './busy'
+import { busyIcs, busyPrefix, busySourceOf, msBusySourceId, planBusy, wantedBlocks } from './busy'
 
 const event = (over: Partial<CalendarEvent>): CalendarEvent => ({
   id: over.uid ?? 'x',
@@ -72,5 +72,22 @@ describe('busy time', () => {
     expect(vevent.getAllProperties('attendee')).toHaveLength(0)
     expect(ics).not.toContain('Dentist')
     expect(ics).not.toContain('Sveav')
+  })
+
+  it('gives a Microsoft calendar’s copies a source of their own, told from the UID', () => {
+    const id = 'AAMkAGI2TGuLAAA-x/y+z=='
+    const source = msBusySourceId('Ab3_x9Zq', id)
+    expect(source).toMatch(/^ms_Ab3_x9Zq_[0-9a-f]{10}$/)
+    expect(msBusySourceId('Ab3_x9Zq', id)).toBe(source)
+    expect(msBusySourceId('Ab3_x9Zq', `${id}2`)).not.toBe(source)
+    expect(msBusySourceId('Other', id)).not.toBe(source)
+    // An account id with anything but letters, digits and _ still makes a source without "-"
+    expect(msBusySourceId('a-b', id)).not.toContain('-')
+    const [block] = wantedBlocks(
+      source,
+      [event({ uid: 'standup', calendarHref: `ms:Ab3_x9Zq|${id}` })],
+      false
+    )
+    expect(busySourceOf(block.uid)).toBe(source)
   })
 })

@@ -71,9 +71,35 @@ Add a calendar link (Google's secret address, an iCloud public calendar, an Outl
 iCloud account or another CalDAV server from the calendar's sidebar or **Settings → Calendar → Calendars
 from elsewhere**. Hubbub reads them on your computer, so private calendars never go through Nextcloud.
 They're read-only. Optionally, the busy times from such a calendar are copied into a Nextcloud calendar of
-your choice (only the time and "Busy"), so colleagues see when you're busy.
+your choice (see below).
 
 A Microsoft 365 account's calendars show here too (see [Accounts](accounts.md#microsoft-365-and-outlookcom)).
+
+## Busy time in Nextcloud
+
+Colleagues booking a meeting with you see only your Nextcloud calendars. To have them see the time you're
+busy in a private calendar or a Microsoft 365 calendar too, turn on **Block the time in Nextcloud**:
+
+- for a calendar from elsewhere, in its settings (the gear next to it under **Other calendars**);
+- for a Microsoft calendar, in its settings (the gear next to it under **Microsoft** in the sidebar).
+
+Choose the Nextcloud calendar the busy time goes into, and what the copies are called (**Shown as**, "Busy"
+unless you change it). From today and 60 days ahead, each event becomes an event in that Nextcloud calendar
+with only its time and that title: no names, places, notes or people invited, so nobody is sent anything,
+and a private event is copied like any other. The copies follow the calendar: moved, added or deleted
+events move, come or go with it whenever Hubbub checks the calendar. All-day events are copied only if you
+tick **All-day events too**.
+
+What doesn't block anything: events marked as free, cancelled events and invitations you declined. In a
+Microsoft calendar also events shown as **Working elsewhere**; **Tentative** and **Away** do block time, as
+they do in Outlook. Busy copies Hubbub itself makes are never copied back.
+
+In Hubbub you see the event itself, not its copy, while the calendar it comes from shows with the same
+server (a Microsoft account shown as its own hub doesn't). The settings say how many busy times are in
+Nextcloud, and the sidebar says when something went wrong. Turned off, the copies are removed from
+Nextcloud again; so they are when you remove a calendar from elsewhere, sign out of the Microsoft account,
+move it to another server or turn its calendars off. While Hubbub may not change your calendar (see below),
+the copying is paused.
 
 ## What Hubbub may change
 

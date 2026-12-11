@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { t as tr } from '@renderer/i18n'
 import { Cloud, Link2, Server } from 'lucide-react'
@@ -6,15 +6,12 @@ import { isUnencryptedAddress, type CalendarSourceInput, type CalendarSourceKind
 import { parseCalendarList } from '@renderer/lib/caldav'
 import { parseCalendarObjects } from '@renderer/lib/ics-expand'
 import { setApp, showToast } from '@renderer/store/app'
-import { useCalendar } from '@renderer/store/calendar'
 import { useExternal } from '@renderer/store/external'
-import { usePrefs } from '@renderer/store/prefs'
-import { BUSY_DAYS } from '@renderer/sync/busy-time'
-import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { removeSource, saveSource } from '@renderer/sync/external'
 import { ColorPicker } from '../common/ColorPicker'
-import { Modal, Toggle } from '../common/Modal'
+import { Modal } from '../common/Modal'
 import { dateLocale } from '@renderer/lib/locale'
+import { BusySetting, busyDraft, busyOf, useBusyTarget } from './BusySetting'
 
 // Adding a calendar from elsewhere to a server's calendar, or changing one: a calendar link, an iCloud
 // account or another CalDAV server, checked before it's saved, and optionally its busy time copied
@@ -47,11 +44,6 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const { t } = useTranslation(['calendar', 'common'])
   const existing = useExternal((s) => s.sources.find((x) => x.id === sourceId))
   const status = useExternal((s) => (sourceId ? s.status[sourceId] : undefined))
-  const calendars = useCalendar((s) => s.accounts[accountId]?.calendars)
-  const targets = useMemo(
-    () => (calendars ?? []).filter((c) => c.writable && !c.sharedBy && !c.subscription),
-    [calendars]
-  )
   const [kind, setKind] = useState<CalendarSourceKind>(existing?.kind ?? 'link')
   const [url, setUrl] = useState('')
   const [username, setUsername] = useState(existing?.username ?? '')
@@ -59,10 +51,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const [name, setName] = useState(existing?.name ?? '')
   const [nameTouched, setNameTouched] = useState(!!existing)
   const [color, setColor] = useState(existing?.color ?? CALENDAR_COLORS[0])
-  const [busyOn, setBusyOn] = useState(!!existing?.busy)
-  const [busyCalendar, setBusyCalendar] = useState(existing?.busy?.calendarHref ?? '')
-  const [busyTitle, setBusyTitle] = useState(() => existing?.busy?.title ?? t('source.busyDefault'))
-  const [busyAllDay, setBusyAllDay] = useState(existing?.busy?.allDay ?? false)
+  const [busy, setBusy] = useState(() => busyDraft(existing?.busy))
   const [checked, setChecked] = useState<Checked>(null)
   const [working, setWorking] = useState<'check' | 'save' | 'remove' | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -70,11 +59,8 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const [unencryptedOk, setUnencryptedOk] = useState(false)
   const unencrypted = kind !== 'icloud' && isUnencryptedAddress(url)
 
-  const preferred = usePrefs((s) => s.defaultCalendars[accountId])
-  const changes = mayChange(useCalendarAccess(accountId))
   // The calendar new events go into, unless another is chosen
-  const target =
-    targets.find((c) => c.href === busyCalendar) ?? targets.find((c) => c.href === preferred) ?? targets[0]
+  const { target } = useBusyTarget(accountId, busy.calendarHref)
   const input = (): CalendarSourceInput => ({
     id: existing?.id,
     accountId,
@@ -90,7 +76,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
     url: url.trim() || undefined,
     username: kind === 'link' ? undefined : username,
     password: password || undefined,
-    busy: busyOn && target ? { calendarHref: target.href, title: busyTitle, allDay: busyAllDay } : null,
+    busy: busyOf(busy, target),
     allowUnencrypted: unencrypted && unencryptedOk
   })
   // Anything typed makes the last check out of date
@@ -368,53 +354,7 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
         </div>
       )}
 
-      <div className="src-busy">
-        <div className="src-busy-head">
-          <div>
-            <div className="sr-title">{t('source.block')}</div>
-            <div className="help">
-              {t('source.blockHelp', {
-                title: busyTitle.trim() || t('source.busyDefault'),
-                count: BUSY_DAYS
-              })}
-            </div>
-            {busyOn && !changes && <div className="help warn">{t('source.paused')}</div>}
-          </div>
-          <Toggle on={busyOn} onChange={setBusyOn} />
-        </div>
-        {busyOn && (
-          <div className="src-busy-options">
-            <label className="field-label">{t('io.into')}</label>
-            {targets.length ? (
-              <select
-                className="input"
-                value={target?.href ?? ''}
-                onChange={(e) => setBusyCalendar(e.target.value)}
-              >
-                {targets.map((c) => (
-                  <option key={c.href} value={c.href}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <p className="error-text">{t('source.noTarget')}</p>
-            )}
-            <label className="field-label">{t('source.shownAs')}</label>
-            <input
-              className="input"
-              value={busyTitle}
-              maxLength={100}
-              onChange={(e) => setBusyTitle(e.target.value)}
-            />
-            <label className="src-busy-allday">
-              <input type="checkbox" checked={busyAllDay} onChange={(e) => setBusyAllDay(e.target.checked)} />
-              {t('source.allDay')}
-            </label>
-            <div className="help">{t('source.freeHelp')}</div>
-          </div>
-        )}
-      </div>
+      <BusySetting accountId={accountId} draft={busy} onChange={setBusy} />
 
       {existing && status && (
         <p className={`help src-status${status.error ? ' error' : ''}`}>
