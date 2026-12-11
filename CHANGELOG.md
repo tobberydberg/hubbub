@@ -8,6 +8,17 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **All accounts in Mail**, like Apple Mail's All Inboxes: with two mail accounts or more on a server
+  (Nextcloud Mail or a mail server, and Microsoft accounts), the Inbox of every account as one list, newest
+  first. Switch it on in **Settings → Mail → Reading → Folders for all accounts**, per server, and choose
+  which folders get one: Inbox, Drafts, Sent, Archive, Junk and Trash. They show under **All accounts** at
+  the top of Mail's sidebar with their unread counts added up. Each message says which account it's in;
+  reading, starring, archiving, deleting, junk, snoozing and replying happen in its own account, also for
+  a selection from several, with one Undo. Conversations stay per account, searching looks through every
+  account, an account that can't be read leaves the others shown, and it works offline from the mail kept
+  on this computer. <kbd>G</kbd> then <kbd>I</kbd> goes to the Inbox of all accounts when it's on.
+- **Fold a mail account in the sidebar**: click its name to hide its folders, and again to show them; its
+  inbox's unread count stays on the name. Hubbub remembers it.
 - **Fold the calendar groups in the sidebar**: click **My calendars**, **Shared with me**,
   **Subscriptions**, **Microsoft** or **Other calendars** to fold the group away, and again to bring it back.
   Hubbub remembers it per server, and the folded calendars' events still show.

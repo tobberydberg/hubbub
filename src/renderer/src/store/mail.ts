@@ -5,11 +5,13 @@ import type {
   MailAddress,
   MailBody,
   MailFolder,
+  MailFolderRole,
   MailSummary,
   OutgoingAttachment,
   SecurityRequest
 } from '@shared/mail'
 import type { DraftRef, MailBackendKind, ScheduledItem } from '@renderer/api/mail'
+import type { UnifiedFeed } from '@renderer/lib/mail-unified'
 
 // What Mail shows for each server: its mail accounts and their folders, the folder (or search) shown with
 // its messages, the messages selected, the conversation open with the messages read, and the message
@@ -17,6 +19,8 @@ import type { DraftRef, MailBackendKind, ScheduledItem } from '@renderer/api/mai
 
 export type MailPlace =
   | { kind: 'folder'; account: string; folder: string }
+  /** All accounts: that folder (Inbox, Sent, …) of every mail account, as one list */
+  | { kind: 'unified'; role: MailFolderRole }
   | { kind: 'scheduled' }
   /** Mail sent offline, waiting to go */
   | { kind: 'outbox' }
@@ -32,6 +36,8 @@ export interface MailList {
   error?: string
   /** A search answered from the mail kept on this computer (offline) */
   kept?: boolean
+  /** All accounts: each folder's pages as read, and the messages held back */
+  feeds?: UnifiedFeed[]
 }
 
 export interface ReadMessage {
@@ -220,4 +226,12 @@ export const composeById = (id: string): Compose | undefined => {
 
 /** The place's key, with the search */
 export const placeKey = (place: MailPlace | null, query: string): string =>
-  `${place ? (place.kind === 'folder' ? `${place.account}::${place.folder}` : place.kind) : ''}|${query.trim()}`
+  `${
+    !place
+      ? ''
+      : place.kind === 'folder'
+        ? `${place.account}::${place.folder}`
+        : place.kind === 'unified'
+          ? `unified:${place.role}`
+          : place.kind
+  }|${query.trim()}`

@@ -305,7 +305,9 @@
     "newFolderInside": "Ny mapp i den här…",
     "rename": "Byt namn…",
     "addToLeftBar": "Lägg till i vänsterfältet",
-    "deleteFolder": "Ta bort mapp…"
+    "deleteFolder": "Ta bort mapp…",
+    "showAccount": "Visa mapparna för {{name}}",
+    "hideAccount": "Dölj mapparna för {{name}}"
   },
   "view": {
     "sourceOf": "Källkod för ”{{subject}}”",
@@ -666,5 +668,10 @@
     },
     "toCalendar": "importera till en kalender",
     "openedIn": "”{{name}}” öppnades i {{app}}"
+  },
+  "unified": {
+    "title": "Alla konton",
+    "listName": "{{folder}} (alla konton)",
+    "failed": "Kunde inte läsa {{account}}: {{error}}"
   }
 }

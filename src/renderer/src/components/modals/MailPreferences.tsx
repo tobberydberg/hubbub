@@ -6,6 +6,9 @@ import type { InviteTrash } from '@renderer/lib/invitations'
 import { MARK_READ_CHOICES, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import { isEmail } from '@renderer/lib/mail-compose'
 import { usePrefs } from '@renderer/store/prefs'
+import { useApp } from '@renderer/store/app'
+import { roleName } from '@renderer/lib/mail-folders'
+import { UNIFIED_ROLES, unifiedRoles } from '@renderer/lib/mail-unified'
 import { MailQuotedSetting } from './settings/MailQuotedSetting'
 import { useMail } from '@renderer/store/mail'
 import { forgetMail } from '@renderer/sync/mail'
@@ -67,6 +70,65 @@ export function MailReading() {
       ) : (
         <p className="imap-note">{t('mailPrefs.pictures.none')}</p>
       )}
+    </>
+  )
+}
+
+/**
+ * All accounts, per server: the folders (Inbox, Sent, …) shown for every mail account at once, at the top
+ * of Mail's sidebar when the server has two mail accounts or more
+ */
+export function MailUnifiedFolders() {
+  const { t } = useTranslation(['settings', 'common'])
+  const order = useApp((s) => s.accountOrder)
+  const servers = useApp((s) => s.accounts)
+  const chosen = usePrefs((s) => s.mailUnified)
+  const choose = (id: string, roles: string[]): void => {
+    const prefs = usePrefs.getState()
+    const next = { ...prefs.mailUnified }
+    if (roles.length) next[id] = unifiedRoles(roles)
+    else delete next[id]
+    prefs.set({ mailUnified: next })
+  }
+  return (
+    <>
+      {order.map((id) => {
+        const roles = unifiedRoles(chosen[id])
+        return (
+          <div key={id}>
+            <Row
+              title={
+                order.length > 1
+                  ? t('mail.titleOnServer', {
+                      title: t('mailPrefs.unified.title'),
+                      server: servers[id]?.info.label
+                    })
+                  : t('mailPrefs.unified.title')
+              }
+              sub={t('mailPrefs.unified.sub')}
+            >
+              {/* Switched on with the Inbox */}
+              <Toggle on={roles.length > 0} onChange={(v) => choose(id, v ? ['inbox'] : [])} />
+            </Row>
+            {roles.length > 0 && (
+              <div className="mail-unified-roles">
+                {UNIFIED_ROLES.map((r) => (
+                  <label key={r}>
+                    <input
+                      type="checkbox"
+                      checked={roles.includes(r)}
+                      onChange={(e) =>
+                        choose(id, e.target.checked ? [...roles, r] : roles.filter((x) => x !== r))
+                      }
+                    />{' '}
+                    {roleName(r)}
+                  </label>
+                ))}
+              </div>
+            )}
+          </div>
+        )
+      })}
     </>
   )
 }

@@ -10964,6 +10964,7 @@ button.cv-more:hover {
   font-size: 13px;
 }
 .mail-list-error {
+  white-space: pre-line;
   margin: 8px 12px;
   padding: 8px 10px;
   border-radius: var(--radius);
@@ -11045,6 +11046,17 @@ button.cv-more:hover {
 .mail-row-icon {
   color: var(--cc-56);
   flex-shrink: 0;
+}
+/* All accounts: whose a message is */
+.mail-row-account {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 40%;
+  font-size: 11px;
+  color: var(--cc-64);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mail-row-date {
   font-size: 12px;
@@ -11397,6 +11409,37 @@ button.cv-more:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* An account's heading folds its folders away */
+.mail-account-toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mail-account-toggle:hover {
+  color: var(--sidebar-text);
+}
+.mail-account-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-account-toggle .mail-unread {
+  text-transform: none;
+  letter-spacing: normal;
 }
 .mail-side-add {
   display: grid;
@@ -13507,6 +13550,14 @@ button.cv-more:hover {
   max-width: 100%;
   font-family: var(--font-mono, monospace);
   font-size: 12px;
+}
+/* Settings → Mail: the folders shown for all accounts */
+.mail-unified-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0 0 12px;
+  font-size: 14px;
 }
 .ms-parts {
   display: flex;

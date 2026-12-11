@@ -555,6 +555,10 @@
       "replyToPlaceholder": "Leave empty for this address",
       "signature": "Signature (text, or HTML pasted from a signature generator)",
       "add": "Add an address"
+    },
+    "unified": {
+      "title": "Folders for all accounts",
+      "sub": "Inbox, Sent and the other folders you choose, with the mail of every account in one list. Shown at the top of Mail’s sidebar when this server has two mail accounts or more."
     }
   },
   "invitations": {
@@ -1033,7 +1037,8 @@
     "log": "open log folder logs crash error problem",
     "msRegistration": "application client id tenant entra azure app registration microsoft",
     "msAccounts": "microsoft outlook account sign in again remove hub parts",
-    "sharedAlerts": "shared calendar someone else others reminders notifications today follow up busy"
+    "sharedAlerts": "shared calendar someone else others reminders notifications today follow up busy",
+    "mailUnified": "all accounts unified inboxes combined merged together one inbox folders"
   },
   "callsUx": {
     "selfView": {

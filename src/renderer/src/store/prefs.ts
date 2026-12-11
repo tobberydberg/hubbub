@@ -13,7 +13,7 @@ import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
-import type { MailIdentity, SecurityRequest } from '@shared/mail'
+import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
 
 export type ThemeName =
   'denim' | 'sapphire' | 'quartz' | 'indigo' | 'onyx' | 'cleura' | 'cleura-ai' | 'cleura-ai-night' | 'system'
@@ -303,6 +303,10 @@ export interface PrefsState {
   mailQuotedText: 'folded' | 'shown'
   /** Mail: messages grouped into conversations in the list */
   mailConversations: boolean
+  /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
+  mailUnified: Record<string, MailFolderRole[]>
+  /** Mail: the accounts shown folded in the sidebar (by mail account id, "unified" for All accounts), per server */
+  mailCollapsedAccounts: Record<string, string[]>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
   /** Files larger than this (MB) are offered as a link instead of attached */
@@ -458,6 +462,8 @@ export const usePrefs = create<PrefsState>()(
       mailMarkRead: '3s',
       mailQuotedText: 'folded',
       mailConversations: true,
+      mailUnified: {},
+      mailCollapsedAccounts: {},
       mailPlainText: false,
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,

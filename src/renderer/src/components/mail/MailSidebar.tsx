@@ -23,9 +23,10 @@ import {
   X
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { MailFolder } from '@shared/mail'
+import type { MailFolder, MailFolderRole } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
-import { childPath, folderRows, labelName, renamedPath } from '@renderer/lib/mail-folders'
+import { childPath, folderRows, labelName, renamedPath, roleName } from '@renderer/lib/mail-folders'
+import { unifiedFolders, unifiedRoles } from '@renderer/lib/mail-unified'
 import { setApp, useApp } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { useMail } from '@renderer/store/mail'
@@ -79,6 +80,8 @@ export function MailSidebar({ accountId }: { accountId: string }) {
   const state = useMail((s) => s.accounts[accountId])
   const savedSearches = usePrefs((s) => s.mailSavedSearches[accountId] ?? NONE)
   const imapLabels = usePrefs((s) => s.mailLabels[accountId] ?? NONE)
+  const unifiedStored = usePrefs((s) => s.mailUnified[accountId])
+  const folded = usePrefs((s) => s.mailCollapsedAccounts[accountId] ?? NONE)
   const [over, setOver] = useState<string | null>(null)
   const menu = useMenuState<{ folder: MailFolder; name: string; hasChildren: boolean }>()
   const searchMenu = useMenuState<string>()
@@ -90,6 +93,26 @@ export function MailSidebar({ accountId }: { accountId: string }) {
   const accounts = state?.accounts ?? []
   const place = state?.place
   const many = accounts.length > 1
+  // All accounts: the folders chosen that at least one account has
+  const unified = many
+    ? unifiedRoles(unifiedStored).filter((r) => unifiedFolders(accounts, state?.folders ?? {}, r).length)
+    : []
+  /** Unread in a role's folder of every account (none counted in Sent and Trash) */
+  const unifiedUnread = (role: MailFolderRole): number =>
+    role === 'sent' || role === 'trash'
+      ? 0
+      : unifiedFolders(accounts, state?.folders ?? {}, role).reduce((n, f) => n + f.unread, 0)
+  /** Folds an account (or All accounts) away in the sidebar, or shows it again; kept */
+  const toggleAccount = (id: string): void => {
+    const prefs = usePrefs.getState()
+    const now = prefs.mailCollapsedAccounts[accountId] ?? []
+    prefs.set({
+      mailCollapsedAccounts: {
+        ...prefs.mailCollapsedAccounts,
+        [accountId]: now.includes(id) ? now.filter((x) => x !== id) : [...now, id]
+      }
+    })
+  }
   const labels =
     state?.backend === 'imap'
       ? imapLabels
@@ -131,13 +154,50 @@ export function MailSidebar({ accountId }: { accountId: string }) {
             <div className="spinner" />
           </div>
         )}
+        {unified.length > 0 && (
+          <div className="cal-section">
+            <div className="cal-section-title mail-account-title">
+              <AccountToggle
+                name={t('unified.title')}
+                folded={folded.includes(UNIFIED)}
+                unread={unified.includes('inbox') ? unifiedUnread('inbox') : 0}
+                onToggle={() => toggleAccount(UNIFIED)}
+              />
+            </div>
+            {!folded.includes(UNIFIED) &&
+              unified.map((role) => {
+                const unread = unifiedUnread(role)
+                return (
+                  <button
+                    key={role}
+                    className={`cal-item mail-folder${place?.kind === 'unified' && place.role === role ? ' active' : ''}`}
+                    style={{ paddingLeft: 6 }}
+                    onClick={() => void openPlace(accountId, { kind: 'unified', role })}
+                  >
+                    <span className="mail-folder-toggle" />
+                    {ROLE_ICONS[role]}
+                    <span className="cal-item-name">{roleName(role)}</span>
+                    {unread > 0 && (
+                      <span className={`mail-unread${role === 'inbox' ? ' strong' : ''}`}>{unread}</span>
+                    )}
+                  </button>
+                )
+              })}
+          </div>
+        )}
         {accounts.map((a) => {
           const rows = folderRows(state?.folders[a.id] ?? [])
           const hidden = new Set<string>()
+          const accountFolded = folded.includes(a.id)
           return (
             <div key={a.id} className="cal-section">
               <div className="cal-section-title mail-account-title" title={a.email}>
-                <span>{many ? a.email : t('sidebar.folders')}</span>
+                <AccountToggle
+                  name={many ? a.email : t('sidebar.folders')}
+                  folded={accountFolded}
+                  unread={state?.folders[a.id]?.find((f) => f.role === 'inbox')?.unread ?? 0}
+                  onToggle={() => toggleAccount(a.id)}
+                />
                 <button
                   className="mail-side-add"
                   title={t('sidebar.newFolder')}
@@ -148,7 +208,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
                   <FolderPlus size={14} />
                 </button>
               </div>
-              {rows.map((r) => {
+              {(accountFolded ? [] : rows).map((r) => {
                 const key = `${a.id}::${r.folder.path}`
                 // Under a collapsed folder: hidden
                 const parentKey = [...hidden].find((h) => key.startsWith(`${h}${r.folder.delimiter}`))
@@ -324,6 +384,36 @@ export function MailSidebar({ accountId }: { accountId: string }) {
         </Menu>
       )}
     </aside>
+  )
+}
+
+/** All accounts' group in the sidebar, by the key it's kept folded under */
+const UNIFIED = 'unified'
+
+/** An account's heading, which folds its folders away (showing its inbox's unread then) or shows them */
+function AccountToggle({
+  name,
+  folded,
+  unread,
+  onToggle
+}: {
+  name: string
+  folded: boolean
+  unread: number
+  onToggle: () => void
+}) {
+  const { t } = useTranslation('mail')
+  return (
+    <button
+      className="mail-account-toggle"
+      aria-expanded={!folded}
+      title={folded ? t('sidebar.showAccount', { name }) : t('sidebar.hideAccount', { name })}
+      onClick={onToggle}
+    >
+      {folded ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+      <span className="mail-account-name">{name}</span>
+      {folded && unread > 0 && <span className="mail-unread strong">{unread}</span>}
+    </button>
   )
 }
 

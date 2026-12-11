@@ -12,6 +12,21 @@ in **Settings → Mail → Account**:
 
 - **Folders** with unread counts; make, rename and delete folders, mark one read, and empty Trash and Junk.
   Folders others share with you are grouped under **Shared**.
+- **Fold an account away**: with several mail accounts, click an account's name in the sidebar to hide its
+  folders (its inbox's unread count stays on the name), and again to show them. Hubbub remembers it.
+- **All accounts**: with two mail accounts or more on a server (say Nextcloud Mail and a Microsoft account),
+  Mail can show the Inbox of every account as one list, newest first, like Apple Mail's All Inboxes. Turn
+  it on in **Settings → Mail → Reading → Folders for all accounts**, per server, and tick which folders get
+  one: Inbox, Drafts, Sent, Archive, Junk and Trash. They show under **All accounts** at the top of the
+  sidebar, with the unread counts added up.
+    - Each message says which account it's in, and everything you do to it (read, star, archive, delete,
+      junk, snooze, reply, forward) happens in that account, also for a selection from several accounts;
+      **Undo** takes it all back at once. Moving to a folder or adding labels is within one account.
+    - Conversations are per account: the same mail sent to two of your addresses shows once for each.
+    - Searching searches that folder in every account. An account without such a folder is skipped; one
+      that can't be read is named above the list, and the others show.
+    - With **All accounts → Inbox** on, <kbd>G</kbd> then <kbd>I</kbd> goes there (and likewise for Sent,
+      Drafts, Archive and Trash).
 - **Marked read** after 3 seconds of reading by default: the seconds count only while the message is open
   and Hubbub's window is in front. Right away, after 10 seconds or only by hand (<kbd>U</kbd>) in
   Settings → Mail.

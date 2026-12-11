@@ -555,6 +555,10 @@
       "replyToPlaceholder": "Lämna tomt för den här adressen",
       "signature": "Signatur (text, eller HTML inklistrad från en signaturgenerator)",
       "add": "Lägg till en adress"
+    },
+    "unified": {
+      "title": "Mappar för alla konton",
+      "sub": "Inkorg, Skickat och de andra mappar du väljer, med e-posten från alla konton i en lista. Visas överst i sidofältet i E-post när den här servern har två e-postkonton eller fler."
     }
   },
   "invitations": {
@@ -1033,7 +1037,8 @@
     "log": "öppna logg loggar mapp krasch fel problem",
     "msRegistration": "program-id klient-id tenant klientorganisation entra azure appregistrering microsoft",
     "msAccounts": "microsoft outlook konto logga in igen ta bort hubb delar",
-    "sharedAlerts": "delad kalender någon annans andras påminnelser notiser idag följ upp upptagen"
+    "sharedAlerts": "delad kalender någon annans andras påminnelser notiser idag följ upp upptagen",
+    "mailUnified": "alla konton samlad inkorg gemensam sammanslagen inkorgar mappar"
   },
   "callsUx": {
     "selfView": {

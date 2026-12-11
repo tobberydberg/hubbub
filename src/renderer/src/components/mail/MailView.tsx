@@ -27,7 +27,7 @@ import { useTranslation } from 'react-i18next'
 import type { MailFolderRole, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { shortName } from '@renderer/lib/mail-compose'
-import { folderName, labelName } from '@renderer/lib/mail-folders'
+import { folderName, labelName, roleName } from '@renderer/lib/mail-folders'
 import type { Conversation } from '@renderer/lib/mail-threads'
 import { setApp, useApp } from '@renderer/store/app'
 import { useMail } from '@renderer/store/mail'
@@ -38,6 +38,7 @@ import {
   currentFolder,
   deleteMessages,
   forward,
+  leaveUnified,
   listRows,
   loadList,
   loadMail,
@@ -53,6 +54,8 @@ import {
   setJunk,
   setSeen,
   setStarred,
+  shownRole,
+  unifiedShown,
   newMessage,
   snoozeMessages,
   step,
@@ -121,6 +124,11 @@ export function MailView({ accountId }: { accountId: string }) {
     if (!state || state.backend !== kind) void loadMail(accountId)
   }, [accountId, state, kind])
 
+  // All accounts switched off (or one account left) while shown: the first account's inbox instead
+  const unified = usePrefs((s) => s.mailUnified[accountId])
+  const accountCount = state?.accounts?.length ?? 0
+  useEffect(() => leaveUnified(accountId), [accountId, unified, accountCount])
+
   // Keys, while Mail shows and nothing is being typed
   const go = useRef<number>(0)
   useEffect(() => {
@@ -140,6 +148,9 @@ export function MailView({ accountId }: { accountId: string }) {
       if (mod) return
       if (Date.now() - go.current < 1500 && GO[e.key]) {
         go.current = 0
+        // To All accounts' folder, when there's one for it
+        if (unifiedShown(accountId).includes(GO[e.key]))
+          return void openPlace(accountId, { kind: 'unified', role: GO[e.key] })
         const place = useMail.getState().accounts[accountId]?.place
         const account =
           place?.kind === 'folder' ? place.account : useMail.getState().accounts[accountId]?.accounts?.[0]?.id
@@ -388,10 +399,21 @@ function MailList({ accountId }: { accountId: string }) {
     [all, vipOnly, vips, accountId]
   )
   const folder = currentFolder(accountId)
-  const name = folder ? folderName(folder) : ''
+  const unified = state?.place?.kind === 'unified' ? state.place.role : undefined
+  const name = unified
+    ? t('unified.listName', { folder: roleName(unified) })
+    : folder
+      ? folderName(folder)
+      : ''
   const selected = new Set(state?.selected ?? [])
   const many = (state?.selected.length ?? 0) > 1
-  const toRecipients = !!folder?.role && SENT_ROLES.has(folder.role)
+  const role = shownRole(accountId)
+  const toRecipients = !!role && SENT_ROLES.has(role)
+  // All accounts: each row says whose it is
+  const emailOf = (account: string): string =>
+    state?.accounts?.find((a) => a.id === account)?.email || account
+  // Moving and labels are within one account
+  const oneAccount = new Set(selectedMessages(accountId).map((m) => m.account)).size <= 1
 
   useEffect(() => setQuery(state?.query ?? ''), [state?.query])
 
@@ -538,20 +560,24 @@ function MailList({ accountId }: { accountId: string }) {
           >
             <Archive size={16} />
           </button>
-          <button
-            className="icon-btn"
-            title={t('list.moveTo')}
-            onClick={(e) => setPicker({ kind: 'move', anchor: anchorFrom(e.currentTarget) })}
-          >
-            <FolderInput size={16} />
-          </button>
-          <button
-            className="icon-btn"
-            title={t('list.labels')}
-            onClick={(e) => setPicker({ kind: 'label', anchor: anchorFrom(e.currentTarget) })}
-          >
-            <Tag size={16} />
-          </button>
+          {oneAccount && (
+            <button
+              className="icon-btn"
+              title={t('list.moveTo')}
+              onClick={(e) => setPicker({ kind: 'move', anchor: anchorFrom(e.currentTarget) })}
+            >
+              <FolderInput size={16} />
+            </button>
+          )}
+          {oneAccount && (
+            <button
+              className="icon-btn"
+              title={t('list.labels')}
+              onClick={(e) => setPicker({ kind: 'label', anchor: anchorFrom(e.currentTarget) })}
+            >
+              <Tag size={16} />
+            </button>
+          )}
           <button
             className="icon-btn"
             title={t('list.snooze')}
@@ -672,6 +698,11 @@ function MailList({ accountId }: { accountId: string }) {
                     )}
                     {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
                     {top.answered && <Send size={12} className="mail-row-icon" />}
+                    {unified && (
+                      <span className="mail-row-account" title={emailOf(top.account)}>
+                        {emailOf(top.account)}
+                      </span>
+                    )}
                     <span className="mail-row-date" title={new Date(top.date).toLocaleString(dateLocale())}>
                       {snoozedUntil ? t('list.back', { when: when(snoozedUntil) }) : when(top.date)}
                     </span>

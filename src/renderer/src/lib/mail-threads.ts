@@ -49,12 +49,13 @@ export function conversations(messages: MailSummary[]): Conversation[] {
     const rb = find(b)
     if (ra !== rb) parent.set(ra, rb)
   }
-  const own = (m: MailSummary): string => m.messageId || `key:${mailKey(m)}`
+  // Only within an account: the same mail to two of your accounts is a conversation in each (All accounts)
+  const own = (m: MailSummary): string => `${m.account}|${m.messageId || `key:${mailKey(m)}`}`
   for (const m of messages) {
     const id = own(m)
     add(id)
-    if (m.threadRoot) union(id, `root:${m.threadRoot}`)
-    for (const r of [...(m.references ?? []), m.inReplyTo]) if (r) union(id, r)
+    if (m.threadRoot) union(id, `${m.account}|root:${m.threadRoot}`)
+    for (const r of [...(m.references ?? []), m.inReplyTo]) if (r) union(id, `${m.account}|${r}`)
   }
   const groups = new Map<string, MailSummary[]>()
   const order: string[] = []

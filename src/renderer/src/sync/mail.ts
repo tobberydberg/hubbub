@@ -24,6 +24,17 @@ import {
   textToHtml
 } from '@renderer/lib/mail-compose'
 import { countUnreadChange } from '@renderer/lib/mail-folders'
+import {
+  feedsToRead,
+  firstPages,
+  hasMore,
+  nextPages,
+  unifiedFolders,
+  unifiedRoles,
+  unifiedTotal,
+  type FeedResult,
+  type UnifiedFeed
+} from '@renderer/lib/mail-unified'
 import { parseQuery } from '@renderer/lib/mail-query'
 import { saveTracker, type SaveTracker } from '@renderer/lib/save-tracker'
 import { retryDelay, worthKeeping, writtenPrint } from '@renderer/lib/mail-draft'
@@ -45,6 +56,7 @@ import {
   useMail,
   type Compose,
   type ComposeAttachment,
+  type MailList,
   type MailPlace
 } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
@@ -126,6 +138,50 @@ export const roleFolder = (
   role: MailFolderRole
 ): MailFolder | undefined => mailOf(accountId)?.folders[account]?.find((f) => f.role === role)
 
+/** The folders shown for all accounts at once (Inbox, Sent, …): as chosen, with two mail accounts or more */
+export function unifiedShown(accountId: string): MailFolderRole[] {
+  if ((mailOf(accountId)?.accounts?.length ?? 0) < 2) return []
+  return unifiedRoles(usePrefs.getState().mailUnified[accountId])
+}
+
+/** The folders a place shows: the folder, or that folder of each account (All accounts) */
+export function placeFolders(accountId: string, place = mailOf(accountId)?.place): MailFolder[] {
+  const m = mailOf(accountId)
+  if (!m || !place) return []
+  if (place.kind === 'unified') return unifiedFolders(m.accounts ?? [], m.folders, place.role)
+  const f = place.kind === 'folder' ? folderOf(accountId, place.account, place.folder) : undefined
+  return f ? [f] : []
+}
+
+/** Whether a message is in the place shown (not elsewhere in its conversation, such as in Sent) */
+export function inPlace(accountId: string, m: MailSummary): boolean {
+  const place = mailOf(accountId)?.place
+  if (place?.kind === 'folder') return m.folder === place.folder && m.account === place.account
+  if (place?.kind === 'unified') return folderOfMessage(accountId, m)?.role === place.role
+  return false
+}
+
+/** The kind of folder shown (Inbox, Drafts, …), of one account or all of them */
+export function shownRole(accountId: string): MailFolderRole | undefined {
+  const place = mailOf(accountId)?.place
+  return place?.kind === 'unified' ? place.role : currentFolder(accountId)?.role
+}
+
+/** Mail's usual place: the first account's inbox */
+function homePlace(accounts: { id: string }[], folders: Record<string, MailFolder[]>): MailPlace | null {
+  const first = accounts[0]
+  const inbox = first && (folders[first.id]?.find((f) => f.role === 'inbox') ?? folders[first.id]?.[0])
+  return inbox ? { kind: 'folder', account: first.id, folder: inbox.id } : null
+}
+
+/** All accounts shown but no longer chosen (or one account left): the first account's inbox instead */
+export function leaveUnified(accountId: string): void {
+  const m = mailOf(accountId)
+  if (m?.place?.kind !== 'unified' || unifiedShown(accountId).includes(m.place.role)) return
+  const home = m.accounts && homePlace(m.accounts, m.folders)
+  if (home) void openPlace(accountId, home)
+}
+
 /** Reads the mail accounts and their folders, and shows the inbox (or the place shown before) */
 export async function loadMail(accountId: string): Promise<void> {
   const kind = sourceOf(accountId)
@@ -153,12 +209,11 @@ export async function loadMail(accountId: string): Promise<void> {
       const place = m.place
       const valid =
         place?.kind === 'scheduled' ||
-        (place?.kind === 'folder' && folders[place.account]?.some((f) => f.id === place.folder))
-      if (!valid) {
-        const first = accounts[0]
-        const inbox = first && (folders[first.id]?.find((f) => f.role === 'inbox') ?? folders[first.id]?.[0])
-        m.place = inbox ? { kind: 'folder', account: first.id, folder: inbox.id } : null
-      }
+        (place?.kind === 'folder' && folders[place.account]?.some((f) => f.id === place.folder)) ||
+        (place?.kind === 'unified' &&
+          accounts.length > 1 &&
+          unifiedRoles(usePrefs.getState().mailUnified[accountId]).includes(place.role))
+      if (!valid) m.place = homePlace(accounts, folders)
     })
     updateBadge(accountId)
     // Messages that were on their way out when Hubbub quit
@@ -225,7 +280,7 @@ function updateBadge(accountId: string): void {
 export async function refreshMail(accountId: string): Promise<void> {
   await refreshFolders(accountId)
   const m = mailOf(accountId)
-  if (m?.place?.kind === 'folder') await loadList(accountId, false, true)
+  if (m?.place?.kind === 'folder' || m?.place?.kind === 'unified') await loadList(accountId, false, true)
   if (m?.place?.kind === 'scheduled') await loadScheduled(accountId)
 }
 
@@ -240,7 +295,7 @@ export async function openPlace(accountId: string, place: MailPlace): Promise<vo
     m.list = null
   })
   if (place.kind === 'scheduled') await loadScheduled(accountId)
-  else if (place.kind === 'folder') await loadList(accountId)
+  else if (place.kind === 'folder' || place.kind === 'unified') await loadList(accountId)
 }
 
 export async function searchMail(accountId: string, query: string): Promise<void> {
@@ -256,6 +311,7 @@ export async function searchMail(accountId: string, query: string): Promise<void
 export async function loadList(accountId: string, more = false, quiet = false): Promise<void> {
   const m = mailOf(accountId)
   const place = m?.place
+  if (m && place?.kind === 'unified') return loadUnified(accountId, place, more, quiet)
   if (!m || place?.kind !== 'folder') return
   const folder = folderOf(accountId, place.account, place.folder)
   if (!folder) return
@@ -307,6 +363,90 @@ export async function loadList(accountId: string, more = false, quiet = false): 
       s.list.loading = false
       s.list.error = errorText(err)
     })
+  }
+}
+
+/**
+ * Reads All accounts' list: the first page of each account's folder again, or (`more`) the next page of
+ * those the others wait for, merged newest first. An account that can't be read is left out, saying so.
+ */
+async function loadUnified(
+  accountId: string,
+  place: Extract<MailPlace, { kind: 'unified' }>,
+  more: boolean,
+  quiet: boolean
+): Promise<void> {
+  const m = mailOf(accountId)
+  if (!m) return
+  const key = placeKey(place, m.query)
+  const folders = placeFolders(accountId, place)
+  if (more && (!m.list?.next || m.list.loading || m.list.key !== key || !m.list.feeds)) return
+  updateMail(accountId, (s) => {
+    if (s.list?.key === key) {
+      s.list.loading = true
+      if (!quiet) s.list.error = undefined
+    } else s.list = { key, messages: [], loading: true }
+  })
+  const backend = backendOf(accountId)
+  const query = parseQuery(m.query)
+  let kept = false
+  const read = async (f: MailFolder, cursor?: string): Promise<FeedResult> => {
+    try {
+      if (!cursor && !m.query) await backend.refresh(f).catch(() => undefined)
+      const r = await backend.list(f, cursor, query)
+      noteMail(accountId, r.messages)
+      if (r.kept) kept = true
+      return { page: r }
+    } catch (err) {
+      return { error: errorText(err) }
+    }
+  }
+  /** The pages read, merged into the list (when it's still the one shown) */
+  const show = (merge: (list: MailList) => { feeds: UnifiedFeed[]; shown: MailSummary[] }): void =>
+    updateMail(accountId, (s) => {
+      if (s.list?.key !== key) return
+      const r = merge(s.list)
+      s.list.feeds = r.feeds
+      s.list.messages = r.shown
+      s.list.next = hasMore(r.feeds) ? 'more' : undefined
+      s.list.total = unifiedTotal(r.feeds)
+      if (!more) s.list.kept = kept
+      s.list.loading = false
+      // An account that couldn't be read doesn't hide the others
+      const failed = r.feeds.filter((f) => f.error)
+      s.list.error = failed.length
+        ? failed
+            .map((f) =>
+              t('mail:unified.failed', {
+                account: s.accounts?.find((a) => a.id === f.account)?.email || f.account,
+                error: f.error
+              })
+            )
+            .join('\n')
+        : undefined
+      if (s.open) {
+        const byKey = new Map(s.list.messages.map((x) => [mailKey(x), x]))
+        s.open.messages = s.open.messages.map((x) => byKey.get(mailKey(x)) ?? x)
+      }
+    })
+  if (more) {
+    const feeds = m.list?.feeds ?? []
+    const results = await Promise.all(
+      feedsToRead(feeds).flatMap((index) => {
+        const feed = feeds[index]
+        const f = folderOf(accountId, feed.account, feed.folder)
+        const cursor = feed.next
+        return f && cursor !== undefined
+          ? [read(f, cursor).then((result) => ({ index, cursor, result }))]
+          : []
+      })
+    )
+    show((list) => nextPages(list.feeds ?? [], list.messages, results))
+  } else {
+    const results = await Promise.all(folders.map((f) => read(f)))
+    show((list) =>
+      firstPages(folders, results, quiet && list.feeds ? { feeds: list.feeds, shown: list.messages } : null)
+    )
   }
 }
 
@@ -489,14 +629,8 @@ export function selectedMessages(accountId: string): MailSummary[] {
   const out = rows.filter((r) => keys.has(r.key)).flatMap((r) => r.messages)
   // The open conversation can have more (from other pages or Sent): those in the folder shown count
   if (m.open && keys.has(m.open.key)) {
-    const place = m.place
     for (const x of m.open.messages)
-      if (
-        place?.kind === 'folder' &&
-        x.folder === place.folder &&
-        !out.some((o) => mailKey(o) === mailKey(x))
-      )
-        out.push(x)
+      if (inPlace(accountId, x) && !out.some((o) => mailKey(o) === mailKey(x))) out.push(x)
   }
   return out
 }
@@ -572,11 +706,10 @@ function patch(accountId: string, ms: MailSummary[], fn: (m: MailSummary) => voi
 function drop(accountId: string, ms: MailSummary[]): void {
   const keys = keysOf(ms)
   updateMail(accountId, (s) => {
-    const place = s.place
     if (s.list) s.list.messages = s.list.messages.filter((m) => !keys.has(mailKey(m)))
     if (s.open) {
       s.open.messages = s.open.messages.filter((m) => !keys.has(mailKey(m)))
-      const left = s.open.messages.filter((m) => place?.kind === 'folder' && m.folder === place.folder)
+      const left = s.open.messages.filter((m) => inPlace(accountId, m))
       if (!left.length) s.open = null
     }
     s.selected = s.selected.filter((k) => !keys.has(k))
@@ -695,6 +828,60 @@ export async function moveMessages(
     showToast(t('notices:mail.moveWithinAccount'), 'error')
     return false
   }
+  const undo = await moveWithin(accountId, moving, to)
+  if (undo === false) return false
+  const name = to.role ? t(`notices:mail.role.${to.role}`) : to.path.split(to.delimiter).pop()
+  const count = moving.length
+  movedToast(
+    accountId,
+    say ? say(count, name ?? '') : t('notices:mail.moved', { count, folder: name }),
+    undo ? [undo] : []
+  )
+  return true
+}
+
+/**
+ * Moves each account's messages to its own folder of a role (Archive, Trash, …; made when it has none),
+ * with one toast and one Undo for all of them
+ */
+async function moveToRole(
+  accountId: string,
+  ms: MailSummary[],
+  role: MailFolderRole,
+  say: (count: number) => string
+): Promise<void> {
+  const undos: (() => Promise<void>)[] = []
+  let count = 0
+  for (const [account, list] of byAccount(ms)) {
+    const to = await roleFor(accountId, account, role)
+    const moving = to ? list.filter((m) => m.folder !== to.id) : []
+    if (!to || !moving.length) continue
+    const undo = await moveWithin(accountId, moving, to)
+    if (undo === false) continue
+    count += moving.length
+    if (undo) undos.push(undo)
+  }
+  if (count) movedToast(accountId, say(count), undos)
+}
+
+/** Says what was moved, with Undo when it can be taken back */
+function movedToast(accountId: string, text: string, undos: (() => Promise<void>)[]): void {
+  if (!undos.length) return showToast(text)
+  offerUndo(text, async () => {
+    for (const undo of undos) await undo()
+    await refreshMail(accountId)
+  })
+}
+
+/**
+ * Moves messages of one account to a folder of it: out of the list at once, back in it when the server
+ * refuses (saying so). What takes it back, or null when it can't be (no Message-IDs); false when it failed.
+ */
+async function moveWithin(
+  accountId: string,
+  moving: MailSummary[],
+  to: MailFolder
+): Promise<(() => Promise<void>) | null | false> {
   drop(accountId, moving)
   const backend = backendOf(accountId)
   try {
@@ -707,14 +894,11 @@ export async function moveMessages(
   void refreshFolders(accountId)
   const where = new Map<string, string[]>()
   for (const m of moving) if (m.messageId) where.set(m.folder, [...(where.get(m.folder) ?? []), m.messageId])
-  const name = to.role ? t(`notices:mail.role.${to.role}`) : to.path.split(to.delimiter).pop()
-  const count = moving.length
-  const text = say ? say(count, name ?? '') : t('notices:mail.moved', { count, folder: name })
   const back = new Map<string, MailSummary[]>()
   for (const m of moving) back.set(m.folder, [...(back.get(m.folder) ?? []), m])
   if (queuedMove(accountId, sourceOf(accountId), moving, to))
     // Made offline: Undo takes the move waiting back (or moves them back to where they were shown)
-    offerUndo(text, async () => {
+    return async () => {
       if (queuedMove(accountId, sourceOf(accountId), moving, to)) {
         for (const [folderId, ms] of back) {
           const f = folderOf(accountId, to.account, folderId)
@@ -727,20 +911,16 @@ export async function moveMessages(
           if (f && found.length) await backend.move(found, f)
         }
       }
-      await refreshMail(accountId)
-    })
-  else if (where.size)
-    offerUndo(text, async () => {
-      for (const [folderId, ids] of where) {
-        const back = folderOf(accountId, to.account, folderId)
-        if (!back) continue
-        const found = await backend.find(to, ids)
-        if (found.length) await backend.move(found, back)
-      }
-      await refreshMail(accountId)
-    })
-  else showToast(text)
-  return true
+    }
+  if (!where.size) return null
+  return async () => {
+    for (const [folderId, ids] of where) {
+      const back = folderOf(accountId, to.account, folderId)
+      if (!back) continue
+      const found = await backend.find(to, ids)
+      if (found.length) await backend.move(found, back)
+    }
+  }
 }
 
 export async function copyMessages(accountId: string, ms: MailSummary[], to: MailFolder): Promise<void> {
@@ -773,23 +953,15 @@ const byAccount = (ms: MailSummary[]): Map<string, MailSummary[]> => {
 }
 
 export async function archive(accountId: string, ms: MailSummary[]): Promise<void> {
-  for (const [account, list] of byAccount(ms)) {
-    const to = await roleFor(accountId, account, 'archive')
-    if (to) await moveMessages(accountId, list, to, (count) => t('notices:mail.archived', { count }))
-  }
+  await moveToRole(accountId, ms, 'archive', (count) => t('notices:mail.archived', { count }))
 }
 
 /** Deletes: to Trash, or for good from Trash (after asking) */
 export async function deleteMessages(accountId: string, ms: MailSummary[]): Promise<void> {
-  for (const [account, list] of byAccount(ms)) {
-    const inTrash = list.filter((m) => folderOfMessage(accountId, m)?.role === 'trash')
-    const rest = list.filter((m) => !inTrash.includes(m))
-    if (rest.length) {
-      const trash = await roleFor(accountId, account, 'trash')
-      if (trash) await moveMessages(accountId, rest, trash, (count) => t('notices:mail.deleted', { count }))
-    }
-    if (inTrash.length) deleteForGood(accountId, inTrash)
-  }
+  const inTrash = ms.filter((m) => folderOfMessage(accountId, m)?.role === 'trash')
+  const rest = ms.filter((m) => !inTrash.includes(m))
+  if (rest.length) await moveToRole(accountId, rest, 'trash', (count) => t('notices:mail.deleted', { count }))
+  if (inTrash.length) deleteForGood(accountId, inTrash)
 }
 
 /**
@@ -837,20 +1009,17 @@ export function deleteForGood(accountId: string, ms: MailSummary[]): void {
 export async function setJunk(accountId: string, ms: MailSummary[], junk: boolean): Promise<void> {
   const backend = backendOf(accountId)
   await backend.setFlags(ms, { junk }).catch(() => undefined)
-  for (const [account, list] of byAccount(ms)) {
-    const to = await roleFor(accountId, account, junk ? 'junk' : 'inbox')
-    if (to)
-      await moveMessages(accountId, list, to, (count) =>
-        t(junk ? 'notices:mail.reportedJunk' : 'notices:mail.movedToInbox', { count })
-      )
-  }
+  await moveToRole(accountId, ms, junk ? 'junk' : 'inbox', (count) =>
+    t(junk ? 'notices:mail.reportedJunk' : 'notices:mail.movedToInbox', { count })
+  )
 }
 
 export async function snoozeMessages(accountId: string, ms: MailSummary[], until: number): Promise<void> {
   if (!ms.length) return
   drop(accountId, ms)
   try {
-    await backendOf(accountId).snooze(ms, until)
+    // Each account's to its own Snoozed folder
+    for (const list of byAccount(ms).values()) await backendOf(accountId).snooze(list, until)
     const when = new Date(until).toLocaleString(dateLocale(), {
       weekday: 'short',
       day: 'numeric',
@@ -1483,8 +1652,7 @@ async function saveComposeNow(id: string): Promise<boolean> {
     })
     keepSoon()
     // In Drafts at once, when Drafts is shown
-    if (currentFolder(c.accountId)?.role === 'drafts' && !backend.storeDraft)
-      void loadList(c.accountId, false, true)
+    if (shownRole(c.accountId) === 'drafts' && !backend.storeDraft) void loadList(c.accountId, false, true)
     return true
   } catch (err) {
     updateComposeById(id, (x) => {
@@ -1571,8 +1739,7 @@ async function closeNow(how: 'save' | 'discard', id: string): Promise<void> {
   dropCompose(id)
   showToast(t('notices:mail.savedInDrafts'))
   void refreshFolders(c.accountId)
-  const folder = currentFolder(c.accountId)
-  if (folder?.role === 'drafts') void loadList(c.accountId, false, true)
+  if (shownRole(c.accountId) === 'drafts') void loadList(c.accountId, false, true)
 }
 
 /** How long a message thrown away can be taken back, ms */
@@ -1598,7 +1765,7 @@ export function discardCompose(id = useMail.getState().compose?.id): void {
     if (c.replaces) void backend.remove([c.replaces]).catch(() => undefined)
     if (c.draft || c.replaces) {
       void refreshFolders(c.accountId)
-      if (currentFolder(c.accountId)?.role === 'drafts') void loadList(c.accountId, false, true)
+      if (shownRole(c.accountId) === 'drafts') void loadList(c.accountId, false, true)
     }
   }, DISCARD_UNDO)
   showToast(

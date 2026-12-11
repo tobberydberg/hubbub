@@ -62,6 +62,7 @@ import {
   deleteMessages,
   editDraft,
   folderOfMessage,
+  inPlace,
   forward,
   loadBody,
   recentRecipients,
@@ -258,8 +259,7 @@ export function MailReader({ accountId }: { accountId: string }) {
 
 /** The conversation's messages in the folder shown (the others, in Sent and elsewhere, stay) */
 function messagesHere(accountId: string, messages: MailSummary[]): MailSummary[] {
-  const place = useMail.getState().accounts[accountId]?.place
-  const here = messages.filter((m) => place?.kind === 'folder' && m.folder === place.folder)
+  const here = messages.filter((m) => inPlace(accountId, m))
   return here.length ? here : messages.slice(-1)
 }
 

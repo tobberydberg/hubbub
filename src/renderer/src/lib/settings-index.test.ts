@@ -126,6 +126,8 @@ const REACHABLE_BEFORE = [
   'desktop:spellcheck',
   // Opening files (added after the regrouping)
   'filesOpenOutside',
+  // Mail's folders for all accounts (added after the regrouping)
+  'mailUnified',
   // Advanced
   'sendOnCtrlEnter',
   'convertEmoticons',

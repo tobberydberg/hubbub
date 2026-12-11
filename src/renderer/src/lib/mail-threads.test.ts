@@ -55,4 +55,16 @@ describe('conversations', () => {
     const result = conversations([msg('b', 2, { threadRoot: '<r@x>' }), msg('c', 1, { threadRoot: '<r@x>' })])
     expect(result).toHaveLength(1)
   })
+
+  it('keeps each account’s conversations apart: the same mail to two accounts shows once in each', () => {
+    const result = conversations([
+      msg('b', 3, { account: 'work', inReplyTo: '<a@x>' }),
+      msg('a', 2, { account: 'home' }),
+      msg('a', 1, { account: 'work' })
+    ])
+    expect(result.map((c) => c.messages.map((m) => `${m.account}/${m.id}`))).toEqual([
+      ['work/b', 'work/a'],
+      ['home/a']
+    ])
+  })
 })

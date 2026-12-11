@@ -6,7 +6,13 @@ import { setSuggestionsOn } from '@renderer/sync/contact-suggestions'
 import { Toggle } from '../../common/Modal'
 import { MailFilters } from '../MailFilters'
 import { MailKeys } from '../MailKeys'
-import { InvitationTrashRow, MailLargeFiles, MailReading, MailWriting } from '../MailPreferences'
+import {
+  InvitationTrashRow,
+  MailLargeFiles,
+  MailReading,
+  MailUnifiedFolders,
+  MailWriting
+} from '../MailPreferences'
 import { OfflineMailSettings } from '../OfflineMailSettings'
 import { MailAccounts } from './MailAccountSettings'
 import { MailInvitations } from './MailInvitations'
@@ -44,6 +50,7 @@ export function MailPage() {
         <>
           <Section page="mail" id="reading">
             <MailReading />
+            <MailUnifiedFolders />
           </Section>
           <Section page="mail" id="writing">
             <MailWriting />

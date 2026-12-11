@@ -305,7 +305,9 @@
     "newFolderInside": "New folder inside…",
     "rename": "Rename…",
     "addToLeftBar": "Add to the left bar",
-    "deleteFolder": "Delete folder…"
+    "deleteFolder": "Delete folder…",
+    "showAccount": "Show the folders of {{name}}",
+    "hideAccount": "Hide the folders of {{name}}"
   },
   "view": {
     "sourceOf": "Source of “{{subject}}”",
@@ -666,5 +668,10 @@
     },
     "toCalendar": "import into a calendar",
     "openedIn": "“{{name}}” opened in {{app}}"
+  },
+  "unified": {
+    "title": "All accounts",
+    "listName": "{{folder}} (all accounts)",
+    "failed": "Couldn’t read {{account}}: {{error}}"
   }
 }
