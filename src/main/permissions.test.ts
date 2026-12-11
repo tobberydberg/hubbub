@@ -5,13 +5,14 @@ const { allowsPermission, isOwnPage, OWN_PERMISSIONS } = await import('./permiss
 
 describe('allowsPermission', () => {
   const own = { ownWindow: true, mainFrame: true }
-  it('gives Hubbub’s own windows what calls, copying and full screen need', () => {
+  it('gives Hubbub’s own windows what calls, copying, full screen and its small windows need', () => {
     for (const permission of [
       'media',
       'display-capture',
       'speaker-selection',
       'clipboard-sanitized-write',
-      'fullscreen'
+      'fullscreen',
+      'window-management'
     ])
       expect(allowsPermission({ permission, ...own }), permission).toBe(true)
   })
@@ -25,7 +26,6 @@ describe('allowsPermission', () => {
       'keyboardLock',
       'openExternal',
       'clipboard-read',
-      'window-management',
       'idle-detection',
       'storage-access',
       'top-level-storage-access',

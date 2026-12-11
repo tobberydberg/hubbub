@@ -6,8 +6,8 @@ import { isAppUrl } from './app-protocol'
 // every page in every session.
 //
 // - Hubbub's own windows (the main window, and the popped-out call it draws) get what Hubbub uses: camera
-//   and microphone for calls, sharing the screen, choosing the speaker, copying, and full screen (a
-//   shared screen or a video).
+//   and microphone for calls, sharing the screen, choosing the speaker, copying, full screen (a shared
+//   screen or a video), and placing their small windows on any screen.
 // - Pages of a server shown inside Hubbub (a whiteboard, a document) have a session of their own, with
 //   their own short list (see nextcloud-window.ts).
 // - Every other session only makes requests and shows nothing: everything is refused.
@@ -23,7 +23,10 @@ export const OWN_PERMISSIONS: ReadonlySet<string> = new Set([
   // Copy buttons
   'clipboard-sanitized-write',
   // A shared screen, a video or a picture across the whole screen
-  'fullscreen'
+  'fullscreen',
+  // The Reminders and mini call windows reopening where they were left, also on another screen (without
+  // it a window opens on the screen of the window that opens it)
+  'window-management'
 ])
 
 export interface Asking {

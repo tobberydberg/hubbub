@@ -6,6 +6,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Reminders and mini call windows reopen on the screen you left them on**: with more than one screen,
+  they came back on the screen of Hubbub's main window, as Hubbub refused them the permission to be placed
+  on another one.
+
 ## [0.15.0] - 2026-12-11
 
 ### Added
