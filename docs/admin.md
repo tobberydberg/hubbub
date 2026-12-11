@@ -7,7 +7,9 @@ isn't there.
 
 ## Server requirements
 
-- **Nextcloud with Talk** (spreed). A server without Talk can't be added. Some features need a newer Talk:
+- **Nextcloud**, with **Talk** (spreed) for the chat and calls. A server without Talk can be added too: Hubbub
+  then shows its other parts without the chat (see [Servers without Talk](accounts.md#servers-without-talk)).
+  Some features need a newer Talk:
 
     | Feature | Talk version |
     | --- | --- |

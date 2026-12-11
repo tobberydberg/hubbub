@@ -9,7 +9,7 @@ the mail account in **Settings → Mail → Account**, calendars from elsewhere 
 Add as many Nextcloud servers as you like: **Add a server…** in Settings → Accounts, the **+** in the left
 bar, or **File → Add Server…** (see [Getting started](getting-started.md#add-your-server)). Each server has
 its icon in the left bar with its unread and mention counts; switch with ⌘1…9 (Ctrl+1…9). ⌘K finds
-conversations and people on all of them.
+conversations and people on all of them that have Talk.
 
 **Change…** next to a server sets its name and colour. **Sign out of this server** (in the menu under the
 server's name at the top of the chat's sidebar, or under Change…) removes it from Hubbub and revokes its app password on the server. What Hubbub kept
@@ -20,6 +20,29 @@ server, and offers **Sign in again**. Your settings and categories are kept.
 
 With only one server, **Settings → Appearance → Simple bar for one server** hides the server's icon and the
 add button.
+
+## Servers without Talk
+
+You can add any Nextcloud server, also one without the Talk app: Hubbub shows what that server has, and
+leaves out what it doesn't.
+
+- **The left bar** shows only that server's parts. Its first button, where Chat would be, opens **Today**,
+  with **Activity** and **Follow up** beside it in the sidebar. The server opens on Today, or on the first
+  of its parts when Today is switched off.
+- **The chat, calls and Threads** don't show for it, and nor do the things that need them: **Message** and
+  **Call** on people, **Share in conversation** in Files, **Discuss in chat** and **Share to conversation**
+  in Mail, **Message participants** and Talk meetings in the calendar. Today has no chat card, the search
+  at the top doesn't look for messages, and ⌘K finds no people there.
+- **Your status** needs Nextcloud's User status app, not Talk: it shows when the server has that.
+- **Notifications, Activity, Mail, Calendar and the rest** work as on any other server.
+
+With two servers, one with Talk and one without, each shows its own parts when you switch to it; the
+search at the top and Today cover what the server shown has. **Settings → Features** says which servers
+don't have Talk, and **Change…** for the server says so too.
+
+Hubbub asks the server what it has each time it connects, and keeps asking while it's running: if Talk is
+installed later, the chat appears by itself; if it's removed, the server goes on without it. A link to a
+conversation on a server without Talk says there is none to open.
 
 ## Mail accounts
 
