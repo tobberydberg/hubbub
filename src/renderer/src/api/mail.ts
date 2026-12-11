@@ -18,7 +18,7 @@ import { nextcloudFilter } from '@renderer/lib/mail-query'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { graphMailBackend } from './mail-graph'
-import { syncMailbox } from './mail-sync'
+import { mailboxChanged, syncMailbox } from './mail-sync'
 
 // Mail's ways to the mail: Nextcloud Mail (its web API on the user's server), the mail server itself
 // (IMAP and SMTP, done by the main process) and Microsoft accounts (Graph, see mail-graph). All look the
@@ -603,9 +603,13 @@ function nextcloudBackend(accountId: string): MailBackend {
       await each(ms.slice(1), change)
     },
     async move(ms, to) {
-      await each(ms, (m) =>
-        nc(accountId, 'POST', `/messages/${m.id}/move`, { body: { destFolderId: Number(to.id) } })
-      )
+      try {
+        await each(ms, (m) =>
+          nc(accountId, 'POST', `/messages/${m.id}/move`, { body: { destFolderId: Number(to.id) } })
+        )
+      } finally {
+        mailboxChanged(accountId, Number(to.id))
+      }
     },
     async remove(ms) {
       await each(ms, (m) => nc(accountId, 'DELETE', `/messages/${m.id}`))

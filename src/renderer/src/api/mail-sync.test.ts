@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OcsRequest } from '@shared/ipc'
-import { resetMailSync, syncMailbox } from './mail-sync'
+import { mailboxChanged, resetMailSync, syncMailbox } from './mail-sync'
 
 // Asking Nextcloud Mail to sync a mailbox: always with known ids (without them the server answers with
 // the whole mailbox), not more often than needed, and with longer waits after failures.
@@ -82,6 +82,26 @@ describe('syncMailbox', () => {
     // Another mailbox is its own
     await syncMailbox('acc', 6, {}, now)
     expect(syncs()).toHaveLength(3)
+  })
+
+  it('asks again at once for a mailbox Hubbub moved messages into, also while one was under way', async () => {
+    ocs.mockResolvedValueOnce(ok([message(7, 300)])).mockResolvedValue(ok({}))
+    await syncMailbox('acc', 5, {}, now)
+    clock += 5_000
+    mailboxChanged('acc', 5)
+    expect(await syncMailbox('acc', 5, {}, now)).toEqual({ ok: true, status: 200 })
+    expect(syncs()).toHaveLength(2)
+    // Moved in while a sync was running: that one may have missed them, so the next is sent too
+    clock += 120_000
+    const running = syncMailbox('acc', 5, {}, now)
+    mailboxChanged('acc', 5)
+    await running
+    expect(await syncMailbox('acc', 5, {}, now)).toEqual({ ok: true, status: 200 })
+    expect(syncs()).toHaveLength(4)
+    // And then a moment ago again
+    expect(await syncMailbox('acc', 5, {}, now)).toMatchObject({ skipped: 'recent' })
+    // A mailbox never synced has nothing to forget
+    mailboxChanged('acc', 9)
   })
 
   it('waits longer and longer after failures, at least as long as the server asks', async () => {

@@ -37,6 +37,8 @@ interface Entry {
   fails: number
   waitUntil: number
   running?: Promise<MailSyncResult>
+  /** Hubbub put messages in it while it was syncing: the sync that's running may have missed them */
+  changed?: boolean
 }
 
 const entries = new Map<string, Entry>()
@@ -167,7 +169,8 @@ export function syncMailbox(
     .then((res) => {
       entry.running = undefined
       if (res.ok) {
-        entry.at = now()
+        entry.at = entry.changed ? 0 : now()
+        entry.changed = false
         entry.fails = 0
         entry.waitUntil = 0
         return { ok: true, status: res.status }
@@ -180,6 +183,18 @@ export function syncMailbox(
       return { ok: false, status: res.status, error }
     })
   return entry.running
+}
+
+/**
+ * Hubbub itself moved messages into a mailbox: Mail's copy of it lacks them until it syncs, so the next
+ * sync is sent even if one was a moment ago (or is running). Without it, messages moved back with Undo
+ * stayed away from the list for a minute or more.
+ */
+export function mailboxChanged(accountId: string, mailboxId: number): void {
+  const entry = entries.get(`${accountId}/${mailboxId}`)
+  if (!entry) return
+  entry.at = 0
+  if (entry.running) entry.changed = true
 }
 
 /** For tests: forgets what synced when */

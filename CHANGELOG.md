@@ -11,6 +11,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **The Reminders and mini call windows reopen on the screen you left them on**: with more than one screen,
   they came back on the screen of Hubbub's main window, as Hubbub refused them the permission to be placed
   on another one.
+- **Undo brings mail back at once with Nextcloud Mail**: messages moved back with Undo (after archiving,
+  deleting or moving them) took a minute or more to show in the list again, as Hubbub didn't ask Nextcloud
+  Mail to look at a folder again so soon after the last time. Now it does for a folder it moved mail into.
 
 ## [0.15.0] - 2026-12-11
 
