@@ -13,7 +13,8 @@ import {
   mayKeepPrivateKey,
   readJson,
   secretProtection,
-  writeJson
+  writeJson,
+  type SecretKeeper
 } from './storage'
 import { mt } from './i18n'
 
@@ -56,6 +57,18 @@ const unlocked = new Map<string, string>()
 const load = (): Record_[] => readJson<Record_[]>(FILE, [])
 const save = (list: Record_[]): void => writeJson(FILE, list)
 
+/** The private parts, read at startup */
+export const mailKeySecrets: SecretKeeper = {
+  secrets: () => load().flatMap((r) => (r.private?.encrypted ? [r.private.value] : [])),
+  replace(old, fresh) {
+    const list = load()
+    const found = list.filter((r) => r.private?.encrypted && r.private.value === old)
+    if (!found.length) return
+    for (const r of found) r.private = { value: fresh, encrypted: true }
+    save(list)
+  }
+}
+
 const toKey = (r: Record_, withPrivate = false): StoredKey => ({
   id: r.id,
   kind: r.kind,
@@ -78,8 +91,14 @@ const toKey = (r: Record_, withPrivate = false): StoredKey => ({
     : {})
 })
 
-/** Keeps a key: the same key again is merged (its private part kept, addresses as said) */
-function saveKey(k: ParsedKey, opts: { fromMessage?: boolean; protected?: boolean } = {}): Record_ {
+/**
+ * Keeps a key: the same key again is merged (its private part kept, addresses as said). A private part
+ * comes encrypted already (`private`), so nothing changes the list between reading and writing it.
+ */
+function saveKey(
+  k: ParsedKey,
+  opts: { fromMessage?: boolean; protected?: boolean; private?: Secret } = {}
+): Record_ {
   const list = load()
   const at = list.findIndex((r) => r.kind === k.kind && r.fingerprint === k.fingerprint)
   const before = at >= 0 ? list[at] : undefined
@@ -97,15 +116,11 @@ function saveKey(k: ParsedKey, opts: { fromMessage?: boolean; protected?: boolea
     canSign: k.canSign,
     canEncrypt: k.canEncrypt,
     publicData: k.publicData,
-    ...(k.privateData
-      ? { private: encryptSecret(k.privateData) }
-      : before?.private
-        ? { private: before.private }
-        : {}),
+    ...(opts.private ? { private: opts.private } : before?.private ? { private: before.private } : {}),
     info: k.info,
     fromMessage: before ? before.fromMessage && fromMessage : fromMessage,
     createdAt: before?.createdAt ?? Date.now(),
-    ...((k.privateData ? opts.protected : before?.protected) ? { protected: true } : {})
+    ...((opts.private ? opts.protected : before?.protected) ? { protected: true } : {})
   }
   if (at >= 0) list[at] = record
   else list.push(record)
@@ -181,9 +196,10 @@ export async function importKeys(
     // Kept protected by the passphrase it came with, when asked to (and it has one)
     if (k.hasPrivate && k.privateData && keepPassphrase && password) {
       const plain = k.privateData
-      const r = saveKey({ ...k, privateData: await lock(k.kind, plain, password) }, { protected: true })
+      const locked = await encryptSecret(await lock(k.kind, plain, password))
+      const r = saveKey(k, { protected: true, private: locked })
       unlocked.set(r.id, plain)
-    } else saveKey(k)
+    } else saveKey(k, k.privateData ? { private: await encryptSecret(k.privateData) } : {})
     imported.push({
       kind: k.kind,
       name: k.name,
@@ -290,21 +306,30 @@ export function forgetPassphrases(): void {
  * one, `keep` false) unlocked under the keychain again
  */
 export async function setKeyProtection(id: string, passphrase: string, keep: boolean): Promise<void> {
-  const list = load()
-  const r = list.find((x) => x.id === id)
+  const r = load().find((x) => x.id === id)
   if (!r?.private) throw new Error(mt('polish2.keys.noPrivatePart'))
   const stored = decryptSecret(r.private.value, r.private.encrypted)
+  let plain: string
+  let secret: Secret
   if (keep) {
     if (!passphrase) throw new Error(mt('polish2.keys.choosePassphrase'))
-    const plain = r.protected ? (unlocked.get(id) ?? (await open(r.kind, stored, passphrase))) : stored
-    r.private = encryptSecret(await lock(r.kind, plain, passphrase))
-    r.protected = true
-    unlocked.set(id, plain)
+    plain = r.protected ? (unlocked.get(id) ?? (await open(r.kind, stored, passphrase))) : stored
+    secret = await encryptSecret(await lock(r.kind, plain, passphrase))
   } else {
     if (!mayKeepPrivateKey(secretProtection(), false)) throw new Error(`${mt('polish2.keys.noKeychain')}.`)
-    const plain = r.protected ? await open(r.kind, stored, passphrase) : stored
-    r.private = encryptSecret(plain)
-    delete r.protected
+    plain = r.protected ? await open(r.kind, stored, passphrase) : stored
+    secret = await encryptSecret(plain)
+  }
+  // Read again after the waiting, so a change made meanwhile to another key is kept
+  const list = load()
+  const now = list.find((x) => x.id === id)
+  if (!now) throw new Error(mt('polish2.keys.gone'))
+  now.private = secret
+  if (keep) {
+    now.protected = true
+    unlocked.set(id, plain)
+  } else {
+    delete now.protected
     unlocked.delete(id)
   }
   save(list)

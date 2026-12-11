@@ -4,7 +4,7 @@ import type { AccountInfo, LoginFlowStart, LoginResult } from '@shared/ipc'
 import { withCertificateTrust } from './certificates'
 import { ocsRequest, userAgent, type Credentials } from './http'
 import { flowUrl, loginServerUrl, normalizeServerUrl } from './server-url'
-import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import { decryptSecret, encryptSecret, readJson, writeJson, type SecretKeeper } from './storage'
 import { mt } from './i18n'
 
 interface StoredAccount extends AccountInfo {
@@ -29,6 +29,17 @@ export function loadAccounts(): void {
 
 function save(): void {
   writeJson(FILE, { version: 1, accounts } satisfies AccountsFile)
+}
+
+/** The app passwords, read at startup (after loadAccounts) */
+export const accountSecrets: SecretKeeper = {
+  secrets: () => accounts.filter((a) => a.secretEncrypted).map((a) => a.secret),
+  replace(old, fresh) {
+    const a = accounts.find((x) => x.secretEncrypted && x.secret === old)
+    if (!a) return
+    a.secret = fresh
+    save()
+  }
 }
 
 function publicInfo(a: StoredAccount): AccountInfo {
@@ -171,17 +182,17 @@ async function finishLogin(
   const talk = !!capData.capabilities.spreed
 
   const u = user.data as { id: string; displayname: string }
+  // Before the list is looked at: nothing changes it between here and saving
+  const secret = await encryptSecret(appPassword)
   const existing = accounts.find((a) => a.serverUrl === serverUrl && a.userId === u.id)
   if (existing) {
     // Re-login: replace the credentials of the existing account
-    const secret = encryptSecret(appPassword)
     Object.assign(existing, { loginName, talk, secret: secret.value, secretEncrypted: secret.encrypted })
     credentialCache.delete(existing.id)
     save()
     return { ok: true, account: publicInfo(existing) }
   }
 
-  const secret = encryptSecret(appPassword)
   const host = new URL(serverUrl).hostname
   const account: StoredAccount = {
     id,

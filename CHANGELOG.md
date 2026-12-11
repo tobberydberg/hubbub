@@ -6,6 +6,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Saved passwords are locked and read with Electron's newer keychain functions**: nothing changes for you,
+  and sign-ins keep working after future Electron updates.
+
 ### Fixed
 
 - **The Reminders and mini call windows reopen on the screen you left them on**: with more than one screen,

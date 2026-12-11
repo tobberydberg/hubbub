@@ -11,7 +11,7 @@ import { nextcloudFeedUrl } from './calendar-links'
 import { withCertificateTrust } from './certificates'
 import { userAgent } from './http'
 import { requireEncrypted } from './server-url'
-import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import { decryptSecret, encryptSecret, readJson, writeJson, type SecretKeeper } from './storage'
 import { mt } from './i18n'
 
 // Calendars from elsewhere that Hubbub reads itself, so private calendars never pass through your
@@ -49,6 +49,21 @@ interface Stored {
 }
 
 const load = (): Stored[] => readJson<Stored[]>(FILE, [])
+
+/** The links and passwords, read at startup */
+export const calendarSourceSecrets: SecretKeeper = {
+  secrets: () => encryptedIn(load()).map((p) => p.value),
+  replace(old, fresh) {
+    const all = load()
+    const found = encryptedIn(all).filter((p) => p.value === old)
+    if (!found.length) return
+    for (const p of found) p.value = fresh
+    writeJson(FILE, all)
+  }
+}
+
+const encryptedIn = (all: Stored[]): Secret[] =>
+  all.flatMap((s) => [s.link, s.password]).filter((p): p is Secret => !!p?.encrypted)
 
 const configOf = ({
   link: _l,
@@ -116,7 +131,7 @@ function clean(input: CalendarSourceInput): Pick<Stored, 'name' | 'color' | 'bus
 }
 
 /** What a source would be with this input: the stored one changed, or a new one */
-function resolve(input: CalendarSourceInput, stored?: Stored): Stored {
+async function resolve(input: CalendarSourceInput, stored?: Stored): Promise<Stored> {
   const base: Stored = stored ?? {
     id: randomBytes(6).toString('hex'),
     accountId: input.accountId,
@@ -133,7 +148,7 @@ function resolve(input: CalendarSourceInput, stored?: Stored): Stored {
       const url = feedUrl(input.url)
       // The link is the secret: not over http unless the user said so
       requireEncrypted(url, input.allowUnencrypted)
-      next.link = encryptSecret(url.href)
+      next.link = await encryptSecret(url.href)
       next.where = url.host
     }
     if (!next.link) throw new Error(mt('polish2.calendar.pasteLink'))
@@ -148,7 +163,7 @@ function resolve(input: CalendarSourceInput, stored?: Stored): Stored {
     next.where = new URL(next.server).host
     if (input.username !== undefined) next.username = input.username.trim()
     if (!next.username) throw new Error(mt('polish2.calendar.enterUser'))
-    if (input.password) next.password = encryptSecret(input.password)
+    if (input.password) next.password = await encryptSecret(input.password)
     // The saved password only ever goes to the server and user it was given for
     else if (stored && (next.server !== stored.server || next.username !== stored.username)) {
       throw new Error(mt('polish2.common.enterPasswordAgain'))
@@ -163,7 +178,7 @@ const secret = (s: Secret | undefined): string => (s ? decryptSecret(s.value, s.
 export async function testSource(input: CalendarSourceInput): Promise<CalendarSourceTest> {
   try {
     const stored = input.id ? load().find((s) => s.id === input.id) : undefined
-    const source = resolve(input, stored)
+    const source = await resolve(input, stored)
     if (source.kind === 'link') {
       const fetched = await fetchLink(secret(source.link))
       return { ok: true, kind: 'link', text: fetched!.text }
@@ -176,11 +191,9 @@ export async function testSource(input: CalendarSourceInput): Promise<CalendarSo
 }
 
 export async function saveSource(input: CalendarSourceInput): Promise<CalendarSourceConfig[]> {
-  const all = load()
-  const at = input.id ? all.findIndex((s) => s.id === input.id) : -1
-  if (input.id && at < 0) throw new Error(mt('polish2.calendar.removedMeanwhile'))
-  const stored = at >= 0 ? all[at] : undefined
-  const next = resolve(input, stored)
+  const stored = input.id ? load().find((s) => s.id === input.id) : undefined
+  if (input.id && !stored) throw new Error(mt('polish2.calendar.removedMeanwhile'))
+  const next = await resolve(input, stored)
   if (next.kind !== 'link') {
     const changed =
       !stored ||
@@ -190,6 +203,10 @@ export async function saveSource(input: CalendarSourceInput): Promise<CalendarSo
       !stored.home
     if (changed) next.home = await discover(next.server!, next.username!, secret(next.password))
   }
+  // Read again after the waiting, so a change made meanwhile to another source is kept
+  const all = load()
+  const at = all.findIndex((s) => s.id === next.id)
+  if (stored && at < 0) throw new Error(mt('polish2.calendar.removedMeanwhile'))
   if (at >= 0) all[at] = next
   else all.push(next)
   writeJson(FILE, all)

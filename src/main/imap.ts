@@ -11,7 +11,7 @@ import {
   type MailSender
 } from '@shared/ipc'
 import { sameMailDomain } from './mail-hosts'
-import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import { decryptSecret, encryptSecret, readJson, writeJson, type SecretKeeper } from './storage'
 import { mt } from './i18n'
 
 // The mail server (IMAP) Hubbub reads, for those who don't use Nextcloud Mail: its settings, and meeting
@@ -58,12 +58,15 @@ export function getImapSettings(accountId: string): ImapConfig | null {
  * Saves the settings; `password` undefined keeps the stored one, for the same server only, and so does
  * `smtpPassword` for sending
  */
-export function setImapSettings(
+export async function setImapSettings(
   accountId: string,
   settings: ImapSettings,
   password?: string,
   smtpPassword?: string
-): void {
+): Promise<void> {
+  // Encrypted before the file is read: nothing changes it between here and writing it
+  const typed = password !== undefined ? await encryptSecret(password) : undefined
+  const typedSmtp = smtpPassword !== undefined ? await encryptSecret(smtpPassword) : undefined
   const all = load()
   const next = clean(settings)
   const before = all[accountId]
@@ -77,18 +80,31 @@ export function setImapSettings(
   all[accountId] = {
     ...next,
     smtpReuse,
-    password: password !== undefined ? encryptSecret(password) : stored(accountId, next),
-    smtpPassword: !next.smtp?.ownPassword
-      ? undefined
-      : smtpPassword !== undefined
-        ? encryptSecret(smtpPassword)
-        : smtpKept
+    password: typed ?? stored(accountId, next),
+    smtpPassword: !next.smtp?.ownPassword ? undefined : (typedSmtp ?? smtpKept)
   }
   if (next.smtp?.ownPassword && !all[accountId].smtpPassword)
     throw new Error(mt('polish2.imap.enterSendingPassword'))
   writeJson(FILE, all)
   changedListeners.forEach((fn) => fn(accountId))
 }
+
+/** The mail servers' passwords, read at startup */
+export const imapSecrets: SecretKeeper = {
+  secrets: () => encryptedIn(load()).map((p) => p.value),
+  replace(old, fresh) {
+    const all = load()
+    const found = encryptedIn(all).filter((p) => p.value === old)
+    if (!found.length) return
+    for (const p of found) p.value = fresh
+    writeJson(FILE, all)
+  }
+}
+
+const encryptedIn = (all: Record<string, Stored>): Secret[] =>
+  Object.values(all)
+    .flatMap((s) => [s.password, s.smtpPassword])
+    .filter((p): p is Secret => !!p?.encrypted)
 
 const changedListeners: ((accountId: string) => void)[] = []
 

@@ -33,38 +33,38 @@ const settings = (smtpHost?: string): ImapSettings => ({
 describe('the mail password and the server for sending', () => {
   beforeEach(() => files.clear())
 
-  it('goes to a server for sending in the mail server’s domain', () => {
-    setImapSettings('a', settings('smtp.example.com'), 'secret')
+  it('goes to a server for sending in the mail server’s domain', async () => {
+    await setImapSettings('a', settings('smtp.example.com'), 'secret')
     expect(smtpCredentials('a').password).toBe('secret')
     // Also one only being tried, in the same domain
     expect(smtpCredentials('a', smtp('mail.example.com')).password).toBe('secret')
   })
 
-  it('never goes to a server the window just names', () => {
-    setImapSettings('a', settings('smtp.example.com'), 'secret')
+  it('never goes to a server the window just names', async () => {
+    await setImapSettings('a', settings('smtp.example.com'), 'secret')
     expect(() => smtpCredentials('a', smtp('smtp.attacker.test'))).toThrow(/mail password again/)
     // Nor by saving it without the password typed
-    expect(() => setImapSettings('a', settings('smtp.attacker.test'))).toThrow(/mail password again/)
+    await expect(setImapSettings('a', settings('smtp.attacker.test'))).rejects.toThrow(/mail password again/)
     expect(smtpCredentials('a').smtp.host).toBe('smtp.example.com')
   })
 
-  it('goes to another domain’s server only when the mail password was typed for it', () => {
-    setImapSettings('a', settings('smtp.provider.test'), 'secret')
+  it('goes to another domain’s server only when the mail password was typed for it', async () => {
+    await setImapSettings('a', settings('smtp.provider.test'), 'secret')
     expect(smtpCredentials('a').password).toBe('secret')
     // Saved again without typing: still that server, and no other
-    setImapSettings('a', { ...settings('smtp.provider.test'), name: 'Anna' })
+    await setImapSettings('a', { ...settings('smtp.provider.test'), name: 'Anna' })
     expect(smtpCredentials('a').password).toBe('secret')
     expect(() => smtpCredentials('a', smtp('smtp.other.test'))).toThrow(/mail password again/)
     expect(() => smtpCredentials('a', smtp('smtp.provider.test', { port: 2525 }))).toThrow()
   })
 
-  it('uses a password typed for the try, and sending’s own password', () => {
-    setImapSettings('a', settings('smtp.example.com'), 'secret')
+  it('uses a password typed for the try, and sending’s own password', async () => {
+    await setImapSettings('a', settings('smtp.example.com'), 'secret')
     expect(smtpCredentials('a', smtp('smtp.other.test'), 'typed').password).toBe('typed')
     expect(() => smtpCredentials('a', smtp('smtp.other.test', { ownPassword: true }))).toThrow(
       /password for sending/
     )
-    setImapSettings(
+    await setImapSettings(
       'a',
       { ...settings(), smtp: smtp('smtp.other.test', { ownPassword: true }) },
       undefined,
@@ -92,8 +92,8 @@ describe('the mail password and the server for sending', () => {
     expect(() => smtpCredentials('new')).toThrow(/No mail server is set up/)
   })
 
-  it('signs in as the user in the form only with the password typed for it', () => {
-    setImapSettings('a', settings('smtp.example.com'), 'secret')
+  it('signs in as the user in the form only with the password typed for it', async () => {
+    await setImapSettings('a', settings('smtp.example.com'), 'secret')
     expect(smtpCredentials('a', smtp('smtp.example.com'), 'typed', 'other@example.com').username).toBe(
       'other@example.com'
     )
@@ -103,23 +103,23 @@ describe('the mail password and the server for sending', () => {
     })
   })
 
-  it('takes a server for sending without a name as none', () => {
-    setImapSettings('a', { ...settings(), smtp: smtp('  ') }, 'secret')
+  it('takes a server for sending without a name as none', async () => {
+    await setImapSettings('a', { ...settings(), smtp: smtp('  ') }, 'secret')
     expect(() => smtpCredentials('a')).toThrow(/Sending mail isn’t set up/)
-    expect(() => setImapSettings('a', { ...settings(), smtp: smtp('smtp example.com') }, 'secret')).toThrow(
-      /Invalid server name for sending/
-    )
+    await expect(
+      setImapSettings('a', { ...settings(), smtp: smtp('smtp example.com') }, 'secret')
+    ).rejects.toThrow(/Invalid server name for sending/)
   })
 
-  it('keeps settings saved before this was kept working, and nothing more', () => {
+  it('keeps settings saved before this was kept working, and nothing more', async () => {
     files.set('imap.json', {
       a: { ...settings('smtp.provider.test'), password: { value: 'secret', encrypted: false } }
     })
     expect(smtpCredentials('a').password).toBe('secret')
     expect(() => smtpCredentials('a', smtp('smtp.attacker.test'))).toThrow(/mail password again/)
-    setImapSettings('a', { ...settings('smtp.provider.test'), name: 'Anna' })
+    await setImapSettings('a', { ...settings('smtp.provider.test'), name: 'Anna' })
     expect(smtpCredentials('a').password).toBe('secret')
-    expect(() => setImapSettings('a', settings('smtp.attacker.test'))).toThrow(/mail password again/)
+    await expect(setImapSettings('a', settings('smtp.attacker.test'))).rejects.toThrow(/mail password again/)
   })
 })
 

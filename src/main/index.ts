@@ -1,8 +1,12 @@
 import { startPush, stopPush } from './push'
 import { clearOpenedAttachments, registerMailIpc } from './mail'
-import { removeMicrosoftOf } from './microsoft'
+import { microsoftSecrets, removeMicrosoftOf } from './microsoft'
 import { registerMicrosoftIpc } from './microsoft-ipc'
-import { forgetMeetingPasswordsOf, registerMeetingPasswordIpc } from './meeting-passwords'
+import {
+  forgetMeetingPasswordsOf,
+  meetingPasswordSecrets,
+  registerMeetingPasswordIpc
+} from './meeting-passwords'
 import { mailtoState, setMailtoHandler } from './mailto'
 import { startMailLater } from './mail-later'
 import { closeNotification, openNotificationSettings, showNotification } from './notify'
@@ -38,6 +42,7 @@ import type {
   UploadResult
 } from '@shared/ipc'
 import {
+  accountSecrets,
   addWithAppPassword,
   cancelLogin,
   completeLogin,
@@ -158,6 +163,7 @@ import {
 } from './embed'
 import { openIcs, saveIcs } from './ics-files'
 import {
+  calendarSourceSecrets,
   listSources,
   removeSource,
   removeSourcesOf,
@@ -170,6 +176,7 @@ import {
 import {
   getImapSettings,
   imapInvitations,
+  imapSecrets,
   imapSenders,
   removeImapSettings,
   setImapSettings,
@@ -199,7 +206,8 @@ import { profileOverride } from './dev-env'
 import { installPermissionHandlers, ownPage } from './permissions'
 import { exportDiagnostics, openLogFolder } from './diagnostics'
 import { initLog, logFromWindow } from './log'
-import { readJson, secretProtection, writeJson } from './storage'
+import { readJson, secretProtection, unlockSecrets, writeJson } from './storage'
+import { mailKeySecrets } from './mail-keys'
 import { checkForUpdates, initUpdater, installUpdate } from './updater'
 import { mt } from './i18n'
 import { deckAttachmentDownload, deckAttachmentUpload, type DeckCardRef } from './deck-attachments'
@@ -546,7 +554,7 @@ function registerIpc(): void {
     'imap:set',
     (accountId: string, settings: ImapSettings, password?: string, smtpPassword?: string) => {
       if (!getAccount(accountId)) throw new Error('Unknown account')
-      setImapSettings(accountId, settings, password, smtpPassword)
+      return setImapSettings(accountId, settings, password, smtpPassword)
     }
   )
   handle('imap:remove', (accountId: string) => removeImapSettings(accountId))
@@ -880,6 +888,15 @@ app.whenReady().then(async () => {
   withCertificateTrust(session.defaultSession)
   handleDisplayMedia(session.defaultSession)
   loadAccounts()
+  // The passwords are read from the keychain once, before anything needs one
+  await unlockSecrets([
+    accountSecrets,
+    imapSecrets,
+    calendarSourceSecrets,
+    microsoftSecrets,
+    mailKeySecrets,
+    meetingPasswordSecrets
+  ])
   // Not from a second copy on its way out: the copies are the running one's
   if (app.hasSingleInstanceLock()) clearOpenedAttachments()
   // What was kept offline for servers no longer added goes (not when the list couldn't be read)

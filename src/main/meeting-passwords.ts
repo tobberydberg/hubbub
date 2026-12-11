@@ -1,7 +1,13 @@
-import { safeStorage } from 'electron'
 import type { KeptPasswordInfo } from '@shared/meeting-passwords'
 import { getAccount } from './accounts'
-import { readJson, writeJson } from './storage'
+import {
+  decryptSecret,
+  encryptSecret,
+  readJson,
+  secretProtection,
+  writeJson,
+  type SecretKeeper
+} from './storage'
 import { mt } from './i18n'
 
 // Passwords guests need to join meetings, as Hubbub set them. Talk keeps only a hash, so this is the one
@@ -29,6 +35,19 @@ let kept: Kept | null = null
 const load = (): Kept => (kept ??= readJson<Kept>(FILE, {}))
 const save = (): void => writeJson(FILE, load())
 
+const entries = (): Entry[] => Object.values(load()).flatMap((mine) => Object.values(mine))
+
+/** The passwords, read at startup */
+export const meetingPasswordSecrets: SecretKeeper = {
+  secrets: () => entries().flatMap((e) => (e.value ? [e.value] : [])),
+  replace(old, fresh) {
+    const found = entries().filter((e) => e.value === old)
+    if (!found.length) return
+    for (const e of found) e.value = fresh
+    save()
+  }
+}
+
 const TOKEN = /^[a-z0-9]{4,30}$/i
 
 function account(id: unknown): string {
@@ -41,7 +60,7 @@ function token(t: unknown): string {
   return t
 }
 
-const available = (): boolean => safeStorage.isEncryptionAvailable()
+const available = (): boolean => secretProtection() !== 'none'
 
 function list(accountId: string): KeptPasswordInfo[] {
   return Object.entries(load()[accountId] ?? {}).map(([t, e]) => ({
@@ -56,21 +75,23 @@ function get(accountId: string, t: string): string | null {
   const entry = load()[accountId]?.[t]
   if (!entry?.value || !available()) return null
   try {
-    return safeStorage.decryptString(Buffer.from(entry.value, 'base64'))
+    return decryptSecret(entry.value, true)
   } catch {
     // Kept under another keychain (a copied profile): of no use any more
     return null
   }
 }
 
-function keep(accountId: string, t: string, password: unknown, invite: unknown): boolean {
+async function keep(accountId: string, t: string, password: unknown, invite: unknown): Promise<boolean> {
   if (typeof password !== 'string' || !password || password.length > 200 || /[\r\n]/.test(password))
     throw new Error(mt('polish2.accounts.invalidPassword'))
   if (!available()) return false
+  const secret = await encryptSecret(password)
+  if (!secret.encrypted) return false
   const all = load()
   all[accountId] = {
     ...all[accountId],
-    [t]: { value: safeStorage.encryptString(password).toString('base64'), invite: !!invite, at: Date.now() }
+    [t]: { value: secret.value, invite: !!invite, at: Date.now() }
   }
   save()
   return true

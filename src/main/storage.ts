@@ -98,17 +98,34 @@ export function writeJson(name: string, value: unknown): void {
 
 export type { SecretProtection }
 
-export function secretProtection(): SecretProtection {
+/**
+ * Whoever keeps secrets in their files: what they keep (the encrypted ones, as stored), and how to keep one
+ * written again in place of the one before (see unlockSecrets)
+ */
+export interface SecretKeeper {
+  secrets(): string[]
+  replace(old: string, fresh: string): void
+}
+
+/** How secrets are protected here: found once, at startup (see unlockSecrets) */
+let protection: SecretProtection | undefined
+
+async function findProtection(): Promise<SecretProtection> {
   // Development aid: as on a computer without a keychain
   if (!app.isPackaged && process.env.HUBBUB_NO_KEYCHAIN) return 'none'
   try {
-    if (!safeStorage.isEncryptionAvailable()) return 'none'
+    if (!(await safeStorage.isAsyncEncryptionAvailable())) return 'none'
     if (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')
       return 'weak'
     return 'keychain'
   } catch {
     return 'none'
   }
+}
+
+/** How secrets are protected here; known once unlockSecrets has run */
+export function secretProtection(): SecretProtection {
+  return protection ?? 'none'
 }
 
 /**
@@ -119,6 +136,66 @@ export function mayKeepPrivateKey(protection: SecretProtection, lockedWithPassph
   return protection === 'keychain' || lockedWithPassphrase
 }
 
+// Electron's safeStorage now asks the keychain only asynchronously, but secrets are read where nothing can
+// wait (getCredentials). So each encrypted secret is read once, at startup, and kept here by its stored value;
+// one encrypted since is kept here as it's written. One that couldn't be read keeps its error.
+const opened = new Map<string, string | Error>()
+
+/**
+ * Reads every encrypted secret the keepers have, before anything needs one. One the keychain wants
+ * encrypted again (its key changed) is, and its keeper keeps the new value in place of the old.
+ */
+export async function unlockSecrets(keepers: SecretKeeper[]): Promise<void> {
+  protection ??= await findProtection()
+  /** Encrypted again, by the value before: the same secret can be kept in more than one place */
+  const renewed = new Map<string, string>()
+  for (const keeper of keepers) {
+    let values: string[]
+    try {
+      values = keeper.secrets()
+    } catch (err) {
+      console.error('Failed to list kept secrets:', err)
+      continue
+    }
+    for (const value of new Set(values)) {
+      const fresh = renewed.get(value)
+      if (fresh) {
+        keep(keeper, value, fresh)
+        continue
+      }
+      if (opened.has(value)) continue
+      let plain: string
+      try {
+        const read = await safeStorage.decryptStringAsync(Buffer.from(value, 'base64'))
+        plain = read.result
+        opened.set(value, plain)
+        if (!read.shouldReEncrypt) continue
+      } catch (err) {
+        // Kept under another keychain (a copied profile), or none now: it fails where it's used, as before
+        opened.set(value, err instanceof Error ? err : new Error(String(err)))
+        continue
+      }
+      try {
+        const fresh = (await safeStorage.encryptStringAsync(plain)).toString('base64')
+        opened.set(fresh, plain)
+        renewed.set(value, fresh)
+        keep(keeper, value, fresh)
+      } catch (err) {
+        console.error('Failed to encrypt a secret again:', err)
+      }
+    }
+  }
+}
+
+function keep(keeper: SecretKeeper, old: string, fresh: string): void {
+  try {
+    keeper.replace(old, fresh)
+  } catch (err) {
+    // The one before is still read with the old key: it's encrypted again next time
+    console.error('Failed to keep a secret encrypted again:', err)
+  }
+}
+
 let warned = false
 
 /**
@@ -126,8 +203,8 @@ let warned = false
  * Without one the secret is stored readable, and `encrypted` says so; Settings shows a warning then
  * (see secretProtection).
  */
-export function encryptSecret(plain: string): { value: string; encrypted: boolean } {
-  const protection = secretProtection()
+export async function encryptSecret(plain: string): Promise<{ value: string; encrypted: boolean }> {
+  protection ??= await findProtection()
   if (protection !== 'keychain' && !warned) {
     warned = true
     console.warn(
@@ -137,12 +214,19 @@ export function encryptSecret(plain: string): { value: string; encrypted: boolea
     )
   }
   if (protection !== 'none') {
-    return { value: safeStorage.encryptString(plain).toString('base64'), encrypted: true }
+    const value = (await safeStorage.encryptStringAsync(plain)).toString('base64')
+    // Read right after, without asking the keychain
+    opened.set(value, plain)
+    return { value, encrypted: true }
   }
   return { value: Buffer.from(plain, 'utf8').toString('base64'), encrypted: false }
 }
 
+/** A secret as it was stored; an encrypted one is one read at startup or encrypted since */
 export function decryptSecret(value: string, encrypted: boolean): string {
-  const buf = Buffer.from(value, 'base64')
-  return encrypted ? safeStorage.decryptString(buf) : buf.toString('utf8')
+  if (!encrypted) return Buffer.from(value, 'base64').toString('utf8')
+  const plain = opened.get(value)
+  if (plain instanceof Error) throw plain
+  if (plain === undefined) throw new Error('A secret not read at startup')
+  return plain
 }

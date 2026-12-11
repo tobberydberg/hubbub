@@ -15,7 +15,7 @@ import {
   type MsSignInResult
 } from '@shared/microsoft'
 import { retryAfterSeconds } from '@shared/retry-after'
-import { decryptSecret, encryptSecret, readJson, writeJson } from './storage'
+import { decryptSecret, encryptSecret, readJson, writeJson, type SecretKeeper } from './storage'
 import { userAgent } from './http'
 import { mt } from './i18n'
 
@@ -62,6 +62,20 @@ const load = (): Stored[] => (accounts ??= readJson<{ accounts: Stored[] }>(FILE
 const save = (): void => {
   writeJson(FILE, { accounts: load() })
   notify?.(listMicrosoft())
+}
+
+/** The refresh tokens, read at startup */
+export const microsoftSecrets: SecretKeeper = {
+  secrets: () =>
+    load()
+      .filter((a) => a.refresh.encrypted)
+      .map((a) => a.refresh.value),
+  replace(old, fresh) {
+    const a = load().find((x) => x.refresh.encrypted && x.refresh.value === old)
+    if (!a) return
+    a.refresh = { value: fresh, encrypted: true }
+    writeJson(FILE, { accounts: load() })
+  }
 }
 
 const personalOf = (a: Pick<Stored, 'tenant' | 'tenantId'>): boolean | undefined =>
@@ -234,11 +248,12 @@ export async function signInMicrosoft(input: MsSignInInput): Promise<MsSignInRes
     if (!me.ok || !user) throw new Error(me.error || mt('polish2.microsoft.accountUnreadable'))
     const email = (user.mail || user.userPrincipalName || '').trim()
     const tenantId = tenantOfIdToken(answer.id_token)
+    // Before the list is looked at: nothing changes it between here and saving
+    const secret = await encryptSecret(answer.refresh_token)
     const list = load()
     const existing =
       list.find((a) => a.id === input.replaces) ??
       list.find((a) => a.email.toLowerCase() === email.toLowerCase() && a.clientId === clientId)
-    const secret = encryptSecret(answer.refresh_token)
     const scopes = (answer.scope ?? scope).split(/\s+/).filter(Boolean)
     const fields = {
       email,
@@ -345,7 +360,7 @@ async function accessToken(id: string): Promise<string> {
         // With openid, an ID token comes too: it tells a personal account from a work one
         scope: [...new Set([...a.scopes, 'openid'])].join(' ')
       })
-      if (answer.refresh_token) a.refresh = encryptSecret(answer.refresh_token)
+      if (answer.refresh_token) a.refresh = await encryptSecret(answer.refresh_token)
       const tenantId = tenantOfIdToken(answer.id_token)
       if (tenantId && tenantId !== a.tenantId) {
         a.tenantId = tenantId
