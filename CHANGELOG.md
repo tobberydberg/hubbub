@@ -34,6 +34,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Two meetings at the same time both show**: the strip above the chat list showed only one of two
+  meetings at the same time; each now has its own strip (up to three, then "and 2 more meetings now").
+- **Today's meeting chat stays in the list**: the chat of a repeating meeting set up a while ago carries
+  the first meeting's date, so it was taken for one long over and left the list as soon as you opened
+  another chat. Hubbub now takes the meeting's time from your calendar, so today's chat stays in Meetings.
 - **"Open the calendar" on an invitation in a mail opens the event**: it only went to the calendar, on
   the event's day. It now opens the event itself (at the occurrence the card shows, for a repeating one)
   when your calendars have it, and the day as before when they don't.

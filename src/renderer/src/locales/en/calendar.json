@@ -211,7 +211,9 @@
     "stripIn_other": "{{title}} in {{count}} min",
     "stripNow": "{{title}} now",
     "invited_one": "{{count}} invited",
-    "invited_other": "{{count}} invited"
+    "invited_other": "{{count}} invited",
+    "stripMore_one": "and {{count}} more meeting now",
+    "stripMore_other": "and {{count}} more meetings now"
   },
   "source": {
     "kinds": {

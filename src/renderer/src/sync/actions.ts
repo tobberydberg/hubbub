@@ -5,6 +5,7 @@ import { talk } from '@renderer/api/talk'
 import {
   buildCategories,
   isDirect,
+  meetingTimesFrom,
   moveCategory,
   visibleRooms,
   type SidebarCategory
@@ -30,6 +31,7 @@ import { updateCall } from '@renderer/store/call'
 import { requestCall, startCall, type CallHandover } from '@renderer/calls/call'
 import { GROUP_MESSAGE, groupMessageName, isGroupMessage } from '@renderer/lib/rooms'
 import { usePrefs, type LocalCategory } from '@renderer/store/prefs'
+import { useCalendar } from '@renderer/store/calendar'
 import { applyMessages, catchUp } from './chat'
 import { addAccountState, getSync, keepUnreadWhileOpen, removeAccountState, scheduleMarkRead } from './engine'
 import { followAfterReply } from './threads'
@@ -148,6 +150,15 @@ export function closeGoneRhs(s: AppState, accountId: string): void {
   if (put && rhsGone(put, rooms)) delete s.chatRhs[accountId]
 }
 
+/** The calendar's coming events (in the calendars shown), which say when meeting conversations really are */
+function comingEvents(accountId: string) {
+  const upcoming = useCalendar.getState().accounts[accountId]?.upcoming
+  const hidden = usePrefs.getState().hiddenCalendars[accountId] ?? []
+  return Object.entries(upcoming?.byCalendar ?? {})
+    .filter(([href]) => !hidden.includes(href))
+    .flatMap(([, events]) => events)
+}
+
 export function sidebarCategories(a: AccountState): SidebarCategory[] {
   const prefs = usePrefs.getState()
   return buildCategories({
@@ -162,6 +173,7 @@ export function sidebarCategories(a: AccountState): SidebarCategory[] {
       prefs.hidePastMeetingsDays === null ? null : Date.now() / 1000 - prefs.hidePastMeetingsDays * 86_400,
     activeToken: a.activeToken,
     meetingOverrides: prefs.meetingOverrides[a.info.id],
+    meetingTimes: meetingTimesFrom(comingEvents(a.info.id)),
     order: prefs.categoryOrder[a.info.id]
   })
 }

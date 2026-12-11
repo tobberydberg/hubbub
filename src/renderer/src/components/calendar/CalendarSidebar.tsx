@@ -614,7 +614,13 @@ function JoinButton({ accountId, event }: { accountId: string; event: CalendarEv
 
 const STRIP_BEFORE = 10 * 60_000
 
-/** In the chat sidebar: the next meeting with a call, from 10 minutes before it starts until it ends. */
+/** At most this many meetings at once in the strip; more say how many more */
+const STRIP_MAX = 3
+
+/**
+ * In the chat sidebar: the meetings with a call from 10 minutes before they start until they end, each
+ * its own strip (two meetings at the same time both show).
+ */
 export function MeetingStrip({ accountId }: { accountId: string }) {
   const { t } = useTranslation('calendar')
   useMinuteTick()
@@ -623,16 +629,35 @@ export function MeetingStrip({ accountId }: { accountId: string }) {
   const callToken = useCall((s) => (s.active?.accountId === accountId ? s.active.token : null))
   if (!enabled) return null
   const now = Date.now()
-  const next = upcomingEvents(accountId).find(
-    (e) =>
+  const seen = new Set<string>()
+  const due = upcomingEvents(accountId).filter((e) => {
+    const on =
       e.talkToken &&
       !e.allDay &&
       e.myAnswer !== 'DECLINED' &&
       e.start - STRIP_BEFORE <= now &&
       now < e.end &&
-      e.talkToken !== callToken
+      e.talkToken !== callToken &&
+      // The same meeting in two calendars shows once
+      !seen.has(e.talkToken)
+    if (on) seen.add(e.talkToken!)
+    return on
+  })
+  if (!due.length) return null
+  return (
+    <>
+      {due.slice(0, STRIP_MAX).map((e) => (
+        <MeetingStripRow key={e.id} accountId={accountId} next={e} now={now} />
+      ))}
+      {due.length > STRIP_MAX && (
+        <div className="meeting-strip-more">{t('sidebar.stripMore', { count: due.length - STRIP_MAX })}</div>
+      )}
+    </>
   )
-  if (!next) return null
+}
+
+function MeetingStripRow({ accountId, next, now }: { accountId: string; next: CalendarEvent; now: number }) {
+  const { t } = useTranslation('calendar')
   return (
     <div
       className="meeting-strip"

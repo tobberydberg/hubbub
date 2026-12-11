@@ -197,7 +197,9 @@
     "stripIn_other": "{{title}} om {{count}} min",
     "stripNow": "{{title}} nu",
     "invited_one": "{{count}} inbjuden",
-    "invited_other": "{{count}} inbjudna"
+    "invited_other": "{{count}} inbjudna",
+    "stripMore_one": "och {{count}} möte till nu",
+    "stripMore_other": "och {{count}} möten till nu"
   },
   "source": {
     "kinds": {

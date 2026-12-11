@@ -58,6 +58,7 @@ import { isDirect, visibleRooms, type SidebarCategory } from '@renderer/lib/cate
 import { formatEventRange, formatEventTime, isMeeting, isOngoing } from '@renderer/lib/events'
 import { hasFeature, setApp, useActiveAccount, type AccountState } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
+import { useCalendar } from '@renderer/store/calendar'
 import {
   confirmDeleteCategory,
   confirmLeaveRoom,
@@ -118,10 +119,12 @@ export function Sidebar() {
   // sidebarCategories reads preferences directly; subscribing here re-renders when they change (and the
   // categories' names come in the window's language)
   const prefs = usePrefs()
+  // …and when the calendar's coming events change (they say when meeting conversations really are)
+  const upcoming = useCalendar((s) => (account ? s.accounts[account.info.id]?.upcoming : null))
   const categories = useMemo(
     () => (account ? sidebarCategories(account) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [account, prefs, i18n.language]
+    [account, prefs, upcoming, i18n.language]
   )
   const headerMenu = useMenuState()
   const plusMenu = useMenuState()

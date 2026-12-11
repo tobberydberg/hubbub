@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { RoomType, type Room } from '@shared/talk-types'
-import { buildCategories, moveCategory, visibleRooms, type CategoryInput } from './categories'
+import {
+  buildCategories,
+  meetingTimesFrom,
+  moveCategory,
+  visibleRooms,
+  type CategoryInput
+} from './categories'
 
 function room(token: string, partial: Partial<Room> = {}): Room {
   return {
@@ -144,6 +150,51 @@ describe('meetings', () => {
       hideMeetingsBefore: now - 30 * 86_400 + 7200
     })
     expect(cats.find((c) => c.kind === 'meetings')?.rooms.map((r) => r.token)).toEqual(['weekly'])
+  })
+
+  it('keeps today’s meeting of a recurring series, by the calendar’s time, also when not open', () => {
+    // Created months ago and quiet since: only the calendar knows it's on now
+    const weekly = event('weekly', now - 90 * 86_400, now - 90 * 86_400 + 3600)
+    const second = event('second', now - 60 * 86_400, now - 60 * 86_400 + 3600)
+    const input = {
+      ...base,
+      now,
+      rooms: [old, weekly, second],
+      hideMeetingsBefore: now - 30 * 86_400 + 7200,
+      meetingTimes: meetingTimesFrom(
+        [
+          { talkToken: 'weekly', start: (now - 600) * 1000, end: (now + 1800) * 1000 },
+          { talkToken: 'second', start: (now - 300) * 1000, end: (now + 3300) * 1000 }
+        ],
+        now * 1000
+      )
+    }
+    const meetings = buildCategories(input).find((c) => c.kind === 'meetings')!
+    expect(meetings.rooms.map((r) => r.token)).toEqual(['weekly', 'second'])
+    // Collapsed, both still show: they're running now
+    expect(visibleRooms({ ...meetings, collapsed: true }, null, now).map((r) => r.token)).toEqual([
+      'weekly',
+      'second'
+    ])
+    // Without the calendar they'd be gone
+    expect(buildCategories({ ...input, meetingTimes: {} }).find((c) => c.kind === 'meetings')).toBeUndefined()
+  })
+
+  it('takes each meeting’s next occurrence from the calendar, never a declined or all-day one', () => {
+    const at = now * 1000
+    expect(
+      meetingTimesFrom(
+        [
+          { talkToken: 'a', start: at + 7_200_000, end: at + 9_000_000 },
+          { talkToken: 'a', start: at - 600_000, end: at + 1_200_000 },
+          { talkToken: 'b', start: at - 7_200_000, end: at - 3_600_000 },
+          { talkToken: 'c', start: at, end: at + 1000, myAnswer: 'DECLINED' },
+          { talkToken: 'd', start: at, end: at + 86_400_000, allDay: true },
+          { start: at, end: at + 1000 }
+        ],
+        at
+      )
+    ).toEqual({ a: { start: now - 600, end: now + 1200 } })
   })
 
   it('keeps favorites and custom categories over Meetings', () => {

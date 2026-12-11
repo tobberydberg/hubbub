@@ -16611,3 +16611,14 @@ button.deck2-attachment-name:hover {
   color: var(--cc-64);
 }
 /* --- end notify lane */
+
+/* Several meetings at once in the chat sidebar's strip: the strips stack, and a line says how many more */
+.meeting-strip + .meeting-strip {
+  margin-top: 4px;
+}
+.meeting-strip-more {
+  margin: 4px 12px 0;
+  font-size: 12px;
+  color: var(--sidebar-text);
+  opacity: 0.72;
+}

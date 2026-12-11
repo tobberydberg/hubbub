@@ -1,7 +1,7 @@
 import { RoomType, type ConversationTag, type Room } from '@shared/talk-types'
 import { isGroupMessage } from './rooms'
 import type { LocalCategory, SortMode } from '@renderer/store/prefs'
-import { isMeeting, isSoon, meetingEnd, sortMeetings } from './events'
+import { eventTime, isMeeting, isSoon, meetingEnd, OBJECT_TYPE_EVENT, sortMeetings } from './events'
 import { t } from '@renderer/i18n'
 
 export type CategoryKind = 'favorites' | 'custom' | 'channels' | 'meetings' | 'dms' | 'archived'
@@ -30,9 +30,42 @@ export interface CategoryInput {
   /** The user's own "is a meeting" choices by token */
   meetingOverrides?: Record<string, boolean>
   activeToken?: string | null
+  /** When each meeting conversation's event is next, by token, from the calendar (see meetingTimesFrom) */
+  meetingTimes?: MeetingTimes
   /** The user's own order of the categories, by id; categories not in it keep their place after their usual neighbour */
   order?: string[]
   now?: number
+}
+
+/** The times (unix seconds) of a meeting's occurrence that is running or next, by its conversation's token */
+export type MeetingTimes = Record<string, { start: number; end: number }>
+
+/**
+ * From the calendar's coming events (ms), the occurrence of each meeting conversation that is running or
+ * next. A recurring event's conversation carries the first occurrence's time, which would make today's
+ * meeting look long over; the calendar knows when it really is.
+ */
+export function meetingTimesFrom(
+  events: { talkToken?: string; start: number; end: number; allDay?: boolean; myAnswer?: string | null }[],
+  nowMs = Date.now()
+): MeetingTimes {
+  const times: MeetingTimes = {}
+  for (const e of events) {
+    if (!e.talkToken || e.allDay || e.myAnswer === 'DECLINED' || e.end <= nowMs) continue
+    const had = times[e.talkToken]
+    const start = Math.floor(e.start / 1000)
+    if (!had || start < had.start) times[e.talkToken] = { start, end: Math.floor(e.end / 1000) }
+  }
+  return times
+}
+
+/** An event's conversation with the time of the occurrence the calendar has, when that is later than its own */
+function atOccurrence(r: Room, times: MeetingTimes | undefined): Room {
+  const at = times?.[r.token]
+  if (!at || r.objectType !== OBJECT_TYPE_EVENT) return r
+  const own = eventTime(r)
+  if (own && own.end >= at.end) return r
+  return { ...r, objectId: `${at.start}#${at.end}` }
 }
 
 export const isDirect = (r: Room): boolean =>
@@ -86,16 +119,17 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
       list.push(r)
       custom.set(catId, list)
     } else if (isMeeting(r, input.meetingOverrides)) {
+      const m = atOccurrence(r, input.meetingTimes)
       // Conversations the user marked as meetings have no end time (often recurring syncs), so never hide
       // them. A call or chat after the meeting (a recurring event's conversation keeps the first
       // occurrence's time) counts as the end too.
       const hidden =
         input.meetingOverrides?.[r.token] !== true &&
         input.hideMeetingsBefore !== null &&
-        Math.max(meetingEnd(r), r.lastActivity) < input.hideMeetingsBefore &&
-        r.unreadMessages === 0 &&
-        r.token !== input.activeToken
-      if (!hidden) meetings.push(r)
+        Math.max(meetingEnd(m), m.lastActivity) < input.hideMeetingsBefore &&
+        m.unreadMessages === 0 &&
+        m.token !== input.activeToken
+      if (!hidden) meetings.push(m)
     } else if (isDirect(r)) {
       dms.push(r)
     } else {
