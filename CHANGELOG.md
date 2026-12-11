@@ -14,6 +14,12 @@ All notable changes to Hubbub are documented here. The format follows
   the calendar's settings, the gear next to it under **Microsoft** in the calendar's sidebar. Events shown
   as free or working elsewhere don't block anything; tentative and away do. The copies are removed again
   when it's turned off, the account is signed out, or the calendar is deleted in Outlook.
+- **Block the time in Microsoft 365**, the other way round: busy time from your Nextcloud calendars and
+  calendars from elsewhere can be copied into a Microsoft 365 calendar, so colleagues booking a meeting in
+  Outlook or Teams see when you're busy. The copies have only their times and a title such as "Busy", are
+  private, don't remind and invite nobody. Turn it on in the Microsoft calendar's settings in the calendar's
+  sidebar and choose the calendars to copy from. Busy copies are never copied back, so both directions can
+  be on together.
 
 ### Changed
 

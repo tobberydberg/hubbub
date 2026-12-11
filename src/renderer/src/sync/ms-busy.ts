@@ -13,6 +13,7 @@ import {
 import { useMicrosoft } from '@renderer/store/microsoft'
 import type { BusyStatus } from '@renderer/store/external'
 import { clearBusy, copyBusy } from './busy-time'
+import { clearAccountInto } from './ms-busy-into'
 import { GraphError, graphAll, msAccount, msErrorText, setAccounts } from './microsoft'
 
 // Busy time from a Microsoft 365 calendar, copied into a Nextcloud calendar of the server the account shows
@@ -185,11 +186,13 @@ export async function forgetGoneCalendars(ms: string, calendarIds: string[]): Pr
 
 /** Removes all of an account's copies (it's going, or not showing its calendars any more) */
 async function clearAccount(account: MsAccountInfo): Promise<boolean> {
-  const results = await Promise.all(
-    Object.entries(account.busy ?? {}).map(([calendarId, busy]) =>
+  const results = await Promise.all([
+    ...Object.entries(account.busy ?? {}).map(([calendarId, busy]) =>
       clear(account.serverId, msBusySourceId(account.id, calendarId), busy)
-    )
-  )
+    ),
+    // And the busy time it was given in its own calendars
+    clearAccountInto(account)
+  ])
   return results.every(Boolean)
 }
 

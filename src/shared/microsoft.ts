@@ -50,6 +50,18 @@ export interface MsAccountInfo {
   missingScopes?: boolean
   /** Calendars whose busy time is copied into a Nextcloud calendar of its server, by Graph's calendar id */
   busy?: Record<string, BusyBlocking>
+  /** Calendars that busy time from the server's calendars is copied into, by Graph's calendar id */
+  busyInto?: Record<string, MsBusyInto>
+}
+
+/** Busy time copied into a Microsoft calendar from the server's calendars and calendars from elsewhere */
+export interface MsBusyInto {
+  /** The calendars it comes from: Nextcloud calendars' paths, and "ext:" paths of calendars from elsewhere */
+  from: string[]
+  /** The title the copies get, e.g. "Busy" */
+  title: string
+  /** Whether all-day events block whole days too */
+  allDay: boolean
 }
 
 /** A change to an account; `busy` changes only the calendars named (null turns one off) */
@@ -57,6 +69,7 @@ export type MsAccountPatch = Partial<
   Pick<MsAccountInfo, 'mode' | 'serverId' | 'parts' | 'color' | 'name'>
 > & {
   busy?: Record<string, BusyBlocking | null>
+  busyInto?: Record<string, MsBusyInto | null>
 }
 
 export interface MsSignInInput {

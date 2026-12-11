@@ -374,13 +374,22 @@ export const BUSY_EVENT_FIELDS =
 /** Reads Hubbub's mark on an event along with it */
 export const BUSY_EVENT_EXPAND = `singleValueExtendedProperties($filter=id eq '${HUBBUB_COPY}')`
 
-/** What marks an event Hubbub makes as a busy copy (with the copy's UID) */
+/**
+ * What marks an event Hubbub makes as a busy copy (with the copy's UID). The transactionId differs each
+ * time: Graph turns away a POST with one it has seen, and a copy is made again after it was removed
+ */
 export const hubbubCopyMarks = (
-  uid: string
+  uid: string,
+  now = Date.now()
 ): Required<Pick<GraphEvent, 'transactionId' | 'singleValueExtendedProperties'>> => ({
-  transactionId: uid,
+  transactionId: `${uid}.${now.toString(36)}`,
   singleValueExtendedProperties: [{ id: HUBBUB_COPY, value: uid }]
 })
+
+/** The UID of a busy copy Hubbub made, from its mark (read with BUSY_EVENT_EXPAND) */
+export const hubbubCopyUid = (e: GraphEvent): string | undefined =>
+  e.singleValueExtendedProperties?.find((p) => p.id.toLowerCase() === HUBBUB_COPY.toLowerCase())?.value ??
+  undefined
 
 /** Whether a Microsoft event is a busy copy Hubbub made */
 export const isHubbubCopy = (e: GraphEvent): boolean =>

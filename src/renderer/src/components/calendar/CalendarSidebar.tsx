@@ -61,6 +61,7 @@ import { PersonCalendarDialog } from './PersonCalendarDialog'
 import { MsBusyDialog } from './MsBusyDialog'
 import { msBusySourceId } from '@renderer/lib/busy'
 import { parseMsHref } from '@renderer/lib/graph-map'
+import { msBusyIntoId } from '@renderer/lib/ms-busy-into'
 import { PartSettingsButton } from '../common/PartSettings'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
@@ -448,8 +449,13 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
   const msEditing = msBusy ? microsoft.find((c) => c.href === msBusy) : undefined
   const msBusyError = (c: CalendarInfo): string | undefined => {
     const ref = parseMsHref(c.href)
-    if (!ref?.id || !msAccounts.find((a) => a.id === ref.ms)?.busy?.[ref.id]) return undefined
-    return msBusyStatus[msBusySourceId(ref.ms, ref.id)]?.error
+    const account = ref?.id ? msAccounts.find((a) => a.id === ref.ms) : undefined
+    if (!ref?.id || !account) return undefined
+    return (
+      (account.busy?.[ref.id] && msBusyStatus[msBusySourceId(ref.ms, ref.id)]?.error) ||
+      (account.busyInto?.[ref.id] && msBusyStatus[msBusyIntoId(ref.ms, ref.id)]?.error) ||
+      undefined
+    )
   }
   // Microsoft accounts' calendars: alone in an account's hub, else those shown with the server in an account's hub, else those shown with the server
   const msSection = microsoft.filter((c) => ms.accounts.includes(c.source?.id ?? '')).length > 0 && (

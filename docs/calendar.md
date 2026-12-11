@@ -101,6 +101,27 @@ Nextcloud again; so they are when you remove a calendar from elsewhere, sign out
 move it to another server or turn its calendars off, or when the Microsoft calendar is deleted (or no longer
 shared with you). While Hubbub may not change your calendar (see below), the copying is paused.
 
+## Busy time in Microsoft 365
+
+The other way round: colleagues booking a meeting in Outlook or Teams see only your Microsoft 365 calendar.
+To have them see the time you're busy in Nextcloud or in a calendar from elsewhere, open a Microsoft
+calendar's settings (the gear next to it under **Microsoft** in the sidebar) and turn on **Block the time in
+Microsoft 365**. Choose the calendars to copy from: your own Nextcloud calendars and your calendars from
+elsewhere. Calendars others share with you, subscriptions and your contacts' birthdays aren't your busy
+time and aren't offered.
+
+From today and 60 days ahead, each event becomes an event in the Microsoft calendar with only its time and
+the title you chose: shown as busy, private, without a reminder and without anyone invited, so Microsoft
+sends nobody anything. They follow your calendars like the copies in Nextcloud do, and the same events
+don't block anything: free, cancelled and declined ones, and all-day events unless you tick **All-day events
+too**. A meeting that's in the Microsoft calendar already (you were invited there too) isn't copied again.
+
+Busy copies Hubbub makes are never copied on, either way: with busy time copied from a Microsoft calendar
+into Nextcloud and back into the same Microsoft calendar, each event is copied once. Turned off, the copies
+are removed from the Microsoft calendar again, and so they are when you sign out of the Microsoft account,
+move it to another server or turn its calendars off. The copying is paused while Hubbub may not change your
+calendar (see below), and when the Microsoft calendar is one Hubbub can't change.
+
 ## What Hubbub may change
 
 **Settings → Calendar → What Hubbub may do** sets, per server, whether Hubbub may **view and change** your

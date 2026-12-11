@@ -12,6 +12,7 @@ import {
   type GraphResponse,
   type MsAccountInfo,
   type MsAccountPatch,
+  type MsBusyInto,
   type MsSignInInput,
   type MsSignInResult
 } from '@shared/microsoft'
@@ -318,14 +319,33 @@ function cleanBusy(v: unknown): BusyBlocking | null {
   }
 }
 
+/** A Microsoft calendar's busy time from the server's calendars as kept, or null to turn it off */
+function cleanBusyInto(v: unknown): MsBusyInto | null {
+  if (!v || typeof v !== 'object') return null
+  const b = v as Partial<MsBusyInto>
+  const from = Array.isArray(b.from)
+    ? [...new Set(b.from.filter((h): h is string => typeof h === 'string' && !!h && h.length < 1000))].slice(
+        0,
+        100
+      )
+    : []
+  if (!from.length) return null
+  return {
+    from,
+    title: (typeof b.title === 'string' ? b.title.trim().slice(0, 100) : '') || 'Busy',
+    allDay: !!b.allDay
+  }
+}
+
 export function updateMicrosoft(id: string, patch: MsAccountPatch): MsAccountInfo[] {
   const a = load().find((x) => x.id === id)
   if (a) {
     if (patch.mode === 'hub' || patch.mode === 'integrated') a.mode = patch.mode
     if (typeof patch.serverId === 'string' && patch.serverId && patch.serverId !== a.serverId) {
       a.serverId = patch.serverId
-      // Busy time went into the other server's calendars
+      // Busy time went into the other server's calendars, or came from them
       delete a.busy
+      delete a.busyInto
     }
     if (patch.busy && typeof patch.busy === 'object') {
       const busy = { ...a.busy }
@@ -337,6 +357,17 @@ export function updateMicrosoft(id: string, patch: MsAccountPatch): MsAccountInf
       }
       if (Object.keys(busy).length) a.busy = busy
       else delete a.busy
+    }
+    if (patch.busyInto && typeof patch.busyInto === 'object') {
+      const into = { ...a.busyInto }
+      for (const [calendar, v] of Object.entries(patch.busyInto)) {
+        if (!calendar || calendar.length > 1000) continue
+        const clean = cleanBusyInto(v)
+        if (clean) into[calendar] = clean
+        else delete into[calendar]
+      }
+      if (Object.keys(into).length) a.busyInto = into
+      else delete a.busyInto
     }
     if (typeof patch.name === 'string' && patch.name.trim()) a.name = patch.name.trim().slice(0, 80)
     if (typeof patch.color === 'string' && /^#[0-9a-f]{6}$/i.test(patch.color)) a.color = patch.color
