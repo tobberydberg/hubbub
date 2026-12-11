@@ -298,7 +298,10 @@
     "more_other": "{{count}} more",
     "agendaEmpty_one": "Nothing in the next {{count}} day",
     "agendaEmpty_other": "Nothing in the next {{count}} days",
-    "agendaEmptyHelp": "Events from the calendars you show appear here."
+    "agendaEmptyHelp": "Events from the calendars you show appear here.",
+    "holdToMove": "Hold the mouse button down on it to move it",
+    "dragStart": "Drag to change when it starts",
+    "dragEnd": "Drag to change when it ends"
   },
   "attachments": {
     "already": "{{name}} is attached already",

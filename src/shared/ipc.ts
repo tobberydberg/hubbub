@@ -717,7 +717,8 @@ export interface HubbubApi {
     href: string,
     start: string,
     end: string,
-    unanswered?: boolean
+    /** Only meetings: events with people invited */
+    meetings?: boolean
   ): Promise<string>
   /** The event with this UID in one of the user's calendars (path and ETag), or null */
   calendarFindByUid(

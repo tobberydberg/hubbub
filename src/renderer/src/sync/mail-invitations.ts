@@ -7,7 +7,6 @@ import {
   myAnswerIn,
   organizedByMe,
   revives,
-  scheduledByClient,
   withMe,
   invitationFileName,
   organizerOf,
@@ -29,6 +28,7 @@ import { calendarAddresses, myAddresses, refreshCalendars, showCalendar } from '
 import { desktopNotify, kindLabel } from './desktop-notify'
 import { logMailDebug } from './mail-debug'
 import { calendarAccess, mayAnswer } from './calendar-access'
+import { putQuietly } from './quiet-save'
 
 // Invitations that arrive by mail (from Microsoft Teams, Outlook, Google, …) in the calendar.
 //
@@ -414,36 +414,13 @@ export async function saveQuietly(
 }
 
 /** saveQuietly, with what the calendar answered the first save */
-async function saveQuietlyAnswer(
+const saveQuietlyAnswer = (
   accountId: string,
   href: string,
   ics: string,
   etag: string | null
-): Promise<{ status: number; body: string }> {
-  const mine = organizedByMe(ics, myAddresses(accountId))
-  // The invitees are marked only in a meeting you organize (see scheduledByClient)
-  const res = await window.hubbub.calendarObject(accountId, {
-    method: 'PUT',
-    href,
-    body: scheduledByClient(ics, true, mine),
-    etag
-  })
-  if (res.status < 200 || res.status >= 300) return res
-  // A meeting you organize keeps the mark: taking it off would make Nextcloud invite everyone.
-  // Editing it in Hubbub takes it off, and then the invitees get your change as they should.
-  if (mine) return res
-  const now = await window.hubbub.calendarObject(accountId, { method: 'GET', href })
-  if (now.status === 200) {
-    // Left marked if this fails: answering in Hubbub takes the mark off
-    await window.hubbub.calendarObject(accountId, {
-      method: 'PUT',
-      href,
-      body: scheduledByClient(now.body, false),
-      etag: now.etag
-    })
-  }
-  return res
-}
+): Promise<{ status: number; body: string }> =>
+  putQuietly(accountId, href, ics, etag, organizedByMe(ics, myAddresses(accountId)))
 
 async function save(accountId: string, href: string, ics: string, etag: string | null): Promise<void> {
   const status = await saveQuietly(accountId, href, ics, etag)

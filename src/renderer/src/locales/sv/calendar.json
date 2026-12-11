@@ -284,7 +284,10 @@
     "more_other": "{{count}} till",
     "agendaEmpty_one": "Inget under nästa {{count}} dag",
     "agendaEmpty_other": "Inget under de närmaste {{count}} dagarna",
-    "agendaEmptyHelp": "Händelser från kalendrarna du visar syns här."
+    "agendaEmptyHelp": "Händelser från kalendrarna du visar syns här.",
+    "holdToMove": "Håll ned musknappen på den för att flytta den",
+    "dragStart": "Dra för att ändra när den börjar",
+    "dragEnd": "Dra för att ändra när den slutar"
   },
   "attachments": {
     "already": "{{name}} är redan bifogad",

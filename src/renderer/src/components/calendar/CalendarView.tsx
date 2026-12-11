@@ -43,6 +43,7 @@ import {
   setCalendarDate
 } from '@renderer/sync/calendar'
 import { dateLocale } from '@renderer/lib/locale'
+import { previewOn, useEventDrag, type DragPreview, type EventDrag } from './event-drag'
 
 // The calendar of one server: day, week, month or agenda, from the user's Nextcloud calendars.
 
@@ -96,16 +97,20 @@ export function CalendarView({ account }: { account: AccountState }) {
   useEffect(() => {
     if (tasksOn) void loadTasks(accountId)
   }, [accountId, tasksOn])
-  const events = useMemo(() => {
+  const listed = useMemo(() => {
     const shown = eventsOf(data?.view ?? null, hidden ?? [])
     if (!taskData) return shown
     const tasks = taskData.tasks.filter((t) => !hidden?.includes(t.listHref))
     return [...shown, ...tasksAsEvents(tasks)]
   }, [data?.view, hidden, taskData])
+  // Moved or resized with the mouse: at the new time while that's saved
+  const drag = useEventDrag(accountId, HOUR_PX)
+  const events = drag.placed(listed)
   const shownDays = view === 'week' && !weekends ? days.filter((d) => !isWeekend(d)) : days
 
   const setView = (v: CalendarViewKind): void => usePrefs.getState().set({ calendarView: v })
   const menus: MenuProps = {
+    drag,
     changes,
     cutId,
     onEventMenu: (e, event) => {
@@ -227,6 +232,8 @@ export function CalendarView({ account }: { account: AccountState }) {
 
 /** Right-click menus, and what clicking a free time may do */
 interface MenuProps {
+  /** Moving and resizing events with the mouse */
+  drag: EventDrag
   /** Events may be created and changed (Settings → Calendar) */
   changes: boolean
   /** The event that was cut, shown faded until it is pasted */
@@ -252,10 +259,16 @@ const openItem = (accountId: string, e: CalendarEvent): void =>
 const colorOf = (calendars: Record<string, CalendarInfo>, e: CalendarEvent): string =>
   calendars[e.calendarHref]?.color ?? 'var(--button-bg)'
 
-const eventClass = (e: CalendarEvent, selected: string | null, cutId: string | null = null): string =>
+const eventClass = (
+  e: CalendarEvent,
+  selected: string | null,
+  cutId: string | null = null,
+  drag?: EventDrag
+): string =>
   [
     'cal-event',
     e.id === cutId ? 'cut' : '',
+    drag?.preview?.event.id === e.id ? 'dragging' : '',
     e.myAnswer === 'NEEDS-ACTION' ? 'unanswered' : '',
     e.myAnswer === 'DECLINED' ? 'declined' : '',
     e.status === 'TENTATIVE' || e.myAnswer === 'TENTATIVE' ? 'tentative' : '',
@@ -273,14 +286,15 @@ const readOnlyShare = (
   return c?.sharedBy && !c.writable ? c : undefined
 }
 
-const eventTitle = (e: CalendarEvent, calendars?: Record<string, CalendarInfo>): string => {
+const eventTitle = (e: CalendarEvent, calendars?: Record<string, CalendarInfo>, drag?: EventDrag): string => {
   const shared = calendars && readOnlyShare(calendars, e)
   return [
     e.title,
     formatEventTime(e),
     e.location,
     e.myAnswer === 'NEEDS-ACTION' ? tr('calendar:view.notAnsweredYet') : '',
-    shared ? tr('calendar:calendar.shared.eventReadOnly', { owner: shared.sharedBy }) : ''
+    shared ? tr('calendar:calendar.shared.eventReadOnly', { owner: shared.sharedBy }) : '',
+    drag?.movable(e) && !e.recurrenceId ? tr('calendar:view.holdToMove') : ''
   ]
     .filter(Boolean)
     .join('\n')
@@ -299,6 +313,7 @@ function TimeGrid({
   onSlotMenu,
   onEventMenuAt,
   onSlotMenuAt,
+  drag,
   skipWeekends = false
 }: GridProps & { skipWeekends?: boolean }) {
   const { t } = useTranslation('calendar')
@@ -382,7 +397,7 @@ function TimeGrid({
             <div
               key={d}
               data-day={d}
-              className="cal-allday-cell"
+              className={`cal-allday-cell${drag.preview?.event.allDay && previewOn(drag.preview, d, addDays(d, 1)) ? ' drop-target' : ''}`}
               title={changes ? t('view.newAllDay') : undefined}
               onClick={(e) => {
                 if (changes && e.target === e.currentTarget) newEvent(accountId, d, addDays(d, 1), true)
@@ -393,9 +408,10 @@ function TimeGrid({
                 <button
                   key={e.id}
                   {...reach(e, d)}
-                  className={`${eventClass(e, selected, cutId)} chip`}
+                  className={`${eventClass(e, selected, cutId, drag)} chip`}
                   style={{ ['--c' as string]: colorOf(calendars, e) }}
-                  title={eventTitle(e, calendars)}
+                  title={eventTitle(e, calendars, drag)}
+                  onPointerDown={(ev) => drag.press(ev, e, 'move', 'day')}
                   onClick={() => openItem(accountId, e)}
                   onContextMenu={(ev) => onEventMenu(ev, e)}
                 >
@@ -445,7 +461,8 @@ function TimeGrid({
                   key={p.event.id}
                   {...reach(p.event, d)}
                   onContextMenu={(ev) => onEventMenu(ev, p.event)}
-                  className={`${eventClass(p.event, selected, cutId)}${p.lanes >= 3 || days.length > 5 ? ' narrow' : ''}`}
+                  onPointerDown={(ev) => drag.press(ev, p.event, 'move', 'time')}
+                  className={`${eventClass(p.event, selected, cutId, drag)}${p.lanes >= 3 || days.length > 5 ? ' narrow' : ''}`}
                   style={{
                     ['--c' as string]: colorOf(calendars, p.event),
                     top: (p.top / 60) * HOUR_PX,
@@ -453,15 +470,36 @@ function TimeGrid({
                     left: `calc(${(p.lane / p.lanes) * 100}% + 2px)`,
                     width: `calc(${100 / p.lanes}% - 5px)`
                   }}
-                  title={eventTitle(p.event, calendars)}
+                  title={eventTitle(p.event, calendars, drag)}
                   onClick={() => openItem(accountId, p.event)}
                 >
                   <b>{p.event.title}</b>
                   {p.height >= 40 && <span className="cal-event-time">{formatEventTime(p.event)}</span>}
                   {p.event.talkToken && <Video size={12} className="cal-event-call" />}
                   {readOnlyShare(calendars, p.event) && <Lock size={11} className="cal-event-lock" />}
+                  {drag.movable(p.event) && !p.event.recurrenceId && (
+                    <>
+                      {p.event.start >= d && (
+                        <span
+                          className="cal-resize top"
+                          title={t('view.dragStart')}
+                          onPointerDown={(ev) => drag.press(ev, p.event, 'start', 'time')}
+                        />
+                      )}
+                      {p.event.end <= addDays(d, 1) && (
+                        <span
+                          className="cal-resize bottom"
+                          title={t('view.dragEnd')}
+                          onPointerDown={(ev) => drag.press(ev, p.event, 'end', 'time')}
+                        />
+                      )}
+                    </>
+                  )}
                 </button>
               ))}
+              {drag.preview && !drag.preview.event.allDay && previewOn(drag.preview, d, addDays(d, 1)) && (
+                <DragGhost preview={drag.preview} day={d} calendars={calendars} />
+              )}
               {isSameDay(d, now) && (
                 <div className="cal-now" style={{ top: ((now - startOfDay(now)) / 3_600_000) * HOUR_PX }} />
               )}
@@ -469,6 +507,35 @@ function TimeGrid({
           ))}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Where the event being dragged would go, on one day of the hours grid */
+function DragGhost({
+  preview,
+  day,
+  calendars
+}: {
+  preview: DragPreview
+  day: number
+  calendars: Record<string, CalendarInfo>
+}) {
+  const from = Math.max(preview.start, day)
+  const to = Math.min(preview.end, addDays(day, 1))
+  const at = { ...preview.event, start: preview.start, end: preview.end }
+  return (
+    <div
+      className="cal-event cal-drag-ghost"
+      aria-hidden
+      style={{
+        ['--c' as string]: colorOf(calendars, preview.event),
+        top: ((from - day) / 3_600_000) * HOUR_PX,
+        height: Math.max(18, ((to - from) / 3_600_000) * HOUR_PX - 2)
+      }}
+    >
+      <b>{preview.event.title}</b>
+      <span className="cal-event-time">{formatEventTime(at)}</span>
     </div>
   )
 }
@@ -528,7 +595,8 @@ function MonthGrid({
   onEventMenu,
   onSlotMenu,
   onEventMenuAt,
-  onSlotMenuAt
+  onSlotMenuAt,
+  drag
 }: GridProps & { date: number }) {
   const { t } = useTranslation('calendar')
   const now = useNow()
@@ -590,7 +658,7 @@ function MonthGrid({
                       'aria-describedby': hint
                     }
                   : {})}
-                className={`cal-month-cell${new Date(d).getMonth() !== month ? ' other' : ''}${isSameDay(d, now) ? ' today' : ''}`}
+                className={`cal-month-cell${new Date(d).getMonth() !== month ? ' other' : ''}${isSameDay(d, now) ? ' today' : ''}${previewOn(drag.preview, d, addDays(d, 1)) ? ' drop-target' : ''}`}
                 {...(mayChange(calendarAccess(accountId)) ? dropToCalendar(accountId, () => d, true) : {})}
                 onContextMenu={(e) => e.target === e.currentTarget && onSlotMenu(e, d, true)}
               >
@@ -608,9 +676,10 @@ function MonthGrid({
                     data-event-id={e.id}
                     tabIndex={d === keys.activeDay ? 0 : -1}
                     onFocus={() => keys.onEventFocus(d)}
-                    className={`${eventClass(e, selected, cutId)} chip${e.allDay ? '' : ' timed'}`}
+                    className={`${eventClass(e, selected, cutId, drag)} chip${e.allDay ? '' : ' timed'}`}
                     style={{ ['--c' as string]: colorOf(calendars, e) }}
-                    title={eventTitle(e, calendars)}
+                    title={eventTitle(e, calendars, drag)}
+                    onPointerDown={(ev) => drag.press(ev, e, 'move', 'day')}
                     onClick={() => openItem(accountId, e)}
                     onContextMenu={(ev) => onEventMenu(ev, e)}
                   >

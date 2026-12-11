@@ -251,8 +251,8 @@ const api: HubbubApi = {
   },
   freeBusy: (accountId, organizer, attendees, start, end) =>
     invoke('dav:freebusy', accountId, organizer, attendees, start, end),
-  calendarEvents: (accountId, href, start, end, unanswered) =>
-    invoke('dav:events', accountId, href, start, end, unanswered),
+  calendarEvents: (accountId, href, start, end, meetings) =>
+    invoke('dav:events', accountId, href, start, end, meetings),
   calendarFindByUid: (accountId, calendarHref, uid) => invoke('dav:findByUid', accountId, calendarHref, uid),
   calendarObject: (accountId, req) => invoke('dav:object', accountId, req),
   calendarAddresses: (accountId, userId) => invoke('dav:addresses', accountId, userId),

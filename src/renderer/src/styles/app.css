@@ -4785,6 +4785,37 @@ textarea.input {
   box-shadow: 0 0 0 2px var(--button-bg);
   z-index: 2;
 }
+/* Moving and resizing with the mouse (event-drag.ts) */
+.cal-resize {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: ns-resize;
+  z-index: 2;
+}
+.cal-resize.top {
+  top: 0;
+}
+.cal-resize.bottom {
+  bottom: 0;
+}
+.cal-event.dragging {
+  opacity: 0.4;
+}
+.cal-event.cal-drag-ghost {
+  left: 2px;
+  width: calc(100% - 5px);
+  z-index: 5;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--c) 32%, var(--center-channel-bg));
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+body.cal-dragging,
+body.cal-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
 .cal-event.cut,
 .cal-agenda-row.cut {
   opacity: 0.45;
@@ -13003,6 +13034,7 @@ button.cv-more:hover {
 .center.drop-target,
 .cal-col.drop-target,
 .cal-month-cell.drop-target,
+.cal-allday-cell.drop-target,
 .ev-attachments.drop-target,
 .ev-guest-drop.drop-target {
   outline: 2px dashed var(--button-bg);

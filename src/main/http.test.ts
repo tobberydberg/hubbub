@@ -798,13 +798,13 @@ describe('calendars', () => {
     expect(last().init.method).toBe('REPORT')
     expect(headersOf(last())['X-NC-CalDAV-Webcal-Caching']).toBe('On')
     expect(last().init.body).toContain('<c:expand start="20261201T000000Z" end="20261231T000000Z"/>')
-    expect(last().init.body).not.toContain('NEEDS-ACTION')
+    expect(last().init.body).not.toContain('ATTENDEE')
   })
 
-  it('reads only the unanswered invitations when asked', async () => {
+  it('reads only meetings when asked', async () => {
     serve.mockImplementationOnce(() => text('', 207))
     await davEvents(creds, 'anna', cal, '20261201T000000Z', '20261231T000000Z', true)
-    expect(last().init.body).toContain('NEEDS-ACTION')
+    expect(last().init.body).toContain('<c:prop-filter name="ATTENDEE"/>')
   })
 
   it('refuses a time that isn’t a UTC stamp, so nothing can be added to the query', async () => {

@@ -610,14 +610,11 @@ function registerIpc(): void {
   handle('dav:addresses', (accountId: string, userId: string) =>
     davPrincipalAddresses(getCredentials(accountId), userId)
   )
-  handle(
-    'dav:events',
-    (accountId: string, href: string, start: string, end: string, unanswered?: boolean) => {
-      const account = getAccount(accountId)
-      if (!account) throw new Error('Unknown account')
-      return davEvents(getCredentials(accountId), account.userId, href, start, end, !!unanswered)
-    }
-  )
+  handle('dav:events', (accountId: string, href: string, start: string, end: string, meetings?: boolean) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    return davEvents(getCredentials(accountId), account.userId, href, start, end, !!meetings)
+  })
   handle(
     'dav:freebusy',
     (accountId: string, organizer: string, attendees: string[], start: string, end: string) => {

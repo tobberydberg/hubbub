@@ -77,13 +77,19 @@ describe('mail invitations', () => {
     expect(parseMailInvitation('not a calendar', 'REQUEST')).toBeNull()
   })
 
-  it('takes the organizer’s update and keeps the user’s answer', () => {
+  it('takes the organizer’s update and keeps the user’s answer while the time stays', () => {
     const stored = parseMailInvitation(teams(0, '20261127T100000', 'ACCEPTED'), 'REQUEST')!.ics
-    const update = teams(1, '20261127T140000')
+    const update = teams(1).replace('SUMMARY:Integration kick-off', 'SUMMARY:Kick-off, new agenda')
     const merged = updatedInvitation(stored, update, ['Alice@example.test'])
     expect(sequenceOf(merged)).toBe(1)
+    expect(read(merged)[0]).toMatchObject({ title: 'Kick-off, new agenda', myAnswer: 'ACCEPTED' })
+  })
+
+  it('asks for an answer again when the organizer moves the meeting', () => {
+    const stored = parseMailInvitation(teams(0, '20261127T100000', 'ACCEPTED'), 'REQUEST')!.ics
+    const merged = updatedInvitation(stored, teams(1, '20261127T140000', 'ACCEPTED'), ['Alice@example.test'])
     expect(merged).toContain('T140000')
-    expect(read(merged)[0].myAnswer).toBe('ACCEPTED')
+    expect(read(merged)[0].myAnswer).toBe('NEEDS-ACTION')
   })
 
   it('marks a cancelled meeting', () => {

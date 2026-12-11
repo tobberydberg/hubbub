@@ -36,6 +36,10 @@ and tasks with a due date can be shown (Settings → Calendar).
 - **Add a Talk conversation** makes the meeting's conversation, with a [password for guests](calls.md#meeting-passwords-and-guests)
   if you like.
 - **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
+- **Drag an edge** of an event in the day or week view to change when it starts or ends, or **hold the
+  mouse button down** on an event and drag it to another time or day (also in the month view). Times snap
+  to quarter hours, and **Esc** puts it back. That's for your own events; a repeating one moves in its
+  **Edit** dialog.
 - **Right-click** an event to answer it, edit it, move it to another calendar, cut, copy or duplicate it,
   email or message the people invited, copy its details, forward the invitation, open it in Nextcloud
   Calendar, or delete it (one occurrence or the whole series). Right-click a free time to paste.
@@ -48,6 +52,11 @@ are.
 Answer with **Yes**, **Maybe** or **No** in the event, the sidebar, Today or the mail it came in; the
 organizer is told. A repeating invitation can be answered for every occurrence or just one. Unanswered
 invitations are counted on the Calendar button.
+
+When the organizer moves a meeting to another time, it waits for your answer again: you may not be free
+then. Hubbub notices this also when the organizer's calendar app passed your old answer on with the new
+time (as Nextcloud Calendar does), and sets it to unanswered without telling the organizer anything. When
+you move a meeting you organize, the people invited are asked to answer again.
 
 **Invitations from mail**: Hubbub can add meeting invitations that arrive by mail (from Teams, Outlook,
 Google and others) to your calendar, and follow their updates and cancellations, while the mails stay

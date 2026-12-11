@@ -589,6 +589,7 @@ export function updateEventIcs(
   occurrenceStart?: number
 ): string {
   const { calendar, master } = parseStored(ics)
+  const before = timingsOf(calendar)
   const stored = storedTimes(calendar, master)
   const series = master.hasProperty('rrule')
   const times = newTimes(calendar, stored, draft, series ? occurrenceStart : undefined)
@@ -596,6 +597,7 @@ export function updateEventIcs(
   if (times.changed) writeTimes(master, times)
   if (series && stored && (times.startWall !== stored.startWall || !sameForm(times.form, stored.form)))
     shiftExceptions(calendar, master, stored, times)
+  askAgainWhereMoved(calendar, before)
   // Imported meetings you organize are kept from inviting everyone (SCHEDULE-AGENT=CLIENT); editing
   // one is when the invitees should hear from you again
   for (const v of parseStoredEvents(calendar)) {
@@ -607,14 +609,54 @@ export function updateEventIcs(
   return calendar.toString()
 }
 
+/** When a part of an event takes place: its start and end, and how it repeats */
+export function timingOf(v: ICAL.Component): string {
+  const event = new ICAL.Event(v)
+  const ms = (time: ICAL.Time | null | undefined): number | '' => (time ? time.toJSDate().getTime() : '')
+  return [
+    ms(event.startDate),
+    ms(event.endDate),
+    ...v.getAllProperties('rrule').map((p) => String(p.getFirstValue())),
+    ...v.getAllProperties('rdate').map((p) => p.getValues().map(String).join(','))
+  ].join('|')
+}
+
+/**
+ * Everyone invited asked to answer again, as when a meeting moves to another time (they may not be
+ * free then), as Outlook does; the organizer and rooms keep their answers
+ */
+function askAgain(vevent: ICAL.Component): void {
+  const organizer = vevent.getFirstProperty('organizer')
+  const own = organizer ? emailOf(organizer) : ''
+  for (const p of vevent.getAllProperties('attendee')) {
+    const kind = String(p.getParameter('cutype') ?? '').toUpperCase()
+    if (emailOf(p) === own || kind === 'ROOM' || kind === 'RESOURCE') continue
+    if (String(p.getParameter('partstat') ?? '').toUpperCase() === 'NEEDS-ACTION') continue
+    p.setParameter('partstat', 'NEEDS-ACTION')
+    p.setParameter('rsvp', 'TRUE')
+  }
+}
+
+/** Asks the invitees again in the parts of an event whose time changed */
+function askAgainWhereMoved(calendar: ICAL.Component, before: Map<ICAL.Component, string>): void {
+  for (const v of calendar.getAllSubcomponents('vevent')) {
+    if (before.get(v) !== timingOf(v)) askAgain(v)
+  }
+}
+
+const timingsOf = (calendar: ICAL.Component): Map<ICAL.Component, string> =>
+  new Map(calendar.getAllSubcomponents('vevent').map((v) => [v, timingOf(v)]))
+
 /**
  * Moves a stored event to another time and leaves the rest as it is (for a cut and paste). Meant for
  * single events: a repeating one would move its first occurrence only.
  */
 export function retimeEventIcs(ics: string, start: number, end: number, allDay: boolean): string {
   const { calendar, master } = parseStored(ics)
+  const before = timingsOf(calendar)
   const times = newTimes(calendar, storedTimes(calendar, master), { start, end, allDay })
   if (times.changed) writeTimes(master, times)
+  askAgainWhereMoved(calendar, before)
   for (const p of [...master.getAllProperties('organizer'), ...master.getAllProperties('attendee')]) {
     p.removeParameter('schedule-agent')
   }
@@ -705,6 +747,37 @@ export function setAnswerIcs(ics: string, myEmails: string[], answer: Answer, re
     vevent.updatePropertyWithValue('dtstamp', utcNow())
   }
   if (!found) throw new Error('You are not invited to this event')
+  return calendar.toString()
+}
+
+/**
+ * The user's answer taken back, waiting for a new one, in the occurrences named (as the server names
+ * them): changed occurrences on their own, all of the series when one of its own occurrences is
+ * named, and a single event as a whole
+ */
+export function unansweredIcs(ics: string, myEmails: string[], occurrences: string[]): string {
+  const { calendar, master } = parseStored(ics)
+  const mine = new Set(myEmails.map((e) => e.toLowerCase()))
+  const vevents = calendar.getAllSubcomponents('vevent')
+  const named = occurrences.filter(Boolean)
+  let parts = vevents
+  if (master.hasProperty('rrule') && named.length) {
+    const found = named.map((utc) => {
+      const id = occurrenceId(calendar, master, utc)
+      return vevents.find((v) => {
+        const own = v.getFirstProperty('recurrence-id')
+        return !!own && sameOccurrence(calendar, own, id, utc)
+      })
+    })
+    if (found.every((v) => !!v)) parts = found as ICAL.Component[]
+  }
+  for (const vevent of parts) {
+    for (const attendee of vevent.getAllProperties('attendee')) {
+      if (!mine.has(emailOf(attendee))) continue
+      attendee.setParameter('partstat', 'NEEDS-ACTION')
+      attendee.setParameter('rsvp', 'TRUE')
+    }
+  }
   return calendar.toString()
 }
 

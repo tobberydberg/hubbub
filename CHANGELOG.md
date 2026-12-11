@@ -8,6 +8,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Move and resize events with the mouse**, as in Apple Calendar and Outlook: drag the top or bottom edge
+  of an event in the day or week view to change when it starts or ends, or hold the mouse button down on
+  an event and drag it to another time or day (also in the month view and the all-day row). Times snap to
+  quarter hours, Esc puts it back, and the invitees are told. Only for events you may change: your own
+  meetings, in a calendar you can write to. A repeating event still moves in its Edit dialog.
 - **Event reminders stay until you handle them**, like Outlook's and macOS Calendar's: a due reminder goes
   into a small **Reminders** window that floats over your other apps (also when Hubbub is hidden) and stays
   there until you **Snooze** it (5, 10 or 15 minutes, an hour, or until the event starts) or **Dismiss** it.
@@ -43,6 +48,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **A meeting moved to another time asks for your answer again**, as in Outlook: when its organizer moves
+  it, your earlier Yes, Maybe or No no longer stands (you may not be free then) and the meeting waits for
+  your answer among your invitations. This counts for invitations from mail and for meetings on your
+  Nextcloud, whose organizer's app often passes your old answer on; Hubbub notices those from the time
+  the meeting had when it last read your calendar, and sets them to unanswered without telling the
+  organizer. When you move a meeting you organize, everyone invited is asked again (rooms keep theirs).
 - **Space types a space in a call's own window**: in a call popped out to its own window, Space in the chat
   there unmuted you (push to talk) instead of typing a space.
 - **Calendars shared with you no longer remind you**: someone else's calendar shared with you (in Nextcloud

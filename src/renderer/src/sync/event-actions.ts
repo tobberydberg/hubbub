@@ -190,7 +190,8 @@ export async function rescheduleEvent(
         ? t('notices:events.movedToWhenAndTold', { when })
         : t('notices:events.movedTo', { name: when })
     )
-    void refreshCalendars(accountId, true)
+    // Done once the calendar shows it there (a drag shows it there until then)
+    await refreshCalendars(accountId, true).catch(() => undefined)
     return true
   } catch (err) {
     showToast(t('notices:events.moveFailed', { error: errorText(err) }), 'error')

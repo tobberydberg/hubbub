@@ -23,6 +23,7 @@ import { isConnectionError } from '@renderer/lib/connection'
 import { withPendingEvents } from '@renderer/lib/calendar-offline'
 import { calendarListXml, keepCalendarsAhead, keptEvents, pendingEvents } from './calendar-offline'
 import { showingCached, useOffline } from './offline'
+import { withMovedUnanswered } from './moved-meetings'
 
 // Keeps each server's calendars and events current: the calendar list (cheap) every 30 seconds, and
 // events again only for calendars whose change tag moved, so edits in Nextcloud Calendar or on a
@@ -160,16 +161,18 @@ export async function fetchEvents(
   calendar: CalendarInfo,
   start: number,
   end: number,
-  unanswered = false
+  /** Only meetings (events with people invited) */
+  meetings = false
 ): Promise<CalendarEvent[]> {
   let events: CalendarEvent[]
+  let cached = false
   try {
     const xml = await window.hubbub.calendarEvents(
       accountId,
       calendar.href,
       utcStamp(start),
       utcStamp(end),
-      unanswered
+      meetings
     )
     events = parseEvents(xml, context(accountId, calendar.href))
   } catch (err) {
@@ -177,10 +180,15 @@ export async function fetchEvents(
     const kept = isConnectionError(err) ? await keptEvents(accountId, calendar.href) : null
     if (!kept) throw err
     showingCached(accountId, 'calendar', true)
+    cached = true
     events = parseEvents(kept.xml, context(accountId, calendar.href)).filter(
-      (e) => e.end > start && e.start < end && (!unanswered || e.myAnswer === 'NEEDS-ACTION')
+      (e) => e.end > start && e.start < end && (!meetings || e.attendees.length > 0)
     )
   }
+  // Meetings moved by someone else wait for the user's answer again (not noticed in what's kept, which
+  // may be older than what was seen)
+  if (meetings && !cached)
+    events = withMovedUnanswered(accountId, calendar, events, start, end, myAddresses(accountId))
   // With the changes made offline that wait to be sent
   const pending = pendingEvents(accountId)
   if (pending.length) events = withPendingEvents(events, calendar.href, pending, start, end)
@@ -237,7 +245,8 @@ async function fill(
         : { start, end, byCalendar: {}, ctags: {} }
     for (const [c, events] of results) {
       if (!events) continue
-      set.byCalendar[c.href] = events
+      set.byCalendar[c.href] =
+        which === 'invitations' ? events.filter((e) => e.myAnswer === 'NEEDS-ACTION') : events
       set.ctags[c.href] = c.ctag
     }
     if (which !== 'invitations') Object.assign(set.byCalendar, externalEventsIn(accountId, start, end))
@@ -430,7 +439,6 @@ export function startCalendarSync(): void {
   })
 }
 
-/** The events of the next day in shown calendars, for strips and reminders */
 /** Whether a calendar is someone else's, shared with the user (a Nextcloud share, or a Microsoft calendar of another owner) */
 export function sharedWithMe(accountId: string, href: string): boolean {
   const a = useCalendar.getState().accounts[accountId]

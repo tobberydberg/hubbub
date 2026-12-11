@@ -15,6 +15,7 @@ import {
   repeatOf,
   retimeEventIcs,
   setAnswerIcs,
+  unansweredIcs,
   updateEventIcs,
   type EventDraft
 } from './ical-edit'
@@ -155,6 +156,16 @@ describe('updateEventIcs', () => {
     expect(parseStored(updated).master.getFirstPropertyValue('sequence')).toBe(1)
   })
 
+  it('asks the invitees to answer again when the meeting moves to another time', () => {
+    const bob = { name: 'Bob Test', email: 'bob@example.test' }
+    const ics = newEventIcs(draft({ attendees: [bob] }), 'uid-5b', me).replace(
+      'PARTSTAT=NEEDS-ACTION',
+      'PARTSTAT=TENTATIVE'
+    )
+    const updated = updateEventIcs(ics, draft({ start: at(26, 15), end: at(26, 16), attendees: [bob] }), me)
+    expect(read(updated)[0].attendees.map((a) => a.answer)).toEqual(['ACCEPTED', 'NEEDS-ACTION'])
+  })
+
   it('keeps things Hubbub doesn’t edit', () => {
     const ics = newEventIcs(draft(), 'uid-6', null).replace('END:VEVENT', 'X-OTHER-APP:keep me\r\nEND:VEVENT')
     expect(updateEventIcs(ics, draft({ title: 'New' }), null)).toContain('X-OTHER-APP:keep me')
@@ -179,7 +190,7 @@ describe('updateEventIcs', () => {
 })
 
 describe('retimeEventIcs', () => {
-  it('moves an event and keeps its details, invitees and answers', () => {
+  it('moves an event and keeps its details and invitees, who are asked to answer again', () => {
     const bob = { name: 'Bob Test', email: 'bob@example.test' }
     const ics = newEventIcs(draft({ attendees: [bob], location: 'Room 1' }), 'uid-r', me)
       .replace('PARTSTAT=NEEDS-ACTION', 'PARTSTAT=ACCEPTED')
@@ -189,10 +200,32 @@ describe('retimeEventIcs', () => {
     const [event] = read(moved)
     expect([event.start, event.end]).toEqual([at(27, 9, 30), at(27, 11)])
     expect(event.location).toBe('Room 1')
-    expect(event.attendees.find((a) => a.email === bob.email)?.answer).toBe('ACCEPTED')
+    expect(event.attendees.find((a) => a.email === bob.email)?.answer).toBe('NEEDS-ACTION')
+    expect(event.attendees.find((a) => a.email === me.email)?.answer).toBe('ACCEPTED')
+    expect(moved.replace(/\r\n /g, '')).toMatch(/RSVP=TRUE[^\r\n]*bob@example\.test/)
     expect(moved).toContain('X-OTHER-APP:keep me')
     expect(moved).not.toContain('DURATION')
     expect(parseStored(moved).master.getFirstPropertyValue('sequence')).toBe(1)
+  })
+
+  it('leaves the answers of a room, and of everyone when the time stays', () => {
+    const room = { name: 'Room 1', email: 'room1@example.test', room: true }
+    const bob = { name: 'Bob Test', email: 'bob@example.test' }
+    const ics = newEventIcs(draft({ attendees: [bob, room] }), 'uid-q', me).replace(
+      /PARTSTAT=NEEDS-ACTION/g,
+      'PARTSTAT=ACCEPTED'
+    )
+    const answers = (out: string) => read(out)[0].attendees.map((a) => a.answer)
+    expect(answers(retimeEventIcs(ics, at(26, 14), at(26, 15), false))).toEqual([
+      'ACCEPTED',
+      'ACCEPTED',
+      'ACCEPTED'
+    ])
+    expect(answers(retimeEventIcs(ics, at(26, 16), at(26, 17), false))).toEqual([
+      'ACCEPTED',
+      'NEEDS-ACTION',
+      'ACCEPTED'
+    ])
   })
 
   it('moves an all-day event to other days', () => {
@@ -259,6 +292,25 @@ describe('answers and occurrences', () => {
       const once = setAnswerIcs(series, [me.email], 'DECLINED', occurrence)
       const out = answers(setAnswerIcs(once, [me.email], 'ACCEPTED', occurrence))
       expect(out.map((o) => o.partstat)).toEqual(['NEEDS-ACTION', 'ACCEPTED'])
+    })
+
+    it('takes back the answer of a changed occurrence on its own, or of all when the series moved', () => {
+      const once = setAnswerIcs(
+        setAnswerIcs(series, [me.email], 'ACCEPTED'),
+        [me.email],
+        'DECLINED',
+        occurrence
+      )
+      expect(answers(unansweredIcs(once, [me.email], [occurrence])).map((o) => o.partstat)).toEqual([
+        'ACCEPTED',
+        'NEEDS-ACTION'
+      ])
+      const other = ICAL.Time.fromJSDate(new Date(at(16, 9)), true).toString()
+      expect(answers(unansweredIcs(once, [me.email], [other])).map((o) => o.partstat)).toEqual([
+        'NEEDS-ACTION',
+        'NEEDS-ACTION'
+      ])
+      expect(read(unansweredIcs(invite, [me.email], ['']))[0].myAnswer).toBe('NEEDS-ACTION')
     })
 
     it('answers every occurrence, exceptions too, without one', () => {

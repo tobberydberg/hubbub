@@ -1,6 +1,7 @@
 import ICAL from 'ical.js'
 import { t } from '@renderer/i18n'
 import type { Answer } from './caldav'
+import { timingOf } from './ical-edit'
 import { timeOf } from './ics-expand'
 import { repairIcs } from './ics-repair'
 
@@ -76,13 +77,35 @@ export function sequenceOf(ics: string): number {
   }
 }
 
-/** The organizer's newer version of an event, with the user's own answer kept from the stored one */
+/** A changed occurrence of a series that still takes place when the series has it */
+const unmoved = (v: ICAL.Component): boolean => {
+  const rid = v.getFirstPropertyValue('recurrence-id') as ICAL.Time | null
+  const start = v.getFirstPropertyValue('dtstart') as ICAL.Time | null
+  return !!rid && !!start && rid.toJSDate().getTime() === start.toJSDate().getTime()
+}
+
+/** Your answer in a part of an event, set to "not answered" with the organizer asking for one */
+function setMyAnswer(v: ICAL.Component, mine: Set<string>, answer: string): void {
+  for (const a of v.getAllProperties('attendee')) {
+    if (!mine.has(emailOf(a))) continue
+    a.setParameter('partstat', answer)
+    if (answer === 'NEEDS-ACTION') a.setParameter('rsvp', 'TRUE')
+  }
+}
+
+/**
+ * The organizer's newer version of an event, with the user's own answer kept from the stored one where
+ * the time stayed the same. Moved to another time (or repeating differently), it waits for an answer
+ * again, as in Outlook: the user may not be free then.
+ */
 export function updatedInvitation(stored: string, incoming: string, myEmails: string[]): string {
   const mine = new Set(myEmails.map((e) => e.toLowerCase()))
   const answers = new Map<string, string>()
+  const timings = new Map<string, string>()
   const old = new ICAL.Component(ICAL.parse(stored))
   for (const v of old.getAllSubcomponents('vevent')) {
     const rid = v.getFirstPropertyValue('recurrence-id')?.toString() ?? ''
+    timings.set(rid, timingOf(v))
     for (const a of v.getAllProperties('attendee')) {
       const partstat = a.getParameter('partstat')
       if (mine.has(emailOf(a)) && typeof partstat === 'string') answers.set(rid, partstat)
@@ -90,12 +113,16 @@ export function updatedInvitation(stored: string, incoming: string, myEmails: st
   }
   const next = new ICAL.Component(ICAL.parse(incoming))
   next.removeAllProperties('method')
-  for (const v of next.getAllSubcomponents('vevent')) {
+  const events = next.getAllSubcomponents('vevent')
+  const master = events.find((v) => !v.hasProperty('recurrence-id'))
+  const seriesKept = !!master && timings.get('') === timingOf(master)
+  for (const v of events) {
     const rid = v.getFirstPropertyValue('recurrence-id')?.toString() ?? ''
     const answer = answers.get(rid) ?? answers.get('')
     if (!answer) continue
-    for (const a of v.getAllProperties('attendee'))
-      if (mine.has(emailOf(a))) a.setParameter('partstat', answer)
+    const before = timings.get(rid)
+    const same = before !== undefined ? before === timingOf(v) : !!rid && seriesKept && unmoved(v)
+    setMyAnswer(v, mine, same ? answer : 'NEEDS-ACTION')
   }
   return next.toString()
 }

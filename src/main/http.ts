@@ -575,8 +575,8 @@ export async function davEvents(
   href: string,
   start: string,
   end: string,
-  /** Only events with someone who hasn't answered (for the list of open invitations) */
-  unanswered = false
+  /** Only meetings: events with people invited (for open invitations and meetings that moved) */
+  meetings = false
 ): Promise<string> {
   const url = calendarUrl(creds, userId, href)
   if (!UTC_STAMP.test(start) || !UTC_STAMP.test(end)) throw new Error(mt('polish2.common.invalidTimeRange'))
@@ -594,7 +594,7 @@ export async function davEvents(
     body: `<?xml version="1.0"?>
 <c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav">
   <d:prop><d:getetag/><c:calendar-data><c:expand ${range}/></c:calendar-data></d:prop>
-  <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range ${range}/>${unanswered ? '<c:prop-filter name="ATTENDEE"><c:param-filter name="PARTSTAT"><c:text-match>NEEDS-ACTION</c:text-match></c:param-filter></c:prop-filter>' : ''}</c:comp-filter></c:comp-filter></c:filter>
+  <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range ${range}/>${meetings ? '<c:prop-filter name="ATTENDEE"/>' : ''}</c:comp-filter></c:comp-filter></c:filter>
 </c:calendar-query>`
   })
   if (!res.ok && res.status !== 207) throw new Error(`HTTP ${res.status}`)
