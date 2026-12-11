@@ -54,6 +54,11 @@ All notable changes to Hubbub are documented here. The format follows
   Nextcloud, whose organizer's app often passes your old answer on; Hubbub notices those from the time
   the meeting had when it last read your calendar, and sets them to unanswered without telling the
   organizer. When you move a meeting you organize, everyone invited is asked again (rooms keep theirs).
+- **Copy link works in a call's own window**: in a call popped out to its own window, **Copy link** and
+  **Copy details** in the meeting info (and other copy buttons there) copied nothing, as the system refuses
+  the clipboard to the main window while the call's window has the focus; the "could not copy" message
+  showed in the main window behind it. Hubbub now copies through the app itself, and messages such as
+  "Link copied" show in the call's window too.
 - **Space types a space in a call's own window**: in a call popped out to its own window, Space in the chat
   there unmuted you (push to talk) instead of typing a space.
 - **Calendars shared with you no longer remind you**: someone else's calendar shared with you (in Nextcloud

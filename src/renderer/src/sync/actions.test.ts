@@ -78,6 +78,7 @@ import { applyMessages } from './chat'
 import { chatKey, emptyChat, useApp } from '@renderer/store/app'
 import {
   confirmDeleteMessage,
+  copyText,
   discardPending,
   editMessage,
   jumpToMessage,
@@ -614,5 +615,23 @@ describe('sending files', () => {
       textSent: false
     })
     expect(h.api.shareFile).not.toHaveBeenCalled()
+  })
+})
+
+describe('copyText', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('copies through the app when the page may not (the call’s own window has the focus)', async () => {
+    const copy = vi.fn(async () => {})
+    vi.stubGlobal('navigator', {
+      clipboard: { writeText: () => Promise.reject(new Error('Document is not focused')) }
+    })
+    vi.stubGlobal('window', {
+      ...globalThis.window,
+      hubbub: { ...globalThis.window?.hubbub, app: { copyText: copy } }
+    })
+    await copyText('https://cloud.example.com/call/abc', 'Link copied')
+    expect(copy).toHaveBeenCalledWith('https://cloud.example.com/call/abc')
+    expect(toast()).toMatchObject({ text: 'Link copied' })
   })
 })

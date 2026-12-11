@@ -259,6 +259,7 @@ const api: HubbubApi = {
   app: {
     version: () => invoke('app:version'),
     openExternal: (url) => invoke('app:openExternal', url),
+    copyText: (text) => invoke('app:copyText', text),
     openNextcloud: (accountId, url) => invoke('app:openNextcloud', accountId, url),
     focusWindow: (where) => invoke('app:focusWindow', where),
     idleSeconds: () => invoke('app:idleSeconds'),

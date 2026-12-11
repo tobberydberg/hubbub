@@ -1026,7 +1026,12 @@ export async function jumpToMessage(accountId: string, token: string, messageId:
 
 export async function copyText(text: string, what = t('notices:chat.copied')): Promise<void> {
   try {
-    await navigator.clipboard.writeText(text)
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      // Refused while the call's own window has the focus (it shares this window's page)
+      await window.hubbub.app.copyText(text)
+    }
     showToast(what)
   } catch {
     showToast(t('notices:chat.noClipboard'), 'error')

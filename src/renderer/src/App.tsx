@@ -24,6 +24,7 @@ import { ScreenPicker } from './components/calls/ScreenPicker'
 import { GlobalHeader } from './components/GlobalHeader'
 import { ModalHost } from './components/modals/Modals'
 import { ErrorBoundary } from './components/common/ErrorBoundary'
+import { Toast } from './components/common/Toast'
 import { ProfileCardHost } from './components/common/ProfileCard'
 import { Rhs } from './components/rhs/Rhs'
 import { ServerRail } from './components/sidebar/ServerRail'
@@ -293,27 +294,6 @@ function Welcome() {
           <Plus size={18} /> {t('app.welcome.addServer')}
         </button>
       </div>
-    </div>
-  )
-}
-
-function Toast() {
-  const toast = useApp((s) => s.toast)
-  if (!toast) return null
-  return (
-    <div className={`toast ${toast.kind}`}>
-      {toast.text}
-      {toast.action && (
-        <button
-          className="toast-action"
-          onClick={() => {
-            toast.action!.run()
-            setApp({ toast: null })
-          }}
-        >
-          {toast.action.label}
-        </button>
-      )}
     </div>
   )
 }

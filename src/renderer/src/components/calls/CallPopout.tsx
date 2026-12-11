@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Toast } from '../common/Toast'
 import { useTranslation } from 'react-i18next'
 import { setCallPoppedOut } from '@renderer/calls/call'
 import { useApp } from '@renderer/store/app'
@@ -81,6 +82,7 @@ export function CallPopout() {
         <PortalDocument.Provider value={container.ownerDocument}>
           <CallView popout />
           <PushToTalk doc={container.ownerDocument} />
+          <Toast />
         </PortalDocument.Provider>,
         container
       )

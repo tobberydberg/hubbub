@@ -10,6 +10,7 @@ import { REMINDERS_WINDOW, remindersWindowOptions, showRemindersWindow } from '.
 import {
   app,
   BrowserWindow,
+  clipboard,
   ipcMain,
   powerMonitor,
   session,
@@ -800,6 +801,9 @@ function registerIpc(): void {
   handle('upload:cancel', (id: string) => uploads.get(String(id))?.abort())
 
   handle('app:version', () => app.getVersion())
+  // Copying for a window that hasn't the focus (the call's own window shares the main window's page,
+  // whose clipboard Chromium refuses while that window has it)
+  handle('app:copyText', (text: string) => clipboard.writeText(String(text)))
   handle('app:openExternal', (url: string) => {
     if (isHubbubLink(url)) return receiveLink(url)
     if (isSafeExternalUrl(url)) return shell.openExternal(url)
