@@ -17,6 +17,7 @@ import { calendarOn } from './calendar-access'
 import { reopenByLink } from './visited'
 import { openMailto } from './mail'
 import { isMailtoLink } from '@shared/deep-link'
+import { serverHasTalk } from '@renderer/lib/server-parts'
 
 // Opening Hubbub links (hubbub://server/…) from other apps. Any app or web page can open one, so a link
 // only ever shows something: anything more (joining a conversation, starting one) is asked first, and
@@ -107,6 +108,14 @@ export async function openDeepLink(link: string): Promise<void> {
 
 async function openTarget(accountId: string, target: LinkTarget, webUrl: string): Promise<void> {
   const a = useApp.getState().accounts[accountId]
+  // A server without Talk has no conversations: the link says so, and a person's opens what's there of them
+  if (!serverHasTalk(a) && (target.kind === 'conversation' || target.kind === 'person')) {
+    selectAccount(accountId)
+    if (target.kind === 'person' && target.userId !== a.user?.id)
+      setApp({ rhs: { type: 'person', accountId, userId: target.userId, name: target.userId } })
+    else showToast(t('notices:noTalk.linkWithoutTalk', { server: a.info.label }))
+    return
+  }
   switch (target.kind) {
     case 'server':
       selectAccount(accountId)

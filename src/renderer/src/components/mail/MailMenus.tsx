@@ -59,7 +59,7 @@ import {
 } from '@renderer/sync/mail'
 import { pickTime } from '@renderer/sync/messaging'
 import { addTask } from '@renderer/sync/tasks'
-import { useFeatureOn } from '@renderer/sync/features'
+import { useFeatureOn, useHasTalk } from '@renderer/sync/features'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
 import { dateLocale } from '@renderer/lib/locale'
@@ -415,6 +415,7 @@ export function MessageMenu({
   onClose: () => void
 }) {
   const { t } = useTranslation('mail')
+  const talk = useHasTalk(accountId)
   const [picker, setPicker] = useState<Picker>(null)
   const tasksOn = useFeatureOn('calendar')
   const followUpOn = useFeatureOn('followup')
@@ -578,11 +579,13 @@ export function MessageMenu({
               onClick={run(() => void createEvent(accountId, first))}
             />
           )}
-          <MenuItem
-            icon={<MessagesSquare size={18} />}
-            label={t('menu.shareToConversation')}
-            onClick={run(() => shareToTalk(accountId, first))}
-          />
+          {talk && (
+            <MenuItem
+              icon={<MessagesSquare size={18} />}
+              label={t('menu.shareToConversation')}
+              onClick={run(() => shareToTalk(accountId, first))}
+            />
+          )}
           {followUpOn && (
             <MenuItem
               icon={<ListChecks size={18} />}
@@ -597,16 +600,18 @@ export function MessageMenu({
               )}
             />
           )}
-          <MenuItem
-            icon={<MessagesSquare size={18} />}
-            label={t('menu.discuss')}
-            onClick={run(() => {
-              // The whole conversation when it's the one open
-              const open = useMail.getState().accounts[accountId]?.open?.messages
-              const thread = open?.some((m) => mailKey(m) === mailKey(first)) ? open : [first]
-              useMail.setState((s) => void (s.discuss = { accountId, messages: thread }))
-            })}
-          />
+          {talk && (
+            <MenuItem
+              icon={<MessagesSquare size={18} />}
+              label={t('menu.discuss')}
+              onClick={run(() => {
+                // The whole conversation when it's the one open
+                const open = useMail.getState().accounts[accountId]?.open?.messages
+                const thread = open?.some((m) => mailKey(m) === mailKey(first)) ? open : [first]
+                useMail.setState((s) => void (s.discuss = { accountId, messages: thread }))
+              })}
+            />
+          )}
           <MenuSeparator />
           <MenuItem
             icon={<FileText size={18} />}

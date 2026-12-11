@@ -275,6 +275,7 @@
     }
   },
   "featureNeeds": {
+    "talk": "Talk",
     "mail": "Nextcloud Mail eller en e-postserver",
     "notes": "Notes",
     "whiteboard": "Whiteboard",
@@ -1217,5 +1218,8 @@
       "nextcloud": "nextcloud notiser andra uppdateringar klocka",
       "mail": "meddela notis ny e-post"
     }
+  },
+  "noTalk": {
+    "withoutTalk": "Chatt, samtal och trådar finns inte på {{servers}}: servern har inte Talk. Allt annat som den har visas som vanligt."
   }
 }

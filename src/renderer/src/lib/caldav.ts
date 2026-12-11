@@ -286,6 +286,8 @@ export interface ParseContext {
   serverUrl: string
   /** The user's email addresses, to find them among attendees */
   myEmails: string[]
+  /** False when the server has no Talk: links to its conversations then aren't calls to join here */
+  talk?: boolean
 }
 
 /** The events in a calendar-query REPORT response. */
@@ -378,9 +380,11 @@ export function eventFrom(
     ...(transparent ? { free: true } : {}),
     ...(noForward ? { noForward: true } : {}),
     talkToken:
-      talkTokenIn(location, ctx.serverUrl) ??
-      talkTokenIn(url, ctx.serverUrl) ??
-      talkTokenIn(description, ctx.serverUrl),
+      ctx.talk === false
+        ? undefined
+        : (talkTokenIn(location, ctx.serverUrl) ??
+          talkTokenIn(url, ctx.serverUrl) ??
+          talkTokenIn(description, ctx.serverUrl)),
     onlineMeeting: onlineMeetingIn(
       vevent.getFirstPropertyValue('x-microsoft-skypeteamsmeetingurl')?.toString(),
       location,

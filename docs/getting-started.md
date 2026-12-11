@@ -2,13 +2,15 @@
 
 ## What you need
 
-- A **Nextcloud server with the Talk app** turned on. Hubbub can't add a server without Talk.
+- A **Nextcloud server**. With the **Talk** app you get the chat and calls; without it, Hubbub shows the
+  rest of what the server has (Files, Calendar, Contacts, Mail, Notes, …).
 - Your Nextcloud user name and password, or an app password.
 
 Some parts need more on the server. Hubbub finds out what your server has, and shows only what works there:
 
 | For | The server needs |
 | --- | --- |
+| Chat, calls and Threads | The **Talk** app. Without it they don't show for that server; see [Servers without Talk](accounts.md#servers-without-talk) |
 | Calls inside Hubbub | Talk's **High-Performance Backend** (signaling server with a media server). Without it, calls open in your browser. |
 | Mail | The **Mail** app (Nextcloud Mail), or you connect Hubbub [straight to your mail server](accounts.md#mail-accounts) |
 | Notes | The **Notes** app; writing a note together, live, also needs **Text** |

@@ -275,6 +275,7 @@
     }
   },
   "featureNeeds": {
+    "talk": "Talk",
     "mail": "Nextcloud Mail or a mail server",
     "notes": "Notes",
     "whiteboard": "Whiteboard",
@@ -1217,5 +1218,8 @@
       "nextcloud": "nextcloud notifications other updates bell",
       "mail": "notify notification new mail"
     }
+  },
+  "noTalk": {
+    "withoutTalk": "Chat, calls and threads aren’t on {{servers}}: the server doesn’t have Talk. Everything else it has shows as usual."
   }
 }

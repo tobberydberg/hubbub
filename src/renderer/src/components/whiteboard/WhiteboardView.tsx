@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ExternalLink, Moon, PanelLeft, Presentation, RefreshCw, Share2, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useHasTalk } from '@renderer/sync/features'
 import type { EmbedTheme } from '@shared/ipc'
 import { resolveTheme } from '@renderer/lib/themes'
 import { useApp } from '@renderer/store/app'
@@ -41,6 +42,7 @@ export function BoardThemeButton({ small }: { small?: boolean }) {
 
 export function WhiteboardView({ accountId }: { accountId: string }) {
   const { t } = useTranslation('files')
+  const talk = useHasTalk(accountId)
   const board = useApp((s) => s.accounts[accountId]?.whiteboard)
   if (!board) return <main className="center" />
   return (
@@ -60,7 +62,7 @@ export function WhiteboardView({ accountId }: { accountId: string }) {
           </div>
           <div className="ch-meta">{t('whiteboard.viewSub')}</div>
         </div>
-        {board.path && (
+        {board.path && talk && (
           <button
             className="icon-btn"
             title={t('menu.shareInConversation')}

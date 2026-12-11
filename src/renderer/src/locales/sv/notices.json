@@ -1089,5 +1089,9 @@
     "invitationsMany_other": "{{count}} inbjudningar tillagda i din kalender",
     "mailFrom": "Från {{names}}",
     "andMore": "{{names}} och {{count}} till"
+  },
+  "noTalk": {
+    "notOnServer": "Den här servern har inte den appen",
+    "linkWithoutTalk": "{{server}} har inte Talk, så det finns ingen konversation att öppna där."
   }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { serverHasTalk } from '@renderer/lib/server-parts'
 import { useTranslation } from 'react-i18next'
 import { Check, Download, Globe, Lock, Search, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { RoomType, type Room, type SearchProvider, type UnifiedSearchEntry } from '@shared/talk-types'
@@ -290,7 +291,7 @@ function ChannelSwitcher() {
     // Like Mattermost, people without a direct message yet can be found here too
     const active = activeId ? accounts[activeId] : undefined
     const people: SwitcherItem[] =
-      active && filter === 'all'
+      active && filter === 'all' && serverHasTalk(active)
         ? rankPeople(cachedPeople(active.info.id), query)
             .filter((p) => !dmRoomFor(active.rooms, p.id))
             .slice(0, 8)
@@ -963,6 +964,7 @@ function ServerSettingsModal({ accountId }: { accountId: string }) {
                 id: account.info.userId
               })}
         </div>
+        {!serverHasTalk(account) && <div className="help">{t('noTalk.serverWithoutTalk')}</div>}
       </div>
       <div className="field">
         <label>{t('serverSettings.displayName')}</label>

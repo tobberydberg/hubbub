@@ -1,17 +1,39 @@
 import { useEffect, useState } from 'react'
 import { nextcloud } from '@renderer/api/nextcloud'
+import { setMissingApps } from '@renderer/api/talk'
 import { isOn, shownFromAnswer, type FeatureId, type ServerAnswer } from '@renderer/lib/features'
-import { setApp, useApp, type AccountView } from '@renderer/store/app'
+import { modeOrder, type ModeId } from '@renderer/lib/rail'
+import {
+  firstView,
+  needsTalk,
+  serverHasTalk,
+  serverHasUserStatus,
+  viewNeedsTalk
+} from '@renderer/lib/server-parts'
+import { setApp, useApp, type AccountState, type AccountView } from '@renderer/store/app'
 import { usePrefs, type PrefsState } from '@renderer/store/prefs'
 import { aiTaskTypes } from './ai'
 import { toolTypes } from '@renderer/lib/ai-tasks'
 import { mailInvitationState, sourceOf } from './mail-invitations'
 import { cacheGet } from './offline'
 import { msAccountsOf } from './microsoft'
+import { calendarOn } from './calendar-access'
 
 // Whether a part of Hubbub shows: it's switched on in Settings → Features, and the server has what it
-// needs (Notes needs the Notes app, Deck the Deck app, Whiteboard the Whiteboard app, the Assistant an AI
-// provider).
+// needs (the chat, calls and threads need Talk, Notes the Notes app, Deck the Deck app, Whiteboard the
+// Whiteboard app, the Assistant an AI provider).
+
+/** Whether the server has Talk (see serverHasTalk); unknown servers haven't */
+export const hasTalk = (accountId: string | undefined): boolean =>
+  !!accountId && serverHasTalk(useApp.getState().accounts[accountId])
+
+export const useHasTalk = (accountId: string | undefined): boolean =>
+  useApp((s) => !!accountId && serverHasTalk(s.accounts[accountId]))
+
+/** Whether any server has Talk: what's Talk's alone (calling, the conversation search) shows only then */
+export const anyHasTalk = (): boolean => Object.values(useApp.getState().accounts).some(serverHasTalk)
+
+export const useAnyHasTalk = (): boolean => useApp((s) => Object.values(s.accounts).some(serverHasTalk))
 
 /** Whether a part is switched on (for all servers) */
 export const featureOn = (id: FeatureId): boolean => isOn(usePrefs.getState().features, id)
@@ -77,6 +99,7 @@ function useServerHas(accountId: string | undefined, id: FeatureId): boolean {
   const deck = useApp((s) =>
     accountId ? !!s.accounts[accountId]?.caps?.deck?.apiVersions?.includes('1.0') : false
   )
+  const talk = useHasTalk(accountId)
   const [asked, setAsked] = useState<ServerAnswer | null>(null)
   const mailSource = usePrefs((s) => (accountId ? (s.mailInvitationSource[accountId] ?? 'nextcloud') : ''))
   const key = `${accountId}/${id}/${id === 'mail' ? mailSource : ''}`
@@ -95,6 +118,7 @@ function useServerHas(accountId: string | undefined, id: FeatureId): boolean {
     }
   }, [accountId, id, key, mailSource])
   if (!accountId) return false
+  if (needsTalk(id)) return talk
   if (id === 'notes') return notes && hasNotes(accountId)
   if (id === 'deck') return deck
   if (id === 'mail') return shownFromAnswer(asked, key)
@@ -124,6 +148,73 @@ const VIEW_FEATURE: Partial<Record<AccountView, FeatureId>> = {
   whiteboard: 'whiteboard',
   calls: 'calls',
   mail: 'mail'
+}
+
+/** Whether a button of the left bar shows for a server, as far as known without asking it */
+function modeShows(a: AccountState, mode: ModeId): boolean {
+  const id = a.info.id
+  const on = (f: FeatureId): boolean => featureOn(f)
+  switch (mode) {
+    case 'calendar':
+      return calendarOn(id)
+    case 'notes':
+      return on('notes') && hasNotes(id)
+    case 'deck':
+      return on('deck') && !!a.caps?.deck?.apiVersions?.includes('1.0')
+    case 'contacts':
+    case 'files':
+    case 'tasks':
+      return on(mode)
+    default:
+      // Mail and the Assistant are known only once the server is asked (they show in the bar then)
+      return false
+  }
+}
+
+/** What the server opens on: its conversations, or without Talk the first of its parts (see firstView) */
+export function firstViewOf(a: AccountState): AccountView | null {
+  const prefs = usePrefs.getState()
+  return firstView({
+    talk: serverHasTalk(a),
+    features: prefs.features,
+    order: modeOrder(prefs.railOrder),
+    shows: (mode) => modeShows(a, mode)
+  })
+}
+
+/**
+ * A server without Talk doesn't show the chat, calls or threads: when one of those would show (it just
+ * connected, Talk was removed, a link or a key asked for it) it opens on its first part instead. Talk's
+ * and User status's APIs aren't asked of a server that doesn't have them.
+ */
+export function startTalkWatch(): void {
+  const told: Record<string, string> = {}
+  const check = (): void => {
+    const s = useApp.getState()
+    const move: [string, AccountView][] = []
+    for (const [id, a] of Object.entries(s.accounts)) {
+      const talk = serverHasTalk(a)
+      const userStatus = serverHasUserStatus(a)
+      const sig = `${talk}/${userStatus}`
+      if (told[id] !== sig) {
+        told[id] = sig
+        setMissingApps(id, { talk, userStatus })
+      }
+      if (talk || !viewNeedsTalk(a.view)) continue
+      const view = firstViewOf(a)
+      if (view && view !== a.view) move.push([id, view])
+    }
+    if (move.length)
+      setApp((st) => {
+        for (const [id, view] of move) {
+          const a = st.accounts[id]
+          if (a) a.view = view
+        }
+      })
+  }
+  useApp.subscribe(check)
+  usePrefs.subscribe(check)
+  check()
 }
 
 /** A view switched off while it shows goes back to the chat */

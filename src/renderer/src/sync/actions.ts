@@ -14,6 +14,7 @@ import { isMeeting } from '@renderer/lib/events'
 import { newReferenceId, reactions, rootOf } from '@renderer/lib/messages'
 import { batchReferenceIds } from '@renderer/lib/file-batches'
 import { isChatPanel, rhsForRoom, rhsGone } from '@renderer/lib/rhs'
+import type { HomeList } from '@renderer/lib/server-parts'
 import {
   chatKey,
   chatRooms,
@@ -130,6 +131,19 @@ export function showTodayView(accountId: string): void {
   setApp((s) => {
     const a = s.accounts[accountId]
     if (a) a.view = 'today'
+  })
+}
+
+/** One of the lists in the chat's place that a server without Talk has too: Today, Activity, Follow up */
+export function showHomeList(accountId: string, list: HomeList): void {
+  updateCall((c) => void (c.expanded = false))
+  setApp((s) => {
+    const a = s.accounts[accountId]
+    if (!a) return
+    s.activeAccountId = accountId
+    a.view = list
+    placeRhsIn(s)
+    if (s.rhs?.type === 'event') s.rhs = null
   })
 }
 

@@ -71,6 +71,7 @@ import { mayAnswer, useCalendarAccess } from '@renderer/sync/calendar-access'
 import { openNotification } from '@renderer/sync/notifications'
 import { useThreads } from '@renderer/sync/threads'
 import { RoomIcon } from '../sidebar/Sidebar'
+import { serverHasTalk, serverHasUserStatus } from '@renderer/lib/server-parts'
 import { Avatar } from '../common/Avatar'
 import { dateLocale } from '@renderer/lib/locale'
 import { t as translate } from '@renderer/i18n'
@@ -153,6 +154,9 @@ export function TodayView({ account }: { account: AccountState }) {
   const hidden = usePrefs((s) => s.hiddenCalendars[accountId])
   const threadsOn = useFeatureOn('threads')
   const threads = useThreads(account).filter((t) => threadsOn && t.following && t.unread)
+  // A server without Talk has no chat waiting, and without User status no status to show
+  const talk = serverHasTalk(account)
+  const userStatus = serverHasUserStatus(account)
   // Re-render when the minute changes, for "now" and greetings
   const now = Date.now()
 
@@ -217,19 +221,24 @@ export function TodayView({ account }: { account: AccountState }) {
                     : t('today.away.from', { day: shortDay(away.firstDay) })}
                 </button>
               )}
-              <button className="today-chip" onClick={() => setApp({ modal: { type: 'status', accountId } })}>
-                {status?.icon ? <span>{status.icon}</span> : <Smile size={15} />}
-                {status?.message ? (
-                  <>
-                    {status.message}
-                    {status.clearAt ? (
-                      <span className="today-chip-sub">{formatUntil(status.clearAt)}</span>
-                    ) : null}
-                  </>
-                ) : (
-                  t('today.setStatus')
-                )}
-              </button>
+              {userStatus && (
+                <button
+                  className="today-chip"
+                  onClick={() => setApp({ modal: { type: 'status', accountId } })}
+                >
+                  {status?.icon ? <span>{status.icon}</span> : <Smile size={15} />}
+                  {status?.message ? (
+                    <>
+                      {status.message}
+                      {status.clearAt ? (
+                        <span className="today-chip-sub">{formatUntil(status.clearAt)}</span>
+                      ) : null}
+                    </>
+                  ) : (
+                    t('today.setStatus')
+                  )}
+                </button>
+              )}
             </div>
           </header>
 
@@ -273,44 +282,50 @@ export function TodayView({ account }: { account: AccountState }) {
 
             {followUpOn && <FollowUpCard accountId={accountId} />}
 
-            <Card id="waiting" icon={<AtSign size={18} />} title={t('today.waiting.title')}>
-              {waiting.length === 0 && threads.length === 0 ? (
-                <p className="today-empty">
-                  {t('today.waiting.nothing')}
-                  {otherUnread > 0 && ` ${t('today.waiting.otherUnread', { count: otherUnread })}`}
-                </p>
-              ) : (
-                <>
-                  {waiting.slice(0, SHOWN).map((r) => (
-                    <button key={r.token} className="today-row" onClick={() => openRoom(accountId, r.token)}>
-                      <RoomIcon accountId={accountId} room={r} />
-                      <span className="today-row-text">
-                        <span className="today-row-title">{roomTitle(r, account.user?.displayname)}</span>
-                        <span className="today-row-sub">{preview(r)}</span>
-                      </span>
-                      <span className={`today-badge${r.unreadMention ? ' mention' : ''}`}>
-                        {r.unreadMention ? '@' : r.unreadMessages}
-                      </span>
-                    </button>
-                  ))}
-                  {threads.length > 0 && (
-                    <button className="today-row" onClick={() => showThreadsView(accountId)}>
-                      <span className="today-row-icon">
-                        <MessagesSquare size={18} />
-                      </span>
-                      <span className="today-row-text">
-                        <span className="today-row-title">
-                          {t('today.waiting.threads', { count: threads.length })}
+            {talk && (
+              <Card id="waiting" icon={<AtSign size={18} />} title={t('today.waiting.title')}>
+                {waiting.length === 0 && threads.length === 0 ? (
+                  <p className="today-empty">
+                    {t('today.waiting.nothing')}
+                    {otherUnread > 0 && ` ${t('today.waiting.otherUnread', { count: otherUnread })}`}
+                  </p>
+                ) : (
+                  <>
+                    {waiting.slice(0, SHOWN).map((r) => (
+                      <button
+                        key={r.token}
+                        className="today-row"
+                        onClick={() => openRoom(accountId, r.token)}
+                      >
+                        <RoomIcon accountId={accountId} room={r} />
+                        <span className="today-row-text">
+                          <span className="today-row-title">{roomTitle(r, account.user?.displayname)}</span>
+                          <span className="today-row-sub">{preview(r)}</span>
                         </span>
-                      </span>
-                    </button>
-                  )}
-                  {otherUnread > 0 && (
-                    <p className="today-note">{t('today.waiting.andMore', { count: otherUnread })}</p>
-                  )}
-                </>
-              )}
-            </Card>
+                        <span className={`today-badge${r.unreadMention ? ' mention' : ''}`}>
+                          {r.unreadMention ? '@' : r.unreadMessages}
+                        </span>
+                      </button>
+                    ))}
+                    {threads.length > 0 && (
+                      <button className="today-row" onClick={() => showThreadsView(accountId)}>
+                        <span className="today-row-icon">
+                          <MessagesSquare size={18} />
+                        </span>
+                        <span className="today-row-text">
+                          <span className="today-row-title">
+                            {t('today.waiting.threads', { count: threads.length })}
+                          </span>
+                        </span>
+                      </button>
+                    )}
+                    {otherUnread > 0 && (
+                      <p className="today-note">{t('today.waiting.andMore', { count: otherUnread })}</p>
+                    )}
+                  </>
+                )}
+              </Card>
+            )}
 
             {invitations.length > 0 && (
               <Card

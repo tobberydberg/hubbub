@@ -269,5 +269,8 @@
   "certificate": {
     "title": "Untrusted certificate",
     "trust": "Trust this certificate"
+  },
+  "noTalk": {
+    "serverWithoutTalk": "This server doesn’t have Talk, so Hubbub shows its other parts without the chat and calls. If Talk is installed later, the chat appears by itself."
   }
 }

@@ -2,6 +2,7 @@ import { AlarmClock, CalendarOff, Moon, Plus, Settings, Smile, X } from 'lucide-
 import { useTranslation } from 'react-i18next'
 import { useFocus } from '@renderer/sync/focus'
 import { formatUntil, STATUS_LABEL } from '@renderer/lib/status'
+import { serverHasUserStatus } from '@renderer/lib/server-parts'
 import { hasFeature, setApp, useActiveAccount } from '@renderer/store/app'
 import { setUserStatus } from '@renderer/sync/actions'
 import { clearOwnStatusMessage, refreshOwnStatus } from '@renderer/sync/status'
@@ -83,49 +84,54 @@ export function GlobalHeader() {
               <div className="mu-sub">@{account.user?.id ?? account.info.userId}</div>
             </div>
           </div>
-          <div className="menu-custom-status">
-            <button
-              className="mcs-open"
-              onClick={() => {
-                menu.close()
-                setApp({ modal: { type: 'status', accountId: account.info.id } })
-              }}
-            >
-              <span className="mcs-icon">{account.ownStatus?.icon || <Smile size={18} />}</span>
-              {account.ownStatus?.message ? (
-                <span className="mcs-text">
-                  <span className="mcs-message">{account.ownStatus.message}</span>
-                  {account.ownStatus.clearAt ? (
-                    <span className="mcs-until">{formatUntil(account.ownStatus.clearAt)}</span>
-                  ) : null}
-                </span>
-              ) : (
-                <span className="mcs-text placeholder">{t('header.setCustomStatus')}</span>
-              )}
-            </button>
-            {(account.ownStatus?.message || account.ownStatus?.icon) && (
-              <button
-                className="icon-btn small"
-                title={t('header.clearStatusMessage')}
-                onClick={() => void clearOwnStatusMessage(account.info.id)}
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-          <MenuSeparator />
-          {STATUS_CHOICES.filter((s) => s.value !== 'busy' || account.canBeBusy).map((s) => (
-            <MenuItem
-              key={s.value}
-              icon={s.icon}
-              label={STATUS_LABEL[s.value] ?? s.value}
-              checked={account.userStatus === s.value}
-              onClick={() => {
-                menu.close()
-                void setUserStatus(account.info.id, s.value)
-              }}
-            />
-          ))}
+          {/* Your status needs the User status app, not Talk */}
+          {serverHasUserStatus(account) && (
+            <>
+              <div className="menu-custom-status">
+                <button
+                  className="mcs-open"
+                  onClick={() => {
+                    menu.close()
+                    setApp({ modal: { type: 'status', accountId: account.info.id } })
+                  }}
+                >
+                  <span className="mcs-icon">{account.ownStatus?.icon || <Smile size={18} />}</span>
+                  {account.ownStatus?.message ? (
+                    <span className="mcs-text">
+                      <span className="mcs-message">{account.ownStatus.message}</span>
+                      {account.ownStatus.clearAt ? (
+                        <span className="mcs-until">{formatUntil(account.ownStatus.clearAt)}</span>
+                      ) : null}
+                    </span>
+                  ) : (
+                    <span className="mcs-text placeholder">{t('header.setCustomStatus')}</span>
+                  )}
+                </button>
+                {(account.ownStatus?.message || account.ownStatus?.icon) && (
+                  <button
+                    className="icon-btn small"
+                    title={t('header.clearStatusMessage')}
+                    onClick={() => void clearOwnStatusMessage(account.info.id)}
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+              <MenuSeparator />
+              {STATUS_CHOICES.filter((s) => s.value !== 'busy' || account.canBeBusy).map((s) => (
+                <MenuItem
+                  key={s.value}
+                  icon={s.icon}
+                  label={STATUS_LABEL[s.value] ?? s.value}
+                  checked={account.userStatus === s.value}
+                  onClick={() => {
+                    menu.close()
+                    void setUserStatus(account.info.id, s.value)
+                  }}
+                />
+              ))}
+            </>
+          )}
           {
             <MenuItem
               icon={<CalendarOff size={18} />}

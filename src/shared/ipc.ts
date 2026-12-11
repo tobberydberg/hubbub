@@ -16,6 +16,8 @@ export interface AccountInfo {
   label: string
   /** Accent color for the server icon */
   color: string
+  /** Whether the server had Talk when you signed in (until it's connected and says what it has now) */
+  talk?: boolean
 }
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFeature, useHasTalk } from '@renderer/sync/features'
 import {
   CalendarDays,
   Contact,
@@ -52,13 +53,19 @@ export function GlobalSearch({ account }: { account: AccountState }) {
   const features = usePrefs((s) => s.features)
   // … of those the server has (the Tasks app, Notes, …)
   const providers = useSearchProviders(accountId)
+  // … and conversations and messages only where there's Talk
+  const talk = useHasTalk(accountId)
+  // … and mail where the server has some
+  const mail = useFeature(accountId, 'mail')
   const parts = useMemo(
     () =>
       searchedParts(chosenParts, features).filter((p) => {
+        if (p === 'messages') return talk
+        if (p === 'mail') return mail
         const provider = SEARCH_PARTS.find((x) => x.id === p)?.provider
         return !provider || !providers || providers.some((x) => x.id === provider)
       }),
-    [chosenParts, features, providers]
+    [chosenParts, features, providers, talk, mail]
   )
   const term = query.trim()
 
@@ -148,7 +155,7 @@ export function GlobalSearch({ account }: { account: AccountState }) {
           if (e.key === 'Enter') {
             const hit = hits[chosen] ?? (parts.includes('messages') ? undefined : hits[0])
             if (hit) pick(hit)
-            else if (term) searchMessages()
+            else if (term && talk) searchMessages()
           }
           if (e.key === 'Escape') {
             setQuery('')

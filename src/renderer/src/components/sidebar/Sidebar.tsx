@@ -84,7 +84,7 @@ import {
 import { copyMeetingInfo, inCalendar, roomMeetingInfo } from '@renderer/sync/meeting-info'
 import { getSync, roomMentionCount } from '@renderer/sync/engine'
 import { useThreads } from '@renderer/sync/threads'
-import { useFeatureOn } from '@renderer/sync/features'
+import { useFeatureOn, useHasTalk } from '@renderer/sync/features'
 import { useCall } from '@renderer/store/call'
 import { CallWidget } from '../calls/CallWidget'
 import { MeetingStrip } from '../calendar/CalendarSidebar'
@@ -134,6 +134,8 @@ export function Sidebar() {
   const activityOn = useFeatureOn('activity')
   const followUpOn = useFeatureOn('followup')
   const followUpDue = useFollowUpDue(account?.info.id)
+  // A server without Talk has only the lists here that don't need it: Today, Activity, Follow up
+  const talk = useHasTalk(account?.info.id)
   const followDrop = useDropTarget(['mail', 'message', 'file', 'person'], (item) => {
     if (account) void dropInFollowUp(account.info.id, item)
   })
@@ -161,7 +163,7 @@ export function Sidebar() {
       </aside>
     )
   const accountId = account.info.id
-  const threads = threadsOn && hasFeature(account, 'threads')
+  const threads = talk && threadsOn && hasFeature(account, 'threads')
 
   return (
     <aside className="sidebar" role="navigation" aria-label={t('sidebar.label')}>
@@ -173,20 +175,24 @@ export function Sidebar() {
           <span>{account.info.label}</span>
           <ChevronDown size={16} />
         </button>
-        <button
-          className="round-btn"
-          title={t('sidebar.addChannels')}
-          onClick={(e) => plusMenu.open(anchorFrom(e.currentTarget, 'right'), true)}
-        >
-          <Plus size={18} />
-        </button>
+        {talk && (
+          <button
+            className="round-btn"
+            title={t('sidebar.addChannels')}
+            onClick={(e) => plusMenu.open(anchorFrom(e.currentTarget, 'right'), true)}
+          >
+            <Plus size={18} />
+          </button>
+        )}
       </div>
 
-      <button className="sidebar-find" onClick={() => setApp({ modal: { type: 'switcher' } })}>
-        <Search size={14} />
-        {t('sidebar.findChannel')}
-        <kbd>{isMac ? '⌘K' : 'Ctrl+K'}</kbd>
-      </button>
+      {talk && (
+        <button className="sidebar-find" onClick={() => setApp({ modal: { type: 'switcher' } })}>
+          <Search size={14} />
+          {t('sidebar.findChannel')}
+          <kbd>{isMac ? '⌘K' : 'Ctrl+K'}</kbd>
+        </button>
+      )}
 
       <ConnectionNotice
         account={account}
@@ -252,11 +258,15 @@ export function Sidebar() {
             )}
           </div>
         )}
-        {categories.map((cat, i) => (
-          <Category key={cat.id} account={account} cat={cat} index={i} count={categories.length} />
-        ))}
-        {account.roomsLoaded && Object.keys(account.rooms).length === 0 && (
+        {talk &&
+          categories.map((cat, i) => (
+            <Category key={cat.id} account={account} cat={cat} index={i} count={categories.length} />
+          ))}
+        {talk && account.roomsLoaded && Object.keys(account.rooms).length === 0 && (
           <div className="sidebar-empty">{t('sidebar.noConversations')}</div>
+        )}
+        {!talk && account.status === 'online' && (
+          <div className="sidebar-empty no-talk-note">{t('noTalk.sidebarNote')}</div>
         )}
       </div>
 
@@ -273,31 +283,35 @@ export function Sidebar() {
               setApp({ modal: { type: 'server-settings', accountId } })
             }}
           />
-          <MenuItem
-            icon={<SlidersHorizontal size={18} />}
-            label={t('settingsTidy.partSettings.chat')}
-            onClick={() => {
-              headerMenu.close()
-              openPartSettings('chat')
-            }}
-          />
-          <MenuItem
-            icon={<ExternalLink size={18} />}
-            label={t('sidebar.openTalkInBrowser')}
-            onClick={() => {
-              headerMenu.close()
-              void window.hubbub.app.openExternal(`${account.info.serverUrl}/index.php/apps/spreed/`)
-            }}
-          />
-          <MenuSeparator />
-          <MenuItem
-            icon={<FolderPlus size={18} />}
-            label={t('sidebar.createCategory')}
-            onClick={() => {
-              headerMenu.close()
-              setApp({ modal: { type: 'category-name', accountId } })
-            }}
-          />
+          {talk && (
+            <>
+              <MenuItem
+                icon={<SlidersHorizontal size={18} />}
+                label={t('settingsTidy.partSettings.chat')}
+                onClick={() => {
+                  headerMenu.close()
+                  openPartSettings('chat')
+                }}
+              />
+              <MenuItem
+                icon={<ExternalLink size={18} />}
+                label={t('sidebar.openTalkInBrowser')}
+                onClick={() => {
+                  headerMenu.close()
+                  void window.hubbub.app.openExternal(`${account.info.serverUrl}/index.php/apps/spreed/`)
+                }}
+              />
+              <MenuSeparator />
+              <MenuItem
+                icon={<FolderPlus size={18} />}
+                label={t('sidebar.createCategory')}
+                onClick={() => {
+                  headerMenu.close()
+                  setApp({ modal: { type: 'category-name', accountId } })
+                }}
+              />
+            </>
+          )}
           <MenuSeparator />
           <MenuItem
             icon={<LogOut size={18} />}
@@ -311,7 +325,7 @@ export function Sidebar() {
         </Menu>
       )}
 
-      {plusMenu.state && (
+      {talk && plusMenu.state && (
         <Menu anchor={plusMenu.state.anchor} onClose={plusMenu.close}>
           <MenuItem
             icon={<MessageSquarePlus size={18} />}

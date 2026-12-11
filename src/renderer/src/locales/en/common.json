@@ -538,5 +538,11 @@
   },
   "notify": {
     "remindersWindow": "The Reminders window"
+  },
+  "noTalk": {
+    "sidebarNote": "This server doesn’t have Talk, so there’s no chat here. Its other parts are in the bar on the left.",
+    "nothingTitle": "Nothing from {{server}} to show",
+    "nothingText": "This server doesn’t have Talk, and the parts of Hubbub it has are switched off.",
+    "openFeatures": "Choose features"
   }
 }

@@ -1,7 +1,7 @@
 import { t } from '@renderer/i18n'
 import type { AccountInfo } from '@shared/ipc'
 import { NotificationLevel, RoomType, type ChatMessage, type Room } from '@shared/talk-types'
-import { talk, TalkError, type ServerNotification } from '@renderer/api/talk'
+import { setMissingApps, talk, TalkError, type ServerNotification } from '@renderer/api/talk'
 import { detectIncomingCalls } from '@renderer/calls/ringing'
 import {
   isCollapsedReply,
@@ -22,7 +22,7 @@ import {
 } from '@renderer/store/app'
 import { unreadInThreads } from '@renderer/lib/unread'
 import { isOn } from '@renderer/lib/features'
-import { startFeatureWatch } from './features'
+import { startFeatureWatch, startTalkWatch } from './features'
 import { startDownloads } from '@renderer/store/downloads'
 import { startStatuses } from './statuses'
 import { startCallLog } from './call-log'
@@ -198,6 +198,7 @@ class AccountSync {
     const state = useApp.getState().accounts[this.accountId]
     if (!state) return
     if (state.status !== 'online') await this.connect()
+    else if (state.caps?.talk === false) await this.recheckApps()
     else await this.refreshRooms()
     const active = useApp.getState().activeAccountId === this.accountId
     if (active && Date.now() - this.threadsRefreshedAt > THREADS_INTERVAL) this.refreshThreads()
@@ -211,6 +212,8 @@ class AccountSync {
     })
     try {
       const [user, caps] = await Promise.all([api.currentUser(), api.capabilities()])
+      // Talk's and User status's APIs are asked only of a server that has them (see setMissingApps)
+      setMissingApps(this.accountId, { talk: caps.talk !== false, userStatus: caps.userStatus !== false })
       update(this.accountId, (a) => {
         a.user = user
         a.caps = caps
@@ -219,14 +222,51 @@ class AccountSync {
       })
       // Kept for starting without a connection: what the server can do decides which parts show
       void cachePut(this.accountId, 'state', 'session', { user, caps })
-      // refreshRooms marks the account online, so conversations only open once rooms are known
-      await this.refreshRooms()
-      initThreadBaseline(this.accountId)
-      this.refreshThreads(THREADS_FIRST_SCAN)
-      void this.refreshTags()
-      void refreshOwnStatus(this.accountId)
+      if (caps.talk === false) {
+        // Without Talk there are no conversations: the server is there once it says what it has
+        this.connected()
+      } else {
+        // refreshRooms marks the account online, so conversations only open once rooms are known
+        await this.refreshRooms()
+        initThreadBaseline(this.accountId)
+        this.refreshThreads(THREADS_FIRST_SCAN)
+        void this.refreshTags()
+      }
+      if (caps.userStatus !== false) void refreshOwnStatus(this.accountId)
       void loadOwnAbsence(this.accountId)
       void startLivePush(this.accountId)
+    } catch (err) {
+      this.failed(err)
+    }
+  }
+
+  /** A server without Talk, connected: online, with no conversations */
+  private connected(): void {
+    update(this.accountId, (a) => {
+      a.rooms = {}
+      a.roomsLoaded = true
+      a.status = 'online'
+      a.activeToken = null
+    })
+    this.failures = 0
+    this.notBefore = 0
+    this.toldSignedOut = false
+  }
+
+  /**
+   * A server without Talk is asked what it has instead of for its conversations: that it still answers
+   * (or signed you out), and whether Talk was installed meanwhile, which connects it as with Talk.
+   */
+  private async recheckApps(): Promise<void> {
+    try {
+      const caps = await talk(this.accountId).capabilities()
+      if (caps.talk !== false) {
+        update(this.accountId, (a) => void (a.status = 'connecting'))
+        await this.connect()
+        return
+      }
+      update(this.accountId, (a) => void (a.caps = caps))
+      this.connected()
     } catch (err) {
       this.failed(err)
     }
@@ -259,7 +299,27 @@ class AccountSync {
       notePresenceInRooms(this.accountId, rooms)
       rememberVisited(this.accountId, rooms)
     } catch (err) {
+      // Talk's API gone (the app removed or turned off): asked again what the server has, at once
+      if (err instanceof TalkError && err.status === 404 && (await this.talkGone())) return
       this.failed(err)
+    }
+  }
+
+  /** Whether the server has no Talk any more (it then shows without it); false when that's not the reason */
+  private async talkGone(): Promise<boolean> {
+    try {
+      const caps = await talk(this.accountId).capabilities()
+      if (caps.talk !== false) return false
+      setMissingApps(this.accountId, { talk: false, userStatus: caps.userStatus !== false })
+      update(this.accountId, (a) => void (a.caps = caps))
+      void cachePut(this.accountId, 'state', 'session', {
+        user: useApp.getState().accounts[this.accountId]?.user,
+        caps
+      })
+      this.connected()
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -295,6 +355,7 @@ class AccountSync {
   refreshThreads(scanDelay = 0): void {
     this.threadsRefreshedAt = Date.now()
     if (!isOn(usePrefs.getState().features, 'threads')) return
+    if (useApp.getState().accounts[this.accountId]?.caps?.talk === false) return
     void refreshSubscribedThreads(this.accountId)
     if (!useApp.getState().accounts[this.accountId]?.caps?.features.includes('threads')) return
     const id = this.accountId
@@ -419,6 +480,7 @@ export async function bootstrap(): Promise<void> {
   startThreadUnread()
   startOffline()
   startFeatureWatch()
+  startTalkWatch()
   startDownloads()
   startStatuses()
   startCallLog()

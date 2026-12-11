@@ -330,7 +330,6 @@
       "notNextcloud": "This does not look like a Nextcloud server (login flow not found).",
       "serverHttp": "Server responded with HTTP {{status}}",
       "flowGone": "Login flow not found",
-      "noTalk": "Nextcloud Talk is not enabled on this server.",
       "badAnswer": "The server’s answer to signing in isn’t valid.",
       "badProtocol": "The server asked to open a {{protocol}} address to sign in, which Hubbub won’t do.",
       "otherSite": "The server asked to sign in on another site ({{host}}), which Hubbub won’t do.",
@@ -371,5 +370,8 @@
   "notify": {
     "remindersWindow": "Hubbub reminders",
     "scheduledMail": "Scheduled mail"
+  },
+  "noTalk": {
+    "notNextcloud": "This does not look like a Nextcloud server: it didn’t say what it has."
   }
 }

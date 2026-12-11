@@ -1,12 +1,14 @@
 import { useState, type DragEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  Activity,
   ArrowDown,
   ArrowUp,
   BookUser,
   Calendar,
   FolderOpen,
   Globe,
+  ListChecks,
   ListTodo,
   SquareKanban,
   Mail,
@@ -18,6 +20,7 @@ import {
   RotateCcw,
   Settings,
   Sparkles,
+  Sun,
   X
 } from 'lucide-react'
 import { toolTypes } from '@renderer/lib/ai-tasks'
@@ -36,8 +39,9 @@ import {
 import { Menu, MenuItem, MenuSeparator, type Anchor } from '../common/Menu'
 import { ShortcutIcon } from './ShortcutIcons'
 import { setApp, useApp, type AccountState } from '@renderer/store/app'
-import { reorderAccounts, selectAccount, showView } from '@renderer/sync/actions'
-import { useFeature, useFeatureOn } from '@renderer/sync/features'
+import { reorderAccounts, selectAccount, showHomeList, showView } from '@renderer/sync/actions'
+import { useFeature, useFeatureOn, useHasTalk } from '@renderer/sync/features'
+import { homeList } from '@renderer/lib/server-parts'
 import { openInvitations, showCalendar } from '@renderer/sync/calendar'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
@@ -171,8 +175,11 @@ function InvitationBadge({ accountId }: { accountId: string }) {
   ) : null
 }
 
-function ChatMode({ accountId, on, large, labels, drag, extra }: ModeProps) {
+function ChatMode(props: ModeProps) {
   const { t } = useTranslation()
+  const { accountId, on, large, labels, drag, extra } = props
+  const talk = useHasTalk(accountId)
+  if (!talk) return <HomeMode {...props} />
   return (
     <ModeButton
       title={t('apps.chat')}
@@ -187,10 +194,35 @@ function ChatMode({ accountId, on, large, labels, drag, extra }: ModeProps) {
   )
 }
 
+const HOME_ICONS = { today: Sun, activity: Activity, followup: ListChecks }
+
+/**
+ * A server without Talk: in the chat's place, its Today (or Activity, or Follow up when Today is off),
+ * with the others in the sidebar beside it
+ */
+function HomeMode({ accountId, on, large, labels, drag, extra }: ModeProps) {
+  const { t } = useTranslation()
+  const home = usePrefs((s) => homeList(s.features))
+  if (!home) return null
+  const Icon = HOME_ICONS[home]
+  return (
+    <ModeButton
+      title={home === 'followup' ? t('sidebar.followUp') : t(`apps.${home}`)}
+      icon={<Icon size={iconSize(large, 18)} strokeWidth={1.75} />}
+      on={on}
+      labels={labels}
+      drag={drag}
+      onClick={() => showHomeList(accountId, home)}
+    >
+      {extra}
+    </ModeButton>
+  )
+}
+
 /** The list of calls, with how many were missed since it was last looked at */
 function CallsMode({ accountId, on, large, labels, drag }: ModeProps) {
   const { t } = useTranslation()
-  const shown = useFeatureOn('calls')
+  const shown = useFeature(accountId, 'calls')
   const missed = useMissedCalls(accountId)
   if (!shown) return null
   return (
@@ -473,8 +505,12 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
   }
   const shownNow = menu?.mode ? shownModes() : []
   const at = menu?.mode ? shownNow.indexOf(menu.mode) : -1
-  // A part right-clicked (not a shortcut): the way to its settings
-  const part = menu?.mode && !menu.mode.startsWith('sc:') ? (menu.mode as ModeId) : null
+  // A part right-clicked (not a shortcut): the way to its settings (without Talk, its first button has none)
+  const talk = useHasTalk(id)
+  const part =
+    menu?.mode && !menu.mode.startsWith('sc:') && (talk || menu.mode !== 'chat')
+      ? (menu.mode as ModeId)
+      : null
   const partSettingsLabel = usePartSettingsLabel()
 
   return (
@@ -493,7 +529,8 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
       {order.map((m) => {
         if (m.startsWith('sc:')) {
           const shortcut = shortcuts.find((s) => shortcutKey(s.id) === m)
-          return shortcut ? (
+          // A conversation's shortcut, on a server without Talk (any more): nothing to open
+          return shortcut && (talk || shortcut.target.kind !== 'conversation') ? (
             <ShortcutButton
               key={m}
               a={a}

@@ -22,7 +22,7 @@ import { useMicrosoft } from '@renderer/store/microsoft'
 import { callPeople, openDirectMessage } from '@renderer/sync/actions'
 import { useCalendarAccess } from '@renderer/sync/calendar-access'
 import { inviteToMeeting } from '@renderer/sync/contact-book'
-import { useFeature } from '@renderer/sync/features'
+import { useFeature, useHasTalk } from '@renderer/sync/features'
 import { writeTo } from '@renderer/sync/mail'
 import { msAccountsOf, msErrorText } from '@renderer/sync/microsoft'
 import {
@@ -251,6 +251,7 @@ function DirectoryCard({
   const { t } = useTranslation(['contacts', 'common'])
   const [p, setP] = useState(person)
   const [userId, setUserId] = useState<string | undefined>()
+  const talk = useHasTalk(accountId)
   const calendar = useCalendarAccess(accountId)
   const mailOn = useFeature(accountId, 'mail')
   const email = p.email
@@ -295,7 +296,7 @@ function DirectoryCard({
         </div>
       </div>
       <div className="pc-actions contact-actions">
-        {userId && (
+        {userId && talk && (
           <>
             <button className="ev-btn" onClick={() => void openDirectMessage(accountId, userId)}>
               <MessageSquare size={15} /> {t('card.message')}

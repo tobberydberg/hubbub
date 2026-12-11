@@ -21,7 +21,8 @@ import { absenceOf } from '@renderer/sync/absence'
 import { contactByEmail } from '@renderer/sync/contacts'
 import type { Contact } from '@renderer/lib/contacts'
 import type { CurrentAbsence } from '@renderer/api/talk'
-import { featureOn, hasMail } from '@renderer/sync/features'
+import { featureOn, hasMail, useHasTalk } from '@renderer/sync/features'
+import { serverHasUserStatus } from '@renderer/lib/server-parts'
 import { writeTo } from '@renderer/sync/mail'
 import { Avatar } from './Avatar'
 import { VipToggle } from './VipStar'
@@ -104,6 +105,9 @@ function ProfileCard({
   const { t } = useTranslation()
   const [data, setData] = useState<PersonCard | null>(null)
   const self = useApp((s) => s.accounts[accountId]?.user?.id === userId)
+  // Without Talk there's no messaging or calling them, and without User status no status to set
+  const talk = useHasTalk(accountId)
+  const userStatus = useApp((s) => serverHasUserStatus(s.accounts[accountId]))
   const ownStatus = useApp((s) => s.accounts[accountId]?.ownStatus)
   const [now, setNow] = useState(() => new Date())
   const [absence, setAbsence] = useState<CurrentAbsence | null>(null)
@@ -275,35 +279,41 @@ function ProfileCard({
 
       <div className="pc-actions">
         {self ? (
-          <button
-            className="ev-btn light"
-            onClick={() => {
-              close()
-              setApp({ modal: { type: 'status', accountId } })
-            }}
-          >
-            <Smile size={15} /> {t('profile.setStatus')}
-          </button>
-        ) : (
-          <>
-            <button
-              className="ev-btn"
-              onClick={() => {
-                close()
-                void openDirectMessage(accountId, userId)
-              }}
-            >
-              <MessageSquare size={15} /> {t('profile.message')}
-            </button>
+          userStatus && (
             <button
               className="ev-btn light"
               onClick={() => {
                 close()
-                void callPeople(accountId, [{ id: userId, name: displayName }])
+                setApp({ modal: { type: 'status', accountId } })
               }}
             >
-              <Video size={15} /> {t('profile.call')}
+              <Smile size={15} /> {t('profile.setStatus')}
             </button>
+          )
+        ) : (
+          <>
+            {talk && (
+              <>
+                <button
+                  className="ev-btn"
+                  onClick={() => {
+                    close()
+                    void openDirectMessage(accountId, userId)
+                  }}
+                >
+                  <MessageSquare size={15} /> {t('profile.message')}
+                </button>
+                <button
+                  className="ev-btn light"
+                  onClick={() => {
+                    close()
+                    void callPeople(accountId, [{ id: userId, name: displayName }])
+                  }}
+                >
+                  <Video size={15} /> {t('profile.call')}
+                </button>
+              </>
+            )}
             <button
               className="ev-btn light"
               title={t('profile.moreTitle')}

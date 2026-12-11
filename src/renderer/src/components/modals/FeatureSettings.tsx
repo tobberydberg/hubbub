@@ -13,7 +13,8 @@ import { toolTypes } from '@renderer/lib/ai-tasks'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { aiTaskTypes } from '@renderer/sync/ai'
-import { hasNotes, hasWhiteboard } from '@renderer/sync/features'
+import { hasNotes, hasWhiteboard, useAnyHasTalk } from '@renderer/sync/features'
+import { needsTalk, serverHasTalk } from '@renderer/lib/server-parts'
 import { Toggle } from '../common/Modal'
 
 // Settings → Features: each part of Hubbub besides the chat, on or off for all servers. A part that needs
@@ -42,6 +43,7 @@ function useMissingOn(id: FeatureId): string[] {
   return order
     .filter((accountId) => {
       const a = accounts[accountId]
+      if (needsTalk(id)) return !serverHasTalk(a)
       if (!a?.caps) return false
       if (id === 'notes') return !hasNotes(accountId)
       if (id === 'whiteboard' || id === 'assistant') return asked[accountId] === false
@@ -72,11 +74,25 @@ export function FeatureRow({ id }: { id: FeatureId }) {
   )
 }
 
+/** The servers without Talk, by name: the chat and calls don't show for them */
+function WithoutTalk() {
+  const { t } = useTranslation('settings')
+  const names = useApp((s) =>
+    s.accountOrder
+      .filter((id) => s.accounts[id] && !serverHasTalk(s.accounts[id]))
+      .map((id) => s.accounts[id]!.info.label)
+      .join(', ')
+  )
+  if (!names) return null
+  return <p className="settings-intro feature-missing">{t('noTalk.withoutTalk', { servers: names })}</p>
+}
+
 export function FeatureSettings() {
   const { t } = useTranslation('settings')
   return (
     <>
       <p className="settings-intro">{t('featureSettings.intro')}</p>
+      <WithoutTalk />
       {FEATURES.filter((f) => f.id !== 'menubar').map((f) => (
         <FeatureRow key={f.id} id={f.id} />
       ))}
@@ -90,7 +106,11 @@ export function SearchSettings() {
   const features = usePrefs((s) => s.features)
   const chosen = usePrefs((s) => s.searchParts)
   const set = usePrefs((s) => s.set)
-  const parts = SEARCH_PARTS.filter((p) => !p.feature || isOn(features, p.feature))
+  // Conversations and messages only when a server has Talk
+  const talk = useAnyHasTalk()
+  const parts = SEARCH_PARTS.filter(
+    (p) => (!p.feature || isOn(features, p.feature)) && (p.id !== 'messages' || talk)
+  )
   return (
     <>
       {parts.map((p) => (
