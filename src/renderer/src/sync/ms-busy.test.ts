@@ -271,4 +271,20 @@ describe('busy time from a Microsoft calendar', () => {
     store.useMicrosoft.setState((s) => void (s.accounts[0].mode = 'hub'))
     expect(ms.knownMsBusy('srv', id)).toBe(false)
   })
+
+  it('goes with a calendar that’s gone from the account, once its copies are removed', async () => {
+    await ms.setMsBusy('ms1', 'cal1', BUSY)
+    // Still there: nothing changes
+    await ms.forgetGoneCalendars('ms1', ['cal1', 'cal2'])
+    expect(copies()).toHaveLength(2)
+    // Nextcloud can't be reached: the setting stays, to try again
+    const calendarObject = window.hubbub.calendarObject
+    window.hubbub.calendarObject = async () => ({ status: 503 }) as never
+    await ms.forgetGoneCalendars('ms1', ['cal2'])
+    expect(store.useMicrosoft.getState().accounts[0].busy).toEqual({ cal1: BUSY })
+    window.hubbub.calendarObject = calendarObject
+    await ms.forgetGoneCalendars('ms1', ['cal2'])
+    expect(copies()).toEqual([])
+    expect(store.useMicrosoft.getState().accounts[0].busy).toEqual({})
+  })
 })

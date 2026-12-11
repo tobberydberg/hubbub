@@ -156,6 +156,33 @@ export async function setMsBusy(
   return { busyLeft }
 }
 
+const forgetting = new Set<string>()
+
+/**
+ * After an account's calendars were all read: the busy time of a calendar that's gone (deleted in Outlook,
+ * or no longer shared) is removed from Nextcloud, and its setting with it. One whose copies couldn't all be
+ * removed keeps its setting, to try again the next time
+ */
+export async function forgetGoneCalendars(ms: string, calendarIds: string[]): Promise<void> {
+  const account = msAccount(ms)
+  const gone = Object.keys(account?.busy ?? {}).filter((id) => !calendarIds.includes(id))
+  if (!account || !gone.length || forgetting.has(ms)) return
+  forgetting.add(ms)
+  try {
+    const cleared: string[] = []
+    for (const id of gone)
+      if (await clear(account.serverId, msBusySourceId(ms, id), account.busy![id])) cleared.push(id)
+    if (cleared.length)
+      setAccounts(
+        await window.hubbub.microsoft.update(ms, {
+          busy: Object.fromEntries(cleared.map((id) => [id, null]))
+        })
+      )
+  } finally {
+    forgetting.delete(ms)
+  }
+}
+
 /** Removes all of an account's copies (it's going, or not showing its calendars any more) */
 async function clearAccount(account: MsAccountInfo): Promise<boolean> {
   const results = await Promise.all(

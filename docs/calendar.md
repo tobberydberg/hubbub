@@ -98,8 +98,8 @@ In Hubbub you see the event itself, not its copy, while the calendar it comes fr
 server (a Microsoft account shown as its own hub doesn't). The settings say how many busy times are in
 Nextcloud, and the sidebar says when something went wrong. Turned off, the copies are removed from
 Nextcloud again; so they are when you remove a calendar from elsewhere, sign out of the Microsoft account,
-move it to another server or turn its calendars off. While Hubbub may not change your calendar (see below),
-the copying is paused.
+move it to another server or turn its calendars off, or when the Microsoft calendar is deleted (or no longer
+shared with you). While Hubbub may not change your calendar (see below), the copying is paused.
 
 ## What Hubbub may change
 

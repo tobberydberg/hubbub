@@ -13,7 +13,7 @@ All notable changes to Hubbub are documented here. The format follows
   their times (no names, places, notes or people), from today and 60 days ahead, kept in step. Turn it on in
   the calendar's settings, the gear next to it under **Microsoft** in the calendar's sidebar. Events shown
   as free or working elsewhere don't block anything; tentative and away do. The copies are removed again
-  when it's turned off or the account is signed out.
+  when it's turned off, the account is signed out, or the calendar is deleted in Outlook.
 
 ### Changed
 
