@@ -3428,6 +3428,10 @@ textarea.input {
   width: 56px !important;
   height: 56px !important;
 }
+/* The initials of the smaller picture: sized for it (the tile's are for 96 pixels) */
+.cv-strip .cv-tile .avatar-fallback {
+  font-size: 22px !important;
+}
 
 .sp-backdrop {
   position: fixed;

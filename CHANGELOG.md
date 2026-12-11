@@ -54,6 +54,12 @@ All notable changes to Hubbub are documented here. The format follows
   Nextcloud, whose organizer's app often passes your old answer on; Hubbub notices those from the time
   the meeting had when it last read your calendar, and sets them to unanswered without telling the
   organizer. When you move a meeting you organize, everyone invited is asked again (rooms keep theirs).
+- **Background blur recovers when the graphics card's process restarts** during a call: the camera then
+  turned into a black box, and blur stayed broken for the rest of the session, also after turning the camera
+  off and on. Hubbub now notices, sends the picture wholly blurred for a moment (never unblurred), and
+  loads the blur again (on the processor, for the rest of the session).
+- **The initials of people without a camera fit their circle** in the row of people under shared content
+  (a screen, a whiteboard); they were sized for the bigger tile and spilled over it.
 - **Copy link works in a call's own window**: in a call popped out to its own window, **Copy link** and
   **Copy details** in the meeting info (and other copy buttons there) copied nothing, as the system refuses
   the clipboard to the main window while the call's window has the focus; the "could not copy" message

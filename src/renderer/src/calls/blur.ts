@@ -24,7 +24,12 @@ const BACKGROUND_BLUR = 6
 /** Share of the previous mask kept in the new one, against flicker at the edges */
 const MASK_SMOOTHING = 0.35
 
+/** Frames in a row the model may fail on before it's loaded again */
+const FAILURES_TO_RELOAD = 10
+
 let segmenter: Promise<ImageSegmenter> | null = null
+/** After the graphics process failed (a lost WebGL context), the model runs on the processor */
+let onProcessor = false
 
 async function createSegmenter(delegate: 'GPU' | 'CPU'): Promise<ImageSegmenter> {
   return ImageSegmenter.createFromOptions(
@@ -40,14 +45,33 @@ async function createSegmenter(delegate: 'GPU' | 'CPU'): Promise<ImageSegmenter>
 
 /** One segmenter for the app's lifetime: loading it takes a moment, running it doesn't. */
 function loadSegmenter(): Promise<ImageSegmenter> {
-  segmenter ??= createSegmenter('GPU')
-    .catch(() => createSegmenter('CPU'))
-    .catch((err) => {
-      segmenter = null
-      throw err
-    })
+  segmenter ??= (
+    onProcessor ? createSegmenter('CPU') : createSegmenter('GPU').catch(() => createSegmenter('CPU'))
+  ).catch((err) => {
+    segmenter = null
+    throw err
+  })
   return segmenter
 }
+
+/**
+ * Drops a model that stopped working (the graphics process restarted under it, taking its WebGL
+ * context along), so the next one is loaded anew, on the processor
+ */
+function dropSegmenter(model: ImageSegmenter): void {
+  onProcessor = true
+  // Every blur shares the one model, so it's gone for all of them
+  segmenter = null
+  try {
+    model.close()
+  } catch {
+    // Already unusable
+  }
+}
+
+/** Whether a canvas lost what it draws on (the graphics process restarted): it then draws black */
+const lost = (ctx: OffscreenCanvasRenderingContext2D): boolean =>
+  !!(ctx as { isContextLost?: () => boolean }).isContextLost?.()
 
 export function blurSupported(): boolean {
   return 'MediaStreamTrackProcessor' in window && 'MediaStreamTrackGenerator' in window
@@ -61,14 +85,15 @@ export class BackgroundBlur {
   private readonly abort = new AbortController()
   private mask: OffscreenCanvas | null = null
   private alpha: Uint8ClampedArray | null = null
-  private readonly background = new OffscreenCanvas(1, 1)
-  private readonly person = new OffscreenCanvas(1, 1)
-  private readonly output = new OffscreenCanvas(1, 1)
+  private background = new OffscreenCanvas(1, 1)
+  private person = new OffscreenCanvas(1, 1)
+  private output = new OffscreenCanvas(1, 1)
+  /** The model, or null while another is loaded */
+  private model: ImageSegmenter | null
+  private failures = 0
 
-  private constructor(
-    camera: MediaStreamTrack,
-    private readonly model: ImageSegmenter
-  ) {
+  private constructor(camera: MediaStreamTrack, model: ImageSegmenter) {
+    this.model = model
     const processor = new MediaStreamTrackProcessor({ track: camera, maxBufferSize: 1 })
     const generator = new MediaStreamTrackGenerator({ kind: 'video' })
     this.track = generator
@@ -76,9 +101,11 @@ export class BackgroundBlur {
       transform: (frame, controller) => {
         try {
           controller.enqueue(this.process(frame))
+          this.failures = 0
         } catch {
-          // Send the frame as it is rather than freezing the video
-          controller.enqueue(frame.clone())
+          this.failed()
+          // All of it blurred rather than freezing the video, or showing the background
+          controller.enqueue(this.blurredWhole(frame))
         } finally {
           frame.close()
         }
@@ -101,7 +128,47 @@ export class BackgroundBlur {
     this.track.stop()
   }
 
+  /**
+   * A frame couldn't be blurred. Canvases that lost their drawing (the graphics process restarted)
+   * are made anew; a model that keeps failing is loaded again.
+   */
+  private failed(): void {
+    for (const name of ['background', 'person', 'output'] as const) {
+      if (lost(this[name].getContext('2d')!)) this[name] = new OffscreenCanvas(1, 1)
+    }
+    if (this.mask && lost(this.mask.getContext('2d')!)) this.mask = null
+    const model = this.model
+    if (!model || ++this.failures < FAILURES_TO_RELOAD) return
+    this.model = null
+    this.failures = 0
+    dropSegmenter(model)
+    loadSegmenter().then(
+      (next) => {
+        if (!this.abort.signal.aborted) this.model = next
+      },
+      () => undefined
+    )
+  }
+
+  /** The whole frame blurred: while there's no model to find the person with */
+  private blurredWhole(frame: VideoFrame): VideoFrame {
+    const width = frame.displayWidth
+    const height = frame.displayHeight
+    if (this.output.width !== width || this.output.height !== height)
+      Object.assign(this.output, { width, height })
+    let out = this.output.getContext('2d')!
+    if (lost(out)) {
+      this.output = new OffscreenCanvas(width, height)
+      out = this.output.getContext('2d')!
+    }
+    out.filter = `blur(${BACKGROUND_BLUR * 2}px)`
+    out.drawImage(frame, 0, 0, width, height)
+    out.filter = 'none'
+    return new VideoFrame(this.output, { timestamp: frame.timestamp })
+  }
+
   private process(frame: VideoFrame): VideoFrame {
+    if (!this.model) throw new Error('The model is being loaded again')
     const width = frame.displayWidth
     const height = frame.displayHeight
     // Strictly increasing, also across blurs sharing the segmenter
@@ -110,7 +177,7 @@ export class BackgroundBlur {
     const confidence = result.confidenceMasks?.[0]
     if (!confidence) {
       result.close()
-      return frame.clone()
+      return this.blurredWhole(frame)
     }
     const mask = this.updateMask(confidence.getAsFloat32Array(), confidence.width, confidence.height)
     result.close()
@@ -138,6 +205,8 @@ export class BackgroundBlur {
     person.drawImage(frame, 0, 0, width, height)
 
     const out = this.output.getContext('2d')!
+    // A canvas that lost its drawing gives black frames without failing
+    if (lost(bg) || lost(person) || lost(out)) throw new Error('A canvas lost its drawing')
     out.imageSmoothingQuality = 'high'
     out.drawImage(this.background, 0, 0, width, height)
     out.drawImage(this.person, 0, 0)
