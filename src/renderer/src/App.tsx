@@ -31,6 +31,7 @@ import { isCertificateError } from './components/common/Certificate'
 import { OfflineBanner } from './components/common/Connection'
 import { connectionProblem } from './lib/connection'
 import { getSync } from './sync/engine'
+import { anyHasTalk, hasTalk } from './sync/features'
 import { reviewCertificate, Sidebar, signInAgain } from './components/sidebar/Sidebar'
 import logoUrl from './assets/logo.svg'
 import { CalendarSidebar } from './components/calendar/CalendarSidebar'
@@ -69,11 +70,14 @@ function useShortcuts(): void {
           return setApp({ modal: { type: 'settings' } })
         case 'add-server':
           return setApp({ modal: { type: 'add-server' } })
+        // Conversations to find only where there's Talk; on a server without, a new one can't be started
         case 'find-channel':
+          if (!anyHasTalk()) return
           return setApp({ modal: useApp.getState().modal?.type === 'switcher' ? null : { type: 'switcher' } })
         case 'new-conversation':
           return (
-            useApp.getState().activeAccountId && setApp({ modal: { type: 'new-conversation', kind: 'dm' } })
+            hasTalk(useApp.getState().activeAccountId ?? undefined) &&
+            setApp({ modal: { type: 'new-conversation', kind: 'dm' } })
           )
         case 'focus-search':
           return window.dispatchEvent(new Event('hubbub:focus-search'))

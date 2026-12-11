@@ -291,7 +291,7 @@ function ChannelSwitcher() {
     // Like Mattermost, people without a direct message yet can be found here too
     const active = activeId ? accounts[activeId] : undefined
     const people: SwitcherItem[] =
-      active && filter === 'all'
+      active && filter === 'all' && serverHasTalk(active)
         ? rankPeople(cachedPeople(active.info.id), query)
             .filter((p) => !dmRoomFor(active.rooms, p.id))
             .slice(0, 8)

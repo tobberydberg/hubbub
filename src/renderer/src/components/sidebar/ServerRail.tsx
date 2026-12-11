@@ -529,7 +529,8 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
       {order.map((m) => {
         if (m.startsWith('sc:')) {
           const shortcut = shortcuts.find((s) => shortcutKey(s.id) === m)
-          return shortcut ? (
+          // A conversation's shortcut, on a server without Talk (any more): nothing to open
+          return shortcut && (talk || shortcut.target.kind !== 'conversation') ? (
             <ShortcutButton
               key={m}
               a={a}

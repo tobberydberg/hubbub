@@ -11,7 +11,7 @@ import { updateFiles } from '@renderer/store/files'
 import { jumpToMessage, openRoom, showView } from './actions'
 import { loadAddressBooks } from './contact-book'
 import { openCalendar } from './deep-link'
-import { hasMail } from './features'
+import { hasMail, hasTalk } from './features'
 import { openPlace as openFilesPlace, reloadFiles } from './file-browser'
 import { openInNextcloud } from './files'
 import { backendOf, showMail } from './mail'
@@ -115,7 +115,8 @@ export async function searchPart(
   requestId: string
 ): Promise<PartResult> {
   try {
-    if (part === 'messages') return { hits: await searchMessages(accountId, term, requestId) }
+    if (part === 'messages')
+      return { hits: hasTalk(accountId) ? await searchMessages(accountId, term, requestId) : [] }
     if (part === 'mail') {
       if (!(await hasMail(accountId))) return { hits: [] }
       if (sourceOf(accountId) === 'imap') return { hits: await searchImapMail(accountId, term) }

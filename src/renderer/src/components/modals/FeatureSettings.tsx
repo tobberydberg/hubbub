@@ -13,7 +13,7 @@ import { toolTypes } from '@renderer/lib/ai-tasks'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { aiTaskTypes } from '@renderer/sync/ai'
-import { hasNotes, hasWhiteboard } from '@renderer/sync/features'
+import { hasNotes, hasWhiteboard, useAnyHasTalk } from '@renderer/sync/features'
 import { needsTalk, serverHasTalk } from '@renderer/lib/server-parts'
 import { Toggle } from '../common/Modal'
 
@@ -106,7 +106,11 @@ export function SearchSettings() {
   const features = usePrefs((s) => s.features)
   const chosen = usePrefs((s) => s.searchParts)
   const set = usePrefs((s) => s.set)
-  const parts = SEARCH_PARTS.filter((p) => !p.feature || isOn(features, p.feature))
+  // Conversations and messages only when a server has Talk
+  const talk = useAnyHasTalk()
+  const parts = SEARCH_PARTS.filter(
+    (p) => (!p.feature || isOn(features, p.feature)) && (p.id !== 'messages' || talk)
+  )
   return (
     <>
       {parts.map((p) => (

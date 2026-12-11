@@ -12,6 +12,7 @@ import { actionItems, isMine, MEETING_CATEGORY } from '@renderer/lib/meeting-not
 import { toPlainText } from '@renderer/lib/messages'
 import type { Task } from '@renderer/lib/tasks'
 import { showToast, useApp } from '@renderer/store/app'
+import { serverHasTalk } from '@renderer/lib/server-parts'
 import { jumpToMessage, messageLink, showView } from './actions'
 import { openEvent, openInvitations, showCalendar } from './calendar'
 import { calendarOn } from './calendar-access'
@@ -114,6 +115,8 @@ async function mailItems(accountId: string): Promise<FollowEntry[]> {
 
 async function reminderItems(accountId: string): Promise<FollowEntry[]> {
   const a = useApp.getState().accounts[accountId]
+  // Talk's "remind me later": none on a server without Talk
+  if (!serverHasTalk(a)) return []
   const list = await talk(accountId).upcomingReminders()
   return list.map((r) => ({
     key: `reminder:${r.roomToken}/${r.messageId}`,

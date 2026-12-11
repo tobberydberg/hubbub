@@ -35,8 +35,11 @@ All notable changes to Hubbub are documented here. The format follows
   Files, Calendar, Contacts, Mail, Notes, Tasks, Deck. Without Talk the server's first button in the left
   bar opens its Today (with Activity and Follow up beside it), and the chat, calls and threads don't show
   for it; Message and Call on people, "Share in conversation", "Discuss in chat" and Talk meetings in
-  events are left out there. Settings → Features says which servers don't have Talk. If Talk is
-  installed later, the chat appears by itself; if it's removed, the server goes on without it.
+  events are left out there. Today shows no chat card for it, the search at the top doesn't look for
+  messages there, ⌘K and "New conversation" leave it out, and a link to a conversation on it says there's
+  none. Your status needs only Nextcloud's User status app. Settings → Features says which servers don't
+  have Talk. If Talk is installed later, the chat appears by itself; if it's removed, the server goes on
+  without it.
 
 ### Fixed
 

@@ -5,6 +5,7 @@ import type { CalendarEvent } from '@renderer/lib/caldav'
 import { formatEventTime } from '@renderer/lib/calendar-time'
 import { STATUS_LABEL } from '@renderer/lib/status'
 import { chatRooms, setApp, useApp } from '@renderer/store/app'
+import { serverHasTalk, serverHasUserStatus } from '@renderer/lib/server-parts'
 import { useCalendar } from '@renderer/store/calendar'
 import { useMail } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
@@ -96,12 +97,15 @@ export function menuBarState(now = Date.now()): MenuBarState {
   const mailAccount = s.accountOrder.find((id) => unreadMail[id] !== undefined)
   const mailUnread = Object.values(unreadMail).reduce((n, x) => n + (x ?? 0), 0)
   const own = active ? s.accounts[active] : undefined
-  const status = own?.userStatus ?? own?.ownStatus?.status
+  const status = serverHasUserStatus(own) ? (own?.userStatus ?? own?.ownStatus?.status) : undefined
+  // The chat of the server shown, or else of the first with Talk; none when no server has Talk
+  const chatAccount =
+    active && serverHasTalk(own) ? active : s.accountOrder.find((id) => serverHasTalk(s.accounts[id]))
   return {
     title,
     next,
     later,
-    chat: active ? { unread: chatUnread, accountId: active } : null,
+    chat: chatAccount ? { unread: chatUnread, accountId: chatAccount } : null,
     mail: mailOn && mailAccount ? { unread: mailUnread, accountId: mailAccount } : null,
     status: active && status ? { accountId: active, status, label: STATUS_LABEL[status] ?? status } : null
   }
@@ -125,7 +129,12 @@ export function menuBarAction(action: MenuBarAction): void {
       const a = useApp.getState().accounts[action.accountId]
       const token = a?.activeToken ?? usePrefs.getState().lastRooms[action.accountId]
       if (token && a?.rooms[token]) openRoom(action.accountId, token)
-      else setApp((s) => void (s.activeAccountId = action.accountId))
+      else
+        setApp((s) => {
+          s.activeAccountId = action.accountId
+          const shown = s.accounts[action.accountId]
+          if (shown && serverHasTalk(shown)) shown.view = 'room'
+        })
       return
     }
     case 'mail':
