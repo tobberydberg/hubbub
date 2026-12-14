@@ -9,7 +9,9 @@ import {
   type DragEdge,
   type Span
 } from '@renderer/lib/calendar-drag'
+import { saveFor } from '@renderer/lib/event-jobs'
 import { TASK_EVENT } from '@renderer/lib/tasks'
+import { useEventJobs } from '@renderer/sync/event-jobs'
 import { dragBlock, rescheduleEvent, whenText } from '@renderer/sync/event-actions'
 
 // Changing an event's time with the mouse, as in Apple Calendar and Outlook: drag it to another time or
@@ -144,7 +146,9 @@ export function useEventDrag(accountId: string, hourPx: number): EventDrag {
 
   useEffect(() => () => stopRef.current(), [])
 
-  const isTask = (event: CalendarEvent): boolean => event.id.startsWith(TASK_EVENT)
+  // Tasks move in Tasks; an event being saved (or not saved) isn't moved meanwhile
+  const isTask = (event: CalendarEvent): boolean =>
+    event.id.startsWith(TASK_EVENT) || !!saveFor(useEventJobs.getState().jobs, event.id)
   const blocked = (event: CalendarEvent): string | null =>
     isTask(event) ? null : dragBlock(accountId, event)
   const movable = (event: CalendarEvent): boolean => !isTask(event) && !blocked(event)

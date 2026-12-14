@@ -3,7 +3,16 @@ import { eventFromDrop } from '@renderer/sync/drops'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t as tr } from '@renderer/i18n'
-import { CalendarX2, ChevronLeft, ChevronRight, Lock, RefreshCw, Video } from 'lucide-react'
+import {
+  CalendarX2,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Pencil,
+  RefreshCw,
+  RotateCcw,
+  Video
+} from 'lucide-react'
 import type { CalendarEvent, CalendarInfo } from '@renderer/lib/caldav'
 import {
   DAY_MS,
@@ -45,6 +54,8 @@ import {
 import { dateLocale } from '@renderer/lib/locale'
 import { lastDayOf } from '@renderer/lib/calendar-drag'
 import { Popover } from '../common/Menu'
+import { saveFor, withJobs, type EventJob } from '@renderer/lib/event-jobs'
+import { editSave, retrySave, useEventJobs } from '@renderer/sync/event-jobs'
 import { previewOn, useEventDrag, type DragPreview, type EventDrag } from './event-drag'
 
 // The calendar of one server: day, week, month or agenda, from the user's Nextcloud calendars.
@@ -107,7 +118,10 @@ export function CalendarView({ account }: { account: AccountState }) {
   }, [data?.view, hidden, taskData])
   // Moved or resized with the mouse: at the new time while that's saved
   const drag = useEventDrag(accountId, HOUR_PX)
-  const events = drag.placed(listed)
+  // Saved or deleted in the background: as it will be, meanwhile
+  const jobs = useEventJobs((s) => s.jobs)
+  const withWork = useMemo(() => withJobs(listed, jobs, accountId), [listed, jobs, accountId])
+  const events = drag.placed(withWork)
   const shownDays = view === 'week' && !weekends ? days.filter((d) => !isWeekend(d)) : days
 
   const setView = (v: CalendarViewKind): void => usePrefs.getState().set({ calendarView: v })
@@ -119,7 +133,7 @@ export function CalendarView({ account }: { account: AccountState }) {
       e.preventDefault()
       e.stopPropagation()
       // A task has its menu in Tasks
-      if (event.id.startsWith(TASK_EVENT)) return
+      if (event.id.startsWith(TASK_EVENT) || jobOf(event)) return
       setSlotMenu(null)
       setEventMenu({ anchor: { x: e.clientX, y: e.clientY }, event })
     },
@@ -264,9 +278,20 @@ interface GridProps extends MenuProps {
   selected: string | null
 }
 
-/** Opens an event, or a task shown in the calendar in Tasks */
-const openItem = (accountId: string, e: CalendarEvent): void =>
-  e.id.startsWith(TASK_EVENT) ? showTask(accountId, e.href) : openEvent(accountId, e)
+/** The save under way for an event shown, if any */
+const jobOf = (e: CalendarEvent): EventJob | undefined => saveFor(useEventJobs.getState().jobs, e.id)
+
+/**
+ * Opens an event, or a task shown in the calendar in Tasks. One that couldn't be saved opens in its form
+ * again; one being saved waits
+ */
+const openItem = (accountId: string, e: CalendarEvent): void => {
+  const job = jobOf(e)
+  if (job?.state === 'failed') editSave(job.id)
+  else if (job) return
+  else if (e.id.startsWith(TASK_EVENT)) showTask(accountId, e.href)
+  else openEvent(accountId, e)
+}
 
 const colorOf = (calendars: Record<string, CalendarInfo>, e: CalendarEvent): string =>
   calendars[e.calendarHref]?.color ?? 'var(--button-bg)'
@@ -285,7 +310,9 @@ const eventClass = (
     e.myAnswer === 'NEEDS-ACTION' ? 'unanswered' : '',
     e.myAnswer === 'DECLINED' ? 'declined' : '',
     e.status === 'TENTATIVE' || e.myAnswer === 'TENTATIVE' ? 'tentative' : '',
-    e.id === selected ? 'selected' : ''
+    e.id === selected ? 'selected' : '',
+    jobOf(e)?.state === 'running' ? 'pending' : '',
+    jobOf(e)?.state === 'failed' ? 'failed' : ''
   ]
     .filter(Boolean)
     .join(' ')
@@ -307,7 +334,15 @@ const eventTitle = (e: CalendarEvent, calendars?: Record<string, CalendarInfo>, 
     e.location,
     e.myAnswer === 'NEEDS-ACTION' ? tr('calendar:view.notAnsweredYet') : '',
     shared ? tr('calendar:calendar.shared.eventReadOnly', { owner: shared.sharedBy }) : '',
-    drag ? (drag.movable(e) ? tr('calendar:view.dragToMove') : (drag.blocked(e) ?? '')) : ''
+    jobOf(e)?.state === 'running'
+      ? tr('calendar:view.saving')
+      : jobOf(e)?.state === 'failed'
+        ? tr('calendar:view.notSavedError', { error: jobOf(e)?.error ?? '' })
+        : drag
+          ? drag.movable(e)
+            ? tr('calendar:view.dragToMove')
+            : (drag.blocked(e) ?? '')
+          : ''
   ]
     .filter(Boolean)
     .join('\n')
@@ -488,7 +523,11 @@ function TimeGrid({
                   onClick={() => openItem(accountId, p.event)}
                 >
                   <b>{p.event.title}</b>
-                  {p.height >= 40 && <span className="cal-event-time">{formatEventTime(p.event)}</span>}
+                  {/* Not saved: Retry and Edit take the time's place */}
+                  {p.height >= 40 && jobOf(p.event)?.state !== 'failed' && (
+                    <span className="cal-event-time">{formatEventTime(p.event)}</span>
+                  )}
+                  <JobLine event={p.event} short={p.height < 64} />
                   {p.event.talkToken && <Video size={12} className="cal-event-call" />}
                   {readOnlyShare(calendars, p.event) && <Lock size={11} className="cal-event-lock" />}
                   {drag.movable(p.event) && (
@@ -522,6 +561,62 @@ function TimeGrid({
         </div>
       </div>
     </div>
+  )
+}
+
+/** On an event being saved: what's being done; on one that couldn't be: Retry and Edit */
+function JobLine({ event, short }: { event: CalendarEvent; short: boolean }) {
+  const { t } = useTranslation(['calendar', 'common'])
+  const job = useEventJobs((s) => saveFor(s.jobs, event.id))
+  if (!job) return null
+  if (job.state === 'failed')
+    return (
+      <span className="cal-event-job failed" title={short ? t('view.notSaved') : undefined}>
+        {/* A short event has room for the buttons only: its red edge says it */}
+        {!short && <span>{t('view.notSaved')}</span>}
+        <span className="cal-job-actions">
+          {[
+            [t('common:actions.retry'), <RotateCcw size={11} key="i" />, () => retrySave(job.id)] as const,
+            [t('common:actions.edit'), <Pencil size={11} key="i" />, () => editSave(job.id)] as const
+          ].map(([label, icon, run]) => (
+            <span
+              key={label}
+              role="button"
+              tabIndex={0}
+              title={short ? label : undefined}
+              aria-label={label}
+              className="cal-job-btn"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation()
+                run()
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return
+                e.preventDefault()
+                e.stopPropagation()
+                run()
+              }}
+            >
+              {/* A short event has room for their icons */}
+              {short ? icon : label}
+            </span>
+          ))}
+        </span>
+      </span>
+    )
+  const people = event.attendees.filter((a) => !a.isMe && !a.resource).length
+  return (
+    <span className="cal-event-job">
+      <span className="spinner tiny" aria-hidden />
+      {job.step === 'files'
+        ? t('view.jobFiles')
+        : job.step === 'talk'
+          ? t('view.jobTalk')
+          : people
+            ? t('view.jobInviting', { count: people })
+            : t('view.saving')}
+    </span>
   )
 }
 
@@ -809,7 +904,7 @@ function Agenda({
             return (
               <div
                 key={e.id}
-                className={`cal-agenda-row${e.id === selected ? ' selected' : ''}${e.id === cutId ? ' cut' : ''}`}
+                className={`cal-agenda-row${e.id === selected ? ' selected' : ''}${e.id === cutId ? ' cut' : ''}${jobOf(e) ? ` job-${jobOf(e)?.state}` : ''}`}
                 tabIndex={0}
                 role="button"
                 onClick={() => openItem(accountId, e)}

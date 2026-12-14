@@ -22,7 +22,8 @@ import { setApp, useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { useCall } from '@renderer/store/call'
 import { findEvent, joinEventCall, nextcloudCalendarUrl, openEventChat } from '@renderer/sync/calendar'
-import { answerInvitation, deleteEvent, moveEvent } from '@renderer/sync/calendar-edit'
+import { answerInvitation, moveEvent } from '@renderer/sync/calendar-edit'
+import { deleteInBackground } from '@renderer/sync/event-jobs'
 import { openMeetingHub } from '@renderer/sync/meeting-hub'
 import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sync/meeting-info'
 import { loadDirectory } from '@renderer/sync/people'
@@ -126,9 +127,8 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   const own = (calendars ?? []).filter((c) => c.writable && !c.sharedBy)
   const movable = !!calendar && own.includes(calendar) && own.length > 1 && mayChange(access)
 
-  const remove = async (onlyThis: boolean): Promise<void> => {
-    if (await deleteEvent(accountId, event, onlyThis)) setApp({ rhs: null })
-  }
+  // Gone at once (the panel closes), with Undo for a few seconds before it's deleted
+  const remove = (onlyThis: boolean): void => deleteInBackground(accountId, event, onlyThis)
 
   const respond = async (a: Answer): Promise<void> => {
     // The other occurrences of a series may have another answer than this one
@@ -446,11 +446,11 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
           </span>
           <div className="event-actions">
             {event.recurrenceId && (
-              <button className="ev-btn danger-solid" onClick={() => void remove(true)}>
+              <button className="ev-btn danger-solid" onClick={() => remove(true)}>
                 {t('panel.thisOne')}
               </button>
             )}
-            <button className="ev-btn danger-solid" onClick={() => void remove(false)}>
+            <button className="ev-btn danger-solid" onClick={() => remove(false)}>
               {event.recurrenceId ? t('panel.allOfThem') : t('common:actions.delete')}
             </button>
             <button className="ev-btn light" onClick={() => setConfirmDelete(false)}>

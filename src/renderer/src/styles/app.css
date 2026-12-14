@@ -5063,6 +5063,68 @@ body.cal-dragging * {
   cursor: grabbing !important;
   user-select: none;
 }
+/* Saved in the background (event-jobs.ts): striped with a spinner while it's saved; red when it wasn't */
+.cal-event.pending,
+.cal-agenda-row.job-running {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--c) 30%, var(--center-channel-bg)) 0 8px,
+    color-mix(in srgb, var(--c) 16%, var(--center-channel-bg)) 8px 16px
+  );
+  cursor: progress;
+}
+.cal-agenda-row.job-running {
+  --c: var(--button-bg);
+}
+.cal-event.failed,
+.cal-agenda-row.job-failed {
+  box-shadow: inset 0 0 0 2px var(--error-text-color);
+}
+.cal-event-job {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--cc-64);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-event-job.failed {
+  flex-wrap: wrap;
+  color: var(--error-text-color);
+  font-weight: 600;
+  white-space: normal;
+}
+.cal-job-actions {
+  display: flex;
+  gap: 4px;
+}
+.cal-job-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  border-radius: 4px;
+  background: var(--error-text-color);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cal-job-btn + .cal-job-btn {
+  background: var(--cc-16);
+  color: var(--center-channel-color);
+}
+.spinner.tiny {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-width: 2px;
+  border-color: var(--cc-24);
+  border-top-color: var(--c, var(--button-bg));
+}
 .cal-event.cut,
 .cal-agenda-row.cut {
   opacity: 0.45;
@@ -13749,6 +13811,19 @@ button.cv-more:hover {
 }
 .pending-btn.failed {
   color: var(--away-indicator);
+}
+/* Events being saved or deleted: said in words, the button as wide as it needs */
+.pending-btn.working {
+  width: auto;
+  grid-auto-flow: column;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sidebar-header-text-color) 10%, transparent);
+}
+.pending-working {
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 .pending-count {
   position: absolute;

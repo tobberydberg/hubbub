@@ -30,7 +30,8 @@ import { setApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { joinEventCall, openEvent, openEventChat } from '@renderer/sync/calendar'
 import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
-import { answerInvitation, deleteEvent, moveEvent } from '@renderer/sync/calendar-edit'
+import { answerInvitation, moveEvent } from '@renderer/sync/calendar-edit'
+import { deleteInBackground } from '@renderer/sync/event-jobs'
 import {
   copyEvent,
   duplicateEvent,
@@ -125,12 +126,8 @@ export function EventMenu({
           .join(' '),
         confirmLabel: t('common:actions.delete'),
         danger: true,
-        onConfirm: () => {
-          void deleteEvent(accountId, event, onlyThis).then((ok) => {
-            if (ok)
-              setApp((s) => void (s.rhs?.type === 'event' && s.rhs.eventId === event.id && (s.rhs = null)))
-          })
-        }
+        // Gone at once, with Undo for a few seconds before it's deleted
+        onConfirm: () => deleteInBackground(accountId, event, onlyThis)
       }
     })
   }

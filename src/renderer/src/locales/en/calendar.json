@@ -317,7 +317,14 @@
     "dragReadOnly": "This calendar is read-only",
     "dragOnlyOrganizer": "Only the organizer can move this",
     "moveRepeating": "Move this repeating event?",
-    "changeRepeating": "Change this repeating event?"
+    "changeRepeating": "Change this repeating event?",
+    "saving": "Saving…",
+    "jobFiles": "Sharing the files…",
+    "jobTalk": "Creating the conversation…",
+    "jobInviting_one": "Saving, inviting {{count}}…",
+    "jobInviting_other": "Saving, inviting {{count}}…",
+    "notSaved": "Couldn’t save",
+    "notSavedError": "Couldn’t save: {{error}}"
   },
   "attachments": {
     "already": "{{name}} is attached already",

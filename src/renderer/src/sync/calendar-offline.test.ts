@@ -362,7 +362,7 @@ function serverEventShape(href: string): CalendarEvent {
 describe('an event deleted or moved offline', () => {
   it('is deleted when back; one deleted elsewhere already is fine', async () => {
     const a = serverEvent('a', 'Standup')
-    await edit.deleteEvent('acc', a, false)
+    await edit.removeEvent('acc', a, false)
     dav.objects.delete(a.href)
     goOnline()
     await off.replayPending('acc')
@@ -372,7 +372,7 @@ describe('an event deleted or moved offline', () => {
 
   it('isn’t deleted when it was changed elsewhere meanwhile', async () => {
     const a = serverEvent('a', 'Standup')
-    await edit.deleteEvent('acc', a, false)
+    await edit.removeEvent('acc', a, false)
     changeElsewhere(a, 'Standup (important)')
     goOnline()
     await off.replayPending('acc')

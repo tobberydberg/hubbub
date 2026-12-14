@@ -2,7 +2,6 @@ import { isMsHref } from '@renderer/lib/graph-map'
 import { useMsShown } from '@renderer/sync/microsoft'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { t as tr } from '@renderer/i18n'
 import {
   AlignLeft,
   Bell,
@@ -26,15 +25,16 @@ import {
   type Invitee,
   type Repeat
 } from '@renderer/lib/ical-edit'
-import { hasFeature, setApp, showToast, useApp, type ModalState } from '@renderer/store/app'
-import { nextcloud, ShareType } from '@renderer/api/nextcloud'
+import { hasFeature, setApp, useApp, type ModalState } from '@renderer/store/app'
 import { attachmentsOf, type EventAttachment } from '@renderer/lib/caldav'
 import { useDropTarget } from '../common/drop'
 import { emailsOf } from '@renderer/sync/person'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { findEvent } from '@renderer/sync/calendar'
-import { inviteeFor, organizerFor, saveEvent } from '@renderer/sync/calendar-edit'
+import { inviteeFor, organizerFor } from '@renderer/sync/calendar-edit'
+import { formOf, isShared, saveInBackground } from '@renderer/sync/event-jobs'
+import type { EventForm } from '@renderer/lib/event-jobs'
 import { generatePassword, passwordsForced } from '@renderer/sync/meeting-password'
 import { passwordProblem } from '@renderer/lib/meeting-password'
 import { usePeopleSearch } from '@renderer/sync/people'
@@ -46,7 +46,7 @@ import { anchorFrom, Menu, MenuItem, type Anchor } from '../common/Menu'
 import { isCustom, repeatLabel, RepeatEditor, RepeatMenu } from './RepeatEditor'
 import { FindATime } from './FindATime'
 import { RoomPicker } from './RoomPicker'
-import { baseName, EventAttachments } from './EventAttachments'
+import { EventAttachments } from './EventAttachments'
 import { PasswordField } from '../calls/MeetingPassword'
 
 // Creating and editing calendar events. Editing starts from the event as the server has it, so
@@ -87,6 +87,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   // A Microsoft event isn't stored as iCalendar: there's nothing to read, and Graph keeps what isn't sent
   const ms365 = !!existing && isMsHref(existing.href)
   const template = existing ? undefined : modal.template
+  // Opened again after saving failed: everything as it was typed
+  const [restored] = useState(() => (modal.restore ? formOf(modal.restore) : undefined))
   const ncCalendars = useCalendar((s) => s.accounts[accountId]?.calendars)
   const msCalendars = useCalendar((s) => s.accounts[accountId]?.microsoft)
   const ms = useMsShown(accountId, 'calendar')
@@ -121,52 +123,66 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
     : modal.start !== undefined
       ? { start: modal.start, end: modal.end ?? modal.start + 3_600_000 }
       : defaultTimes()
-  const [title, setTitle] = useState(existing?.title ?? template?.title ?? '')
-  const [allDay, setAllDay] = useState(existing?.allDay ?? modal.allDay ?? false)
-  const [startDate, setStartDate] = useState(dateInput(initial.start))
-  const [startTime, setStartTime] = useState(timeInput(initial.start))
-  const [endDate, setEndDate] = useState(dateInput(initial.end))
-  const [endTime, setEndTime] = useState(timeInput(initial.end))
+  const [title, setTitle] = useState(restored?.title ?? existing?.title ?? template?.title ?? '')
+  const [allDay, setAllDay] = useState(restored?.allDay ?? existing?.allDay ?? modal.allDay ?? false)
+  const [startDate, setStartDate] = useState(restored?.startDate ?? dateInput(initial.start))
+  const [startTime, setStartTime] = useState(restored?.startTime ?? timeInput(initial.start))
+  const [endDate, setEndDate] = useState(restored?.endDate ?? dateInput(initial.end))
+  const [endTime, setEndTime] = useState(restored?.endTime ?? timeInput(initial.end))
   // A Microsoft event's repeating is kept as it is (Hubbub doesn't read Graph's rules back). Any other
   // event's is kept too until the stored event is read: the occurrence on screen doesn't carry the rule,
   // and "none" would take the series apart
-  const [repeat, setRepeat] = useState<Repeat>(existing ? 'keep' : null)
+  const [repeat, setRepeat] = useState<Repeat>(restored ? restored.repeat : existing ? 'keep' : null)
   // The full repeat editor shows below the buttons (a rule the quick choices don't cover, or Custom)
-  const [repeatOpen, setRepeatOpen] = useState(false)
+  const [repeatOpen, setRepeatOpen] = useState(() => !!restored && isCustom(restored.repeat, initial.start))
   // One of the small buttons' menus: Repeat, Calendar or Reminder
   const [menu, setMenu] = useState<{ kind: 'repeat' | 'calendar' | 'reminder'; anchor: Anchor } | null>(null)
-  const [calendarHref, setCalendarHref] = useState(existing?.calendarHref ?? template?.calendarHref ?? '')
-  const [location, setLocation] = useState(
-    existing?.talkToken ? '' : (existing?.location ?? template?.location ?? '')
+  const [calendarHref, setCalendarHref] = useState(
+    restored?.calendarHref ?? existing?.calendarHref ?? template?.calendarHref ?? ''
   )
-  const [description, setDescription] = useState(existing?.description ?? template?.description ?? '')
+  const [location, setLocation] = useState(
+    restored?.location ?? (existing?.talkToken ? '' : (existing?.location ?? template?.location ?? ''))
+  )
+  const [description, setDescription] = useState(
+    restored?.description ?? existing?.description ?? template?.description ?? ''
+  )
   const [reminder, setReminder] = useState<number | null>(
-    existing ? (existing.reminders[0] ?? null) : template ? template.reminder : 10
+    restored
+      ? restored.reminder
+      : existing
+        ? (existing.reminders[0] ?? null)
+        : template
+          ? template.reminder
+          : 10
   )
   const [guests, setGuests] = useState<Guest[]>(
-    existing?.attendees.filter((a) => !a.isMe && a.email).map((a) => ({ name: a.name, email: a.email! })) ??
+    restored?.guests ??
+      existing?.attendees.filter((a) => !a.isMe && a.email).map((a) => ({ name: a.name, email: a.email! })) ??
       template?.attendees ??
       []
   )
   // A new event starts with a Talk conversation when that's chosen (Settings → Calendar)
-  const [withTalk, setWithTalk] = useState(() => !existing && usePrefs.getState().eventTalk)
+  const [withTalk, setWithTalk] = useState(
+    () => restored?.withTalk ?? (!existing && usePrefs.getState().eventTalk)
+  )
   // The password guests need to join the Talk conversation by its link; required where the server says
-  const [talkPassword, setTalkPassword] = useState('')
-  const [passwordInInvite, setPasswordInInvite] = useState(false)
+  const [talkPassword, setTalkPassword] = useState(restored?.talkPassword ?? '')
+  const [passwordInInvite, setPasswordInInvite] = useState(restored?.passwordInInvite ?? false)
   const forced = useApp((s) => passwordsForced(s.accounts[accountId]))
   // The password field asked for with the lock button (always there where the server wants a password)
-  const [passwordOpen, setPasswordOpen] = useState(false)
-  const [loading, setLoading] = useState(!!existing && !ms365)
+  const [passwordOpen, setPasswordOpen] = useState(!!restored?.talkPassword)
+  const [loading, setLoading] = useState(!!existing && !ms365 && !restored)
   // The stored event couldn't be read (offline, or the server didn't answer): what only it knows (its
   // repeating, attachments and invitation options) can't be changed here, and is saved as it is
-  const [unread, setUnread] = useState(false)
+  const [unread, setUnread] = useState(restored?.unread ?? false)
   // Outlook's meeting options; allowed unless the stored meeting says otherwise
-  const [forwarding, setForwarding] = useState(true)
-  const [proposals, setProposals] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [forwarding, setForwarding] = useState(restored?.forwarding ?? true)
+  const [proposals, setProposals] = useState(restored?.proposals ?? true)
   // Files attached; null while the stored event is read
-  const [attachments, setAttachments] = useState<EventAttachment[] | null>(existing && !ms365 ? null : [])
-  const [shareFiles, setShareFiles] = useState(true)
+  const [attachments, setAttachments] = useState<EventAttachment[] | null>(
+    restored ? restored.attachments : existing && !ms365 ? null : []
+  )
+  const [shareFiles, setShareFiles] = useState(restored?.shareFiles ?? true)
   // A person dragged here from the chat, a mail or Contacts: invited
   const personDrop = useDropTarget(['person'], (item) => {
     if (item.kind !== 'person') return
@@ -191,7 +207,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
   // Editing: the repeat rule as stored, which the occurrence on screen doesn't carry
   useEffect(() => {
-    if (!existing || ms365) return
+    if (!existing || ms365 || restored) return
     let alive = true
     window.hubbub
       .calendarObject(accountId, { method: 'GET', href: existing.href })
@@ -226,7 +242,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const timesValid = !Number.isNaN(start) && !Number.isNaN(end) && end > start
   const organizer = organizerFor(accountId)
   const needsEmail = guests.length > 0 && !organizer
-  const makingTalk = talkSupported && withTalk && !existing?.talkToken
+  // A Talk conversation is for events in Nextcloud's calendars (a Microsoft one has Teams)
+  const talkOffered = talkSupported && !existing?.talkToken && !isMsHref(calendarHref)
+  const makingTalk = talkOffered && withTalk
   const passwordIssue = makingTalk && talkPassword ? passwordProblem(talkPassword) : null
   const needsPassword = makingTalk && forced && !talkPassword
   const passwordShown = makingTalk && (forced || passwordOpen)
@@ -241,15 +259,10 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   }, [makingTalk, forced])
   const calendar = choices.find((c) => c.href === calendarHref)
 
-  const save = async (): Promise<void> => {
+  // Saved in the background: the form closes at once, and the calendar shows the event pending meanwhile
+  const save = (): void => {
     // Not before the stored event is read (Enter in the title gets here too)
-    if (!timesValid || saving || loading || !calendarHref) return
-    setSaving(true)
-    // Invitees can open the files only when they're shared with them: by link, as Nextcloud Calendar does
-    const files =
-      attachments && guests.length && shareFiles
-        ? await shareWithInvitees(accountId, attachments)
-        : attachments
+    if (!timesValid || loading || !calendarHref || needsEmail || needsPassword || passwordIssue) return
     const whole: EventDraft = {
       title: title.trim(),
       start,
@@ -262,20 +275,50 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       attendees: guests.map(({ name, email, room }) => ({ name, email, ...(room ? { room } : {}) })),
       forwarding,
       proposals,
-      attachments: files ?? undefined
+      attachments: attachments ?? undefined
     }
     const draft = unread ? keepUnread(whole) : whole
-    const ok = await saveEvent(accountId, {
+    const form: EventForm = {
+      title,
+      allDay,
+      startDate,
+      startTime,
+      endDate,
+      endTime,
+      repeat,
       calendarHref,
-      draft,
-      existing,
-      withTalk: withTalk && !existing?.talkToken,
-      talkParticipants: guests.flatMap((g) => (g.userId ? [g.userId] : [])),
-      talkPassword: makingTalk && talkPassword ? talkPassword : undefined,
-      passwordInInvite
-    })
-    setSaving(false)
-    if (ok) close()
+      location,
+      description,
+      reminder,
+      guests,
+      withTalk,
+      talkPassword,
+      passwordInInvite,
+      forwarding,
+      proposals,
+      attachments,
+      shareFiles,
+      unread
+    }
+    const started = saveInBackground(
+      accountId,
+      {
+        calendarHref,
+        draft,
+        existing,
+        withTalk: makingTalk,
+        talkParticipants: guests.flatMap((g) => (g.userId ? [g.userId] : [])),
+        talkPassword: makingTalk && talkPassword ? talkPassword : undefined,
+        passwordInInvite
+      },
+      {
+        // Invitees can open the files only when they're shared with them (by link, as Nextcloud Calendar does)
+        share: attachments && guests.length && shareFiles ? attachments : null,
+        form,
+        replaces: modal.restore
+      }
+    )
+    if (started) close()
   }
 
   // Keep the end after the start when the start moves
@@ -306,13 +349,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           <button
             className="btn btn-primary"
             disabled={
-              !timesValid ||
-              saving ||
-              loading ||
-              !calendarHref ||
-              needsEmail ||
-              needsPassword ||
-              !!passwordIssue
+              !timesValid || loading || !calendarHref || needsEmail || needsPassword || !!passwordIssue
             }
             onClick={() => void save()}
           >
@@ -436,7 +473,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
         <div className="ev-divider" role="separator" />
 
-        {talkSupported && !existing?.talkToken && (
+        {talkOffered && (
           <div className="ev-line ev-talk">
             <Video size={16} className="ev-line-icon" aria-hidden />
             <div className="ev-talk-text">
@@ -664,37 +701,6 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       )}
     </Modal>
   )
-}
-
-const isShared = (a: EventAttachment): boolean => !!a.sharedTypes?.split(',').includes('3')
-
-/** The attachments with a public link (view only) for those not shared yet; one that can't be stays as it was */
-async function shareWithInvitees(accountId: string, list: EventAttachment[]): Promise<EventAttachment[]> {
-  const out: EventAttachment[] = []
-  for (const a of list) {
-    if (!a.fileId || isShared(a)) {
-      out.push(a)
-      continue
-    }
-    try {
-      const share = await nextcloud(accountId).share(
-        a.name,
-        { shareType: ShareType.Link },
-        { permissions: 1 }
-      )
-      out.push(share.url ? { ...a, url: share.url, sharedTypes: '3' } : a)
-    } catch (err) {
-      showToast(
-        tr('calendar:dialog.shareFailed', {
-          name: baseName(a),
-          error: err instanceof Error ? err.message : String(err)
-        }),
-        'error'
-      )
-      out.push(a)
-    }
-  }
-  return out
 }
 
 /** People to invite: users of this server, found as you type, or email addresses */

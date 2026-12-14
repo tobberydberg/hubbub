@@ -572,6 +572,12 @@
     "seriesMovedAndTold": "{{title}}: all of them moved; the invited people are told",
     "changedTo": "Now {{when}}",
     "changedToAndTold": "Now {{when}}; the invited people are told",
+    "jobSaved": "{{title}} saved",
+    "jobSavedInvited_one": "{{title}} saved; {{count}} person invited",
+    "jobSavedInvited_other": "{{title}} saved; {{count}} people invited",
+    "jobSavedTold": "{{title}} saved; the invited people are told",
+    "jobNotSaved": "{{title}} couldn’t be saved: {{error}}",
+    "jobDeleted": "{{title}} deleted",
     "conversationFailed": "The conversation couldn’t be opened: {{error}}"
   },
   "meetings": {

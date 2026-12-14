@@ -11,12 +11,15 @@ import {
   useShowingCached
 } from '@renderer/sync/offline'
 import { anchorFrom, Popover, type Anchor } from './Menu'
+import { jobCounts } from '@renderer/lib/event-jobs'
+import { editSave, retrySave, useEventJobs } from '@renderer/sync/event-jobs'
 import { BetaBadge } from './BetaBadge'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Working offline, said quietly: a button top right while changes made offline wait to be sent (or
 // couldn't be made), with the list of them; and a line in Mail, Calendar, Tasks and Notes while they
-// show what's kept on this computer.
+// show what's kept on this computer. The same button says when events are being saved or deleted in the
+// background ("Saving 1 event"), and lists those that couldn't be saved, with Retry and Edit.
 
 const time = (ms: number): string =>
   new Date(ms).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
@@ -29,29 +32,41 @@ export function PendingChangesButton() {
   const accounts = useApp((s) => s.accounts)
   const order = useApp((s) => s.accountOrder)
   const [anchor, setAnchor] = useState<Anchor | null>(null)
+  const jobs = useEventJobs((s) => s.jobs)
+  const work = jobCounts(jobs)
+  const busy = work.saving + work.deleting
   const waiting = Object.values(queues).reduce((n, q) => n + q.length, 0)
-  const failed = Object.values(problems).reduce((n, p) => n + p.length, 0)
-  if (!waiting && !failed) return null
-  const title = sending
-    ? t('pending.sendingTitle')
-    : waiting
-      ? t('pending.waitingTitle', { count: waiting })
-      : t('pending.failedTitle', { count: failed })
+  const failed = Object.values(problems).reduce((n, p) => n + p.length, 0) + work.failed
+  if (!waiting && !failed && !busy) return null
+  // Events being saved or deleted, said in words on the button
+  const working = work.saving
+    ? t('pending.savingEvents', { count: work.saving })
+    : work.deleting
+      ? t('pending.deletingEvents', { count: work.deleting })
+      : null
+  const title =
+    working ??
+    (sending
+      ? t('pending.sendingTitle')
+      : waiting
+        ? t('pending.waitingTitle', { count: waiting })
+        : t('pending.failedTitle', { count: failed }))
   return (
     <>
       <button
-        className={`gh-icon-btn pending-btn${anchor ? ' active' : ''}${failed ? ' failed' : ''}`}
+        className={`gh-icon-btn pending-btn${anchor ? ' active' : ''}${failed ? ' failed' : ''}${working ? ' working' : ''}`}
         title={title}
         onMouseDown={(e) => e.stopPropagation()}
         onClick={(e) => setAnchor(anchor ? null : anchorFrom(e.currentTarget, 'right'))}
       >
-        {sending ? (
+        {sending || working ? (
           <LoaderCircle size={16} className="spin" />
         ) : failed && !waiting ? (
           <TriangleAlert size={16} />
         ) : (
           <CloudUpload size={16} />
         )}
+        {working && <span className="pending-working">{working}</span>}
         {waiting > 0 && <span className="pending-count">{waiting > 99 ? '99+' : waiting}</span>}
       </button>
       {anchor && (
@@ -62,7 +77,7 @@ export function PendingChangesButton() {
         >
           <div className="notif-head">
             <h3>
-              {t('pending.title')}
+              {waiting || failed > work.failed ? t('pending.title') : t('pending.eventsTitle')}
               <BetaBadge />
             </h3>
             {waiting > 0 && (
@@ -78,6 +93,39 @@ export function PendingChangesButton() {
             )}
           </div>
           <div className="notif-list">
+            {jobs.some((j) => j.kind === 'save' && j.state !== 'waiting') && (
+              <div className="pending-server">
+                {jobs.map((j) =>
+                  j.kind !== 'save' ? null : j.state === 'failed' ? (
+                    <div key={j.id} className="pending-row problem">
+                      <TriangleAlert size={14} />
+                      <span className="pending-label">
+                        {t('pending.eventNotSaved', { title: j.event.title, error: j.error ?? '' })}
+                      </span>
+                      <button className="link-btn" onClick={() => retrySave(j.id)}>
+                        {t('actions.retry')}
+                      </button>
+                      <button
+                        className="link-btn"
+                        onClick={() => {
+                          setAnchor(null)
+                          editSave(j.id)
+                        }}
+                      >
+                        {t('actions.edit')}
+                      </button>
+                    </div>
+                  ) : (
+                    <div key={j.id} className="pending-row">
+                      <LoaderCircle size={14} className="spin" />
+                      <span className="pending-label">
+                        {t('pending.eventSaving', { title: j.event.title })}
+                      </span>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
             {order.map((id) => {
               const queue = queues[id] ?? []
               const bad = problems[id] ?? []

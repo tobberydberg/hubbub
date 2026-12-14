@@ -303,7 +303,14 @@
     "dragReadOnly": "Den här kalendern är skrivskyddad",
     "dragOnlyOrganizer": "Bara organisatören kan flytta den här",
     "moveRepeating": "Flytta den här återkommande händelsen?",
-    "changeRepeating": "Ändra den här återkommande händelsen?"
+    "changeRepeating": "Ändra den här återkommande händelsen?",
+    "saving": "Sparar…",
+    "jobFiles": "Delar filerna…",
+    "jobTalk": "Skapar konversationen…",
+    "jobInviting_one": "Sparar, bjuder in {{count}}…",
+    "jobInviting_other": "Sparar, bjuder in {{count}}…",
+    "notSaved": "Kunde inte sparas",
+    "notSavedError": "Kunde inte sparas: {{error}}"
   },
   "attachments": {
     "already": "{{name}} är redan bifogad",

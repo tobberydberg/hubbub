@@ -7,6 +7,7 @@ import {
   graphEventBody,
   graphTime,
   isMsHref,
+  msEventHref,
   occurrenceIdOf,
   parseMsHref,
   shiftedRecurrence,
@@ -198,65 +199,49 @@ const eventPath = (e: CalendarEvent, onlyThis: boolean): { ms: string; path: str
   return { ms: ref.ms, path: `/me/events/${encodeURIComponent(id)}` }
 }
 
-/** Makes or changes an event in a Microsoft calendar; false when it couldn't (a toast says why) */
-export async function saveMsEvent(
+/**
+ * Makes or changes an event in a Microsoft calendar, and reads the calendar again; throws when it can't.
+ * Gives the event's path
+ */
+export async function writeMsEvent(
   serverId: string,
   calendarHref: string,
   draft: EventDraft,
   existing?: CalendarEvent
-): Promise<boolean> {
-  try {
-    if (existing && existing.calendarHref !== calendarHref)
-      throw new Error(t('notices:microsoft.noMoveBetweenCalendars'))
-    const ref = parseMsHref(calendarHref)
-    if (!ref?.id) throw new Error('Unknown calendar')
-    // One occurrence changed is that occurrence; its series keeps its repeating
-    const body = graphEventBody(existing?.recurrenceId ? { ...draft, repeat: 'keep' } : draft, !existing)
-    if (existing) {
-      const { ms, path } = eventPath(existing, true)
-      await graph(ms, { method: 'PATCH', path, body })
-    } else
-      await graph(ref.ms, {
-        method: 'POST',
-        path: `/me/calendars/${encodeURIComponent(ref.id)}/events`,
-        body
-      })
-    showToast(
-      t(
-        existing
-          ? draft.attendees.length
-            ? 'notices:microsoft.savedTold'
-            : 'notices:microsoft.saved'
-          : draft.attendees.length
-            ? 'notices:microsoft.createdInvited'
-            : 'notices:microsoft.created'
-      )
-    )
-    await changed(serverId, calendarHref)
-    return true
-  } catch (err) {
-    showToast(t('notices:microsoft.eventNotSaved', { error: msErrorText(err) }), 'error')
-    return false
+): Promise<string> {
+  if (existing && existing.calendarHref !== calendarHref)
+    throw new Error(t('notices:microsoft.noMoveBetweenCalendars'))
+  const ref = parseMsHref(calendarHref)
+  if (!ref?.id) throw new Error('Unknown calendar')
+  // One occurrence changed is that occurrence; its series keeps its repeating
+  const body = graphEventBody(existing?.recurrenceId ? { ...draft, repeat: 'keep' } : draft, !existing)
+  let href = existing?.href
+  if (existing) {
+    const { ms, path } = eventPath(existing, true)
+    await graph(ms, { method: 'PATCH', path, body })
+  } else {
+    const made = await graph<GraphEvent | undefined>(ref.ms, {
+      method: 'POST',
+      path: `/me/calendars/${encodeURIComponent(ref.id)}/events`,
+      body
+    })
+    href = made?.id ? msEventHref(calendarHref, made.id) : undefined
   }
+  await changed(serverId, calendarHref)
+  return href ?? calendarHref
 }
 
-export async function deleteMsEvent(
+/** Deletes an event (or one occurrence) in a Microsoft calendar, and reads the calendar again; throws when it can't */
+export async function removeMsEvent(
   serverId: string,
   event: CalendarEvent,
   onlyThis: boolean
-): Promise<boolean> {
-  try {
-    const { ms, path } = eventPath(event, onlyThis)
-    await graph(ms, { method: 'DELETE', path }).catch((err: unknown) => {
-      if ((err as { status?: number }).status !== 404) throw err
-    })
-    showToast(t('notices:microsoft.eventDeleted'))
-    await changed(serverId, event.calendarHref)
-    return true
-  } catch (err) {
-    showToast(t('notices:microsoft.eventNotDeleted', { error: msErrorText(err) }), 'error')
-    return false
-  }
+): Promise<void> {
+  const { ms, path } = eventPath(event, onlyThis)
+  await graph(ms, { method: 'DELETE', path }).catch((err: unknown) => {
+    if ((err as { status?: number }).status !== 404) throw err
+  })
+  await changed(serverId, event.calendarHref)
 }
 
 const ANSWERED: Partial<

@@ -41,6 +41,16 @@ show. Week numbers, weekends in the week view and tasks with a due date can be s
   button for the next time all are free. Then the place (**Book a room** when your server has rooms), the
   description and files, and with people invited whether they may forward it or propose a new time.
 - **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
+- **Save** closes the form at once: the event shows in the calendar straight away, striped with a small
+  spinner, while Hubbub shares the files, makes the Talk conversation, saves it and sends the invitations
+  (which can take a while); the button top right says **Saving 1 event** meanwhile. When it's done a
+  message says so, with **Open**. If it couldn't be saved it stays with a red edge and **Retry** and
+  **Edit**: Edit opens the form again with everything as you typed it. A change to an event shows its
+  new values the same way while it's saved. A Talk conversation is offered for events in your Nextcloud
+  calendars (a Microsoft 365 calendar has Teams).
+- **Delete** takes the event away at once, with **Undo** for a few seconds before it's really deleted;
+  if deleting fails it comes back and a message says why. Offline, saves and deletes wait with your
+  other changes.
 - **Drag an event** to another time or day (in the day, week and month views); a click that doesn't move
   still opens it. Hovering shows grips on its top and bottom edges: drag one to change when it starts or
   ends. In the month view and the all-day row, drag the end of an all-day or multi-day event to make it

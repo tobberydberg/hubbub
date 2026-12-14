@@ -572,6 +572,12 @@
     "seriesMovedAndTold": "{{title}}: alla flyttade; de inbjudna får veta det",
     "changedTo": "Nu {{when}}",
     "changedToAndTold": "Nu {{when}}; de inbjudna får veta det",
+    "jobSaved": "{{title}} sparad",
+    "jobSavedInvited_one": "{{title}} sparad; {{count}} person inbjuden",
+    "jobSavedInvited_other": "{{title}} sparad; {{count}} personer inbjudna",
+    "jobSavedTold": "{{title}} sparad; de inbjudna får veta det",
+    "jobNotSaved": "{{title}} kunde inte sparas: {{error}}",
+    "jobDeleted": "{{title}} borttagen",
     "conversationFailed": "Konversationen kunde inte öppnas: {{error}}"
   },
   "meetings": {
