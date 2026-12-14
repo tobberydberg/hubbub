@@ -15,7 +15,6 @@ import { PendingChangesButton } from './common/PendingChanges'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './common/Menu'
 import { GlobalSearch } from './GlobalSearch'
 import { SidebarToggleButton } from './sidebar/SidebarToggle'
-import logoUrl from '../assets/logo.svg'
 import { dateLocale } from '@renderer/lib/locale'
 
 export function GlobalHeader() {
@@ -25,11 +24,11 @@ export function GlobalHeader() {
 
   return (
     <header className="global-header">
-      <div className="gh-brand">
-        <img src={logoUrl} className="gh-brand-logo" alt="" />
-        Hubbub
+      {/* Right after the window's buttons on macOS, at the far left elsewhere; as wide as the right side,
+          so the search stays in the middle */}
+      <div className="gh-left">
+        <SidebarToggleButton />
       </div>
-      <SidebarToggleButton />
       <div className="gh-search">{account && <GlobalSearch key={account.info.id} account={account} />}</div>
       <div className="gh-right">
         <FocusChip />

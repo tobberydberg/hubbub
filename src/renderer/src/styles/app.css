@@ -113,24 +113,20 @@ a:hover {
   user-select: none;
 }
 .is-mac .global-header {
-  padding-left: 84px;
+  /* Clear of the window's buttons (trafficLightPosition in main/index.ts) */
+  padding-left: 76px;
 }
 .global-header button,
 .global-header input {
   -webkit-app-region: no-drag;
 }
-.gh-brand {
+/* The sidebar button (and the part's New button while the sidebar is hidden); as wide as .gh-right at the
+   least, so the search stays in the middle */
+.gh-left {
+  min-width: 160px;
   display: flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-heading);
-  font-weight: 600;
-  font-size: 15px;
-  min-width: 160px;
-}
-.gh-brand-logo {
-  width: 22px;
-  height: 22px;
 }
 .gh-search {
   flex: 1;

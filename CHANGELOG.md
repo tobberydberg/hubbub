@@ -13,6 +13,12 @@ All notable changes to Hubbub are documented here. The format follows
   being back in the main window or the popped-out call. Before, only Cmd/Ctrl+W hid it, and only the main
   window brought it back.
 
+### Changed
+
+- **The sidebar button takes the logo's place in the top bar**: the Hubbub logo and name are gone; the button
+  that shows and hides the sidebar is at the left end, right after the window's buttons on a Mac. The search
+  stays in the middle.
+
 ### Fixed
 
 - **The mini call window shows while the call is popped out**: it now shows whenever neither Hubbub's
