@@ -389,6 +389,10 @@
       "title": "Order",
       "newest": "Newest on top",
       "oldest": "Oldest on top"
+    },
+    "pull": {
+      "pull": "Pull to check for new mail",
+      "checking": "Checking for new mail…"
     }
   },
   "scheduled": {

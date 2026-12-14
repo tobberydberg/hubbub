@@ -11160,6 +11160,44 @@ button.cv-more:hover {
   color: var(--error-text-color, var(--dnd-indicator));
   font-size: 12px;
 }
+/* Pull to refresh: a ring that fills at the top of the list, then turns while Mail looks for new mail */
+.mail-pull {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--cc-64);
+  transition: height 0.15s ease-out;
+}
+.mail-pull-ring {
+  flex-shrink: 0;
+}
+.mail-pull-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+.mail-pull-track {
+  stroke: var(--cc-12);
+}
+.mail-pull-fill {
+  stroke: var(--button-bg);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.mail-pull.checking .mail-pull-ring {
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mail-pull {
+    transition: none;
+  }
+  .mail-pull.checking .mail-pull-ring {
+    animation: none;
+  }
+}
 .mail-list-more {
   display: grid;
   place-items: center;

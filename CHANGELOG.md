@@ -30,6 +30,8 @@ All notable changes to Hubbub are documented here. The format follows
   through the whole folder, with a chip for each filter on; and puts the **newest** or the **oldest** on top.
   **Group as conversations** moved there from the … menu. The search box knows `to:me` and `is:invitation`
   too.
+- **Pull to check for new mail**: at the top of Mail's list, keep scrolling up with the trackpad or wheel
+  until the ring is full, and Hubbub looks for new mail. Ordinary scrolling never sets it off.
 
 ### Changed
 

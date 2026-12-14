@@ -389,6 +389,10 @@
       "title": "Ordning",
       "newest": "Nyast överst",
       "oldest": "Äldst överst"
+    },
+    "pull": {
+      "pull": "Dra för att leta efter nya meddelanden",
+      "checking": "Letar efter nya meddelanden…"
     }
   },
   "scheduled": {

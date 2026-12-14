@@ -81,6 +81,9 @@ in **Settings → Mail → Account**:
   The card shows when the event is in your time; for a repeating meeting, its next time (marked
   "repeating"), and **Add to calendar** adds the whole series.
 - **VIPs** get a crown, and Mail can show only mail from VIPs.
+- **Pull to check for new mail**: at the top of the list, keep scrolling up (two fingers on a trackpad, or
+  the wheel) and a ring fills; stop when it's full and Hubbub looks for new mail at once, as the refresh
+  button does. It only starts when the list is already at the top, so ordinary scrolling never sets it off.
 - **New mail** shows as a desktop notification (Settings → Notifications).
 
 ## Filtering and sorting

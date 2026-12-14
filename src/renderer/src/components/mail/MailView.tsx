@@ -103,6 +103,7 @@ import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
 import { MailReader } from './MailReader'
 import { ConversationLines, ConversationRow } from './MailRow'
+import { PullIndicator, usePullToRefresh } from './PullToRefresh'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Mail: the messages of the folder (or search) on the left, newest first and grouped into conversations,
@@ -456,6 +457,8 @@ function MailList({ accountId }: { accountId: string }) {
     const el = listEl.current
     if (more && el && el.scrollHeight <= el.clientHeight + 300) void loadList(accountId, true)
   }, [accountId, more, shownCount, list?.next])
+  // At the top, keep scrolling up: Mail looks for new mail
+  const pull = usePullToRefresh(listEl, () => refreshMail(accountId))
 
   const click = (e: MouseEvent, c: Conversation): void => {
     if (e.shiftKey) selectRow(accountId, c.key, 'range')
@@ -681,6 +684,7 @@ function MailList({ accountId }: { accountId: string }) {
         tabIndex={0}
         aria-activedescendant={state?.open ? `mail-row-${encodeURIComponent(state.open.key)}` : undefined}
       >
+        <PullIndicator phase={pull} />
         {list?.error && <div className="mail-list-error">{list.error}</div>}
         {!list || (list.loading && !list.messages.length) ? (
           <div className="empty-state">
