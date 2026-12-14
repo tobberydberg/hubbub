@@ -415,7 +415,7 @@ function MailList({ accountId }: { accountId: string }) {
   const [vipOnly, setVipOnly] = useState(false)
   const vips = useVip((st) => st.accounts[accountId])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const all = useMemo(() => listRows(accountId), [accountId, list, grouped])
+  const all = useMemo(() => listRows(accountId), [accountId, list, grouped, order])
   // VIPs only: the conversations shown here with mail from one of them
   const rows = useMemo(
     () =>

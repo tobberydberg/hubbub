@@ -559,7 +559,10 @@ export async function loadScheduled(accountId: string): Promise<void> {
 export function listRows(accountId: string): Conversation[] {
   const m = mailOf(accountId)
   const messages = m?.list?.messages ?? []
-  return usePrefs.getState().mailConversations ? conversations(messages) : singles(messages)
+  if (!usePrefs.getState().mailConversations) return singles(messages)
+  const rows = conversations(messages)
+  // Oldest on top: by each conversation's newest message, the date its row shows
+  return listOrder() === 'oldest' ? rows.sort((a, b) => a.messages[0].date - b.messages[0].date) : rows
 }
 
 // Reading
