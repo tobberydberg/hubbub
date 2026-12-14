@@ -103,6 +103,7 @@
     "pushToTalk": "Push to talk",
     "profileCard": "The profile card",
     "callWindow": "The call’s window",
+    "composeWindows": "Messages in their own windows",
     "callPickers": "The call’s pickers"
   },
   "errorBoundary": {

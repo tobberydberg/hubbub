@@ -17,6 +17,7 @@ import { AddPeople } from './components/calls/AddPeople'
 import { CallPopout } from './components/calls/CallPopout'
 import { CallMini } from './components/calls/CallMini'
 import { RemindersWindow } from './components/reminders/RemindersWindow'
+import { ComposeWindows } from './components/mail/ComposeWindow'
 import { CallView } from './components/calls/CallView'
 import { IncomingCalls } from './components/calls/IncomingCalls'
 import { IncomingCallWindow } from './components/calls/IncomingCallWindow'
@@ -494,6 +495,9 @@ export function App() {
       </ErrorBoundary>
       <ErrorBoundary part="The Reminders window" label={t('notify.remindersWindow')} quiet>
         <RemindersWindow />
+      </ErrorBoundary>
+      <ErrorBoundary part="Messages in their own windows" label={t('parts.composeWindows')} quiet>
+        <ComposeWindows />
       </ErrorBoundary>
       <ErrorBoundary part="The call’s pickers" label={t('parts.callPickers')} quiet>
         {screenPicker && !callPoppedOut && <ScreenPicker />}

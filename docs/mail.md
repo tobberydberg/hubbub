@@ -86,6 +86,16 @@ Offline, the search looks through the mail kept on this computer, and says so.
 - **Formatting** or **plain text** (Settings → Mail → Write in plain text), pictures in the text, and
   signatures for each sender address.
 - **Addresses** are suggested from your contacts and from everyone you've mailed with.
+- **In its own window**: the pop-out button in the composer's top bar (next to the one that makes it
+  smaller) moves the message into a window of its own, named after its subject. Hubbub's main window is
+  then free: go to Calendar or Chat while you write, and write several messages at once, each in its own
+  window. Everything works there as in Mail: formatting, attachments (also dropped on the window), address
+  suggestions, links, sending with <kbd>⌘</kbd>+<kbd>Enter</kbd> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) and
+  taking a sent message back, which brings it back in its window. Closing the window keeps the message, as
+  a bar in Mail, saved as a draft; <kbd>Esc</kbd> or the X keeps it in Drafts; the button in its top bar
+  puts it back in Hubbub's window. To open every new message, reply and forward in a window of its own,
+  turn on **Settings → Mail → Writing → Open new messages in their own window**. The window opens where you
+  left the last one, as large.
 - **Drafts** are saved as you write. **Templates** save a message to start from.
 - **Attachments** from your computer or your Nextcloud files. A large file (over 10 MB, or what your mail
   server takes) can go as a link instead: it's uploaded to "Mail attachments" in your Nextcloud files and

@@ -146,6 +146,9 @@ export function MailWriting() {
       <Row title={t('mailPrefs.plainText.title')} sub={t('mailPrefs.plainText.sub')}>
         <Toggle on={p.mailPlainText} onChange={(v) => p.set({ mailPlainText: v })} />
       </Row>
+      <Row title={t('mailRead.window.title')} sub={t('mailRead.window.sub')}>
+        <Toggle on={p.mailComposeWindow} onChange={(v) => p.set({ mailComposeWindow: v })} />
+      </Row>
       <Row title={t('mailPrefs.undoSend.title')} sub={t('mailPrefs.undoSend.sub')}>
         <select
           className="setting-select"

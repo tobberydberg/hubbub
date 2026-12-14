@@ -11,6 +11,11 @@ All notable changes to Hubbub are documented here. The format follows
 - **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
   sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
   mail** chooses, in a dark theme, which one mail starts with.
+- **Write a message in its own window**: the new pop-out button in the composer's top bar moves the message
+  into a window of its own, so you can go to Calendar or Chat while you write, and write several at once.
+  Everything in the composer works there. Closing the window keeps the message as a bar in Mail, saved as
+  a draft; sending or discarding it closes the window. **Settings → Mail → Writing → Open new messages in
+  their own window** opens every new message, reply and forward that way.
 
 ### Changed
 

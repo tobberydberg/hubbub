@@ -11654,6 +11654,33 @@ button.cv-more:hover {
   width: calc(100% - 32px);
   height: calc(100% - 32px);
 }
+/* mail-read: a message in a window of its own fills it */
+.compose-window-body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--center-channel-color);
+  background: var(--center-channel-bg);
+}
+.compose-window-root,
+.mail-compose-window {
+  height: 100%;
+  display: flex;
+}
+.mail-compose-window {
+  flex: 1;
+  min-width: 0;
+}
+.mail-compose.in-window {
+  flex: 1;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .mail-compose-head {
   display: flex;
   align-items: center;

@@ -398,6 +398,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('mail', 'reading', 'mailPrefs.pictures.title', ['index.mailTrustedImages'], ['mailTrustedImages']),
   e('mail', 'reading', 'mailPrefs.unified.title', ['index.mailUnified'], ['mailUnified']),
   e('mail', 'writing', 'mailPrefs.plainText.title', ['index.mailPlainText'], ['mailPlainText']),
+  e('mail', 'writing', 'mailRead.window.title', ['mailRead.window.index'], ['mailComposeWindow']),
   e('mail', 'writing', 'mailPrefs.undoSend.title', ['index.mailUndoSend'], ['mailUndoSend']),
   e('mail', 'writing', 'mailPrefs.templates.title', ['index.mailTemplates'], ['mailTemplates']),
   e('mail', 'writing', 'mailPrefs.receipts.ask.title', ['index.mailReceiptDefault'], ['mailReceiptDefault']),

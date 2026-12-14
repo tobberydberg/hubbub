@@ -1178,21 +1178,20 @@ type EditorContent = { html: string; text: string }
  * another part of Hubbub shown, another message taken up), what it holds is kept in the message first,
  * so the composer shows it again and the draft saves it.
  */
-let readEditor: { id: string; read: () => EditorContent | null } | null = null
+const readEditors = new Map<string, () => EditorContent | null>()
 export function setEditorReader(id: string, fn: (() => EditorContent | null) | null): void {
   if (fn) {
-    readEditor = { id, read: fn }
+    readEditors.set(id, fn)
     return
   }
-  if (readEditor?.id !== id) return
+  if (!readEditors.has(id)) return
   keepEditorText(id)
-  readEditor = null
+  readEditors.delete(id)
 }
 
 function editorContent(id: string): EditorContent | null {
-  if (readEditor?.id !== id) return null
   try {
-    return readEditor.read()
+    return readEditors.get(id)?.() ?? null
   } catch {
     return null
   }
@@ -1259,8 +1258,10 @@ export async function newMessage(
     showToast(mailOf(accountId)?.error ?? t('notices:mail.notSetUp'), 'error')
     return
   }
-  // The message being written (if any) is put aside: kept, saved as a draft, and shown as a bar to take up
-  setAside()
+  // In a window of its own (Settings → Mail → Writing), or in the composer: the message being written
+  // there (if any) is put aside first: kept, saved as a draft, and shown as a bar to take up
+  const ownWindow = usePrefs.getState().mailComposeWindow
+  if (!ownWindow) setAside()
   const place = mailOf(accountId)?.place
   const acc = account(accountId, init.account ?? (place?.kind === 'folder' ? place.account : undefined))
   if (!acc) return
@@ -1272,8 +1273,9 @@ export async function newMessage(
     init.startHtml ?? `<div><br></div>${sigHtml ? `<div><br></div>${sigHtml}` : ''}${init.quote ?? ''}`
   const text = init.text ?? `${signatureText(identity?.signature)}${init.quoteText ?? ''}`
   const { quote: _q, quoteText: _qt, ...rest } = init
+  const made = crypto.randomUUID()
   useMail.setState((s) => {
-    s.compose = {
+    const c: Compose = {
       to: [],
       cc: [],
       bcc: [],
@@ -1288,7 +1290,7 @@ export async function newMessage(
       sending: false,
       minimized: false,
       ...rest,
-      id: crypto.randomUUID(),
+      id: made,
       accountId,
       account: acc.id,
       identityId: identity?.id ?? 'account',
@@ -1296,13 +1298,14 @@ export async function newMessage(
       text,
       plain
     }
-    s.compose.start = writtenPrint(s.compose)
-    if (s.compose.cc.length) s.compose.showCc = true
-    if (s.compose.bcc.length) s.compose.showBcc = true
+    c.start = writtenPrint(c)
+    if (c.cc.length) c.showCc = true
+    if (c.bcc.length) c.showBcc = true
+    if (ownWindow) s.shelf.push({ ...c, window: true })
+    else s.compose = c
   })
-  const made = useMail.getState().compose?.id
-  if (made) void applyAutoSecurity(made)
-  if (useApp.getState().accounts[accountId]?.view !== 'mail') showMail(accountId)
+  void applyAutoSecurity(made)
+  if (!ownWindow && useApp.getState().accounts[accountId]?.view !== 'mail') showMail(accountId)
 }
 
 /**
@@ -1551,11 +1554,11 @@ let savingCompose: Promise<boolean> | null = null
 /** Failed saves in a row, by message: tried again by themselves, waiting longer each time */
 const saveTries = new Map<string, number>()
 
-export function changeCompose(fn: (c: Compose) => void): void {
-  const id = useMail.getState().compose?.id
+/** Changes the message being written: the composer's, or (`id`) one in a window of its own */
+export function changeCompose(fn: (c: Compose) => void, id = useMail.getState().compose?.id): void {
   if (!id) return
   editsOf(id).edit()
-  updateCompose((c) => {
+  updateComposeById(id, (c) => {
     fn(c)
     // Another message now than the one a send was tried with
     c.messageId = undefined
@@ -1777,6 +1780,12 @@ export function discardCompose(id = useMail.getState().compose?.id): void {
         if (undone) return
         undone = true
         clearTimeout(timer)
+        // Back where it was: in its own window, or in the composer
+        if (c.window) {
+          useMail.setState((s) => void s.shelf.push({ ...c, minimized: false }))
+          keepSoon()
+          return
+        }
         if (useMail.getState().compose) setAside()
         useMail.setState((s) => void (s.compose = { ...c, minimized: false }))
         keepSoon()
@@ -1834,6 +1843,41 @@ export function minimizeCompose(minimized: boolean): void {
   updateCompose((x) => void (x.minimized = minimized))
 }
 
+/** Moves the message in the composer into a window of its own, leaving the main window free */
+export function popOutCompose(): void {
+  const c = useMail.getState().compose
+  if (!c) return
+  keepEditorText(c.id)
+  useMail.setState((s) => {
+    if (!s.compose) return
+    s.shelf.push({ ...s.compose, minimized: false, window: true })
+    s.compose = null
+  })
+}
+
+/** Takes a message from its own window back into the composer in the main window */
+export function popInCompose(id: string): void {
+  keepEditorText(id)
+  updateComposeById(id, (x) => void (x.window = false))
+  takeUpCompose(id)
+}
+
+/**
+ * A message's own window closed by hand: the message is kept, as when made smaller: saved as a draft, and
+ * shown as a bar in Mail to take up again (one with nothing written just goes)
+ */
+export function composeWindowClosed(id: string): void {
+  keepEditorText(id)
+  const c = composeById(id)
+  if (!c?.window || c.sending) return
+  if (!worthKeeping(c, c.start)) return dropCompose(id)
+  updateComposeById(id, (x) => {
+    x.window = false
+    x.minimized = true
+  })
+  if (c.saved !== 'saved' || !c.draft) void saveCompose(id)
+}
+
 // Kept on this computer as it's written (see mail-kept.ts)
 
 let keepTimer: ReturnType<typeof setTimeout> | null = null
@@ -1841,13 +1885,13 @@ let keepTimer: ReturnType<typeof setTimeout> | null = null
 /** Everything being written, the composer's with what its editor holds now */
 function writingNow(): Compose[] {
   const s = useMail.getState()
-  const list = [...s.shelf]
-  if (s.compose) {
-    const c = s.compose
-    const content = c.plain ? null : editorContent(c.id)
-    list.push(content ? { ...c, startHtml: content.html, text: content.text } : c)
-  }
-  return list.filter((c) => !c.sending)
+  return [...s.shelf, ...(s.compose ? [s.compose] : [])]
+    .map((c) => {
+      // The composer's, and those in windows of their own, with what their editors hold
+      const content = c.plain ? null : editorContent(c.id)
+      return content ? { ...c, startHtml: content.html, text: content.text } : c
+    })
+    .filter((c) => !c.sending)
 }
 
 function keepNow(): void {
@@ -1874,7 +1918,10 @@ async function resumeWriting(accountId: string): Promise<void> {
   const found = await leftWriting(accountId).catch(() => [] as Compose[])
   if (!found.length) return
   useMail.setState((s) => {
-    for (const c of found) if (s.compose?.id !== c.id && !s.shelf.some((x) => x.id === c.id)) s.shelf.push(c)
+    // Those that were in windows of their own come back as bars
+    for (const c of found)
+      if (s.compose?.id !== c.id && !s.shelf.some((x) => x.id === c.id))
+        s.shelf.push({ ...c, window: false, minimized: true })
   })
   // Saved as drafts (one after another) when they weren't when Hubbub quit
   for (const c of found) if (c.saved !== 'saved' || !c.draft) await saveCompose(c.id)
@@ -1902,14 +1949,14 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
     if (status?.recipients.length && status.recipients.every((r) => r[p])) {
       c = { ...c, security: { ...c.security, encrypt: true } }
       mail.security = c.security
-      updateCompose((x) => void (x.security = c.security))
+      updateComposeById(c.id, (x) => void (x.security = c.security))
     }
   }
   const sec = c.security
   if (!sec.sign && !sec.encrypt) return true
   const backend = backendOf(c.accountId)
   const fail = (error: string): false => {
-    updateCompose((x) => void (x.error = error))
+    updateComposeById(c.id, (x) => void (x.error = error))
     return false
   }
   if (!backend.sends[sec.protocol]) return fail(t('notices:mail.pgpThroughNextcloud'))
@@ -1950,6 +1997,8 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
   if (sec.encrypt && missing.length) {
     setApp({
       modal: {
+        // In the message's own window, when it has one
+        ...(c.window ? { window: c.id } : {}),
         type: 'confirm',
         title: t('notices:mail.unencrypted.title'),
         body: [
@@ -1962,8 +2011,8 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
         confirmLabel: t('notices:mail.unencrypted.confirm'),
         danger: true,
         onConfirm: () => {
-          updateCompose((x) => void (x.security = { ...x.security, encrypt: false }))
-          void sendCompose(at)
+          updateComposeById(c.id, (x) => void (x.security = { ...x.security, encrypt: false }))
+          void sendCompose(at, c.id)
         }
       }
     })
@@ -1975,14 +2024,17 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
 /** Messages whose keys are being looked at before they're sent: Send again meanwhile does nothing */
 const checking = new Set<string>()
 
-/** Sends the message being written: now (after a few seconds to take it back), or at a time */
-export async function sendCompose(at?: number): Promise<void> {
-  const c = useMail.getState().compose
+/**
+ * Sends the message being written (the composer's, or with `id` one in a window of its own): now (after a
+ * few seconds to take it back), or at a time
+ */
+export async function sendCompose(at?: number, id = useMail.getState().compose?.id): Promise<void> {
+  const c = id ? composeById(id) : undefined
   if (!c || c.sending || checking.has(c.id)) return
   const mail = sending(c)
   if (!mail) return
   if (!mail.to.length && !mail.cc.length && !mail.bcc.length) {
-    updateCompose((x) => void (x.error = t('notices:mail.noRecipients')))
+    updateComposeById(c.id, (x) => void (x.error = t('notices:mail.noRecipients')))
     return
   }
   // One Message-ID for every try of this message: a second try sends the same message, not another
@@ -2018,11 +2070,12 @@ export async function sendCompose(at?: number): Promise<void> {
   // quitting Hubbub in between doesn't lose it (see resumeUnsent). It's written before the composer
   // closes and says "Sending…", so there's no moment in which it's nowhere
   const extra = { answers: c.answers, forwards: c.forwards, replaces: c.replaces }
-  updateCompose((x) => void (x.sending = true))
+  updateComposeById(c.id, (x) => void (x.sending = true))
   await keepUnsent(c.accountId, c.id, kind, mail, extra, at)
-  // Closed, or another message, meanwhile: this one is on its way all the same
+  // Closed, or another message, meanwhile: this one is on its way all the same (its window closes)
   useMail.setState((s) => {
     if (s.compose?.id === c.id) s.compose = null
+    s.shelf = s.shelf.filter((x) => x.id !== c.id)
   })
   let undone = false
   if (delay) {
@@ -2136,6 +2189,12 @@ const parked: Compose[] = []
  * message being written: then it waits, and shows once that one is closed.
  */
 function comeBack(back: Compose, what: string): void {
+  // One written in a window of its own comes back in a window again
+  if (back.window) {
+    useMail.setState((s) => void s.shelf.push(back))
+    dropUnsent(back.accountId, back.id)
+    return
+  }
   if (useMail.getState().compose) {
     parked.push(back)
     markUnsent(back.accountId, back.id, 'returned')

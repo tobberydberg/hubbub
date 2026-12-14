@@ -418,3 +418,77 @@ describe('closing and throwing away', () => {
     expect(toastTexts()).toEqual([])
   })
 })
+
+describe('writing in a window of its own', () => {
+  const windows = (): Compose[] => shelf().filter((c) => c.window)
+
+  it('moves the message in the composer into its own window, with what was typed', () => {
+    ms.useMail.setState((s) => void (s.compose = html({ saved: 'changed' })))
+    editor('c1', 'Typed before popping out')
+    mail.popOutCompose()
+    expect(compose()).toBeNull()
+    expect(windows()).toMatchObject([
+      { id: 'c1', window: true, minimized: false, startHtml: '<div>Typed before popping out</div>' }
+    ])
+  })
+
+  it('opens new messages in their own window when chosen, leaving the composer as it is', async () => {
+    const prefs = await import('@renderer/store/prefs')
+    prefs.usePrefs.setState({ mailComposeWindow: true })
+    write({ id: 'c0', saved: 'changed' })
+    await mail.newMessage('acc', { subject: 'In a window' })
+    expect(compose()?.id).toBe('c0')
+    expect(windows()).toMatchObject([{ subject: 'In a window', window: true, minimized: false }])
+  })
+
+  it('keeps the message as a bar, saved as a draft, when its window is closed', async () => {
+    recordDrafts()
+    ms.useMail.setState((s) => void (s.shelf = [html({ window: true, saved: 'changed' })]))
+    editor('c1', 'Typed in the window')
+    mail.composeWindowClosed('c1')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(shelf()).toMatchObject([{ id: 'c1', window: false, minimized: true }])
+    expect(saved).toEqual([
+      { subject: 'Minutes', html: '<div>Typed in the window</div>', text: 'Typed in the window' }
+    ])
+  })
+
+  it('lets a window with nothing written in it just go', () => {
+    ms.useMail.setState((s) => void (s.shelf = [writing({ window: true, text: '', to: [], subject: '' })]))
+    ms.useMail.setState((s) => void (s.shelf[0].start = s.shelf[0].text))
+    mail.composeWindowClosed('c1')
+    expect(shelf()).toEqual([])
+  })
+
+  it('sends from its window, which closes, and Undo brings it back in a window', async () => {
+    ms.useMail.setState((s) => void (s.shelf = [writing({ window: true })]))
+    const sending = mail.sendCompose(undefined, 'c1')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(shelf()).toEqual([])
+    undoButton()()
+    await sending
+    expect(windows()).toMatchObject([{ id: 'c1', sending: false }])
+    expect(compose()).toBeNull()
+  })
+
+  it('brings a message thrown away from its window back there with Undo', () => {
+    ms.useMail.setState(
+      (s) => void (s.shelf = [html({ window: true, saved: 'saved', draft: { kind: 'nextcloud', id: 7 } })])
+    )
+    mail.discardCompose('c1')
+    expect(shelf()).toEqual([])
+    undoButton()()
+    expect(windows()).toMatchObject([{ id: 'c1' }])
+    expect(compose()).toBeNull()
+  })
+
+  it('puts it back in the composer, and the one there aside', () => {
+    ms.useMail.setState((s) => {
+      s.compose = html({ id: 'c2', subject: 'Second', saved: 'saved', draft: { kind: 'nextcloud', id: 2 } })
+      s.shelf = [html({ window: true })]
+    })
+    mail.popInCompose('c1')
+    expect(compose()).toMatchObject({ id: 'c1', window: false, minimized: false })
+    expect(shelf()).toMatchObject([{ id: 'c2', minimized: true }])
+  })
+})

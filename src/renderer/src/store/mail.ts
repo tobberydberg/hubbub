@@ -143,6 +143,8 @@ export interface Compose {
   error?: string
   /** Made smaller, to see the mail behind */
   minimized: boolean
+  /** Written in a window of its own (kept with those put aside, but shown in its window, not as a bar) */
+  window?: boolean
   /** Large files sent as links in the text */
   links?: MailLink[]
   /** While sending: how far it is (bytes, or attachments for Nextcloud Mail) */
@@ -152,7 +154,10 @@ export interface Compose {
 export const useMail = create<{
   accounts: Record<string, MailAccountState>
   compose: Compose | null
-  /** Messages being written that were put aside (shown as bars to take up again), oldest first */
+  /**
+   * Messages being written that were put aside (shown as bars to take up again), oldest first; and those
+   * written in windows of their own
+   */
   shelf: Compose[]
   /** Unread in the inboxes, per server, for the Mail button */
   unread: Record<string, number>

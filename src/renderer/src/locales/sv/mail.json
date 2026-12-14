@@ -666,6 +666,10 @@
     "dark": {
       "asSent": "Visa som det skickades",
       "adapt": "Anpassa till mörkt läge"
+    },
+    "window": {
+      "popOut": "Öppna i ett eget fönster",
+      "popIn": "Tillbaka till Hubbubs fönster"
     }
   },
   "openwith": {

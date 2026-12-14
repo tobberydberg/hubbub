@@ -1150,6 +1150,11 @@
       "adapt": "Adapt the colours",
       "sent": "As it was sent",
       "index": "dark mode theme mail colours colors white original as sent adapt readable contrast night"
+    },
+    "window": {
+      "title": "Open new messages in their own window",
+      "sub": "New messages, replies and forwards open in a window of their own, so you can go anywhere in Hubbub while you write. The pop-out button in the composer does it for one message.",
+      "index": "window pop out popout separate composer new message write own detach"
     }
   },
   "settingsTidy": {

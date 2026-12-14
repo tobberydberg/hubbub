@@ -54,9 +54,10 @@ const close = (): void => setApp({ modal: null })
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
-export function ModalHost() {
+/** The dialog open: in the main window, or (`inWindow`, a message's id) in that message's own window */
+export function ModalHost({ inWindow }: { inWindow?: string }) {
   const modal = useApp((s) => s.modal)
-  if (!modal) return null
+  if (!modal || modal.window !== inWindow) return null
   switch (modal.type) {
     case 'add-server':
       return <AddServerModal onClose={close} serverUrl={modal.serverUrl} />

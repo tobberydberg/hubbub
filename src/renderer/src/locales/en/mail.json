@@ -666,6 +666,10 @@
     "dark": {
       "asSent": "Show as sent",
       "adapt": "Adapt to dark mode"
+    },
+    "window": {
+      "popOut": "Open in its own window",
+      "popIn": "Put back in Hubbub’s window"
     }
   },
   "openwith": {

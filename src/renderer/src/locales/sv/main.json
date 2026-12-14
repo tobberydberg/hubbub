@@ -99,7 +99,8 @@
     "importCalendar": "Importera kalenderfil",
     "exportDiagnostics": "Exportera diagnostik",
     "textFiles": "Text",
-    "callWindow": "Hubbub-samtal"
+    "callWindow": "Hubbub-samtal",
+    "composeWindow": "Nytt meddelande"
   },
   "polish2": {
     "common": {

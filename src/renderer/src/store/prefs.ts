@@ -320,6 +320,8 @@ export interface PrefsState {
   mailCollapsedAccounts: Record<string, string[]>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
+  /** Mail: new messages (and replies and forwards) open in windows of their own */
+  mailComposeWindow: boolean
   /** Files larger than this (MB) are offered as a link instead of attached */
   mailLinkLimitMb: number
   /** How much mail is kept on this computer to read offline: days, all of it, or none */
@@ -481,6 +483,7 @@ export const usePrefs = create<PrefsState>()(
       mailUnified: {},
       mailCollapsedAccounts: {},
       mailPlainText: false,
+      mailComposeWindow: false,
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,
       msRegistration: { clientId: '', tenant: 'common' },

@@ -24,6 +24,8 @@ import {
   ArrowDownRight,
   Maximize2,
   Minimize2,
+  ExternalLink,
+  PanelBottomClose,
   Move,
   Paperclip,
   Quote,
@@ -54,10 +56,11 @@ import {
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { writtenPrint } from '@renderer/lib/mail-draft'
 import { formatBytes } from '@renderer/lib/messages'
-import { setApp, showToast } from '@renderer/store/app'
+import { setApp, showToast, type useApp } from '@renderer/store/app'
 import { contactsOf, useContacts } from '@renderer/store/contacts'
 import {
-  updateCompose,
+  composeById,
+  updateComposeById,
   useMail,
   type Compose,
   type ComposeAttachment,
@@ -75,6 +78,8 @@ import {
   discardCompose,
   keepEditorText,
   minimizeCompose,
+  popInCompose,
+  popOutCompose,
   recentRecipients,
   saveCompose,
   applyAutoSecurity,
@@ -96,6 +101,8 @@ import { useSaveLabel } from './ComposeBars'
 // Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
 // the subject, and the text, with formatting or as plain text. Pictures pasted or dropped into the text
 // go along in it; other files dropped are attached. It's saved as a draft by itself every few seconds.
+// It floats over Mail, or fills a window of its own (see ComposeWindow.tsx): there its dialogs and menus
+// open in that window, and the editor works with that window's document.
 
 /** One empty list, so a selector that finds nothing returns the same value each time */
 const NONE: never[] = []
@@ -115,9 +122,14 @@ function dataUrl(file: File): Promise<string> {
   })
 }
 
-export function MailComposer() {
+/** The composer in Mail, or (`inWindow`: the message's id) the one filling the message's own window */
+export function MailComposer({ inWindow }: { inWindow?: string }) {
+  const c = useMail((s) => (inWindow ? s.shelf.find((x) => x.id === inWindow) : s.compose))
+  return c ? <Composer c={c} inWindow={inWindow} /> : null
+}
+
+function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
   const { t } = useTranslation(['mail', 'common'])
-  const c = useMail((s) => s.compose) as Compose
   const accounts = useMail((s) => s.accounts[c.accountId]?.accounts ?? NONE)
   const editor = useRef<HTMLDivElement | null>(null)
   // The editor going away (plain text chosen, the composer closing because another part is shown): what's
@@ -136,7 +148,13 @@ export function MailComposer() {
   const [large, setLarge] = useState(false)
   const panel = useComposePanel(large)
   // Other messages waiting as bars: the composer in its corner stays above them
-  const withBars = useMail((s) => s.shelf.some((x) => x.accountId === c.accountId))
+  const withBars = useMail((s) => s.shelf.some((x) => x.accountId === c.accountId && !x.window))
+  /** The document and window the editor is in: Hubbub's, or the message's own window */
+  const doc = (): Document => editor.current?.ownerDocument ?? document
+  const win = (): Window => doc().defaultView ?? window
+  /** A dialog: in the message's own window when it has one */
+  const dialog = (modal: NonNullable<ReturnType<typeof useApp.getState>['modal']>): void =>
+    setApp({ modal: { ...modal, ...(inWindow ? { window: inWindow } : {}) } })
   const sendMenu = useMenuState()
   const templateMenu = useMenuState()
   const securityMenu = useMenuState()
@@ -169,13 +187,14 @@ export function MailComposer() {
       editor.current.innerHTML = quoteSafe(c.startHtml)
       // What it says before anything is typed, to tell later whether anything was
       const el = editor.current
-      if (c.saved === 'new') updateCompose((x) => void (x.start = writtenPrint({ ...x, text: el.innerText })))
+      if (c.saved === 'new')
+        updateComposeById(id, (x) => void (x.start = writtenPrint({ ...x, text: el.innerText })))
       editor.current.focus()
       // The cursor at the start, above the signature and quote
-      const range = document.createRange()
+      const range = doc().createRange()
       range.setStart(editor.current, 0)
       range.collapse(true)
-      const sel = window.getSelection()
+      const sel = win().getSelection()
       sel?.removeAllRanges()
       sel?.addRange(range)
     }
@@ -185,10 +204,10 @@ export function MailComposer() {
   useEffect(() => {
     setEditorReader(id, () => {
       const el = editor.current
-      const now = useMail.getState().compose
+      const now = composeById(id)
       // Plain text is in the message itself; while made smaller, the editor holds what was kept when it
       // was (and a hidden editor's text has no line breaks)
-      if (!el || now?.id !== id || now.plain || now.minimized) return null
+      if (!el || !now || now.plain || now.minimized) return null
       return { html: el.innerHTML, text: el.innerText }
     })
     return () => setEditorReader(id, null)
@@ -205,12 +224,14 @@ export function MailComposer() {
     () => accounts.flatMap((a) => a.identities.map((i) => ({ account: a.id, identity: i }))),
     [accounts]
   )
-  const changed = (): void => changeCompose(() => undefined)
+  /** Changes this message */
+  const change = (fn: (x: Compose) => void): void => changeCompose(fn, id)
+  const changed = (): void => change(() => undefined)
 
   const swapSignature = (account: string, identityId: string): void => {
     const acc = accounts.find((a) => a.id === account)
     const next = acc?.identities.find((i) => i.id === identityId)
-    changeCompose((x) => {
+    change((x) => {
       x.account = account
       x.identityId = identityId
       x.security = securityDefault(c.accountId, next?.email)
@@ -226,7 +247,7 @@ export function MailComposer() {
     if (sig && html) sig.innerHTML = html
     else if (sig) sig.remove()
     else if (html) {
-      const div = document.createElement('div')
+      const div = doc().createElement('div')
       div.className = 'hubbub-signature'
       div.innerHTML = html
       const quote = el.querySelector('blockquote')
@@ -256,14 +277,14 @@ export function MailComposer() {
         size: f.size
       })
     }
-    if (list.length) changeCompose((x) => void x.attachments.push(...list))
+    if (list.length) change((x) => void x.attachments.push(...list))
     if (tooBig.length) setBig((b) => [...b, ...tooBig])
   }
 
   const attachAnyway = async (f: BigFile): Promise<void> => {
     setBig((b) => b.filter((x) => x.id !== f.id))
     const data = await readFile(f.file)
-    changeCompose(
+    change(
       (x) =>
         void x.attachments.push({
           uid: crypto.randomUUID(),
@@ -282,7 +303,7 @@ export function MailComposer() {
     const block = linkBlock(link)
     const el = editor.current
     if (c.plain || !el) {
-      changeCompose((x) => {
+      change((x) => {
         const at = x.text.search(new RegExp(`\\n-- \\n|\\n\\n(${quoteHeaderSource()})\\n`))
         x.text =
           at >= 0
@@ -292,36 +313,34 @@ export function MailComposer() {
       })
       return
     }
-    const div = document.createElement('div')
+    const div = doc().createElement('div')
     div.innerHTML = block.html
     const node = div.firstElementChild ?? div
     const before = el.querySelector('.hubbub-signature') ?? el.querySelector('blockquote')
     const anchor = before?.previousElementSibling ?? before
     if (anchor) el.insertBefore(node, anchor)
     else el.appendChild(node)
-    changeCompose((x) => void (x.links = [...(x.links ?? []), link]))
+    change((x) => void (x.links = [...(x.links ?? []), link]))
   }
 
   const fromNextcloud = (): void => {
-    setApp({
-      modal: {
-        type: 'pick-files',
-        accountId: c.accountId,
-        title: t('compose.attachFromNextcloud'),
-        confirmLabel: t('compose.attach'),
-        onPick: (files) =>
-          changeCompose((x) => {
-            for (const f of files)
-              x.attachments.push({
-                uid: crypto.randomUUID(),
-                kind: 'nextcloud',
-                name: f.name,
-                type: f.mime || 'application/octet-stream',
-                path: f.path,
-                size: f.size
-              })
-          })
-      }
+    dialog({
+      type: 'pick-files',
+      accountId: c.accountId,
+      title: t('compose.attachFromNextcloud'),
+      confirmLabel: t('compose.attach'),
+      onPick: (files) =>
+        change((x) => {
+          for (const f of files)
+            x.attachments.push({
+              uid: crypto.randomUUID(),
+              kind: 'nextcloud',
+              name: f.name,
+              type: f.mime || 'application/octet-stream',
+              path: f.path,
+              size: f.size
+            })
+        })
     })
   }
 
@@ -331,7 +350,7 @@ export function MailComposer() {
       return addFiles([file])
     }
     editor.current?.focus()
-    document.execCommand(
+    doc().execCommand(
       'insertHTML',
       false,
       `<img src="${await dataUrl(file)}" alt="${escapeHtml(file.name)}">`
@@ -353,7 +372,7 @@ export function MailComposer() {
       e.preventDefault()
       e.stopPropagation()
       if (item.kind === 'file')
-        changeCompose(
+        change(
           (x) =>
             void x.attachments.push({
               uid: crypto.randomUUID(),
@@ -371,7 +390,7 @@ export function MailComposer() {
             item.email ??
             (await emailsOf(c.accountId, { userId: item.userId, name: item.name }).catch(() => []))[0]
           if (!email) return showToast(t('compose.noAddress', { name: item.name }), 'error')
-          changeCompose((x) => {
+          change((x) => {
             if (![...x.to, ...x.cc, ...x.bcc].some((a) => a.email.toLowerCase() === email.toLowerCase()))
               x.to.push({ email, name: item.name })
           })
@@ -389,31 +408,28 @@ export function MailComposer() {
 
   const command = (cmd: string, value?: string) => () => {
     editor.current?.focus()
-    document.execCommand(cmd, false, value)
+    doc().execCommand(cmd, false, value)
     changed()
   }
 
   const link = (): void => {
-    const sel = window.getSelection()
+    const sel = win().getSelection()
     const range = sel?.rangeCount ? sel.getRangeAt(0) : null
-    setApp({
-      modal: {
-        type: 'ask-name',
-        title: t('compose.linkTo'),
-        placeholder: 'https://',
-        confirmLabel: t('compose.addLink'),
-        onSubmit: async (url) => {
-          const href = /^(https?:|mailto:)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`
-          editor.current?.focus()
-          if (range) {
-            sel?.removeAllRanges()
-            sel?.addRange(range)
-          }
-          if (range && !range.collapsed) document.execCommand('createLink', false, href)
-          else
-            document.execCommand('insertHTML', false, `<a href="${escapeHtml(href)}">${escapeHtml(href)}</a>`)
-          changed()
+    dialog({
+      type: 'ask-name',
+      title: t('compose.linkTo'),
+      placeholder: 'https://',
+      confirmLabel: t('compose.addLink'),
+      onSubmit: async (url) => {
+        const href = /^(https?:|mailto:)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`
+        editor.current?.focus()
+        if (range) {
+          sel?.removeAllRanges()
+          sel?.addRange(range)
         }
+        if (range && !range.collapsed) doc().execCommand('createLink', false, href)
+        else doc().execCommand('insertHTML', false, `<a href="${escapeHtml(href)}">${escapeHtml(href)}</a>`)
+        changed()
       }
     })
   }
@@ -421,12 +437,12 @@ export function MailComposer() {
   const togglePlain = (): void => {
     if (!c.plain) {
       const text = editor.current?.innerText ?? ''
-      changeCompose((x) => {
+      change((x) => {
         x.plain = true
         x.text = text
       })
     } else {
-      changeCompose((x) => {
+      change((x) => {
         x.plain = false
         x.startHtml = textToHtml(x.text)
       })
@@ -435,16 +451,14 @@ export function MailComposer() {
 
   const send = (at?: number): void => {
     const text = c.plain ? c.text : (editor.current?.innerText ?? '')
-    const go = (): void => void sendCompose(at)
+    const go = (): void => void sendCompose(at, id)
     if (!c.attachments.length && mentionsAttachment(text)) {
-      setApp({
-        modal: {
-          type: 'confirm',
-          title: t('compose.noAttachmentTitle'),
-          body: t('compose.noAttachmentBody'),
-          confirmLabel: at ? t('compose.scheduleAnyway') : t('compose.sendAnyway'),
-          onConfirm: go
-        }
+      dialog({
+        type: 'confirm',
+        title: t('compose.noAttachmentTitle'),
+        body: t('compose.noAttachmentBody'),
+        confirmLabel: at ? t('compose.scheduleAnyway') : t('compose.sendAnyway'),
+        onConfirm: go
       })
     } else go()
   }
@@ -463,7 +477,8 @@ export function MailComposer() {
           return
         }
         send(unix * 1000)
-      }
+      },
+      inWindow
     )
   }
 
@@ -479,13 +494,13 @@ export function MailComposer() {
   const insertTemplate = (id: string): void => {
     const tpl = templates.find((x) => x.id === id)
     if (!tpl) return
-    if (!c.subject && tpl.subject) changeCompose((x) => void (x.subject = tpl.subject))
+    if (!c.subject && tpl.subject) change((x) => void (x.subject = tpl.subject))
     if (c.plain) {
       const plain = new DOMParser().parseFromString(tpl.html, 'text/html').body.innerText
-      changeCompose((x) => void (x.text = `${plain}${x.text}`))
+      change((x) => void (x.text = `${plain}${x.text}`))
     } else {
       editor.current?.focus()
-      document.execCommand('insertHTML', false, tpl.html)
+      doc().execCommand('insertHTML', false, tpl.html)
       changed()
     }
   }
@@ -494,24 +509,22 @@ export function MailComposer() {
     const clone = editor.current?.cloneNode(true) as HTMLElement | undefined
     clone?.querySelector('.hubbub-signature')?.remove()
     const html = c.plain ? textToHtml(c.text) : (clone?.innerHTML ?? '')
-    setApp({
-      modal: {
-        type: 'ask-name',
-        title: t('compose.saveTemplateTitle'),
-        placeholder: t('compose.templateName'),
-        confirmLabel: t('common:actions.save'),
-        initial: c.subject,
-        onSubmit: async (name) => {
-          if (!name.trim()) return false
-          const prefs = usePrefs.getState()
-          prefs.set({
-            mailTemplates: [
-              ...prefs.mailTemplates,
-              { id: crypto.randomUUID().slice(0, 8), name: name.trim(), subject: c.subject, html }
-            ]
-          })
-          showToast(t('compose.templateSaved'))
-        }
+    dialog({
+      type: 'ask-name',
+      title: t('compose.saveTemplateTitle'),
+      placeholder: t('compose.templateName'),
+      confirmLabel: t('common:actions.save'),
+      initial: c.subject,
+      onSubmit: async (name) => {
+        if (!name.trim()) return false
+        const prefs = usePrefs.getState()
+        prefs.set({
+          mailTemplates: [
+            ...prefs.mailTemplates,
+            { id: crypto.randomUUID().slice(0, 8), name: name.trim(), subject: c.subject, html }
+          ]
+        })
+        showToast(t('compose.templateSaved'))
       }
     })
   }
@@ -535,12 +548,16 @@ export function MailComposer() {
   // Made smaller, it stays as it is, only out of sight (see ComposeBars): the editor keeps what's typed
   // in it, where the cursor was, and what can be undone
   return (
-    <div className="mail-compose-backdrop" hidden={c.minimized} ref={panel.layerRef}>
+    <div
+      className={inWindow ? 'mail-compose-window' : 'mail-compose-backdrop'}
+      hidden={c.minimized && !inWindow}
+      ref={inWindow ? undefined : panel.layerRef}
+    >
       <div
-        ref={panel.panelRef}
-        className={`mail-compose${large ? ' large' : panel.floating ? ' floating' : withBars ? ' above-bars' : ''}`}
-        style={panel.style}
-        role="dialog"
+        ref={inWindow ? undefined : panel.panelRef}
+        className={`mail-compose${inWindow ? ' in-window' : large ? ' large' : panel.floating ? ' floating' : withBars ? ' above-bars' : ''}`}
+        style={inWindow ? undefined : panel.style}
+        role={inWindow ? 'main' : 'dialog'}
         aria-label={t('sidebar.newMessage')}
         onKeyDown={onKey}
         onDragOver={(e) =>
@@ -550,12 +567,21 @@ export function MailComposer() {
         }
         onDrop={(e) => onDrop(e, false)}
       >
-        <header className="mail-compose-head" {...panel.head}>
+        <header className="mail-compose-head" {...(inWindow ? {} : panel.head)}>
           <span className="mail-compose-title">{c.subject || t('sidebar.newMessage')}</span>
           <span className={`mail-compose-status${c.saved === 'failed' ? ' failed' : ''}`} role="status">
             {status}
           </span>
-          {!large && (
+          {inWindow && (
+            <button
+              className="icon-btn small"
+              title={t('mailRead.window.popIn')}
+              onClick={() => popInCompose(id)}
+            >
+              <PanelBottomClose size={15} />
+            </button>
+          )}
+          {!large && !inWindow && (
             <button
               className="icon-btn small mail-compose-move"
               title={t('mailUx.panel.move')}
@@ -565,25 +591,32 @@ export function MailComposer() {
               <Move size={15} />
             </button>
           )}
-          {panel.floating && (
+          {panel.floating && !inWindow && (
             <button className="icon-btn small" title={t('mailUx.panel.dock')} onClick={panel.dock}>
               <ArrowDownRight size={15} />
             </button>
           )}
-          <button
-            className="icon-btn small"
-            title={t('compose.minimize')}
-            onClick={() => minimizeCompose(true)}
-          >
-            <Minimize2 size={15} />
-          </button>
-          <button
-            className="icon-btn small"
-            title={large ? t('compose.smaller') : t('compose.larger')}
-            onClick={() => setLarge(!large)}
-          >
-            <Maximize2 size={15} />
-          </button>
+          {!inWindow && (
+            <>
+              <button
+                className="icon-btn small"
+                title={t('compose.minimize')}
+                onClick={() => minimizeCompose(true)}
+              >
+                <Minimize2 size={15} />
+              </button>
+              <button className="icon-btn small" title={t('mailRead.window.popOut')} onClick={popOutCompose}>
+                <ExternalLink size={15} />
+              </button>
+              <button
+                className="icon-btn small"
+                title={large ? t('compose.smaller') : t('compose.larger')}
+                onClick={() => setLarge(!large)}
+              >
+                <Maximize2 size={15} />
+              </button>
+            </>
+          )}
           <button className="icon-btn small" title={t('mailUx.closeKeeps')} onClick={close}>
             <X size={16} />
           </button>
@@ -611,16 +644,16 @@ export function MailComposer() {
           label={t('compose.to')}
           accountId={c.accountId}
           list={c.to}
-          onChange={(list) => changeCompose((x) => void (x.to = list))}
+          onChange={(list) => change((x) => void (x.to = list))}
           extra={
             <span className="mail-compose-ccbcc">
               {!c.showCc && (
-                <button className="link-btn" onClick={() => changeCompose((x) => void (x.showCc = true))}>
+                <button className="link-btn" onClick={() => change((x) => void (x.showCc = true))}>
                   {t('compose.cc')}
                 </button>
               )}
               {!c.showBcc && (
-                <button className="link-btn" onClick={() => changeCompose((x) => void (x.showBcc = true))}>
+                <button className="link-btn" onClick={() => change((x) => void (x.showBcc = true))}>
                   {t('compose.bcc')}
                 </button>
               )}
@@ -633,7 +666,7 @@ export function MailComposer() {
             label={t('compose.cc')}
             accountId={c.accountId}
             list={c.cc}
-            onChange={(list) => changeCompose((x) => void (x.cc = list))}
+            onChange={(list) => change((x) => void (x.cc = list))}
           />
         )}
         {c.showBcc && (
@@ -641,7 +674,7 @@ export function MailComposer() {
             label={t('compose.bcc')}
             accountId={c.accountId}
             list={c.bcc}
-            onChange={(list) => changeCompose((x) => void (x.bcc = list))}
+            onChange={(list) => change((x) => void (x.bcc = list))}
           />
         )}
         <div className="mail-compose-row">
@@ -649,7 +682,7 @@ export function MailComposer() {
             className="mail-compose-subject"
             placeholder={t('compose.subject')}
             value={c.subject}
-            onChange={(e) => changeCompose((x) => void (x.subject = e.target.value))}
+            onChange={(e) => change((x) => void (x.subject = e.target.value))}
           />
         </div>
         {!c.plain && (
@@ -746,7 +779,7 @@ export function MailComposer() {
             className="mail-compose-text"
             value={c.text}
             autoFocus={!!c.to.length}
-            onChange={(e) => changeCompose((x) => void (x.text = e.target.value))}
+            onChange={(e) => change((x) => void (x.text = e.target.value))}
             onDrop={(e) => onDrop(e, false)}
           />
         ) : (
@@ -772,7 +805,7 @@ export function MailComposer() {
                   title={t('common:actions.remove')}
                   aria-label={t('a11y.removeName', { name: a.name })}
                   onClick={() =>
-                    changeCompose((x) => void (x.attachments = x.attachments.filter((y) => y.uid !== a.uid)))
+                    change((x) => void (x.attachments = x.attachments.filter((y) => y.uid !== a.uid)))
                   }
                 >
                   <X size={12} />
@@ -943,7 +976,7 @@ export function MailComposer() {
             checked={c.receipt}
             onClick={() => {
               sendMenu.close()
-              changeCompose((x) => void (x.receipt = !x.receipt))
+              change((x) => void (x.receipt = !x.receipt))
             }}
           />
         </Menu>
@@ -954,10 +987,10 @@ export function MailComposer() {
           people={[...c.to, ...c.cc].map((x) => x.email)}
           onClose={() => setOffer(false)}
           onInsert={(text) => {
-            if (c.plain) changeCompose((x) => void (x.text = `${text}\n\n${x.text}`))
+            if (c.plain) change((x) => void (x.text = `${text}\n\n${x.text}`))
             else {
               editor.current?.focus()
-              document.execCommand('insertHTML', false, textToHtml(text))
+              doc().execCommand('insertHTML', false, textToHtml(text))
               changed()
             }
           }}
@@ -975,7 +1008,7 @@ export function MailComposer() {
                 checked={c.security.protocol === p}
                 hint={keys ? (keys.sign[p] ? t('compose.yourKey') : t('compose.noKeyOfYours')) : undefined}
                 onClick={() =>
-                  changeCompose((x) => {
+                  change((x) => {
                     x.security = { ...x.security, protocol: p }
                     x.securityAuto = false
                   })
@@ -989,7 +1022,7 @@ export function MailComposer() {
             checked={c.security.sign}
             disabled={!!keys && !keys.sign[c.security.protocol] && !c.security.sign}
             onClick={() =>
-              changeCompose((x) => {
+              change((x) => {
                 x.security = { ...x.security, sign: !x.security.sign }
                 x.securityAuto = false
               })
@@ -1000,7 +1033,7 @@ export function MailComposer() {
             label={t('compose.encrypt')}
             checked={c.security.encrypt}
             onClick={() =>
-              changeCompose((x) => {
+              change((x) => {
                 x.security = { ...x.security, encrypt: !x.security.encrypt }
                 x.securityAuto = false
               })

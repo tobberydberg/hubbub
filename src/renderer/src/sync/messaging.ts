@@ -41,9 +41,11 @@ export function pickTime(
   title: string,
   confirmLabel: string,
   initial: number,
-  onPick: (at: number) => void
+  onPick: (at: number) => void,
+  /** In a message's own window (its id) */
+  inWindow?: string
 ): void {
-  setApp({ modal: { type: 'pick-time', title, confirmLabel, initial, onPick } })
+  setApp({ modal: { type: 'pick-time', title, confirmLabel, initial, onPick, window: inWindow } })
 }
 
 export async function pinMessage(

@@ -1150,6 +1150,11 @@
       "adapt": "Anpassa färgerna",
       "sent": "Som det skickades",
       "index": "mörkt läge tema e-post färger vit original som skickat anpassa läsbar kontrast natt dark"
+    },
+    "window": {
+      "title": "Öppna nya meddelanden i ett eget fönster",
+      "sub": "Nya meddelanden, svar och vidarebefordringar öppnas i ett eget fönster, så att du kan gå var som helst i Hubbub medan du skriver. Knappen för eget fönster i redigeraren gör det för ett meddelande.",
+      "index": "fönster eget separat skriv nytt meddelande lossa popout window"
     }
   },
   "settingsTidy": {
