@@ -1136,6 +1136,15 @@
       "index": "quoted quote reply earlier messages fold folded hide show collapse expand history"
     }
   },
+  "mailRead": {
+    "order": {
+      "title": "Order in a conversation",
+      "sub": "Which message of a conversation the reader shows first",
+      "newest": "Newest on top",
+      "oldest": "Oldest on top",
+      "index": "order conversation thread newest oldest latest first top bottom reverse chronological"
+    }
+  },
   "settingsTidy": {
     "nav": {
       "files": "Files"

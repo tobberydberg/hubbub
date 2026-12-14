@@ -6,6 +6,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Newest message on top in a conversation**: the reader now shows a conversation's latest message first.
+  To read it from the start as before, choose **Oldest on top** in **Settings → Mail → Reading → Order in a
+  conversation**.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added

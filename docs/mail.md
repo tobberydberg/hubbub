@@ -32,7 +32,9 @@ in **Settings → Mail → Account**:
   Settings → Mail.
 - **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
   In a conversation, the newest and the unread messages are open; click an earlier one to open it, and
-  click an open message's header bar (or its date, from the keyboard) to collapse it again.
+  click an open message's header bar (or its date, from the keyboard) to collapse it again. The newest
+  message is on top; choose **Oldest on top** in **Settings → Mail → Reading → Order in a conversation** to
+  read it from the start.
 - **Choose several**: ⌘-click (Ctrl-click) and Shift-click, then act on all of them from the bar above.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.

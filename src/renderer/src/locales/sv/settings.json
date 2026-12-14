@@ -1136,6 +1136,15 @@
       "index": "citerad citat svar tidigare meddelanden dölj visa fäll ihop expandera historik quoted"
     }
   },
+  "mailRead": {
+    "order": {
+      "title": "Ordning i en konversation",
+      "sub": "Vilket meddelande i en konversation som visas först",
+      "newest": "Nyaste överst",
+      "oldest": "Äldsta överst",
+      "index": "ordning konversation tråd nyaste äldsta senaste först överst nederst omvänd kronologisk order"
+    }
+  },
   "settingsTidy": {
     "nav": {
       "files": "Filer"

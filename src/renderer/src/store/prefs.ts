@@ -308,6 +308,8 @@ export interface PrefsState {
   mailMarkRead: MailMarkRead
   /** Mail: the earlier messages quoted at the end of a reply, folded away (until asked for) or shown */
   mailQuotedText: 'folded' | 'shown'
+  /** Mail: the messages of a conversation in the reader, the newest or the oldest on top */
+  mailConversationOrder: 'newest' | 'oldest'
   /** Mail: messages grouped into conversations in the list */
   mailConversations: boolean
   /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
@@ -471,6 +473,7 @@ export const usePrefs = create<PrefsState>()(
       mailInviteTrash: 'off',
       mailMarkRead: '3s',
       mailQuotedText: 'folded',
+      mailConversationOrder: 'newest',
       mailConversations: true,
       mailUnified: {},
       mailCollapsedAccounts: {},

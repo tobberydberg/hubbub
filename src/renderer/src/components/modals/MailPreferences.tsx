@@ -10,6 +10,7 @@ import { useApp } from '@renderer/store/app'
 import { roleName } from '@renderer/lib/mail-folders'
 import { UNIFIED_ROLES, unifiedRoles } from '@renderer/lib/mail-unified'
 import { MailQuotedSetting } from './settings/MailQuotedSetting'
+import { MailOrderSetting } from './settings/MailReaderSettings'
 import { useMail } from '@renderer/store/mail'
 import { forgetMail } from '@renderer/sync/mail'
 import { Toggle } from '../common/Modal'
@@ -45,6 +46,7 @@ export function MailReading() {
         </select>
       </Row>
       <MailQuotedSetting />
+      <MailOrderSetting />
       <Row title={t('mailPrefs.conversations.title')} sub={t('mailPrefs.conversations.sub')}>
         <Toggle on={p.mailConversations} onChange={(v) => p.set({ mailConversations: v })} />
       </Row>

@@ -87,8 +87,9 @@ import { MessageDetails, MessageRecipients } from './MessageHeaders'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
 
-// The conversation open: its subject and what can be done with it, then its messages, oldest first: the
-// newest and the unread ones in full, the others as a line to open. Above a message's text, Mail says
+// The conversation open: its subject and what can be done with it, then its messages, the newest or the
+// oldest on top (Settings → Mail → Reading): the newest and the unread ones in full, the others as a line
+// to open. Above a message's text, Mail says
 // what it noticed (a sender it can't confirm, pictures it didn't load, a read receipt asked for, a
 // mailing list to leave, an invitation).
 
@@ -102,6 +103,7 @@ export function MailReader({ accountId }: { accountId: string }) {
   const talk = useHasTalk(accountId)
   const open = useMail((s) => s.accounts[accountId]?.open)
   const selectedCount = useMail((s) => s.accounts[accountId]?.selected.length ?? 0)
+  const newestFirst = usePrefs((s) => s.mailConversationOrder !== 'oldest')
   const menu = useMenuState()
 
   if (!open) {
@@ -123,7 +125,9 @@ export function MailReader({ accountId }: { accountId: string }) {
     )
   }
 
+  // Kept oldest first; shown newest first when chosen
   const messages = open.messages
+  const shown = newestFirst ? messages.slice().reverse() : messages
   const latest = messages[messages.length - 1]
   if (!latest) return null
   const latestBody = open.read[mailKey(latest)]?.body
@@ -219,7 +223,7 @@ export function MailReader({ accountId }: { accountId: string }) {
         </div>
       </header>
       <div className="mail-reader-scroll">
-        {messages.map((m) => {
+        {shown.map((m) => {
           const key = mailKey(m)
           return open.expanded.includes(key) ? (
             <MessageCard
