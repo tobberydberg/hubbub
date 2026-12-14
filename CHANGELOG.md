@@ -47,6 +47,20 @@ All notable changes to Hubbub are documented here. The format follows
   too.
 - **Pull to check for new mail**: at the top of Mail's list, keep scrolling up with the trackpad or wheel
   until the ring is full, and Hubbub looks for new mail. Ordinary scrolling never sets it off.
+- **Hide the mini call window without leaving the call**: a **×** in its top right corner (shown when you
+  point at the window) hides it; the call goes on. It shows again the next time you leave Hubbub after
+  being back in the main window or the popped-out call. Before, only Cmd/Ctrl+W hid it, and only the main
+  window brought it back.
+- **New in the top bar while the sidebar is hidden**: hide a part's sidebar and its New button moves to the
+  top bar, next to the sidebar button, and does the same: New message, New event, New task, New note, New
+  board, New contact, New chat, Files' New menu (folder, upload, whiteboard) and the chat's menu (channel,
+  direct message, call, browse, category). In a narrow window it shows only its icon.
+- **See what Focus held back**: the Focus chip in the top bar has two parts. The left one ("Focus · 5") lists
+  what was held back while you focus, with why and since when: chat by conversation (how many, who wrote
+  the latest and what), new mail, and invitations and Nextcloud's notifications. Click a row to open it;
+  **Clear** empties the list. The gear opens the Focus settings, as the chip did before. The list is kept
+  only while Hubbub runs. Invitations and Nextcloud's notifications held back are now counted and summed up
+  when focus time ends, too; before, they were dropped.
 
 ### Changed
 
@@ -82,6 +96,12 @@ All notable changes to Hubbub are documented here. The format follows
   row has its icon on the left. The full repeat rule is still under **Custom…**.
 - **Unread mail shows with a blue dot** left of the sender in Mail's list, instead of a bar at the row's edge;
   the bar (or bold only) can be chosen in **Settings → Mail → Reading → How unread mail shows**.
+- **The sidebar button takes the logo's place in the top bar**: the Hubbub logo and name are gone; the button
+  that shows and hides the sidebar is at the left end, right after the window's buttons on a Mac. The search
+  stays in the middle.
+- **Message layouts get clearer names**: Settings → Appearance → Message layout now offers **Standard (Teams
+  style)**, your own messages on the right, first, and **Newsgroup (Mattermost style)**, everyone on the left.
+  New users start on Standard; if you used Hubbub before, you keep the layout you had.
 
 ### Fixed
 
@@ -92,6 +112,9 @@ All notable changes to Hubbub are documented here. The format follows
   sent with its own colours.
 - **Designed mail keeps its look**: styles a mail keeps at its start (as most newsletters and Outlook do) were
   thrown away, so such mail showed without its layout and colours. They're now kept, cleaned like the rest.
+- **The mini call window shows while the call is popped out**: it now shows whenever neither Hubbub's
+  window nor the popped-out call has the focus. Before, a popped-out call that was still partly on screen
+  (behind another app, or on another screen) kept it away.
 
 ## [0.16.0] - 2026-12-14
 

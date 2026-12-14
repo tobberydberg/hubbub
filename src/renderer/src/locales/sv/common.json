@@ -129,8 +129,20 @@
     "addAnotherServer": "Lägg till en server till…",
     "focus": {
       "chip": "Fokus",
-      "title": "Fokustid ({{reason}}): bara VIP-personer och samtal ger notiser. Inställningar → Notiser.",
-      "titleHeld": "Fokustid ({{reason}}): bara VIP-personer och samtal ger notiser; {{held}} väntar. Inställningar → Notiser."
+      "open": "Fokustid ({{reason}}): se vad som väntar",
+      "settings": "Inställningar för fokustid",
+      "heldTitle": "Väntar medan du fokuserar",
+      "since": "{{reason}} sedan {{time}}",
+      "through": "bara VIP-personer och samtal kommer fram",
+      "throughMentions": "bara VIP-personer, omnämnanden och samtal kommer fram",
+      "groups": {
+        "chat": "Chatt",
+        "mail": "E-post",
+        "other": "Inbjudningar och Nextcloud"
+      },
+      "empty": "Inget väntar än. Det som kommer medan du fokuserar hamnar här.",
+      "clear": "Rensa",
+      "settingsLink": "Inställningar för fokustid…"
     }
   },
   "search": {
@@ -263,6 +275,7 @@
     "hide": "Dölj sidofältet ({{key}})",
     "showLabel": "Visa sidofältet",
     "addChannels": "Lägg till kanaler",
+    "new": "Nytt",
     "findChannel": "Hitta kanal",
     "threads": "Trådar",
     "unreadThreads_one": "{{count}} oläst",
@@ -341,7 +354,10 @@
       "mails_one": "{{count}} e-postmeddelande",
       "mails_other": "{{count}} e-postmeddelanden",
       "summary": "Medan du fokuserade: {{what}}",
-      "summaryBoth": "Medan du fokuserade: {{chat}} och {{mail}}"
+      "summaryBoth": "Medan du fokuserade: {{chat}} och {{mail}}",
+      "summaryThree": "Medan du fokuserade: {{a}}, {{b}} och {{c}}",
+      "others_one": "{{count}} annan notis",
+      "others_other": "{{count}} andra notiser"
     }
   },
   "certificate": {

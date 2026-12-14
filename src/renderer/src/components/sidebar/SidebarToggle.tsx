@@ -33,7 +33,7 @@ export function toggleSidebar(): void {
   prefs.set({ sidebarHidden: { ...prefs.sidebarHidden, [part]: !prefs.sidebarHidden[part] } })
 }
 
-/** In the top bar, next to the name */
+/** At the left end of the top bar */
 export function SidebarToggleButton() {
   const { t } = useTranslation()
   const part = usePart()

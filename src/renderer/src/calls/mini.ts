@@ -14,20 +14,29 @@ export interface Surfaces {
   /** That window is on screen: not minimised, hidden or (macOS) wholly covered */
   popoutShown: boolean
   popoutFocused: boolean
-  /** It was closed by hand (Cmd/Ctrl+W) and stays away until Hubbub has the focus again */
+  /**
+   * Hidden by hand (its × or Cmd/Ctrl+W): away until one of Hubbub's windows, the main one or the
+   * popped-out call, has had the focus again
+   */
   dismissed: boolean
 }
 
 /**
- * Whether the mini window shows: in a call, while Hubbub's window with the call isn't in front (hidden,
- * minimised, or another app has the focus). Never while the call is popped out and that window is on
- * screen: it is the call's small window already.
+ * Whether the mini window shows: in a call, whenever neither of Hubbub's windows with the call (the main
+ * one, the popped-out call) has the focus, whether or not the popped-out call is still partly on screen
+ * behind another app or on another screen. Also while the popped-out call is minimised and you work in
+ * the main window, as nothing else shows the call then.
  */
 export function miniWanted(s: Surfaces): boolean {
   // Clicking the mini window's buttons takes the focus from the others, which keeps it there
-  if (!s.enabled || !s.inCall || s.dismissed) return false
-  if (s.poppedOut) return !s.popoutShown && !s.popoutFocused
-  return !s.mainFocused
+  if (!s.enabled || !s.inCall || s.dismissed || s.popoutFocused) return false
+  if (!s.mainFocused) return true
+  return s.poppedOut && !s.popoutShown
+}
+
+/** Whether hiding the mini window by hand is over: one of Hubbub's windows has had the focus since */
+export function miniDismissalOver(s: Pick<Surfaces, 'mainFocused' | 'popoutFocused'>): boolean {
+  return s.mainFocused || s.popoutFocused
 }
 
 /**

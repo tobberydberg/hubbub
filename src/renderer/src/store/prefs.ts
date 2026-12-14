@@ -213,7 +213,10 @@ export interface PrefsState {
   calendarGroupsFolded: Record<string, string[]>
   /** Previews of the first link in messages, from Nextcloud */
   linkPreviews: boolean
-  /** Conversations: everyone on the left (Mattermost), or your own messages on the right (Teams) */
+  /**
+   * Conversations: your own messages on the right ('teams', shown as Standard), or everyone on the left
+   * ('standard', shown as Newsgroup, like Mattermost)
+   */
   chatLayout: ChatLayout
   /** Conversations: a box around each message, in these colours */
   chatBubbles: boolean
@@ -416,7 +419,8 @@ export const usePrefs = create<PrefsState>()(
       sidebarHidden: {},
       calendarGroupsFolded: {},
       linkPreviews: true,
-      chatLayout: 'standard',
+      // New users start with Teams' layout; who used Hubbub before keeps theirs (see migrate)
+      chatLayout: 'teams',
       chatBubbles: false,
       bubbleTheme: 'blue',
       calendarView: 'week',
@@ -571,6 +575,9 @@ export const usePrefs = create<PrefsState>()(
           if (old.callHidePeople) prefs.callPeople = 'hidden'
           delete old.callHidePeople
         }
+        // The layout used to start as 'standard' (Newsgroup) and is now 'teams': what was kept from before it
+        // could be chosen had the old one. (Prefs kept since version 5 always have it.)
+        if (!prefs.chatLayout) prefs.chatLayout = 'standard'
         return prefs as PrefsState
       }
     }

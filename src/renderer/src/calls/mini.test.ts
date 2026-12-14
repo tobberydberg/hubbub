@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CallParticipant } from '@renderer/store/call'
-import { defaultMiniPosition, miniSpeaker, miniWanted, type Surfaces } from './mini'
+import { defaultMiniPosition, miniDismissalOver, miniSpeaker, miniWanted, type Surfaces } from './mini'
 
 const base: Surfaces = {
   enabled: true,
@@ -24,12 +24,37 @@ describe('miniWanted', () => {
     expect(miniWanted({ ...base, mainFocused: false, enabled: false })).toBe(false)
     expect(miniWanted({ ...base, mainFocused: false, dismissed: true })).toBe(false)
   })
-  it('stays away while the popped-out call is on screen, also behind another app', () => {
-    expect(miniWanted({ ...base, mainFocused: false, poppedOut: true, popoutShown: true })).toBe(false)
+  it('shows while the popped-out call is on screen but another app has the focus', () => {
+    // Partly visible behind another app, or on another screen
+    expect(miniWanted({ ...base, mainFocused: false, poppedOut: true, popoutShown: true })).toBe(true)
+    expect(miniWanted({ ...base, mainFocused: false, poppedOut: true, popoutShown: false })).toBe(true)
+  })
+  it('stays away while the popped-out call has the focus', () => {
+    expect(
+      miniWanted({ ...base, mainFocused: false, poppedOut: true, popoutShown: true, popoutFocused: true })
+    ).toBe(false)
+  })
+  it('stays away with the main window in front while the popped-out call is on screen', () => {
+    expect(miniWanted({ ...base, poppedOut: true, popoutShown: true })).toBe(false)
   })
   it('shows when the popped-out call is minimised, also with the main window in front', () => {
     expect(miniWanted({ ...base, poppedOut: true, popoutShown: false })).toBe(true)
     expect(miniWanted({ ...base, poppedOut: true, popoutShown: false, popoutFocused: true })).toBe(false)
+  })
+  it('stays hidden by hand also with the popped-out call behind another app', () => {
+    expect(
+      miniWanted({ ...base, mainFocused: false, poppedOut: true, popoutShown: true, dismissed: true })
+    ).toBe(false)
+  })
+})
+
+describe('miniDismissalOver', () => {
+  it('ends when the main window or the popped-out call has the focus', () => {
+    expect(miniDismissalOver({ mainFocused: true, popoutFocused: false })).toBe(true)
+    expect(miniDismissalOver({ mainFocused: false, popoutFocused: true })).toBe(true)
+  })
+  it('lasts while another app has the focus', () => {
+    expect(miniDismissalOver({ mainFocused: false, popoutFocused: false })).toBe(false)
   })
 })
 

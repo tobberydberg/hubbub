@@ -1,6 +1,6 @@
 # Chat
 
-Hubbub's chat is Nextcloud Talk, laid out like Mattermost. Everything you do here is in Talk, so it shows
+Hubbub's chat is Nextcloud Talk, with a sidebar like Mattermost's. Everything you do here is in Talk, so it shows
 the same in Talk on the web and on your phone.
 
 ## The sidebar
@@ -103,8 +103,9 @@ start with `//` to send a message that begins with `/`.
 - **Shared items**: the button in the header lists everything shared in the conversation: pictures, files,
   voice messages, recordings, polls and more.
 
-The look is yours: Settings → Appearance can put your own messages on the right, as in Teams, and put each
-message in a box.
+The look is yours: Settings → Appearance → **Message layout** puts your own messages on the right, as in
+Teams (**Standard**, where new users start), or everyone on the left, as in Mattermost (**Newsgroup**), and
+can put each message in a box.
 
 ## Your status and other people
 

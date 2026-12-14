@@ -22,7 +22,7 @@ vi.mock('./desktop-notify', () => ({
   desktopNotify: (o: Record<string, unknown>, onClick?: () => void) => h.notify(o, onClick),
   kindLabel: (k: string) => `kind:${k}`
 }))
-vi.mock('./focus', () => ({ useFocus: { getState: () => ({ reason: h.focus }) } }))
+vi.mock('./focus', () => ({ holdBack: () => !!h.focus }))
 vi.mock('./notifications', () => ({ openNotification: (a: string, n: unknown) => h.open(a, n) }))
 
 let mod: typeof import('./server-notify')

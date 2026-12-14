@@ -341,9 +341,9 @@
   "chatLayout": {
     "layout": {
       "title": "Meddelandelayout",
-      "sub": "Standard visar alla till vänster. Teams-stil lägger dina egna meddelanden till höger.",
-      "standard": "Standard",
-      "teams": "Teams-stil"
+      "sub": "Standard lägger dina egna meddelanden till höger, som i Teams. Nyhetsgrupp visar alla till vänster, som i Mattermost.",
+      "standard": "Nyhetsgrupp (Mattermost-stil)",
+      "teams": "Standard (Teams-stil)"
     },
     "bubbles": {
       "title": "Rutor runt meddelanden",
@@ -400,7 +400,7 @@
     }
   },
   "focus": {
-    "intro": "Under fokustid är det bara dina VIP-personer (<crown /> på deras profil, i personvyn eller deras kontakt) och samtal som ger notiser. När den tar slut sammanfattar en notis vad som kommit under tiden.",
+    "intro": "Under fokustid är det bara dina VIP-personer (<crown /> på deras profil, i personvyn eller deras kontakt) och samtal som ger notiser. När den tar slut sammanfattar en notis vad som kommit under tiden. Fokus-knappen i toppfältet listar det som väntar.",
     "now": "Det är fokustid nu: {{reason}}.",
     "busy": {
       "title": "Under möten",
@@ -986,7 +986,7 @@
     "addresses": "alias inbjudningar organisatör mina adresser e-postadress",
     "language": "språk svenska engelska english översättning datum tider",
     "theme": "mörkt mörk ljust ljus läge färg färger system utseende",
-    "chatLayout": "teams stil höger vänster egna meddelanden layout",
+    "chatLayout": "teams stil standard nyhetsgrupp mattermost höger vänster egna meddelanden layout",
     "chatBubbles": "bubblor pratbubblor färger ruta rutor",
     "collapsedThreads": "trådar svar hopfällda",
     "linkPreviews": "länk förhandsvisning förhandsgranskning adress",
