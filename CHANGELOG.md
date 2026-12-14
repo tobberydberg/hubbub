@@ -47,6 +47,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **Undo brings mail back at once with Nextcloud Mail**: messages moved back with Undo (after archiving,
   deleting or moving them) took a minute or more to show in the list again, as Hubbub didn't ask Nextcloud
   Mail to look at a folder again so soon after the last time. Now it does for a folder it moved mail into.
+- **Delete isn't offered on the other person's messages in a one-to-one conversation**: Talk makes both
+  people owners there, so Hubbub offered it, but Talk doesn't allow it and the delete failed. Moderators of
+  group conversations can still delete others' messages.
 
 ## [0.15.0] - 2026-12-11
 

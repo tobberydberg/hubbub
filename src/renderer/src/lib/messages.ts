@@ -1,7 +1,21 @@
-import type { ChatMessage, RichObjectParameter } from '@shared/talk-types'
+import { ParticipantType, RoomType, type ChatMessage, type RichObjectParameter } from '@shared/talk-types'
 import { mentionText, type DraftMention } from './draft-mentions'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
+
+/**
+ * Whether Talk lets you delete a message: your own, or someone else's as a moderator, except in a one-to-one
+ * conversation, where both people are moderators but neither may delete the other's messages
+ */
+export function mayDelete(
+  own: boolean,
+  participantType: number | undefined,
+  roomType: number | undefined
+): boolean {
+  if (own) return true
+  const moderator = participantType === ParticipantType.Owner || participantType === ParticipantType.Moderator
+  return moderator && roomType !== RoomType.OneToOne && roomType !== RoomType.OneToOneFormer
+}
 
 /** System messages that only carry an update to another message and must not be displayed. */
 export const UPDATE_SYSTEM_MESSAGES = new Set([

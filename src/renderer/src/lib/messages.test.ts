@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import type { ChatMessage } from '@shared/talk-types'
+import { ParticipantType, RoomType, type ChatMessage } from '@shared/talk-types'
 import {
   belongsTo,
   continuesGroup,
   formatBytes,
   initials,
   isDisplayable,
+  mayDelete,
   isEmojiOnly,
   isThreadReply,
   isThreadRoot,
@@ -215,5 +216,23 @@ describe('withoutMarkdown', () => {
   it('keeps underscores and stars that aren’t marks', () => {
     expect(withoutMarkdown('snake_case_name and 2 * 3 * 4')).toBe('snake_case_name and 2 * 3 * 4')
     expect(withoutMarkdown('1. First\n2. Second')).toBe('1. First\n2. Second')
+  })
+})
+
+describe('mayDelete', () => {
+  it('lets you delete your own messages anywhere', () => {
+    expect(mayDelete(true, ParticipantType.User, RoomType.Group)).toBe(true)
+    expect(mayDelete(true, ParticipantType.Owner, RoomType.OneToOne)).toBe(true)
+  })
+
+  it("lets moderators delete others' messages in group conversations", () => {
+    expect(mayDelete(false, ParticipantType.Moderator, RoomType.Group)).toBe(true)
+    expect(mayDelete(false, ParticipantType.Owner, RoomType.Public)).toBe(true)
+    expect(mayDelete(false, ParticipantType.User, RoomType.Group)).toBe(false)
+  })
+
+  it("never offers others' messages in a one-to-one conversation, where both are owners", () => {
+    expect(mayDelete(false, ParticipantType.Owner, RoomType.OneToOne)).toBe(false)
+    expect(mayDelete(false, ParticipantType.Owner, RoomType.OneToOneFormer)).toBe(false)
   })
 })

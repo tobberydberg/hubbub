@@ -37,6 +37,7 @@ import {
   isEmojiOnly,
   isFullMessage,
   isThreadRoot,
+  mayDelete,
   reactions,
   rootOf,
   toEditableText,
@@ -188,7 +189,8 @@ export const Post = memo(function Post(props: PostProps) {
   const age = Date.now() / 1000 - msg.timestamp
   const editable =
     props.canEdit && isOwn && !isDeleted && !isSystem && age < EDIT_WINDOW && toEditableText(msg) !== null
-  const deletable = (isOwn || isModerator) && !isDeleted && !isSystem && age < DELETE_WINDOW
+  const deletable =
+    mayDelete(isOwn, props.participantType, roomType) && !isDeleted && !isSystem && age < DELETE_WINDOW
   const forwardable = !isDeleted && !isSystem
   const noteToSelf = useApp((s) => hasFeature(s.accounts[accountId], 'note-to-self'))
   const privately = useApp((s) => canReplyPrivately(s.accounts[accountId]?.rooms[token], msg, selfId))
