@@ -11133,7 +11133,7 @@ button.cv-more:hover {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 9px 10px 9px 8px;
+  padding: 9px 38px 9px 8px;
   border-bottom: 1px solid var(--cc-08);
   border-left: 3px solid transparent;
   cursor: default;
@@ -11279,16 +11279,45 @@ button.cv-more:hover {
   gap: 6px;
   margin-top: 6px;
 }
-.mail-row-star {
-  color: var(--cc-32);
-  padding: 2px;
-  margin-top: 16px;
-  border-radius: var(--radius);
+/* Under the mouse or the keyboard, at the row's right edge: read or unread, star, delete; a star stays */
+.mail-row-actions {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  right: 5px;
+  width: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1px 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.mail-row:hover .mail-row-actions,
+.mail-row:focus-within .mail-row-actions {
+  background: var(--center-channel-bg);
+  border-color: var(--cc-12);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.mail-row-act {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  color: var(--cc-64);
   opacity: 0;
 }
-.mail-row:hover .mail-row-star,
-.mail-row-star.on {
+.mail-row:hover .mail-row-act,
+.mail-row:focus-within .mail-row-act,
+.mail-row-act.mail-row-star.on {
   opacity: 1;
+}
+.mail-row-act:hover {
+  background: var(--cc-08);
+  color: var(--center-channel-color);
 }
 .mail-row-star.on,
 .mail-star-on {
@@ -11297,9 +11326,6 @@ button.cv-more:hover {
 }
 .mail-row-star.on svg {
   fill: var(--away-indicator);
-}
-.mail-row-star:hover {
-  background: var(--cc-08);
 }
 .mail-label {
   flex-shrink: 0;

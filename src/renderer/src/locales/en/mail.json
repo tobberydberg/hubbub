@@ -362,7 +362,10 @@
     },
     "account": {
       "settings": "Account settings…"
-    }
+    },
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread",
+    "delete": "Delete"
   },
   "scheduled": {
     "noteImap": "Messages wait on this computer and are sent at their time while Hubbub runs.",

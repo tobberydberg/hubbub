@@ -16,6 +16,8 @@ All notable changes to Hubbub are documented here. The format follows
   colleague's from your organisation's Microsoft 365 directory; everyone else gets their initials. Nothing is
   asked of outside services such as Gravatar. **Settings → Mail → Reading → Sender pictures** turns them off
   or chooses the sources. The box to tick a message now shows over its picture under the mouse.
+- **Quick buttons on a mail row**: under the mouse, a row of Mail's list shows mark read or unread, star and
+  delete (with Undo), stacked at its right edge; they can be reached with Tab too.
 
 ### Changed
 

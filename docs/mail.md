@@ -50,6 +50,8 @@ in **Settings → Mail → Account**:
   pictures**.
 - **Choose several**: ⌘-click (Ctrl-click) and Shift-click (or tick the box that shows over a sender's
   picture), then act on all of them from the bar above.
+- **Quick buttons on a row**: under the mouse (or when you Tab to them), a row shows three small buttons at
+  its right edge: mark read or unread, star, and delete (with **Undo**). A starred row keeps its star.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
 - **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked

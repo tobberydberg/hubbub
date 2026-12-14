@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { Lock, Paperclip, Send, Star } from 'lucide-react'
+import { Lock, Mail, MailOpen, Paperclip, Send, Star, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ncTagNames } from '@renderer/api/mail'
 import { shortName } from '@renderer/lib/mail-compose'
@@ -7,7 +7,7 @@ import { labelName } from '@renderer/lib/mail-folders'
 import type { Conversation } from '@renderer/lib/mail-threads'
 import { startDrag } from '@renderer/lib/drag'
 import { dateLocale } from '@renderer/lib/locale'
-import { selectRow, setStarred } from '@renderer/sync/mail'
+import { deleteMessages, selectRow, setSeen, setStarred } from '@renderer/sync/mail'
 import { VipBadge } from '../common/VipStar'
 import { MAIL_DRAG } from './MailSidebar'
 import { SenderAvatar } from './SenderAvatar'
@@ -144,16 +144,43 @@ export function ConversationRow({
         </div>
         {top.preview && <div className="mail-row-preview">{top.preview}</div>}
       </div>
-      <button
-        className={`mail-row-star${c.flagged ? ' on' : ''}`}
-        title={c.flagged ? t('list.unstar') : t('list.star')}
-        onClick={(e) => {
-          e.stopPropagation()
-          void setStarred(accountId, c.messages, !c.flagged)
-        }}
-      >
-        <Star size={15} />
-      </button>
+      {/* Under the mouse (or the keyboard): read or unread, star, delete (with Undo) */}
+      <div className="mail-row-actions">
+        <button
+          className="mail-row-act"
+          title={c.unread ? t('listUx.markRead') : t('listUx.markUnread')}
+          aria-label={c.unread ? t('listUx.markRead') : t('listUx.markUnread')}
+          onClick={(e) => {
+            e.stopPropagation()
+            void setSeen(accountId, c.messages, c.unread > 0)
+          }}
+        >
+          {c.unread ? <MailOpen size={14} /> : <Mail size={14} />}
+        </button>
+        <button
+          className={`mail-row-act mail-row-star${c.flagged ? ' on' : ''}`}
+          title={c.flagged ? t('list.unstar') : t('list.star')}
+          aria-label={c.flagged ? t('list.unstar') : t('list.star')}
+          aria-pressed={c.flagged}
+          onClick={(e) => {
+            e.stopPropagation()
+            void setStarred(accountId, c.messages, !c.flagged)
+          }}
+        >
+          <Star size={14} />
+        </button>
+        <button
+          className="mail-row-act"
+          title={t('listUx.delete')}
+          aria-label={t('listUx.delete')}
+          onClick={(e) => {
+            e.stopPropagation()
+            void deleteMessages(accountId, c.messages)
+          }}
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
     </div>
   )
 }

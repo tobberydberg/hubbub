@@ -362,7 +362,10 @@
     },
     "account": {
       "settings": "Kontoinställningar…"
-    }
+    },
+    "markRead": "Markera som läst",
+    "markUnread": "Markera som oläst",
+    "delete": "Ta bort"
   },
   "scheduled": {
     "noteImap": "Meddelandena väntar på den här datorn och skickas vid sin tid medan Hubbub körs.",
