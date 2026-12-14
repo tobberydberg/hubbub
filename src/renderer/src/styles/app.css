@@ -2048,6 +2048,10 @@ a:hover {
   text-transform: none;
   letter-spacing: normal;
 }
+/* A menu opened from a dialog shows above it */
+.modal-backdrop ~ .menu {
+  z-index: 250;
+}
 .menu-item {
   display: flex;
   align-items: center;
@@ -5407,58 +5411,167 @@ body.cal-dragging * {
   font-size: 18px;
   font-weight: 600;
 }
-.event-form-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* Start and End, each a row: label, date, time */
-.event-form-times {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 12px;
-  margin-top: 4px;
-}
-.event-form-times .field-label {
-  margin: 0;
-}
-.event-form-pair {
-  display: flex;
-  gap: 8px;
-}
-.event-form-pair .input[type='date'] {
-  flex: 3 1 0;
-  min-width: 0;
-}
-.event-form-pair .input[type='time'] {
-  flex: 2 1 0;
-  min-width: 0;
-}
-.event-form-row select {
-  width: auto;
-  margin-left: auto;
-}
-.event-form-toggle {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-weight: 600;
-}
-.event-form-toggle.talk {
-  margin-top: 8px;
-}
-.event-form-toggle .help {
-  flex-basis: 100%;
-  margin: 0 0 0 46px;
-  font-weight: 400;
-}
 .event-form-has-talk {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* The event form's rows: an icon on the left, then the fields */
+.modal:has(> .modal-body > .event-form) {
+  width: 720px;
+}
+.ev-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ev-line.ev-top {
+  align-items: flex-start;
+}
+.ev-line > .input,
+.ev-line > .ev-guest-drop,
+.ev-line > .ev-files {
+  flex: 1;
+  min-width: 0;
+}
+.ev-line-icon {
+  flex: none;
+  width: 22px;
+  color: var(--cc-64);
+}
+.ev-line.ev-top > .ev-line-icon {
+  margin-top: 12px;
+}
+.ev-line > .help {
+  margin: 0;
+}
+.ev-indent {
+  margin-left: 32px;
+}
+/* When: start date, start time – end time, end date, and All day at the end (wrapping in a narrow window) */
+.ev-when {
+  align-items: flex-start;
+}
+.ev-when > .ev-line-icon {
+  margin-top: 10px;
+}
+.ev-when-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* Its fields wrap one by one, All day staying beside the last */
+.ev-when-times {
+  display: contents;
+}
+.ev-when-times .input {
+  height: 36px;
+  padding: 0 8px;
+}
+.ev-when-times .input[type='date'] {
+  width: 138px;
+}
+.ev-when-times .input[type='time'] {
+  width: 92px;
+}
+/* Book a room: its door in the row of icons */
+.event-form .room-picker {
+  gap: 10px;
+  margin-top: 0;
+}
+.event-form .room-picker > svg {
+  flex: none;
+  width: 22px;
+}
+.ev-when-dash {
+  color: var(--cc-64);
+}
+.ev-allday {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Repeat, Calendar and Reminder: small buttons, each with its menu */
+.ev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ev-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--cc-08);
+  color: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ev-chip:hover:not(:disabled) {
+  background: var(--cc-16);
+}
+.ev-chip:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.ev-chip > svg {
+  flex: none;
+  color: var(--cc-64);
+}
+.ev-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ev-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--cc-08);
+}
+.ev-talk-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ev-talk-title {
+  font-weight: 600;
+}
+.ev-talk-text .help {
+  margin: 0;
+  font-size: 12.5px;
+}
+.ev-password-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ev-password-row .pw-field {
+  flex: 1;
+  min-width: 0;
+}
+.ev-password-lock {
+  flex: none;
+  color: var(--cc-64);
+}
+.ev-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 9px;
 }
 .error-text {
   margin: 0;
@@ -5579,23 +5692,6 @@ body.cal-dragging * {
 }
 
 /* Repeat editor */
-.repeat {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.repeat-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.repeat-head select {
-  flex: 1;
-  min-width: 0;
-}
-.repeat-head .btn-link {
-  white-space: nowrap;
-}
 .repeat-box {
   display: flex;
   flex-direction: column;
@@ -5695,9 +5791,6 @@ body.cal-dragging * {
   padding-top: 10px;
   border-top: 1px solid var(--cc-12);
   font-weight: 600;
-}
-.repeat-summary-inline {
-  margin: 0;
 }
 
 /* Left sidebar width handle */
@@ -14665,10 +14758,7 @@ button.tasks-origin.active {
   white-space: nowrap;
 }
 .event-form-password {
-  margin-left: 46px;
-}
-.event-form-password .field-label {
-  margin-top: 8px;
+  margin-left: 32px;
 }
 .event-form-password .help {
   margin: 4px 0 0;

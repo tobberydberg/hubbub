@@ -3,7 +3,19 @@ import { useMsShown } from '@renderer/sync/microsoft'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t as tr } from '@renderer/i18n'
-import { Video, X } from 'lucide-react'
+import {
+  AlignLeft,
+  Bell,
+  ChevronDown,
+  Clock,
+  Lock,
+  MapPin,
+  Paperclip,
+  Repeat as RepeatIcon,
+  UserPlus,
+  Video,
+  X
+} from 'lucide-react'
 import { addDays, reminderText } from '@renderer/lib/calendar-time'
 import {
   optionsOf,
@@ -30,7 +42,8 @@ import { useContactSearch } from '@renderer/sync/contacts'
 import { useMsSuggestions } from '@renderer/sync/ms-directory'
 import { Avatar } from '../common/Avatar'
 import { Modal, Toggle } from '../common/Modal'
-import { RepeatEditor } from './RepeatEditor'
+import { anchorFrom, Menu, MenuItem, type Anchor } from '../common/Menu'
+import { isCustom, repeatLabel, RepeatEditor, RepeatMenu } from './RepeatEditor'
 import { FindATime } from './FindATime'
 import { RoomPicker } from './RoomPicker'
 import { baseName, EventAttachments } from './EventAttachments'
@@ -118,6 +131,10 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   // event's is kept too until the stored event is read: the occurrence on screen doesn't carry the rule,
   // and "none" would take the series apart
   const [repeat, setRepeat] = useState<Repeat>(existing ? 'keep' : null)
+  // The full repeat editor shows below the buttons (a rule the quick choices don't cover, or Custom)
+  const [repeatOpen, setRepeatOpen] = useState(false)
+  // One of the small buttons' menus: Repeat, Calendar or Reminder
+  const [menu, setMenu] = useState<{ kind: 'repeat' | 'calendar' | 'reminder'; anchor: Anchor } | null>(null)
   const [calendarHref, setCalendarHref] = useState(existing?.calendarHref ?? template?.calendarHref ?? '')
   const [location, setLocation] = useState(
     existing?.talkToken ? '' : (existing?.location ?? template?.location ?? '')
@@ -136,6 +153,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const [talkPassword, setTalkPassword] = useState('')
   const [passwordInInvite, setPasswordInInvite] = useState(false)
   const forced = useApp((s) => passwordsForced(s.accounts[accountId]))
+  // The password field asked for with the lock button (always there where the server wants a password)
+  const [passwordOpen, setPasswordOpen] = useState(false)
   const [loading, setLoading] = useState(!!existing && !ms365)
   // The stored event couldn't be read (offline, or the server didn't answer): what only it knows (its
   // repeating, attachments and invitation options) can't be changed here, and is saved as it is
@@ -179,7 +198,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
         if (!alive) return
         if (res.status === 200) {
           const { master } = parseStored(res.body)
-          setRepeat(repeatOf(master))
+          const stored = repeatOf(master)
+          setRepeat(stored)
+          setRepeatOpen(isCustom(stored, existing.start))
           setAttachments(attachmentsOf(master))
           const options = optionsOf(master)
           setForwarding(options.forwarding)
@@ -207,6 +228,17 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const makingTalk = talkSupported && withTalk && !existing?.talkToken
   const passwordIssue = makingTalk && talkPassword ? passwordProblem(talkPassword) : null
   const needsPassword = makingTalk && forced && !talkPassword
+  const passwordShown = makingTalk && (forced || passwordOpen)
+
+  // Where the server wants a password, one is made up to start with
+  const makePassword = (): void =>
+    void generatePassword(accountId).then((pw) => setTalkPassword((p) => p || pw))
+  useEffect(() => {
+    if (makingTalk && forced && !talkPassword) makePassword()
+    // When the conversation is asked for, not as the password is typed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [makingTalk, forced])
+  const calendar = choices.find((c) => c.href === calendarHref)
 
   const save = async (): Promise<void> => {
     // Not before the stored event is read (Enter in the title gets here too)
@@ -258,6 +290,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
     }
   }
 
+  const openMenu = (kind: 'repeat' | 'calendar' | 'reminder') => (e: React.MouseEvent<HTMLElement>) =>
+    setMenu({ kind, anchor: anchorFrom(e.currentTarget) })
+
   return (
     <Modal
       title={existing ? t('dialog.edit') : template?.copy ? t('dialog.copy') : t('sidebar.newEvent')}
@@ -290,121 +325,163 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           className="input event-form-title"
           autoFocus
           placeholder={t('dialog.title')}
+          aria-label={t('dialog.title')}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void save()}
         />
 
-        <div className="event-form-times">
-          <label className="field-label" htmlFor="event-start-date">
-            {t('dialog.start')}
-          </label>
-          <div className="event-form-pair">
-            <input
-              id="event-start-date"
-              className="input"
-              type="date"
-              aria-label={t('dialog.startDate')}
-              value={startDate}
-              onChange={(e) => moveStart(e.target.value, startTime)}
-            />
-            {!allDay && (
+        <div className="ev-line ev-when">
+          <Clock size={16} className="ev-line-icon" aria-hidden />
+          <div className="ev-when-body">
+            <div className="ev-when-times">
               <input
                 className="input"
-                type="time"
-                aria-label={t('dialog.startTime')}
-                value={startTime}
-                onChange={(e) => moveStart(startDate, e.target.value)}
+                type="date"
+                aria-label={t('dialog.startDate')}
+                value={startDate}
+                onChange={(e) => moveStart(e.target.value, startTime)}
               />
-            )}
-          </div>
-          <label className="field-label" htmlFor="event-end-date">
-            {t('dialog.end')}
-          </label>
-          <div className="event-form-pair">
-            <input
-              id="event-end-date"
-              className="input"
-              type="date"
-              aria-label={t('dialog.endDate')}
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-            />
-            {!allDay && (
+              {!allDay && (
+                <input
+                  className="input"
+                  type="time"
+                  aria-label={t('dialog.startTime')}
+                  value={startTime}
+                  onChange={(e) => moveStart(startDate, e.target.value)}
+                />
+              )}
+              <span className="ev-when-dash" aria-hidden>
+                –
+              </span>
+              {!allDay && (
+                <input
+                  className="input"
+                  type="time"
+                  aria-label={t('dialog.endTime')}
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                />
+              )}
               <input
                 className="input"
-                type="time"
-                aria-label={t('dialog.endTime')}
-                value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
+                type="date"
+                aria-label={t('dialog.endDate')}
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
               />
-            )}
+            </div>
+            <label className="ev-allday">
+              {t('eventTime.allDay')}
+              <Toggle
+                on={allDay}
+                onChange={(v) => {
+                  setAllDay(v)
+                  if (!v && startDate === endDate && startTime === endTime)
+                    setEndTime(timeInput(start + 3_600_000))
+                }}
+              />
+            </label>
           </div>
         </div>
-        <div className="event-form-row">
-          <label className="event-form-toggle">
-            <Toggle
-              on={allDay}
-              onChange={(v) => {
-                setAllDay(v)
-                if (!v && startDate === endDate && startTime === endTime)
-                  setEndTime(timeInput(start + 3_600_000))
-              }}
-            />
-            {t('eventTime.allDay')}
-          </label>
-        </div>
-        <label className="field-label">{t('repeat.label')}</label>
-        <RepeatEditor
-          key={loading ? 'loading' : 'loaded'}
-          value={repeat}
-          start={start}
-          disabled={loading || unread}
-          onChange={setRepeat}
-        />
-        {unread && <p className="help">{t('dialog.unread')}</p>}
-        {!timesValid && <p className="error-text">{t('dialog.endBeforeStart')}</p>}
-        {existing?.recurrenceId && <p className="help">{t('dialog.wholeSeries')}</p>}
+        {!timesValid && <p className="error-text ev-indent">{t('dialog.endBeforeStart')}</p>}
 
-        <label className="field-label">{t('io.calendar')}</label>
-        <select
-          className="input"
-          value={calendarHref}
-          disabled={choices.length < 2}
-          onChange={(e) => setCalendarHref(e.target.value)}
-        >
-          {choices.map((c) => (
-            <option key={c.href} value={c.href}>
-              {c.name}
-              {c.sharedBy ? ` (${c.sharedBy})` : ''}
-            </option>
-          ))}
-        </select>
+        <div className="ev-chips ev-indent">
+          <button
+            type="button"
+            className="ev-chip"
+            aria-haspopup="menu"
+            aria-label={`${t('repeat.label')}: ${repeatLabel(repeat, start)}`}
+            disabled={loading || unread}
+            onClick={openMenu('repeat')}
+          >
+            <RepeatIcon size={14} aria-hidden />
+            <span className="ev-chip-label">{repeatLabel(repeat, start)}</span>
+            <ChevronDown size={14} aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="ev-chip"
+            aria-haspopup="menu"
+            aria-label={`${t('io.calendar')}: ${calendar?.name ?? ''}`}
+            title={choices.length < 2 ? calendar?.name : undefined}
+            disabled={choices.length < 2}
+            onClick={openMenu('calendar')}
+          >
+            <span className="cal-dot" style={{ background: calendar?.color ?? 'var(--button-bg)' }} />
+            <span className="ev-chip-label">{calendar?.name ?? t('io.calendar')}</span>
+            {choices.length > 1 && <ChevronDown size={14} aria-hidden />}
+          </button>
+          <button
+            type="button"
+            className="ev-chip"
+            aria-haspopup="menu"
+            aria-label={`${t('reminder.label')}: ${reminderText(reminder)}`}
+            onClick={openMenu('reminder')}
+          >
+            <Bell size={14} aria-hidden />
+            <span className="ev-chip-label">{reminderText(reminder)}</span>
+            <ChevronDown size={14} aria-hidden />
+          </button>
+        </div>
+        {repeat === 'keep' && !loading && !unread && <p className="help ev-indent">{t('repeat.keepHelp')}</p>}
+        {repeatOpen && (
+          <div className="ev-indent">
+            <RepeatEditor value={repeat} start={start} onChange={setRepeat} />
+          </div>
+        )}
+        {unread && <p className="help ev-indent">{t('dialog.unread')}</p>}
+        {existing?.recurrenceId && <p className="help ev-indent">{t('dialog.wholeSeries')}</p>}
+
+        <div className="ev-divider" role="separator" />
 
         {talkSupported && !existing?.talkToken && (
-          <label className="event-form-toggle talk">
-            <Toggle
-              on={withTalk}
-              onChange={(on) => {
-                setWithTalk(on)
-                // Where the server wants one, one is made up to start with
-                if (on && forced && !talkPassword)
-                  void generatePassword(accountId).then((pw) => setTalkPassword((p) => p || pw))
-              }}
-            />
-            <Video size={16} /> {t('dialog.addTalk')}
-            <span className="help">{t('dialog.addTalkHelp')}</span>
-          </label>
+          <div className="ev-line ev-talk">
+            <Video size={16} className="ev-line-icon" aria-hidden />
+            <div className="ev-talk-text">
+              <span className="ev-talk-title">{t('dialog.talkTitle')}</span>
+              <span className="help">{t('dialog.talkHelp')}</span>
+            </div>
+            {makingTalk && !passwordShown && (
+              <button
+                type="button"
+                className="ev-chip"
+                onClick={() => {
+                  setPasswordOpen(true)
+                  if (!talkPassword) makePassword()
+                }}
+              >
+                <Lock size={13} aria-hidden /> {t('dialog.guestPassword')}
+              </button>
+            )}
+            <Toggle on={withTalk} onChange={setWithTalk} label={t('dialog.talkTitle')} />
+          </div>
         )}
-        {makingTalk && (
-          <div className="event-form-password">
-            <label className="field-label">{t('dialog.guestPassword')}</label>
-            <PasswordField
-              accountId={accountId}
-              value={talkPassword}
-              onChange={setTalkPassword}
-              required={forced}
-            />
+        {passwordShown && (
+          <div className="event-form-password ev-indent">
+            <div className="ev-password-row">
+              <Lock size={14} className="ev-password-lock" aria-hidden />
+              <PasswordField
+                accountId={accountId}
+                value={talkPassword}
+                onChange={setTalkPassword}
+                required={forced}
+              />
+              {!forced && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title={t('dialog.noGuestPassword')}
+                  onClick={() => {
+                    setPasswordOpen(false)
+                    setTalkPassword('')
+                    setPasswordInInvite(false)
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
             <p className="help">
               {forced
                 ? t('dialog.passwordForced')
@@ -431,18 +508,50 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           </div>
         )}
         {existing?.talkToken && (
-          <p className="help event-form-has-talk">
-            <Video size={14} /> {t('dialog.hasTalk')}
-          </p>
+          <div className="ev-line">
+            <Video size={16} className="ev-line-icon" aria-hidden />
+            <p className="help event-form-has-talk">{t('dialog.hasTalk')}</p>
+          </div>
         )}
 
-        <label className="field-label">{t('dialog.place')}</label>
-        <input
-          className="input"
-          placeholder={t('dialog.placePlaceholder')}
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-        />
+        <div className="ev-line ev-top">
+          <UserPlus size={16} className="ev-line-icon" aria-hidden />
+          <div className={`ev-guest-drop${personDrop.over ? ' drop-target' : ''}`} {...personDrop.props}>
+            <GuestPicker
+              accountId={accountId}
+              guests={guests}
+              onChange={setGuests}
+              onError={setError}
+              placeholder={t('dialog.invitePlaceholder')}
+            />
+          </div>
+        </div>
+        {needsEmail && <p className="error-text ev-indent">{t('dialog.noEmail')}</p>}
+        {error && <p className="error-text ev-indent">{error}</p>}
+        {guests.length > 0 && organizer && timesValid && (
+          <div className="ev-indent">
+            <FindATime
+              accountId={accountId}
+              me={organizer}
+              people={guests}
+              start={start}
+              end={end}
+              allDay={allDay}
+              onPick={(at) => moveStart(dateInput(at), timeInput(at))}
+            />
+          </div>
+        )}
+
+        <div className="ev-line">
+          <MapPin size={16} className="ev-line-icon" aria-hidden />
+          <input
+            className="input"
+            aria-label={t('dialog.place')}
+            placeholder={t('dialog.placePlaceholder')}
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+          />
+        </div>
         {timesValid && !allDay && (
           <RoomPicker
             accountId={accountId}
@@ -457,25 +566,45 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           />
         )}
 
-        <label className="field-label">{t('dialog.invite')}</label>
-        <div className={`ev-guest-drop${personDrop.over ? ' drop-target' : ''}`} {...personDrop.props}>
-          <GuestPicker accountId={accountId} guests={guests} onChange={setGuests} onError={setError} />
-        </div>
-        {needsEmail && <p className="error-text">{t('dialog.noEmail')}</p>}
-        {error && <p className="error-text">{error}</p>}
-        {guests.length > 0 && organizer && timesValid && (
-          <FindATime
-            accountId={accountId}
-            me={organizer}
-            people={guests}
-            start={start}
-            end={end}
-            allDay={allDay}
-            onPick={(at) => moveStart(dateInput(at), timeInput(at))}
+        <div className="ev-line ev-top">
+          <AlignLeft size={16} className="ev-line-icon" aria-hidden />
+          <textarea
+            className="input"
+            rows={3}
+            aria-label={t('dialog.description')}
+            placeholder={t('dialog.description')}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
           />
-        )}
+        </div>
+
+        <div className="ev-line ev-top">
+          <Paperclip size={16} className="ev-line-icon" aria-label={t('dialog.attachments')} />
+          <div className="ev-files">
+            {attachments === null ? (
+              <p className="ev-attachment-note">
+                {loading ? t('common:status.loading') : t('dialog.attachmentsUnread')}
+              </p>
+            ) : (
+              <>
+                <EventAttachments accountId={accountId} attachments={attachments} onChange={setAttachments} />
+                {guests.length > 0 && attachments.some((a) => a.fileId && !isShared(a)) && (
+                  <label className="share-check ev-attachment-share">
+                    <input
+                      type="checkbox"
+                      checked={shareFiles}
+                      onChange={(e) => setShareFiles(e.target.checked)}
+                    />
+                    {t('dialog.shareFiles')}
+                  </label>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
         {guests.length > 0 && !unread && (
-          <div className="invite-options">
+          <div className="invite-options ev-indent">
             <label className="perm-row">
               <input type="checkbox" checked={forwarding} onChange={(e) => setForwarding(e.target.checked)} />
               {t('dialog.forwarding')}
@@ -487,49 +616,51 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
             <p className="help">{t('dialog.optionsHelp')}</p>
           </div>
         )}
-
-        <label className="field-label">{t('reminder.label')}</label>
-        <select
-          className="input"
-          value={reminder ?? ''}
-          onChange={(e) => setReminder(e.target.value === '' ? null : Number(e.target.value))}
-        >
-          {REMINDERS.map((r) => (
-            <option key={r ?? 'none'} value={r ?? ''}>
-              {reminderText(r)}
-            </option>
-          ))}
-        </select>
-
-        <label className="field-label">{t('dialog.description')}</label>
-        <textarea
-          className="input"
-          rows={3}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-        />
-
-        <label className="field-label">{t('dialog.attachments')}</label>
-        {attachments === null ? (
-          <p className="ev-attachment-note">
-            {loading ? t('common:status.loading') : t('dialog.attachmentsUnread')}
-          </p>
-        ) : (
-          <>
-            <EventAttachments accountId={accountId} attachments={attachments} onChange={setAttachments} />
-            {guests.length > 0 && attachments.some((a) => a.fileId && !isShared(a)) && (
-              <label className="share-check ev-attachment-share">
-                <input
-                  type="checkbox"
-                  checked={shareFiles}
-                  onChange={(e) => setShareFiles(e.target.checked)}
-                />
-                {t('dialog.shareFiles')}
-              </label>
-            )}
-          </>
-        )}
       </div>
+
+      {menu?.kind === 'repeat' && (
+        <RepeatMenu
+          anchor={menu.anchor}
+          value={repeat}
+          start={start}
+          custom={repeatOpen}
+          onChange={setRepeat}
+          onCustom={setRepeatOpen}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      {menu?.kind === 'calendar' && (
+        <Menu anchor={menu.anchor} onClose={() => setMenu(null)}>
+          {choices.map((c) => (
+            <MenuItem
+              key={c.href}
+              icon={<span className="cal-dot" style={{ background: c.color }} />}
+              label={c.name}
+              hint={c.sharedBy ?? c.source?.name}
+              checked={c.href === calendarHref}
+              onClick={() => {
+                setCalendarHref(c.href)
+                setMenu(null)
+              }}
+            />
+          ))}
+        </Menu>
+      )}
+      {menu?.kind === 'reminder' && (
+        <Menu anchor={menu.anchor} onClose={() => setMenu(null)}>
+          {REMINDERS.map((r) => (
+            <MenuItem
+              key={r ?? 'none'}
+              label={reminderText(r)}
+              checked={r === reminder}
+              onClick={() => {
+                setReminder(r)
+                setMenu(null)
+              }}
+            />
+          ))}
+        </Menu>
+      )}
     </Modal>
   )
 }
@@ -570,12 +701,14 @@ export function GuestPicker({
   accountId,
   guests,
   onChange,
-  onError
+  onError,
+  placeholder
 }: {
   accountId: string
   guests: Guest[]
   onChange: (guests: Guest[]) => void
   onError: (message: string | null) => void
+  placeholder?: string
 }) {
   const { t } = useTranslation('calendar')
   const [query, setQuery] = useState('')
@@ -633,7 +766,8 @@ export function GuestPicker({
       )}
       <input
         className="input"
-        placeholder={t('dialog.guestPlaceholder')}
+        placeholder={placeholder ?? t('dialog.guestPlaceholder')}
+        aria-label={placeholder ?? t('dialog.guestPlaceholder')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {

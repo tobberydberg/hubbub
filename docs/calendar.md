@@ -28,14 +28,17 @@ show. Week numbers, weekends in the week view and tasks with a due date can be s
 
 - **New event**, click a free time in the day or week view, press <kbd>C</kbd>, or drop a mail, a message, a
   file or a person on a time.
-- Set the title, the time or all day, how it **repeats** (every few days, weeks, months or years, on chosen
-  days, ending never, after a number of times or on a date), the calendar, the place, a reminder and a
-  description.
-- **Invite** people of your server or anyone by email address; Nextcloud sends the invitations, updates and
-  cancellations. **Find a time** shows when everyone is busy, with a button for the next time all are free.
-  **Book a room** when your server has rooms.
-- **Add a Talk conversation** makes the meeting's conversation, with a [password for guests](calls.md#meeting-passwords-and-guests)
-  if you like.
+- The form, top to bottom: the title; when, on one line (start date and time, end time and date), with
+  **All day** at its end; three small buttons for how it **repeats**, the **calendar** (with its colour)
+  and the **reminder**, each with its menu. **Custom…** in the repeat menu shows the full rule below: every
+  few days, weeks, months or years, on chosen days, ending never, after a number of times or on a date.
+- **Talk conversation** makes the meeting's conversation. **Password for guests** next to it shows a
+  [password](calls.md#meeting-passwords-and-guests), made up for you, which × takes away again; where your
+  server asks for one it's always there.
+- **Invite** people of your server or anyone by email address (or drop a person on the field); Nextcloud
+  sends the invitations, updates and cancellations. **Find a time** shows when everyone is busy, with a
+  button for the next time all are free. Then the place (**Book a room** when your server has rooms), the
+  description and files, and with people invited whether they may forward it or propose a new time.
 - **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
 - **Drag an edge** of an event in the day or week view to change when it starts or ends, or **hold the
   mouse button down** on an event and drag it to another time or day (also in the month view). Times snap

@@ -6,6 +6,14 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **A slimmer event form**: the time fits on one line, with All day at its end; how it repeats, the
+  calendar (now with its colour) and the reminder are three small buttons with menus under it; the Talk
+  conversation and the people you invite come next, with the password for guests behind a lock button
+  (made up for you when you click it, × takes it away; always there where your server asks for one). Every
+  row has its icon on the left. The full repeat rule is still under **Custom…**.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added

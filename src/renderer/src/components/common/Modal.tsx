@@ -97,11 +97,14 @@ export function Modal({ title, onClose, children, footer, size }: Props) {
 export function Toggle({
   on,
   onChange,
-  disabled
+  disabled,
+  label
 }: {
   on: boolean
   onChange: (v: boolean) => void
   disabled?: boolean
+  /** Its name, where no setting row or label around it names it */
+  label?: string
 }) {
   const ref = useRef<HTMLButtonElement>(null)
   const id = useId()
@@ -120,6 +123,7 @@ export function Toggle({
       className={`toggle${on ? ' on' : ''}`}
       role="switch"
       aria-checked={on}
+      aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
     />
