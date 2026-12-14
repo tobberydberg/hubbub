@@ -32,9 +32,10 @@ show. Week numbers, weekends in the week view and tasks with a due date can be s
   **All day** at its end; three small buttons for how it **repeats**, the **calendar** (with its colour)
   and the **reminder**, each with its menu. **Custom…** in the repeat menu shows the full rule below: every
   few days, weeks, months or years, on chosen days, ending never, after a number of times or on a date.
-- **Talk conversation** makes the meeting's conversation. **Password for guests** next to it shows a
-  [password](calls.md#meeting-passwords-and-guests), made up for you, which × takes away again; where your
-  server asks for one it's always there.
+- **Talk conversation** makes the meeting's conversation; it's on to start with when your server has Talk
+  (**Settings → Calendar → Add a Talk conversation to new events**), and you can switch it off per event.
+  **Password for guests** next to it shows a [password](calls.md#meeting-passwords-and-guests), made up for
+  you, which × takes away again; where your server asks for one it's always there.
 - **Invite** people of your server or anyone by email address (or drop a person on the field); Nextcloud
   sends the invitations, updates and cancellations. **Find a time** shows when everyone is busy, with a
   button for the next time all are free. Then the place (**Book a room** when your server has rooms), the

@@ -73,6 +73,7 @@ const REACHABLE_BEFORE = [
   // Calendar
   'calendarAccess',
   'defaultCalendars',
+  'eventTalk',
   'mailInvitations',
   'mailInvitationMailboxes',
   'calendarWeekNumbers',

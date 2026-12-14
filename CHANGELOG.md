@@ -8,6 +8,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **New events get a Talk conversation**: the new-event form starts with Talk conversation on when your
+  server has Talk; switch it off for an event that doesn't need one, or for all new events in **Settings →
+  Calendar → Add a Talk conversation to new events**. Changing an existing event is as before.
+
 - **A slimmer event form**: the time fits on one line, with All day at its end; how it repeats, the
   calendar (now with its colour) and the reminder are three small buttons with menus under it; the Talk
   conversation and the people you invite come next, with the password for guests behind a lock button

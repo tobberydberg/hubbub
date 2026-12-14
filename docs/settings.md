@@ -97,7 +97,8 @@ background. All are on to begin with; a part your server can't do says so.
 - **View**: **Show week numbers**, **Show weekends in the week view**, and **Count unanswered invitations**.
 - **Tasks**: **Show tasks with a due date** in the calendar, and **Show Deck boards in Calendar and Tasks**
   (*per server with Deck*; Deck's own setting, see [Deck](deck.md#calendar-and-tasks)).
-- **Meetings**: **Next meeting in the chat sidebar**, **Create meeting notes automatically**, and **Let
+- **Meetings**: **Add a Talk conversation to new events** (on unless you turn it off; each event can still
+  do without), **Next meeting in the chat sidebar**, **Create meeting notes automatically**, and **Let
   everyone invited edit the notes**.
 - **Your email addresses** (*per server*): the addresses whose invitations are yours.
 

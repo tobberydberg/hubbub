@@ -832,6 +832,10 @@
       "title": "Count unanswered invitations",
       "sub": "On the calendar switch under the server"
     },
+    "eventTalk": {
+      "title": "Add a Talk conversation to new events",
+      "sub": "A new event starts with its conversation for the chat and the call, and the people you invite from your server in it. You can switch it off for each event."
+    },
     "meetingStrip": {
       "title": "Next meeting in the chat sidebar",
       "sub": "From 10 minutes before a meeting with a call until it ends, with Join"
@@ -1038,6 +1042,7 @@
     "msRegistration": "application client id tenant entra azure app registration microsoft",
     "msAccounts": "microsoft outlook account sign in again remove hub parts",
     "sharedAlerts": "shared calendar someone else others reminders notifications today follow up busy",
+    "eventTalk": "talk conversation call meeting new event video chat",
     "mailUnified": "all accounts unified inboxes combined merged together one inbox folders"
   },
   "callsUx": {

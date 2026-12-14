@@ -151,6 +151,8 @@ export interface PrefsState {
   mailInvitationCheck: Record<string, { at: number; error?: string; added?: number; changed?: number }>
   /** The calendar new events go into, per account (its href) */
   defaultCalendars: Record<string, string>
+  /** New events start with a Talk conversation (where the server has Talk); each event can turn it off */
+  eventTalk: boolean
   /** A strip in the chat sidebar for the next meeting with a call, from 10 minutes before */
   meetingStrip: boolean
   /**
@@ -403,6 +405,7 @@ export const usePrefs = create<PrefsState>()(
       calendarWeekNumbers: false,
       hiddenCalendars: {},
       defaultCalendars: {},
+      eventTalk: true,
       mailInvitations: {},
       mailInvitesSeen: {},
       mailInvitationSource: {},

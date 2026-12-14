@@ -148,7 +148,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       template?.attendees ??
       []
   )
-  const [withTalk, setWithTalk] = useState(false)
+  // A new event starts with a Talk conversation when that's chosen (Settings → Calendar)
+  const [withTalk, setWithTalk] = useState(() => !existing && usePrefs.getState().eventTalk)
   // The password guests need to join the Talk conversation by its link; required where the server says
   const [talkPassword, setTalkPassword] = useState('')
   const [passwordInInvite, setPasswordInInvite] = useState(false)
