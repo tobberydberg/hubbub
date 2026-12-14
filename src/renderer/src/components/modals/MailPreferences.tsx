@@ -10,12 +10,11 @@ import { useApp } from '@renderer/store/app'
 import { roleName } from '@renderer/lib/mail-folders'
 import { UNIFIED_ROLES, unifiedRoles } from '@renderer/lib/mail-unified'
 import { MailQuotedSetting } from './settings/MailQuotedSetting'
+import { MailDarkSetting, MailOrderSetting } from './settings/MailReaderSettings'
 import { useMail } from '@renderer/store/mail'
 import { forgetMail } from '@renderer/sync/mail'
 import { Toggle } from '../common/Modal'
 import { More, Row } from './settings/ui'
-import { AlsoInNextcloud, alsoInNextcloud, useNcSenderAddresses } from './settings/NextcloudSignatures'
-import { matchNcAddress } from '@renderer/lib/mail-signature'
 
 // Settings → Mail, for Mail itself: how messages are read and written (for all servers), large files, the
 // pictures loaded for senders you trust, your templates; and (in Accounts) per mail server account the
@@ -45,6 +44,8 @@ export function MailReading() {
         </select>
       </Row>
       <MailQuotedSetting />
+      <MailOrderSetting />
+      <MailDarkSetting />
       <Row title={t('mailPrefs.conversations.title')} sub={t('mailPrefs.conversations.sub')}>
         <Toggle on={p.mailConversations} onChange={(v) => p.set({ mailConversations: v })} />
       </Row>
@@ -142,6 +143,9 @@ export function MailWriting() {
     <>
       <Row title={t('mailPrefs.plainText.title')} sub={t('mailPrefs.plainText.sub')}>
         <Toggle on={p.mailPlainText} onChange={(v) => p.set({ mailPlainText: v })} />
+      </Row>
+      <Row title={t('mailRead.window.title')} sub={t('mailRead.window.sub')}>
+        <Toggle on={p.mailComposeWindow} onChange={(v) => p.set({ mailComposeWindow: v })} />
       </Row>
       <Row title={t('mailPrefs.undoSend.title')} sub={t('mailPrefs.undoSend.sub')}>
         <select
@@ -305,10 +309,6 @@ export function MailIdentities({
   const { t } = useTranslation(['settings', 'common'])
   const stored = usePrefs((s) => s.mailIdentities[accountId] ?? NONE)
   const [editing, setEditing] = useState<MailIdentity | null>(null)
-  // Nextcloud Mail's addresses: a signature changed here can be saved there too, for the same address
-  const [ncAddresses] = useNcSenderAddresses(accountId)
-  const [alsoNc, setAlsoNc] = useState(false)
-  const [ncStatus, setNcStatus] = useState<{ ok: boolean; text: string } | null>(null)
   const own = stored.find((i) => i.id === 'account')
   const list: MailIdentity[] = [
     { ...own, id: 'account', name, email },
@@ -316,11 +316,7 @@ export function MailIdentities({
   ]
 
   useEffect(() => setEditing(null), [accountId])
-  const edit = (i: MailIdentity | null): void => {
-    setEditing(i)
-    setAlsoNc(false)
-    if (i) setNcStatus(null)
-  }
+  const edit = (i: MailIdentity | null): void => setEditing(i)
 
   const save = (next: MailIdentity[]): void => {
     const prefs = usePrefs.getState()
@@ -330,20 +326,9 @@ export function MailIdentities({
   }
   const commit = (): void => {
     if (!editing) return
-    const ncMatch =
-      alsoNc && ncAddresses
-        ? matchNcAddress(ncAddresses, editing.id === 'account' ? email : editing.email)
-        : undefined
-    if (ncMatch)
-      void alsoInNextcloud(accountId, ncMatch, editing.signature).then((error) =>
-        setNcStatus(
-          error
-            ? { ok: false, text: t('mailFb.signatures.notToo', { error }) }
-            : { ok: true, text: t('mailFb.signatures.savedToo') }
-        )
-      )
     if (editing.id === 'account') {
-      // The account's own address and name come from its settings: only the signature and Reply-To here
+      // The account's own address and name come from its settings: only the Reply-To here (and the
+      // signature it had, which its first signature was made from; see Settings → Mail → Signatures)
       const entry: MailIdentity = {
         id: 'account',
         name: '',
@@ -359,11 +344,9 @@ export function MailIdentities({
     edit(null)
   }
   const valid = editing && (editing.id === 'account' || (isEmail(editing.email) && !!editing.name.trim()))
-  /** "Name <address>", or the address, and whether it has a signature */
-  const describe = (i: MailIdentity): string => {
-    const who = i.name ? `${i.name} <${i.email || '…'}>` : i.email || t('mailPrefs.identities.yourAddress')
-    return i.signature ? t('mailPrefs.identities.withSignature', { who }) : who
-  }
+  /** "Name <address>", or the address */
+  const describe = (i: MailIdentity): string =>
+    i.name ? `${i.name} <${i.email || '…'}>` : i.email || t('mailPrefs.identities.yourAddress')
 
   return (
     <div className="mail-identities">
@@ -415,21 +398,6 @@ export function MailIdentities({
               onChange={(e) => setEditing({ ...editing, replyTo: e.target.value.trim() || undefined })}
             />
           </label>
-          <label className="mail-identity-field">
-            <span>{t('mailPrefs.identities.signature')}</span>
-            <textarea
-              className="input mail-signature-input"
-              rows={4}
-              value={editing.signature ?? ''}
-              onChange={(e) => setEditing({ ...editing, signature: e.target.value || undefined })}
-            />
-          </label>
-          <AlsoInNextcloud
-            list={ncAddresses}
-            email={editing.id === 'account' ? email : editing.email}
-            on={alsoNc}
-            onChange={setAlsoNc}
-          />
           <div className="imap-actions">
             <button className="btn btn-tertiary small" onClick={() => edit(null)}>
               <X size={13} /> {t('common:actions.cancel')}
@@ -440,7 +408,6 @@ export function MailIdentities({
           </div>
         </div>
       )}
-      {ncStatus && <p className={`imap-status${ncStatus.ok ? ' ok' : ' error'}`}>{ncStatus.text}</p>}
       {!editing && (
         <button className="btn btn-tertiary small" onClick={() => edit(blank())}>
           <Plus size={13} /> {t('mailPrefs.identities.add')}

@@ -11,6 +11,7 @@ import { mailtoState, setMailtoHandler } from './mailto'
 import { startMailLater } from './mail-later'
 import { closeNotification, openNotificationSettings, showNotification } from './notify'
 import { REMINDERS_WINDOW, remindersWindowOptions, showRemindersWindow } from './reminders-window'
+import { composeWindowOptions, isComposeWindow, trackComposeWindow } from './compose-window'
 import {
   INCOMING_CALL_WINDOW,
   incomingCallWindowOptions,
@@ -355,8 +356,8 @@ function createWindow(): void {
 
   installContextMenu(mainWindow, isSafeExternalUrl)
 
-  // Never open new Electron windows, except Hubbub's own small ones (the call's, Reminders, the incoming
-  // call); send links to the default browser
+  // Never open new Electron windows, except Hubbub's own (the call's, Reminders, the incoming call, a
+  // message being written); send links to the default browser
   mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
     if (url === 'about:blank' && frameName === CALL_WINDOW) {
       return { action: 'allow', overrideBrowserWindowOptions: callWindowOptions() }
@@ -369,6 +370,9 @@ function createWindow(): void {
     }
     if (url === 'about:blank' && frameName === INCOMING_CALL_WINDOW) {
       return { action: 'allow', overrideBrowserWindowOptions: incomingCallWindowOptions() }
+    }
+    if (url === 'about:blank' && isComposeWindow(frameName)) {
+      return { action: 'allow', overrideBrowserWindowOptions: composeWindowOptions() }
     }
     // A Hubbub link in a message opens in Hubbub, like one from another app; an email link in Mail when
     // it's on (the window decides, and hands it to the system's mail app otherwise)
@@ -386,7 +390,11 @@ function createWindow(): void {
     } else if (frameName === CALL_MINI_WINDOW) showMiniWindow(child)
     else if (frameName === REMINDERS_WINDOW) showRemindersWindow(child)
     else if (frameName === INCOMING_CALL_WINDOW) showIncomingCallWindow(child)
-    else child.close()
+    else if (isComposeWindow(frameName)) {
+      trackComposeWindow(child)
+      // Spelling suggestions, cut, copy and paste, as in the main window
+      installContextMenu(child, isSafeExternalUrl)
+    } else child.close()
   })
   mainWindow.webContents.on('will-navigate', (e, url) => {
     const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL']

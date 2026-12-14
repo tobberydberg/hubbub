@@ -69,13 +69,16 @@ background. All are on to begin with; a part your server can't do says so.
 ## Mail
 
 - **Account** (*per server*): the mail account Hubbub uses, **Nextcloud Mail** or your **Mail server
-  (IMAP)** with its incoming (IMAP) and outgoing (SMTP) servers, and your **Sender addresses and
-  signatures** (in Nextcloud Mail's case, its signatures). Mail, invitations from mail, suggested contacts
-  and mail rules all use it. See [Accounts](accounts.md#mail-accounts).
-- **Reading**: **Mark messages read** (right away, after 3 or 10 seconds of reading, or manually), **Quoted text** (folded, the default, or shown), **Group messages into conversations**, and the senders
-  whose **pictures from the internet** you always show.
-- **Writing**: **Write in plain text**, **Time to take back a sent message** (none to 30 seconds), your
-  **Templates**, and read receipts (ask for them; and what to do when a message asks for one).
+  (IMAP)** with its incoming (IMAP) and outgoing (SMTP) servers, and your **Sender addresses**. Mail,
+  invitations from mail, suggested contacts and mail rules all use it. See [Accounts](accounts.md#mail-accounts).
+- **Reading**: **Mark messages read** (right away, after 3 or 10 seconds of reading, or manually), **Quoted text** (folded, the default, or shown), **Order in a conversation** (newest or oldest on
+  top), **Colours of mail** in a dark theme (adapted, the default, or as sent), **Group messages into
+  conversations**, and the senders whose **pictures from the internet** you always show.
+- **Writing**: **Write in plain text**, **Open new messages in their own window**, **Time to take back a
+  sent message** (none to 30 seconds), your **Templates**, and read receipts (ask for them; and what to do
+  when a message asks for one).
+- **Signatures**: each address you send from with its signatures, the one new messages get and the one
+  replies and forwards get. See [Mail](mail.md#writing).
 - **Large files**: from which size files go as a link, how long links work, and whether they get a password.
 - **Invitations** (*per server*): **Invitations from mail**, which folders it looks in, **Check now**, and
   what happens to the mail after you answer an invitation in it.

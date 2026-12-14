@@ -99,7 +99,8 @@
     "importCalendar": "Import calendar file",
     "exportDiagnostics": "Export diagnostics",
     "textFiles": "Text",
-    "callWindow": "Hubbub call"
+    "callWindow": "Hubbub call",
+    "composeWindow": "New message"
   },
   "polish2": {
     "common": {

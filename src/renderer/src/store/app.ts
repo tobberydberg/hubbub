@@ -273,7 +273,8 @@ export interface AppState {
   /** Each server's chat panel (a thread, members, …) while the chat doesn't show, to show again when
    *  it does (see lib/rhs.ts) */
   chatRhs: Record<string, RhsState>
-  modal: ModalState | null
+  /** A dialog, in the main window or (`window`: a message's id) in that message's own window */
+  modal: (ModalState & { window?: string }) | null
   drafts: Record<string, string>
   /** The mentions picked into each draft, shown by name (see lib/draft-mentions.ts) */
   draftMentions: Record<string, DraftMention[]>

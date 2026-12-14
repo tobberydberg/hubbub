@@ -6,8 +6,29 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
+  sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
+  mail** chooses, in a dark theme, which one mail starts with.
+- **Write a message in its own window**: the new pop-out button in the composer's top bar moves the message
+  into a window of its own, so you can go to Calendar or Chat while you write, and write several at once.
+  Everything in the composer works there. Closing the window keeps the message as a bar in Mail, saved as
+  a draft; sending or discarding it closes the window. **Settings → Mail → Writing → Open new messages in
+  their own window** opens every new message, reply and forward that way.
+- **Several signatures per address, with pictures and formatting**: **Settings → Mail → Signatures** keeps
+  any number of named signatures for each address you send from, written in an editor with bold, italic,
+  underline, colour, size, links, pictures and alignment, or pasted as HTML. Choose one for new messages
+  and one for replies and forwards. **Signature: …** at the bottom of the composer switches it for one
+  message, and changing the From address takes that address's. Pictures go inside the mail, so they show
+  even when the receiver blocks pictures from the web. Your signature from before is kept as the first
+  one; with Nextcloud Mail, the one for new messages is saved there too.
+
 ### Changed
 
+- **Newest message on top in a conversation**: the reader now shows a conversation's latest message first.
+  To read it from the start as before, choose **Oldest on top** in **Settings → Mail → Reading → Order in a
+  conversation**.
 - **Events save in the background**: Save closes the form at once and the event shows in the calendar
   straight away, striped with a small spinner (saying what it's doing: sharing the files, creating the
   conversation, inviting), while Hubbub saves it; the top bar says **Saving 1 event**. When it's done a
@@ -18,7 +39,6 @@ All notable changes to Hubbub are documented here. The format follows
 - **Delete with Undo**: deleting an event (from its panel or the right-click menu) takes it away at once,
   with **Undo** for 5 seconds before it's deleted; if deleting fails it comes back. It can't be deleted
   twice by clicking again.
-
 - **Drag events at once**: an event moves as soon as you drag it, without holding the mouse button down
   first; before, dragging straight away did nothing and letting go opened a new event where you let go.
   A click still opens the event, **Esc** puts it back, and the new time shows beside the pointer. Grips
@@ -28,16 +48,22 @@ All notable changes to Hubbub are documented here. The format follows
 - **Change the length of all-day events** by dragging their end in the month view and the all-day row.
 - Dragging a meeting someone else organizes, or an event in a read-only calendar, shows a not-allowed
   pointer and why it can't move.
-
 - **New events get a Talk conversation**: the new-event form starts with Talk conversation on when your
   server has Talk; switch it off for an event that doesn't need one, or for all new events in **Settings →
   Calendar → Add a Talk conversation to new events**. Changing an existing event is as before.
-
 - **A slimmer event form**: the time fits on one line, with All day at its end; how it repeats, the
   calendar (now with its colour) and the reminder are three small buttons with menus under it; the Talk
   conversation and the people you invite come next, with the password for guests behind a lock button
   (made up for you when you click it, × takes it away; always there where your server asks for one). Every
   row has its icon on the left. The full repeat rule is still under **Custom…**.
+
+### Fixed
+
+- **Mail in a dark theme is always readable**: a mail with its own colours for dark mode no longer shows
+  light grey text on its white page, colours written in other ways (such as `hsl()` or names like
+  "darkslategray") are made readable too, and any text still too faint against what's behind it is made
+  readable once the mail is drawn. While you write a reply, the quoted message is readable too; it's still
+  sent with its own colours.
 
 ## [0.16.0] - 2026-12-14
 

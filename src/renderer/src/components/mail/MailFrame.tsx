@@ -3,7 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { deceptiveLink } from '@renderer/lib/mail-trust'
 import { setApp } from '@renderer/store/app'
 import { QUOTED } from '@renderer/lib/mail-quoted'
-import { themedMail, type MailColors } from '@renderer/lib/mail-dark'
+import {
+  backgroundBehind,
+  fixContrast,
+  parseColor,
+  themedMail,
+  type MailColors
+} from '@renderer/lib/mail-dark'
 import { resolveTheme } from '@renderer/lib/themes'
 import { usePrefs } from '@renderer/store/prefs'
 import { forwardKeys } from '../common/a11y'
@@ -11,24 +17,30 @@ import { forwardKeys } from '../common/a11y'
 // A message's text, shown in a frame of its own: no scripts run in it (it's sandboxed, and its HTML was
 // cleaned in the main process), nothing loads from the internet (the window's rules and its own forbid
 // it), and its styles can't touch Hubbub's. The frame grows to the height of the text. Links open in the
-// browser; one whose text names another site than it goes to asks first. In a dark theme, mail without a design of its
-// own follows the theme; mail with its own backgrounds is shown on white, as it was made.
+// browser; one whose text names another site than it goes to asks first. In a dark theme, mail without a
+// design of its own follows the theme; mail with its own backgrounds is shown on white, as it was made,
+// and so is any mail asked for as it was sent. A mail on white is told it's on a light page, so its own
+// rules for dark mode don't make its text light. Once a mail is drawn in a dark theme (unless shown as
+// sent), text still too faint against what's behind it is made readable.
 
 const POLICY = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"
 
 /** On the frame's <html> while the quoted earlier messages are folded away (see lib/mail-quoted.ts) */
 const HIDE_QUOTED = 'hubbub-hide-quoted'
 
-/** `themed`: the dark theme's colours an HTML message follows (see lib/mail-dark.ts) */
-function frameDoc(html: string, plain: boolean, themed: MailColors | null): string {
+/**
+ * `themed`: the dark theme's colours an HTML message follows (see lib/mail-dark.ts); `mode` tells a mail
+ * adapted to a dark theme from the same shown as sent (so the frame draws it again)
+ */
+function frameDoc(html: string, plain: boolean, themed: MailColors | null, mode: string): string {
   const css = themed
     ? `:root{color-scheme:dark}body{font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${themed.text};background:transparent;}
 a{color:${themed.link}}`
     : plain
       ? `body{font:14px/1.55 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif);color:${color('--center-channel-color', '#3f4350')};background:transparent;}
 a{color:${color('--link-color', '#386fe5')}}`
-      : `body{font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#222;background:#fff;}`
-  return `<!doctype html><html class="${HIDE_QUOTED}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}">
+      : `:root{color-scheme:light}body{font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#222;background:#fff;}`
+  return `<!doctype html><html class="${HIDE_QUOTED}" data-mode="${mode}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}">
 <style>html,body{margin:0;padding:0}body{padding:${plain ? '0' : '12px'};overflow-wrap:anywhere;word-break:break-word}
 ${css}
 img{max-width:100%;height:auto}pre{white-space:pre-wrap}
@@ -47,12 +59,15 @@ export function MailFrame({
   html,
   plain,
   showQuoted = false,
+  asSent = false,
   onLink
 }: {
   html: string
   plain: boolean
   /** The quoted earlier messages marked in it shown (they're folded away otherwise) */
   showQuoted?: boolean
+  /** In a dark theme: shown on white as it was sent, its colours not adapted */
+  asSent?: boolean
   /** A mailto: link clicked */
   onLink?: (href: string) => void
 }) {
@@ -61,16 +76,19 @@ export function MailFrame({
   const [height, setHeight] = useState(80)
   // In a dark theme, mail without a design of its own follows the theme (as the composer does)
   const theme = resolveTheme(usePrefs((s) => s.theme))
-  const dark = theme.dark && !plain
+  const adapt = theme.dark && !plain && !asSent
   const { centerChannelColor: text, centerChannelBg: background, linkColor: link } = theme
   const themed = useMemo(() => {
-    if (!dark) return null
+    if (!adapt) return null
     const colors = { text, background, link }
     const out = themedMail(html, colors)
     return out === null ? null : { html: out, colors }
-  }, [dark, html, text, background, link])
+  }, [adapt, html, text, background, link])
   const quotedShown = useRef(showQuoted)
   quotedShown.current = showQuoted
+  /** The page behind the text when it's made readable (null: it isn't) */
+  const page = useRef<string | null>(null)
+  page.current = adapt ? background : null
 
   useEffect(() => {
     const el = frame.current
@@ -92,6 +110,12 @@ export function MailFrame({
       const doc = el.contentDocument
       if (!doc?.body) return
       doc.documentElement.classList.toggle(HIDE_QUOTED, !quotedShown.current)
+      if (page.current) {
+        // What's behind the frame: the message's card, or the theme's background
+        const behind = parseColor(page.current)
+        const card = behind && backgroundBehind(el, behind)
+        if (card) fixContrast(doc, card)
+      }
       const fit = (): void => setHeight(Math.max(40, doc.documentElement.scrollHeight))
       fit()
       observer?.disconnect()
@@ -142,8 +166,9 @@ export function MailFrame({
       className={`mail-frame${plain ? ' plain' : themed ? ' themed' : ''}`}
       title={t('frame.title')}
       sandbox="allow-same-origin"
-      srcDoc={frameDoc(themed?.html ?? html, plain, themed?.colors ?? null)}
-      style={{ height }}
+      srcDoc={frameDoc(themed?.html ?? html, plain, themed?.colors ?? null, adapt ? 'adapted' : 'sent')}
+      // The page's colour scheme (prefers-color-scheme) in the frame: light for mail shown on white
+      style={{ height, colorScheme: plain ? undefined : themed ? 'dark' : 'light' }}
     />
   )
 }

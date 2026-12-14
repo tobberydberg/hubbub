@@ -11900,6 +11900,33 @@ button.cv-more:hover {
   width: calc(100% - 32px);
   height: calc(100% - 32px);
 }
+/* mail-read: a message in a window of its own fills it */
+.compose-window-body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--center-channel-color);
+  background: var(--center-channel-bg);
+}
+.compose-window-root,
+.mail-compose-window {
+  height: 100%;
+  display: flex;
+}
+.mail-compose-window {
+  flex: 1;
+  min-width: 0;
+}
+.mail-compose.in-window {
+  flex: 1;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .mail-compose-head {
   display: flex;
   align-items: center;
@@ -12094,6 +12121,15 @@ button.cv-more:hover {
   padding-left: 10px;
   border-left: 3px solid var(--cc-24);
   color: var(--cc-72);
+}
+/* In a dark theme, the quoted original reads on the dark background while writing: its own text colours
+   and white backgrounds only show here (what's sent keeps them) */
+:root[data-dark='true'] .mail-compose-editor blockquote * {
+  color: inherit !important;
+  background-color: transparent !important;
+}
+:root[data-dark='true'] .mail-compose-editor blockquote a {
+  color: var(--link-color) !important;
 }
 .mail-compose-editor img {
   max-width: 100%;
@@ -16820,6 +16856,10 @@ button.mail-message-to[aria-expanded='true'] {
 .mail-frame.themed {
   background: transparent;
 }
+/* mail-read: in a dark theme, a message shown as it was sent (on white) */
+.mail-dark-toggle.active {
+  background: var(--cc-16);
+}
 /* mail-fb: "Also save in Nextcloud Mail" under a sender address's signature */
 .mail-identity-also {
   display: flex;
@@ -16827,6 +16867,195 @@ button.mail-message-to[aria-expanded='true'] {
   gap: 8px;
   margin-top: 8px;
   font-size: 13px;
+}
+/* mail-read: Settings → Mail → Signatures, each address with its signatures, one written on at a time */
+.mail-sig-server + .mail-sig-server {
+  margin-top: 16px;
+}
+.mail-sig-address {
+  padding: 12px 0;
+  border-top: 1px solid var(--cc-12);
+}
+.mail-sig-address-head {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.mail-sig-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mail-sig-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--center-channel-color);
+}
+.mail-sig-row:hover {
+  background: var(--cc-08);
+}
+.mail-sig-row.chosen {
+  background: var(--cc-12);
+  font-weight: 600;
+}
+.mail-sig-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-sig-row-use {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--cc-64);
+}
+.mail-sig-form {
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--cc-16);
+  border-radius: 8px;
+}
+.mail-sig-form-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.mail-sig-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 180px;
+  font-size: 12px;
+  color: var(--cc-72);
+}
+.mail-sig-use {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--cc-72);
+}
+.mail-sig-use .btn {
+  background: transparent;
+  border: 1px solid var(--cc-24);
+  color: var(--cc-72);
+}
+.mail-sig-use .btn.active {
+  background: var(--button-bg);
+  border-color: var(--button-bg);
+  color: var(--button-color);
+}
+.mail-sig-html.active {
+  background: color-mix(in srgb, var(--button-bg) 24%, transparent);
+  color: var(--center-channel-color);
+}
+.mail-sig-editor {
+  border: 1px solid var(--cc-16);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.mail-sig-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  background: var(--cc-04);
+  border-bottom: 1px solid var(--cc-12);
+}
+.mail-sig-colour {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--cc-72);
+}
+.mail-sig-colour:hover {
+  background: var(--cc-08);
+}
+.mail-sig-colour input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mail-sig-size {
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cc-72);
+  font-size: 12px;
+}
+.mail-sig-link {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-bottom: 1px solid var(--cc-12);
+}
+.mail-sig-link .input {
+  flex: 1;
+}
+.mail-sig-text {
+  min-height: 110px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 10px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  outline: none;
+}
+.mail-sig-text img {
+  max-width: 100%;
+}
+.mail-sig-source {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+  resize: vertical;
+}
+.mail-sig-editor > .imap-note,
+.mail-sig-editor > .imap-status {
+  margin: 6px 10px;
+}
+.mail-sig-foot {
+  margin-top: 6px;
+}
+/* The composer's "Signature: Work ▾" */
+.mail-signature-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  max-width: 220px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--cc-72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mail-signature-pick:hover {
+  background: var(--cc-08);
+  color: var(--center-channel-color);
 }
 /* mail-fb: a mail's calendar files: adding one to a chosen calendar, and the ones past the first two */
 .mail-invite-add {

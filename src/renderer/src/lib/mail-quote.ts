@@ -8,8 +8,8 @@
 const DROPPED =
   'style, link, meta, base, title, script, noscript, iframe, frame, object, embed, form, template'
 
-/** Class names Hubbub's own composer writes, and looks for again */
-const OWN_CLASSES = new Set(['hubbub-signature'])
+/** Class names Hubbub's own composer writes, and looks for again (the signature, the quote's first line) */
+const OWN_CLASSES = new Set(['hubbub-signature', 'hubbub-quote'])
 
 /** Properties that take a box out of the text's flow, lay it over other things, or animate it */
 const UNSAFE_PROPERTY =

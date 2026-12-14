@@ -7,8 +7,8 @@ import { useMail, type Compose } from '@renderer/store/mail'
 import { closeCompose, takeUpCompose } from '@renderer/sync/mail'
 
 // The messages being written that aren't shown in full: the one made smaller, and those put aside (a new
-// message started, a draft opened, Hubbub started again). A bar each at the bottom of Mail: clicked, the
-// message is taken up where it was left; its X keeps it in Drafts.
+// message started, a draft opened, Hubbub started again, its own window closed). A bar each at the bottom
+// of Mail: clicked, the message is taken up where it was left; its X keeps it in Drafts.
 
 /** What the composer says about saving the draft: "Saving…", "Saved 12:03", "Couldn’t save — retrying" */
 export function useSaveLabel(): (c: Compose) => string {
@@ -37,7 +37,8 @@ export function ComposeBars({ accountId }: { accountId: string }) {
   const label = useSaveLabel()
   const bars = useMail(
     useShallow((s) => [
-      ...s.shelf.filter((c) => c.accountId === accountId),
+      // Not those in windows of their own
+      ...s.shelf.filter((c) => c.accountId === accountId && !c.window),
       ...(s.compose?.accountId === accountId && s.compose.minimized ? [s.compose] : [])
     ])
   )

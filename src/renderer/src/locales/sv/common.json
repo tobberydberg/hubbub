@@ -103,6 +103,7 @@
     "pushToTalk": "Tryck för att tala",
     "profileCard": "Profilkortet",
     "callWindow": "Samtalsfönstret",
+    "composeWindows": "Meddelanden i egna fönster",
     "callPickers": "Samtalets väljare"
   },
   "errorBoundary": {

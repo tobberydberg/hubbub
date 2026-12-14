@@ -32,7 +32,9 @@ in **Settings → Mail → Account**:
   Settings → Mail.
 - **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
   In a conversation, the newest and the unread messages are open; click an earlier one to open it, and
-  click an open message's header bar (or its date, from the keyboard) to collapse it again.
+  click an open message's header bar (or its date, from the keyboard) to collapse it again. The newest
+  message is on top; choose **Oldest on top** in **Settings → Mail → Reading → Order in a conversation** to
+  read it from the start.
 - **Choose several**: ⌘-click (Ctrl-click) and Shift-click, then act on all of them from the bar above.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
@@ -41,7 +43,11 @@ in **Settings → Mail → Account**:
   couldn't confirm, names with another address in them, and links that go somewhere else than they say.
 - **Dark themes**: in a dark theme, a message takes the theme's colours (too-dark colours in it are made
   lighter); a mail with a design of its own, like a newsletter with coloured backgrounds, is shown as it
-  was made, on white.
+  was made, on white. Once a mail is drawn, any text still too faint against what's behind it is made
+  readable. The sun button on a message shows it **as it was sent**, on white, and the moon button adapts
+  it again; to always see mail as it was sent, choose **As it was sent** in **Settings → Mail → Reading →
+  Colours of mail**. While you write a reply, the quoted message is shown in readable colours too; it's
+  sent with its own.
 - **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
   shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
   are shown in full. To always see them, choose **Shown** in **Settings → Mail → Quoted text**.
@@ -77,9 +83,27 @@ Offline, the search looks through the mail kept on this computer, and says so.
 
 ## Writing
 
-- **Formatting** or **plain text** (Settings → Mail → Write in plain text), pictures in the text, and
-  signatures for each sender address.
+- **Formatting** or **plain text** (Settings → Mail → Write in plain text), and pictures in the text.
+- **Signatures**: several for each address you send from, each with a name, in **Settings → Mail →
+  Signatures**. Write them with bold, italic, underline, colour, size, links, pictures from your computer
+  and alignment, or paste a ready-made signature in the **HTML** view. For each address choose the one
+  **new messages** get and the one **replies and forwards** get (they can differ, or be none). In the
+  composer, **Signature: …** at the bottom changes it for that message, and choosing another From address
+  takes that address's. Pictures are sent inside the mail, so they show even where pictures from the web
+  are blocked; a plain text message gets the signature's text. The signature you had before became the
+  first one, named "Signature". With Nextcloud Mail, the one for new messages is saved there too, so its
+  web app writes with it; a mail server account's address that Nextcloud Mail also has can do the same.
 - **Addresses** are suggested from your contacts and from everyone you've mailed with.
+- **In its own window**: the pop-out button in the composer's top bar (next to the one that makes it
+  smaller) moves the message into a window of its own, named after its subject. Hubbub's main window is
+  then free: go to Calendar or Chat while you write, and write several messages at once, each in its own
+  window. Everything works there as in Mail: formatting, attachments (also dropped on the window), address
+  suggestions, links, sending with <kbd>⌘</kbd>+<kbd>Enter</kbd> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) and
+  taking a sent message back, which brings it back in its window. Closing the window keeps the message, as
+  a bar in Mail, saved as a draft; <kbd>Esc</kbd> or the X keeps it in Drafts; the button in its top bar
+  puts it back in Hubbub's window. To open every new message, reply and forward in a window of its own,
+  turn on **Settings → Mail → Writing → Open new messages in their own window**. The window opens where you
+  left the last one, as large.
 - **Drafts** are saved as you write. **Templates** save a message to start from.
 - **Attachments** from your computer or your Nextcloud files. A large file (over 10 MB, or what your mail
   server takes) can go as a link instead: it's uploaded to "Mail attachments" in your Nextcloud files and

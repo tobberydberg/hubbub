@@ -662,6 +662,25 @@
       "inCalendar": "Finns i din kalender"
     }
   },
+  "mailRead": {
+    "dark": {
+      "asSent": "Visa som det skickades",
+      "adapt": "Anpassa till mörkt läge"
+    },
+    "window": {
+      "popOut": "Öppna i ett eget fönster",
+      "popIn": "Tillbaka till Hubbubs fönster"
+    },
+    "signatures": {
+      "firstName": "Signatur",
+      "notInNextcloud": "Nextcloud Mail har inte den här adressen.",
+      "picker": "Signatur: {{name}}",
+      "choose": "Välj signatur",
+      "none": "Ingen signatur",
+      "menuTitle": "Signaturer för {{email}}",
+      "edit": "Redigera signaturer…"
+    }
+  },
   "openwith": {
     "calendar": {
       "repeats": "nästa {{when}} (återkommande)"

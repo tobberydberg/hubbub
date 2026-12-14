@@ -662,6 +662,25 @@
       "inCalendar": "In your calendar"
     }
   },
+  "mailRead": {
+    "dark": {
+      "asSent": "Show as sent",
+      "adapt": "Adapt to dark mode"
+    },
+    "window": {
+      "popOut": "Open in its own window",
+      "popIn": "Put back in Hubbub’s window"
+    },
+    "signatures": {
+      "firstName": "Signature",
+      "notInNextcloud": "Nextcloud Mail doesn’t have this address.",
+      "picker": "Signature: {{name}}",
+      "choose": "Choose the signature",
+      "none": "No signature",
+      "menuTitle": "Signatures for {{email}}",
+      "edit": "Edit signatures…"
+    }
+  },
   "openwith": {
     "calendar": {
       "repeats": "next {{when}} (repeating)"

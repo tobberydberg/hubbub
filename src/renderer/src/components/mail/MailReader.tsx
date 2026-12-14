@@ -13,6 +13,7 @@ import {
   Image,
   Mail,
   MailOpen,
+  Moon,
   MailX,
   MessagesSquare,
   MoreHorizontal,
@@ -25,6 +26,7 @@ import {
   LockOpen,
   KeyRound,
   Star,
+  Sun,
   Trash2
 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -42,6 +44,7 @@ import { collapsesOnClick } from '@renderer/lib/mail-reader'
 import { markQuoted } from '@renderer/lib/mail-quoted'
 import { organizerDoubt, parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
 import { formatBytes } from '@renderer/lib/messages'
+import { resolveTheme } from '@renderer/lib/themes'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { eventsOf, useCalendar } from '@renderer/store/calendar'
 import { contactsOf } from '@renderer/store/contacts'
@@ -87,8 +90,9 @@ import { MessageDetails, MessageRecipients } from './MessageHeaders'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
 
-// The conversation open: its subject and what can be done with it, then its messages, oldest first: the
-// newest and the unread ones in full, the others as a line to open. Above a message's text, Mail says
+// The conversation open: its subject and what can be done with it, then its messages, the newest or the
+// oldest on top (Settings → Mail → Reading): the newest and the unread ones in full, the others as a line
+// to open. Above a message's text, Mail says
 // what it noticed (a sender it can't confirm, pictures it didn't load, a read receipt asked for, a
 // mailing list to leave, an invitation).
 
@@ -102,6 +106,7 @@ export function MailReader({ accountId }: { accountId: string }) {
   const talk = useHasTalk(accountId)
   const open = useMail((s) => s.accounts[accountId]?.open)
   const selectedCount = useMail((s) => s.accounts[accountId]?.selected.length ?? 0)
+  const newestFirst = usePrefs((s) => s.mailConversationOrder !== 'oldest')
   const menu = useMenuState()
 
   if (!open) {
@@ -123,7 +128,9 @@ export function MailReader({ accountId }: { accountId: string }) {
     )
   }
 
+  // Kept oldest first; shown newest first when chosen
   const messages = open.messages
+  const shown = newestFirst ? messages.slice().reverse() : messages
   const latest = messages[messages.length - 1]
   if (!latest) return null
   const latestBody = open.read[mailKey(latest)]?.body
@@ -219,7 +226,7 @@ export function MailReader({ accountId }: { accountId: string }) {
         </div>
       </header>
       <div className="mail-reader-scroll">
-        {messages.map((m) => {
+        {shown.map((m) => {
           const key = mailKey(m)
           return open.expanded.includes(key) ? (
             <MessageCard
@@ -310,6 +317,11 @@ function MessageCard({
     () => (html === undefined ? null : markQuoted(html, { plain, subject: m.subject })),
     [html, plain, m.subject]
   )
+  // In a dark theme: adapted to it, or as it was sent (on white): as Settings says, unless changed here
+  const dark = resolveTheme(usePrefs((s) => s.theme)).dark
+  const sentBySetting = usePrefs((s) => s.mailDarkMail === 'sent')
+  const [asSent, setAsSent] = useState<boolean | null>(null)
+  const shownAsSent = asSent ?? sentBySetting
   return (
     <article className={`mail-message${onCollapse ? ' collapsible' : ''}`}>
       {/* A click on the bar (not on its buttons, nor selecting text) collapses the message, as in Gmail and
@@ -363,6 +375,17 @@ function MessageCard({
           </button>
         ) : (
           <span className="mail-message-date">{fullDate(m.date)}</span>
+        )}
+        {dark && body && !plain && (
+          // Sun: show it as sent, on white; moon: adapt it to the dark theme again
+          <button
+            className={`icon-btn small mail-dark-toggle${shownAsSent ? ' active' : ''}`}
+            title={shownAsSent ? t('mailRead.dark.adapt') : t('mailRead.dark.asSent')}
+            aria-pressed={shownAsSent}
+            onClick={() => setAsSent(!shownAsSent)}
+          >
+            {shownAsSent ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
         )}
         <button
           className={`icon-btn small${m.flagged ? ' active' : ''}`}
@@ -423,6 +446,7 @@ function MessageCard({
               html={quoted?.html ?? body.html}
               plain={body.plain}
               showQuoted={showQuoted}
+              asSent={shownAsSent}
               onLink={(href) => {
                 const [to, query = ''] = href.slice(7).split('?')
                 const params = new URLSearchParams(query)

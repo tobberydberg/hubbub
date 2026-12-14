@@ -13,6 +13,7 @@ import type { PeoplePlacement } from '@renderer/calls/people-placement'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
+import type { SignatureSet } from '@renderer/lib/mail-signatures'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -296,6 +297,8 @@ export interface PrefsState {
   mailRulesVia: Record<string, 'auto' | 'nextcloud' | 'imap'>
   /** Mail: the addresses you send from a mail server account (the account's own first), with signatures */
   mailIdentities: Record<string, MailIdentity[]>
+  /** Mail: your signatures, by sender address (lower case), with the ones new messages and replies get */
+  mailSignatures: Record<string, SignatureSet>
   /** Mail: pictures from the internet are loaded for these senders and domains ("@example.com") */
   mailTrustedImages: string[]
   /** Mail: seconds to take a sent message back (0: sent right away) */
@@ -310,6 +313,10 @@ export interface PrefsState {
   mailMarkRead: MailMarkRead
   /** Mail: the earlier messages quoted at the end of a reply, folded away (until asked for) or shown */
   mailQuotedText: 'folded' | 'shown'
+  /** Mail: the messages of a conversation in the reader, the newest or the oldest on top */
+  mailConversationOrder: 'newest' | 'oldest'
+  /** Mail in a dark theme: its colours adapted to the dark background, or shown on white as it was sent */
+  mailDarkMail: 'adapt' | 'sent'
   /** Mail: messages grouped into conversations in the list */
   mailConversations: boolean
   /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
@@ -318,6 +325,8 @@ export interface PrefsState {
   mailCollapsedAccounts: Record<string, string[]>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
+  /** Mail: new messages (and replies and forwards) open in windows of their own */
+  mailComposeWindow: boolean
   /** Files larger than this (MB) are offered as a link instead of attached */
   mailLinkLimitMb: number
   /** How much mail is kept on this computer to read offline: days, all of it, or none */
@@ -467,6 +476,7 @@ export const usePrefs = create<PrefsState>()(
       sieveServers: {},
       mailRulesVia: {},
       mailIdentities: {},
+      mailSignatures: {},
       mailTrustedImages: [],
       mailUndoSend: 10,
       mailReceiptDefault: false,
@@ -474,10 +484,13 @@ export const usePrefs = create<PrefsState>()(
       mailInviteTrash: 'off',
       mailMarkRead: '3s',
       mailQuotedText: 'folded',
+      mailConversationOrder: 'newest',
+      mailDarkMail: 'adapt',
       mailConversations: true,
       mailUnified: {},
       mailCollapsedAccounts: {},
       mailPlainText: false,
+      mailComposeWindow: false,
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,
       msRegistration: { clientId: '', tenant: 'common' },
