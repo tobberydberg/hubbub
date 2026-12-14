@@ -365,7 +365,9 @@
     },
     "markRead": "Markera som läst",
     "markUnread": "Markera som oläst",
-    "delete": "Ta bort"
+    "delete": "Ta bort",
+    "replied": "Du har svarat",
+    "forwarded": "Du har vidarebefordrat"
   },
   "scheduled": {
     "noteImap": "Meddelandena väntar på den här datorn och skickas vid sin tid medan Hubbub körs.",

@@ -50,6 +50,8 @@ in **Settings → Mail → Account**:
   pictures**.
 - **Choose several**: ⌘-click (Ctrl-click) and Shift-click (or tick the box that shows over a sender's
   picture), then act on all of them from the bar above.
+- **Replied and forwarded**: ↩ by a message's date means you replied to it, ↪ that you forwarded it (also
+  for Microsoft 365 mail, as Outlook marks it: there only the last of the two shows).
 - **Quick buttons on a row**: under the mouse (or when you Tab to them), a row shows three small buttons at
   its right edge: mark read or unread, star, and delete (with **Undo**). A starred row keeps its star.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,

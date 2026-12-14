@@ -18,6 +18,9 @@ All notable changes to Hubbub are documented here. The format follows
   or chooses the sources. The box to tick a message now shows over its picture under the mouse.
 - **Quick buttons on a mail row**: under the mouse, a row of Mail's list shows mark read or unread, star and
   delete (with Undo), stacked at its right edge; they can be reached with Tab too.
+- **Replied and forwarded in Mail's list**: ↩ and ↪ by the date show that you replied to or forwarded a
+  message (forwarded wasn't shown before). Microsoft 365 mail shows them too, read from what Outlook keeps,
+  and replying or forwarding from Hubbub marks the message there as Outlook does.
 
 ### Changed
 

@@ -11248,6 +11248,20 @@ button.cv-more:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* ↩ replied, ↪ forwarded, by the date */
+.mail-row-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.mail-row-mark {
+  display: inline-flex;
+  color: var(--button-bg);
+}
+.mail-row-mark.forwarded {
+  color: color-mix(in srgb, var(--button-bg) 55%, #a855f7);
+}
 .mail-row-date {
   font-size: 12px;
   color: var(--cc-64);

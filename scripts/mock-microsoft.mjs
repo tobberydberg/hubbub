@@ -10,6 +10,7 @@
 //   MOCK_MS_PERSONAL=1   a personal (Outlook.com) account: its ID token names the consumers tenant
 //   MOCK_MS_CONSENT=refuse   asking for User.ReadBasic.All is refused (needs an administrator's consent)
 //   MOCK_MS_THROTTLE=n   every n-th directory request answers 429 with Retry-After: 1
+//   MOCK_MS_MAIL=1       a few messages in the inbox (some replied to or forwarded); else it's empty
 
 import { randomBytes } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
@@ -21,7 +22,8 @@ const DOMAIN = 'contoso.test'
 const options = {
   personal: process.env.MOCK_MS_PERSONAL === '1',
   consent: process.env.MOCK_MS_CONSENT || 'allow',
-  throttle: Number(process.env.MOCK_MS_THROTTLE || 0)
+  throttle: Number(process.env.MOCK_MS_THROTTLE || 0),
+  mail: process.env.MOCK_MS_MAIL === '1'
 }
 /** What the stand-in was asked, for tests to look at (GET /ms/mock/log) */
 const log = []
@@ -296,6 +298,84 @@ async function bodyOf(req) {
   return Buffer.concat(chunks).toString()
 }
 
+// The inbox (MOCK_MS_MAIL): from colleagues (some with pictures in the directory) and from outside; one
+// replied to and one forwarded, as Exchange keeps it (PidTagLastVerbExecuted: 102 replied, 104 forwarded)
+const LAST_VERB = 'Integer 0x1081'
+const mailbox = (() => {
+  const at = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString().replace(/\.\d+Z$/, 'Z')
+  const person = (u) => ({ emailAddress: { name: u.displayName, address: u.mail } })
+  const one = (n, from, subject, preview, hours, extra = {}) => ({
+    id: `msg-${n}`,
+    subject,
+    from,
+    sender: from,
+    toRecipients: [{ emailAddress: { name: SELF.displayName, address: SELF.mail } }],
+    ccRecipients: [],
+    receivedDateTime: at(hours),
+    isRead: true,
+    isDraft: false,
+    flag: { flagStatus: 'notFlagged' },
+    hasAttachments: false,
+    bodyPreview: preview,
+    internetMessageId: `<msg-${n}@${DOMAIN}>`,
+    conversationId: `conv-${n}`,
+    parentFolderId: 'inbox',
+    categories: [],
+    importance: 'normal',
+    verb: 0,
+    ...extra
+  })
+  return [
+    one(1, person(users[0]), 'Design review agenda', 'Here is the agenda for Thursday.', 1, { verb: 102 }),
+    one(2, person(users[3]), 'Quarterly numbers', 'The numbers for the quarter are in.', 3, {
+      verb: 104,
+      isRead: false
+    }),
+    one(
+      3,
+      { emailAddress: { name: 'Winter offers', address: 'news@shop.example' } },
+      'Winter offers',
+      'Ten percent off.',
+      5,
+      {
+        isRead: false
+      }
+    ),
+    one(4, person(users[1]), 'Lunch on Friday?', 'Thai place again?', 26),
+    one(5, person(users[1]), 'Re: Lunch on Friday?', 'Booked for four.', 25, {
+      conversationId: 'conv-4',
+      verb: 103
+    })
+  ]
+})()
+
+/** A message as Graph gives it: the fields asked for, and the extended property when expanded */
+function messageOut(msg, q) {
+  const { verb, ...rest } = msg
+  const out = pick(rest, q.get('$select'))
+  out.id = msg.id
+  if ((q.get('$expand') ?? '').includes('singleValueExtendedProperties') && verb)
+    out.singleValueExtendedProperties = [{ id: LAST_VERB, value: String(verb) }]
+  return out
+}
+
+/** A page of a folder's messages: unread only ($filter), newest or oldest first ($orderby), $top at a time */
+function messagePage(list, q, url, req) {
+  const filter = q.get('$filter') ?? ''
+  let out = list.filter((x) => !/isRead eq false/.test(filter) || !x.isRead)
+  if (/flagStatus eq 'flagged'/.test(filter)) out = out.filter((x) => x.flag.flagStatus === 'flagged')
+  const asc = /receivedDateTime asc/.test(q.get('$orderby') ?? '')
+  out = [...out].sort((a, b) => (asc ? 1 : -1) * a.receivedDateTime.localeCompare(b.receivedDateTime))
+  const top = Number(q.get('$top') || 10)
+  const skip = Number(q.get('$skip') || 0)
+  const next = new URL(`${url.pathname}${url.search}`, `http://${req.headers.host}`)
+  next.searchParams.set('$skip', String(skip + top))
+  return {
+    value: out.slice(skip, skip + top).map((x) => messageOut(x, q)),
+    ...(skip + top < out.length ? { '@odata.nextLink': next.toString() } : {})
+  }
+}
+
 /** Handles /ms/… ; false when it isn't the stand-in's */
 export async function microsoft(req, res, url) {
   const p = url.pathname
@@ -315,6 +395,7 @@ export async function microsoft(req, res, url) {
     if (q.has('personal')) options.personal = q.get('personal') === '1'
     if (q.has('consent')) options.consent = q.get('consent')
     if (q.has('throttle')) options.throttle = Number(q.get('throttle'))
+    if (q.has('mail')) options.mail = q.get('mail') === '1'
     return (json(res, options), true)
   }
   if (p === '/ms/mock/log') return (json(res, log), true)
@@ -487,16 +568,52 @@ export async function microsoft(req, res, url) {
     )
   }
 
-  // An empty mailbox, so Mail can be turned on (to write mail and see suggestions)
+  // Messages (with MOCK_MS_MAIL): changed (read, starred, replied) and read one by one
+  if (/^\/me\/messages(\/|$)/.test(path)) {
+    if (!may('Mail.ReadWrite')) return (graphError(res, 403, 'ErrorAccessDenied', 'Access is denied.'), true)
+    const [, , , rawId, part] = path.split('/')
+    if (!rawId && m === 'GET') {
+      const conversation = /conversationId eq '([^']*)'/.exec(q.get('$filter') ?? '')?.[1]
+      const list = options.mail
+        ? mailbox.filter((x) => !conversation || x.conversationId === conversation)
+        : []
+      return (json(res, { value: list.map((x) => messageOut(x, q)) }), true)
+    }
+    const msg = options.mail && mailbox.find((x) => x.id === decodeURIComponent(rawId ?? ''))
+    if (!msg) return (graphError(res, 404, 'ErrorItemNotFound', 'The specified object was not found.'), true)
+    if (m === 'PATCH' && !part) {
+      const body = JSON.parse((await bodyOf(req)) || '{}')
+      if (typeof body.isRead === 'boolean') msg.isRead = body.isRead
+      if (body.flag?.flagStatus) msg.flag = { flagStatus: body.flag.flagStatus }
+      for (const p of body.singleValueExtendedProperties ?? [])
+        if (p.id?.toLowerCase() === LAST_VERB.toLowerCase()) msg.verb = Number(p.value)
+      return (json(res, messageOut(msg, new URLSearchParams())), true)
+    }
+    if (m === 'GET' && part === '$value') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' })
+      res.end(
+        `From: ${msg.from.emailAddress.name} <${msg.from.emailAddress.address}>\r\nTo: ${SELF.displayName} <${SELF.mail}>\r\n` +
+          `Subject: ${msg.subject}\r\nMessage-ID: ${msg.internetMessageId}\r\nDate: ${new Date(msg.receivedDateTime).toUTCString()}\r\n` +
+          `Content-Type: text/plain; charset=utf-8\r\n\r\n${msg.bodyPreview}\r\n`
+      )
+      return true
+    }
+    if (m === 'GET' && !part) return (json(res, messageOut(msg, q)), true)
+    return (graphError(res, 400, 'ErrorInvalidRequest', 'Not in the stand-in'), true)
+  }
+
+  // An empty mailbox, so Mail can be turned on (to write mail and see suggestions); with MOCK_MS_MAIL, a few
+  // messages in the inbox
   if (m === 'GET' && /^\/me\/mailFolders(\/|$)/.test(path)) {
     if (!may('Mail.ReadWrite')) return (graphError(res, 403, 'ErrorAccessDenied', 'Access is denied.'), true)
+    const inFolder = (id) => (options.mail ? mailbox.filter((x) => x.parentFolderId === id) : [])
     const folder = (id, displayName) => ({
       id,
       displayName,
       parentFolderId: 'root',
       childFolderCount: 0,
-      unreadItemCount: 0,
-      totalItemCount: 0
+      unreadItemCount: inFolder(id).filter((x) => !x.isRead).length,
+      totalItemCount: inFolder(id).length
     })
     if (path === '/me/mailFolders')
       return (
@@ -505,6 +622,8 @@ export async function microsoft(req, res, url) {
         }),
         true
       )
+    const listed = /^\/me\/mailFolders\/([^/]+)\/messages$/.exec(path)
+    if (listed) return (json(res, messagePage(inFolder(decodeURIComponent(listed[1])), q, url, req)), true)
     if (/\/(messages|childFolders)(\/delta)?$/.test(path)) return (json(res, { value: [] }), true)
     const id = path.split('/')[3]
     return (json(res, folder(id, id)), true)

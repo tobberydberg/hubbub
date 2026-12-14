@@ -127,7 +127,35 @@ describe('graphFlagPatch', () => {
       isRead: true,
       flag: { flagStatus: 'notFlagged' }
     })
-    expect(graphFlagPatch({ answered: true })).toBeNull()
+    expect(graphFlagPatch({ answered: false, junk: true })).toBeNull()
+  })
+
+  it('keeps replied and forwarded as Outlook does', () => {
+    expect(graphFlagPatch({ answered: true })).toEqual({
+      singleValueExtendedProperties: [
+        { id: 'Integer 0x1081', value: '102' },
+        { id: 'Integer 0x1080', value: '261' }
+      ]
+    })
+    expect(graphFlagPatch({ forwarded: true })?.singleValueExtendedProperties).toEqual([
+      { id: 'Integer 0x1081', value: '104' },
+      { id: 'Integer 0x1080', value: '262' }
+    ])
+  })
+})
+
+describe('replied and forwarded from Graph', () => {
+  const verb = (value?: string) =>
+    graphMessage(
+      { id: 'm', ...(value ? { singleValueExtendedProperties: [{ id: 'Integer 0x1081', value }] } : {}) },
+      'a'
+    )
+  it('reads what was last done with a message', () => {
+    expect([verb('102').answered, verb('102').forwarded]).toEqual([true, false])
+    expect(verb('103').answered).toBe(true)
+    expect([verb('104').answered, verb('104').forwarded]).toEqual([false, true])
+    expect([verb().answered, verb().forwarded]).toEqual([false, false])
+    expect(verb('0').answered).toBe(false)
   })
 })
 

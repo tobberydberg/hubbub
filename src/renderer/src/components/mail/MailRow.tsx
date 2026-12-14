@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react'
-import { Lock, Mail, MailOpen, Paperclip, Send, Star, Trash2 } from 'lucide-react'
+import { Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
+import type { MailSummary } from '@shared/mail'
 import { useTranslation } from 'react-i18next'
 import { ncTagNames } from '@renderer/api/mail'
 import { shortName } from '@renderer/lib/mail-compose'
@@ -28,6 +29,26 @@ export const listWhen = (ms: number): string => {
     month: 'short',
     year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric'
   })
+}
+
+/** ↩ and ↪ by the date: you replied to the message, or forwarded it */
+export function ReplyMarks({ m }: { m: MailSummary }) {
+  const { t } = useTranslation('mail')
+  if (!m.answered && !m.forwarded) return null
+  return (
+    <span className="mail-row-marks">
+      {m.answered && (
+        <span className="mail-row-mark replied" title={t('listUx.replied')}>
+          <Reply size={13} aria-label={t('listUx.replied')} />
+        </span>
+      )}
+      {m.forwarded && (
+        <span className="mail-row-mark forwarded" title={t('listUx.forwarded')}>
+          <Forward size={13} aria-label={t('listUx.forwarded')} />
+        </span>
+      )}
+    </span>
+  )
 }
 
 export function ConversationRow({
@@ -124,12 +145,12 @@ export function ConversationRow({
             </span>
           )}
           {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
-          {top.answered && <Send size={12} className="mail-row-icon" />}
           {account && (
             <span className="mail-row-account" title={account.email}>
               {account.label}
             </span>
           )}
+          <ReplyMarks m={top} />
           <span className="mail-row-date" title={new Date(top.date).toLocaleString(dateLocale())}>
             {snoozedUntil ? t('list.back', { when: listWhen(snoozedUntil) }) : listWhen(top.date)}
           </span>

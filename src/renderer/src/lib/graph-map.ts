@@ -50,11 +50,31 @@ export interface GraphMessage {
   parentFolderId?: string
   categories?: string[]
   importance?: 'low' | 'normal' | 'high'
+  /** Asked for with MESSAGE_EXPAND: what was last done with it (replied, forwarded) */
+  singleValueExtendedProperties?: { id: string; value?: string | null }[]
 }
 
 /** The fields the message list needs */
 export const MESSAGE_FIELDS =
   'id,subject,from,sender,toRecipients,ccRecipients,receivedDateTime,isRead,isDraft,flag,hasAttachments,bodyPreview,internetMessageId,conversationId,parentFolderId,categories,importance'
+
+/**
+ * Replied and forwarded aren't fields of Graph's messages: Exchange keeps what was last done with a message
+ * in a MAPI property (PidTagLastVerbExecuted, 0x1081: 102 replied, 103 replied to all, 104 forwarded), read
+ * with the list. Being the last one only, a message replied to and then forwarded shows as forwarded.
+ */
+export const LAST_VERB = 'Integer 0x1081'
+/** PidTagIconIndex (0x1080): the icon Outlook shows (261 replied, 262 forwarded) */
+const ICON_INDEX = 'Integer 0x1080'
+export const MESSAGE_EXPAND = `singleValueExtendedProperties($filter=id eq '${LAST_VERB}')`
+
+/** Replied or forwarded, by what was last done with a message */
+function lastVerb(m: GraphMessage): { answered: boolean; forwarded: boolean } {
+  const v = m.singleValueExtendedProperties?.find(
+    (p) => p.id.toLowerCase() === LAST_VERB.toLowerCase()
+  )?.value
+  return { answered: v === '102' || v === '103', forwarded: v === '104' }
+}
 
 export const graphAddress = (a: GraphAddress | null | undefined): MailAddress | null => {
   const email = a?.emailAddress?.address?.trim()
@@ -82,8 +102,7 @@ export function graphMessage(m: GraphMessage, account: string): MailSummary {
     date: Date.parse(m.receivedDateTime ?? m.sentDateTime ?? '') || 0,
     seen: !!m.isRead,
     flagged: m.flag?.flagStatus === 'flagged',
-    answered: false,
-    forwarded: false,
+    ...lastVerb(m),
     draft: !!m.isDraft,
     hasAttachments: !!m.hasAttachments,
     ...(preview ? { preview: preview.slice(0, 200) } : {}),
@@ -192,6 +211,12 @@ export function graphFlagPatch(
   const patch: Record<string, unknown> = {}
   if (change.seen !== undefined) patch.isRead = change.seen
   if (change.flagged !== undefined) patch.flag = { flagStatus: change.flagged ? 'flagged' : 'notFlagged' }
+  // Replied or forwarded from Hubbub: kept as Outlook keeps it (see LAST_VERB)
+  if (change.forwarded || change.answered)
+    patch.singleValueExtendedProperties = [
+      { id: LAST_VERB, value: change.forwarded ? '104' : '102' },
+      { id: ICON_INDEX, value: change.forwarded ? '262' : '261' }
+    ]
   return Object.keys(patch).length ? patch : null
 }
 

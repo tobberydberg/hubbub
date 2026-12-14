@@ -5,6 +5,7 @@ import {
   graphFolders,
   graphMailQuery,
   graphMessage,
+  MESSAGE_EXPAND,
   MESSAGE_FIELDS,
   WELL_KNOWN,
   type GraphFolder,
@@ -155,6 +156,7 @@ function accountBackend(serverId: string, ms: string): MailBackend {
           : {
               $top: PAGE,
               $select: MESSAGE_FIELDS,
+              $expand: MESSAGE_EXPAND,
               ...(q?.search ? { $search: q.search } : { $orderby: 'receivedDateTime desc' }),
               ...(q?.filter ? { $filter: q.filter } : {})
             }
@@ -178,6 +180,7 @@ function accountBackend(serverId: string, ms: string): MailBackend {
         {
           $filter: `conversationId eq '${m.threadRoot.replace(/'/g, "''")}'`,
           $select: MESSAGE_FIELDS,
+          $expand: MESSAGE_EXPAND,
           $top: 50
         },
         200
