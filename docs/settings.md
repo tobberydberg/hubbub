@@ -37,8 +37,8 @@ background. All are on to begin with; a part your server can't do says so.
 
 - **Theme**: Denim, Sapphire, Quartz, Indigo, Onyx, Cleura, Cleura AI, Cleura AI Night, or **Match system**
   for light and dark with your computer.
-- **Conversations**: **Message layout** (Standard, or Teams style with your own messages on the right),
-  **Boxes around messages** with their colours, **Collapsed reply threads**, and **Show link previews**.
+- **Conversations**: **Message layout** (**Standard**, like Teams, with your own messages on the right, or
+  **Newsgroup**, like Mattermost, with everyone on the left), **Boxes around messages** with their colours, **Collapsed reply threads**, and **Show link previews**.
 - **Left bar**: **Larger buttons**, **Names under the buttons**, **Simple bar for one server**, your
   **shortcuts** in the left bar, and the usual order of the buttons.
 - **Conversation list**: **Show archived conversations**.

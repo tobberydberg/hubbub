@@ -340,9 +340,9 @@
   "chatLayout": {
     "layout": {
       "title": "Message layout",
-      "sub": "Standard shows everyone on the left. Teams style puts your own messages on the right.",
-      "standard": "Standard",
-      "teams": "Teams style"
+      "sub": "Standard puts your own messages on the right, like Teams. Newsgroup shows everyone on the left, like Mattermost.",
+      "standard": "Newsgroup (Mattermost style)",
+      "teams": "Standard (Teams style)"
     },
     "bubbles": {
       "title": "Boxes around messages",
@@ -954,7 +954,7 @@
     "addresses": "alias invitations organizer my addresses",
     "language": "språk svenska swedish english locale translation dates times",
     "theme": "dark light mode colour color match system",
-    "chatLayout": "teams style right left own messages",
+    "chatLayout": "teams style standard newsgroup mattermost right left own messages",
     "chatBubbles": "bubbles colours colors box",
     "collapsedThreads": "threads replies crt",
     "linkPreviews": "url preview unfurl",

@@ -22,6 +22,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **The sidebar button takes the logo's place in the top bar**: the Hubbub logo and name are gone; the button
   that shows and hides the sidebar is at the left end, right after the window's buttons on a Mac. The search
   stays in the middle.
+- **Message layouts get clearer names**: Settings → Appearance → Message layout now offers **Standard (Teams
+  style)**, your own messages on the right, first, and **Newsgroup (Mattermost style)**, everyone on the left.
+  New users start on Standard; if you used Hubbub before, you keep the layout you had.
 
 ### Fixed
 

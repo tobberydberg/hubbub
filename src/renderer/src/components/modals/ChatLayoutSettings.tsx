@@ -3,8 +3,8 @@ import { BUBBLE_THEMES, chatStyleClass, type ChatLayout } from '@renderer/lib/ch
 import { usePrefs } from '@renderer/store/prefs'
 import { Toggle } from '../common/Modal'
 
-// Settings → Appearance → Conversations: the layout (Mattermost's, or Teams' with your own messages on
-// the right), boxes around messages, and the boxes' colours, each shown as your box and someone else's.
+// Settings → Appearance → Conversations: the layout (Standard, Teams' with your own messages on the right,
+// or Newsgroup, Mattermost's with everyone on the left), boxes around messages, and the boxes' colours, each shown as your box and someone else's.
 
 function Row({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
@@ -32,8 +32,8 @@ export function ChatLayoutSettings() {
           value={layout}
           onChange={(e) => set({ chatLayout: e.target.value as ChatLayout })}
         >
-          <option value="standard">{t('chatLayout.layout.standard')}</option>
           <option value="teams">{t('chatLayout.layout.teams')}</option>
+          <option value="standard">{t('chatLayout.layout.standard')}</option>
         </select>
       </Row>
       <Row title={t('chatLayout.bubbles.title')} sub={t('chatLayout.bubbles.sub')}>

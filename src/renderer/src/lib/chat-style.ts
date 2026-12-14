@@ -1,6 +1,6 @@
-// How messages look in a conversation (Settings → Appearance): the usual layout, with everyone on the left
-// as in Mattermost, or Teams' with your own messages on the right; and optionally a box around each
-// message, in one of a few colour sets that each have a colour for your boxes and one for others'.
+// How messages look in a conversation (Settings → Appearance): Standard, Teams' layout with your own
+// messages on the right ('teams'), or Newsgroup, everyone on the left as in Mattermost ('standard', the
+// name it had when it was the usual one); and optionally a box around each message, in one of a few colour sets that each have a colour for your boxes and one for others'.
 // The colours themselves are in app.css (".chat-bubbles.bubble-…"), for light and dark themes.
 
 export type ChatLayout = 'standard' | 'teams'
