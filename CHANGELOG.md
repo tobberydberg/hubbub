@@ -50,6 +50,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **Delete isn't offered on the other person's messages in a one-to-one conversation**: Talk makes both
   people owners there, so Hubbub offered it, but Talk doesn't allow it and the delete failed. Moderators of
   group conversations can still delete others' messages.
+- **The actions over a short message stay in view in Teams style**: over a short message of your own, the
+  quick reactions and **…** reached past the right edge of the conversation and were cut off. They now open
+  toward the middle of the conversation, for your messages and others'.
 
 ## [0.15.0] - 2026-12-11
 
