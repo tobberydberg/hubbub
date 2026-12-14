@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import {
   Copy,
   Archive,
@@ -56,6 +56,7 @@ import {
   newMessage,
   snoozeMessages,
   step,
+  toggleUnfolded,
   undoLast,
   moveMessages
 } from '@renderer/sync/mail'
@@ -75,7 +76,7 @@ import { KeyLookupDialog } from './KeyLookup'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
 import { MailReader } from './MailReader'
-import { ConversationRow } from './MailRow'
+import { ConversationLines, ConversationRow } from './MailRow'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Mail: the messages of the folder (or search) on the left, newest first and grouped into conversations,
@@ -409,6 +410,8 @@ function MailList({ accountId }: { accountId: string }) {
   const click = (e: MouseEvent, c: Conversation): void => {
     if (e.shiftKey) selectRow(accountId, c.key, 'range')
     else if (e.metaKey || e.ctrlKey) selectRow(accountId, c.key, 'toggle')
+    // The open conversation again: its lines fold away (or unfold)
+    else if (state?.open?.key === c.key && usePrefs.getState().mailUnfold) toggleUnfolded(accountId)
     else selectRow(accountId, c.key, 'open')
   }
 
@@ -616,25 +619,33 @@ function MailList({ accountId }: { accountId: string }) {
           </div>
         ) : (
           rows.map((c) => (
-            <ConversationRow
-              key={c.key}
-              accountId={accountId}
-              c={c}
-              selected={selected.has(c.key)}
-              open={state?.open?.key === c.key}
-              toRecipients={toRecipients}
-              snoozedUntil={state?.snoozed[c.key]}
-              account={
-                unified
-                  ? {
-                      label: mailAccountLabel(names, accountOf(c.messages[0].account), c.messages[0].account),
-                      email: emailOf(c.messages[0].account)
-                    }
-                  : undefined
-              }
-              onClick={(e) => click(e, c)}
-              onContextMenu={(e) => contextMenu(e, c)}
-            />
+            <Fragment key={c.key}>
+              <ConversationRow
+                accountId={accountId}
+                c={c}
+                selected={selected.has(c.key)}
+                open={state?.open?.key === c.key}
+                toRecipients={toRecipients}
+                snoozedUntil={state?.snoozed[c.key]}
+                account={
+                  unified
+                    ? {
+                        label: mailAccountLabel(
+                          names,
+                          accountOf(c.messages[0].account),
+                          c.messages[0].account
+                        ),
+                        email: emailOf(c.messages[0].account)
+                      }
+                    : undefined
+                }
+                onClick={(e) => click(e, c)}
+                onContextMenu={(e) => contextMenu(e, c)}
+              />
+              {state?.open?.key === c.key && state.open.unfolded && (
+                <ConversationLines accountId={accountId} />
+              )}
+            </Fragment>
           ))
         )}
         {list?.loading && !!list.messages.length && (

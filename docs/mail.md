@@ -39,6 +39,11 @@ in **Settings → Mail → Account**:
 - **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
   In a conversation, the newest and the unread messages are open; click an earlier one to open it, and
   click an open message's header bar (or its date, from the keyboard) to collapse it again.
+- **Unfolded in the list**: opening a conversation also unfolds it under its row, Thunderbird style, a line per
+  message on a dotted line, newest first, with who it's from, unread, replied or forwarded, and when. Click a
+  line to open that message in the reader and scroll to it; click the conversation again (or open another)
+  to fold it. To see conversations only in the reader, choose **Only in the reader** in **Settings → Mail →
+  Reading → Opening a conversation**.
 - **Unread mail** has a blue dot left of the sender, and its sender and subject are bold. **Settings →
   Mail → Reading → How unread mail shows** can put a bar at the row's left edge instead, or show it in bold
   only.

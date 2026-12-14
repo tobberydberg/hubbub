@@ -367,7 +367,12 @@
     "markUnread": "Markera som oläst",
     "delete": "Ta bort",
     "replied": "Du har svarat",
-    "forwarded": "Du har vidarebefordrat"
+    "forwarded": "Du har vidarebefordrat",
+    "thread": {
+      "label_one": "{{count}} meddelande i konversationen",
+      "label_other": "{{count}} meddelanden i konversationen",
+      "you": "Du"
+    }
   },
   "scheduled": {
     "noteImap": "Meddelandena väntar på den här datorn och skickas vid sin tid medan Hubbub körs.",

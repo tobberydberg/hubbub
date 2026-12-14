@@ -314,6 +314,8 @@ export interface PrefsState {
   mailSenderPictures: { show: boolean; nextcloud: boolean; microsoft: boolean }
   /** Mail: how an unread message shows in the list (always in bold): a dot, a bar at the edge, or bold only */
   mailUnreadStyle: 'dot' | 'bar' | 'bold'
+  /** Mail: a conversation opened also unfolds in the list, a line per message (else only in the reader) */
+  mailUnfold: boolean
   /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
   mailUnified: Record<string, MailFolderRole[]>
   /** Mail: the accounts shown folded in the sidebar (by mail account id, "unified" for All accounts), per server */
@@ -480,6 +482,7 @@ export const usePrefs = create<PrefsState>()(
       mailConversations: true,
       mailSenderPictures: { show: true, nextcloud: true, microsoft: true },
       mailUnreadStyle: 'dot',
+      mailUnfold: true,
       mailUnified: {},
       mailCollapsedAccounts: {},
       mailAccountNames: {},

@@ -311,7 +311,7 @@ function MessageCard({
     [html, plain, m.subject]
   )
   return (
-    <article className={`mail-message${onCollapse ? ' collapsible' : ''}`}>
+    <article className={`mail-message${onCollapse ? ' collapsible' : ''}`} data-key={mailKey(m)}>
       {/* A click on the bar (not on its buttons, nor selecting text) collapses the message, as in Gmail and
           Outlook; from the keyboard, its date */}
       <header

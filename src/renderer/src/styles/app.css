@@ -11341,6 +11341,70 @@ button.cv-more:hover {
 .mail-row-star.on svg {
   fill: var(--away-indicator);
 }
+/* The open conversation unfolded in the list: a line per message on a dotted line, Thunderbird style */
+.mail-thread {
+  padding: 0 0 4px 41px;
+  border-bottom: 1px solid var(--cc-08);
+  background: var(--button-bg-08);
+}
+.mail-subrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+  padding: 5px 34px 5px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: default;
+  user-select: none;
+}
+.mail-subrow::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  border-top: 2px dotted var(--cc-32);
+}
+.mail-subrow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dotted var(--cc-32);
+}
+.mail-subrow:last-child::after {
+  bottom: 50%;
+}
+.mail-subrow:hover {
+  background: var(--cc-04);
+}
+.mail-subrow.shown {
+  background: var(--button-bg-16);
+}
+.mail-subrow-from {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-subrow.unread .mail-subrow-from {
+  font-weight: 700;
+}
+.mail-list.unread-dot .mail-subrow .mail-row-dot {
+  height: 22px;
+  margin-right: -2px;
+}
+.mail-list.unread-dot .mail-subrow.unread .mail-row-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--button-bg);
+}
 .mail-label {
   flex-shrink: 0;
   font-size: 10px;

@@ -59,6 +59,10 @@ export interface OpenConversation {
   read: Record<string, ReadMessage>
   /** The messages shown in full (the others as one line) */
   expanded: string[]
+  /** Unfolded in the list too, a line per message (Settings → Mail → Reading) */
+  unfolded?: boolean
+  /** The message picked from those lines */
+  shown?: string
   error?: string
 }
 

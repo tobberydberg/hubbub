@@ -580,6 +580,12 @@
       "dot": "A dot (blue, left of the sender)",
       "bar": "A bar (at the left edge)",
       "bold": "Bold only"
+    },
+    "unfold": {
+      "title": "Opening a conversation",
+      "sub": "Unfolded in the list, a line per message on a dotted line (click one to show it), or only in the reader. Click the conversation again to fold it.",
+      "list": "Unfold it in the list",
+      "reader": "Only in the reader"
     }
   },
   "invitations": {
@@ -1062,7 +1068,8 @@
     "mailUnified": "all accounts unified inboxes combined merged together one inbox folders",
     "mailAccountNames": "account name label rename nickname",
     "mailSenderPictures": "avatar photo picture face profile image initials",
-    "mailUnreadStyle": "unread dot bar bold marker new mail indicator"
+    "mailUnreadStyle": "unread dot bar bold marker new mail indicator",
+    "mailUnfold": "unfold expand thread conversation tree lines thunderbird"
   },
   "callsUx": {
     "selfView": {

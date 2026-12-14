@@ -580,6 +580,12 @@
       "dot": "En prick (blå, till vänster om avsändaren)",
       "bar": "En stapel (vid vänsterkanten)",
       "bold": "Bara fetstil"
+    },
+    "unfold": {
+      "title": "När en konversation öppnas",
+      "sub": "Utfälld i listan, en rad per meddelande längs en prickad linje (klicka på en för att visa den), eller bara i läsfönstret. Klicka på konversationen igen för att fälla ihop den.",
+      "list": "Fäll ut den i listan",
+      "reader": "Bara i läsfönstret"
     }
   },
   "invitations": {
@@ -1062,7 +1068,8 @@
     "mailUnified": "alla konton samlad inkorg gemensam sammanslagen inkorgar mappar",
     "mailAccountNames": "kontonamn namn etikett byt namn smeknamn",
     "mailSenderPictures": "avatar foto bild ansikte profilbild initialer",
-    "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden"
+    "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden",
+    "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird"
   },
   "callsUx": {
     "selfView": {

@@ -21,6 +21,10 @@ All notable changes to Hubbub are documented here. The format follows
 - **Replied and forwarded in Mail's list**: ↩ and ↪ by the date show that you replied to or forwarded a
   message (forwarded wasn't shown before). Microsoft 365 mail shows them too, read from what Outlook keeps,
   and replying or forwarding from Hubbub marks the message there as Outlook does.
+- **Conversations unfold in Mail's list**: opening one shows its messages as lines under it on a dotted line,
+  like Thunderbird, newest first, each with its sender, unread dot, ↩/↪ and time; click one to show it in the
+  reader. Click the conversation again to fold it. **Settings → Mail → Reading → Opening a conversation**
+  can keep conversations to the reader.
 
 ### Changed
 

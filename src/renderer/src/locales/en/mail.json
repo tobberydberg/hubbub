@@ -367,7 +367,12 @@
     "markUnread": "Mark as unread",
     "delete": "Delete",
     "replied": "You replied",
-    "forwarded": "You forwarded"
+    "forwarded": "You forwarded",
+    "thread": {
+      "label_one": "{{count}} message in the conversation",
+      "label_other": "{{count}} messages in the conversation",
+      "you": "You"
+    }
   },
   "scheduled": {
     "noteImap": "Messages wait on this computer and are sent at their time while Hubbub runs.",

@@ -5,10 +5,18 @@ import { useTranslation } from 'react-i18next'
 import { ncTagNames } from '@renderer/api/mail'
 import { shortName } from '@renderer/lib/mail-compose'
 import { labelName } from '@renderer/lib/mail-folders'
-import type { Conversation } from '@renderer/lib/mail-threads'
+import { mailKey, type Conversation } from '@renderer/lib/mail-threads'
 import { startDrag } from '@renderer/lib/drag'
 import { dateLocale } from '@renderer/lib/locale'
-import { deleteMessages, selectRow, setSeen, setStarred } from '@renderer/sync/mail'
+import {
+  deleteMessages,
+  ownAddresses,
+  selectRow,
+  setSeen,
+  setStarred,
+  showInConversation
+} from '@renderer/sync/mail'
+import { useMail } from '@renderer/store/mail'
 import { VipBadge } from '../common/VipStar'
 import { MAIL_DRAG } from './MailSidebar'
 import { SenderAvatar } from './SenderAvatar'
@@ -48,6 +56,72 @@ export function ReplyMarks({ m }: { m: MailSummary }) {
         </span>
       )}
     </span>
+  )
+}
+
+/**
+ * The open conversation unfolded under its row, Thunderbird style: a line per message (newest first) on a
+ * dotted line, with who it's from, unread, replied or forwarded, and when. A click shows it in the reader.
+ */
+export function ConversationLines({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('mail')
+  const open = useMail((s) => s.accounts[accountId]?.open)
+  if (!open || open.messages.length < 2) return null
+  const own = ownAddresses(accountId)
+  const show = (m: MailSummary): void => {
+    showInConversation(accountId, m)
+    const key = mailKey(m)
+    // Once the reader has opened it
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        document.querySelector(`.mail-reader-scroll [data-key="${CSS.escape(key)}"]`)?.scrollIntoView({
+          block: 'start',
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        })
+      )
+    )
+  }
+  return (
+    <div
+      className="mail-thread"
+      role="group"
+      aria-label={t('listUx.thread.label', { count: open.messages.length })}
+    >
+      {open.messages
+        .slice()
+        .reverse()
+        .map((m) => {
+          const key = mailKey(m)
+          const from = m.from[0]
+          const mine = !!from && own.has(from.email.toLowerCase())
+          const name = mine ? t('listUx.thread.you') : shortName(from) || t('message.nobody')
+          return (
+            <div
+              key={key}
+              role="option"
+              aria-selected={open.shown === key}
+              tabIndex={-1}
+              className={`mail-subrow${m.seen ? '' : ' unread'}${open.shown === key ? ' shown' : ''}`}
+              title={from?.email}
+              onClick={(e) => {
+                e.stopPropagation()
+                show(m)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') show(m)
+              }}
+            >
+              <span className="mail-row-dot" />
+              <SenderAvatar accountId={accountId} address={from} name={shortName(from) || '?'} size={22} />
+              <span className="mail-subrow-from">{name}</span>
+              <ReplyMarks m={m} />
+              <span className="mail-row-date" title={new Date(m.date).toLocaleString(dateLocale())}>
+                {listWhen(m.date)}
+              </span>
+            </div>
+          )
+        })}
+    </div>
   )
 }
 

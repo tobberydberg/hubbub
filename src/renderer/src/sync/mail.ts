@@ -529,7 +529,7 @@ export function openConversation(accountId: string, conv: Conversation): void {
   const latest = messages[messages.length - 1]
   const expanded = messages.filter((x) => x === latest || !x.seen).map(mailKey)
   updateMail(accountId, (m) => {
-    m.open = { key: conv.key, messages, read: {}, expanded }
+    m.open = { key: conv.key, messages, read: {}, expanded, unfolded: usePrefs.getState().mailUnfold }
     m.selected = [conv.key]
     m.anchor = conv.key
   })
@@ -596,6 +596,22 @@ export function toggleExpanded(accountId: string, m: MailSummary): void {
     s.open.expanded = open ? [...s.open.expanded, key] : s.open.expanded.filter((k) => k !== key)
   })
   if (open && !mailOf(accountId)?.open?.read[key]?.body) void loadBody(accountId, m)
+}
+
+/** Folds the open conversation's lines in the list away, or unfolds them again */
+export function toggleUnfolded(accountId: string): void {
+  updateMail(accountId, (s) => {
+    if (s.open) s.open.unfolded = !s.open.unfolded
+  })
+}
+
+/** A message picked from the open conversation's lines in the list: opened in the reader, and shown */
+export function showInConversation(accountId: string, m: MailSummary): void {
+  const key = mailKey(m)
+  updateMail(accountId, (s) => {
+    if (s.open) s.open.shown = key
+  })
+  if (!mailOf(accountId)?.open?.expanded.includes(key)) toggleExpanded(accountId, m)
 }
 
 export function closeConversation(accountId: string): void {
