@@ -447,7 +447,10 @@ function ChannelSwitcher() {
               </button>
             )
           }
-          const mentions = roomMentionCount(item.room)
+          const mentions = roomMentionCount(
+            item.room,
+            useApp.getState().accounts[item.accountId]?.notifications
+          )
           return (
             <button key={`${item.accountId}/${item.room.token}`} {...common}>
               <RoomIcon accountId={item.accountId} room={item.room} />

@@ -653,9 +653,10 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
   const { t } = useTranslation()
   const accountId = account.info.id
   const active = account.view === 'room' && account.activeToken === room.token
-  const mentions = roomMentionCount(room)
+  const mentions = roomMentionCount(room, account.notifications)
   const muted = room.notificationLevel === NotificationLevel.Never
-  const unread = room.unreadMessages > 0 && !muted
+  // Bold also when muted; a muted conversation never gets a number (roomMentionCount)
+  const unread = room.unreadMessages > 0
   const eventLabel = formatEventTime(room)
   const meeting = isMeeting(
     room,

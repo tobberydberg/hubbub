@@ -6,7 +6,13 @@ the same in Talk on the web and on your phone.
 ## The sidebar
 
 The sidebar lists your conversations in groups: **Favorites**, your own **categories**, **Channels**,
-**Meetings** and **Direct Messages**, with unread and mention counts.
+**Meetings** and **Direct Messages**.
+
+- **Unread** conversations are in bold, also muted ones.
+- **A number** on a channel is how many unread messages mention you (or reply to you); on a direct
+  message, how many are unread. Muted conversations never get one.
+- **The Chat button** in the left bar has a dot when something is unread, and a number when messages
+  mention you or direct messages are unread (muted conversations don't count).
 
 - **Your own categories**: **Create new category** in the menu under the server's name at the top of the
   sidebar; drag conversations between categories, sort

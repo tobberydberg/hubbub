@@ -8,6 +8,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Unread on the Chat button**: the Chat button in the left bar has a dot when a conversation has unread
+  messages, and a number when messages mention you or direct messages are unread, also when you're in
+  another part of Hubbub.
 - **Block the time in Nextcloud from a Microsoft 365 calendar**: as for a calendar from elsewhere, the
   events of a Microsoft calendar can be copied into one of your Nextcloud calendars as "Busy", with only
   their times (no names, places, notes or people), from today and 60 days ahead, kept in step. Turn it on in
@@ -23,6 +26,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **The number on a channel counts the messages that mention you**, not every unread message: three
+  mentions among 40 new messages show 3. Direct messages still count every unread message. Muted
+  conversations are now bold when something is unread, but never get a number.
 - **Saved passwords are locked and read with Electron's newer keychain functions**: nothing changes for you,
   and sign-ins keep working after future Electron updates.
 

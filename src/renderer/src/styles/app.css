@@ -10684,9 +10684,6 @@ button.cv-more:hover {
   border-radius: 50%;
   background: var(--sidebar-unread-text);
 }
-.server-mode.on .server-unread-dot {
-  display: none;
-}
 .server-mode .server-status {
   bottom: -5px;
   right: -7px;

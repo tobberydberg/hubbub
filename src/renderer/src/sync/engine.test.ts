@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ServerNotification } from '@renderer/api/talk'
 
 // The per-server sync loop (connecting, refreshing the conversations, backing off, Nextcloud
 // notifications), which conversation is followed, read markers and message notifications, against a
@@ -916,9 +917,39 @@ describe('notifications of new messages', () => {
 describe('counting for the badge', () => {
   it('counts every unread direct message, and a channel with a mention as at least one', () => {
     expect(engine.roomMentionCount(room('a', { type: RoomType.OneToOne, unreadMessages: 3 }))).toBe(3)
-    expect(engine.roomMentionCount(room('b', { unreadMessages: 5, unreadMention: true }))).toBe(5)
+    expect(engine.roomMentionCount(room('b', { unreadMessages: 5, unreadMention: true }))).toBe(1)
     expect(engine.roomMentionCount(room('c', { unreadMessages: 0, unreadMention: true }))).toBe(1)
     expect(engine.roomMentionCount(room('d', { unreadMessages: 5 }))).toBe(0)
+  })
+
+  it('counts a channel’s unread messages you were notified of, not all that are unread', () => {
+    const note = (object_id: string, over: Partial<ServerNotification> = {}): ServerNotification => ({
+      notification_id: Math.random(),
+      app: 'spreed',
+      object_type: 'chat',
+      object_id,
+      subject: '',
+      ...over
+    })
+    const ch = room('ch', { unreadMessages: 14, unreadMention: true, lastReadMessage: 100 })
+    const notes = [
+      note('ch/101'),
+      note('ch/105'),
+      note('ch/120'),
+      // Read already, another conversation, or not a message
+      note('ch/99'),
+      note('other/130'),
+      note('ch/140', { object_type: 'reminder' }),
+      note('ch/141', { app: 'files_sharing' })
+    ]
+    expect(engine.roomMentionCount(ch, notes)).toBe(3)
+    // Never more than is unread, and a mention without its notification is still one
+    expect(engine.roomMentionCount({ ...ch, unreadMessages: 2 }, notes)).toBe(2)
+    expect(engine.roomMentionCount(ch, [])).toBe(1)
+    // A channel without a mention has no number, whatever was notified
+    expect(engine.roomMentionCount({ ...ch, unreadMention: false }, notes)).toBe(0)
+    const a = { rooms: { ch }, notifications: notes } as never
+    expect(engine.accountTotals(a)).toEqual({ mentions: 3, unread: true })
   })
 
   it('leaves out archived and muted conversations', () => {

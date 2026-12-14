@@ -879,11 +879,23 @@ function showNotification(
   )
 }
 
-export function roomMentionCount(room: Room): number {
+/**
+ * The number on a conversation: every unread message in a direct message; in a channel, the unread
+ * messages you were notified of (mentions, replies to you, everything in a channel set to notify for all
+ * messages), from Nextcloud's notifications of them, as Talk tells only that there are some. At least one
+ * when Talk says you're mentioned (the notification may have been dismissed), at most what's unread.
+ */
+export function roomMentionCount(room: Room, notifications?: ServerNotification[]): number {
   if (room.isArchived) return 0
   if (room.notificationLevel === NotificationLevel.Never) return 0
   if (directMessage(room)) return room.unreadMessages
-  return room.unreadMention ? Math.max(1, room.unreadMessages) : 0
+  if (!room.unreadMention) return 0
+  const notified = (notifications ?? []).filter((n) => {
+    if (n.app !== 'spreed' || n.object_type !== 'chat') return false
+    const [token, id] = n.object_id.split('/')
+    return token === room.token && Number(id) > room.lastReadMessage
+  }).length
+  return Math.max(1, Math.min(notified, room.unreadMessages))
 }
 
 /**
@@ -894,7 +906,7 @@ export function accountTotals(a: AccountState): { mentions: number; unread: bool
   let mentions = 0
   let unread = false
   for (const r of chatRooms(a)) {
-    mentions += roomMentionCount(r)
+    mentions += roomMentionCount(r, a.notifications)
     if (r.unreadMessages > 0 && r.notificationLevel !== NotificationLevel.Never && !r.isArchived)
       unread = true
   }

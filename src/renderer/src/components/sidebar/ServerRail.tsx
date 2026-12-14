@@ -97,7 +97,7 @@ interface ModeProps {
   large: boolean
   labels: boolean
   drag: DragProps
-  /** Chat, in the simple bar: the server's badges and connection */
+  /** Chat: what is unread or for you (and, in the simple bar, whether the server is connected) */
   extra?: ReactNode
 }
 
@@ -333,13 +333,24 @@ function AssistantMode({ accountId, on, large, labels, drag }: ModeProps) {
 }
 
 /** A server's unread and mention badges, and whether it's connected */
-function ServerBadges({ a, mentions, unread }: { a: AccountState; mentions: number; unread: boolean }) {
+function ServerBadges({
+  a,
+  mentions,
+  unread,
+  status = true
+}: {
+  a: AccountState
+  mentions: number
+  unread: boolean
+  /** Whether it's connected too (not on Chat when the server's own icon says so) */
+  status?: boolean
+}) {
   const { t } = useTranslation()
   return (
     <>
       {unread && !mentions && <span className="server-unread-dot" />}
       {mentions > 0 && <span className="server-badge">{mentions > 99 ? '99+' : mentions}</span>}
-      {a.status !== 'online' && (
+      {status && a.status !== 'online' && (
         <span
           className={`server-status ${a.status === 'connecting' ? 'connecting' : a.status === 'unauthorized' ? 'unauthorized' : ''}`}
           title={
@@ -547,7 +558,7 @@ function Modes({ a, simple }: { a: AccountState; simple: boolean }) {
           <ChatMode
             key={m}
             {...props(mode)}
-            extra={simple ? <ServerBadges a={a} mentions={mentions} unread={unread} /> : undefined}
+            extra={<ServerBadges a={a} mentions={mentions} unread={unread} status={simple} />}
           />
         ) : mode === 'calls' ? (
           <CallsMode key={m} {...props(mode)} />
