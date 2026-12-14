@@ -8,6 +8,16 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **Drag events at once**: an event moves as soon as you drag it, without holding the mouse button down
+  first; before, dragging straight away did nothing and letting go opened a new event where you let go.
+  A click still opens the event, **Esc** puts it back, and the new time shows beside the pointer. Grips
+  show on an event's top and bottom edges when you hover it.
+- **Drag repeating events**: when you let go, choose **This one** or **All of them**; all of them move as
+  much, also to another weekday (in Nextcloud and Microsoft 365 calendars).
+- **Change the length of all-day events** by dragging their end in the month view and the all-day row.
+- Dragging a meeting someone else organizes, or an event in a read-only calendar, shows a not-allowed
+  pointer and why it can't move.
+
 - **New events get a Talk conversation**: the new-event form starts with Talk conversation on when your
   server has Talk; switch it off for an event that doesn't need one, or for all new events in **Settings →
   Calendar → Add a Talk conversation to new events**. Changing an existing event is as before.

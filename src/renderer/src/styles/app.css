@@ -4941,12 +4941,24 @@ textarea.input {
   box-shadow: 0 0 0 2px var(--button-bg);
   z-index: 2;
 }
-/* Moving and resizing with the mouse (event-drag.ts) */
+/* Moving and resizing with the mouse (event-drag.ts): a move cursor, and grips on the edges on hover */
+.cal-event {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.cal-col > .cal-event.movable,
+.cal-allday-cell > .cal-event.movable,
+.cal-month-cell > .cal-event.movable {
+  cursor: move;
+}
+.cal-event.chip.movable {
+  position: relative;
+}
 .cal-resize {
   position: absolute;
   left: 0;
   right: 0;
-  height: 6px;
+  height: 7px;
   cursor: ns-resize;
   z-index: 2;
 }
@@ -4955,6 +4967,85 @@ textarea.input {
 }
 .cal-resize.bottom {
   bottom: 0;
+}
+.cal-resize.end {
+  left: auto;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  height: auto;
+  cursor: ew-resize;
+}
+.cal-resize::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 24px;
+  height: 3px;
+  margin-left: -12px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.cal-resize.bottom::after {
+  top: auto;
+  bottom: 2px;
+}
+.cal-resize.end::after {
+  left: auto;
+  right: 2px;
+  top: 50%;
+  width: 3px;
+  height: 12px;
+  margin: -6px 0 0;
+}
+.cal-event.movable:hover .cal-resize::after,
+.cal-resize:hover::after {
+  opacity: 0.9;
+}
+body.cal-dragging .cal-resize::after {
+  opacity: 0;
+}
+/* Beside the pointer while dragging: the new time, or why it can't move */
+.cal-drag-tip {
+  position: fixed;
+  z-index: 300;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--center-channel-color);
+  color: var(--center-channel-bg);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--elevation-2);
+}
+.cal-drag-tip.blocked {
+  background: var(--error-text-color, #d24b4e);
+  color: #fff;
+}
+body.cal-drag-blocked,
+body.cal-drag-blocked * {
+  cursor: not-allowed !important;
+  user-select: none;
+}
+/* A repeating event dropped: this one or all of them? */
+.cal-drop-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+}
+.cal-drop-ask-title {
+  margin: 0;
+  font-weight: 600;
+}
+.cal-drop-ask-buttons {
+  display: flex;
+  gap: 8px;
 }
 .cal-event.dragging {
   opacity: 0.4;

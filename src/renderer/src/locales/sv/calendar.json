@@ -295,9 +295,15 @@
     "agendaEmpty_one": "Inget under nästa {{count}} dag",
     "agendaEmpty_other": "Inget under de närmaste {{count}} dagarna",
     "agendaEmptyHelp": "Händelser från kalendrarna du visar syns här.",
-    "holdToMove": "Håll ned musknappen på den för att flytta den",
     "dragStart": "Dra för att ändra när den börjar",
-    "dragEnd": "Dra för att ändra när den slutar"
+    "dragEnd": "Dra för att ändra när den slutar",
+    "dragToMove": "Dra den för att flytta den",
+    "dragLastDay": "Dra för att ändra vilken dag den slutar",
+    "dragNotAllowed": "Hubbub får bara visa den här kalendern (Inställningar → Kalender)",
+    "dragReadOnly": "Den här kalendern är skrivskyddad",
+    "dragOnlyOrganizer": "Bara organisatören kan flytta den här",
+    "moveRepeating": "Flytta den här återkommande händelsen?",
+    "changeRepeating": "Ändra den här återkommande händelsen?"
   },
   "attachments": {
     "already": "{{name}} är redan bifogad",

@@ -2,8 +2,9 @@ import { t } from '@renderer/i18n'
 import { isMsHref } from '@renderer/lib/graph-map'
 import { retimeMsEvent } from './ms-calendar'
 import type { CalendarEvent, CalendarInfo, EventPerson } from '@renderer/lib/caldav'
-import { formatDate, formatEventTime } from '@renderer/lib/calendar-time'
-import { retimeEventIcs } from '@renderer/lib/ical-edit'
+import { addDays, formatDate, formatEventTime } from '@renderer/lib/calendar-time'
+import { daysBetween } from '@renderer/lib/calendar-drag'
+import { retimeEventIcs, retimeOccurrenceIcs, retimeSeriesIcs } from '@renderer/lib/ical-edit'
 import { fold } from '@renderer/lib/people'
 import { setApp, showToast, useApp, type EventTemplate } from '@renderer/store/app'
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
@@ -48,6 +49,18 @@ export function eventRights(accountId: string, event: CalendarEvent): EventRight
     moveTo: movable ? own : [],
     copy: change && own.length > 0
   }
+}
+
+/**
+ * Why an event can't be moved or resized with the mouse, or null when it can: a calendar Hubbub may only
+ * view, a read-only calendar, or someone else's meeting
+ */
+export function dragBlock(accountId: string, event: CalendarEvent): string | null {
+  const rights = eventRights(accountId, event)
+  if (rights.edit) return null
+  if (!mayChange(calendarAccess(accountId))) return t('calendar:view.dragNotAllowed')
+  if (!rights.calendar?.writable) return t('calendar:view.dragReadOnly')
+  return t('calendar:view.dragOnlyOrganizer')
 }
 
 /** The user's own calendars that events can be added to */
@@ -157,41 +170,75 @@ export function duplicateEvent(accountId: string, event: CalendarEvent): void {
   })
 }
 
-/** Moves an event to another time; Nextcloud tells the invited people */
+/** An event's new time, as a drag and its toast say it: the day and time, or the days of an all-day event */
+export function whenText(event: CalendarEvent, to: { start: number; end: number }): string {
+  const day = formatDate(to.start, { weekday: 'short' })
+  if (!event.allDay) return `${day}, ${formatEventTime({ ...event, ...to })}`
+  const last = addDays(to.end, -1)
+  return daysBetween(to.start, last) > 0 ? `${day} – ${formatDate(last, { weekday: 'short' })}` : day
+}
+
+/**
+ * Moves an event to another time; Nextcloud tells the invited people. One occurrence of a repeating event
+ * moves on its own (`scope` "this"), or the whole series as much ("all"); without a scope it isn't moved.
+ */
 export async function rescheduleEvent(
   accountId: string,
   event: CalendarEvent,
   start: number,
-  end: number
+  end: number,
+  scope?: 'this' | 'all'
 ): Promise<boolean> {
   if (!allowed(accountId, 'change')) return false
-  if (event.recurrenceId) {
+  const occurrence = event.recurrenceId
+  if (occurrence && !scope) {
     showToast(t('notices:events.repeatingMove'), 'error')
     return false
   }
-  if (isMsHref(event.href)) return retimeMsEvent(accountId, event, start, end)
+  const series = !!occurrence && scope === 'all'
   try {
-    for (let attempt = 0; ; attempt++) {
-      const got = await window.hubbub.calendarObject(accountId, { method: 'GET', href: event.href })
-      if (got.status !== 200) throw new Error(t('notices:events.readFailed', { status: got.status }))
-      const res = await window.hubbub.calendarObject(accountId, {
-        method: 'PUT',
-        href: event.href,
-        body: retimeEventIcs(got.body, start, end, event.allDay),
-        etag: got.etag
-      })
-      if (res.status === 412 && attempt === 0) continue
-      if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
-      break
+    if (isMsHref(event.href)) {
+      if (!(await retimeMsEvent(accountId, event, start, end, scope))) return false
+    } else {
+      const edit = (ics: string): string =>
+        !occurrence
+          ? retimeEventIcs(ics, start, end, event.allDay)
+          : series
+            ? retimeSeriesIcs(ics, event, start, end, event.allDay)
+            : retimeOccurrenceIcs(ics, occurrence, start, end, event.allDay)
+      for (let attempt = 0; ; attempt++) {
+        const got = await window.hubbub.calendarObject(accountId, { method: 'GET', href: event.href })
+        if (got.status !== 200) throw new Error(t('notices:events.readFailed', { status: got.status }))
+        const res = await window.hubbub.calendarObject(accountId, {
+          method: 'PUT',
+          href: event.href,
+          body: edit(got.body),
+          etag: got.etag
+        })
+        if (res.status === 412 && attempt === 0) continue
+        if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
+        break
+      }
     }
-    const when = `${formatDate(start, { weekday: 'short' })}${event.allDay ? '' : `, ${formatEventTime({ ...event, start, end })}`}`
+    const told = event.attendees.some((a) => !a.isMe)
+    const when = whenText(event, { start, end })
+    // Only its start or its end dragged: changed, not moved
+    const resized = start === event.start || end === event.end
     showToast(
-      event.attendees.length
-        ? t('notices:events.movedToWhenAndTold', { when })
-        : t('notices:events.movedTo', { name: when })
+      series
+        ? told
+          ? t('notices:events.seriesMovedAndTold', { title: event.title })
+          : t('notices:events.seriesMoved', { title: event.title })
+        : resized
+          ? told
+            ? t('notices:events.changedToAndTold', { when })
+            : t('notices:events.changedTo', { when })
+          : told
+            ? t('notices:events.movedToWhenAndTold', { when })
+            : t('notices:events.movedTo', { name: when })
     )
     // Done once the calendar shows it there (a drag shows it there until then)
-    await refreshCalendars(accountId, true).catch(() => undefined)
+    if (!isMsHref(event.href)) await refreshCalendars(accountId, true).catch(() => undefined)
     return true
   } catch (err) {
     showToast(t('notices:events.moveFailed', { error: errorText(err) }), 'error')

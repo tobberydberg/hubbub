@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
-import { t } from '@renderer/i18n'
 import type { CalendarEvent } from '@renderer/lib/caldav'
-import { daysBetween, moved, resized, type DragEdge, type Span } from '@renderer/lib/calendar-drag'
+import {
+  daysBetween,
+  moved,
+  resized,
+  resizedToDay,
+  shiftedLike,
+  type DragEdge,
+  type Span
+} from '@renderer/lib/calendar-drag'
 import { TASK_EVENT } from '@renderer/lib/tasks'
-import { showToast } from '@renderer/store/app'
-import { eventRights, rescheduleEvent } from '@renderer/sync/event-actions'
+import { dragBlock, rescheduleEvent, whenText } from '@renderer/sync/event-actions'
 
-// Changing an event's time with the mouse, as in Apple Calendar and Outlook: drag its top or bottom
-// edge for another start or end, or hold the mouse down on it and drag it to another time or day.
-// Only events the user may change (their own, in a calendar they can write to).
+// Changing an event's time with the mouse, as in Apple Calendar and Outlook: drag it to another time or
+// day, or drag its top or bottom edge (in the month and the all-day row, its end) for another start or
+// end. A click that doesn't move still opens it. Only events the user may change (their own, in a calendar
+// they can write to); dragging another one says why it can't move. A repeating event asks, once dropped,
+// whether only that occurrence or all of them move.
 
-/** How long the mouse is held down on an event before it can be moved */
-export const HOLD_MS = 350
-/** Moving the mouse further than this before then is a click, not a move */
-const SLOP_PX = 5
+/** Moving the mouse further than this with the button down drags the event; less is a click */
+const SLOP_PX = 4
 
 /** Where the event being dragged would go, shown in its place */
 export interface DragPreview extends Span {
@@ -44,8 +50,35 @@ interface Gesture {
   /** The day column it was picked up in, for its edges */
   column: HTMLElement
   lifted: boolean
-  timer?: ReturnType<typeof setTimeout>
+  /** Why it can't be moved, said beside the pointer while it's dragged */
+  blocked: string | null
   to?: Span
+}
+
+/** A repeating event dropped somewhere else: waiting for "this one or all of them" */
+export interface DropQuestion {
+  event: CalendarEvent
+  to: Span
+  /** Moved, or only its start or end changed */
+  resize: boolean
+  x: number
+  y: number
+}
+
+/** What shows beside the pointer while dragging: the new time, or why it can't move */
+export interface DragTip {
+  x: number
+  y: number
+  text: string
+  blocked: boolean
+}
+
+/** An event dragged and dropped, shown there until the calendar has it so */
+interface Placed {
+  event: CalendarEvent
+  to: Span
+  /** The whole series moves: its other occurrences as much */
+  series: boolean
 }
 
 /** The day (and time) under the pointer, from the cells' data-day */
@@ -73,7 +106,7 @@ function scrollNear(column: HTMLElement, y: number): void {
   else if (y > r.bottom - 24) scroller.scrollTop += 12
 }
 
-/** A click right after a drag would open the event (or start a new one): it's swallowed */
+/** A click right after a drag would open the event (or start a new one where it was let go): it's swallowed */
 function swallowClick(): void {
   const stop = (e: MouseEvent): void => {
     e.stopPropagation()
@@ -85,27 +118,40 @@ function swallowClick(): void {
 
 export interface EventDrag {
   preview: DragPreview | null
+  /** Beside the pointer while dragging */
+  tip: DragTip | null
+  /** A repeating event dropped: this one or all of them? */
+  question: DropQuestion | null
+  /** Answers the question: only this occurrence, all of them, or none (it goes back) */
+  answer: (scope: 'this' | 'all' | null) => void
   /** The events with the times they were just dragged to, while that's being saved */
   placed: (events: CalendarEvent[]) => CalendarEvent[]
   /** Whether an event can be dragged */
   movable: (event: CalendarEvent) => boolean
-  /** Pointer down on an event (held, it can be moved) or on one of its edges */
+  /** Why an event can't be dragged (a task or an event that can: none) */
+  blocked: (event: CalendarEvent) => string | null
+  /** Pointer down on an event (moved, it's dragged) or on one of its edges */
   press: (e: React.PointerEvent<HTMLElement>, event: CalendarEvent, edge: DragEdge, grid: GridKind) => void
 }
 
 export function useEventDrag(accountId: string, hourPx: number): EventDrag {
   const [preview, setPreview] = useState<DragPreview | null>(null)
-  const [saving, setSaving] = useState<Record<string, Span>>({})
+  const [tip, setTip] = useState<DragTip | null>(null)
+  const [question, setQuestion] = useState<DropQuestion | null>(null)
+  const [saving, setSaving] = useState<Record<string, Placed>>({})
   const gesture = useRef<Gesture | null>(null)
   const stopRef = useRef<() => void>(() => {})
 
   useEffect(() => () => stopRef.current(), [])
 
-  const movable = (event: CalendarEvent): boolean =>
-    !event.id.startsWith(TASK_EVENT) && eventRights(accountId, event).edit
+  const isTask = (event: CalendarEvent): boolean => event.id.startsWith(TASK_EVENT)
+  const blocked = (event: CalendarEvent): string | null =>
+    isTask(event) ? null : dragBlock(accountId, event)
+  const movable = (event: CalendarEvent): boolean => !isTask(event) && !blocked(event)
 
   const placeAt = (g: Gesture, x: number, y: number): void => {
-    const spot = spotAt(x, y, g.grid, hourPx, g.edge === 'move' ? undefined : g.column)
+    // An edge in the hours stays in its day's column; anything else goes where the pointer is
+    const spot = spotAt(x, y, g.grid, hourPx, g.grid === 'time' && g.edge !== 'move' ? g.column : undefined)
     if (!spot) return
     const span = { start: g.event.start, end: g.event.end }
     const at = spot.day + spot.minutes * 60_000
@@ -117,57 +163,94 @@ export function useEventDrag(accountId: string, hourPx: number): EventDrag {
             spot.minutes - g.from.minutes,
             g.event.allDay || g.grid === 'day'
           )
-        : resized(span, g.edge, at)
+        : g.grid === 'day'
+          ? resizedToDay(span, g.event.allDay, spot.day)
+          : resized(span, g.edge, at)
     setPreview({ event: g.event, ...g.to })
+    setTip({ x, y, text: whenText(g.event, g.to), blocked: false })
   }
 
-  const lift = (g: Gesture): void => {
-    // Repeating events move in their Edit dialog, where it's clear what moves
-    if (g.event.recurrenceId) {
-      stopRef.current()
-      showToast(t('notices:events.repeatingMove'), 'error')
+  const lift = (g: Gesture, x: number, y: number): void => {
+    g.lifted = true
+    window.getSelection()?.removeAllRanges()
+    if (g.blocked) {
+      document.body.classList.add('cal-drag-blocked')
+      setTip({ x, y, text: g.blocked, blocked: true })
       return
     }
-    g.lifted = true
     document.body.classList.add('cal-dragging')
-    placeAt(g, g.x, g.y)
+    placeAt(g, x, y)
   }
 
-  const save = async (event: CalendarEvent, to: Span): Promise<void> => {
-    setSaving((s) => ({ ...s, [event.id]: to }))
-    await rescheduleEvent(accountId, event, to.start, to.end)
-    setSaving(({ [event.id]: _, ...rest }) => rest)
+  const place = (p: Placed): void => setSaving((s) => ({ ...s, [p.event.id]: p }))
+  const unplace = (id: string): void => setSaving(({ [id]: _, ...rest }) => rest)
+
+  const save = async (event: CalendarEvent, to: Span, scope?: 'this' | 'all'): Promise<void> => {
+    place({ event, to, series: scope === 'all' })
+    await rescheduleEvent(accountId, event, to.start, to.end, scope)
+    unplace(event.id)
+  }
+
+  const answer: EventDrag['answer'] = (scope) => {
+    const q = question
+    setQuestion(null)
+    if (!q) return
+    if (scope) void save(q.event, q.to, scope)
+    else unplace(q.event.id)
   }
 
   const press: EventDrag['press'] = (e, event, edge, grid) => {
-    if (e.button !== 0 || e.pointerType === 'touch' || !movable(event)) return
+    if (e.button !== 0 || e.pointerType === 'touch' || isTask(event)) return
     const column = e.currentTarget.closest<HTMLElement>('[data-day]')
     const from = spotAt(e.clientX, e.clientY, grid, hourPx, column ?? undefined)
     if (!column || !from) return
-    // An edge is dragged at once, and not as the event's own press
+    // An edge is dragged, not the event it's on
     if (edge !== 'move') {
       e.preventDefault()
       e.stopPropagation()
     }
     stopRef.current()
-    const g: Gesture = { event, edge, grid, from, x: e.clientX, y: e.clientY, column, lifted: false }
+    const g: Gesture = {
+      event,
+      edge,
+      grid,
+      from,
+      x: e.clientX,
+      y: e.clientY,
+      column,
+      lifted: false,
+      blocked: blocked(event)
+    }
     gesture.current = g
 
     const onMove = (m: PointerEvent): void => {
       if (!g.lifted) {
-        if (Math.hypot(m.clientX - g.x, m.clientY - g.y) > SLOP_PX) stop()
+        // Not yet: a click wobbles a little
+        if (edge === 'move' && Math.hypot(m.clientX - g.x, m.clientY - g.y) <= SLOP_PX) return
+        lift(g, m.clientX, m.clientY)
         return
       }
       m.preventDefault()
+      if (g.blocked) {
+        setTip({ x: m.clientX, y: m.clientY, text: g.blocked, blocked: true })
+        return
+      }
       if (g.grid === 'time') scrollNear(g.column, m.clientY)
       placeAt(g, m.clientX, m.clientY)
     }
-    const onUp = (): void => {
+    const onUp = (u: PointerEvent): void => {
       const { lifted, to } = g
       stop()
       if (!lifted) return
       swallowClick()
-      if (to && (to.start !== event.start || to.end !== event.end)) void save(event, to)
+      if (g.blocked || !to || (to.start === event.start && to.end === event.end)) return
+      if (!event.recurrenceId) {
+        void save(event, to)
+        return
+      }
+      // Shown where it was put while the question is open
+      place({ event, to, series: false })
+      setQuestion({ event, to, resize: edge !== 'move', x: u.clientX, y: u.clientY })
     }
     const onKey = (k: KeyboardEvent): void => {
       if (k.key !== 'Escape' || !g.lifted) return
@@ -178,27 +261,34 @@ export function useEventDrag(accountId: string, hourPx: number): EventDrag {
       window.addEventListener('pointerup', swallowClick, { once: true })
     }
     const stop = (): void => {
-      clearTimeout(g.timer)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', stop)
       window.removeEventListener('keydown', onKey, true)
-      document.body.classList.remove('cal-dragging')
+      document.body.classList.remove('cal-dragging', 'cal-drag-blocked')
       if (gesture.current === g) gesture.current = null
       stopRef.current = () => {}
       setPreview(null)
+      setTip(null)
     }
     stopRef.current = stop
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', stop)
     window.addEventListener('keydown', onKey, true)
-    if (edge === 'move') g.timer = setTimeout(() => lift(g), HOLD_MS)
-    else lift(g)
+    if (edge !== 'move') lift(g, e.clientX, e.clientY)
   }
 
-  const placed = (events: CalendarEvent[]): CalendarEvent[] =>
-    Object.keys(saving).length ? events.map((e) => (saving[e.id] ? { ...e, ...saving[e.id] } : e)) : events
+  const placed = (events: CalendarEvent[]): CalendarEvent[] => {
+    const all = Object.values(saving)
+    if (!all.length) return events
+    return events.map((e) => {
+      const own = saving[e.id]
+      if (own) return { ...e, ...own.to }
+      const series = all.find((p) => p.series && p.event.href === e.href && e.recurrenceId)
+      return series ? { ...e, ...shiftedLike(e, series.event, series.to, e.allDay) } : e
+    })
+  }
 
-  return { preview, placed, movable, press }
+  return { preview, tip, question, answer, placed, movable, blocked, press }
 }

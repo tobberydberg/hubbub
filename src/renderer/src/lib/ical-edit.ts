@@ -666,6 +666,134 @@ export function retimeEventIcs(ics: string, start: number, end: number, allDay: 
   return calendar.toString()
 }
 
+/** What a time change marks on a part of an event: asked again where it moved, sent again, stamped */
+function retimed(calendar: ICAL.Component, part: ICAL.Component, before: Map<ICAL.Component, string>): void {
+  askAgainWhereMoved(calendar, before)
+  for (const v of calendar.getAllSubcomponents('vevent')) {
+    for (const p of [...v.getAllProperties('organizer'), ...v.getAllProperties('attendee')]) {
+      p.removeParameter('schedule-agent')
+    }
+  }
+  part.updatePropertyWithValue('sequence', Number(part.getFirstPropertyValue('sequence') ?? 0) + 1)
+  part.updatePropertyWithValue('dtstamp', utcNow())
+  part.updatePropertyWithValue('last-modified', utcNow())
+}
+
+/** The stored part for one occurrence of a series (named as the server names it), if it's changed on its own */
+function ownPart(
+  calendar: ICAL.Component,
+  master: ICAL.Component,
+  recurrenceId: string
+): ICAL.Component | undefined {
+  const id = occurrenceId(calendar, master, recurrenceId)
+  return calendar.getAllSubcomponents('vevent').find((v) => {
+    const own = v.getFirstProperty('recurrence-id')
+    return v !== master && !!own && sameOccurrence(calendar, own, id, recurrenceId)
+  })
+}
+
+/**
+ * Moves (or resizes) one occurrence of a repeating event, named by its start as the server reported it:
+ * it becomes a changed occurrence of its own (RECURRENCE-ID), the rest of the series stays as it is
+ */
+export function retimeOccurrenceIcs(
+  ics: string,
+  recurrenceId: string,
+  start: number,
+  end: number,
+  allDay: boolean
+): string {
+  const { calendar, master } = parseStored(ics)
+  if (!master.hasProperty('rrule') && !master.hasProperty('rdate'))
+    return retimeEventIcs(ics, start, end, allDay)
+  const before = timingsOf(calendar)
+  const part =
+    ownPart(calendar, master, recurrenceId) ??
+    exceptionFor(calendar, master, occurrenceId(calendar, master, recurrenceId))
+  const times = newTimes(calendar, storedTimes(calendar, part), { start, end, allDay })
+  if (times.changed) writeTimes(part, times)
+  retimed(calendar, part, before)
+  return calendar.toString()
+}
+
+/**
+ * Moves (or resizes) every occurrence of a repeating event as one of them (`occurrence`, as shown) was
+ * moved to `start`–`end`: the series starts as much later or earlier by the clock of its zone, and is as
+ * much longer or shorter. Its rule stays, moved along to other weekdays or days of the month when the
+ * days changed; the occurrences left out and those changed on their own move with it, and the one dragged
+ * goes where it was put.
+ */
+export function retimeSeriesIcs(
+  ics: string,
+  occurrence: { start: number; end: number; recurrenceId?: string },
+  start: number,
+  end: number,
+  allDay: boolean
+): string {
+  const { calendar, master } = parseStored(ics)
+  const stored = storedTimes(calendar, master)
+  if (!stored || !master.hasProperty('rrule')) return retimeEventIcs(ics, start, end, allDay)
+  const before = timingsOf(calendar)
+  const dragged = occurrence.recurrenceId ? ownPart(calendar, master, occurrence.recurrenceId) : undefined
+  const length = stored.end - stored.start + (end - start) - (occurrence.end - occurrence.start)
+  const times = newTimes(calendar, stored, { start, end: start + length, allDay }, occurrence.start)
+  if (times.changed) writeTimes(master, times)
+  if (times.startWall !== stored.startWall || !sameForm(times.form, stored.form)) {
+    shiftExceptions(calendar, master, stored, times)
+    shiftRule(master, stored.startWall, times.startWall)
+  }
+  if (dragged) {
+    const own = newTimes(calendar, storedTimes(calendar, dragged), { start, end, allDay })
+    if (own.changed) writeTimes(dragged, own)
+  }
+  retimed(calendar, master, before)
+  return calendar.toString()
+}
+
+const RULE_DAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA']
+
+/** A BYDAY value (with its ordinal, as in 2TU) some days later or earlier */
+export function shiftWeekday(value: string, days: number): string {
+  const m = /^([+-]?\d*)([A-Z]{2})$/.exec(value)
+  const at = m ? RULE_DAYS.indexOf(m[2]) : -1
+  if (!m || at < 0) return value
+  return m[1] + RULE_DAYS[(((at + days) % 7) + 7) % 7]
+}
+
+/** A day of the month or a month, moved by `by` within its round of `size` (1-based); counted from the end stays */
+const roundShift = (n: number, by: number, size: number): number =>
+  n > 0 ? ((((n - 1 + by) % size) + size) % size) + 1 : n
+
+/**
+ * A series' rule after its start moved by the clock (wall-clock numbers, see wallOf): the weekdays, days of
+ * the month and months it names move as many days, and its last day as far as the start did
+ */
+function shiftRule(master: ICAL.Component, from: number, to: number): void {
+  const a = new Date(from)
+  const b = new Date(to)
+  const days = Math.floor(to / DAY) - Math.floor(from / DAY)
+  for (const prop of master.getAllProperties('rrule')) {
+    const recur = (prop.getFirstValue() as ICAL.Recur).clone()
+    const parts = recur.parts as Record<string, (string | number)[] | undefined>
+    if (days) {
+      if (parts.BYDAY?.length) parts.BYDAY = parts.BYDAY.map((d) => shiftWeekday(String(d), days))
+      const dayBy = b.getUTCDate() - a.getUTCDate()
+      if (parts.BYMONTHDAY?.length && dayBy)
+        parts.BYMONTHDAY = parts.BYMONTHDAY.map((n) => roundShift(Number(n), dayBy, 31))
+      const monthBy = b.getUTCMonth() - a.getUTCMonth()
+      if (parts.BYMONTH?.length && monthBy)
+        parts.BYMONTH = parts.BYMONTH.map((n) => roundShift(Number(n), monthBy, 12))
+    }
+    if (recur.until) {
+      const until = recur.until
+      recur.until = until.isDate
+        ? timeFrom(wallOf(until) + days * DAY, { kind: 'date' })
+        : ICAL.Time.fromJSDate(new Date(until.toJSDate().getTime() + (to - from)), true)
+    }
+    prop.setValue(recur)
+  }
+}
+
 /**
  * The occurrence of a repeating event that starts at `utc` (as the server reports it when it expands
  * a series), written like the series' own start: in its time zone, so calendars match it to their

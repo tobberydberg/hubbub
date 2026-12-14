@@ -5,9 +5,12 @@ import {
   graphCalendar,
   graphEvent,
   graphEventBody,
+  graphTime,
   isMsHref,
   occurrenceIdOf,
   parseMsHref,
+  shiftedRecurrence,
+  toGraphTime,
   type GraphCalendar,
   type GraphEvent
 } from '@renderer/lib/graph-map'
@@ -289,39 +292,66 @@ export async function answerMsEvent(
   }
 }
 
-/** Moves an event to another time (dragged in the calendar) */
+/**
+ * Moves an event to another time (dragged in the calendar). For one occurrence of a repeating event, with
+ * `scope` "all" the whole series moves (and stretches) as much; else only that occurrence
+ */
 export async function retimeMsEvent(
   serverId: string,
   event: CalendarEvent,
   start: number,
-  end: number
+  end: number,
+  scope: 'this' | 'all' = 'this'
 ): Promise<boolean> {
   try {
-    const { ms, path } = eventPath(event, true)
-    const body = graphEventBody(
-      {
-        title: event.title,
-        start,
-        end,
-        allDay: event.allDay,
-        location: event.location ?? '',
-        description: event.description ?? '',
-        reminder: event.reminders[0] ?? null,
-        repeat: 'keep',
-        attendees: []
-      },
-      false
-    )
-    await graph(ms, {
-      method: 'PATCH',
-      path,
-      body: { start: body.start, end: body.end, isAllDay: body.isAllDay }
-    })
+    if (scope === 'all' && event.recurrenceId) {
+      const { ms, path } = eventPath(event, false)
+      await graph(ms, { method: 'PATCH', path, body: await seriesRetimed(ms, path, event, start, end) })
+    } else {
+      const { ms, path } = eventPath(event, true)
+      await graph(ms, {
+        method: 'PATCH',
+        path,
+        body: {
+          start: toGraphTime(start, event.allDay),
+          end: toGraphTime(end, event.allDay),
+          isAllDay: event.allDay
+        }
+      })
+    }
     await changed(serverId, event.calendarHref)
     return true
   } catch (err) {
     showToast(t('notices:microsoft.eventNotMoved', { error: msErrorText(err) }), 'error')
     return false
+  }
+}
+
+/** The series' new times (and recurrence, when it moved to other days), from one occurrence moved */
+async function seriesRetimed(
+  ms: string,
+  path: string,
+  event: CalendarEvent,
+  start: number,
+  end: number
+): Promise<Record<string, unknown>> {
+  const master = await graph<GraphEvent>(ms, {
+    method: 'GET',
+    path,
+    query: { $select: 'start,end,isAllDay,recurrence' },
+    headers: HEADERS
+  })
+  const allDay = !!master.isAllDay
+  const from = graphTime(master.start, allDay)
+  const length = graphTime(master.end, allDay) - from + (end - start) - (event.end - event.start)
+  const to = from + (start - event.start)
+  const day = (ms: number): string => toGraphTime(ms, true).dateTime.slice(0, 10)
+  return {
+    start: toGraphTime(to, allDay),
+    end: toGraphTime(to + length, allDay),
+    ...(master.recurrence && day(to) !== day(from)
+      ? { recurrence: shiftedRecurrence(master.recurrence, day(from), day(to)) }
+      : {})
   }
 }
 

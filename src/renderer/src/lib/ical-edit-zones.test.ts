@@ -7,8 +7,16 @@ vi.hoisted(() => {
   process.env.TZ = 'America/New_York'
 })
 
-const { excludeOccurrenceIcs, parseStored, repeatOf, retimeEventIcs, updateEventIcs } =
-  await import('./ical-edit')
+const {
+  excludeOccurrenceIcs,
+  parseStored,
+  repeatOf,
+  retimeEventIcs,
+  retimeOccurrenceIcs,
+  retimeSeriesIcs,
+  shiftWeekday,
+  updateEventIcs
+} = await import('./ical-edit')
 type EventDraft = import('./ical-edit').EventDraft
 
 const STOCKHOLM = `BEGIN:VTIMEZONE
@@ -377,5 +385,108 @@ EXDATE:20260406T080000Z`
     const out = updateEventIcs(stored, draft, null, at)
     expect(lines(out, 'DTSTART')).toEqual(['DTSTART;VALUE=DATE:20260304'])
     expect(lines(out, 'EXDATE')).toEqual(['EXDATE;VALUE=DATE:20260311,20260325'])
+  })
+})
+
+describe('dragging one occurrence or the whole series (K6)', () => {
+  const HALF_HOUR = 1_800_000
+  // The occurrence on Monday 19 January, as the server names it and as it's shown
+  const id = '2026-01-19T09:00:00Z'
+  const shown = { start: utc('2026-01-19T09:00:00Z'), end: utc('2026-01-19T09:30:00Z'), recurrenceId: id }
+  const override = `
+UID:series-1
+DTSTAMP:20260101T000000Z
+SUMMARY:Standup
+RECURRENCE-ID;TZID=Europe/Stockholm:20260119T100000
+DTSTART;TZID=Europe/Stockholm:20260119T120000
+DTEND;TZID=Europe/Stockholm:20260119T123000`
+
+  for (const withZone of [false, true]) {
+    it(`moves only that one, as a changed occurrence (${withZone ? 'with' : 'without'} VTIMEZONE)`, () => {
+      const stored = ics([WEEKLY], withZone)
+      const to = utc('2026-01-20T10:00:00Z')
+      const out = retimeOccurrenceIcs(stored, id, to, to + HALF_HOUR, false)
+      expect(lines(out, 'DTSTART')[0]).toBe('DTSTART;TZID=Europe/Stockholm:20260105T100000')
+      expect(lines(out, 'RRULE')).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=MO'])
+      expect(lines(out, 'RECURRENCE-ID')).toEqual(['RECURRENCE-ID;TZID=Europe/Stockholm:20260119T100000'])
+      expect(lines(out, 'DTSTART')[1]).toBe('DTSTART;TZID=Europe/Stockholm:20260120T110000')
+      expect(occurrences(out, 3)).toEqual([
+        '2026-01-05T09:00:00.000Z',
+        '2026-01-12T09:00:00.000Z',
+        '2026-01-20T10:00:00.000Z'
+      ])
+    })
+  }
+
+  it('changes an occurrence changed before in its place, without a second copy', () => {
+    const stored = ics([WEEKLY, override])
+    const from = utc('2026-01-19T11:00:00Z')
+    const out = retimeOccurrenceIcs(stored, id, from, from + 2 * HALF_HOUR, false)
+    expect(lines(out, 'RECURRENCE-ID')).toHaveLength(1)
+    expect(lines(out, 'DTEND')[1]).toBe('DTEND;TZID=Europe/Stockholm:20260119T130000')
+  })
+
+  it('moves the whole series by as much, its weekday and the days left out with it', () => {
+    const stored = ics([`${WEEKLY}\nEXDATE;TZID=Europe/Stockholm:20260126T100000`], true)
+    const before = occurrences(stored, 6)
+    // Monday 10:00 to Tuesday 11:30
+    const move = 25.5 * 3_600_000
+    const out = retimeSeriesIcs(stored, shown, shown.start + move, shown.end + move, false)
+    expect(lines(out, 'DTSTART')).toEqual(['DTSTART;TZID=Europe/Stockholm:20260106T113000'])
+    expect(lines(out, 'DTEND')).toEqual(['DTEND;TZID=Europe/Stockholm:20260106T120000'])
+    expect(lines(out, 'RRULE')).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=TU'])
+    expect(lines(out, 'EXDATE')).toEqual(['EXDATE;TZID=Europe/Stockholm:20260127T113000'])
+    expect(occurrences(out, 6)).toEqual(before.map((t) => new Date(utc(t) + move).toISOString()))
+  })
+
+  it('makes every occurrence longer when one is, and keeps where they start', () => {
+    const stored = ics([WEEKLY])
+    const out = retimeSeriesIcs(stored, shown, shown.start, shown.end + HALF_HOUR, false)
+    expect(lines(out, 'DTSTART')).toEqual(['DTSTART;TZID=Europe/Stockholm:20260105T100000'])
+    expect(lines(out, 'DTEND')).toEqual(['DTEND;TZID=Europe/Stockholm:20260105T110000'])
+    expect(lines(out, 'RRULE')).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=MO'])
+  })
+
+  it('puts a changed occurrence that was dragged where it was put, and moves the others', () => {
+    const stored = ics([WEEKLY, override])
+    // Shown at its own time, 12:00 to 12:30 in Stockholm; dragged an hour later
+    const own = { start: utc('2026-01-19T11:00:00Z'), end: utc('2026-01-19T11:30:00Z'), recurrenceId: id }
+    const out = retimeSeriesIcs(stored, own, own.start + 2 * HALF_HOUR, own.end + 2 * HALF_HOUR, false)
+    expect(lines(out, 'DTSTART')[0]).toBe('DTSTART;TZID=Europe/Stockholm:20260105T110000')
+    expect(lines(out, 'RECURRENCE-ID')).toEqual(['RECURRENCE-ID;TZID=Europe/Stockholm:20260119T110000'])
+    expect(lines(out, 'DTSTART')[1]).toBe('DTSTART;TZID=Europe/Stockholm:20260119T130000')
+  })
+
+  it('moves the last day of a series that ends with it, so none is lost', () => {
+    const stored = ics([WEEKLY.replace('BYDAY=MO', 'BYDAY=MO;UNTIL=20260202T090000Z')])
+    expect(occurrences(stored, 10)).toHaveLength(5)
+    const day = 24 * 3_600_000
+    const out = retimeSeriesIcs(stored, shown, shown.start + day, shown.end + day, false)
+    expect(lines(out, 'RRULE')).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20260203T090000Z'])
+    expect(occurrences(out, 10)).toHaveLength(5)
+  })
+
+  it('moves a monthly series to the next day of the month, round the end of the month', () => {
+    const stored = ics([
+      'UID:m\nDTSTAMP:20260101T000000Z\nSUMMARY:Report\nDTSTART;VALUE=DATE:20260131\nDTEND;VALUE=DATE:20260201\nRRULE:FREQ=MONTHLY;BYMONTHDAY=31'
+    ])
+    const jan31 = new Date(2026, 0, 31).getTime()
+    const feb1 = new Date(2026, 1, 1).getTime()
+    const out = retimeSeriesIcs(
+      stored,
+      { start: jan31, end: feb1 },
+      feb1,
+      new Date(2026, 1, 2).getTime(),
+      true
+    )
+    expect(lines(out, 'DTSTART')).toEqual(['DTSTART;VALUE=DATE:20260201'])
+    expect(lines(out, 'RRULE')).toEqual(['RRULE:FREQ=MONTHLY;BYMONTHDAY=1'])
+  })
+
+  it('names weekdays some days on, ordinals kept', () => {
+    expect(shiftWeekday('2TU', 1)).toBe('2WE')
+    expect(shiftWeekday('SA', 1)).toBe('SU')
+    expect(shiftWeekday('-1MO', -1)).toBe('-1SU')
+    expect(shiftWeekday('MO', 14)).toBe('MO')
   })
 })

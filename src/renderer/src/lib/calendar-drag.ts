@@ -41,3 +41,33 @@ export function resized(span: Span, edge: 'start' | 'end', at: number): Span {
     ? { start: Math.min(to, span.end - SNAP_MS), end: span.end }
     : { start: span.start, end: Math.max(to, span.start + SNAP_MS) }
 }
+
+/**
+ * An event with its last day dragged to `day` (in the month or the all-day row): an all-day event ends
+ * with that day, a timed one at its time of day on that day; at least a day, or a quarter hour, long
+ */
+export function resizedToDay(span: Span, allDay: boolean, day: number): Span {
+  if (allDay)
+    return {
+      start: span.start,
+      end: Math.max(addDays(startOfDay(day), 1), addDays(startOfDay(span.start), 1))
+    }
+  const end = addDays(span.end, daysBetween(span.end - 1, day))
+  return { start: span.start, end: Math.max(end, span.start + SNAP_MS) }
+}
+
+/** The day an event ends on (its last day: an end at midnight belongs to the day before) */
+export const lastDayOf = (span: Span): number => startOfDay(Math.max(span.start, span.end - 1))
+
+/**
+ * Where the other occurrences of a series go while the series is saved after one was moved from `from` to
+ * `to`: as many days later for whole days, else as much later, and as much longer
+ */
+export function shiftedLike(span: Span, from: Span, to: Span, allDay: boolean): Span {
+  if (allDay)
+    return {
+      start: addDays(span.start, daysBetween(from.start, to.start)),
+      end: addDays(span.end, daysBetween(from.end, to.end))
+    }
+  return { start: span.start + (to.start - from.start), end: span.end + (to.end - from.end) }
+}

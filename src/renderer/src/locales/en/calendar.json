@@ -309,9 +309,15 @@
     "agendaEmpty_one": "Nothing in the next {{count}} day",
     "agendaEmpty_other": "Nothing in the next {{count}} days",
     "agendaEmptyHelp": "Events from the calendars you show appear here.",
-    "holdToMove": "Hold the mouse button down on it to move it",
     "dragStart": "Drag to change when it starts",
-    "dragEnd": "Drag to change when it ends"
+    "dragEnd": "Drag to change when it ends",
+    "dragToMove": "Drag it to move it",
+    "dragLastDay": "Drag to change the day it ends",
+    "dragNotAllowed": "Hubbub may only view this calendar (Settings → Calendar)",
+    "dragReadOnly": "This calendar is read-only",
+    "dragOnlyOrganizer": "Only the organizer can move this",
+    "moveRepeating": "Move this repeating event?",
+    "changeRepeating": "Change this repeating event?"
   },
   "attachments": {
     "already": "{{name}} is attached already",

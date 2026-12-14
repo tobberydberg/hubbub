@@ -41,10 +41,15 @@ show. Week numbers, weekends in the week view and tasks with a due date can be s
   button for the next time all are free. Then the place (**Book a room** when your server has rooms), the
   description and files, and with people invited whether they may forward it or propose a new time.
 - **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
-- **Drag an edge** of an event in the day or week view to change when it starts or ends, or **hold the
-  mouse button down** on an event and drag it to another time or day (also in the month view). Times snap
-  to quarter hours, and **Esc** puts it back. That's for your own events; a repeating one moves in its
-  **Edit** dialog.
+- **Drag an event** to another time or day (in the day, week and month views); a click that doesn't move
+  still opens it. Hovering shows grips on its top and bottom edges: drag one to change when it starts or
+  ends. In the month view and the all-day row, drag the end of an all-day or multi-day event to make it
+  longer or shorter. Times snap to quarter hours, the new time shows beside the pointer, and **Esc** puts
+  it back. Dropping a **repeating** event asks whether to move **this one** (it becomes a changed
+  occurrence) or **all of them** (the whole series moves as much, also to another weekday; occurrences
+  left out or changed on their own move along); **Cancel** puts it back. That's for Nextcloud and
+  Microsoft 365 calendars alike. Meetings someone else organizes and events in read-only calendars can't
+  be dragged: the pointer says why.
 - **Right-click** an event to answer it, edit it, move it to another calendar, cut, copy or duplicate it,
   email or message the people invited, copy its details, forward the invitation, open it in Nextcloud
   Calendar, or delete it (one occurrence or the whole series). Right-click a free time to paste.

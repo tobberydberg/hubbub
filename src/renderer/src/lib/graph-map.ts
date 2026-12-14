@@ -497,6 +497,36 @@ export function graphRecurrence(rule: RepeatRule, start: number): GraphRecurrenc
   return { pattern, range }
 }
 
+const GRAPH_DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+
+/** A date (YYYY-MM-DD) some days on */
+const datePlus = (date: string, days: number): string => {
+  const [y, m, d] = date.split('-').map(Number)
+  return localDate(new Date(y, m - 1, d + days).getTime())
+}
+
+/**
+ * A series' recurrence when the whole series moves from one day to another (its first occurrence's days,
+ * as YYYY-MM-DD): the weekdays, day of the month and month it names move along, and so do its first and last day
+ */
+export function shiftedRecurrence(r: GraphRecurrence, from: string, to: string): GraphRecurrence {
+  const [fy, fm, fd] = from.split('-').map(Number)
+  const [ty, tm, td] = to.split('-').map(Number)
+  const days = Math.round((Date.UTC(ty, tm - 1, td) - Date.UTC(fy, fm - 1, fd)) / 86_400_000)
+  const round = (n: number, by: number, size: number): number => ((((n - 1 + by) % size) + size) % size) + 1
+  const pattern = { ...r.pattern }
+  if (days && pattern.daysOfWeek?.length)
+    pattern.daysOfWeek = pattern.daysOfWeek.map((d) => {
+      const at = GRAPH_DAYS.indexOf(d.toLowerCase())
+      return at < 0 ? d : GRAPH_DAYS[(((at + days) % 7) + 7) % 7]
+    })
+  if (pattern.dayOfMonth && td !== fd) pattern.dayOfMonth = round(pattern.dayOfMonth, td - fd, 31)
+  if (pattern.month && tm !== fm) pattern.month = round(pattern.month, tm - fm, 12)
+  const range = { ...r.range, startDate: datePlus(r.range.startDate, days) }
+  if (range.endDate) range.endDate = datePlus(range.endDate, days)
+  return { pattern, range }
+}
+
 /** An event as written in the dialog, as Graph takes it (a new event, or the fields of a change) */
 export function graphEventBody(draft: EventDraft, isNew: boolean): Record<string, unknown> {
   return {

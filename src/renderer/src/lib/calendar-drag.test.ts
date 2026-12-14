@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysBetween, moved, resized, snapped } from './calendar-drag'
+import { daysBetween, lastDayOf, moved, resized, resizedToDay, shiftedLike, snapped } from './calendar-drag'
 
 const at = (d: number, h: number, m = 0): number => new Date(2026, 11, d, h, m).getTime()
 
@@ -30,5 +30,38 @@ describe('dragging events', () => {
     expect(resized(span, 'start', at(14, 9, 50))).toEqual({ start: at(14, 9, 45), end: at(14, 11) })
     expect(resized(span, 'start', at(14, 13))).toEqual({ start: at(14, 10, 45), end: at(14, 11) })
     expect(resized(span, 'end', at(14, 8))).toEqual({ start: at(14, 10), end: at(14, 10, 15) })
+  })
+})
+
+describe('the last day of an event, dragged', () => {
+  const day = (d: number): number => new Date(2026, 11, d).getTime()
+  it('makes an all-day event end with the day it was dragged to, at least a day long', () => {
+    const offsite = { start: day(16), end: day(18) }
+    expect(lastDayOf(offsite)).toBe(day(17))
+    expect(resizedToDay(offsite, true, day(19))).toEqual({ start: day(16), end: day(20) })
+    expect(resizedToDay(offsite, true, day(16))).toEqual({ start: day(16), end: day(17) })
+    expect(resizedToDay(offsite, true, day(10))).toEqual({ start: day(16), end: day(17) })
+  })
+  it('keeps a timed event’s time of day on its new last day', () => {
+    const trip = { start: at(14, 10), end: at(15, 16) }
+    expect(lastDayOf(trip)).toBe(day(15))
+    expect(resizedToDay(trip, false, day(17))).toEqual({ start: at(14, 10), end: at(17, 16) })
+    expect(resizedToDay(trip, false, day(13))).toEqual({ start: at(14, 10), end: at(14, 10, 15) })
+  })
+  it('moves the other occurrences of a series as the one dragged', () => {
+    const from = { start: at(15, 10), end: at(15, 11) }
+    const to = { start: at(16, 9), end: at(16, 10, 30) }
+    expect(shiftedLike({ start: at(22, 10), end: at(22, 11) }, from, to, false)).toEqual({
+      start: at(23, 9),
+      end: at(23, 10, 30)
+    })
+    expect(
+      shiftedLike(
+        { start: day(22), end: day(23) },
+        { start: day(15), end: day(16) },
+        { start: day(17), end: day(19) },
+        true
+      )
+    ).toEqual({ start: day(24), end: day(26) })
   })
 })

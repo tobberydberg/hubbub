@@ -43,6 +43,8 @@ import {
   setCalendarDate
 } from '@renderer/sync/calendar'
 import { dateLocale } from '@renderer/lib/locale'
+import { lastDayOf } from '@renderer/lib/calendar-drag'
+import { Popover } from '../common/Menu'
 import { previewOn, useEventDrag, type DragPreview, type EventDrag } from './event-drag'
 
 // The calendar of one server: day, week, month or agenda, from the user's Nextcloud calendars.
@@ -225,6 +227,16 @@ export function CalendarView({ account }: { account: AccountState }) {
         />
       )}
       {eventMenu && <EventMenu accountId={accountId} state={eventMenu} onClose={() => setEventMenu(null)} />}
+      {drag.tip && (
+        <div
+          className={`cal-drag-tip${drag.tip.blocked ? ' blocked' : ''}`}
+          style={{ left: drag.tip.x + 14, top: drag.tip.y + 18 }}
+          aria-hidden
+        >
+          {drag.tip.text}
+        </div>
+      )}
+      {drag.question && <DropQuestion drag={drag} />}
       {slotMenu && <SlotMenu accountId={accountId} state={slotMenu} onClose={() => setSlotMenu(null)} />}
     </main>
   )
@@ -269,6 +281,7 @@ const eventClass = (
     'cal-event',
     e.id === cutId ? 'cut' : '',
     drag?.preview?.event.id === e.id ? 'dragging' : '',
+    drag?.movable(e) ? 'movable' : '',
     e.myAnswer === 'NEEDS-ACTION' ? 'unanswered' : '',
     e.myAnswer === 'DECLINED' ? 'declined' : '',
     e.status === 'TENTATIVE' || e.myAnswer === 'TENTATIVE' ? 'tentative' : '',
@@ -294,7 +307,7 @@ const eventTitle = (e: CalendarEvent, calendars?: Record<string, CalendarInfo>, 
     e.location,
     e.myAnswer === 'NEEDS-ACTION' ? tr('calendar:view.notAnsweredYet') : '',
     shared ? tr('calendar:calendar.shared.eventReadOnly', { owner: shared.sharedBy }) : '',
-    drag?.movable(e) && !e.recurrenceId ? tr('calendar:view.holdToMove') : ''
+    drag ? (drag.movable(e) ? tr('calendar:view.dragToMove') : (drag.blocked(e) ?? '')) : ''
   ]
     .filter(Boolean)
     .join('\n')
@@ -416,6 +429,7 @@ function TimeGrid({
                   onContextMenu={(ev) => onEventMenu(ev, e)}
                 >
                   {e.title}
+                  <EndGrip drag={drag} event={e} day={d} />
                 </button>
               ))}
             </div>
@@ -477,7 +491,7 @@ function TimeGrid({
                   {p.height >= 40 && <span className="cal-event-time">{formatEventTime(p.event)}</span>}
                   {p.event.talkToken && <Video size={12} className="cal-event-call" />}
                   {readOnlyShare(calendars, p.event) && <Lock size={11} className="cal-event-lock" />}
-                  {drag.movable(p.event) && !p.event.recurrenceId && (
+                  {drag.movable(p.event) && (
                     <>
                       {p.event.start >= d && (
                         <span
@@ -508,6 +522,47 @@ function TimeGrid({
         </div>
       </div>
     </div>
+  )
+}
+
+/** The end of an event in the month or the all-day row, on its last day: dragged, it ends on another day */
+function EndGrip({ drag, event, day }: { drag: EventDrag; event: CalendarEvent; day: number }) {
+  const { t } = useTranslation('calendar')
+  if (!drag.movable(event) || lastDayOf(event) !== day) return null
+  return (
+    <span
+      className="cal-resize end"
+      title={t('view.dragLastDay')}
+      onPointerDown={(ev) => drag.press(ev, event, 'end', 'day')}
+    />
+  )
+}
+
+/** A repeating event dropped at another time: only this occurrence, or all of them? */
+function DropQuestion({ drag }: { drag: EventDrag }) {
+  const { t } = useTranslation(['calendar', 'common'])
+  const q = drag.question
+  if (!q) return null
+  return (
+    <Popover
+      anchor={{ x: q.x, y: q.y + 8 }}
+      onClose={() => drag.answer(null)}
+      className="popover cal-drop-ask"
+      role="dialog"
+    >
+      <p className="cal-drop-ask-title">{q.resize ? t('view.changeRepeating') : t('view.moveRepeating')}</p>
+      <div className="cal-drop-ask-buttons">
+        <button className="btn btn-primary small" autoFocus onClick={() => drag.answer('this')}>
+          {t('panel.thisOne')}
+        </button>
+        <button className="btn btn-tertiary small" onClick={() => drag.answer('all')}>
+          {t('panel.allOfThem')}
+        </button>
+        <button className="btn small" onClick={() => drag.answer(null)}>
+          {t('common:actions.cancel')}
+        </button>
+      </div>
+    </Popover>
   )
 }
 
@@ -685,6 +740,7 @@ function MonthGrid({
                   >
                     {!e.allDay && <span className="cal-chip-time">{formatTime(Math.max(e.start, d))}</span>}
                     {e.title}
+                    <EndGrip drag={drag} event={e} day={d} />
                   </button>
                 ))}
                 {dayEvents.length > MONTH_CHIPS && (
