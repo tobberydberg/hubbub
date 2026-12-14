@@ -40,8 +40,18 @@
     "layout": "Layout",
     "grid": "Grid: everyone the same size",
     "speaker": "Speaker: whoever is talking, large",
-    "showPeople": "Show the people",
-    "hidePeople": "Hide the people, for a larger view",
+    "people": {
+      "button": "People: {{choice}}",
+      "title": "People while something is shown",
+      "below": "Below the screen",
+      "belowSub": "A row of people under what's shown",
+      "side": "Beside the screen",
+      "sideSub": "A column on the right; the screen keeps its full height",
+      "speaker": "Only who's speaking",
+      "speakerSub": "One small box you can drag to any corner",
+      "hidden": "Hidden",
+      "hiddenSub": "Just the screen, and a line saying who's speaking"
+    },
     "fullScreen": "Full screen",
     "leaveFullScreen": "Leave full screen (Esc)",
     "sidePanel": "Side panel",
@@ -275,6 +285,10 @@
     "stripBefore_other": "{{count}} more people this way",
     "stripAfter_one": "{{count}} more person this way",
     "stripAfter_other": "{{count}} more people this way",
+    "speakerBox": {
+      "label": "{{name}}, speaking",
+      "hide": "Hide (no people shown)"
+    },
     "selfView": {
       "show": "Show yourself in a small tile",
       "hide": "Hide your small tile",

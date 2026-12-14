@@ -8,6 +8,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Choose where the people go in a call** while a screen, a whiteboard or the speaker is shown large: the
+  people button in the call's top bar puts them below the screen (as before), beside it in a column on the
+  right, only whoever is speaking in a small box you can drag to any corner, or hides them (as before).
+  The small box waits a moment before it turns to someone else, so a short "mm" doesn't move it. The
+  choice is remembered; if you had hidden the people, you start on Hidden.
 - **Incoming calls over other apps**: when a call rings and Hubbub isn't in front (hidden, minimised, behind
   another app or on another desktop), it shows in a small window on top of your other apps, also over an
   app in full screen, with **Join** and **Decline**, until it's answered or ends; before, you only heard it

@@ -15565,6 +15565,70 @@ main:focus-visible,
 .cv-strip-arrow:hover {
   color: var(--online-indicator);
 }
+/* The people beside the stage (the people button's "Beside the screen"): a column that scrolls up and down */
+.cv-area.people-side {
+  flex-direction: row;
+}
+.cv-area.people-side .cv-stage {
+  padding: 12px 0 4px 12px;
+}
+.cv-strip-wrap.column {
+  display: flex;
+  width: 216px;
+  min-height: 0;
+}
+.cv-strip-wrap.column .cv-strip {
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
+  padding: 12px 12px 4px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.cv-strip-wrap.column .cv-strip-arrow {
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.cv-strip-wrap.column .cv-strip-arrow.before {
+  top: 0;
+  background: linear-gradient(to bottom, #111317 40%, rgba(17, 19, 23, 0));
+}
+.cv-strip-wrap.column .cv-strip-arrow.after {
+  top: auto;
+  bottom: 0;
+  background: linear-gradient(to top, #111317 40%, rgba(17, 19, 23, 0));
+}
+/* The people button: the icon of where the people are, and a menu of the four places */
+.cv-layout button.cv-people-btn {
+  width: auto;
+  padding: 0 5px 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.cv-people-menu .menu-item {
+  align-items: flex-start;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.cv-people-menu .menu-item > svg {
+  margin-top: 2px;
+}
+.cv-people-menu .menu-item > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: left;
+}
+.cv-people-menu .menu-item small {
+  font-size: 12px;
+  opacity: 0.64;
+}
 .cv-grid {
   justify-content: safe center;
 }
@@ -15605,10 +15669,23 @@ main:focus-visible,
   bottom: 12px;
   right: 20px;
 }
-/* Above the row of people, not over it */
+/* Above the row of people, not over it; beside the column of them */
 .cv-self.over-strip.bottom-left,
 .cv-self.over-strip.bottom-right {
   bottom: 136px;
+}
+.cv-self.beside-column.top-right,
+.cv-self.beside-column.bottom-right {
+  right: 236px;
+}
+/* The speaker box in the corner your own video is in: next to it */
+.cv-self.next-to-self.top-left,
+.cv-self.next-to-self.bottom-left {
+  left: calc(32px + clamp(128px, 22%, 240px));
+}
+.cv-self.next-to-self.top-right,
+.cv-self.next-to-self.bottom-right {
+  right: calc(32px + clamp(128px, 22%, 240px));
 }
 .cv-self.dragging {
   cursor: grabbing;

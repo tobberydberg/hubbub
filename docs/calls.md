@@ -40,8 +40,13 @@ time you share your screen.
   <kbd>Space</kbd> to talk (Settings → Chat and calls).
 - **Share your screen**: the whole screen or a single window, picked with live previews.
 - **Raise your hand** and send **reactions**.
-- **Grid or speaker view**. Hide the row of people for a larger shared screen, or go **full screen**
-  (double-click a shared screen; <kbd>Esc</kbd> leaves it).
+- **Grid or speaker view**, or go **full screen** (double-click a shared screen; <kbd>Esc</kbd> leaves it).
+- **Where the people go** while a screen, a whiteboard or the speaker is shown large: the people button in
+  the top bar puts them **below the screen**, **beside the screen** (a column on the right, so the screen
+  keeps its full height), **only who's speaking** in a small box, or **hidden** for the largest view, with a
+  line saying who's speaking. The small box shows whoever talks, and waits a moment before it turns to
+  someone else, so a short "mm" doesn't move it. Drag it to any corner. Hubbub remembers your choice for
+  the next calls.
 - **Pop the call out** into its own window and keep chatting in the main one. Closing that window puts the
   call back in the sidebar; it doesn't hang up.
 - **The side panel** shows who is in the call (raised hands first) and the conversation's chat.

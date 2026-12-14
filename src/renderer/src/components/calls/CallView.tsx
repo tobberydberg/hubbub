@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import {
   Captions,
+  ChevronDown,
   CircleDot,
   ExternalLink,
+  EyeOff,
   Hand,
   LayoutGrid,
   Maximize,
@@ -12,10 +14,11 @@ import {
   MonitorOff,
   MonitorUp,
   Minimize,
-  PanelBottomClose,
-  PanelBottomOpen,
+  PanelBottom,
   PanelLeftOpen,
+  PanelRight,
   PhoneOff,
+  PictureInPicture,
   PictureInPicture2,
   Presentation as BoardIcon,
   SmilePlus,
@@ -24,7 +27,8 @@ import {
   Users,
   UserPlus,
   Video,
-  VideoOff
+  VideoOff,
+  type LucideIcon
 } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
@@ -63,20 +67,30 @@ import { roomTitle } from '@renderer/lib/rooms'
 import { canModerate } from '@renderer/sync/moderation'
 import { CallSide, type SidePerson } from './CallSide'
 import { ModeratorRequestsBar } from './ModeratorRequests'
-import { Menu, MenuItem, anchorFrom, type Anchor } from '../common/Menu'
+import { Menu, MenuItem, MenuTitle, anchorFrom, type Anchor } from '../common/Menu'
 import { PeopleStrip } from './PeopleStrip'
-import { SelfView } from './SelfView'
+import { SelfView, SpeakerBox } from './SelfView'
 import { VideoStream } from './VideoStream'
 import { selfViewFloats } from '@renderer/calls/selfview'
+import {
+  boxSpeaker,
+  PEOPLE_PLACEMENTS,
+  settlesIn,
+  speakerBoxShown,
+  type PeoplePlacement
+} from '@renderer/calls/people-placement'
 
 // The expanded call: a grid of video tiles in place of the conversation, Mattermost-style, or in a
 // window of its own (popout). A shared screen or a whiteboard takes the stage, with the people in a row
-// below it; the row can be hidden for a larger stage, and the call can fill the screen.
+// below it, in a column beside it, only whoever speaks in a small box, or hidden for a larger stage; and the
+// call can fill the screen.
 
 const MAX_TILES = 16
 const MAX_STRIP_TILES = 8
 /** Width of the tiles in the row below a stage (see .cv-strip in app.css) */
 const STRIP_TILE_WIDTH = 192
+/** Widest the speaker box gets (see .cv-self in app.css) */
+const SPEAKER_BOX_WIDTH = 240
 const GAP = 8
 /** Smallest tile when everyone is shown; below it the grid scrolls */
 const MIN_ALL_TILE_WIDTH = 200
@@ -217,11 +231,32 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       })),
     [tiles, call.participants, t]
   )
-  // The row of people under the stage, unless hidden for a larger stage
-  const hidePeople = usePrefs((s) => s.callHidePeople)
+  // Where the people are while something is on the stage: in a row under it or a column beside it, only
+  // whoever speaks in a small box, or hidden for a larger stage (the people button in the header)
+  const placement = usePrefs((s) => s.callPeople)
+  const selfCorner = usePrefs((s) => s.callSelfViewCorner)
   const stripTiles = tiles.filter((t) => t.id !== speaker?.id && !(selfFloating && t.self))
   // Not an empty row either: sharing alone, you float over your screen
-  const strip = staged && !hidePeople && stripTiles.length > 0
+  const strip = staged && (placement === 'below' || placement === 'side') && stripTiles.length > 0
+  const column = strip && placement === 'side'
+  // The speaker box turns to someone else once they have talked a moment (people-placement.ts)
+  const boxShown = speakerBoxShown(placement, staged, speaker !== null)
+  const [boxId, setBoxId] = useState<string | null>(null)
+  const [settled, setSettled] = useState(0)
+  useEffect(() => {
+    if (!boxShown) return
+    const now = Date.now()
+    const next = boxSpeaker(tiles, boxId, now)?.id ?? null
+    if (next !== boxId) {
+      setBoxId(next)
+      return
+    }
+    const wait = settlesIn(tiles, boxId, now)
+    if (wait === null) return
+    const timer = setTimeout(() => setSettled((n) => n + 1), wait)
+    return () => clearTimeout(timer)
+  }, [boxShown, tiles, boxId, settled])
+  const boxTile = boxShown ? (tiles.find((t) => !t.self && t.id === boxId) ?? null) : null
   const showAll = call.showAllTiles
   const { shown, hidden } = pickTiles(
     stripTiles,
@@ -255,6 +290,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     if (!t.self && t.videoOn) layers[t.id] = layerForWidth(staged ? STRIP_TILE_WIDTH : tileWidth)
   }
   if (speaker?.videoOn) layers[speaker.id] = 2
+  if (boxTile?.videoOn) layers[boxTile.id] = layerForWidth(SPEAKER_BOX_WIDTH)
   if (presentation && !presentation.self && !boardShown && !(inGrid && onStage)) {
     layers[presentation.key] = inGrid ? layerForWidth(tileWidth) : 2
   }
@@ -294,7 +330,9 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       .catch(() => undefined)
   }
   // Who is speaking, shown on the stage while the people are hidden
-  const speakingNames = tiles.filter((t) => !t.self && t.speaking && t.id !== speaker?.id).map((t) => t.name)
+  const speakingNames = tiles
+    .filter((t) => !t.self && t.speaking && t.id !== speaker?.id && t.id !== boxTile?.id)
+    .map((t) => t.name)
 
   const status =
     call.status === 'connecting'
@@ -374,16 +412,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           >
             <SquareUser size={16} />
           </button>
-          {staged && (
-            <button
-              className={hidePeople ? 'active' : ''}
-              title={hidePeople ? t('view.showPeople') : t('view.hidePeople')}
-              aria-pressed={hidePeople}
-              onClick={() => usePrefs.getState().set({ callHidePeople: !hidePeople })}
-            >
-              {hidePeople ? <PanelBottomOpen size={16} /> : <PanelBottomClose size={16} />}
-            </button>
-          )}
+          {staged && <PeopleButton placement={placement} />}
           <button
             className={selfFloating ? 'active' : ''}
             title={selfFloating ? t('callsUx.selfView.hide') : t('callsUx.selfView.show')}
@@ -459,7 +488,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       <ModeratorRequestsBar call={call} />
       <SharedBoardNotice call={call} selfId={self?.id} />
       <div className="cv-main">
-        <div className="cv-area">
+        <div className={`cv-area${column ? ' people-side' : ''}`}>
           {boardShown ? (
             <>
               <div className="cv-stage">
@@ -469,7 +498,11 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                   screen={presentation ? presentation.name : null}
                 />
               </div>
-              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
+              {strip && (
+                <PeopleStrip count={count} column={column}>
+                  {people}
+                </PeopleStrip>
+              )}
             </>
           ) : presentation && !inGrid ? (
             <>
@@ -477,7 +510,11 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                 <ScreenStage presentation={presentation} board={board?.name ?? null} />
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
-              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
+              {strip && (
+                <PeopleStrip count={count} column={column}>
+                  {people}
+                </PeopleStrip>
+              )}
             </>
           ) : speaker ? (
             <>
@@ -491,7 +528,11 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                 />
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
-              {strip && <PeopleStrip count={count}>{people}</PeopleStrip>}
+              {strip && (
+                <PeopleStrip count={count} column={column}>
+                  {people}
+                </PeopleStrip>
+              )}
             </>
           ) : (
             <div
@@ -511,8 +552,18 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
               tile={tiles[0]}
               accountId={call.accountId}
               mirror={mirrorSelf}
-              strip={strip}
+              around={strip ? (column ? 'side' : 'below') : 'none'}
               onHide={() => updateCall((c) => void (c.selfView = false))}
+            />
+          )}
+          {boxTile && (
+            <SpeakerBox
+              tile={boxTile}
+              accountId={call.accountId}
+              around="none"
+              selfCorner={selfFloating ? selfCorner : null}
+              onHide={() => usePrefs.getState().set({ callPeople: 'hidden' })}
+              onContextMenu={participantMenu.onContextMenu(boxTile)}
             />
           )}
         </div>
@@ -635,6 +686,59 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       {popout && call.screenPicker && <ScreenPicker />}
       {popout && call.addPeople && <AddPeople />}
     </main>
+  )
+}
+
+const PLACEMENT_ICONS: Record<PeoplePlacement, LucideIcon> = {
+  below: PanelBottom,
+  side: PanelRight,
+  speaker: PictureInPicture,
+  hidden: EyeOff
+}
+
+/** The people button in the header: where the people are while something is on the stage */
+function PeopleButton({ placement }: { placement: PeoplePlacement }) {
+  const { t } = useTranslation(['calls', 'common'])
+  const [menu, setMenu] = useState<Anchor | null>(null)
+  const Icon = PLACEMENT_ICONS[placement]
+  return (
+    <>
+      <button
+        className={`cv-people-btn${menu ? ' active' : ''}`}
+        title={t('view.people.button', { choice: t(`view.people.${placement}`) })}
+        aria-haspopup="menu"
+        aria-expanded={!!menu}
+        onClick={(e) => setMenu(menu ? null : anchorFrom(e.currentTarget))}
+      >
+        <Icon size={16} />
+        <ChevronDown size={12} />
+      </button>
+      {menu && (
+        <Menu anchor={menu} onClose={() => setMenu(null)} className="cv-people-menu">
+          <MenuTitle>{t('view.people.title')}</MenuTitle>
+          {PEOPLE_PLACEMENTS.map((p) => {
+            const ItemIcon = PLACEMENT_ICONS[p]
+            return (
+              <MenuItem
+                key={p}
+                icon={<ItemIcon size={18} />}
+                checked={p === placement}
+                label={
+                  <>
+                    {t(`view.people.${p}`)}
+                    <small>{t(`view.people.${p}Sub`)}</small>
+                  </>
+                }
+                onClick={() => {
+                  setMenu(null)
+                  usePrefs.getState().set({ callPeople: p })
+                }}
+              />
+            )
+          })}
+        </Menu>
+      )}
+    </>
   )
 }
 

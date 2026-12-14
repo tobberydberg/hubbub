@@ -9,6 +9,7 @@ import type { SearchPart } from '@renderer/lib/search-parts'
 import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
 import type { Corner } from '@renderer/calls/selfview'
+import type { PeoplePlacement } from '@renderer/calls/people-placement'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
@@ -239,12 +240,14 @@ export interface PrefsState {
   todayWidgets: Record<string, string[]>
   /** Call view: everyone the same size, or the speaker large */
   callLayout: 'grid' | 'speaker'
-  /** Call view: the row of people under a shared screen or the speaker is hidden, for a larger stage */
-  callHidePeople: boolean
+  /** Call view: where the people go while a shared screen, a whiteboard or the speaker is on the stage */
+  callPeople: PeoplePlacement
   /** Call view: your own video as a small floating tile, never, while you share your screen, or always */
   callSelfView: 'off' | 'sharing' | 'always'
   /** The corner of the call the floating self view sits in */
   callSelfViewCorner: Corner
+  /** The corner of the call the speaker box sits in (callPeople 'speaker') */
+  callSpeakerCorner: Corner
   /** Your own video is shown mirrored to you, like a mirror (others always see it the right way round) */
   callMirrorSelf: boolean
   /** A small window with the call, on top of other apps, while Hubbub's window with the call isn't in front */
@@ -430,9 +433,10 @@ export const usePrefs = create<PrefsState>()(
       ringForCalls: true,
       convertEmoticons: true,
       callLayout: 'grid',
-      callHidePeople: false,
+      callPeople: 'below',
       callSelfView: 'sharing',
       callSelfViewCorner: 'bottom-left',
+      callSpeakerCorner: 'top-right',
       callMirrorSelf: true,
       callMiniWindow: true,
       callMiniPos: null,
@@ -521,7 +525,7 @@ export const usePrefs = create<PrefsState>()(
     }),
     {
       name: 'hubbub-prefs',
-      version: 4,
+      version: 5,
       migrate: (persisted, version) => {
         const prefs = persisted as Partial<PrefsState>
         // Past meetings stayed 3 days by default; now as long as Talk keeps them (about 30 days)
@@ -530,6 +534,12 @@ export const usePrefs = create<PrefsState>()(
         if (version < 3 && !prefs.language) prefs.language = 'system'
         // Marking read got seconds: "when opened" (the old default) becomes 3 seconds; "manually" stays
         if (version < 4) prefs.mailMarkRead = migrateMarkRead(prefs.mailMarkRead)
+        // Hiding the people in a call became one of four places for them
+        if (version < 5) {
+          const old = prefs as { callHidePeople?: boolean }
+          if (old.callHidePeople) prefs.callPeople = 'hidden'
+          delete old.callHidePeople
+        }
         return prefs as PrefsState
       }
     }

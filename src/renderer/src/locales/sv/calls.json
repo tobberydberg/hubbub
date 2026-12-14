@@ -40,8 +40,18 @@
     "layout": "Layout",
     "grid": "Rutnät: alla lika stora",
     "speaker": "Talare: den som pratar, stort",
-    "showPeople": "Visa personerna",
-    "hidePeople": "Dölj personerna, för en större vy",
+    "people": {
+      "button": "Personer: {{choice}}",
+      "title": "Personer medan något visas",
+      "below": "Under skärmen",
+      "belowSub": "En rad med personer under det som visas",
+      "side": "Bredvid skärmen",
+      "sideSub": "En kolumn till höger; skärmen behåller hela sin höjd",
+      "speaker": "Bara den som pratar",
+      "speakerSub": "En liten ruta som du kan dra till valfritt hörn",
+      "hidden": "Dolda",
+      "hiddenSub": "Bara skärmen, och en rad som säger vem som pratar"
+    },
     "fullScreen": "Helskärm",
     "leaveFullScreen": "Lämna helskärm (Esc)",
     "sidePanel": "Sidopanel",
@@ -275,6 +285,10 @@
     "stripBefore_other": "{{count}} personer till åt det här hållet",
     "stripAfter_one": "{{count}} person till åt det här hållet",
     "stripAfter_other": "{{count}} personer till åt det här hållet",
+    "speakerBox": {
+      "label": "{{name}}, pratar",
+      "hide": "Dölj (inga personer visas)"
+    },
     "selfView": {
       "show": "Visa dig själv i en liten ruta",
       "hide": "Dölj din lilla ruta",
