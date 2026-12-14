@@ -6,6 +6,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-14
+
 ### Added
 
 - **Choose where the people go in a call** while a screen, a whiteboard or the speaker is shown large: the
@@ -1945,7 +1947,8 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/tobberydberg/hubbub/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/tobberydberg/hubbub/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/tobberydberg/hubbub/compare/v0.13.1...v0.14.0
 [0.13.1]: https://github.com/tobberydberg/hubbub/compare/v0.13.0...v0.13.1
