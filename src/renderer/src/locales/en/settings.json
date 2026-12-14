@@ -1143,6 +1143,13 @@
       "newest": "Newest on top",
       "oldest": "Oldest on top",
       "index": "order conversation thread newest oldest latest first top bottom reverse chronological"
+    },
+    "dark": {
+      "title": "Colours of mail",
+      "sub": "In a dark theme: a mail's colours adapted to read well on the dark background, or the mail shown on white as the sender saw it. The sun and moon buttons on a message change it for that message.",
+      "adapt": "Adapt the colours",
+      "sent": "As it was sent",
+      "index": "dark mode theme mail colours colors white original as sent adapt readable contrast night"
     }
   },
   "settingsTidy": {

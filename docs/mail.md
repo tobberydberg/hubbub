@@ -43,7 +43,11 @@ in **Settings → Mail → Account**:
   couldn't confirm, names with another address in them, and links that go somewhere else than they say.
 - **Dark themes**: in a dark theme, a message takes the theme's colours (too-dark colours in it are made
   lighter); a mail with a design of its own, like a newsletter with coloured backgrounds, is shown as it
-  was made, on white.
+  was made, on white. Once a mail is drawn, any text still too faint against what's behind it is made
+  readable. The sun button on a message shows it **as it was sent**, on white, and the moon button adapts
+  it again; to always see mail as it was sent, choose **As it was sent** in **Settings → Mail → Reading →
+  Colours of mail**. While you write a reply, the quoted message is shown in readable colours too; it's
+  sent with its own.
 - **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
   shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
   are shown in full. To always see them, choose **Shown** in **Settings → Mail → Quoted text**.

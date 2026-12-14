@@ -662,6 +662,12 @@
       "inCalendar": "In your calendar"
     }
   },
+  "mailRead": {
+    "dark": {
+      "asSent": "Show as sent",
+      "adapt": "Adapt to dark mode"
+    }
+  },
   "openwith": {
     "calendar": {
       "repeats": "next {{when}} (repeating)"

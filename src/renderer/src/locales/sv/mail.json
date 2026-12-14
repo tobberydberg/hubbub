@@ -662,6 +662,12 @@
       "inCalendar": "Finns i din kalender"
     }
   },
+  "mailRead": {
+    "dark": {
+      "asSent": "Visa som det skickades",
+      "adapt": "Anpassa till mörkt läge"
+    }
+  },
   "openwith": {
     "calendar": {
       "repeats": "nästa {{when}} (återkommande)"

@@ -1143,6 +1143,13 @@
       "newest": "Nyaste överst",
       "oldest": "Äldsta överst",
       "index": "ordning konversation tråd nyaste äldsta senaste först överst nederst omvänd kronologisk order"
+    },
+    "dark": {
+      "title": "Färger i e-post",
+      "sub": "I ett mörkt tema: brevets färger anpassade så att de syns bra mot den mörka bakgrunden, eller brevet visat på vitt som avsändaren såg det. Sol- och månknapparna på ett meddelande ändrar det för just det meddelandet.",
+      "adapt": "Anpassa färgerna",
+      "sent": "Som det skickades",
+      "index": "mörkt läge tema e-post färger vit original som skickat anpassa läsbar kontrast natt dark"
     }
   },
   "settingsTidy": {

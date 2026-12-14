@@ -13,6 +13,7 @@ import {
   Image,
   Mail,
   MailOpen,
+  Moon,
   MailX,
   MessagesSquare,
   MoreHorizontal,
@@ -25,6 +26,7 @@ import {
   LockOpen,
   KeyRound,
   Star,
+  Sun,
   Trash2
 } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -42,6 +44,7 @@ import { collapsesOnClick } from '@renderer/lib/mail-reader'
 import { markQuoted } from '@renderer/lib/mail-quoted'
 import { organizerDoubt, parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
 import { formatBytes } from '@renderer/lib/messages'
+import { resolveTheme } from '@renderer/lib/themes'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { eventsOf, useCalendar } from '@renderer/store/calendar'
 import { contactsOf } from '@renderer/store/contacts'
@@ -314,6 +317,11 @@ function MessageCard({
     () => (html === undefined ? null : markQuoted(html, { plain, subject: m.subject })),
     [html, plain, m.subject]
   )
+  // In a dark theme: adapted to it, or as it was sent (on white): as Settings says, unless changed here
+  const dark = resolveTheme(usePrefs((s) => s.theme)).dark
+  const sentBySetting = usePrefs((s) => s.mailDarkMail === 'sent')
+  const [asSent, setAsSent] = useState<boolean | null>(null)
+  const shownAsSent = asSent ?? sentBySetting
   return (
     <article className={`mail-message${onCollapse ? ' collapsible' : ''}`}>
       {/* A click on the bar (not on its buttons, nor selecting text) collapses the message, as in Gmail and
@@ -367,6 +375,17 @@ function MessageCard({
           </button>
         ) : (
           <span className="mail-message-date">{fullDate(m.date)}</span>
+        )}
+        {dark && body && !plain && (
+          // Sun: show it as sent, on white; moon: adapt it to the dark theme again
+          <button
+            className={`icon-btn small mail-dark-toggle${shownAsSent ? ' active' : ''}`}
+            title={shownAsSent ? t('mailRead.dark.adapt') : t('mailRead.dark.asSent')}
+            aria-pressed={shownAsSent}
+            onClick={() => setAsSent(!shownAsSent)}
+          >
+            {shownAsSent ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
         )}
         <button
           className={`icon-btn small${m.flagged ? ' active' : ''}`}
@@ -427,6 +446,7 @@ function MessageCard({
               html={quoted?.html ?? body.html}
               plain={body.plain}
               showQuoted={showQuoted}
+              asSent={shownAsSent}
               onLink={(href) => {
                 const [to, query = ''] = href.slice(7).split('?')
                 const params = new URLSearchParams(query)

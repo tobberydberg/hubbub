@@ -310,6 +310,8 @@ export interface PrefsState {
   mailQuotedText: 'folded' | 'shown'
   /** Mail: the messages of a conversation in the reader, the newest or the oldest on top */
   mailConversationOrder: 'newest' | 'oldest'
+  /** Mail in a dark theme: its colours adapted to the dark background, or shown on white as it was sent */
+  mailDarkMail: 'adapt' | 'sent'
   /** Mail: messages grouped into conversations in the list */
   mailConversations: boolean
   /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
@@ -474,6 +476,7 @@ export const usePrefs = create<PrefsState>()(
       mailMarkRead: '3s',
       mailQuotedText: 'folded',
       mailConversationOrder: 'newest',
+      mailDarkMail: 'adapt',
       mailConversations: true,
       mailUnified: {},
       mailCollapsedAccounts: {},

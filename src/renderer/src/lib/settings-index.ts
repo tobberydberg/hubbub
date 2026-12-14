@@ -393,6 +393,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'openwith.quoted.title', ['openwith.quoted.index'], ['mailQuotedText']),
   e('mail', 'reading', 'mailRead.order.title', ['mailRead.order.index'], ['mailConversationOrder']),
+  e('mail', 'reading', 'mailRead.dark.title', ['mailRead.dark.index'], ['mailDarkMail']),
   e('mail', 'reading', 'mailPrefs.conversations.title', ['index.mailConversations'], ['mailConversations']),
   e('mail', 'reading', 'mailPrefs.pictures.title', ['index.mailTrustedImages'], ['mailTrustedImages']),
   e('mail', 'reading', 'mailPrefs.unified.title', ['index.mailUnified'], ['mailUnified']),

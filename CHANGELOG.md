@@ -6,11 +6,25 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
+  sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
+  mail** chooses, in a dark theme, which one mail starts with.
+
 ### Changed
 
 - **Newest message on top in a conversation**: the reader now shows a conversation's latest message first.
   To read it from the start as before, choose **Oldest on top** in **Settings → Mail → Reading → Order in a
   conversation**.
+
+### Fixed
+
+- **Mail in a dark theme is always readable**: a mail with its own colours for dark mode no longer shows
+  light grey text on its white page, colours written in other ways (such as `hsl()` or names like
+  "darkslategray") are made readable too, and any text still too faint against what's behind it is made
+  readable once the mail is drawn. While you write a reply, the quoted message is readable too; it's still
+  sent with its own colours.
 
 ## [0.16.0] - 2026-12-14
 

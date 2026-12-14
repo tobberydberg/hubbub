@@ -11849,6 +11849,15 @@ button.cv-more:hover {
   border-left: 3px solid var(--cc-24);
   color: var(--cc-72);
 }
+/* In a dark theme, the quoted original reads on the dark background while writing: its own text colours
+   and white backgrounds only show here (what's sent keeps them) */
+:root[data-dark='true'] .mail-compose-editor blockquote * {
+  color: inherit !important;
+  background-color: transparent !important;
+}
+:root[data-dark='true'] .mail-compose-editor blockquote a {
+  color: var(--link-color) !important;
+}
 .mail-compose-editor img {
   max-width: 100%;
 }
@@ -16563,6 +16572,10 @@ button.mail-message-to[aria-expanded='true'] {
 /* mail-fb: in a dark theme, a message without a design of its own follows the theme */
 .mail-frame.themed {
   background: transparent;
+}
+/* mail-read: in a dark theme, a message shown as it was sent (on white) */
+.mail-dark-toggle.active {
+  background: var(--cc-16);
 }
 /* mail-fb: "Also save in Nextcloud Mail" under a sender address's signature */
 .mail-identity-also {
