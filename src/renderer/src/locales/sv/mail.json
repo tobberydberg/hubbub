@@ -355,6 +355,46 @@
     "group": "Gruppera i konversationer",
     "saveSearch": "Spara den här sökningen…"
   },
+  "listUx": {
+    "rename": {
+      "hint": "Enter sparar · Esc avbryter · tomt visar adressen",
+      "label": "Namn för {{address}}"
+    },
+    "account": {
+      "settings": "Kontoinställningar…"
+    },
+    "markRead": "Markera som läst",
+    "markUnread": "Markera som oläst",
+    "delete": "Ta bort",
+    "replied": "Du har svarat",
+    "forwarded": "Du har vidarebefordrat",
+    "thread": {
+      "label_one": "{{count}} meddelande i konversationen",
+      "label_other": "{{count}} meddelanden i konversationen",
+      "you": "Du"
+    },
+    "filter": {
+      "button": "Filtrera och sortera",
+      "buttonOn": "Filtrera och sortera (ett filter är på)",
+      "showOnly": "Visa bara",
+      "unread": "Olästa",
+      "starred": "Stjärnmärkta",
+      "toMe": "Till mig",
+      "files": "Med filer",
+      "invitations": "Inbjudningar",
+      "remove": "Visa allt igen (inte bara {{filter}})",
+      "none": "Inget här matchar filtret"
+    },
+    "order": {
+      "title": "Ordning",
+      "newest": "Nyast överst",
+      "oldest": "Äldst överst"
+    },
+    "pull": {
+      "pull": "Dra för att leta efter nya meddelanden",
+      "checking": "Letar efter nya meddelanden…"
+    }
+  },
   "scheduled": {
     "noteImap": "Meddelandena väntar på den här datorn och skickas vid sin tid medan Hubbub körs.",
     "noteNextcloud": "Meddelandena väntar i Nextcloud Mail och skickas vid sin tid, även när Hubbub är stängt.",

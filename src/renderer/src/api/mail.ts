@@ -15,6 +15,7 @@ import type {
   SecurityStatus
 } from '@shared/mail'
 import { nextcloudFilter } from '@renderer/lib/mail-query'
+import { oldestFirst, OLDEST_CAP, type MailListOrder, type ReadThrough } from '@renderer/lib/mail-list-view'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { graphMailBackend } from './mail-graph'
@@ -60,10 +61,12 @@ export interface MailBackend {
   folders(account: string): Promise<MailFolder[]>
   /** Brings the server's copy of a folder up to date (Nextcloud Mail keeps one) */
   refresh(folder: MailFolder): Promise<void>
+  /** Newest first, or (`order`) oldest first */
   list(
     folder: MailFolder,
     cursor: string | undefined,
-    query: MailQuery | null
+    query: MailQuery | null,
+    order?: MailListOrder
   ): Promise<{
     messages: MailSummary[]
     next?: string
@@ -152,7 +155,12 @@ interface NcMessage {
   references?: string[] | string | null
   threadRootId?: string | null
   previewText?: string | null
+  /** Has a calendar invitation (iMIP) in it */
+  imipMessage?: boolean
 }
+
+/** Folders read through for oldest on top (see oldestFirst) */
+const readThrough = new Map<string, ReadThrough>()
 
 interface NcTag {
   imapLabel: string
@@ -269,7 +277,8 @@ function ncSummary(m: NcMessage, account: string): MailSummary {
     ...(cleanPreview(m.previewText) ? { preview: cleanPreview(m.previewText) } : {}),
     labels: tagsOf(m).map((t) => t.imapLabel),
     mdnSent: !!f.$mdnsent,
-    important: !!f.important
+    important: !!f.important,
+    ...(m.imipMessage ? { invitation: true } : {})
   }
 }
 
@@ -528,31 +537,46 @@ function nextcloudBackend(accountId: string): MailBackend {
     },
     folders,
     refresh: (folder) => sync(folder),
-    async list(folder, cursor, query) {
-      const ask = (): Promise<NcMessage[]> =>
-        nc<NcMessage[]>(accountId, 'GET', '/messages', {
-          query: {
-            mailboxId: Number(folder.id),
-            limit: 40,
-            view: 'singleton',
-            ...(cursor ? { cursor: Number(cursor) } : {}),
-            ...(query ? { filter: nextcloudFilter(query) } : {})
-          },
-          timeoutMs: 60_000
-        })
-      let list: NcMessage[]
-      try {
-        list = await ask()
-      } catch (err) {
-        if (!(err instanceof NcError) || ![409, 412, 428].includes(err.status)) throw err
-        await sync(folder, true)
-        list = await ask()
+    async list(folder, cursor, query, order) {
+      const page = async (from: string | undefined, limit: number) => {
+        const ask = (): Promise<NcMessage[]> =>
+          nc<NcMessage[]>(accountId, 'GET', '/messages', {
+            query: {
+              mailboxId: Number(folder.id),
+              limit,
+              view: 'singleton',
+              ...(from ? { cursor: Number(from) } : {}),
+              ...(query ? { filter: nextcloudFilter(query) } : {})
+            },
+            timeoutMs: 60_000
+          })
+        let list: NcMessage[]
+        try {
+          list = await ask()
+        } catch (err) {
+          if (!(err instanceof NcError) || ![409, 412, 428].includes(err.status)) throw err
+          await sync(folder, true)
+          list = await ask()
+        }
+        for (const m of list)
+          for (const tag of tagsOf(m)) if (tag.displayName) ncTagNames.set(tag.imapLabel, tag.displayName)
+        const messages = list.map((m) => ncSummary(m, folder.account))
+        const last = list[list.length - 1]
+        return { messages, ...(list.length >= limit && last?.dateInt ? { next: String(last.dateInt) } : {}) }
       }
-      for (const m of list)
-        for (const tag of tagsOf(m)) if (tag.displayName) ncTagNames.set(tag.imapLabel, tag.displayName)
-      const messages = list.map((m) => ncSummary(m, folder.account))
-      const last = list[list.length - 1]
-      return { messages, ...(list.length >= 40 && last?.dateInt ? { next: String(last.dateInt) } : {}) }
+      // Nextcloud Mail lists newest first only (its own setting decides): oldest on top reads it through
+      if (order === 'oldest')
+        return oldestFirst(
+          readThrough,
+          `${accountId}|${folder.id}|${nextcloudFilter(query)}`,
+          cursor,
+          (c) => page(c, 100),
+          {
+            page: 40,
+            cap: OLDEST_CAP
+          }
+        )
+      return page(cursor, 40)
     },
     async thread(m) {
       const list = await nc<NcMessage[]>(accountId, 'GET', `/messages/${m.id}/thread`)
@@ -835,17 +859,25 @@ function imapBackend(accountId: string): MailBackend {
     },
     folders: () => folders(),
     refresh: async () => undefined,
-    async list(folder, cursor, query) {
-      // On from the last message read ("u<UID>"), not from how many were read: counting skips
+    async list(folder, cursor, query, order) {
+      // On from the last message read ("u<UID>"; oldest on top "a<UID>"), not from how many were read: counting skips
       // messages when some were deleted or moved away meanwhile
       const before = Number(/^u(\d+)$/.exec(cursor ?? '')?.[1]) || 0
+      const after = Number(/^a(\d+)$/.exec(cursor ?? '')?.[1]) || 0
+      const oldest = order === 'oldest'
       const r = await api.list(accountId, folder.id, {
         offset: 0,
-        ...(before ? { before } : {}),
+        ...(before && !oldest ? { before } : {}),
+        ...(after && oldest ? { after } : {}),
+        ...(oldest ? { oldest } : {}),
         limit: 50,
         ...(query ? { query } : {})
       })
-      return { messages: r.messages, total: r.total, ...(r.next ? { next: `u${r.next}` } : {}) }
+      return {
+        messages: r.messages,
+        total: r.total,
+        ...(r.next ? { next: `${oldest ? 'a' : 'u'}${r.next}` } : {})
+      }
     },
     thread: (m) => api.thread(accountId, m.folder, Number(m.id)),
     body: (m, remote) =>

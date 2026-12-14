@@ -1,5 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode
+} from 'react'
+import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  AtSign,
+  CalendarDays,
   Copy,
   Archive,
   BookmarkPlus,
@@ -9,14 +22,13 @@ import {
   Filter,
   FolderInput,
   Inbox,
-  Lock,
+  ListFilter,
   Mail,
   MailOpen,
   MoreHorizontal,
   Paperclip,
   RefreshCw,
   Search,
-  Send,
   Settings,
   Star,
   Tag,
@@ -25,12 +37,12 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { MailFolderRole, MailSummary } from '@shared/mail'
-import { ncTagNames } from '@renderer/api/mail'
+import { mailAccountLabel } from '@renderer/lib/mail-accounts'
 import { shortName } from '@renderer/lib/mail-compose'
-import { folderName, labelName, roleName } from '@renderer/lib/mail-folders'
+import { folderName, roleName } from '@renderer/lib/mail-folders'
 import type { Conversation } from '@renderer/lib/mail-threads'
 import { setApp, useApp } from '@renderer/store/app'
-import { useMail } from '@renderer/store/mail'
+import { placeKey, useMail } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import {
   archive,
@@ -49,6 +61,8 @@ import {
   scheduledAction,
   searchMail,
   selectAll,
+  setListFilters,
+  setListOrder,
   selectedMessages,
   selectRow,
   setJunk,
@@ -59,46 +73,42 @@ import {
   newMessage,
   snoozeMessages,
   step,
+  toggleUnfolded,
   undoLast,
   moveMessages
 } from '@renderer/sync/mail'
+import { useMailAccountNames } from '@renderer/sync/mail-accounts'
 import { sourceOf } from '@renderer/sync/mail-invitations'
 import { copyText } from '@renderer/sync/actions'
 import { useFeature } from '@renderer/sync/features'
 import { Modal } from '../common/Modal'
 import { KeptSearchNote, OfflineNotice } from '../common/PendingChanges'
 import { OutboxList, OutboxReader } from './Outbox'
-import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common/Menu'
+import {
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  MenuTitle,
+  anchorFrom,
+  useMenuState,
+  type Anchor
+} from '../common/Menu'
+import { LIST_FILTERS, cleanFilters, type MailListFilter } from '@renderer/lib/mail-list-view'
 import { MailComposer } from './MailComposer'
 import { ComposeBars } from './ComposeBars'
 import { DiscussInChat } from './DiscussInChat'
-import { VipBadge } from '../common/VipStar'
-import { startDrag } from '@renderer/lib/drag'
 import { isVip, useVip } from '@renderer/sync/vip'
 import { KeyLookupDialog } from './KeyLookup'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
 import { MailReader } from './MailReader'
-import { MAIL_DRAG } from './MailSidebar'
+import { ConversationLines, ConversationRow } from './MailRow'
+import { PullIndicator, usePullToRefresh } from './PullToRefresh'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Mail: the messages of the folder (or search) on the left, newest first and grouped into conversations,
 // and the conversation open on the right. Click to open, Cmd/Ctrl-click and Shift-click to select more;
 // the toolbar acts on the selection. Most things have a key (press ? for them).
-
-const when = (ms: number): string => {
-  if (!ms) return ''
-  const d = new Date(ms)
-  const now = new Date()
-  if (d.toDateString() === now.toDateString())
-    return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
-  if (now.getTime() - ms < 6 * 86_400_000) return d.toLocaleDateString(dateLocale(), { weekday: 'short' })
-  return d.toLocaleDateString(dateLocale(), {
-    day: 'numeric',
-    month: 'short',
-    year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric'
-  })
-}
 
 const typing = (el: EventTarget | null): boolean => {
   const e = el as HTMLElement | null
@@ -376,19 +386,36 @@ function MailSetup({ accountId, error }: { accountId: string; error?: string }) 
 
 const SENT_ROLES = new Set(['sent', 'drafts'])
 
+const FILTER_ICONS: Record<MailListFilter, ReactNode> = {
+  unread: <MailOpen size={18} />,
+  starred: <Star size={18} />,
+  toMe: <AtSign size={18} />,
+  files: <Paperclip size={18} />,
+  invitations: <CalendarDays size={18} />
+}
+
 function MailList({ accountId }: { accountId: string }) {
   const { t } = useTranslation(['mail', 'common'])
   const state = useMail((s) => s.accounts[accountId])
   const grouped = usePrefs((s) => s.mailConversations)
+  const unreadStyle = usePrefs((s) => s.mailUnreadStyle)
   const [query, setQuery] = useState(state?.query ?? '')
   const rowMenu = useMenuState<MailSummary[]>()
   const [picker, setPicker] = useState<{ kind: 'move' | 'label' | 'snooze'; anchor: Anchor } | null>(null)
   const moreMenu = useMenuState()
+  const filterMenu = useMenuState()
+  const order = usePrefs((s) => s.mailListOrder)
+  // Kept per folder while Hubbub runs
+  const filterKey = placeKey(state?.place ?? null, '')
+  const storedFilters = useMail((s) => s.accounts[accountId]?.filters?.[filterKey])
+  const filters = useMemo(() => cleanFilters(storedFilters), [storedFilters])
+  const toggleFilter = (f: MailListFilter): void =>
+    void setListFilters(accountId, filters.includes(f) ? filters.filter((x) => x !== f) : [...filters, f])
   const list = state?.list
   const [vipOnly, setVipOnly] = useState(false)
   const vips = useVip((st) => st.accounts[accountId])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const all = useMemo(() => listRows(accountId), [accountId, list, grouped])
+  const all = useMemo(() => listRows(accountId), [accountId, list, grouped, order])
   // VIPs only: the conversations shown here with mail from one of them
   const rows = useMemo(
     () =>
@@ -409,9 +436,10 @@ function MailList({ accountId }: { accountId: string }) {
   const many = (state?.selected.length ?? 0) > 1
   const role = shownRole(accountId)
   const toRecipients = !!role && SENT_ROLES.has(role)
-  // All accounts: each row says whose it is
-  const emailOf = (account: string): string =>
-    state?.accounts?.find((a) => a.id === account)?.email || account
+  // All accounts: each row says whose it is (by the name you gave the account; its address on hover)
+  const names = useMailAccountNames(accountId)
+  const accountOf = (account: string) => state?.accounts?.find((a) => a.id === account)
+  const emailOf = (account: string): string => accountOf(account)?.email || account
   // Moving and labels are within one account
   const oneAccount = new Set(selectedMessages(accountId).map((m) => m.account)).size <= 1
 
@@ -421,10 +449,22 @@ function MailList({ accountId }: { accountId: string }) {
     const el = e.currentTarget
     if (el.scrollTop + el.clientHeight > el.scrollHeight - 300) void loadList(accountId, true)
   }
+  // A list that doesn't fill the view (a filter let few through) reads on, through the whole folder
+  const listEl = useRef<HTMLDivElement>(null)
+  const more = !!list?.next && !list.loading
+  const shownCount = list?.messages.length ?? 0
+  useEffect(() => {
+    const el = listEl.current
+    if (more && el && el.scrollHeight <= el.clientHeight + 300) void loadList(accountId, true)
+  }, [accountId, more, shownCount, list?.next])
+  // At the top, keep scrolling up: Mail looks for new mail
+  const pull = usePullToRefresh(listEl, () => refreshMail(accountId))
 
   const click = (e: MouseEvent, c: Conversation): void => {
     if (e.shiftKey) selectRow(accountId, c.key, 'range')
     else if (e.metaKey || e.ctrlKey) selectRow(accountId, c.key, 'toggle')
+    // The open conversation again: its lines fold away (or unfold)
+    else if (state?.open?.key === c.key && usePrefs.getState().mailUnfold) toggleUnfolded(accountId)
     else selectRow(accountId, c.key, 'open')
   }
 
@@ -466,6 +506,21 @@ function MailList({ accountId }: { accountId: string }) {
         <div className="mail-list-title">
           <span className="mail-list-name">{state?.query ? t('common:actions.search') : name}</span>
           {state?.query && <span className="mail-list-in">{t('list.inFolder', { name })}</span>}
+          {filters.length > 0 && (
+            <span className="mail-filter-chips">
+              {filters.map((f) => (
+                <button
+                  key={f}
+                  className="mail-filter-chip"
+                  title={t('listUx.filter.remove', { filter: t(`listUx.filter.${f}`) })}
+                  onClick={() => toggleFilter(f)}
+                >
+                  {t(`listUx.filter.${f}`)}
+                  <X size={12} />
+                </button>
+              ))}
+            </span>
+          )}
           <span className="mail-list-actions">
             {!!vips?.emails.length && (
               <button
@@ -477,6 +532,14 @@ function MailList({ accountId }: { accountId: string }) {
                 <Crown size={16} />
               </button>
             )}
+            <button
+              className={`icon-btn mail-filter-btn${filters.length ? ' on' : ''}`}
+              title={filters.length ? t('listUx.filter.buttonOn') : t('listUx.filter.button')}
+              aria-haspopup="menu"
+              onClick={(e) => filterMenu.open(anchorFrom(e.currentTarget, 'right'), true)}
+            >
+              <ListFilter size={16} />
+            </button>
             <button
               className="icon-btn"
               title={t('list.refresh')}
@@ -613,13 +676,15 @@ function MailList({ accountId }: { accountId: string }) {
       <OfflineNotice accountId={accountId} part="mail" ownServer={sourceOf(accountId) === 'imap'} />
       {list?.kept && <KeptSearchNote />}
       <div
-        className="mail-list"
+        ref={listEl}
+        className={`mail-list unread-${unreadStyle}${many ? ' choosing' : ''}`}
         onScroll={scroll}
         role="listbox"
         aria-multiselectable="true"
         tabIndex={0}
         aria-activedescendant={state?.open ? `mail-row-${encodeURIComponent(state.open.key)}` : undefined}
       >
+        <PullIndicator phase={pull} />
         {list?.error && <div className="mail-list-error">{list.error}</div>}
         {!list || (list.loading && !list.messages.length) ? (
           <div className="empty-state">
@@ -628,108 +693,38 @@ function MailList({ accountId }: { accountId: string }) {
         ) : !rows.length ? (
           <div className="mail-list-none">
             <Inbox size={36} strokeWidth={1.5} />
-            {state?.query ? t('list.noMatch') : t('list.empty')}
+            {state?.query ? t('list.noMatch') : filters.length ? t('listUx.filter.none') : t('list.empty')}
           </div>
         ) : (
-          rows.map((c) => {
-            const top = c.messages[0]
-            const people = toRecipients
-              ? t('message.toList', { names: [...top.to, ...top.cc].map(shortName).join(', ') })
-              : [...new Map(c.messages.map((m) => [m.from[0]?.email ?? '', shortName(m.from[0])])).values()]
-                  .reverse()
-                  .slice(0, 3)
-                  .join(', ')
-            const isOpen = state?.open?.key === c.key
-            const snoozedUntil = state?.snoozed[c.key]
-            return (
-              <div
-                key={c.key}
-                id={`mail-row-${encodeURIComponent(c.key)}`}
-                role="option"
-                aria-selected={selected.has(c.key)}
-                className={`mail-row${c.unread ? ' unread' : ''}${selected.has(c.key) ? ' selected' : ''}${isOpen ? ' open' : ''}`}
+          rows.map((c) => (
+            <Fragment key={c.key}>
+              <ConversationRow
+                accountId={accountId}
+                c={c}
+                selected={selected.has(c.key)}
+                open={state?.open?.key === c.key}
+                toRecipients={toRecipients}
+                snoozedUntil={state?.snoozed[c.key]}
+                account={
+                  unified
+                    ? {
+                        label: mailAccountLabel(
+                          names,
+                          accountOf(c.messages[0].account),
+                          c.messages[0].account
+                        ),
+                        email: emailOf(c.messages[0].account)
+                      }
+                    : undefined
+                }
                 onClick={(e) => click(e, c)}
                 onContextMenu={(e) => contextMenu(e, c)}
-                draggable
-                onDragStart={(e) => {
-                  if (!selected.has(c.key)) selectRow(accountId, c.key, 'open')
-                  // To another part too: an event, a conversation, Follow up
-                  startDrag(e, {
-                    kind: 'mail',
-                    accountId,
-                    subject: top.subject,
-                    from: {
-                      email: top.from[0]?.email ?? '',
-                      ...(top.from[0]?.name ? { name: top.from[0].name } : {})
-                    },
-                    date: top.date,
-                    key: c.key,
-                    ...(top.messageId ? { messageId: top.messageId } : {})
-                  })
-                  e.dataTransfer.setData(MAIL_DRAG, c.key)
-                }}
-              >
-                <input
-                  type="checkbox"
-                  className="mail-row-check"
-                  checked={selected.has(c.key)}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    selectRow(
-                      accountId,
-                      c.key,
-                      (e.nativeEvent as globalThis.MouseEvent).shiftKey ? 'range' : 'toggle'
-                    )
-                  }
-                  title={t('list.select')}
-                />
-                <div className="mail-row-main">
-                  <div className="mail-row-top">
-                    <span className="mail-row-from">
-                      {top.draft && <span className="mail-draft-tag">{t('list.draft')}</span>}
-                      {people || t('message.nobody')}
-                    </span>
-                    <VipBadge accountId={accountId} email={top.from[0]?.email} />
-                    {c.messages.length > 1 && <span className="mail-row-count">{c.messages.length}</span>}
-                    {top.encrypted && (
-                      <span title={t('list.encrypted')}>
-                        <Lock size={12} className="mail-row-icon" />
-                      </span>
-                    )}
-                    {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
-                    {top.answered && <Send size={12} className="mail-row-icon" />}
-                    {unified && (
-                      <span className="mail-row-account" title={emailOf(top.account)}>
-                        {emailOf(top.account)}
-                      </span>
-                    )}
-                    <span className="mail-row-date" title={new Date(top.date).toLocaleString(dateLocale())}>
-                      {snoozedUntil ? t('list.back', { when: when(snoozedUntil) }) : when(top.date)}
-                    </span>
-                  </div>
-                  <div className="mail-row-subject">
-                    {top.subject || t('message.noSubject')}
-                    {[...new Set(c.messages.flatMap((m) => m.labels))].slice(0, 3).map((l) => (
-                      <span key={l} className="mail-label">
-                        {ncTagNames.get(l) ?? labelName(l)}
-                      </span>
-                    ))}
-                  </div>
-                  {top.preview && <div className="mail-row-preview">{top.preview}</div>}
-                </div>
-                <button
-                  className={`mail-row-star${c.flagged ? ' on' : ''}`}
-                  title={c.flagged ? t('list.unstar') : t('list.star')}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    void setStarred(accountId, c.messages, !c.flagged)
-                  }}
-                >
-                  <Star size={15} />
-                </button>
-              </div>
-            )
-          })
+              />
+              {state?.open?.key === c.key && state.open.unfolded && (
+                <ConversationLines accountId={accountId} />
+              )}
+            </Fragment>
+          ))
         )}
         {list?.loading && !!list.messages.length && (
           <div className="mail-list-more">
@@ -771,6 +766,53 @@ function MailList({ accountId }: { accountId: string }) {
           onPick={(at) => void snoozeMessages(accountId, ms(), at)}
         />
       )}
+      {filterMenu.state && (
+        <Menu anchor={filterMenu.state.anchor} onClose={filterMenu.close}>
+          <MenuTitle>{t('listUx.filter.showOnly')}</MenuTitle>
+          {LIST_FILTERS.map((f) => (
+            <MenuItem
+              key={f}
+              icon={FILTER_ICONS[f]}
+              label={t(`listUx.filter.${f}`)}
+              checked={filters.includes(f)}
+              onClick={() => {
+                filterMenu.close()
+                toggleFilter(f)
+              }}
+            />
+          ))}
+          <MenuSeparator />
+          <MenuTitle>{t('listUx.order.title')}</MenuTitle>
+          <MenuItem
+            icon={<ArrowDownWideNarrow size={18} />}
+            label={t('listUx.order.newest')}
+            checked={order === 'newest'}
+            onClick={() => {
+              filterMenu.close()
+              if (order !== 'newest') void setListOrder(accountId, 'newest')
+            }}
+          />
+          <MenuItem
+            icon={<ArrowUpNarrowWide size={18} />}
+            label={t('listUx.order.oldest')}
+            checked={order === 'oldest'}
+            onClick={() => {
+              filterMenu.close()
+              if (order !== 'oldest') void setListOrder(accountId, 'oldest')
+            }}
+          />
+          <MenuSeparator />
+          <MenuItem
+            icon={<Mail size={18} />}
+            label={t('list.group')}
+            checked={grouped}
+            onClick={() => {
+              filterMenu.close()
+              usePrefs.getState().set({ mailConversations: !grouped })
+            }}
+          />
+        </Menu>
+      )}
       {moreMenu.state && (
         <Menu anchor={moreMenu.state.anchor} onClose={moreMenu.close}>
           <MenuItem
@@ -780,15 +822,6 @@ function MailList({ accountId }: { accountId: string }) {
             onClick={() => {
               moreMenu.close()
               selectAll(accountId)
-            }}
-          />
-          <MenuItem
-            icon={<Mail size={18} />}
-            label={t('list.group')}
-            checked={grouped}
-            onClick={() => {
-              moreMenu.close()
-              usePrefs.getState().set({ mailConversations: !grouped })
             }}
           />
           {!!state?.query && (

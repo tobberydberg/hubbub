@@ -229,3 +229,44 @@ describe('looking again', () => {
     expect(again.shown.find((m) => m.id === 'a1')?.flagged).toBe(true)
   })
 })
+
+describe('All accounts, oldest on top', () => {
+  it('shows a message only once no folder can still have an older one', () => {
+    const a = folder('a')
+    const b = folder('b')
+    // Each folder's first page, oldest first: a has 1 and 5 (and more), b has 2, 3 and 4 (and no more)
+    const first = firstPages(
+      [a, b],
+      [
+        { page: { messages: [msg('a', 'a1', 1), msg('a', 'a5', 5)], next: 'a-2' } },
+        { page: { messages: [msg('b', 'b2', 2), msg('b', 'b3', 3), msg('b', 'b4', 4)] } }
+      ],
+      null,
+      'oldest'
+    )
+    // a may still have something between 5 and later, but nothing older than 5: up to 5 shows
+    expect(first.shown.map((m) => m.id)).toEqual(['a1', 'b2', 'b3', 'b4', 'a5'])
+    const next = nextPages(
+      first.feeds,
+      first.shown,
+      [{ index: 0, cursor: 'a-2', result: { page: { messages: [msg('a', 'a6', 6), msg('a', 'a9', 9)] } } }],
+      'oldest'
+    )
+    expect(next.shown.map((m) => m.id)).toEqual(['a1', 'b2', 'b3', 'b4', 'a5', 'a6', 'a9'])
+    expect(hasMore(next.feeds)).toBe(false)
+  })
+
+  it('holds back what a folder with more to read could still come before', () => {
+    const first = firstPages(
+      [folder('a'), folder('b')],
+      [
+        { page: { messages: [msg('a', 'a1', 1), msg('a', 'a2', 2)], next: 'a-2' } },
+        { page: { messages: [msg('b', 'b3', 3), msg('b', 'b8', 8)] } }
+      ],
+      null,
+      'oldest'
+    )
+    expect(first.shown.map((m) => m.id)).toEqual(['a1', 'a2'])
+    expect(first.feeds[1].held.map((m) => m.id)).toEqual(['b3', 'b8'])
+  })
+})

@@ -319,10 +319,20 @@ export interface PrefsState {
   mailDarkMail: 'adapt' | 'sent'
   /** Mail: messages grouped into conversations in the list */
   mailConversations: boolean
+  /** Mail: pictures of senders in the list and the reader, and where they may come from (initials otherwise) */
+  mailSenderPictures: { show: boolean; nextcloud: boolean; microsoft: boolean }
+  /** Mail: how an unread message shows in the list (always in bold): a dot, a bar at the edge, or bold only */
+  mailUnreadStyle: 'dot' | 'bar' | 'bold'
+  /** Mail: a conversation opened also unfolds in the list, a line per message (else only in the reader) */
+  mailUnfold: boolean
+  /** Mail: the list's order, for every folder: newest or oldest on top */
+  mailListOrder: 'newest' | 'oldest'
   /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
   mailUnified: Record<string, MailFolderRole[]>
   /** Mail: the accounts shown folded in the sidebar (by mail account id, "unified" for All accounts), per server */
   mailCollapsedAccounts: Record<string, string[]>
+  /** Mail: names given to mail accounts in Hubbub (shown instead of their address), per server, by mail account id */
+  mailAccountNames: Record<string, Record<string, string>>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
   /** Mail: new messages (and replies and forwards) open in windows of their own */
@@ -487,8 +497,13 @@ export const usePrefs = create<PrefsState>()(
       mailConversationOrder: 'newest',
       mailDarkMail: 'adapt',
       mailConversations: true,
+      mailSenderPictures: { show: true, nextcloud: true, microsoft: true },
+      mailUnreadStyle: 'dot',
+      mailUnfold: true,
+      mailListOrder: 'newest',
       mailUnified: {},
       mailCollapsedAccounts: {},
+      mailAccountNames: {},
       mailPlainText: false,
       mailComposeWindow: false,
       mailLinkLimitMb: 10,

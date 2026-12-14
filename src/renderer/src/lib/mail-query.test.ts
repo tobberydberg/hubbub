@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextcloudFilter, parseQuery } from './mail-query'
+import { nextcloudFilter, parseQuery, withAddresses } from './mail-query'
 
 describe('parseQuery', () => {
   it('is nothing for an empty search', () => {
@@ -29,6 +29,33 @@ describe('parseQuery', () => {
     expect(parseQuery('is:whatever before:soon http://x')).toEqual({
       text: ['is:whatever', 'before:soon', 'http://x']
     })
+  })
+})
+
+describe('the list’s filters as operators', () => {
+  it('reads to:me, is:invitation and has:files', () => {
+    expect(parseQuery('to:me is:invitation has:files')).toEqual({
+      text: [],
+      toMe: true,
+      invitation: true,
+      hasAttachment: true
+    })
+    expect(parseQuery('to:anna')?.to).toBe('anna')
+  })
+
+  it('fills in your addresses for to:me', () => {
+    expect(withAddresses(parseQuery('to:me'), ['A@x.org', 'a@x.org', 'b@y.org'])).toEqual({
+      text: [],
+      toAny: ['a@x.org', 'b@y.org']
+    })
+    expect(withAddresses(parseQuery('is:unread'), ['a@x.org'])).toEqual({ text: [], unread: true })
+    expect(withAddresses(null, ['a@x.org'])).toBeNull()
+  })
+
+  it('asks Nextcloud Mail for the first address', () => {
+    expect(nextcloudFilter({ text: [], toAny: ['a@x.org', 'b@y.org'], unread: true })).toBe(
+      'to:a%40x.org is:unread'
+    )
   })
 })
 

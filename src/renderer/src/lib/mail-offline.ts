@@ -301,6 +301,9 @@ export function matchesKept(m: MailSummary, q: MailQuery, inText: string[] = [])
   if (q.starred !== undefined && q.starred !== m.flagged) return false
   if (q.answered !== undefined && q.answered !== m.answered) return false
   if (q.hasAttachment && !m.hasAttachments) return false
+  if (q.toAny?.length && !q.toAny.some((a) => `${people(m.to)} ${people(m.cc)}`.includes(low(a))))
+    return false
+  if (q.invitation && !m.invitation) return false
   if (q.label && !m.labels.some((l) => low(l) === low(q.label))) return false
   if (q.before !== undefined && m.date >= q.before) return false
   if (q.after !== undefined && m.date < q.after) return false

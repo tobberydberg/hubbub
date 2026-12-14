@@ -1,0 +1,281 @@
+import type { MouseEvent } from 'react'
+import { Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
+import type { MailSummary } from '@shared/mail'
+import { useTranslation } from 'react-i18next'
+import { ncTagNames } from '@renderer/api/mail'
+import { shortName } from '@renderer/lib/mail-compose'
+import { labelName } from '@renderer/lib/mail-folders'
+import { mailKey, type Conversation } from '@renderer/lib/mail-threads'
+import { startDrag } from '@renderer/lib/drag'
+import { dateLocale } from '@renderer/lib/locale'
+import {
+  deleteMessages,
+  ownAddresses,
+  selectRow,
+  setSeen,
+  setStarred,
+  showInConversation
+} from '@renderer/sync/mail'
+import { useMail } from '@renderer/store/mail'
+import { VipBadge } from '../common/VipStar'
+import { MAIL_DRAG } from './MailSidebar'
+import { SenderAvatar } from './SenderAvatar'
+
+// A row of Mail's list: a conversation (or one message), with its sender's picture, who it's from (or to,
+// in Sent and Drafts), its subject and first words, and its date.
+
+/** A date in the list: the time today, the weekday this week, else the day */
+export const listWhen = (ms: number): string => {
+  if (!ms) return ''
+  const d = new Date(ms)
+  const now = new Date()
+  if (d.toDateString() === now.toDateString())
+    return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+  if (now.getTime() - ms < 6 * 86_400_000) return d.toLocaleDateString(dateLocale(), { weekday: 'short' })
+  return d.toLocaleDateString(dateLocale(), {
+    day: 'numeric',
+    month: 'short',
+    year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric'
+  })
+}
+
+/** ↩ and ↪ by the date: you replied to the message, or forwarded it */
+export function ReplyMarks({ m }: { m: MailSummary }) {
+  const { t } = useTranslation('mail')
+  if (!m.answered && !m.forwarded) return null
+  return (
+    <span className="mail-row-marks">
+      {m.answered && (
+        <span className="mail-row-mark replied" title={t('listUx.replied')}>
+          <Reply size={13} aria-label={t('listUx.replied')} />
+        </span>
+      )}
+      {m.forwarded && (
+        <span className="mail-row-mark forwarded" title={t('listUx.forwarded')}>
+          <Forward size={13} aria-label={t('listUx.forwarded')} />
+        </span>
+      )}
+    </span>
+  )
+}
+
+/**
+ * The open conversation unfolded under its row, Thunderbird style: a line per message (newest first) on a
+ * dotted line, with who it's from, unread, replied or forwarded, and when. A click shows it in the reader.
+ */
+export function ConversationLines({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('mail')
+  const open = useMail((s) => s.accounts[accountId]?.open)
+  if (!open || open.messages.length < 2) return null
+  const own = ownAddresses(accountId)
+  const show = (m: MailSummary): void => {
+    showInConversation(accountId, m)
+    const key = mailKey(m)
+    // Once the reader has opened it
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        document.querySelector(`.mail-reader-scroll [data-key="${CSS.escape(key)}"]`)?.scrollIntoView({
+          block: 'start',
+          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        })
+      )
+    )
+  }
+  return (
+    <div
+      className="mail-thread"
+      role="group"
+      aria-label={t('listUx.thread.label', { count: open.messages.length })}
+    >
+      {open.messages
+        .slice()
+        .reverse()
+        .map((m) => {
+          const key = mailKey(m)
+          const from = m.from[0]
+          const mine = !!from && own.has(from.email.toLowerCase())
+          const name = mine ? t('listUx.thread.you') : shortName(from) || t('message.nobody')
+          return (
+            <div
+              key={key}
+              role="option"
+              aria-selected={open.shown === key}
+              tabIndex={-1}
+              className={`mail-subrow${m.seen ? '' : ' unread'}${open.shown === key ? ' shown' : ''}`}
+              title={from?.email}
+              onClick={(e) => {
+                e.stopPropagation()
+                show(m)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') show(m)
+              }}
+            >
+              <span className="mail-row-dot" />
+              <SenderAvatar accountId={accountId} address={from} name={shortName(from) || '?'} size={22} />
+              <span className="mail-subrow-from">{name}</span>
+              <ReplyMarks m={m} />
+              <span className="mail-row-date" title={new Date(m.date).toLocaleString(dateLocale())}>
+                {listWhen(m.date)}
+              </span>
+            </div>
+          )
+        })}
+    </div>
+  )
+}
+
+export function ConversationRow({
+  accountId,
+  c,
+  selected,
+  open,
+  toRecipients,
+  snoozedUntil,
+  account,
+  onClick,
+  onContextMenu
+}: {
+  accountId: string
+  c: Conversation
+  selected: boolean
+  open: boolean
+  /** Sent and Drafts: who it's to */
+  toRecipients: boolean
+  snoozedUntil?: number
+  /** All accounts: whose it is (its name, and its address on hover) */
+  account?: { label: string; email: string }
+  onClick: (e: MouseEvent) => void
+  onContextMenu: (e: MouseEvent) => void
+}) {
+  const { t } = useTranslation(['mail', 'common'])
+  const top = c.messages[0]
+  const people = toRecipients
+    ? t('message.toList', { names: [...top.to, ...top.cc].map(shortName).join(', ') })
+    : [...new Map(c.messages.map((m) => [m.from[0]?.email ?? '', shortName(m.from[0])])).values()]
+        .reverse()
+        .slice(0, 3)
+        .join(', ')
+  // The picture of who it's from (or, in Sent, to)
+  const who = toRecipients ? (top.to[0] ?? top.cc[0]) : top.from[0]
+  return (
+    <div
+      id={`mail-row-${encodeURIComponent(c.key)}`}
+      role="option"
+      aria-selected={selected}
+      className={`mail-row${c.unread ? ' unread' : ''}${selected ? ' selected' : ''}${open ? ' open' : ''}`}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+      draggable
+      onDragStart={(e) => {
+        if (!selected) selectRow(accountId, c.key, 'open')
+        // To another part too: an event, a conversation, Follow up
+        startDrag(e, {
+          kind: 'mail',
+          accountId,
+          subject: top.subject,
+          from: {
+            email: top.from[0]?.email ?? '',
+            ...(top.from[0]?.name ? { name: top.from[0].name } : {})
+          },
+          date: top.date,
+          key: c.key,
+          ...(top.messageId ? { messageId: top.messageId } : {})
+        })
+        e.dataTransfer.setData(MAIL_DRAG, c.key)
+      }}
+    >
+      {/* Unread, when it shows as a dot (Settings → Mail → Reading) */}
+      <span className="mail-row-dot" />
+      {/* The picture, which gives way to a box to tick under the mouse and while several are chosen */}
+      <span className="mail-row-pic">
+        <SenderAvatar accountId={accountId} address={who} name={shortName(who) || '?'} size={36} />
+        <input
+          type="checkbox"
+          className="mail-row-check"
+          checked={selected}
+          onClick={(e) => e.stopPropagation()}
+          onChange={(e) =>
+            selectRow(
+              accountId,
+              c.key,
+              (e.nativeEvent as globalThis.MouseEvent).shiftKey ? 'range' : 'toggle'
+            )
+          }
+          title={t('list.select')}
+        />
+      </span>
+      <div className="mail-row-main">
+        <div className="mail-row-top">
+          <span className="mail-row-from">
+            {top.draft && <span className="mail-draft-tag">{t('list.draft')}</span>}
+            {people || t('message.nobody')}
+          </span>
+          <VipBadge accountId={accountId} email={top.from[0]?.email} />
+          {c.messages.length > 1 && <span className="mail-row-count">{c.messages.length}</span>}
+          {top.encrypted && (
+            <span title={t('list.encrypted')}>
+              <Lock size={12} className="mail-row-icon" />
+            </span>
+          )}
+          {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
+          {account && (
+            <span className="mail-row-account" title={account.email}>
+              {account.label}
+            </span>
+          )}
+          <ReplyMarks m={top} />
+          <span className="mail-row-date" title={new Date(top.date).toLocaleString(dateLocale())}>
+            {snoozedUntil ? t('list.back', { when: listWhen(snoozedUntil) }) : listWhen(top.date)}
+          </span>
+        </div>
+        <div className="mail-row-subject">
+          {top.subject || t('message.noSubject')}
+          {[...new Set(c.messages.flatMap((m) => m.labels))].slice(0, 3).map((l) => (
+            <span key={l} className="mail-label">
+              {ncTagNames.get(l) ?? labelName(l)}
+            </span>
+          ))}
+        </div>
+        {top.preview && <div className="mail-row-preview">{top.preview}</div>}
+      </div>
+      {/* Under the mouse (or the keyboard): read or unread, star, delete (with Undo) */}
+      <div className="mail-row-actions">
+        <button
+          className="mail-row-act"
+          title={c.unread ? t('listUx.markRead') : t('listUx.markUnread')}
+          aria-label={c.unread ? t('listUx.markRead') : t('listUx.markUnread')}
+          onClick={(e) => {
+            e.stopPropagation()
+            void setSeen(accountId, c.messages, c.unread > 0)
+          }}
+        >
+          {c.unread ? <MailOpen size={14} /> : <Mail size={14} />}
+        </button>
+        <button
+          className={`mail-row-act mail-row-star${c.flagged ? ' on' : ''}`}
+          title={c.flagged ? t('list.unstar') : t('list.star')}
+          aria-label={c.flagged ? t('list.unstar') : t('list.star')}
+          aria-pressed={c.flagged}
+          onClick={(e) => {
+            e.stopPropagation()
+            void setStarred(accountId, c.messages, !c.flagged)
+          }}
+        >
+          <Star size={14} />
+        </button>
+        <button
+          className="mail-row-act"
+          title={t('listUx.delete')}
+          aria-label={t('listUx.delete')}
+          onClick={(e) => {
+            e.stopPropagation()
+            void deleteMessages(accountId, c.messages)
+          }}
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+    </div>
+  )
+}

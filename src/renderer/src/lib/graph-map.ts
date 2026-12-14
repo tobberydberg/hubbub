@@ -33,6 +33,8 @@ export interface GraphAddress {
 
 export interface GraphMessage {
   id: string
+  /** "#microsoft.graph.eventMessage" for a meeting's invitation, answer or cancellation */
+  '@odata.type'?: string
   subject?: string | null
   from?: GraphAddress | null
   sender?: GraphAddress | null
@@ -50,11 +52,31 @@ export interface GraphMessage {
   parentFolderId?: string
   categories?: string[]
   importance?: 'low' | 'normal' | 'high'
+  /** Asked for with MESSAGE_EXPAND: what was last done with it (replied, forwarded) */
+  singleValueExtendedProperties?: { id: string; value?: string | null }[]
 }
 
 /** The fields the message list needs */
 export const MESSAGE_FIELDS =
   'id,subject,from,sender,toRecipients,ccRecipients,receivedDateTime,isRead,isDraft,flag,hasAttachments,bodyPreview,internetMessageId,conversationId,parentFolderId,categories,importance'
+
+/**
+ * Replied and forwarded aren't fields of Graph's messages: Exchange keeps what was last done with a message
+ * in a MAPI property (PidTagLastVerbExecuted, 0x1081: 102 replied, 103 replied to all, 104 forwarded), read
+ * with the list. Being the last one only, a message replied to and then forwarded shows as forwarded.
+ */
+export const LAST_VERB = 'Integer 0x1081'
+/** PidTagIconIndex (0x1080): the icon Outlook shows (261 replied, 262 forwarded) */
+const ICON_INDEX = 'Integer 0x1080'
+export const MESSAGE_EXPAND = `singleValueExtendedProperties($filter=id eq '${LAST_VERB}')`
+
+/** Replied or forwarded, by what was last done with a message */
+function lastVerb(m: GraphMessage): { answered: boolean; forwarded: boolean } {
+  const v = m.singleValueExtendedProperties?.find(
+    (p) => p.id.toLowerCase() === LAST_VERB.toLowerCase()
+  )?.value
+  return { answered: v === '102' || v === '103', forwarded: v === '104' }
+}
 
 export const graphAddress = (a: GraphAddress | null | undefined): MailAddress | null => {
   const email = a?.emailAddress?.address?.trim()
@@ -82,13 +104,13 @@ export function graphMessage(m: GraphMessage, account: string): MailSummary {
     date: Date.parse(m.receivedDateTime ?? m.sentDateTime ?? '') || 0,
     seen: !!m.isRead,
     flagged: m.flag?.flagStatus === 'flagged',
-    answered: false,
-    forwarded: false,
+    ...lastVerb(m),
     draft: !!m.isDraft,
     hasAttachments: !!m.hasAttachments,
     ...(preview ? { preview: preview.slice(0, 200) } : {}),
     labels: m.categories ?? [],
-    ...(m.importance === 'high' ? { important: true } : {})
+    ...(m.importance === 'high' ? { important: true } : {}),
+    ...(/eventMessage/i.test(m['@odata.type'] ?? '') ? { invitation: true } : {})
   }
 }
 
@@ -170,16 +192,25 @@ export function graphMailQuery(q: MailQuery): {
   if (q.cc) terms.push(`cc:${kql(q.cc)}`)
   if (q.subject) terms.push(`subject:${word(q.subject)}`)
   if (q.body) terms.push(`body:${word(q.body)}`)
-  if (q.hasAttachment) terms.push('hasattachments:true')
+  // To you: in To (any of your addresses)
+  if (q.toAny?.length)
+    terms.push(
+      q.toAny.length === 1 ? `to:${kql(q.toAny[0])}` : `(${q.toAny.map((a) => `to:${kql(a)}`).join(' OR ')})`
+    )
   if (q.label) terms.push(`category:${word(q.label)}`)
   if (q.after !== undefined) terms.push(`received>=${day(q.after)}`)
   if (q.before !== undefined) terms.push(`received<${day(q.before)}`)
+  // Invitations can't be asked for: those read are looked at (see keepsInvitations)
   const keep = (m: MailSummary): boolean =>
     (q.unread === undefined || m.seen === !q.unread) &&
     (q.starred === undefined || m.flagged === q.starred) &&
-    (q.answered === undefined || m.answered === q.answered)
+    (q.answered === undefined || m.answered === q.answered) &&
+    (!q.invitation || !!m.invitation)
+  // With attachments alone is a filter, which keeps the order asked for; with words, part of the search
+  if (q.hasAttachment && terms.length) terms.push('hasattachments:true')
   if (terms.length) return { search: `"${terms.join(' ').replace(/"/g, '\\"')}"`, keep }
   const filters = ['receivedDateTime ge 1900-01-01T00:00:00Z']
+  if (q.hasAttachment) filters.push('hasAttachments eq true')
   if (q.unread !== undefined) filters.push(`isRead eq ${q.unread ? 'false' : 'true'}`)
   if (q.starred !== undefined) filters.push(`flag/flagStatus ${q.starred ? 'eq' : 'ne'} 'flagged'`)
   return { filter: filters.join(' and '), keep }
@@ -192,6 +223,12 @@ export function graphFlagPatch(
   const patch: Record<string, unknown> = {}
   if (change.seen !== undefined) patch.isRead = change.seen
   if (change.flagged !== undefined) patch.flag = { flagStatus: change.flagged ? 'flagged' : 'notFlagged' }
+  // Replied or forwarded from Hubbub: kept as Outlook keeps it (see LAST_VERB)
+  if (change.forwarded || change.answered)
+    patch.singleValueExtendedProperties = [
+      { id: LAST_VERB, value: change.forwarded ? '104' : '102' },
+      { id: ICON_INDEX, value: change.forwarded ? '262' : '261' }
+    ]
   return Object.keys(patch).length ? patch : null
 }
 

@@ -7507,6 +7507,12 @@ body.cal-dragging * {
   color: var(--online-indicator);
 }
 .imap-status.error,
+/* Settings → Mail → Account: an account's name in Mail's list */
+.mail-account-name-input {
+  width: 220px;
+  height: 34px;
+  flex-shrink: 0;
+}
 .imap-note.error {
   color: var(--error-text, var(--dnd-indicator));
 }
@@ -11313,6 +11319,43 @@ button.cv-more:hover {
   display: flex;
   gap: 2px;
 }
+/* The list's filters on, as chips beside its name (× shows everything again), and a dot on the button */
+.mail-filter-chips {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.mail-filter-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 5px 0 9px;
+  border-radius: 11px;
+  background: var(--button-bg-16);
+  color: var(--center-channel-color);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mail-filter-chip:hover {
+  background: color-mix(in srgb, var(--button-bg) 26%, transparent);
+}
+.mail-filter-btn {
+  position: relative;
+}
+.mail-filter-btn.on::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--button-bg);
+}
 .mail-search {
   width: auto;
   margin-top: 6px;
@@ -11363,6 +11406,44 @@ button.cv-more:hover {
   color: var(--error-text-color, var(--dnd-indicator));
   font-size: 12px;
 }
+/* Pull to refresh: a ring that fills at the top of the list, then turns while Mail looks for new mail */
+.mail-pull {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: var(--cc-64);
+  transition: height 0.15s ease-out;
+}
+.mail-pull-ring {
+  flex-shrink: 0;
+}
+.mail-pull-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+.mail-pull-track {
+  stroke: var(--cc-12);
+}
+.mail-pull-fill {
+  stroke: var(--button-bg);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.mail-pull.checking .mail-pull-ring {
+  animation: spin 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mail-pull {
+    transition: none;
+  }
+  .mail-pull.checking .mail-pull-ring {
+    animation: none;
+  }
+}
 .mail-list-more {
   display: grid;
   place-items: center;
@@ -11372,8 +11453,8 @@ button.cv-more:hover {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 9px 10px 9px 8px;
+  gap: 10px;
+  padding: 9px 38px 9px 8px;
   border-bottom: 1px solid var(--cc-08);
   border-left: 3px solid transparent;
   cursor: default;
@@ -11388,18 +11469,57 @@ button.cv-more:hover {
 .mail-row.open {
   background: var(--button-bg-16);
 }
-.mail-row.unread {
+.mail-list.unread-bar .mail-row.unread {
   border-left-color: var(--button-bg);
 }
-.mail-row-check {
-  margin-top: 3px;
-  opacity: 0;
+/* Unread as a dot left of the picture (the default); bold sender and subject either way */
+.mail-row-dot {
+  display: none;
+}
+.mail-list.unread-dot .mail-row-dot {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  width: 8px;
+  height: 38px;
+  margin-right: -4px;
+}
+.mail-list.unread-dot .mail-row.unread .mail-row-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--button-bg);
+}
+/* The sender's picture, which gives way to a box to tick under the mouse and while several are chosen */
+.mail-row-pic {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-top: 1px;
+}
+.sender-avatar img {
+  position: absolute;
+  inset: 0;
+}
+.mail-row-check {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  opacity: 0;
 }
 .mail-row:hover .mail-row-check,
-.mail-row.selected .mail-row-check,
-.mail-list:has(.mail-row.selected + .mail-row.selected) .mail-row-check {
+.mail-row-pic:focus-within .mail-row-check,
+.mail-list.choosing .mail-row-check {
   opacity: 1;
+}
+.mail-row:hover .mail-row-pic .avatar,
+.mail-row-pic:focus-within .avatar,
+.mail-list.choosing .mail-row-pic .avatar {
+  opacity: 0;
 }
 .mail-row-main {
   flex: 1;
@@ -11449,6 +11569,20 @@ button.cv-more:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* ↩ replied, ↪ forwarded, by the date */
+.mail-row-marks {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.mail-row-mark {
+  display: inline-flex;
+  color: var(--button-bg);
+}
+.mail-row-mark.forwarded {
+  color: color-mix(in srgb, var(--button-bg) 55%, #a855f7);
+}
 .mail-row-date {
   font-size: 12px;
   color: var(--cc-64);
@@ -11480,16 +11614,45 @@ button.cv-more:hover {
   gap: 6px;
   margin-top: 6px;
 }
-.mail-row-star {
-  color: var(--cc-32);
-  padding: 2px;
-  margin-top: 16px;
-  border-radius: var(--radius);
+/* Under the mouse or the keyboard, at the row's right edge: read or unread, star, delete; a star stays */
+.mail-row-actions {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  right: 5px;
+  width: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1px 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.mail-row:hover .mail-row-actions,
+.mail-row:focus-within .mail-row-actions {
+  background: var(--center-channel-bg);
+  border-color: var(--cc-12);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.mail-row-act {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 18px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  color: var(--cc-64);
   opacity: 0;
 }
-.mail-row:hover .mail-row-star,
-.mail-row-star.on {
+.mail-row:hover .mail-row-act,
+.mail-row:focus-within .mail-row-act,
+.mail-row-act.mail-row-star.on {
   opacity: 1;
+}
+.mail-row-act:hover {
+  background: var(--cc-08);
+  color: var(--center-channel-color);
 }
 .mail-row-star.on,
 .mail-star-on {
@@ -11499,8 +11662,69 @@ button.cv-more:hover {
 .mail-row-star.on svg {
   fill: var(--away-indicator);
 }
-.mail-row-star:hover {
-  background: var(--cc-08);
+/* The open conversation unfolded in the list: a line per message on a dotted line, Thunderbird style */
+.mail-thread {
+  padding: 0 0 4px 41px;
+  border-bottom: 1px solid var(--cc-08);
+  background: var(--button-bg-08);
+}
+.mail-subrow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+  padding: 5px 34px 5px 18px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: default;
+  user-select: none;
+}
+.mail-subrow::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  border-top: 2px dotted var(--cc-32);
+}
+.mail-subrow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dotted var(--cc-32);
+}
+.mail-subrow:last-child::after {
+  bottom: 50%;
+}
+.mail-subrow:hover {
+  background: var(--cc-04);
+}
+.mail-subrow.shown {
+  background: var(--button-bg-16);
+}
+.mail-subrow-from {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-subrow.unread .mail-subrow-from {
+  font-weight: 700;
+}
+.mail-list.unread-dot .mail-subrow .mail-row-dot {
+  height: 22px;
+  margin-right: -2px;
+}
+.mail-list.unread-dot .mail-subrow.unread .mail-row-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--button-bg);
 }
 .mail-label {
   flex-shrink: 0;
@@ -11842,6 +12066,32 @@ button.cv-more:hover {
 .mail-side-add:hover {
   background: var(--sb-08);
   color: var(--sidebar-text);
+}
+/* An account's name written in place of its heading (right-click → Rename…) */
+.mail-account-rename {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--button-bg);
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.mail-account-rename::placeholder {
+  color: var(--sb-64);
+}
+.mail-account-rename-hint {
+  margin: 2px 4px 6px;
+  font-size: 11px;
+  color: var(--sb-64);
 }
 .mail-side-loading {
   display: grid;
@@ -13999,6 +14249,12 @@ button.cv-more:hover {
   margin: 0 0 12px;
   font-size: 14px;
 }
+.mail-picture-sources {
+  flex-direction: column;
+}
+.mail-picture-sources .imap-note {
+  margin: 0;
+}
 .ms-parts {
   display: flex;
   gap: 18px;
@@ -15367,6 +15623,10 @@ main:focus-visible,
 /* Windows high contrast (forced colours): backgrounds are taken away, so what showed only by its
    background gets a border, and what is chosen shows in the system's highlight colours */
 @media (forced-colors: active) {
+  /* Mail's unread dot keeps a colour of its own */
+  .mail-list.unread-dot .mail-row.unread .mail-row-dot::before {
+    background: Highlight;
+  }
   :where(:focus-visible),
   .post-list:focus-visible,
   .mail-list:focus-visible,

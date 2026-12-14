@@ -562,6 +562,33 @@
       "sub": "Inkorg, Skickat och de andra mappar du väljer, med e-posten från alla konton i en lista. Visas överst i sidofältet i E-post när den här servern har två e-postkonton eller fler."
     }
   },
+  "mailList": {
+    "name": {
+      "title": "Namn i listan",
+      "titleFor": "Namn i listan för {{address}}",
+      "sub": "Visas i stället för adressen i sidofältet i E-post, i Från-listan och i Alla konton. Bara i Hubbub."
+    },
+    "pictures": {
+      "title": "Avsändarbilder",
+      "sub": "Visa avsändarens bild i listan och när meddelandet läses.",
+      "nextcloud": "Från Nextcloud: användare och kontakter med foto",
+      "microsoft": "Från Microsoft 365: kollegor i din organisation",
+      "others": "Alla andra får sina initialer."
+    },
+    "unread": {
+      "title": "Hur olästa meddelanden visas",
+      "sub": "I meddelandelistan. Avsändare och ämne för olästa meddelanden visas i fetstil i alla fall.",
+      "dot": "En prick (blå, till vänster om avsändaren)",
+      "bar": "En stapel (vid vänsterkanten)",
+      "bold": "Bara fetstil"
+    },
+    "unfold": {
+      "title": "När en konversation öppnas",
+      "sub": "Utfälld i listan, en rad per meddelande längs en prickad linje (klicka på en för att visa den), eller bara i läsfönstret. Klicka på konversationen igen för att fälla ihop den.",
+      "list": "Fäll ut den i listan",
+      "reader": "Bara i läsfönstret"
+    }
+  },
   "invitations": {
     "title": "Inbjudningar från e-post",
     "sub": "Mötesinbjudningar i din inkorg och i andra mappar du väljer (från Microsoft Teams, Outlook, Google med flera) läggs till i din standardkalender, så att du kan se och svara på dem. Meddelandena förblir olästa. Kontrolleras med några minuters mellanrum medan Hubbub körs.",
@@ -1044,7 +1071,11 @@
     "msAccounts": "microsoft outlook konto logga in igen ta bort hubb delar",
     "sharedAlerts": "delad kalender någon annans andras påminnelser notiser idag följ upp upptagen",
     "eventTalk": "talk konversation samtal möte ny händelse video chatt",
-    "mailUnified": "alla konton samlad inkorg gemensam sammanslagen inkorgar mappar"
+    "mailUnified": "alla konton samlad inkorg gemensam sammanslagen inkorgar mappar",
+    "mailAccountNames": "kontonamn namn etikett byt namn smeknamn",
+    "mailSenderPictures": "avatar foto bild ansikte profilbild initialer",
+    "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden",
+    "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird"
   },
   "callsUx": {
     "selfView": {

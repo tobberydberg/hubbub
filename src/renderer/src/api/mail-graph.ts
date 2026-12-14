@@ -5,11 +5,13 @@ import {
   graphFolders,
   graphMailQuery,
   graphMessage,
+  MESSAGE_EXPAND,
   MESSAGE_FIELDS,
   WELL_KNOWN,
   type GraphFolder,
   type GraphMessage
 } from '@renderer/lib/graph-map'
+import { OLDEST_CAP, oldestFirst, type ReadThrough } from '@renderer/lib/mail-list-view'
 import { usePrefs } from '@renderer/store/prefs'
 import { graph, graphAll, graphGet, msAccount, msAccountsOf, msErrorText } from '@renderer/sync/microsoft'
 import type { MailBackend, Sending } from './mail'
@@ -27,6 +29,8 @@ const msOf = (account: string): string => account.slice(MS_MAIL.length)
 export const msMailGone = (account: string): boolean => isMsMail(account) && !msAccount(msOf(account))
 
 const PAGE = 50
+/** Searches read through for oldest on top (see oldestFirst) */
+const readThrough = new Map<string, ReadThrough>()
 
 const unsupported = (message: string): Error => new Error(message)
 
@@ -145,30 +149,43 @@ function accountBackend(serverId: string, ms: string): MailBackend {
     },
     folders: () => readFolders(),
     refresh: async () => undefined,
-    async list(folder, cursor, query) {
+    async list(folder, cursor, query, order) {
       const q = query ? graphMailQuery(query) : null
-      const page = await graphGet<{ value?: GraphMessage[]; '@odata.nextLink'?: string }>(
-        ms,
-        cursor ?? `/me/mailFolders/${encodeURIComponent(folder.id)}/messages`,
-        cursor
-          ? undefined
-          : {
-              $top: PAGE,
-              $select: MESSAGE_FIELDS,
-              ...(q?.search ? { $search: q.search } : { $orderby: 'receivedDateTime desc' }),
-              ...(q?.filter ? { $filter: q.filter } : {})
-            }
-      )
-      const messages = (page.value ?? [])
-        .map((m) => graphMessage(m, account))
-        .map((m) => ({ ...m, folder: m.folder || folder.id }))
-        .filter((m) => !q || q.keep(m))
-      const next = page['@odata.nextLink']
-      return {
-        messages,
-        ...(next ? { next } : {}),
-        ...(!query && folder.total !== undefined ? { total: folder.total } : {})
+      const oldest = order === 'oldest'
+      const read = async (from: string | undefined) => {
+        const page = await graphGet<{ value?: GraphMessage[]; '@odata.nextLink'?: string }>(
+          ms,
+          from ?? `/me/mailFolders/${encodeURIComponent(folder.id)}/messages`,
+          from
+            ? undefined
+            : {
+                $top: PAGE,
+                $select: MESSAGE_FIELDS,
+                $expand: MESSAGE_EXPAND,
+                ...(q?.search
+                  ? { $search: q.search }
+                  : { $orderby: `receivedDateTime ${oldest ? 'asc' : 'desc'}` }),
+                ...(q?.filter ? { $filter: q.filter } : {})
+              }
+        )
+        const messages = (page.value ?? [])
+          .map((m) => graphMessage(m, account))
+          .map((m) => ({ ...m, folder: m.folder || folder.id }))
+          .filter((m) => !q || q.keep(m))
+        const next = page['@odata.nextLink']
+        return {
+          messages,
+          ...(next ? { next } : {}),
+          ...(!query && folder.total !== undefined ? { total: folder.total } : {})
+        }
       }
+      // A search comes newest first only: oldest on top reads it through
+      if (oldest && q?.search)
+        return oldestFirst(readThrough, `${ms}|${folder.id}|${q.search}`, cursor, read, {
+          page: PAGE,
+          cap: OLDEST_CAP
+        })
+      return read(cursor)
     },
     async thread(m) {
       if (!m.threadRoot) return [m]
@@ -178,6 +195,7 @@ function accountBackend(serverId: string, ms: string): MailBackend {
         {
           $filter: `conversationId eq '${m.threadRoot.replace(/'/g, "''")}'`,
           $select: MESSAGE_FIELDS,
+          $expand: MESSAGE_EXPAND,
           $top: 50
         },
         200
@@ -337,7 +355,7 @@ export function graphMailBackend(serverId: string): MailBackend {
     },
     folders: (account) => of(account).folders(account),
     refresh: async () => undefined,
-    list: (folder, cursor, query) => of(folder.account).list(folder, cursor, query),
+    list: (folder, cursor, query, order) => of(folder.account).list(folder, cursor, query, order),
     thread: (m) => of(m.account).thread(m),
     body: (m, remote) => of(m.account).body(m, remote),
     source: (m) => of(m.account).source(m),
@@ -414,7 +432,7 @@ export function withMicrosoftMail(
     },
     folders: (account) => by(account).folders(account),
     refresh: (folder) => by(folder.account).refresh(folder),
-    list: (folder, cursor, query) => by(folder.account).list(folder, cursor, query),
+    list: (folder, cursor, query, order) => by(folder.account).list(folder, cursor, query, order),
     thread: (m) => by(m.account).thread(m),
     body: (m, remote) => by(m.account).body(m, remote),
     source: (m) => by(m.account).source(m),

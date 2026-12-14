@@ -2,6 +2,7 @@ import type {
   MailAddress,
   MailFolder,
   MailFolderRole,
+  MailQuery,
   MailSummary,
   OutgoingMail,
   SecurityRequest
@@ -35,7 +36,16 @@ import {
   type FeedResult,
   type UnifiedFeed
 } from '@renderer/lib/mail-unified'
-import { parseQuery } from '@renderer/lib/mail-query'
+import { parseQuery, withAddresses } from '@renderer/lib/mail-query'
+import {
+  cleanFilters,
+  rankOf,
+  readUntil,
+  viewKey,
+  withFilters,
+  type MailListFilter,
+  type MailListOrder
+} from '@renderer/lib/mail-list-view'
 import { saveTracker, type SaveTracker } from '@renderer/lib/save-tracker'
 import { retryDelay, worthKeeping, writtenPrint } from '@renderer/lib/mail-draft'
 import { quoteSafe } from '@renderer/lib/mail-quote'
@@ -302,6 +312,63 @@ export async function openPlace(accountId: string, place: MailPlace): Promise<vo
   else if (place.kind === 'folder' || place.kind === 'unified') await loadList(accountId)
 }
 
+/** The list's filters on for a place (kept per folder while Hubbub runs) */
+export function listFilters(accountId: string, place = mailOf(accountId)?.place): MailListFilter[] {
+  return cleanFilters(mailOf(accountId)?.filters?.[placeKey(place ?? null, '')])
+}
+
+/** Shows only what the filters let through, in the folder shown: the whole folder is searched */
+export async function setListFilters(accountId: string, filters: MailListFilter[]): Promise<void> {
+  updateMail(accountId, (m) => {
+    m.filters = { ...m.filters, [placeKey(m.place, '')]: cleanFilters(filters) }
+    m.selected = m.open ? [m.open.key] : []
+    m.anchor = undefined
+  })
+  await loadList(accountId)
+}
+
+/** Newest or oldest on top, for every folder (kept) */
+export async function setListOrder(accountId: string, order: MailListOrder): Promise<void> {
+  usePrefs.getState().set({ mailListOrder: order })
+  await loadList(accountId)
+}
+
+const listOrder = (): MailListOrder => usePrefs.getState().mailListOrder
+
+/** What the list shown is: its place and search, its filters and its order */
+const listKeyOf = (accountId: string, place: MailPlace, query: string): string =>
+  `${placeKey(place, query)}|${viewKey(listFilters(accountId, place), listOrder())}`
+
+/** A mail account's addresses: its own and those it sends from */
+function addressesOf(accountId: string, account: string): string[] {
+  const a = mailOf(accountId)?.accounts?.find((x) => x.id === account)
+  return a ? [a.email, ...a.identities.map((i) => i.email)] : []
+}
+
+/** What a folder's list asks its server for: the search, the filters, and to:me as the account's addresses */
+function queryFor(accountId: string, folder: MailFolder): MailQuery | null {
+  const m = mailOf(accountId)
+  return withAddresses(
+    withFilters(parseQuery(m?.query ?? ''), listFilters(accountId)),
+    addressesOf(accountId, folder.account)
+  )
+}
+
+/**
+ * A page of a folder's list, in the order chosen. No server can be asked for invitations (reliably): the
+ * pages are looked through until some are found (and the list reads on while it isn't full)
+ */
+function readPage(
+  backend: MailBackend,
+  folder: MailFolder,
+  cursor: string | undefined,
+  query: MailQuery | null
+): ReturnType<MailBackend['list']> {
+  const read = (c: string | undefined): ReturnType<MailBackend['list']> =>
+    backend.list(folder, c, query, listOrder())
+  return query?.invitation ? readUntil(read, cursor, (m) => !!m.invitation) : read(cursor)
+}
+
 export async function searchMail(accountId: string, query: string): Promise<void> {
   updateMail(accountId, (m) => {
     m.query = query
@@ -319,8 +386,8 @@ export async function loadList(accountId: string, more = false, quiet = false): 
   if (!m || place?.kind !== 'folder') return
   const folder = folderOf(accountId, place.account, place.folder)
   if (!folder) return
-  const key = placeKey(place, m.query)
-  if (more && (!m.list?.next || m.list.loading)) return
+  const key = listKeyOf(accountId, place, m.query)
+  if (more && (!m.list?.next || m.list.loading || m.list.key !== key)) return
   const cursor = more ? m.list?.next : undefined
   updateMail(accountId, (s) => {
     if (s.list?.key === key) {
@@ -331,7 +398,7 @@ export async function loadList(accountId: string, more = false, quiet = false): 
   const backend = backendOf(accountId)
   try {
     if (!more && !m.query) await backend.refresh(folder).catch(() => undefined)
-    const r = await backend.list(folder, cursor, parseQuery(m.query))
+    const r = await readPage(backend, folder, cursor, queryFor(accountId, folder))
     noteMail(accountId, r.messages)
     updateMail(accountId, (s) => {
       if (s.list?.key !== key) return
@@ -340,12 +407,14 @@ export async function loadList(accountId: string, more = false, quiet = false): 
         s.list.messages.push(...r.messages.filter((x) => !known.has(mailKey(x))))
         s.list.next = r.next
       } else {
-        // Looking again: the later pages read before stay (those older than this page)
-        const oldest = r.messages[r.messages.length - 1]?.date ?? 0
+        // Looking again: the later pages read before stay (those below this page in the list's order)
+        const rank = rankOf(listOrder())
+        const last = r.messages[r.messages.length - 1]
+        const lowest = last ? rank(last) : -Infinity
         const fresh = new Set(r.messages.map(mailKey))
         const later =
           quiet && r.next !== undefined
-            ? s.list.messages.filter((x) => x.date < oldest && !fresh.has(mailKey(x)))
+            ? s.list.messages.filter((x) => rank(x) < lowest && !fresh.has(mailKey(x)))
             : []
         s.list.messages = [...r.messages, ...later]
         s.list.next = later.length ? s.list.next : r.next
@@ -382,7 +451,8 @@ async function loadUnified(
 ): Promise<void> {
   const m = mailOf(accountId)
   if (!m) return
-  const key = placeKey(place, m.query)
+  const key = listKeyOf(accountId, place, m.query)
+  const order = listOrder()
   const folders = placeFolders(accountId, place)
   if (more && (!m.list?.next || m.list.loading || m.list.key !== key || !m.list.feeds)) return
   updateMail(accountId, (s) => {
@@ -392,12 +462,11 @@ async function loadUnified(
     } else s.list = { key, messages: [], loading: true }
   })
   const backend = backendOf(accountId)
-  const query = parseQuery(m.query)
   let kept = false
   const read = async (f: MailFolder, cursor?: string): Promise<FeedResult> => {
     try {
       if (!cursor && !m.query) await backend.refresh(f).catch(() => undefined)
-      const r = await backend.list(f, cursor, query)
+      const r = await readPage(backend, f, cursor, queryFor(accountId, f))
       noteMail(accountId, r.messages)
       if (r.kept) kept = true
       return { page: r }
@@ -445,11 +514,16 @@ async function loadUnified(
           : []
       })
     )
-    show((list) => nextPages(list.feeds ?? [], list.messages, results))
+    show((list) => nextPages(list.feeds ?? [], list.messages, results, order))
   } else {
     const results = await Promise.all(folders.map((f) => read(f)))
     show((list) =>
-      firstPages(folders, results, quiet && list.feeds ? { feeds: list.feeds, shown: list.messages } : null)
+      firstPages(
+        folders,
+        results,
+        quiet && list.feeds ? { feeds: list.feeds, shown: list.messages } : null,
+        order
+      )
     )
   }
 }
@@ -489,7 +563,10 @@ export async function loadScheduled(accountId: string): Promise<void> {
 export function listRows(accountId: string): Conversation[] {
   const m = mailOf(accountId)
   const messages = m?.list?.messages ?? []
-  return usePrefs.getState().mailConversations ? conversations(messages) : singles(messages)
+  if (!usePrefs.getState().mailConversations) return singles(messages)
+  const rows = conversations(messages)
+  // Oldest on top: by each conversation's newest message, the date its row shows
+  return listOrder() === 'oldest' ? rows.sort((a, b) => a.messages[0].date - b.messages[0].date) : rows
 }
 
 // Reading
@@ -533,7 +610,7 @@ export function openConversation(accountId: string, conv: Conversation): void {
   const latest = messages[messages.length - 1]
   const expanded = messages.filter((x) => x === latest || !x.seen).map(mailKey)
   updateMail(accountId, (m) => {
-    m.open = { key: conv.key, messages, read: {}, expanded }
+    m.open = { key: conv.key, messages, read: {}, expanded, unfolded: usePrefs.getState().mailUnfold }
     m.selected = [conv.key]
     m.anchor = conv.key
   })
@@ -600,6 +677,22 @@ export function toggleExpanded(accountId: string, m: MailSummary): void {
     s.open.expanded = open ? [...s.open.expanded, key] : s.open.expanded.filter((k) => k !== key)
   })
   if (open && !mailOf(accountId)?.open?.read[key]?.body) void loadBody(accountId, m)
+}
+
+/** Folds the open conversation's lines in the list away, or unfolds them again */
+export function toggleUnfolded(accountId: string): void {
+  updateMail(accountId, (s) => {
+    if (s.open) s.open.unfolded = !s.open.unfolded
+  })
+}
+
+/** A message picked from the open conversation's lines in the list: opened in the reader, and shown */
+export function showInConversation(accountId: string, m: MailSummary): void {
+  const key = mailKey(m)
+  updateMail(accountId, (s) => {
+    if (s.open) s.open.shown = key
+  })
+  if (!mailOf(accountId)?.open?.expanded.includes(key)) toggleExpanded(accountId, m)
 }
 
 export function closeConversation(accountId: string): void {
@@ -2172,6 +2265,9 @@ export async function sendCompose(at?: number, id = useMail.getState().compose?.
           })
         : t('notices:mail.sent')
     )
+    // Marked answered or forwarded, at once in the list too (↩ and ↪ by the date)
+    if (c.answers) patch(c.accountId, [c.answers], (m) => void (m.answered = true))
+    if (c.forwards?.length) patch(c.accountId, c.forwards, (m) => void (m.forwarded = true))
     if (c.answers) void backend.setFlags([c.answers], { answered: true }).catch(() => undefined)
     if (c.forwards?.length) void backend.setFlags(c.forwards, { forwarded: true }).catch(() => undefined)
     rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])

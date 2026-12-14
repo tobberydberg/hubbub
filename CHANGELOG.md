@@ -23,6 +23,30 @@ All notable changes to Hubbub are documented here. The format follows
   message, and changing the From address takes that address's. Pictures go inside the mail, so they show
   even when the receiver blocks pictures from the web. Your signature from before is kept as the first
   one; with Nextcloud Mail, the one for new messages is saved there too.
+- **Name a mail account**: right-click an account in Mail's sidebar and choose **Rename…** to call it "Work"
+  or "Personal" instead of its address, in the sidebar, the From list and All accounts (hovering still shows
+  the address). The same menu marks the account's inbox read, makes a new folder and opens its settings;
+  the name can also be set in **Settings → Mail → Account**. It's only a label in Hubbub.
+- **Sender pictures** in Mail's list and reader: your contact's photo or the Nextcloud user's picture, then a
+  colleague's from your organisation's Microsoft 365 directory; everyone else gets their initials. Nothing is
+  asked of outside services such as Gravatar. **Settings → Mail → Reading → Sender pictures** turns them off
+  or chooses the sources. The box to tick a message now shows over its picture under the mouse.
+- **Quick buttons on a mail row**: under the mouse, a row of Mail's list shows mark read or unread, star and
+  delete (with Undo), stacked at its right edge; they can be reached with Tab too.
+- **Replied and forwarded in Mail's list**: ↩ and ↪ by the date show that you replied to or forwarded a
+  message (forwarded wasn't shown before). Microsoft 365 mail shows them too, read from what Outlook keeps,
+  and replying or forwarding from Hubbub marks the message there as Outlook does.
+- **Conversations unfold in Mail's list**: opening one shows its messages as lines under it on a dotted line,
+  like Thunderbird, newest first, each with its sender, unread dot, ↩/↪ and time; click one to show it in the
+  reader. Click the conversation again to fold it. **Settings → Mail → Reading → Opening a conversation**
+  can keep conversations to the reader.
+- **Filter and sort Mail's list**, like Outlook: the filter button at the top of the list shows only
+  **Unread**, **Starred**, **To me**, **Has files** or **Invitations** (several at once if you like), looking
+  through the whole folder, with a chip for each filter on; and puts the **newest** or the **oldest** on top.
+  **Group as conversations** moved there from the … menu. The search box knows `to:me` and `is:invitation`
+  too.
+- **Pull to check for new mail**: at the top of Mail's list, keep scrolling up with the trackpad or wheel
+  until the ring is full, and Hubbub looks for new mail. Ordinary scrolling never sets it off.
 
 ### Changed
 
@@ -56,6 +80,8 @@ All notable changes to Hubbub are documented here. The format follows
   conversation and the people you invite come next, with the password for guests behind a lock button
   (made up for you when you click it, × takes it away; always there where your server asks for one). Every
   row has its icon on the left. The full repeat rule is still under **Custom…**.
+- **Unread mail shows with a blue dot** left of the sender in Mail's list, instead of a bar at the row's edge;
+  the bar (or bold only) can be chosen in **Settings → Mail → Reading → How unread mail shows**.
 
 ### Fixed
 

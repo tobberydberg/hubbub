@@ -14,6 +14,12 @@ in **Settings → Mail → Account**:
   Folders others share with you are grouped under **Shared**.
 - **Fold an account away**: with several mail accounts, click an account's name in the sidebar to hide its
   folders (its inbox's unread count stays on the name), and again to show them. Hubbub remembers it.
+- **Name an account**: right-click an account's name in the sidebar and choose **Rename…** to give it a name
+  of your own, such as "Work" (<kbd>Enter</kbd> keeps it, <kbd>Esc</kbd> doesn't, and an empty name brings the
+  address back). It shows in the sidebar, in the composer's From list and in All accounts; hovering still
+  shows the address. The same menu marks the account's inbox read, makes a new folder and opens the
+  account's settings. The name can also be set in **Settings → Mail → Account → Name in the list**. It's
+  only a label in Hubbub: nothing changes on the server.
 - **All accounts**: with two mail accounts or more on a server (say Nextcloud Mail and a Microsoft account),
   Mail can show the Inbox of every account as one list, newest first, like Apple Mail's All Inboxes. Turn
   it on in **Settings → Mail → Reading → Folders for all accounts**, per server, and tick which folders get
@@ -35,7 +41,26 @@ in **Settings → Mail → Account**:
   click an open message's header bar (or its date, from the keyboard) to collapse it again. The newest
   message is on top; choose **Oldest on top** in **Settings → Mail → Reading → Order in a conversation** to
   read it from the start.
-- **Choose several**: ⌘-click (Ctrl-click) and Shift-click, then act on all of them from the bar above.
+- **Unfolded in the list**: opening a conversation also unfolds it under its row, Thunderbird style, a line per
+  message on a dotted line, newest first, with who it's from, unread, replied or forwarded, and when. Click a
+  line to open that message in the reader and scroll to it; click the conversation again (or open another)
+  to fold it. To see conversations only in the reader, choose **Only in the reader** in **Settings → Mail →
+  Reading → Opening a conversation**.
+- **Unread mail** has a blue dot left of the sender, and its sender and subject are bold. **Settings →
+  Mail → Reading → How unread mail shows** can put a bar at the row's left edge instead, or show it in bold
+  only.
+- **Sender pictures** in the list and above each message: your contact's photo, or the picture of the
+  Nextcloud user with that address, then a colleague's picture from your organisation's Microsoft 365
+  directory (when a Microsoft account with the directory is connected; only for addresses at its own domain).
+  Everyone else gets their initials. Hubbub never asks an outside service such as Gravatar, which would tell
+  it who mails you. Turn them off, or choose where they come from, in **Settings → Mail → Reading → Sender
+  pictures**.
+- **Choose several**: ⌘-click (Ctrl-click) and Shift-click (or tick the box that shows over a sender's
+  picture), then act on all of them from the bar above.
+- **Replied and forwarded**: ↩ by a message's date means you replied to it, ↪ that you forwarded it (also
+  for Microsoft 365 mail, as Outlook marks it: there only the last of the two shows).
+- **Quick buttons on a row**: under the mouse (or when you Tab to them), a row shows three small buttons at
+  its right edge: mark read or unread, star, and delete (with **Undo**). A starred row keeps its star.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
 - **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked
@@ -62,7 +87,28 @@ in **Settings → Mail → Account**:
   The card shows when the event is in your time; for a repeating meeting, its next time (marked
   "repeating"), and **Add to calendar** adds the whole series.
 - **VIPs** get a crown, and Mail can show only mail from VIPs.
+- **Pull to check for new mail**: at the top of the list, keep scrolling up (two fingers on a trackpad, or
+  the wheel) and a ring fills; stop when it's full and Hubbub looks for new mail at once, as the refresh
+  button does. It only starts when the list is already at the top, so ordinary scrolling never sets it off.
 - **New mail** shows as a desktop notification (Settings → Notifications).
+
+## Filtering and sorting
+
+The filter button at the top of the list (the lines) shows only some of a folder's mail, and sorts it:
+
+- **Show only**: **Unread**, **Starred**, **To me**, **Has files** and **Invitations**. Several can be on
+  at once (mail that is all of them). A filter looks through the whole folder on the server, not only what
+  has been read in so far, and works together with a search. While one is on it shows as a chip beside the
+  folder's name (**Unread ×** shows everything again), and the button has a dot.
+    - The filters are kept for each folder while Hubbub runs, and are off again after a restart.
+    - Invitations can't be asked of the servers, so Hubbub looks at the messages as it reads the folder,
+      page after page, until the list is full.
+    - **To me** is mail with your address in To (a mail server account also looks in Cc, and for each of
+      your sender addresses).
+- **Order**: **Newest on top** or **Oldest on top**, for every folder (remembered). Oldest on top pages
+  through the folder from its oldest message. Nextcloud Mail can only list newest first, so for it (and for
+  a Microsoft 365 search) Hubbub reads the folder through first, up to its newest 5,000 messages.
+- **Group as conversations** turns conversations on or off.
 
 ## Searching
 
@@ -76,6 +122,8 @@ search you use often:
 | `subject:invoice` | words in the subject |
 | `is:unread` | unread mail |
 | `has:attachment` | mail with attachments |
+| `to:me` | mail to you |
+| `is:invitation` | mail with an invitation in it |
 | `label:work` | mail with a label |
 | `before:2026-11-01`, `after:2026-10-01` | mail before or after a day |
 

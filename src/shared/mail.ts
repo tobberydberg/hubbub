@@ -85,6 +85,8 @@ export interface MailSummary {
   important?: boolean
   /** Encrypted (OpenPGP or S/MIME): no preview */
   encrypted?: boolean
+  /** Has a calendar invitation (or another calendar file) in it */
+  invitation?: boolean
   /** Moved here offline, not yet on the server: where it still is there (its folder and id) */
   movedFrom?: { folder: string; id: string }
 }
@@ -310,6 +312,12 @@ export interface MailQuery {
   starred?: boolean
   answered?: boolean
   hasAttachment?: boolean
+  /** Sent to you (to:me): one of `toAny` once your addresses are known */
+  toMe?: boolean
+  /** In To or Cc: any of these addresses (yours, for to:me) */
+  toAny?: string[]
+  /** With a calendar invitation in it (is:invitation) */
+  invitation?: boolean
   label?: string
   /** ms: before the start of this day */
   before?: number
@@ -395,7 +403,14 @@ export interface MailApi {
   list(
     accountId: string,
     folder: string,
-    opts: { offset: number; before?: number; limit: number; query?: MailQuery }
+    opts: {
+      offset: number
+      before?: number
+      after?: number
+      oldest?: boolean
+      limit: number
+      query?: MailQuery
+    }
   ): Promise<{ messages: MailSummary[]; total: number; next?: number }>
   /** The messages of the conversation a message is in, oldest first (its folder, the inbox and Sent) */
   thread(accountId: string, folder: string, uid: number): Promise<MailSummary[]>

@@ -562,6 +562,33 @@
       "sub": "Inbox, Sent and the other folders you choose, with the mail of every account in one list. Shown at the top of Mail’s sidebar when this server has two mail accounts or more."
     }
   },
+  "mailList": {
+    "name": {
+      "title": "Name in the list",
+      "titleFor": "Name in the list for {{address}}",
+      "sub": "Shown instead of the address in Mail’s sidebar, the From list and All accounts. Only in Hubbub."
+    },
+    "pictures": {
+      "title": "Sender pictures",
+      "sub": "Show the sender’s picture in the list and the reader.",
+      "nextcloud": "From Nextcloud: users and contacts with a photo",
+      "microsoft": "From Microsoft 365: colleagues in your organisation",
+      "others": "Everyone else gets their initials."
+    },
+    "unread": {
+      "title": "How unread mail shows",
+      "sub": "In the message list. The sender and subject of unread mail are bold either way.",
+      "dot": "A dot (blue, left of the sender)",
+      "bar": "A bar (at the left edge)",
+      "bold": "Bold only"
+    },
+    "unfold": {
+      "title": "Opening a conversation",
+      "sub": "Unfolded in the list, a line per message on a dotted line (click one to show it), or only in the reader. Click the conversation again to fold it.",
+      "list": "Unfold it in the list",
+      "reader": "Only in the reader"
+    }
+  },
   "invitations": {
     "title": "Invitations from mail",
     "sub": "Meeting invitations in your inbox, and in other folders you choose (from Microsoft Teams, Outlook, Google and others), are added to your default calendar, so you can see and answer them. The mails stay unread. Checked every few minutes while Hubbub runs.",
@@ -1044,7 +1071,11 @@
     "msAccounts": "microsoft outlook account sign in again remove hub parts",
     "sharedAlerts": "shared calendar someone else others reminders notifications today follow up busy",
     "eventTalk": "talk conversation call meeting new event video chat",
-    "mailUnified": "all accounts unified inboxes combined merged together one inbox folders"
+    "mailUnified": "all accounts unified inboxes combined merged together one inbox folders",
+    "mailAccountNames": "account name label rename nickname",
+    "mailSenderPictures": "avatar photo picture face profile image initials",
+    "mailUnreadStyle": "unread dot bar bold marker new mail indicator",
+    "mailUnfold": "unfold expand thread conversation tree lines thunderbird"
   },
   "callsUx": {
     "selfView": {

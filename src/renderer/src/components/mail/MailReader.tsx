@@ -78,7 +78,7 @@ import {
   unsubscribeByMail,
   writeTo
 } from '@renderer/sync/mail'
-import { Avatar } from '../common/Avatar'
+import { SenderAvatar } from './SenderAvatar'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { userOf } from '@renderer/sync/person'
 import { askPassphrase } from '@renderer/sync/passphrase'
@@ -323,7 +323,7 @@ function MessageCard({
   const [asSent, setAsSent] = useState<boolean | null>(null)
   const shownAsSent = asSent ?? sentBySetting
   return (
-    <article className={`mail-message${onCollapse ? ' collapsible' : ''}`}>
+    <article className={`mail-message${onCollapse ? ' collapsible' : ''}`} data-key={mailKey(m)}>
       {/* A click on the bar (not on its buttons, nor selecting text) collapses the message, as in Gmail and
           Outlook; from the keyboard, its date */}
       <header
@@ -334,7 +334,7 @@ function MessageCard({
             : undefined
         }
       >
-        <Avatar accountId={accountId} name={shortName(from) || '?'} size={36} />
+        <SenderAvatar accountId={accountId} address={from} name={shortName(from) || '?'} size={36} />
         <div className="mail-message-who">
           <div className="mail-message-from">
             <button

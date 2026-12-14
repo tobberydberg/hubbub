@@ -11,6 +11,7 @@ import type {
   SecurityRequest
 } from '@shared/mail'
 import type { DraftRef, MailBackendKind, ScheduledItem } from '@renderer/api/mail'
+import type { MailListFilter } from '@renderer/lib/mail-list-view'
 import type { UnifiedFeed } from '@renderer/lib/mail-unified'
 
 // What Mail shows for each server: its mail accounts and their folders, the folder (or search) shown with
@@ -59,6 +60,10 @@ export interface OpenConversation {
   read: Record<string, ReadMessage>
   /** The messages shown in full (the others as one line) */
   expanded: string[]
+  /** Unfolded in the list too, a line per message (Settings → Mail → Reading) */
+  unfolded?: boolean
+  /** The message picked from those lines */
+  shown?: string
   error?: string
 }
 
@@ -82,6 +87,8 @@ export interface MailAccountState {
   snoozed: Record<string, number>
   /** Folders shown without their subfolders, by account::path */
   collapsed: string[]
+  /** The list's filters (Unread, Starred, …) per place, by its key without the search, while Hubbub runs */
+  filters?: Record<string, MailListFilter[]>
 }
 
 export type ComposeAttachment = OutgoingAttachment & { uid: string; size?: number }

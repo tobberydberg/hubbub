@@ -6,6 +6,7 @@ import {
   decodePreview,
   isEncrypted,
   hasAttachments,
+  hasCalendar,
   labelsOf,
   previewPart,
   type StructurePart
@@ -221,6 +222,7 @@ function summary(accountId: string, folder: string, m: FetchMessageObject): Mail
     draft: lower.has('\\draft'),
     hasAttachments: hasAttachments(m.bodyStructure as StructurePart | undefined),
     ...(isEncrypted(m.bodyStructure as StructurePart | undefined) ? { encrypted: true } : {}),
+    ...(hasCalendar(m.bodyStructure as StructurePart | undefined) ? { invitation: true } : {}),
     labels: labelsOf(flags),
     mdnSent: lower.has('$mdnsent')
   }
@@ -242,13 +244,19 @@ export function searchFor(q: MailQuery | undefined): SearchObject {
   if (q.before) s.before = new Date(q.before)
   if (q.after) s.since = new Date(q.after)
   if (q.hasAttachment) s.header = { 'content-type': 'multipart/mixed' }
-  // Each word in the sender, recipients or subject. IMAP ANDs criteria side by side, but takes one OR
-  // per level here, so each further word goes a level down (NOT NOT, the same criteria)
+  // Each word in the sender, recipients or subject; one of your addresses in To or Cc (to:me). IMAP ANDs
+  // criteria side by side, but takes one OR per level here, so each further one goes a level down (NOT NOT,
+  // the same criteria). Invitations can't be searched for reliably (a calendar part's text isn't searched
+  // by every server): the list looks at each message's structure instead
+  const ors: SearchObject[][] = q.text.map((word) => [
+    { from: word },
+    { to: word },
+    { cc: word },
+    { subject: word }
+  ])
+  if (q.toAny?.length) ors.push(q.toAny.flatMap((a) => [{ to: a }, { cc: a }]))
   let nested: SearchObject | undefined
-  for (const word of [...q.text].reverse()) {
-    const or: SearchObject[] = [{ from: word }, { to: word }, { cc: word }, { subject: word }]
-    nested = nested ? { or, not: { not: nested } } : { or }
-  }
+  for (const or of ors.reverse()) nested = nested ? { or, not: { not: nested } } : { or }
   const out = nested ? { ...s, ...nested } : s
   return Object.keys(out).length ? out : { all: true }
 }
@@ -260,7 +268,14 @@ const found = new Map<string, { at: number; uids: number[] }>()
 export async function imapList(
   accountId: string,
   folder: string,
-  opts: { offset: number; before?: number; limit: number; query?: MailQuery }
+  opts: {
+    offset: number
+    before?: number
+    after?: number
+    oldest?: boolean
+    limit: number
+    query?: MailQuery
+  }
 ): Promise<{ messages: MailSummary[]; total: number; next?: number }> {
   return inFolder(
     accountId,
@@ -269,7 +284,7 @@ export async function imapList(
       const box = c.mailbox
       const validity = box && typeof box === 'object' ? String(box.uidValidity) : ''
       const key = JSON.stringify([accountId, folder, validity, opts.query ?? null])
-      let uids = opts.offset > 0 || opts.before ? found.get(key) : undefined
+      let uids = opts.offset > 0 || opts.before || opts.after ? found.get(key) : undefined
       if (!uids || Date.now() - uids.at > 5 * 60_000) {
         const result = (await c.search(searchFor(opts.query), { uid: true })) || []
         uids = { at: Date.now(), uids: [...result].sort((a, b) => b - a) }
@@ -277,7 +292,8 @@ export async function imapList(
         while (found.size > 20) found.delete(found.keys().next().value as string)
       }
       // On from the last message read, not from how many were read: see mail-paging.ts
-      const { page, next } = pageOfUids(uids.uids, opts)
+      // Oldest on top: from the lowest UID up
+      const { page, next } = pageOfUids(opts.oldest ? uids.uids.slice().reverse() : uids.uids, opts)
       if (!page.length) return { messages: [], total: uids.uids.length }
       const messages: MailSummary[] = []
       const structures = new Map<number, StructurePart | undefined>()
@@ -297,7 +313,7 @@ export async function imapList(
         structures.set(m.uid, m.bodyStructure as StructurePart | undefined)
       }
       await addPreviews(c, messages, structures)
-      messages.sort((a, b) => Number(b.id) - Number(a.id))
+      messages.sort((a, b) => (opts.oldest ? 1 : -1) * (Number(a.id) - Number(b.id)))
       return { messages, total: uids.uids.length, ...(next ? { next } : {}) }
     },
     true

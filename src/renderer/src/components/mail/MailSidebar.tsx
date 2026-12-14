@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import {
   Archive,
   ChevronDown,
@@ -16,6 +16,7 @@ import {
   Plus,
   Search,
   Send,
+  Settings,
   ShieldAlert,
   Tag,
   Trash2,
@@ -25,6 +26,8 @@ import {
 import { useTranslation } from 'react-i18next'
 import type { MailFolder, MailFolderRole } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
+import { isMsMail } from '@renderer/api/mail-graph'
+import { ACCOUNT_NAME_MAX, mailAccountLabel } from '@renderer/lib/mail-accounts'
 import { childPath, folderRows, labelName, renamedPath, roleName } from '@renderer/lib/mail-folders'
 import { unifiedFolders, unifiedRoles } from '@renderer/lib/mail-unified'
 import { setApp, useApp } from '@renderer/store/app'
@@ -41,9 +44,11 @@ import {
   newMessage,
   openPlace,
   renameFolder,
+  roleFolder,
   searchMail,
   selectedMessages
 } from '@renderer/sync/mail'
+import { setMailAccountName, useMailAccountNames } from '@renderer/sync/mail-accounts'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import { sourceOf } from '@renderer/sync/mail-invitations'
 import { CallWidget } from '../calls/CallWidget'
@@ -53,7 +58,7 @@ import { PartSettingsButton } from '../common/PartSettings'
 
 // Mail's sidebar: a new message, each mail account's folders (special ones first, with how many are
 // unread), messages waiting to be sent, labels and saved searches. Messages dragged onto a folder move
-// there; right-click a folder for what can be done with it.
+// there; right-click a folder for what can be done with it, or an account to name it.
 
 /** One empty list, so a selector that finds nothing returns the same value each time */
 const NONE: never[] = []
@@ -85,6 +90,10 @@ export function MailSidebar({ accountId }: { accountId: string }) {
   const [over, setOver] = useState<string | null>(null)
   const menu = useMenuState<{ folder: MailFolder; name: string; hasChildren: boolean }>()
   const searchMenu = useMenuState<string>()
+  const accountMenu = useMenuState<string>()
+  const names = useMailAccountNames(accountId)
+  /** The account whose name is being written in place */
+  const [renaming, setRenaming] = useState<string | null>(null)
 
   useEffect(() => {
     if (!state || state.backend !== sourceOf(accountId)) void loadMail(accountId)
@@ -191,23 +200,45 @@ export function MailSidebar({ accountId }: { accountId: string }) {
           const accountFolded = folded.includes(a.id)
           return (
             <div key={a.id} className="cal-section">
-              <div className="cal-section-title mail-account-title" title={a.email}>
-                <AccountToggle
-                  name={many ? a.email : t('sidebar.folders')}
-                  folded={accountFolded}
-                  unread={state?.folders[a.id]?.find((f) => f.role === 'inbox')?.unread ?? 0}
-                  onToggle={() => toggleAccount(a.id)}
-                />
-                <button
-                  className="mail-side-add"
-                  title={t('sidebar.newFolder')}
-                  onClick={() =>
-                    newFolder(accountId, a.id, (n) => childPath(n, null, state?.folders[a.id] ?? []))
-                  }
-                >
-                  <FolderPlus size={14} />
-                </button>
+              <div
+                className="cal-section-title mail-account-title"
+                title={a.email}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  if (renaming !== a.id) accountMenu.open({ x: e.clientX, y: e.clientY }, a.id)
+                }}
+              >
+                {renaming === a.id ? (
+                  <AccountNameField
+                    initial={names?.[a.id] ?? ''}
+                    address={a.email}
+                    onDone={(name) => {
+                      setRenaming(null)
+                      if (name !== null) setMailAccountName(accountId, a.id, name)
+                    }}
+                  />
+                ) : (
+                  <>
+                    <AccountToggle
+                      // One account unnamed: its folders
+                      name={many || names?.[a.id] ? mailAccountLabel(names, a) : t('sidebar.folders')}
+                      folded={accountFolded}
+                      unread={state?.folders[a.id]?.find((f) => f.role === 'inbox')?.unread ?? 0}
+                      onToggle={() => toggleAccount(a.id)}
+                    />
+                    <button
+                      className="mail-side-add"
+                      title={t('sidebar.newFolder')}
+                      onClick={() =>
+                        newFolder(accountId, a.id, (n) => childPath(n, null, state?.folders[a.id] ?? []))
+                      }
+                    >
+                      <FolderPlus size={14} />
+                    </button>
+                  </>
+                )}
               </div>
+              {renaming === a.id && <p className="mail-account-rename-hint">{t('listUx.rename.hint')}</p>}
               {(accountFolded ? [] : rows).map((r) => {
                 const key = `${a.id}::${r.folder.path}`
                 // Under a collapsed folder: hidden
@@ -363,6 +394,15 @@ export function MailSidebar({ accountId }: { accountId: string }) {
           onClose={menu.close}
         />
       )}
+      {accountMenu.state && (
+        <AccountMenu
+          accountId={accountId}
+          account={accountMenu.state.data}
+          anchor={accountMenu.state.anchor}
+          onRename={() => setRenaming(accountMenu.state?.data ?? null)}
+          onClose={accountMenu.close}
+        />
+      )}
       {searchMenu.state && (
         <Menu anchor={searchMenu.state.anchor} onClose={searchMenu.close}>
           <MenuItem
@@ -414,6 +454,101 @@ function AccountToggle({
       <span className="mail-account-name">{name}</span>
       {folded && unread > 0 && <span className="mail-unread strong">{unread}</span>}
     </button>
+  )
+}
+
+/** An account's name written in place of its heading: Enter (or leaving it) keeps it, Esc doesn't */
+function AccountNameField({
+  initial,
+  address,
+  onDone
+}: {
+  initial: string
+  address: string
+  /** The name typed (empty for the address again), or null when given up */
+  onDone: (name: string | null) => void
+}) {
+  const { t } = useTranslation('mail')
+  const [value, setValue] = useState(initial)
+  const done = useRef(false)
+  const finish = (name: string | null): void => {
+    if (done.current) return
+    done.current = true
+    onDone(name)
+  }
+  return (
+    <input
+      className="mail-account-rename"
+      value={value}
+      placeholder={address}
+      aria-label={t('listUx.rename.label', { address })}
+      maxLength={ACCOUNT_NAME_MAX}
+      autoFocus
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setValue(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          finish(value)
+        } else if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          finish(null)
+        }
+      }}
+      onBlur={() => finish(value)}
+    />
+  )
+}
+
+/** What can be done with a mail account, from its heading */
+function AccountMenu({
+  accountId,
+  account,
+  anchor,
+  onRename,
+  onClose
+}: {
+  accountId: string
+  account: string
+  anchor: { x: number; y: number }
+  onRename: () => void
+  onClose: () => void
+}) {
+  const { t } = useTranslation('mail')
+  const folders = useMail((s) => s.accounts[accountId]?.folders[account] ?? NONE)
+  const inbox = roleFolder(accountId, account, 'inbox')
+  const run = (fn: () => void) => () => {
+    onClose()
+    fn()
+  }
+  return (
+    <Menu anchor={anchor} onClose={onClose}>
+      <MenuItem icon={<Pencil size={18} />} label={t('sidebar.rename')} onClick={run(onRename)} />
+      <MenuItem
+        icon={<MailCheck size={18} />}
+        label={t('sidebar.markAllRead')}
+        disabled={!inbox?.unread}
+        onClick={run(() => inbox && void markFolderRead(accountId, inbox))}
+      />
+      <MenuItem
+        icon={<FolderPlus size={18} />}
+        label={t('sidebar.newFolder')}
+        onClick={run(() => newFolder(accountId, account, (n) => childPath(n, null, folders)))}
+      />
+      <MenuSeparator />
+      <MenuItem
+        icon={<Settings size={18} />}
+        label={t('listUx.account.settings')}
+        onClick={run(() =>
+          setApp({
+            modal: isMsMail(account)
+              ? { type: 'settings', tab: 'microsoft' }
+              : { type: 'settings', tab: 'mail', section: 'account' }
+          })
+        )}
+      />
+    </Menu>
   )
 }
 
