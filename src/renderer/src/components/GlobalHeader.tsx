@@ -1,6 +1,5 @@
-import { AlarmClock, CalendarOff, Moon, Plus, Settings, Smile, X } from 'lucide-react'
+import { AlarmClock, CalendarOff, Plus, Settings, Smile, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useFocus } from '@renderer/sync/focus'
 import { formatUntil, STATUS_LABEL } from '@renderer/lib/status'
 import { serverHasUserStatus } from '@renderer/lib/server-parts'
 import { hasFeature, setApp, useActiveAccount } from '@renderer/store/app'
@@ -10,6 +9,7 @@ import { absentToday, loadOwnAbsence } from '@renderer/sync/absence'
 import { STATUS_CHOICES } from './modals/StatusModal'
 import { Avatar } from './common/Avatar'
 import { NotificationCenter } from './NotificationCenter'
+import { FocusChip } from './FocusChip'
 import { DownloadsButton } from './Downloads'
 import { PendingChangesButton } from './common/PendingChanges'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './common/Menu'
@@ -200,22 +200,4 @@ function shortDay(day: string): string {
     day: 'numeric',
     month: 'short'
   })
-}
-
-/** While it's focus time: why, and how much is held back */
-function FocusChip() {
-  const { t } = useTranslation()
-  const reason = useFocus((s) => s.reason)
-  const held = useFocus((s) => Object.values(s.missed.chat).reduce((a, b) => a + b, 0) + s.missed.mail)
-  if (!reason) return null
-  return (
-    <button
-      className="gh-focus"
-      title={held ? t('header.focus.titleHeld', { reason, held }) : t('header.focus.title', { reason })}
-      onClick={() => setApp({ modal: { type: 'settings', tab: 'notifications', section: 'focus' } })}
-    >
-      <Moon size={14} /> {t('header.focus.chip')}
-      {held ? ` · ${held}` : ''}
-    </button>
-  )
 }

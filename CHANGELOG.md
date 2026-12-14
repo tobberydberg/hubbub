@@ -16,6 +16,12 @@ All notable changes to Hubbub are documented here. The format follows
   top bar, next to the sidebar button, and does the same: New message, New event, New task, New note, New
   board, New contact, New chat, Files' New menu (folder, upload, whiteboard) and the chat's menu (channel,
   direct message, call, browse, category). In a narrow window it shows only its icon.
+- **See what Focus held back**: the Focus chip in the top bar has two parts. The left one ("Focus · 5") lists
+  what was held back while you focus, with why and since when: chat by conversation (how many, who wrote
+  the latest and what), new mail, and invitations and Nextcloud's notifications. Click a row to open it;
+  **Clear** empties the list. The gear opens the Focus settings, as the chip did before. The list is kept
+  only while Hubbub runs. Invitations and Nextcloud's notifications held back are now counted and summed up
+  when focus time ends, too; before, they were dropped.
 
 ### Changed
 

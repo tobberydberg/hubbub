@@ -98,9 +98,17 @@ clicking it brings the Reminders window forward.
 ## Focus time
 
 During a meeting, a call, Do not disturb, or your quiet hours, **focus time** holds back everything except
-your **VIPs** and calls (and mentions, if you like). The top bar says it's focus time and how much is held
-back, and when it ends one notification sums it up: "While you were focused: 5 messages in 2 conversations
-and 1 mail".
+your **VIPs** and calls (and mentions, if you like). The **Focus** chip in the top bar says it's focus time
+and how much is held back, and when it ends one notification sums it up: "While you were focused: 5
+messages in 2 conversations and 1 mail".
+
+Click the chip to see what was held back: why it's focus time and since when, then **Chat** (one row per
+conversation, with how many messages, who wrote the latest and what it says), **Mail** (sender and subject),
+and **Invitations and Nextcloud** (invitations added to your calendar and Nextcloud's notifications, for
+the kinds you have turned on). Click a row to open it, as its notification would have; it leaves the list.
+**Clear** empties the list and the count. The list is kept only while Hubbub runs, never saved, and holds
+the latest 100. The gear next to the chip, or **Focus settings…** at the bottom of the list, opens the
+settings.
 
 Set it up in **Settings → Notifications → Focus time**: in meetings, in calls, with Do not disturb, quiet
 hours (from 18:00 to 08:00 unless you change them), whether mentions get through, and the summary.

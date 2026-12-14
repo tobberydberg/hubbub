@@ -2377,9 +2377,6 @@ async function checkNewMail(accountId: string): Promise<void> {
       for (const x of r.messages) known.add(mailKey(x))
       const prefs = usePrefs.getState()
       if (!arrived.length || !prefs.mailNotify || !prefs.notificationsEnabled) continue
-      // Focus time: mail from VIPs gets through, the rest is summed up afterwards
-      const news = arrived.filter((x) => focusAllows({ accountId, kind: 'mail', email: x.from[0]?.email }))
-      if (!news.length) continue
       const open = (x?: MailSummary) => () => {
         void window.hubbub.app.focusWindow()
         setApp((s) => void (s.activeAccountId = accountId))
@@ -2389,6 +2386,23 @@ async function checkNewMail(accountId: string): Promise<void> {
           if (row) openConversation(accountId, row)
         })
       }
+      // Focus time: mail from VIPs gets through, the rest is kept for the Focus chip's list and summed up
+      // afterwards
+      const news = arrived.filter((x) =>
+        focusAllows({
+          accountId,
+          kind: 'mail',
+          email: x.from[0]?.email,
+          held: {
+            key: `${seenKey}/${mailKey(x)}`,
+            title: shortName(x.from[0]) || x.from[0]?.email || t('notices:mail.newMail'),
+            text: x.subject || t('notices:mail.noSubject'),
+            at: x.date,
+            open: open(x)
+          }
+        })
+      )
+      if (!news.length) continue
       if (news.length > 3) {
         // Several at once: summed up in one
         const names = [...new Set(news.map((x) => shortName(x.from[0])).filter(Boolean))]

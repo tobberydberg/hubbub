@@ -733,10 +733,24 @@ async function runScan(accountId: string): Promise<void> {
 async function tellAdded(accountId: string, added: string[]): Promise<void> {
   const prefs = usePrefs.getState()
   if (!prefs.notificationsEnabled || !prefs.notifyInvitations) return
-  // Focus time holds them back: they wait in the calendar (focus.ts, loaded here when needed: it leads
-  // back to this module through Mail)
-  const { useFocus } = await import('./focus')
-  if (useFocus.getState().reason) return
+  const open = (): void => {
+    void window.hubbub.app.focusWindow()
+    setApp((s) => void (s.activeAccountId = accountId))
+    showCalendar(accountId, true)
+  }
+  // Focus time holds them back for the Focus chip's list; they wait in the calendar (focus.ts, loaded here
+  // when needed: it leads back to this module through Mail)
+  const { holdBack } = await import('./focus')
+  const now = Date.now()
+  const held = added.map((name, i) =>
+    holdBack('invitation', accountId, {
+      key: `${accountId}/${now}/${i}`,
+      title: name,
+      text: t('notices:notify.invitationsAdded'),
+      open
+    })
+  )
+  if (held.some(Boolean)) return
   const one = added.length === 1
   void desktopNotify(
     {
@@ -750,11 +764,7 @@ async function tellAdded(accountId: string, added: string[]): Promise<void> {
       silent: !prefs.notifySound,
       tag: `invitations-${accountId}`
     },
-    () => {
-      void window.hubbub.app.focusWindow()
-      setApp((s) => void (s.activeAccountId = accountId))
-      showCalendar(accountId, true)
-    }
+    open
   )
 }
 

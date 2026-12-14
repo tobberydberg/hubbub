@@ -828,7 +828,9 @@ function detectNotifications(prev: AccountState, rooms: Room[]): void {
     }
     const mention = mentionsMe(last, room, before, prev.user?.id)
     if (!shouldNotify(room, prev, mention)) continue
-    showNotification(prev.info, room, last, thread, mention)
+    // How many came since the last look, for the Focus chip's list (one notification tells the latest)
+    const fresh = Math.max(1, room.unreadMessages - (before?.unreadMessages ?? 0))
+    showNotification(prev.info, room, last, thread, mention, fresh)
   }
 }
 
@@ -837,17 +839,9 @@ function showNotification(
   room: Room,
   msg: ChatMessage,
   thread: number | null,
-  mention = false
+  mention = false,
+  count = 1
 ): void {
-  // Focus time: VIPs (and mentions, when allowed) get through, the rest is summed up afterwards
-  const allowed = focusAllows({
-    accountId: account.id,
-    kind: 'chat',
-    userId: msg.actorType === 'users' ? msg.actorId : undefined,
-    mention,
-    room: room.displayName
-  })
-  if (!allowed) return
   const multi = useApp.getState().accountOrder.length > 1
   const isDirect = room.type === RoomType.OneToOne
   const title = multi ? `${room.displayName} · ${account.label}` : room.displayName
@@ -855,12 +849,35 @@ function showNotification(
   const text = room.isSensitive
     ? t('notices:notifications.newMessage')
     : previewText(msg) || t('notices:notifications.sentAttachment')
-  const said = isDirect
-    ? text
-    : t('notices:notifications.said', {
-        name: msg.actorDisplayName || t('notices:notifications.someone'),
-        text
-      })
+  const name = msg.actorDisplayName || t('notices:notifications.someone')
+  const open = (): void => {
+    void window.hubbub.app.focusWindow()
+    selectAccount(account.id)
+    openRoom(account.id, room.token)
+    if (thread !== null) openThread(account.id, room.token, thread)
+  }
+  // Focus time: VIPs (and mentions, when allowed) get through, the rest is kept for the Focus chip's list
+  // and summed up afterwards
+  const userId = msg.actorType === 'users' ? msg.actorId : undefined
+  const allowed = focusAllows({
+    accountId: account.id,
+    kind: 'chat',
+    userId,
+    mention,
+    held: {
+      key: `${account.id}/${room.token}`,
+      title: room.displayName,
+      text: text.length > 200 ? `${text.slice(0, 197)}…` : text,
+      author: isDirect ? undefined : name,
+      roomToken: room.token,
+      userId,
+      at: msg.timestamp * 1000,
+      count,
+      open
+    }
+  })
+  if (!allowed) return
+  const said = isDirect ? text : t('notices:notifications.said', { name, text })
   const body = thread !== null ? t('notices:notifications.inThread', { text: said }) : said
   void desktopNotify(
     {
@@ -870,12 +887,7 @@ function showNotification(
       silent: !usePrefs.getState().notifySound,
       tag: `${account.id}/${room.token}`
     },
-    () => {
-      void window.hubbub.app.focusWindow()
-      selectAccount(account.id)
-      openRoom(account.id, room.token)
-      if (thread !== null) openThread(account.id, room.token, thread)
-    }
+    open
   )
 }
 

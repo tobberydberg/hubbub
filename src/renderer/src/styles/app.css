@@ -13229,17 +13229,132 @@ button.cv-more:hover {
   margin-left: 4px;
   flex-shrink: 0;
 }
+/* The Focus chip (FocusChip.tsx): what was held back on the left, the settings behind the gear */
 .gh-focus {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 14px;
+  align-items: stretch;
+  height: 26px;
+  border-radius: 13px;
   background: rgba(255, 255, 255, 0.14);
   color: inherit;
   font-size: 12px;
   font-weight: 600;
   margin-right: 6px;
+  overflow: hidden;
+}
+.gh-focus button {
+  display: inline-flex;
+  align-items: center;
+  color: inherit;
+}
+.gh-focus-main {
+  gap: 5px;
+  padding: 0 8px 0 10px;
+}
+.gh-focus-gear {
+  padding: 0 8px 0 7px;
+  border-left: 1px solid rgba(255, 255, 255, 0.2);
+  opacity: 0.85;
+}
+.gh-focus button:hover,
+.gh-focus.open .gh-focus-main {
+  background: rgba(255, 255, 255, 0.14);
+  opacity: 1;
+}
+.gh-focus button:focus-visible {
+  outline-offset: -2px;
+}
+/* Its list: held back while you focus */
+.focus-panel {
+  width: 420px;
+}
+.focus-head {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--cc-08);
+}
+.focus-head h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.focus-why {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.focus-group + .focus-group {
+  border-top: 1px solid var(--cc-08);
+}
+.focus-group-title {
+  padding: 10px 16px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cc-56);
+}
+.focus-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px;
+  text-align: left;
+  color: inherit;
+}
+.focus-row:hover {
+  background: var(--cc-04, var(--cc-08));
+}
+.focus-row:focus-visible {
+  outline-offset: -2px;
+}
+.focus-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.focus-row-text {
+  font-size: 12.5px;
+  color: var(--cc-72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.focus-row-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+.focus-row-side .notif-time {
+  margin: 0;
+}
+.focus-row-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--button-bg);
+  color: var(--button-color, #fff);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.focus-foot {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid var(--cc-08);
+}
+.focus-foot .notif-clear {
+  margin: 0;
+}
+.focus-foot .notif-clear:disabled {
+  opacity: 0.5;
+  text-decoration: none;
 }
 .focus-hours {
   display: inline-flex;

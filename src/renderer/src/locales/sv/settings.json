@@ -399,7 +399,7 @@
     }
   },
   "focus": {
-    "intro": "Under fokustid är det bara dina VIP-personer (<crown /> på deras profil, i personvyn eller deras kontakt) och samtal som ger notiser. När den tar slut sammanfattar en notis vad som kommit under tiden.",
+    "intro": "Under fokustid är det bara dina VIP-personer (<crown /> på deras profil, i personvyn eller deras kontakt) och samtal som ger notiser. När den tar slut sammanfattar en notis vad som kommit under tiden. Fokus-knappen i toppfältet listar det som väntar.",
     "now": "Det är fokustid nu: {{reason}}.",
     "busy": {
       "title": "Under möten",

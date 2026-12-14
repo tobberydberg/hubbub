@@ -128,8 +128,20 @@
     "addAnotherServer": "Add another server…",
     "focus": {
       "chip": "Focus",
-      "title": "Focus time ({{reason}}): only VIPs and calls notify. Settings → Notifications.",
-      "titleHeld": "Focus time ({{reason}}): only VIPs and calls notify; {{held}} held back. Settings → Notifications."
+      "open": "Focus time ({{reason}}): see what was held back",
+      "settings": "Focus settings",
+      "heldTitle": "Held back while you focus",
+      "since": "{{reason}} since {{time}}",
+      "through": "only VIPs and calls get through",
+      "throughMentions": "only VIPs, mentions and calls get through",
+      "groups": {
+        "chat": "Chat",
+        "mail": "Mail",
+        "other": "Invitations and Nextcloud"
+      },
+      "empty": "Nothing held back yet. What comes while you focus waits here.",
+      "clear": "Clear",
+      "settingsLink": "Focus settings…"
     }
   },
   "search": {
@@ -341,7 +353,10 @@
       "mails_one": "{{count}} mail",
       "mails_other": "{{count}} mails",
       "summary": "While you were focused: {{what}}",
-      "summaryBoth": "While you were focused: {{chat}} and {{mail}}"
+      "summaryBoth": "While you were focused: {{chat}} and {{mail}}",
+      "summaryThree": "While you were focused: {{a}}, {{b}} and {{c}}",
+      "others_one": "{{count}} other notification",
+      "others_other": "{{count}} other notifications"
     }
   },
   "certificate": {
