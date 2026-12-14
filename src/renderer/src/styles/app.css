@@ -3154,6 +3154,154 @@ textarea.input {
   filter: brightness(1.08);
 }
 
+/* The incoming call window, on top of other apps while Hubbub isn't in front (IncomingCallWindow.tsx). It is
+   dragged by any part that isn't a button. Its parts have fixed heights: incomingWindowHeight sizes the
+   window by them. */
+.icw-body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--center-channel-bg);
+  color: var(--center-channel-color);
+  font-family: var(--font);
+  font-size: 13px;
+  user-select: none;
+  -webkit-app-region: drag;
+}
+.icw-root,
+.icw {
+  height: 100%;
+}
+.icw {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--cc-16);
+  box-sizing: border-box;
+}
+.icw-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  flex: none;
+  padding: 0 14px;
+  box-sizing: border-box;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cc-64);
+}
+.icw-head svg {
+  color: var(--online-indicator);
+}
+.icw-one {
+  height: 112px;
+  flex: none;
+  padding: 0 14px 14px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.icw-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  flex: none;
+}
+.icw-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  animation: call-pulse 1.6s ease-in-out infinite;
+}
+.icw-avatar.icon {
+  background: var(--cc-08);
+  color: var(--cc-72);
+}
+.icw-text {
+  flex: 1;
+  min-width: 0;
+}
+.icw-title,
+.icw-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.icw-title {
+  font-weight: 600;
+  font-size: 14px;
+}
+.icw-sub {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.icw-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.icw-btn,
+.icw-round {
+  -webkit-app-region: no-drag;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.icw-btn {
+  gap: 6px;
+  height: 34px;
+  border-radius: var(--radius);
+}
+.icw-round {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+.icw-btn.decline,
+.icw-round.decline {
+  background: var(--dnd-indicator);
+}
+.icw-btn.join,
+.icw-round.join {
+  background: var(--online-indicator);
+}
+.icw-btn:hover,
+.icw-round:hover {
+  filter: brightness(1.08);
+}
+.icw-btn:focus-visible,
+.icw-round:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: 2px;
+}
+.icw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+.icw-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 56px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  border-top: 1px solid var(--cc-08);
+}
+
 .setting-select {
   max-width: 260px;
   height: 32px;

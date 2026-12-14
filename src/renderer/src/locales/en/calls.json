@@ -180,6 +180,12 @@
     "decline": "Decline",
     "join": "Join"
   },
+  "incomingWindow": {
+    "incoming": "Hubbub · Incoming call",
+    "started": "Hubbub · Call started",
+    "count_one": "Hubbub · {{count}} incoming call",
+    "count_other": "Hubbub · {{count}} incoming calls"
+  },
   "meeting": {
     "button": "Meeting link and details",
     "link": "Meeting link",

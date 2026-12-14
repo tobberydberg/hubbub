@@ -180,6 +180,12 @@
     "decline": "Avvisa",
     "join": "Gå med"
   },
+  "incomingWindow": {
+    "incoming": "Hubbub · Inkommande samtal",
+    "started": "Hubbub · Samtal startat",
+    "count_one": "Hubbub · {{count}} inkommande samtal",
+    "count_other": "Hubbub · {{count}} inkommande samtal"
+  },
   "meeting": {
     "button": "Möteslänk och detaljer",
     "link": "Möteslänk",

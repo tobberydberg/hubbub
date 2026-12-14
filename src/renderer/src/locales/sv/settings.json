@@ -1164,6 +1164,12 @@
       "window": "Tills de avfärdas",
       "notification": "Bara som en notis"
     },
+    "callStyle": {
+      "title": "Inkommande samtal visas",
+      "sub": "När Hubbub inte ligger överst: i ett fönster ovanpå andra appar, med Gå med och Avvisa, tills samtalet besvaras eller tar slut. Eller bara som en notis.",
+      "window": "I ett fönster över andra appar",
+      "notification": "Bara som en notis"
+    },
     "sections": {
       "kinds": "Vad du får notiser om"
     },
@@ -1217,6 +1223,7 @@
     },
     "index": {
       "reminderStyle": "påminnelser fönster skjut upp avfärda stanna outlook",
+      "callStyle": "inkommande samtal fönster ringa svara gå med avvisa överst teams",
       "kinds": "slag typer vad notiser inkludera",
       "chat": "chatt meddelanden talk direkt omnämnanden",
       "invitations": "inbjudningar möten e-post",

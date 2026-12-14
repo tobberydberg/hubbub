@@ -22,6 +22,14 @@ time you share your screen.
   starts a silent call. Turn the options off in **Settings → Chat and calls**.
 - **Incoming calls** ring within seconds, with **Join** and **Decline**. Turn ringing off in **Settings →
   Notifications**, or for one conversation in its Info panel.
+- **When Hubbub isn't in front** (hidden, minimised, behind another app or on another desktop), a ringing
+  call shows in a small window on top of your other apps, also over an app in full screen, with **Join**
+  and **Decline**, until the call is answered or ends. Several calls at once are listed in it, the newest
+  first. **Join** brings Hubbub forward with the call. The window opens in the top right corner of the
+  screen (below the Reminders window when that is there); drag it elsewhere and it opens there next time.
+  It doesn't take the keyboard from the app you're in, and it stays out of your own screen share. With
+  Hubbub in front the call shows in Hubbub's window instead. **Settings → Notifications → Incoming calls
+  show → As a notification only** leaves it to the notification.
 - Meetings in your calendar have **Join call** in the event, in Today, in the menu bar icon and in the chat
   sidebar shortly before they start. Teams, Zoom, Google Meet and Webex meetings get a button that opens them.
 

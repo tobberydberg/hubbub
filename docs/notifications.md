@@ -34,6 +34,11 @@ Every notification says what it is: "Event reminder", "New mail", "Message", "Me
 title; on Windows and Linux it comes before the title ("New mail · Anna Berg"). Several new mails at once
 are summed up in one notification ("4 new messages", from whom).
 
+A ringing call also shows in a small window on top of your other apps while Hubbub isn't in front, with
+**Join** and **Decline**, until it's answered or ends (see [Calls](calls.md#starting-and-joining)).
+**Settings → Notifications → Incoming calls show** chooses **In a window over other apps** (the default) or
+**As a notification only**.
+
 Per conversation, the conversation's **Info** panel sets what notifies you (every message, mentions only, or
 nothing). There you can also mark a conversation:
 
@@ -88,7 +93,7 @@ clicking it brings the Reminders window forward.
 
 !!! note "The Reminders window and screen sharing"
     The Reminders window is kept out of your own screen share, so the people you share your screen with
-    don't see what's on your calendar.
+    don't see what's on your calendar. So is the window of a ringing call.
 
 ## Focus time
 

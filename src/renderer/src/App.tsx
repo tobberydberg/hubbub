@@ -19,6 +19,7 @@ import { CallMini } from './components/calls/CallMini'
 import { RemindersWindow } from './components/reminders/RemindersWindow'
 import { CallView } from './components/calls/CallView'
 import { IncomingCalls } from './components/calls/IncomingCalls'
+import { IncomingCallWindow } from './components/calls/IncomingCallWindow'
 import { PushToTalk } from './components/calls/PushToTalk'
 import { ScreenPicker } from './components/calls/ScreenPicker'
 import { GlobalHeader } from './components/GlobalHeader'
@@ -479,6 +480,7 @@ export function App() {
       <KeyboardShortcuts />
       <ErrorBoundary part="Incoming calls" label={t('parts.incomingCalls')} quiet>
         <IncomingCalls />
+        <IncomingCallWindow />
       </ErrorBoundary>
       <ErrorBoundary part="Push to talk" label={t('parts.pushToTalk')} quiet>
         <PushToTalk />

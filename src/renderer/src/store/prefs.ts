@@ -251,6 +251,10 @@ export interface PrefsState {
   callMiniWindow: boolean
   /** Where you last put that window on the screen; null puts it in the bottom right corner */
   callMiniPos: { x: number; y: number } | null
+  /** Ringing calls, while Hubbub isn't in front: in a window over other apps, or as a notification only */
+  incomingCallStyle: 'window' | 'notification'
+  /** Where that window was moved to; null: the top right corner of the screen */
+  incomingCallPos: { x: number; y: number } | null
   /** The parts of Hubbub switched off in Settings → Features; one left out is on */
   features: Partial<Record<FeatureId, boolean>>
   /** Tasks: by due date, priority, or the order chosen by hand */
@@ -432,6 +436,8 @@ export const usePrefs = create<PrefsState>()(
       callMirrorSelf: true,
       callMiniWindow: true,
       callMiniPos: null,
+      incomingCallStyle: 'window',
+      incomingCallPos: null,
       rhsWidth: null,
       filesPickerFolder: {},
       translateTo: null,

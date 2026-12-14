@@ -303,6 +303,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('notifications', 'kinds', 'notify.sections.kinds', ['notify.index.kinds'], []),
   e('notifications', 'kinds', 'notify.kinds.chat.title', ['notify.index.chat'], ['notifyChat']),
   e('notifications', 'kinds', 'notify.kinds.calls.title', ['index.ringForCalls'], ['ringForCalls']),
+  e('notifications', 'kinds', 'notify.callStyle.title', ['notify.index.callStyle'], ['incomingCallStyle']),
   e(
     'notifications',
     'kinds',

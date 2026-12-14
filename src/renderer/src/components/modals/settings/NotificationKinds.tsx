@@ -5,6 +5,7 @@ import type { SettingsKey } from '@renderer/lib/settings-index'
 import { usePrefs } from '@renderer/store/prefs'
 import { Toggle } from '../../common/Modal'
 import { EventReminderStyle } from './EventReminderStyle'
+import { IncomingCallStyle } from './IncomingCallStyle'
 import { Row } from './ui'
 
 // Settings → Notifications → What you're notified about: each kind of notification on or off (see
@@ -83,6 +84,7 @@ export function NotificationKinds() {
           <Row title={t(k.title)} sub={t(k.sub)}>
             <Toggle on={prefs[k.pref]} onChange={(v) => prefs.set({ [k.pref]: v })} />
           </Row>
+          {k.id === 'calls' && <IncomingCallStyle />}
           {k.id === 'events' && <EventReminderStyle />}
         </div>
       ))}

@@ -38,6 +38,14 @@ const ROW = 118
 const SNOOZE_ROW = 40
 const MAX_SHOWN = 4
 
+let current: Window | null = null
+
+/** Where the Reminders window is while it's open, so the incoming call window can keep clear of it */
+export function remindersWindowBounds(): { x: number; y: number; width: number; height: number } | null {
+  if (!current || current.closed) return null
+  return { x: current.screenX, y: current.screenY, width: current.outerWidth, height: current.outerHeight }
+}
+
 export function RemindersWindow() {
   const items = useReminders((s) => s.items)
   const style = usePrefs((s) => s.eventReminderStyle)
@@ -76,6 +84,7 @@ function ReminderFrame({
       `left=${at.x},top=${at.y},width=${WIDTH},height=${HEADER + ROW}`
     )
     if (!w) return
+    current = w
     adoptStyles(w.document)
     w.document.title = document.title
     w.document.body.className = 'reminders-body'
@@ -102,6 +111,7 @@ function ReminderFrame({
       remember()
       w.removeEventListener('pagehide', onClose)
       w.close()
+      if (current === w) current = null
     }
   }, [])
 

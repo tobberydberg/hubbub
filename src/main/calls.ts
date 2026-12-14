@@ -96,10 +96,14 @@ export function miniWindowOptions(): BrowserWindowConstructorOptions {
   }
 }
 
-/** Keeps a window of `size` at `at` on a screen: inside `area` (a display's work area), else in its corner */
+/**
+ * Keeps a window of `size` at `at` on a screen: inside `area` (a display's work area), else in its bottom
+ * (or top) right corner
+ */
 export function keepOnScreen(
   at: { x: number; y: number; width: number; height: number },
-  area: { x: number; y: number; width: number; height: number }
+  area: { x: number; y: number; width: number; height: number },
+  corner: 'bottom' | 'top' = 'bottom'
 ): { x: number; y: number } {
   const inside =
     at.x >= area.x - at.width / 2 &&
@@ -107,7 +111,8 @@ export function keepOnScreen(
     at.x + at.width / 2 <= area.x + area.width &&
     at.y + at.height / 2 <= area.y + area.height
   if (inside) return { x: at.x, y: at.y }
-  return { x: area.x + area.width - at.width - 24, y: area.y + area.height - at.height - 24 }
+  const x = area.x + area.width - at.width - 24
+  return { x, y: corner === 'top' ? area.y + 24 : area.y + area.height - at.height - 24 }
 }
 
 export function showMiniWindow(win: BrowserWindow): void {

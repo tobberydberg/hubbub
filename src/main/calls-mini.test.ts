@@ -24,6 +24,12 @@ describe('keepOnScreen', () => {
     expect(keepOnScreen({ x: 2500, y: 300, width: 320, height: 228 }, area)).toEqual({ x: 1096, y: 648 })
     expect(keepOnScreen({ x: 100, y: -400, width: 320, height: 228 }, area)).toEqual({ x: 1096, y: 648 })
   })
+  it('or into the top corner, for a window that starts there', () => {
+    expect(keepOnScreen({ x: 2500, y: 300, width: 360, height: 146 }, area, 'top')).toEqual({
+      x: 1056,
+      y: 49
+    })
+  })
 })
 
 describe('miniWindowOptions', () => {

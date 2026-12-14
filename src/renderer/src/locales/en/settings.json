@@ -1164,6 +1164,12 @@
       "window": "Until dismissed",
       "notification": "As a notification only"
     },
+    "callStyle": {
+      "title": "Incoming calls show",
+      "sub": "When Hubbub isn’t in front: in a window on top of other apps, with Join and Decline, until the call is answered or ends. Or only as a notification.",
+      "window": "In a window over other apps",
+      "notification": "As a notification only"
+    },
     "sections": {
       "kinds": "What you’re notified about"
     },
@@ -1217,6 +1223,7 @@
     },
     "index": {
       "reminderStyle": "reminders window snooze dismiss sticky stay outlook alert",
+      "callStyle": "incoming call window popup ring answer join decline on top teams",
       "kinds": "kinds types what notify notifications include",
       "chat": "chat messages talk direct mentions",
       "invitations": "invitations invites meeting requests mail",

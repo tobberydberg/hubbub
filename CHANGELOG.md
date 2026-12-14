@@ -8,6 +8,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Incoming calls over other apps**: when a call rings and Hubbub isn't in front (hidden, minimised, behind
+  another app or on another desktop), it shows in a small window on top of your other apps, also over an
+  app in full screen, with **Join** and **Decline**, until it's answered or ends; before, you only heard it
+  ring. Several calls are listed in it, newest first. It doesn't take the keyboard from the app you're in,
+  stays out of your own screen share, opens in the top right corner (below the Reminders window when that is
+  there) and remembers where you drag it. With Hubbub in front the call shows in its window as before.
+  **Settings → Notifications → Incoming calls show** can leave it to the notification.
 - **Unread on the Chat button**: the Chat button in the left bar has a dot when a conversation has unread
   messages, and a number when messages mention you or direct messages are unread, also when you're in
   another part of Hubbub.
