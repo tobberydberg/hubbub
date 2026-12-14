@@ -75,7 +75,7 @@ import {
   unsubscribeByMail,
   writeTo
 } from '@renderer/sync/mail'
-import { Avatar } from '../common/Avatar'
+import { SenderAvatar } from './SenderAvatar'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { userOf } from '@renderer/sync/person'
 import { askPassphrase } from '@renderer/sync/passphrase'
@@ -322,7 +322,7 @@ function MessageCard({
             : undefined
         }
       >
-        <Avatar accountId={accountId} name={shortName(from) || '?'} size={36} />
+        <SenderAvatar accountId={accountId} address={from} name={shortName(from) || '?'} size={36} />
         <div className="mail-message-who">
           <div className="mail-message-from">
             <button

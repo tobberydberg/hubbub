@@ -566,6 +566,13 @@
       "title": "Namn i listan",
       "titleFor": "Namn i listan för {{address}}",
       "sub": "Visas i stället för adressen i sidofältet i E-post, i Från-listan och i Alla konton. Bara i Hubbub."
+    },
+    "pictures": {
+      "title": "Avsändarbilder",
+      "sub": "Visa avsändarens bild i listan och när meddelandet läses.",
+      "nextcloud": "Från Nextcloud: användare och kontakter med foto",
+      "microsoft": "Från Microsoft 365: kollegor i din organisation",
+      "others": "Alla andra får sina initialer."
     }
   },
   "invitations": {
@@ -1046,7 +1053,8 @@
     "msAccounts": "microsoft outlook konto logga in igen ta bort hubb delar",
     "sharedAlerts": "delad kalender någon annans andras påminnelser notiser idag följ upp upptagen",
     "mailUnified": "alla konton samlad inkorg gemensam sammanslagen inkorgar mappar",
-    "mailAccountNames": "kontonamn namn etikett byt namn smeknamn"
+    "mailAccountNames": "kontonamn namn etikett byt namn smeknamn",
+    "mailSenderPictures": "avatar foto bild ansikte profilbild initialer"
   },
   "callsUx": {
     "selfView": {

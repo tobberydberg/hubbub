@@ -12,6 +12,10 @@ All notable changes to Hubbub are documented here. The format follows
   or "Personal" instead of its address, in the sidebar, the From list and All accounts (hovering still shows
   the address). The same menu marks the account's inbox read, makes a new folder and opens its settings;
   the name can also be set in **Settings → Mail → Account**. It's only a label in Hubbub.
+- **Sender pictures** in Mail's list and reader: your contact's photo or the Nextcloud user's picture, then a
+  colleague's from your organisation's Microsoft 365 directory; everyone else gets their initials. Nothing is
+  asked of outside services such as Gravatar. **Settings → Mail → Reading → Sender pictures** turns them off
+  or chooses the sources. The box to tick a message now shows over its picture under the mouse.
 
 ## [0.16.0] - 2026-12-14
 

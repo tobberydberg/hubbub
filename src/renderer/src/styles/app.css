@@ -11132,7 +11132,7 @@ button.cv-more:hover {
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
   padding: 9px 10px 9px 8px;
   border-bottom: 1px solid var(--cc-08);
   border-left: 3px solid transparent;
@@ -11151,15 +11151,35 @@ button.cv-more:hover {
 .mail-row.unread {
   border-left-color: var(--button-bg);
 }
-.mail-row-check {
-  margin-top: 3px;
-  opacity: 0;
+/* The sender's picture, which gives way to a box to tick under the mouse and while several are chosen */
+.mail-row-pic {
+  position: relative;
   flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-top: 1px;
+}
+.sender-avatar img {
+  position: absolute;
+  inset: 0;
+}
+.mail-row-check {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  opacity: 0;
 }
 .mail-row:hover .mail-row-check,
-.mail-row.selected .mail-row-check,
-.mail-list:has(.mail-row.selected + .mail-row.selected) .mail-row-check {
+.mail-row-pic:focus-within .mail-row-check,
+.mail-list.choosing .mail-row-check {
   opacity: 1;
+}
+.mail-row:hover .mail-row-pic .avatar,
+.mail-row-pic:focus-within .avatar,
+.mail-list.choosing .mail-row-pic .avatar {
+  opacity: 0;
 }
 .mail-row-main {
   flex: 1;
@@ -13735,6 +13755,12 @@ button.cv-more:hover {
   gap: 6px 18px;
   margin: 0 0 12px;
   font-size: 14px;
+}
+.mail-picture-sources {
+  flex-direction: column;
+}
+.mail-picture-sources .imap-note {
+  margin: 0;
 }
 .ms-parts {
   display: flex;

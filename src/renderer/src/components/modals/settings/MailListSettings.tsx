@@ -3,11 +3,14 @@ import { useTranslation } from 'react-i18next'
 import type { MailAccountInfo } from '@shared/mail'
 import { ACCOUNT_NAME_MAX } from '@renderer/lib/mail-accounts'
 import { useMail } from '@renderer/store/mail'
+import { usePrefs } from '@renderer/store/prefs'
 import { backendOf } from '@renderer/sync/mail'
 import { setMailAccountName, useMailAccountNames } from '@renderer/sync/mail-accounts'
+import { Toggle } from '../../common/Modal'
 import { Row } from './ui'
 
-// Settings for Mail's list: the names of your mail accounts (Mail → Account).
+// Settings for Mail's list: the names of your mail accounts (Mail → Account), and how the list shows mail
+// (Mail → Reading): sender pictures.
 
 /** A name for each of a server's mail accounts, shown instead of its address */
 export function MailAccountNames({ accountId }: { accountId: string }) {
@@ -82,5 +85,41 @@ function NameInput({
         }
       }}
     />
+  )
+}
+
+/** Mail → Reading: pictures of senders, and where they may come from; everyone else gets initials */
+export function MailSenderPictures() {
+  const { t } = useTranslation('settings')
+  const pictures = usePrefs((s) => s.mailSenderPictures)
+  const set = (patch: Partial<typeof pictures>): void =>
+    usePrefs.getState().set({ mailSenderPictures: { ...pictures, ...patch } })
+  return (
+    <>
+      <Row title={t('mailList.pictures.title')} sub={t('mailList.pictures.sub')}>
+        <Toggle on={pictures.show} onChange={(v) => set({ show: v })} />
+      </Row>
+      {pictures.show && (
+        <div className="mail-unified-roles mail-picture-sources">
+          <label>
+            <input
+              type="checkbox"
+              checked={pictures.nextcloud}
+              onChange={(e) => set({ nextcloud: e.target.checked })}
+            />{' '}
+            {t('mailList.pictures.nextcloud')}
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={pictures.microsoft}
+              onChange={(e) => set({ microsoft: e.target.checked })}
+            />{' '}
+            {t('mailList.pictures.microsoft')}
+          </label>
+          <p className="imap-note">{t('mailList.pictures.others')}</p>
+        </div>
+      )}
+    </>
   )
 }

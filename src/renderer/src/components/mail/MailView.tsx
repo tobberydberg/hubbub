@@ -9,14 +9,11 @@ import {
   Filter,
   FolderInput,
   Inbox,
-  Lock,
   Mail,
   MailOpen,
   MoreHorizontal,
-  Paperclip,
   RefreshCw,
   Search,
-  Send,
   Settings,
   Star,
   Tag,
@@ -25,10 +22,9 @@ import {
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { MailFolderRole, MailSummary } from '@shared/mail'
-import { ncTagNames } from '@renderer/api/mail'
 import { mailAccountLabel } from '@renderer/lib/mail-accounts'
 import { shortName } from '@renderer/lib/mail-compose'
-import { folderName, labelName, roleName } from '@renderer/lib/mail-folders'
+import { folderName, roleName } from '@renderer/lib/mail-folders'
 import type { Conversation } from '@renderer/lib/mail-threads'
 import { setApp, useApp } from '@renderer/store/app'
 import { useMail } from '@renderer/store/mail'
@@ -74,33 +70,17 @@ import { Menu, MenuItem, anchorFrom, useMenuState, type Anchor } from '../common
 import { MailComposer } from './MailComposer'
 import { ComposeBars } from './ComposeBars'
 import { DiscussInChat } from './DiscussInChat'
-import { VipBadge } from '../common/VipStar'
-import { startDrag } from '@renderer/lib/drag'
 import { isVip, useVip } from '@renderer/sync/vip'
 import { KeyLookupDialog } from './KeyLookup'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { FolderPicker, LabelPicker, MessageMenu, SnoozePicker } from './MailMenus'
 import { MailReader } from './MailReader'
-import { MAIL_DRAG } from './MailSidebar'
+import { ConversationRow } from './MailRow'
 import { dateLocale } from '@renderer/lib/locale'
 
 // Mail: the messages of the folder (or search) on the left, newest first and grouped into conversations,
 // and the conversation open on the right. Click to open, Cmd/Ctrl-click and Shift-click to select more;
 // the toolbar acts on the selection. Most things have a key (press ? for them).
-
-const when = (ms: number): string => {
-  if (!ms) return ''
-  const d = new Date(ms)
-  const now = new Date()
-  if (d.toDateString() === now.toDateString())
-    return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
-  if (now.getTime() - ms < 6 * 86_400_000) return d.toLocaleDateString(dateLocale(), { weekday: 'short' })
-  return d.toLocaleDateString(dateLocale(), {
-    day: 'numeric',
-    month: 'short',
-    year: d.getFullYear() === now.getFullYear() ? undefined : 'numeric'
-  })
-}
 
 const typing = (el: EventTarget | null): boolean => {
   const e = el as HTMLElement | null
@@ -616,7 +596,7 @@ function MailList({ accountId }: { accountId: string }) {
       <OfflineNotice accountId={accountId} part="mail" ownServer={sourceOf(accountId) === 'imap'} />
       {list?.kept && <KeptSearchNote />}
       <div
-        className="mail-list"
+        className={`mail-list${many ? ' choosing' : ''}`}
         onScroll={scroll}
         role="listbox"
         aria-multiselectable="true"
@@ -634,105 +614,27 @@ function MailList({ accountId }: { accountId: string }) {
             {state?.query ? t('list.noMatch') : t('list.empty')}
           </div>
         ) : (
-          rows.map((c) => {
-            const top = c.messages[0]
-            const people = toRecipients
-              ? t('message.toList', { names: [...top.to, ...top.cc].map(shortName).join(', ') })
-              : [...new Map(c.messages.map((m) => [m.from[0]?.email ?? '', shortName(m.from[0])])).values()]
-                  .reverse()
-                  .slice(0, 3)
-                  .join(', ')
-            const isOpen = state?.open?.key === c.key
-            const snoozedUntil = state?.snoozed[c.key]
-            return (
-              <div
-                key={c.key}
-                id={`mail-row-${encodeURIComponent(c.key)}`}
-                role="option"
-                aria-selected={selected.has(c.key)}
-                className={`mail-row${c.unread ? ' unread' : ''}${selected.has(c.key) ? ' selected' : ''}${isOpen ? ' open' : ''}`}
-                onClick={(e) => click(e, c)}
-                onContextMenu={(e) => contextMenu(e, c)}
-                draggable
-                onDragStart={(e) => {
-                  if (!selected.has(c.key)) selectRow(accountId, c.key, 'open')
-                  // To another part too: an event, a conversation, Follow up
-                  startDrag(e, {
-                    kind: 'mail',
-                    accountId,
-                    subject: top.subject,
-                    from: {
-                      email: top.from[0]?.email ?? '',
-                      ...(top.from[0]?.name ? { name: top.from[0].name } : {})
-                    },
-                    date: top.date,
-                    key: c.key,
-                    ...(top.messageId ? { messageId: top.messageId } : {})
-                  })
-                  e.dataTransfer.setData(MAIL_DRAG, c.key)
-                }}
-              >
-                <input
-                  type="checkbox"
-                  className="mail-row-check"
-                  checked={selected.has(c.key)}
-                  onClick={(e) => e.stopPropagation()}
-                  onChange={(e) =>
-                    selectRow(
-                      accountId,
-                      c.key,
-                      (e.nativeEvent as globalThis.MouseEvent).shiftKey ? 'range' : 'toggle'
-                    )
-                  }
-                  title={t('list.select')}
-                />
-                <div className="mail-row-main">
-                  <div className="mail-row-top">
-                    <span className="mail-row-from">
-                      {top.draft && <span className="mail-draft-tag">{t('list.draft')}</span>}
-                      {people || t('message.nobody')}
-                    </span>
-                    <VipBadge accountId={accountId} email={top.from[0]?.email} />
-                    {c.messages.length > 1 && <span className="mail-row-count">{c.messages.length}</span>}
-                    {top.encrypted && (
-                      <span title={t('list.encrypted')}>
-                        <Lock size={12} className="mail-row-icon" />
-                      </span>
-                    )}
-                    {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
-                    {top.answered && <Send size={12} className="mail-row-icon" />}
-                    {unified && (
-                      <span className="mail-row-account" title={emailOf(top.account)}>
-                        {mailAccountLabel(names, accountOf(top.account), top.account)}
-                      </span>
-                    )}
-                    <span className="mail-row-date" title={new Date(top.date).toLocaleString(dateLocale())}>
-                      {snoozedUntil ? t('list.back', { when: when(snoozedUntil) }) : when(top.date)}
-                    </span>
-                  </div>
-                  <div className="mail-row-subject">
-                    {top.subject || t('message.noSubject')}
-                    {[...new Set(c.messages.flatMap((m) => m.labels))].slice(0, 3).map((l) => (
-                      <span key={l} className="mail-label">
-                        {ncTagNames.get(l) ?? labelName(l)}
-                      </span>
-                    ))}
-                  </div>
-                  {top.preview && <div className="mail-row-preview">{top.preview}</div>}
-                </div>
-                <button
-                  className={`mail-row-star${c.flagged ? ' on' : ''}`}
-                  title={c.flagged ? t('list.unstar') : t('list.star')}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    void setStarred(accountId, c.messages, !c.flagged)
-                  }}
-                >
-                  <Star size={15} />
-                </button>
-              </div>
-            )
-          })
+          rows.map((c) => (
+            <ConversationRow
+              key={c.key}
+              accountId={accountId}
+              c={c}
+              selected={selected.has(c.key)}
+              open={state?.open?.key === c.key}
+              toRecipients={toRecipients}
+              snoozedUntil={state?.snoozed[c.key]}
+              account={
+                unified
+                  ? {
+                      label: mailAccountLabel(names, accountOf(c.messages[0].account), c.messages[0].account),
+                      email: emailOf(c.messages[0].account)
+                    }
+                  : undefined
+              }
+              onClick={(e) => click(e, c)}
+              onContextMenu={(e) => contextMenu(e, c)}
+            />
+          ))
         )}
         {list?.loading && !!list.messages.length && (
           <div className="mail-list-more">

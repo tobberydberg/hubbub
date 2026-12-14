@@ -39,7 +39,14 @@ in **Settings → Mail → Account**:
 - **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
   In a conversation, the newest and the unread messages are open; click an earlier one to open it, and
   click an open message's header bar (or its date, from the keyboard) to collapse it again.
-- **Choose several**: ⌘-click (Ctrl-click) and Shift-click, then act on all of them from the bar above.
+- **Sender pictures** in the list and above each message: your contact's photo, or the picture of the
+  Nextcloud user with that address, then a colleague's picture from your organisation's Microsoft 365
+  directory (when a Microsoft account with the directory is connected; only for addresses at its own domain).
+  Everyone else gets their initials. Hubbub never asks an outside service such as Gravatar, which would tell
+  it who mails you. Turn them off, or choose where they come from, in **Settings → Mail → Reading → Sender
+  pictures**.
+- **Choose several**: ⌘-click (Ctrl-click) and Shift-click (or tick the box that shows over a sender's
+  picture), then act on all of them from the bar above.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
 - **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked

@@ -566,6 +566,13 @@
       "title": "Name in the list",
       "titleFor": "Name in the list for {{address}}",
       "sub": "Shown instead of the address in Mail’s sidebar, the From list and All accounts. Only in Hubbub."
+    },
+    "pictures": {
+      "title": "Sender pictures",
+      "sub": "Show the sender’s picture in the list and the reader.",
+      "nextcloud": "From Nextcloud: users and contacts with a photo",
+      "microsoft": "From Microsoft 365: colleagues in your organisation",
+      "others": "Everyone else gets their initials."
     }
   },
   "invitations": {
@@ -1046,7 +1053,8 @@
     "msAccounts": "microsoft outlook account sign in again remove hub parts",
     "sharedAlerts": "shared calendar someone else others reminders notifications today follow up busy",
     "mailUnified": "all accounts unified inboxes combined merged together one inbox folders",
-    "mailAccountNames": "account name label rename nickname"
+    "mailAccountNames": "account name label rename nickname",
+    "mailSenderPictures": "avatar photo picture face profile image initials"
   },
   "callsUx": {
     "selfView": {

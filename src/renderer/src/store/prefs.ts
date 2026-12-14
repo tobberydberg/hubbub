@@ -310,6 +310,8 @@ export interface PrefsState {
   mailQuotedText: 'folded' | 'shown'
   /** Mail: messages grouped into conversations in the list */
   mailConversations: boolean
+  /** Mail: pictures of senders in the list and the reader, and where they may come from (initials otherwise) */
+  mailSenderPictures: { show: boolean; nextcloud: boolean; microsoft: boolean }
   /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
   mailUnified: Record<string, MailFolderRole[]>
   /** Mail: the accounts shown folded in the sidebar (by mail account id, "unified" for All accounts), per server */
@@ -474,6 +476,7 @@ export const usePrefs = create<PrefsState>()(
       mailMarkRead: '3s',
       mailQuotedText: 'folded',
       mailConversations: true,
+      mailSenderPictures: { show: true, nextcloud: true, microsoft: true },
       mailUnified: {},
       mailCollapsedAccounts: {},
       mailAccountNames: {},
