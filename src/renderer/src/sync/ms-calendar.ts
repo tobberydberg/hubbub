@@ -5,9 +5,13 @@ import {
   graphCalendar,
   graphEvent,
   graphEventBody,
+  graphTime,
   isMsHref,
+  msEventHref,
   occurrenceIdOf,
   parseMsHref,
+  shiftedRecurrence,
+  toGraphTime,
   type GraphCalendar,
   type GraphEvent
 } from '@renderer/lib/graph-map'
@@ -195,65 +199,49 @@ const eventPath = (e: CalendarEvent, onlyThis: boolean): { ms: string; path: str
   return { ms: ref.ms, path: `/me/events/${encodeURIComponent(id)}` }
 }
 
-/** Makes or changes an event in a Microsoft calendar; false when it couldn't (a toast says why) */
-export async function saveMsEvent(
+/**
+ * Makes or changes an event in a Microsoft calendar, and reads the calendar again; throws when it can't.
+ * Gives the event's path
+ */
+export async function writeMsEvent(
   serverId: string,
   calendarHref: string,
   draft: EventDraft,
   existing?: CalendarEvent
-): Promise<boolean> {
-  try {
-    if (existing && existing.calendarHref !== calendarHref)
-      throw new Error(t('notices:microsoft.noMoveBetweenCalendars'))
-    const ref = parseMsHref(calendarHref)
-    if (!ref?.id) throw new Error('Unknown calendar')
-    // One occurrence changed is that occurrence; its series keeps its repeating
-    const body = graphEventBody(existing?.recurrenceId ? { ...draft, repeat: 'keep' } : draft, !existing)
-    if (existing) {
-      const { ms, path } = eventPath(existing, true)
-      await graph(ms, { method: 'PATCH', path, body })
-    } else
-      await graph(ref.ms, {
-        method: 'POST',
-        path: `/me/calendars/${encodeURIComponent(ref.id)}/events`,
-        body
-      })
-    showToast(
-      t(
-        existing
-          ? draft.attendees.length
-            ? 'notices:microsoft.savedTold'
-            : 'notices:microsoft.saved'
-          : draft.attendees.length
-            ? 'notices:microsoft.createdInvited'
-            : 'notices:microsoft.created'
-      )
-    )
-    await changed(serverId, calendarHref)
-    return true
-  } catch (err) {
-    showToast(t('notices:microsoft.eventNotSaved', { error: msErrorText(err) }), 'error')
-    return false
+): Promise<string> {
+  if (existing && existing.calendarHref !== calendarHref)
+    throw new Error(t('notices:microsoft.noMoveBetweenCalendars'))
+  const ref = parseMsHref(calendarHref)
+  if (!ref?.id) throw new Error('Unknown calendar')
+  // One occurrence changed is that occurrence; its series keeps its repeating
+  const body = graphEventBody(existing?.recurrenceId ? { ...draft, repeat: 'keep' } : draft, !existing)
+  let href = existing?.href
+  if (existing) {
+    const { ms, path } = eventPath(existing, true)
+    await graph(ms, { method: 'PATCH', path, body })
+  } else {
+    const made = await graph<GraphEvent | undefined>(ref.ms, {
+      method: 'POST',
+      path: `/me/calendars/${encodeURIComponent(ref.id)}/events`,
+      body
+    })
+    href = made?.id ? msEventHref(calendarHref, made.id) : undefined
   }
+  await changed(serverId, calendarHref)
+  return href ?? calendarHref
 }
 
-export async function deleteMsEvent(
+/** Deletes an event (or one occurrence) in a Microsoft calendar, and reads the calendar again; throws when it can't */
+export async function removeMsEvent(
   serverId: string,
   event: CalendarEvent,
   onlyThis: boolean
-): Promise<boolean> {
-  try {
-    const { ms, path } = eventPath(event, onlyThis)
-    await graph(ms, { method: 'DELETE', path }).catch((err: unknown) => {
-      if ((err as { status?: number }).status !== 404) throw err
-    })
-    showToast(t('notices:microsoft.eventDeleted'))
-    await changed(serverId, event.calendarHref)
-    return true
-  } catch (err) {
-    showToast(t('notices:microsoft.eventNotDeleted', { error: msErrorText(err) }), 'error')
-    return false
-  }
+): Promise<void> {
+  const { ms, path } = eventPath(event, onlyThis)
+  await graph(ms, { method: 'DELETE', path }).catch((err: unknown) => {
+    if ((err as { status?: number }).status !== 404) throw err
+  })
+  await changed(serverId, event.calendarHref)
 }
 
 const ANSWERED: Partial<
@@ -289,39 +277,66 @@ export async function answerMsEvent(
   }
 }
 
-/** Moves an event to another time (dragged in the calendar) */
+/**
+ * Moves an event to another time (dragged in the calendar). For one occurrence of a repeating event, with
+ * `scope` "all" the whole series moves (and stretches) as much; else only that occurrence
+ */
 export async function retimeMsEvent(
   serverId: string,
   event: CalendarEvent,
   start: number,
-  end: number
+  end: number,
+  scope: 'this' | 'all' = 'this'
 ): Promise<boolean> {
   try {
-    const { ms, path } = eventPath(event, true)
-    const body = graphEventBody(
-      {
-        title: event.title,
-        start,
-        end,
-        allDay: event.allDay,
-        location: event.location ?? '',
-        description: event.description ?? '',
-        reminder: event.reminders[0] ?? null,
-        repeat: 'keep',
-        attendees: []
-      },
-      false
-    )
-    await graph(ms, {
-      method: 'PATCH',
-      path,
-      body: { start: body.start, end: body.end, isAllDay: body.isAllDay }
-    })
+    if (scope === 'all' && event.recurrenceId) {
+      const { ms, path } = eventPath(event, false)
+      await graph(ms, { method: 'PATCH', path, body: await seriesRetimed(ms, path, event, start, end) })
+    } else {
+      const { ms, path } = eventPath(event, true)
+      await graph(ms, {
+        method: 'PATCH',
+        path,
+        body: {
+          start: toGraphTime(start, event.allDay),
+          end: toGraphTime(end, event.allDay),
+          isAllDay: event.allDay
+        }
+      })
+    }
     await changed(serverId, event.calendarHref)
     return true
   } catch (err) {
     showToast(t('notices:microsoft.eventNotMoved', { error: msErrorText(err) }), 'error')
     return false
+  }
+}
+
+/** The series' new times (and recurrence, when it moved to other days), from one occurrence moved */
+async function seriesRetimed(
+  ms: string,
+  path: string,
+  event: CalendarEvent,
+  start: number,
+  end: number
+): Promise<Record<string, unknown>> {
+  const master = await graph<GraphEvent>(ms, {
+    method: 'GET',
+    path,
+    query: { $select: 'start,end,isAllDay,recurrence' },
+    headers: HEADERS
+  })
+  const allDay = !!master.isAllDay
+  const from = graphTime(master.start, allDay)
+  const length = graphTime(master.end, allDay) - from + (end - start) - (event.end - event.start)
+  const to = from + (start - event.start)
+  const day = (ms: number): string => toGraphTime(ms, true).dateTime.slice(0, 10)
+  return {
+    start: toGraphTime(to, allDay),
+    end: toGraphTime(to + length, allDay),
+    ...(master.recurrence && day(to) !== day(from)
+      ? { recurrence: shiftedRecurrence(master.recurrence, day(from), day(to)) }
+      : {})
   }
 }
 

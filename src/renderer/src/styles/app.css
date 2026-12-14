@@ -2048,6 +2048,10 @@ a:hover {
   text-transform: none;
   letter-spacing: normal;
 }
+/* A menu opened from a dialog shows above it */
+.modal-backdrop ~ .menu {
+  z-index: 250;
+}
 .menu-item {
   display: flex;
   align-items: center;
@@ -4937,12 +4941,24 @@ textarea.input {
   box-shadow: 0 0 0 2px var(--button-bg);
   z-index: 2;
 }
-/* Moving and resizing with the mouse (event-drag.ts) */
+/* Moving and resizing with the mouse (event-drag.ts): a move cursor, and grips on the edges on hover */
+.cal-event {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.cal-col > .cal-event.movable,
+.cal-allday-cell > .cal-event.movable,
+.cal-month-cell > .cal-event.movable {
+  cursor: move;
+}
+.cal-event.chip.movable {
+  position: relative;
+}
 .cal-resize {
   position: absolute;
   left: 0;
   right: 0;
-  height: 6px;
+  height: 7px;
   cursor: ns-resize;
   z-index: 2;
 }
@@ -4951,6 +4967,85 @@ textarea.input {
 }
 .cal-resize.bottom {
   bottom: 0;
+}
+.cal-resize.end {
+  left: auto;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  height: auto;
+  cursor: ew-resize;
+}
+.cal-resize::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 24px;
+  height: 3px;
+  margin-left: -12px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.cal-resize.bottom::after {
+  top: auto;
+  bottom: 2px;
+}
+.cal-resize.end::after {
+  left: auto;
+  right: 2px;
+  top: 50%;
+  width: 3px;
+  height: 12px;
+  margin: -6px 0 0;
+}
+.cal-event.movable:hover .cal-resize::after,
+.cal-resize:hover::after {
+  opacity: 0.9;
+}
+body.cal-dragging .cal-resize::after {
+  opacity: 0;
+}
+/* Beside the pointer while dragging: the new time, or why it can't move */
+.cal-drag-tip {
+  position: fixed;
+  z-index: 300;
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: var(--center-channel-color);
+  color: var(--center-channel-bg);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--elevation-2);
+}
+.cal-drag-tip.blocked {
+  background: var(--error-text-color, #d24b4e);
+  color: #fff;
+}
+body.cal-drag-blocked,
+body.cal-drag-blocked * {
+  cursor: not-allowed !important;
+  user-select: none;
+}
+/* A repeating event dropped: this one or all of them? */
+.cal-drop-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+}
+.cal-drop-ask-title {
+  margin: 0;
+  font-weight: 600;
+}
+.cal-drop-ask-buttons {
+  display: flex;
+  gap: 8px;
 }
 .cal-event.dragging {
   opacity: 0.4;
@@ -4967,6 +5062,68 @@ body.cal-dragging,
 body.cal-dragging * {
   cursor: grabbing !important;
   user-select: none;
+}
+/* Saved in the background (event-jobs.ts): striped with a spinner while it's saved; red when it wasn't */
+.cal-event.pending,
+.cal-agenda-row.job-running {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--c) 30%, var(--center-channel-bg)) 0 8px,
+    color-mix(in srgb, var(--c) 16%, var(--center-channel-bg)) 8px 16px
+  );
+  cursor: progress;
+}
+.cal-agenda-row.job-running {
+  --c: var(--button-bg);
+}
+.cal-event.failed,
+.cal-agenda-row.job-failed {
+  box-shadow: inset 0 0 0 2px var(--error-text-color);
+}
+.cal-event-job {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--cc-64);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cal-event-job.failed {
+  flex-wrap: wrap;
+  color: var(--error-text-color);
+  font-weight: 600;
+  white-space: normal;
+}
+.cal-job-actions {
+  display: flex;
+  gap: 4px;
+}
+.cal-job-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  border-radius: 4px;
+  background: var(--error-text-color);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cal-job-btn + .cal-job-btn {
+  background: var(--cc-16);
+  color: var(--center-channel-color);
+}
+.spinner.tiny {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-width: 2px;
+  border-color: var(--cc-24);
+  border-top-color: var(--c, var(--button-bg));
 }
 .cal-event.cut,
 .cal-agenda-row.cut {
@@ -5407,58 +5564,167 @@ body.cal-dragging * {
   font-size: 18px;
   font-weight: 600;
 }
-.event-form-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* Start and End, each a row: label, date, time */
-.event-form-times {
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 12px;
-  margin-top: 4px;
-}
-.event-form-times .field-label {
-  margin: 0;
-}
-.event-form-pair {
-  display: flex;
-  gap: 8px;
-}
-.event-form-pair .input[type='date'] {
-  flex: 3 1 0;
-  min-width: 0;
-}
-.event-form-pair .input[type='time'] {
-  flex: 2 1 0;
-  min-width: 0;
-}
-.event-form-row select {
-  width: auto;
-  margin-left: auto;
-}
-.event-form-toggle {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-weight: 600;
-}
-.event-form-toggle.talk {
-  margin-top: 8px;
-}
-.event-form-toggle .help {
-  flex-basis: 100%;
-  margin: 0 0 0 46px;
-  font-weight: 400;
-}
 .event-form-has-talk {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* The event form's rows: an icon on the left, then the fields */
+.modal:has(> .modal-body > .event-form) {
+  width: 720px;
+}
+.ev-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ev-line.ev-top {
+  align-items: flex-start;
+}
+.ev-line > .input,
+.ev-line > .ev-guest-drop,
+.ev-line > .ev-files {
+  flex: 1;
+  min-width: 0;
+}
+.ev-line-icon {
+  flex: none;
+  width: 22px;
+  color: var(--cc-64);
+}
+.ev-line.ev-top > .ev-line-icon {
+  margin-top: 12px;
+}
+.ev-line > .help {
+  margin: 0;
+}
+.ev-indent {
+  margin-left: 32px;
+}
+/* When: start date, start time – end time, end date, and All day at the end (wrapping in a narrow window) */
+.ev-when {
+  align-items: flex-start;
+}
+.ev-when > .ev-line-icon {
+  margin-top: 10px;
+}
+.ev-when-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* Its fields wrap one by one, All day staying beside the last */
+.ev-when-times {
+  display: contents;
+}
+.ev-when-times .input {
+  height: 36px;
+  padding: 0 8px;
+}
+.ev-when-times .input[type='date'] {
+  width: 138px;
+}
+.ev-when-times .input[type='time'] {
+  width: 92px;
+}
+/* Book a room: its door in the row of icons */
+.event-form .room-picker {
+  gap: 10px;
+  margin-top: 0;
+}
+.event-form .room-picker > svg {
+  flex: none;
+  width: 22px;
+}
+.ev-when-dash {
+  color: var(--cc-64);
+}
+.ev-allday {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* Repeat, Calendar and Reminder: small buttons, each with its menu */
+.ev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ev-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--cc-08);
+  color: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ev-chip:hover:not(:disabled) {
+  background: var(--cc-16);
+}
+.ev-chip:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+.ev-chip > svg {
+  flex: none;
+  color: var(--cc-64);
+}
+.ev-chip-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ev-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--cc-08);
+}
+.ev-talk-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.ev-talk-title {
+  font-weight: 600;
+}
+.ev-talk-text .help {
+  margin: 0;
+  font-size: 12.5px;
+}
+.ev-password-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ev-password-row .pw-field {
+  flex: 1;
+  min-width: 0;
+}
+.ev-password-lock {
+  flex: none;
+  color: var(--cc-64);
+}
+.ev-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 9px;
 }
 .error-text {
   margin: 0;
@@ -5579,23 +5845,6 @@ body.cal-dragging * {
 }
 
 /* Repeat editor */
-.repeat {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.repeat-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.repeat-head select {
-  flex: 1;
-  min-width: 0;
-}
-.repeat-head .btn-link {
-  white-space: nowrap;
-}
 .repeat-box {
   display: flex;
   flex-direction: column;
@@ -5695,9 +5944,6 @@ body.cal-dragging * {
   padding-top: 10px;
   border-top: 1px solid var(--cc-12);
   font-weight: 600;
-}
-.repeat-summary-inline {
-  margin: 0;
 }
 
 /* Left sidebar width handle */
@@ -13566,6 +13812,19 @@ button.cv-more:hover {
 .pending-btn.failed {
   color: var(--away-indicator);
 }
+/* Events being saved or deleted: said in words, the button as wide as it needs */
+.pending-btn.working {
+  width: auto;
+  grid-auto-flow: column;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sidebar-header-text-color) 10%, transparent);
+}
+.pending-working {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
 .pending-count {
   position: absolute;
   top: -3px;
@@ -14665,10 +14924,7 @@ button.tasks-origin.active {
   white-space: nowrap;
 }
 .event-form-password {
-  margin-left: 46px;
-}
-.event-form-password .field-label {
-  margin-top: 8px;
+  margin-left: 32px;
 }
 .event-form-password .help {
   margin: 4px 0 0;

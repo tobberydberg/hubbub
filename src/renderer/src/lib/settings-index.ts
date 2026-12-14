@@ -461,6 +461,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('calendar', 'view', 'calendar.invitationBadge.title', ['index.invitationBadge'], ['invitationBadge']),
   e('calendar', 'tasks', 'calendar.tasks.title', ['index.calendarTasks'], ['calendarTasks']),
   e('calendar', 'tasks', 'deck.calendar.title', ['deck.index'], ['deck:calendar']),
+  e('calendar', 'meetings', 'calendar.eventTalk.title', ['index.eventTalk'], ['eventTalk']),
   e('calendar', 'meetings', 'calendar.meetingStrip.title', ['index.meetingStrip'], ['meetingStrip']),
   e('calendar', 'meetings', 'calendar.sharedAlerts.title', ['index.sharedAlerts'], ['sharedCalendarAlerts']),
   e(

@@ -71,6 +71,9 @@ export function CalendarPage() {
         </Section>
       )}
       <Section page="calendar" id="meetings">
+        <Row title={t('calendar.eventTalk.title')} sub={t('calendar.eventTalk.sub')}>
+          <Toggle on={prefs.eventTalk} onChange={(v) => prefs.set({ eventTalk: v })} />
+        </Row>
         <Row title={t('calendar.meetingStrip.title')} sub={t('calendar.meetingStrip.sub')}>
           <Toggle on={prefs.meetingStrip} onChange={(v) => prefs.set({ meetingStrip: v })} />
         </Row>

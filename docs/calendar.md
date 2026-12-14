@@ -28,19 +28,38 @@ show. Week numbers, weekends in the week view and tasks with a due date can be s
 
 - **New event**, click a free time in the day or week view, press <kbd>C</kbd>, or drop a mail, a message, a
   file or a person on a time.
-- Set the title, the time or all day, how it **repeats** (every few days, weeks, months or years, on chosen
-  days, ending never, after a number of times or on a date), the calendar, the place, a reminder and a
-  description.
-- **Invite** people of your server or anyone by email address; Nextcloud sends the invitations, updates and
-  cancellations. **Find a time** shows when everyone is busy, with a button for the next time all are free.
-  **Book a room** when your server has rooms.
-- **Add a Talk conversation** makes the meeting's conversation, with a [password for guests](calls.md#meeting-passwords-and-guests)
-  if you like.
+- The form, top to bottom: the title; when, on one line (start date and time, end time and date), with
+  **All day** at its end; three small buttons for how it **repeats**, the **calendar** (with its colour)
+  and the **reminder**, each with its menu. **Custom…** in the repeat menu shows the full rule below: every
+  few days, weeks, months or years, on chosen days, ending never, after a number of times or on a date.
+- **Talk conversation** makes the meeting's conversation; it's on to start with when your server has Talk
+  (**Settings → Calendar → Add a Talk conversation to new events**), and you can switch it off per event.
+  **Password for guests** next to it shows a [password](calls.md#meeting-passwords-and-guests), made up for
+  you, which × takes away again; where your server asks for one it's always there.
+- **Invite** people of your server or anyone by email address (or drop a person on the field); Nextcloud
+  sends the invitations, updates and cancellations. **Find a time** shows when everyone is busy, with a
+  button for the next time all are free. Then the place (**Book a room** when your server has rooms), the
+  description and files, and with people invited whether they may forward it or propose a new time.
 - **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
-- **Drag an edge** of an event in the day or week view to change when it starts or ends, or **hold the
-  mouse button down** on an event and drag it to another time or day (also in the month view). Times snap
-  to quarter hours, and **Esc** puts it back. That's for your own events; a repeating one moves in its
-  **Edit** dialog.
+- **Save** closes the form at once: the event shows in the calendar straight away, striped with a small
+  spinner, while Hubbub shares the files, makes the Talk conversation, saves it and sends the invitations
+  (which can take a while); the button top right says **Saving 1 event** meanwhile. When it's done a
+  message says so, with **Open**. If it couldn't be saved it stays with a red edge and **Retry** and
+  **Edit**: Edit opens the form again with everything as you typed it. A change to an event shows its
+  new values the same way while it's saved. A Talk conversation is offered for events in your Nextcloud
+  calendars (a Microsoft 365 calendar has Teams).
+- **Delete** takes the event away at once, with **Undo** for a few seconds before it's really deleted;
+  if deleting fails it comes back and a message says why. Offline, saves and deletes wait with your
+  other changes.
+- **Drag an event** to another time or day (in the day, week and month views); a click that doesn't move
+  still opens it. Hovering shows grips on its top and bottom edges: drag one to change when it starts or
+  ends. In the month view and the all-day row, drag the end of an all-day or multi-day event to make it
+  longer or shorter. Times snap to quarter hours, the new time shows beside the pointer, and **Esc** puts
+  it back. Dropping a **repeating** event asks whether to move **this one** (it becomes a changed
+  occurrence) or **all of them** (the whole series moves as much, also to another weekday; occurrences
+  left out or changed on their own move along); **Cancel** puts it back. That's for Nextcloud and
+  Microsoft 365 calendars alike. Meetings someone else organizes and events in read-only calendars can't
+  be dragged: the pointer says why.
 - **Right-click** an event to answer it, edit it, move it to another calendar, cut, copy or duplicate it,
   email or message the people invited, copy its details, forward the invitation, open it in Nextcloud
   Calendar, or delete it (one occurrence or the whole series). Right-click a free time to paste.

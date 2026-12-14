@@ -68,7 +68,7 @@ export const movedHref = (href: string, calendarHref: string): string =>
   `${calendarHref.replace(/\/?$/, '/')}${href.split('/').pop()}`
 
 /** An event as a draft makes it */
-function fromDraft(base: CalendarEvent, draft: EventDraft): CalendarEvent {
+export function fromDraft(base: CalendarEvent, draft: EventDraft): CalendarEvent {
   return {
     ...base,
     title: draft.title.trim() || t('notices:libCaldav.untitledEvent'),
@@ -79,7 +79,15 @@ function fromDraft(base: CalendarEvent, draft: EventDraft): CalendarEvent {
     description: draft.description || undefined,
     attendees: draft.attendees.map((a) => {
       const before = base.attendees.find((p) => p.email?.toLowerCase() === a.email.toLowerCase())
-      return before ?? { name: a.name, email: a.email, answer: 'NEEDS-ACTION', isMe: false }
+      return (
+        before ?? {
+          name: a.name,
+          email: a.email,
+          answer: 'NEEDS-ACTION',
+          isMe: false,
+          ...(a.room ? { resource: true } : {})
+        }
+      )
     }),
     reminders: draft.reminder === null ? [] : [draft.reminder]
   }

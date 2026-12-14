@@ -17,6 +17,7 @@ import {
   msCalendarHref,
   occurrenceIdOf,
   parseMsHref,
+  shiftedRecurrence,
   toGraphTime,
   type GraphEvent
 } from './graph-map'
@@ -431,5 +432,34 @@ describe('busy time from a Microsoft calendar', () => {
     const again = wantedBlocks('src', msBusyEvents([occurrence('o2', '15')], href), false)
     expect(new Set(once.map((b) => b.uid)).size).toBe(2)
     expect(once[1].uid).toBe(again[0].uid)
+  })
+})
+
+describe('shiftedRecurrence', () => {
+  const weekly = {
+    pattern: { type: 'weekly' as const, interval: 1, daysOfWeek: ['monday', 'thursday'] },
+    range: { type: 'endDate' as const, startDate: '2026-12-14', endDate: '2027-03-01' }
+  }
+  it('moves the weekdays and the first and last day along', () => {
+    expect(shiftedRecurrence(weekly, '2026-12-14', '2026-12-16')).toEqual({
+      pattern: { type: 'weekly', interval: 1, daysOfWeek: ['wednesday', 'saturday'] },
+      range: { type: 'endDate', startDate: '2026-12-16', endDate: '2027-03-03' }
+    })
+  })
+  it('goes round the week backwards', () => {
+    expect(shiftedRecurrence(weekly, '2026-12-14', '2026-12-13').pattern.daysOfWeek).toEqual([
+      'sunday',
+      'wednesday'
+    ])
+  })
+  it('moves a day of the month round the end of the month, and a month round the year', () => {
+    const yearly = {
+      pattern: { type: 'absoluteYearly' as const, interval: 1, dayOfMonth: 31, month: 12 },
+      range: { type: 'noEnd' as const, startDate: '2026-12-31' }
+    }
+    expect(shiftedRecurrence(yearly, '2026-12-31', '2027-01-01')).toEqual({
+      pattern: { type: 'absoluteYearly', interval: 1, dayOfMonth: 1, month: 1 },
+      range: { type: 'noEnd', startDate: '2027-01-01' }
+    })
   })
 })

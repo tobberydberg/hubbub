@@ -248,6 +248,8 @@ export type ModalState =
       allDay?: boolean
       /** A copy of another event: what the new one starts with */
       template?: EventTemplate
+      /** A save that failed (its job's id): the form opens again as it was filled in */
+      restore?: string
     }
 
 /** What a copied or duplicated event takes over from the original */

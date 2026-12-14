@@ -3,7 +3,16 @@ import { eventFromDrop } from '@renderer/sync/drops'
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { t as tr } from '@renderer/i18n'
-import { CalendarX2, ChevronLeft, ChevronRight, Lock, RefreshCw, Video } from 'lucide-react'
+import {
+  CalendarX2,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  Pencil,
+  RefreshCw,
+  RotateCcw,
+  Video
+} from 'lucide-react'
 import type { CalendarEvent, CalendarInfo } from '@renderer/lib/caldav'
 import {
   DAY_MS,
@@ -43,6 +52,10 @@ import {
   setCalendarDate
 } from '@renderer/sync/calendar'
 import { dateLocale } from '@renderer/lib/locale'
+import { lastDayOf } from '@renderer/lib/calendar-drag'
+import { Popover } from '../common/Menu'
+import { saveFor, withJobs, type EventJob } from '@renderer/lib/event-jobs'
+import { editSave, retrySave, useEventJobs } from '@renderer/sync/event-jobs'
 import { previewOn, useEventDrag, type DragPreview, type EventDrag } from './event-drag'
 
 // The calendar of one server: day, week, month or agenda, from the user's Nextcloud calendars.
@@ -105,7 +118,10 @@ export function CalendarView({ account }: { account: AccountState }) {
   }, [data?.view, hidden, taskData])
   // Moved or resized with the mouse: at the new time while that's saved
   const drag = useEventDrag(accountId, HOUR_PX)
-  const events = drag.placed(listed)
+  // Saved or deleted in the background: as it will be, meanwhile
+  const jobs = useEventJobs((s) => s.jobs)
+  const withWork = useMemo(() => withJobs(listed, jobs, accountId), [listed, jobs, accountId])
+  const events = drag.placed(withWork)
   const shownDays = view === 'week' && !weekends ? days.filter((d) => !isWeekend(d)) : days
 
   const setView = (v: CalendarViewKind): void => usePrefs.getState().set({ calendarView: v })
@@ -117,7 +133,7 @@ export function CalendarView({ account }: { account: AccountState }) {
       e.preventDefault()
       e.stopPropagation()
       // A task has its menu in Tasks
-      if (event.id.startsWith(TASK_EVENT)) return
+      if (event.id.startsWith(TASK_EVENT) || jobOf(event)) return
       setSlotMenu(null)
       setEventMenu({ anchor: { x: e.clientX, y: e.clientY }, event })
     },
@@ -225,6 +241,16 @@ export function CalendarView({ account }: { account: AccountState }) {
         />
       )}
       {eventMenu && <EventMenu accountId={accountId} state={eventMenu} onClose={() => setEventMenu(null)} />}
+      {drag.tip && (
+        <div
+          className={`cal-drag-tip${drag.tip.blocked ? ' blocked' : ''}`}
+          style={{ left: drag.tip.x + 14, top: drag.tip.y + 18 }}
+          aria-hidden
+        >
+          {drag.tip.text}
+        </div>
+      )}
+      {drag.question && <DropQuestion drag={drag} />}
       {slotMenu && <SlotMenu accountId={accountId} state={slotMenu} onClose={() => setSlotMenu(null)} />}
     </main>
   )
@@ -252,9 +278,20 @@ interface GridProps extends MenuProps {
   selected: string | null
 }
 
-/** Opens an event, or a task shown in the calendar in Tasks */
-const openItem = (accountId: string, e: CalendarEvent): void =>
-  e.id.startsWith(TASK_EVENT) ? showTask(accountId, e.href) : openEvent(accountId, e)
+/** The save under way for an event shown, if any */
+const jobOf = (e: CalendarEvent): EventJob | undefined => saveFor(useEventJobs.getState().jobs, e.id)
+
+/**
+ * Opens an event, or a task shown in the calendar in Tasks. One that couldn't be saved opens in its form
+ * again; one being saved waits
+ */
+const openItem = (accountId: string, e: CalendarEvent): void => {
+  const job = jobOf(e)
+  if (job?.state === 'failed') editSave(job.id)
+  else if (job) return
+  else if (e.id.startsWith(TASK_EVENT)) showTask(accountId, e.href)
+  else openEvent(accountId, e)
+}
 
 const colorOf = (calendars: Record<string, CalendarInfo>, e: CalendarEvent): string =>
   calendars[e.calendarHref]?.color ?? 'var(--button-bg)'
@@ -269,10 +306,13 @@ const eventClass = (
     'cal-event',
     e.id === cutId ? 'cut' : '',
     drag?.preview?.event.id === e.id ? 'dragging' : '',
+    drag?.movable(e) ? 'movable' : '',
     e.myAnswer === 'NEEDS-ACTION' ? 'unanswered' : '',
     e.myAnswer === 'DECLINED' ? 'declined' : '',
     e.status === 'TENTATIVE' || e.myAnswer === 'TENTATIVE' ? 'tentative' : '',
-    e.id === selected ? 'selected' : ''
+    e.id === selected ? 'selected' : '',
+    jobOf(e)?.state === 'running' ? 'pending' : '',
+    jobOf(e)?.state === 'failed' ? 'failed' : ''
   ]
     .filter(Boolean)
     .join(' ')
@@ -294,7 +334,15 @@ const eventTitle = (e: CalendarEvent, calendars?: Record<string, CalendarInfo>, 
     e.location,
     e.myAnswer === 'NEEDS-ACTION' ? tr('calendar:view.notAnsweredYet') : '',
     shared ? tr('calendar:calendar.shared.eventReadOnly', { owner: shared.sharedBy }) : '',
-    drag?.movable(e) && !e.recurrenceId ? tr('calendar:view.holdToMove') : ''
+    jobOf(e)?.state === 'running'
+      ? tr('calendar:view.saving')
+      : jobOf(e)?.state === 'failed'
+        ? tr('calendar:view.notSavedError', { error: jobOf(e)?.error ?? '' })
+        : drag
+          ? drag.movable(e)
+            ? tr('calendar:view.dragToMove')
+            : (drag.blocked(e) ?? '')
+          : ''
   ]
     .filter(Boolean)
     .join('\n')
@@ -416,6 +464,7 @@ function TimeGrid({
                   onContextMenu={(ev) => onEventMenu(ev, e)}
                 >
                   {e.title}
+                  <EndGrip drag={drag} event={e} day={d} />
                 </button>
               ))}
             </div>
@@ -474,10 +523,14 @@ function TimeGrid({
                   onClick={() => openItem(accountId, p.event)}
                 >
                   <b>{p.event.title}</b>
-                  {p.height >= 40 && <span className="cal-event-time">{formatEventTime(p.event)}</span>}
+                  {/* Not saved: Retry and Edit take the time's place */}
+                  {p.height >= 40 && jobOf(p.event)?.state !== 'failed' && (
+                    <span className="cal-event-time">{formatEventTime(p.event)}</span>
+                  )}
+                  <JobLine event={p.event} short={p.height < 64} />
                   {p.event.talkToken && <Video size={12} className="cal-event-call" />}
                   {readOnlyShare(calendars, p.event) && <Lock size={11} className="cal-event-lock" />}
-                  {drag.movable(p.event) && !p.event.recurrenceId && (
+                  {drag.movable(p.event) && (
                     <>
                       {p.event.start >= d && (
                         <span
@@ -508,6 +561,103 @@ function TimeGrid({
         </div>
       </div>
     </div>
+  )
+}
+
+/** On an event being saved: what's being done; on one that couldn't be: Retry and Edit */
+function JobLine({ event, short }: { event: CalendarEvent; short: boolean }) {
+  const { t } = useTranslation(['calendar', 'common'])
+  const job = useEventJobs((s) => saveFor(s.jobs, event.id))
+  if (!job) return null
+  if (job.state === 'failed')
+    return (
+      <span className="cal-event-job failed" title={short ? t('view.notSaved') : undefined}>
+        {/* A short event has room for the buttons only: its red edge says it */}
+        {!short && <span>{t('view.notSaved')}</span>}
+        <span className="cal-job-actions">
+          {[
+            [t('common:actions.retry'), <RotateCcw size={11} key="i" />, () => retrySave(job.id)] as const,
+            [t('common:actions.edit'), <Pencil size={11} key="i" />, () => editSave(job.id)] as const
+          ].map(([label, icon, run]) => (
+            <span
+              key={label}
+              role="button"
+              tabIndex={0}
+              title={short ? label : undefined}
+              aria-label={label}
+              className="cal-job-btn"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation()
+                run()
+              }}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return
+                e.preventDefault()
+                e.stopPropagation()
+                run()
+              }}
+            >
+              {/* A short event has room for their icons */}
+              {short ? icon : label}
+            </span>
+          ))}
+        </span>
+      </span>
+    )
+  const people = event.attendees.filter((a) => !a.isMe && !a.resource).length
+  return (
+    <span className="cal-event-job">
+      <span className="spinner tiny" aria-hidden />
+      {job.step === 'files'
+        ? t('view.jobFiles')
+        : job.step === 'talk'
+          ? t('view.jobTalk')
+          : people
+            ? t('view.jobInviting', { count: people })
+            : t('view.saving')}
+    </span>
+  )
+}
+
+/** The end of an event in the month or the all-day row, on its last day: dragged, it ends on another day */
+function EndGrip({ drag, event, day }: { drag: EventDrag; event: CalendarEvent; day: number }) {
+  const { t } = useTranslation('calendar')
+  if (!drag.movable(event) || lastDayOf(event) !== day) return null
+  return (
+    <span
+      className="cal-resize end"
+      title={t('view.dragLastDay')}
+      onPointerDown={(ev) => drag.press(ev, event, 'end', 'day')}
+    />
+  )
+}
+
+/** A repeating event dropped at another time: only this occurrence, or all of them? */
+function DropQuestion({ drag }: { drag: EventDrag }) {
+  const { t } = useTranslation(['calendar', 'common'])
+  const q = drag.question
+  if (!q) return null
+  return (
+    <Popover
+      anchor={{ x: q.x, y: q.y + 8 }}
+      onClose={() => drag.answer(null)}
+      className="popover cal-drop-ask"
+      role="dialog"
+    >
+      <p className="cal-drop-ask-title">{q.resize ? t('view.changeRepeating') : t('view.moveRepeating')}</p>
+      <div className="cal-drop-ask-buttons">
+        <button className="btn btn-primary small" autoFocus onClick={() => drag.answer('this')}>
+          {t('panel.thisOne')}
+        </button>
+        <button className="btn btn-tertiary small" onClick={() => drag.answer('all')}>
+          {t('panel.allOfThem')}
+        </button>
+        <button className="btn small" onClick={() => drag.answer(null)}>
+          {t('common:actions.cancel')}
+        </button>
+      </div>
+    </Popover>
   )
 }
 
@@ -685,6 +835,7 @@ function MonthGrid({
                   >
                     {!e.allDay && <span className="cal-chip-time">{formatTime(Math.max(e.start, d))}</span>}
                     {e.title}
+                    <EndGrip drag={drag} event={e} day={d} />
                   </button>
                 ))}
                 {dayEvents.length > MONTH_CHIPS && (
@@ -753,7 +904,7 @@ function Agenda({
             return (
               <div
                 key={e.id}
-                className={`cal-agenda-row${e.id === selected ? ' selected' : ''}${e.id === cutId ? ' cut' : ''}`}
+                className={`cal-agenda-row${e.id === selected ? ' selected' : ''}${e.id === cutId ? ' cut' : ''}${jobOf(e) ? ` job-${jobOf(e)?.state}` : ''}`}
                 tabIndex={0}
                 role="button"
                 onClick={() => openItem(accountId, e)}

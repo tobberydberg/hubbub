@@ -1,6 +1,7 @@
 import { t } from '@renderer/i18n'
 import { isMsHref } from '@renderer/lib/graph-map'
-import { answerMsEvent, deleteMsEvent, saveMsEvent } from './ms-calendar'
+import { answerMsEvent, removeMsEvent, writeMsEvent } from './ms-calendar'
+import { msErrorText } from './microsoft'
 import { talk } from '@renderer/api/talk'
 import type { Answer, CalendarEvent } from '@renderer/lib/caldav'
 import {
@@ -166,96 +167,151 @@ export interface SaveRequest {
 /** Creates or changes an event. Resolves with false when it couldn't be saved (a toast says why). */
 export async function saveEvent(accountId: string, req: SaveRequest): Promise<boolean> {
   if (!allowed(accountId, 'change')) return false
+  const ms = isMsHref(req.calendarHref) || isMsHref(req.existing?.href)
+  try {
+    const saved = await writeEvent(accountId, await withConversation(accountId, req))
+    if (!ms) {
+      showToast(savedText(req, saved.queued))
+      afterChange(accountId, saved.queued)
+    }
+    return true
+  } catch (err) {
+    showToast(
+      ms
+        ? t('notices:microsoft.eventNotSaved', { error: msErrorText(err) })
+        : t('notices:events.saveFailed', { error: errorText(err) }),
+      'error'
+    )
+    return false
+  }
+}
+
+/** What's said once an event is saved (and kept to send when back online: `queued`) */
+export function savedText(req: SaveRequest, queued: boolean): string {
+  const ms = isMsHref(req.calendarHref) || isMsHref(req.existing?.href)
+  const invited = req.draft.attendees.length > 0
+  if (ms)
+    return t(
+      req.existing
+        ? invited
+          ? 'notices:microsoft.savedTold'
+          : 'notices:microsoft.saved'
+        : invited
+          ? 'notices:microsoft.createdInvited'
+          : 'notices:microsoft.created'
+    )
+  return (
+    (req.existing
+      ? invited
+        ? t('notices:events.savedAndTold')
+        : t('notices:events.saved')
+      : invited
+        ? t('notices:events.createdAndInvited')
+        : t('notices:events.created')) + (queued ? offlineNote() : '')
+  )
+}
+
+/**
+ * The request with its Talk conversation made and linked in the event (the link as its place, or in its
+ * description), when one is asked for; it needs the server. As it's then saved: without asking again
+ */
+export async function withConversation(accountId: string, req: SaveRequest): Promise<SaveRequest> {
+  if (!req.withTalk || req.existing?.talkToken) return { ...req, withTalk: false }
+  if (!serverReachable(accountId)) throw new Error(t('notices:events.offlineNoTalk'))
+  const made = await createEventConversation(
+    accountId,
+    req.draft,
+    req.talkParticipants ?? [],
+    req.talkPassword,
+    !!req.passwordInInvite
+  )
+  let draft = linkConversation(req.draft, made.link)
+  if (made.password)
+    draft = {
+      ...draft,
+      description: withInvitePassword(draft.description, made.password, !!req.passwordInInvite)
+    }
+  return { ...req, draft, withTalk: false, talkPassword: undefined }
+}
+
+/** An event saved: kept to send when back online, and where it is now */
+export interface Saved {
+  queued: boolean
+  /** The event's path (a Microsoft event's too), when known */
+  href?: string
+}
+
+/**
+ * Creates or changes an event (a Talk conversation asked for is made first, see withConversation). Throws
+ * when it can't; says nothing. A change made offline waits to be sent and shows meanwhile.
+ */
+export async function writeEvent(accountId: string, req: SaveRequest): Promise<Saved> {
+  if (!mayChange(calendarAccess(accountId))) throw new Error(t('notices:calendar.changesOff'))
   if (isMsHref(req.calendarHref) || isMsHref(req.existing?.href))
-    return saveMsEvent(accountId, req.calendarHref, req.draft, req.existing)
+    return { queued: false, href: await writeMsEvent(accountId, req.calendarHref, req.draft, req.existing) }
+  if (req.withTalk) req = await withConversation(accountId, req)
   // A meeting you organized from another of your addresses stays organized from that one
   const was = req.existing?.organizer
   const organizer = was?.isMe && was.email ? { name: was.name, email: was.email } : organizerFor(accountId)
-  try {
-    if (req.draft.attendees.length && !organizer) {
-      throw new Error(t('notices:events.noAddressForInvitations'))
-    }
-    let draft = req.draft
-    if (req.withTalk) {
-      if (!serverReachable(accountId)) throw new Error(t('notices:events.offlineNoTalk'))
-      const made = await createEventConversation(
-        accountId,
-        draft,
-        req.talkParticipants ?? [],
-        req.talkPassword,
-        !!req.passwordInInvite
-      )
-      draft = linkConversation(draft, made.link)
-      if (made.password) {
-        draft = {
-          ...draft,
-          description: withInvitePassword(draft.description, made.password, !!req.passwordInInvite)
-        }
-      }
-    }
-    const uid = req.existing ? undefined : newUid()
-    const data: EventSaveData = {
-      calendarHref: req.calendarHref,
-      draft,
-      organizer,
-      ...(req.existing
-        ? { existing: req.existing }
-        : { uid, href: `${req.calendarHref.replace(/\/?$/, '/')}${uid}.ics` })
-    }
-    const base = req.existing ? await keptEtag(accountId, req.existing.calendarHref, req.existing.href) : null
-    const later = await nowOrLater(
-      accountId,
-      serverReachable(accountId),
-      () => sendSave(accountId, data),
-      {
-        target: `event:${req.existing?.href ?? data.href}`,
-        kind: 'event.save',
-        op: req.existing ? 'update' : 'create',
-        label: req.existing
-          ? draft.title
-            ? t('notices:events.labelChanged', { title: draft.title })
-            : t('notices:events.labelChangedUntitled')
-          : draft.title
-            ? t('notices:events.labelMade', { title: draft.title })
-            : t('notices:events.labelMadeUntitled'),
-        data,
-        base
-      },
-      // A change to an event made or changed offline: one new event, or one change to the event as it was
-      (earlier, next) => {
-        const e = earlier as EventSaveData
-        const n = next as EventSaveData
-        // What the later change left as stored (made without the stored event at hand) is as the
-        // earlier one made it
-        const draft = foldDrafts(e.draft, n.draft)
-        if (e.existing) return { ...n, draft, existing: e.existing }
-        const href = movedHref(e.href ?? '', n.calendarHref)
-        return {
-          ...e,
-          draft,
-          organizer: n.organizer,
-          calendarHref: n.calendarHref,
-          href,
-          // Moved to another calendar: where it was is kept, since a try before may have made it there
-          ...(href !== e.href ? { earlierHrefs: earlierHrefs(e as SaveData, href) } : {})
-        } satisfies SaveData
-      }
-    )
-    showToast(
-      (req.existing
-        ? draft.attendees.length
-          ? t('notices:events.savedAndTold')
-          : t('notices:events.saved')
-        : draft.attendees.length
-          ? t('notices:events.createdAndInvited')
-          : t('notices:events.created')) + (later ? offlineNote() : '')
-    )
-    afterChange(accountId, later)
-    return true
-  } catch (err) {
-    showToast(t('notices:events.saveFailed', { error: errorText(err) }), 'error')
-    return false
+  if (req.draft.attendees.length && !organizer) {
+    throw new Error(t('notices:events.noAddressForInvitations'))
   }
+  const draft = req.draft
+  const uid = req.existing ? undefined : newUid()
+  const data: EventSaveData = {
+    calendarHref: req.calendarHref,
+    draft,
+    organizer,
+    ...(req.existing
+      ? { existing: req.existing }
+      : { uid, href: `${req.calendarHref.replace(/\/?$/, '/')}${uid}.ics` })
+  }
+  const base = req.existing ? await keptEtag(accountId, req.existing.calendarHref, req.existing.href) : null
+  const later = await nowOrLater(
+    accountId,
+    serverReachable(accountId),
+    () => sendSave(accountId, data),
+    {
+      target: `event:${req.existing?.href ?? data.href}`,
+      kind: 'event.save',
+      op: req.existing ? 'update' : 'create',
+      label: req.existing
+        ? draft.title
+          ? t('notices:events.labelChanged', { title: draft.title })
+          : t('notices:events.labelChangedUntitled')
+        : draft.title
+          ? t('notices:events.labelMade', { title: draft.title })
+          : t('notices:events.labelMadeUntitled'),
+      data,
+      base
+    },
+    // A change to an event made or changed offline: one new event, or one change to the event as it was
+    (earlier, next) => {
+      const e = earlier as EventSaveData
+      const n = next as EventSaveData
+      // What the later change left as stored (made without the stored event at hand) is as the
+      // earlier one made it
+      const draft = foldDrafts(e.draft, n.draft)
+      if (e.existing) return { ...n, draft, existing: e.existing }
+      const href = movedHref(e.href ?? '', n.calendarHref)
+      return {
+        ...e,
+        draft,
+        organizer: n.organizer,
+        calendarHref: n.calendarHref,
+        href,
+        // Moved to another calendar: where it was is kept, since a try before may have made it there
+        ...(href !== e.href ? { earlierHrefs: earlierHrefs(e as SaveData, href) } : {})
+      } satisfies SaveData
+    }
+  )
+  if (later) showPendingEvents(accountId)
+  const href = req.existing
+    ? req.calendarHref !== req.existing.calendarHref
+      ? movedHref(req.existing.href, req.calendarHref)
+      : req.existing.href
+    : data.href
+  return { queued: later, href }
 }
 
 /** A new event made offline and then moved to another calendar: the paths it had before, in order */
@@ -378,32 +434,32 @@ export async function moveEvent(
   }
 }
 
-/** Deletes an event, or one occurrence of a repeating event. */
-export async function deleteEvent(
+/**
+ * Deletes an event, or one occurrence of a repeating event; throws when it can't, says nothing. Offline
+ * it waits to be sent (`queued`), and the calendar shows it gone meanwhile.
+ */
+export async function removeEvent(
   accountId: string,
   event: CalendarEvent,
   onlyThis: boolean
-): Promise<boolean> {
-  if (!allowed(accountId, 'change')) return false
-  if (isMsHref(event.href)) return deleteMsEvent(accountId, event, onlyThis)
-  try {
-    const data: EventDeleteData = { event, onlyThis }
-    const later = await nowOrLater(accountId, serverReachable(accountId), () => sendDelete(accountId, data), {
-      target: `event:${event.href}`,
-      kind: 'event.delete',
-      // One occurrence taken out is a change to the series
-      op: onlyThis && event.recurrenceId ? 'update' : 'delete',
-      label: t('notices:events.labelDeleted', { title: event.title }),
-      data,
-      base: await keptEtag(accountId, event.calendarHref, event.href)
-    })
-    showToast(t('notices:events.deleted') + (later ? offlineNote() : ''))
-    afterChange(accountId, later)
-    return true
-  } catch (err) {
-    showToast(t('notices:events.deleteFailed', { error: errorText(err) }), 'error')
-    return false
+): Promise<{ queued: boolean }> {
+  if (!mayChange(calendarAccess(accountId))) throw new Error(t('notices:calendar.changesOff'))
+  if (isMsHref(event.href)) {
+    await removeMsEvent(accountId, event, onlyThis)
+    return { queued: false }
   }
+  const data: EventDeleteData = { event, onlyThis }
+  const later = await nowOrLater(accountId, serverReachable(accountId), () => sendDelete(accountId, data), {
+    target: `event:${event.href}`,
+    kind: 'event.delete',
+    // One occurrence taken out is a change to the series
+    op: onlyThis && event.recurrenceId ? 'update' : 'delete',
+    label: t('notices:events.labelDeleted', { title: event.title }),
+    data,
+    base: await keptEtag(accountId, event.calendarHref, event.href)
+  })
+  if (later) showPendingEvents(accountId)
+  return { queued: later }
 }
 
 async function sendDelete(accountId: string, data: EventDeleteData): Promise<void> {

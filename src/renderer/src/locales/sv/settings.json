@@ -832,6 +832,10 @@
       "title": "Räkna obesvarade inbjudningar",
       "sub": "På kalenderknappen under servern"
     },
+    "eventTalk": {
+      "title": "Lägg till en Talk-konversation i nya händelser",
+      "sub": "En ny händelse börjar med sin konversation för chatten och samtalet, med de du bjuder in från din server. Du kan stänga av det för varje händelse."
+    },
     "meetingStrip": {
       "title": "Nästa möte i chattens sidofält",
       "sub": "Från 10 minuter före ett möte med samtal tills det slutar, med Gå med"
@@ -1038,6 +1042,7 @@
     "msRegistration": "program-id klient-id tenant klientorganisation entra azure appregistrering microsoft",
     "msAccounts": "microsoft outlook konto logga in igen ta bort hubb delar",
     "sharedAlerts": "delad kalender någon annans andras påminnelser notiser idag följ upp upptagen",
+    "eventTalk": "talk konversation samtal möte ny händelse video chatt",
     "mailUnified": "alla konton samlad inkorg gemensam sammanslagen inkorgar mappar"
   },
   "callsUx": {

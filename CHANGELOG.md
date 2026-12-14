@@ -6,6 +6,39 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Events save in the background**: Save closes the form at once and the event shows in the calendar
+  straight away, striped with a small spinner (saying what it's doing: sharing the files, creating the
+  conversation, inviting), while Hubbub saves it; the top bar says **Saving 1 event**. When it's done a
+  message says “Design review saved; 2 people invited” with **Open**. If it fails, the event stays with a red
+  edge, **Retry** and **Edit** (the form opens again as you typed it), also listed under the button in the
+  top bar; nothing you typed is lost. Changes to an event show in place the same way. In Nextcloud and
+  Microsoft 365 calendars, and offline.
+- **Delete with Undo**: deleting an event (from its panel or the right-click menu) takes it away at once,
+  with **Undo** for 5 seconds before it's deleted; if deleting fails it comes back. It can't be deleted
+  twice by clicking again.
+
+- **Drag events at once**: an event moves as soon as you drag it, without holding the mouse button down
+  first; before, dragging straight away did nothing and letting go opened a new event where you let go.
+  A click still opens the event, **Esc** puts it back, and the new time shows beside the pointer. Grips
+  show on an event's top and bottom edges when you hover it.
+- **Drag repeating events**: when you let go, choose **This one** or **All of them**; all of them move as
+  much, also to another weekday (in Nextcloud and Microsoft 365 calendars).
+- **Change the length of all-day events** by dragging their end in the month view and the all-day row.
+- Dragging a meeting someone else organizes, or an event in a read-only calendar, shows a not-allowed
+  pointer and why it can't move.
+
+- **New events get a Talk conversation**: the new-event form starts with Talk conversation on when your
+  server has Talk; switch it off for an event that doesn't need one, or for all new events in **Settings →
+  Calendar → Add a Talk conversation to new events**. Changing an existing event is as before.
+
+- **A slimmer event form**: the time fits on one line, with All day at its end; how it repeats, the
+  calendar (now with its colour) and the reminder are three small buttons with menus under it; the Talk
+  conversation and the people you invite come next, with the password for guests behind a lock button
+  (made up for you when you click it, × takes it away; always there where your server asks for one). Every
+  row has its icon on the left. The full repeat rule is still under **Custom…**.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added
