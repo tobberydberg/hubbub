@@ -16,6 +16,13 @@ All notable changes to Hubbub are documented here. The format follows
   Everything in the composer works there. Closing the window keeps the message as a bar in Mail, saved as
   a draft; sending or discarding it closes the window. **Settings → Mail → Writing → Open new messages in
   their own window** opens every new message, reply and forward that way.
+- **Several signatures per address, with pictures and formatting**: **Settings → Mail → Signatures** keeps
+  any number of named signatures for each address you send from, written in an editor with bold, italic,
+  underline, colour, size, links, pictures and alignment, or pasted as HTML. Choose one for new messages
+  and one for replies and forwards. **Signature: …** at the bottom of the composer switches it for one
+  message, and changing the From address takes that address's. Pictures go inside the mail, so they show
+  even when the receiver blocks pictures from the web. Your signature from before is kept as the first
+  one; with Nextcloud Mail, the one for new messages is saved there too.
 
 ### Changed
 

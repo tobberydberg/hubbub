@@ -1,5 +1,6 @@
 // Signatures kept in Nextcloud Mail as well as in Hubbub. Nextcloud Mail keeps a sender address's
-// signature as HTML; Hubbub's are text, or HTML pasted from a signature generator.
+// signature as HTML; one Hubbub had before (see mail-signatures.ts) was text, or HTML pasted from a
+// signature generator.
 
 /** A sender address in Nextcloud Mail: an account's own, or one of its aliases */
 export interface NcSenderAddress {
@@ -32,39 +33,4 @@ export function signatureHtml(signature: string): string {
   if (!s) return ''
   if (looksLikeHtml(s)) return s
   return s.split(/\r?\n/).map(escapeHtml).join('<br>')
-}
-
-/** Elements a signature written as plain text becomes in Nextcloud Mail */
-const PLAIN_TAGS = new Set(['P', 'DIV', 'BR', 'SPAN'])
-
-/**
- * A signature from Nextcloud Mail to change in a text box: as text when it is only text (in paragraphs or
- * lines), else as its HTML, so formatting isn't lost by saving it back
- */
-export function signatureForEditing(html: string): string {
-  if (!looksLikeHtml(html)) return html
-  const doc = new DOMParser().parseFromString(html, 'text/html')
-  const all = [...doc.body.querySelectorAll('*')]
-  if (all.some((el) => !PLAIN_TAGS.has(el.tagName) || el.attributes.length)) return html
-  const lines: string[] = []
-  let line = ''
-  const walk = (n: Node): void => {
-    for (const c of n.childNodes) {
-      if (c.nodeType === 3) line += c.textContent ?? ''
-      else if ((c as Element).tagName === 'BR') {
-        lines.push(line)
-        line = ''
-      } else if ((c as Element).tagName === 'SPAN') walk(c)
-      else {
-        if (line) lines.push(line)
-        line = ''
-        walk(c)
-        if (line) lines.push(line)
-        line = ''
-      }
-    }
-  }
-  walk(doc.body)
-  if (line) lines.push(line)
-  return lines.join('\n').trim()
 }

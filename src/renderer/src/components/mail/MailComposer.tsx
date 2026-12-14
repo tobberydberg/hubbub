@@ -39,6 +39,7 @@ import {
   Lock,
   LockOpen,
   FileSignature,
+  Pencil,
   X
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -54,6 +55,14 @@ import {
   textToHtml
 } from '@renderer/lib/mail-compose'
 import { quoteSafe } from '@renderer/lib/mail-quote'
+import {
+  plainSignature,
+  signatureBlock,
+  signatureKey,
+  swapPlainSignature,
+  type MailSignature
+} from '@renderer/lib/mail-signatures'
+import { signatureForMessage, signaturesOf } from '@renderer/sync/mail-signatures'
 import { writtenPrint } from '@renderer/lib/mail-draft'
 import { formatBytes } from '@renderer/lib/messages'
 import { setApp, showToast, type useApp } from '@renderer/store/app'
@@ -224,6 +233,13 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
     () => accounts.flatMap((a) => a.identities.map((i) => ({ account: a.id, identity: i }))),
     [accounts]
   )
+  /** The address it's sent from */
+  const fromAccount = accounts.find((a) => a.id === c.account)
+  const identity = fromAccount?.identities.find((i) => i.id === c.identityId) ?? fromAccount?.identities[0]
+  const signatures = usePrefs((s) =>
+    identity?.email ? s.mailSignatures[signatureKey(identity.email)] : undefined
+  )
+  const signatureMenu = useMenuState()
   /** Changes this message */
   const change = (fn: (x: Compose) => void): void => changeCompose(fn, id)
   const changed = (): void => change(() => undefined)
@@ -238,22 +254,46 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
       x.securityAuto = !usePrefs.getState().mailSecurityDefaults[(next?.email ?? '').toLowerCase()]
     })
     void applyAutoSecurity(c.id)
+    // That address's signature for this kind of message
+    putSignature(next ? signatureForMessage(next, c.signatureUse ?? 'new') : null)
+  }
+
+  /** The signature in the message now (its HTML), to replace in plain text */
+  const currentSignature = (): string =>
+    (identity?.email && signaturesOf(identity.email)?.list.find((x) => x.id === c.signatureId)?.html) || ''
+
+  /** Puts a signature in the message in place of the one there (null: none) */
+  const putSignature = (sig: MailSignature | null): void => {
+    const html = sig?.html ?? ''
     const el = editor.current
-    if (!el || c.plain) return
-    const sig = el.querySelector('.hubbub-signature')
-    const html = next?.signature?.trim()
-      ? `-- <br>${/<[a-z][\s\S]*>/i.test(next.signature) && !next.signatureText ? next.signature : textToHtml(next.signature)}`
-      : ''
-    if (sig && html) sig.innerHTML = html
-    else if (sig) sig.remove()
-    else if (html) {
-      const div = doc().createElement('div')
-      div.className = 'hubbub-signature'
-      div.innerHTML = html
-      const quote = el.querySelector('blockquote')
-      if (quote?.previousElementSibling) el.insertBefore(div, quote.previousElementSibling)
-      else el.appendChild(div)
+    if (c.plain || !el) {
+      const old = plainSignature(currentSignature())
+      change((x) => {
+        x.text = swapPlainSignature(
+          x.text,
+          old,
+          plainSignature(html),
+          x.text.search(new RegExp(`\\n\\n(${quoteHeaderSource()})\\n`))
+        )
+        x.signatureId = sig?.id ?? null
+      })
+      return
     }
+    const there = el.querySelector('.hubbub-signature')
+    const block = signatureBlock(html)
+    if (there && block) there.outerHTML = block
+    else if (there) there.remove()
+    else if (block) {
+      const div = doc().createElement('div')
+      div.innerHTML = block
+      const node = div.firstElementChild ?? div
+      // Above the quoted message (after the empty line before it), else at the end
+      const quote = el.querySelector('.hubbub-quote, blockquote')
+      const at = quote?.previousElementSibling ?? quote
+      if (at) el.insertBefore(node, at)
+      else el.appendChild(node)
+    }
+    change((x) => void (x.signatureId = sig?.id ?? null))
   }
 
   const addFiles = async (files: FileList | File[]): Promise<void> => {
@@ -950,6 +990,21 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
                 .join(' · ')}
             </span>
           )}
+          <button
+            className="mail-signature-pick"
+            title={t('mailRead.signatures.choose')}
+            aria-haspopup="menu"
+            onClick={(e) => signatureMenu.open(anchorFrom(e.currentTarget), true)}
+          >
+            {t('mailRead.signatures.picker', {
+              name:
+                c.signatureId === null
+                  ? t('mailRead.signatures.none')
+                  : (signatures?.list.find((x) => x.id === c.signatureId)?.name ??
+                    t('mailRead.signatures.firstName'))
+            })}
+            <ChevronDown size={13} />
+          </button>
           <span className="mail-compose-spacer" />
           <button className="icon-btn" title={t('compose.saveDraftNow')} onClick={() => void saveCompose(id)}>
             <Save size={17} />
@@ -1049,6 +1104,41 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
               })}
             </div>
           )}
+        </Menu>
+      )}
+      {signatureMenu.state && (
+        <Menu anchor={signatureMenu.state.anchor} onClose={signatureMenu.close}>
+          {identity?.email && (
+            <MenuTitle>{t('mailRead.signatures.menuTitle', { email: identity.email })}</MenuTitle>
+          )}
+          {(signatures?.list ?? NONE).map((sig) => (
+            <MenuItem
+              key={sig.id}
+              label={sig.name}
+              checked={c.signatureId === sig.id}
+              onClick={() => {
+                signatureMenu.close()
+                putSignature(sig)
+              }}
+            />
+          ))}
+          <MenuItem
+            label={t('mailRead.signatures.none')}
+            checked={c.signatureId === null}
+            onClick={() => {
+              signatureMenu.close()
+              putSignature(null)
+            }}
+          />
+          <MenuSeparator />
+          <MenuItem
+            icon={<Pencil size={18} />}
+            label={t('mailRead.signatures.edit')}
+            onClick={() => {
+              signatureMenu.close()
+              setApp({ modal: { type: 'settings', tab: 'mail', section: 'signatures' } })
+            }}
+          />
         </Menu>
       )}
       {templateMenu.state && (

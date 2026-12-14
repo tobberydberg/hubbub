@@ -83,8 +83,16 @@ Offline, the search looks through the mail kept on this computer, and says so.
 
 ## Writing
 
-- **Formatting** or **plain text** (Settings → Mail → Write in plain text), pictures in the text, and
-  signatures for each sender address.
+- **Formatting** or **plain text** (Settings → Mail → Write in plain text), and pictures in the text.
+- **Signatures**: several for each address you send from, each with a name, in **Settings → Mail →
+  Signatures**. Write them with bold, italic, underline, colour, size, links, pictures from your computer
+  and alignment, or paste a ready-made signature in the **HTML** view. For each address choose the one
+  **new messages** get and the one **replies and forwards** get (they can differ, or be none). In the
+  composer, **Signature: …** at the bottom changes it for that message, and choosing another From address
+  takes that address's. Pictures are sent inside the mail, so they show even where pictures from the web
+  are blocked; a plain text message gets the signature's text. The signature you had before became the
+  first one, named "Signature". With Nextcloud Mail, the one for new messages is saved there too, so its
+  web app writes with it; a mail server account's address that Nextcloud Mail also has can do the same.
 - **Addresses** are suggested from your contacts and from everyone you've mailed with.
 - **In its own window**: the pop-out button in the composer's top bar (next to the one that makes it
   smaller) moves the message into a window of its own, named after its subject. Hubbub's main window is

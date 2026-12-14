@@ -13,6 +13,7 @@ import type { PeoplePlacement } from '@renderer/calls/people-placement'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
+import type { SignatureSet } from '@renderer/lib/mail-signatures'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -294,6 +295,8 @@ export interface PrefsState {
   mailRulesVia: Record<string, 'auto' | 'nextcloud' | 'imap'>
   /** Mail: the addresses you send from a mail server account (the account's own first), with signatures */
   mailIdentities: Record<string, MailIdentity[]>
+  /** Mail: your signatures, by sender address (lower case), with the ones new messages and replies get */
+  mailSignatures: Record<string, SignatureSet>
   /** Mail: pictures from the internet are loaded for these senders and domains ("@example.com") */
   mailTrustedImages: string[]
   /** Mail: seconds to take a sent message back (0: sent right away) */
@@ -470,6 +473,7 @@ export const usePrefs = create<PrefsState>()(
       sieveServers: {},
       mailRulesVia: {},
       mailIdentities: {},
+      mailSignatures: {},
       mailTrustedImages: [],
       mailUndoSend: 10,
       mailReceiptDefault: false,

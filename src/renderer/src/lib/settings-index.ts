@@ -96,6 +96,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'account', title: 'settingsTidy.sections.account' },
       { id: 'reading', title: 'sections.mail.reading' },
       { id: 'writing', title: 'sections.mail.writing' },
+      { id: 'signatures', title: 'sections.mail.signatures' },
       { id: 'large-files', title: 'sections.mail.large-files' },
       { id: 'invitations', title: 'sections.mail.invitations' },
       { id: 'rules', title: 'sections.mail.rules' },
@@ -399,6 +400,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('mail', 'reading', 'mailPrefs.unified.title', ['index.mailUnified'], ['mailUnified']),
   e('mail', 'writing', 'mailPrefs.plainText.title', ['index.mailPlainText'], ['mailPlainText']),
   e('mail', 'writing', 'mailRead.window.title', ['mailRead.window.index'], ['mailComposeWindow']),
+  e(
+    'mail',
+    'signatures',
+    'sections.mail.signatures',
+    ['mailRead.signatures.index', 'index.senders'],
+    ['mailSignatures']
+  ),
   e('mail', 'writing', 'mailPrefs.undoSend.title', ['index.mailUndoSend'], ['mailUndoSend']),
   e('mail', 'writing', 'mailPrefs.templates.title', ['index.mailTemplates'], ['mailTemplates']),
   e('mail', 'writing', 'mailPrefs.receipts.ask.title', ['index.mailReceiptDefault'], ['mailReceiptDefault']),

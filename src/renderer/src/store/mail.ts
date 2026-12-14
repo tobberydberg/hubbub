@@ -145,6 +145,9 @@ export interface Compose {
   minimized: boolean
   /** Written in a window of its own (kept with those put aside, but shown in its window, not as a bar) */
   window?: boolean
+  /** The signature in it (an id of its address's; null: none), and whether it's a new message or a reply */
+  signatureId?: string | null
+  signatureUse?: 'new' | 'reply'
   /** Large files sent as links in the text */
   links?: MailLink[]
   /** While sending: how far it is (bytes, or attachments for Nextcloud Mail) */

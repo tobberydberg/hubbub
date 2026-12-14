@@ -48,9 +48,9 @@ conversation on a server without Talk says there is none to open.
 
 Each server has one mail account, chosen in **Settings → Mail → Account**:
 
-- **Nextcloud Mail**: Hubbub uses the accounts, sender addresses and signatures you have in Nextcloud Mail.
-  Change them there ("Change them in Nextcloud Mail"); the signatures can also be changed right here, under
-  **Sender addresses and signatures** (**Change signature** saves them in Nextcloud Mail).
+- **Nextcloud Mail**: Hubbub uses the accounts and sender addresses you have in Nextcloud Mail. Change them
+  there ("Change them in Nextcloud Mail"). Their signatures are in **Settings → Mail → Signatures** (the
+  one for new messages is saved in Nextcloud Mail too); see [Mail](mail.md#writing).
 - **Mail server (IMAP)**: Hubbub connects to your mail server itself.
     1. Type your name and email address, and click **Find settings**. Hubbub asks only your address's own
        domain for its settings.
@@ -59,9 +59,10 @@ Each server has one mail account, chosen in **Settings → Mail → Account**:
     3. Leave **Keep a copy of sent mail in Sent** on, unless your mail server does it itself (Gmail does).
     4. **Test connection**, then **Save**.
 
-    Once saved, **Sender addresses and signatures** lets you add more addresses you send from, each with
-    its signature and a reply-to address. When Nextcloud Mail has an account or alias with the same
-    address, **Also save in Nextcloud Mail** saves the signature there too.
+    Once saved, **Sender addresses** lets you add more addresses you send from, each with a reply-to
+    address. Their signatures are in **Settings → Mail → Signatures**; when Nextcloud Mail has an account
+    or alias with the same address, **Also save the one for new messages in Nextcloud Mail** keeps it
+    there too.
 
 Mail, invitations from mail, suggested contacts and mail rules all use this account. The password is kept in
 your system's keychain, and is only used for that server and user name.

@@ -1,0 +1,106 @@
+// @vitest-environment happy-dom
+import { describe, expect, it } from 'vitest'
+import {
+  cleanSignature,
+  freeName,
+  hasWebPictures,
+  plainSignature,
+  seedSignatures,
+  signatureBlock,
+  signatureFor,
+  signatureText,
+  swapPlainSignature,
+  withoutSignature,
+  type SignatureSet
+} from './mail-signatures'
+
+const PNG = 'data:image/png;base64,iVBORw0KGgo='
+
+describe('seedSignatures', () => {
+  it('makes the signature an address had its first, for new messages and replies', () => {
+    const set = seedSignatures('<p>Alice Test<br>Design team</p>', 'Signature')
+    expect(set.list).toHaveLength(1)
+    expect(set.list[0]).toMatchObject({ name: 'Signature', html: '<p>Alice Test<br>Design team</p>' })
+    expect(set.forNew).toBe(set.list[0].id)
+    expect(set.forReplies).toBe(set.list[0].id)
+  })
+  it('keeps the lines of one written as text, and its < and & as they are', () => {
+    expect(seedSignatures('Alice Test\nR&D <team>', 'Signature', true).list[0].html).toBe(
+      'Alice Test<br>R&amp;D &lt;team&gt;'
+    )
+    expect(seedSignatures('Alice Test\nDesign', 'Signature').list[0].html).toBe('Alice Test<br>Design')
+  })
+  it('none when there was none', () => {
+    expect(seedSignatures(undefined, 'Signature')).toEqual({ list: [], forNew: null, forReplies: null })
+    expect(seedSignatures('  ', 'Signature')).toEqual({ list: [], forNew: null, forReplies: null })
+  })
+})
+
+describe('choosing', () => {
+  const set: SignatureSet = {
+    list: [
+      { id: 'a', name: 'Work', html: 'Work' },
+      { id: 'b', name: 'Short', html: 'Short' }
+    ],
+    forNew: 'a',
+    forReplies: 'b'
+  }
+  it('gives new messages and replies their own', () => {
+    expect(signatureFor(set, 'new')?.name).toBe('Work')
+    expect(signatureFor(set, 'reply')?.name).toBe('Short')
+    expect(signatureFor({ ...set, forReplies: null }, 'reply')).toBeNull()
+    expect(signatureFor(undefined, 'new')).toBeNull()
+  })
+  it('leaves nothing pointing at one deleted', () => {
+    expect(withoutSignature(set, 'b')).toMatchObject({ list: [{ id: 'a' }], forNew: 'a', forReplies: null })
+  })
+  it('names a new one so it can be told apart', () => {
+    expect(freeName(set.list, 'Signature')).toBe('Signature')
+    expect(freeName([...set.list, { id: 'c', name: 'Signature', html: '' }], 'Signature')).toBe('Signature 2')
+  })
+})
+
+describe('cleanSignature', () => {
+  it('keeps formatting, links and pictures kept inside it', () => {
+    const html = `<p style="color: #1f3864; text-align: center"><b>Alice</b> <a href="https://example.com">site</a><img src="${PNG}" width="80"></p>`
+    expect(cleanSignature(html)).toBe(html)
+  })
+  it('drops scripts, handlers, script links and pictures from elsewhere', () => {
+    const out = cleanSignature(
+      '<script>alert(1)</script><style>p{}</style><a href="javascript:alert(1)" onclick="x()">x</a><img src="file:///etc/passwd"><img src="http://example.com/a.png"><p class="hubbub-signature">y</p>'
+    )
+    expect(out).toBe('<a>x</a><p>y</p>')
+  })
+  it('tells pictures from the web', () => {
+    expect(hasWebPictures('<img src="https://example.com/logo.png">')).toBe(true)
+    expect(hasWebPictures(`<img src="${PNG}">`)).toBe(false)
+  })
+})
+
+describe('in a message', () => {
+  it('goes after the "-- " line', () => {
+    expect(signatureBlock('Alice')).toBe('<div class="hubbub-signature">-- <br>Alice</div>')
+    expect(signatureBlock('')).toBe('')
+  })
+  it('as text: lines kept, pictures left out, a link with its address', () => {
+    expect(
+      signatureText(
+        `<p><b>Alice Test</b><br>Design team</p><p><img src="${PNG}"><a href="https://example.com">Our site</a> · <a href="mailto:alice@example.test">alice@example.test</a></p>`
+      )
+    ).toBe('Alice Test\nDesign team\nOur site <https://example.com> · alice@example.test')
+    expect(plainSignature('Alice')).toBe('\n\n-- \nAlice')
+    expect(plainSignature('')).toBe('')
+  })
+  it('changed in a plain text message: in place, or before the quote, or at the end', () => {
+    const old = '\n\n-- \nWork'
+    expect(swapPlainSignature(`Hi${old}\n\nOn Monday Bob wrote:\n> x`, old, '\n\n-- \nShort')).toBe(
+      'Hi\n\n-- \nShort\n\nOn Monday Bob wrote:\n> x'
+    )
+    expect(swapPlainSignature(`Hi${old}`, old, '')).toBe('Hi')
+    const text = 'Hi\n\nOn Monday Bob wrote:\n> x'
+    expect(swapPlainSignature(text, '', '\n\n-- \nShort', 4)).toBe(
+      'Hi\n\n-- \nShort\n\nOn Monday Bob wrote:\n> x'
+    )
+    expect(swapPlainSignature('Hi\n', '', '\n\n-- \nShort')).toBe('Hi\n\n-- \nShort')
+  })
+})

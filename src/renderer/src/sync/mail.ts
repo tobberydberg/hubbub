@@ -45,6 +45,8 @@ import { conversations, mailKey, singles, type Conversation } from '@renderer/li
 import { imagesTrusted } from '@renderer/lib/mail-trust'
 import { markReadDelay, startReadTimer } from '@renderer/lib/mail-mark-read'
 import { t } from '@renderer/i18n'
+import { plainSignature, signatureBlock } from '@renderer/lib/mail-signatures'
+import { seedAccountSignatures, signatureForMessage } from './mail-signatures'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import {
   composeById,
@@ -201,6 +203,8 @@ export async function loadMail(accountId: string): Promise<void> {
         folders[a.id] = await backend.folders(a.id)
       })
     )
+    // Each address's signatures, the first time from the one it had
+    seedAccountSignatures(accounts)
     updateMail(accountId, (m) => {
       m.accounts = accounts
       m.folders = folders
@@ -1215,20 +1219,6 @@ function contentOf(c: Compose): EditorContent {
   return editorContent(c.id) ?? { html: c.startHtml, text: c.text }
 }
 
-const signatureHtml = (sig: string | undefined, text?: boolean): string => {
-  if (!sig?.trim()) return ''
-  const html = text || !/<[a-z][\s\S]*>/i.test(sig) ? textToHtml(sig) : sig
-  return `<div class="hubbub-signature">-- <br>${html}</div>`
-}
-
-const signatureText = (sig: string | undefined): string => {
-  if (!sig?.trim()) return ''
-  const plain = /<[a-z][\s\S]*>/i.test(sig)
-    ? new DOMParser().parseFromString(sig, 'text/html').body.innerText
-    : sig
-  return `\n\n-- \n${plain.trim()}`
-}
-
 function account(accountId: string, id?: string) {
   const m = mailOf(accountId)
   return m?.accounts?.find((a) => a.id === id) ?? m?.accounts?.[0]
@@ -1268,10 +1258,13 @@ export async function newMessage(
   const identity = acc.identities.find((i) => i.id === init.identityId) ?? acc.identities[0]
   const prefs = usePrefs.getState()
   const plain = init.plain ?? prefs.mailPlainText
-  const sigHtml = signatureHtml(identity?.signature, identity?.signatureText)
+  // The address's signature for a new message, or for a reply or forward
+  const use = init.signatureUse ?? 'new'
+  const signature = signatureForMessage(identity, use)
+  const sigHtml = signatureBlock(signature?.html ?? '')
   const startHtml =
     init.startHtml ?? `<div><br></div>${sigHtml ? `<div><br></div>${sigHtml}` : ''}${init.quote ?? ''}`
-  const text = init.text ?? `${signatureText(identity?.signature)}${init.quoteText ?? ''}`
+  const text = init.text ?? `${plainSignature(signature?.html ?? '')}${init.quoteText ?? ''}`
   const { quote: _q, quoteText: _qt, ...rest } = init
   const made = crypto.randomUUID()
   useMail.setState((s) => {
@@ -1289,6 +1282,11 @@ export async function newMessage(
       saved: 'new',
       sending: false,
       minimized: false,
+      // A draft opened again has the signature it was written with
+      ...(init.startHtml === undefined && init.text === undefined
+        ? { signatureId: signature?.id ?? null }
+        : {}),
+      signatureUse: use,
       ...rest,
       id: made,
       accountId,
@@ -1436,6 +1434,7 @@ export async function reply(
       to,
       cc,
       subject: replySubject(m.subject),
+      signatureUse: 'reply',
       inReplyTo: m.messageId,
       references: replyReferences(m.references, m.messageId),
       answers: m,
@@ -1448,7 +1447,7 @@ export async function reply(
             }
           }
         : {}),
-      quote: `<div><br></div><div>${escapeHtml(header)}</div><blockquote type="cite">${quotable(body.html)}</blockquote>`,
+      quote: `<div><br></div><div class="hubbub-quote">${escapeHtml(header)}</div><blockquote type="cite">${quotable(body.html)}</blockquote>`,
       quoteText: quoteText(body.text, header)
     })
   } catch (err) {
@@ -1465,6 +1464,7 @@ export async function forward(accountId: string, ms: MailSummary[], asAttachment
       await newMessage(accountId, {
         account: first.account,
         subject: forwardSubject(ms.length === 1 ? first.subject : `${ms.length} messages`),
+        signatureUse: 'reply',
         forwards: ms,
         attachments: ms.map((m) => ({
           uid: crypto.randomUUID(),
@@ -1480,6 +1480,7 @@ export async function forward(accountId: string, ms: MailSummary[], asAttachment
     await newMessage(accountId, {
       account: first.account,
       subject: forwardSubject(first.subject),
+      signatureUse: 'reply',
       forwards: [first],
       attachments: body.attachments
         .filter((a) => !a.inline)
@@ -1492,7 +1493,7 @@ export async function forward(accountId: string, ms: MailSummary[], asAttachment
           id: a.id,
           size: a.size
         })),
-      quote: `<div><br></div><div>${head.map(escapeHtml).join('<br>')}</div><div><br></div>${quotable(body.html)}`,
+      quote: `<div><br></div><div class="hubbub-quote">${head.map(escapeHtml).join('<br>')}</div><div><br></div>${quotable(body.html)}`,
       quoteText: `\n\n${head.join('\n')}\n\n${body.text}`
     })
   } catch (err) {

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { matchNcAddress, signatureForEditing, signatureHtml, type NcSenderAddress } from './mail-signature'
+import { matchNcAddress, signatureHtml, type NcSenderAddress } from './mail-signature'
 
 const LIST: NcSenderAddress[] = [
   { email: 'alice@example.test', name: 'Alice', account: 1, signature: '' },
@@ -30,23 +30,5 @@ describe('signatureHtml', () => {
   it('keeps HTML as it is, and nothing as nothing', () => {
     expect(signatureHtml('<b>Alice</b>')).toBe('<b>Alice</b>')
     expect(signatureHtml('  \n')).toBe('')
-  })
-})
-
-describe('signatureForEditing', () => {
-  it('shows text written in paragraphs or lines as text', () => {
-    expect(signatureForEditing('<p>Alice Test</p><p>Sales</p>')).toBe('Alice Test\nSales')
-    expect(signatureForEditing('Alice<br>Sales &amp; support')).toBe('Alice\nSales & support')
-    expect(signatureForEditing('<div><span>Alice</span><br>Sales</div>')).toBe('Alice\nSales')
-    expect(signatureForEditing('just text')).toBe('just text')
-  })
-  it('keeps a signature with formatting as its HTML', () => {
-    const rich = '<p><b>Alice</b> · <a href="https://example.test">example.test</a></p>'
-    expect(signatureForEditing(rich)).toBe(rich)
-    expect(signatureForEditing('<p style="color:red">Alice</p>')).toBe('<p style="color:red">Alice</p>')
-  })
-  it('goes back to what it was', () => {
-    const text = 'Alice Test\nSales'
-    expect(signatureForEditing(signatureHtml(text))).toBe(text)
   })
 })

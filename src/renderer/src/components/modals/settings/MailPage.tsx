@@ -16,6 +16,7 @@ import {
 import { OfflineMailSettings } from '../OfflineMailSettings'
 import { MailAccounts } from './MailAccountSettings'
 import { MailInvitations } from './MailInvitations'
+import { MailSignatures } from './MailSignatures'
 import { GoTo, Row, Section } from './ui'
 
 // Settings → Mail: the mail account Hubbub uses for each server, how Mail reads and writes, and what Hubbub
@@ -54,6 +55,9 @@ export function MailPage() {
           </Section>
           <Section page="mail" id="writing">
             <MailWriting />
+          </Section>
+          <Section page="mail" id="signatures" intro={t('mailRead.signatures.intro')}>
+            <MailSignatures />
           </Section>
           <Section page="mail" id="large-files">
             <MailLargeFiles />

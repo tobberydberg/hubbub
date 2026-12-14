@@ -276,7 +276,7 @@ describe('Searching Settings', () => {
     expect(first('cmd+k')).toBe('search#find-channel:Find channel also finds')
     expect(first('imap')).toBe('mail#account:Mail account')
     expect(first('smtp')).toBe('mail#account:Mail account')
-    expect(first('signature')).toBe('mail#account:Sender addresses and signatures')
+    expect(first('signature')).toBe('mail#signatures:Signatures')
     expect(first('icloud')).toBe('calendar#other-calendars:Calendars from elsewhere')
     expect(first('organizer')).toBe('calendar#addresses:Your email addresses')
     expect(first('teams')).toBe('appearance#conversations:Message layout')
