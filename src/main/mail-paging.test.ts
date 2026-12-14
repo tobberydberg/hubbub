@@ -5,6 +5,21 @@ const range = (from: number, to: number): number[] =>
   Array.from({ length: from - to + 1 }, (_, i) => from - i)
 
 describe('pageOfUids', () => {
+  it('pages oldest first, on from the last UID read', () => {
+    const asc = range(120, 1).reverse()
+    const first = pageOfUids(asc, { limit: 50 })
+    expect(first.page[0]).toBe(1)
+    expect(first.next).toBe(50)
+    const second = pageOfUids(asc, { after: first.next, limit: 50 })
+    expect(second.page[0]).toBe(51)
+    // New mail meanwhile comes at the end
+    const third = pageOfUids([...asc, 121, 122], { after: 100, limit: 50 })
+    expect(third.page).toEqual([
+      101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121,
+      122
+    ])
+    expect(third.next).toBeUndefined()
+  })
   it('pages through a folder, newest first', () => {
     const uids = range(120, 1)
     const first = pageOfUids(uids, { limit: 50 })

@@ -25,6 +25,11 @@ All notable changes to Hubbub are documented here. The format follows
   like Thunderbird, newest first, each with its sender, unread dot, ↩/↪ and time; click one to show it in the
   reader. Click the conversation again to fold it. **Settings → Mail → Reading → Opening a conversation**
   can keep conversations to the reader.
+- **Filter and sort Mail's list**, like Outlook: the filter button at the top of the list shows only
+  **Unread**, **Starred**, **To me**, **Has files** or **Invitations** (several at once if you like), looking
+  through the whole folder, with a chip for each filter on; and puts the **newest** or the **oldest** on top.
+  **Group as conversations** moved there from the … menu. The search box knows `to:me` and `is:invitation`
+  too.
 
 ### Changed
 

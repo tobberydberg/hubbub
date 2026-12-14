@@ -316,6 +316,8 @@ export interface PrefsState {
   mailUnreadStyle: 'dot' | 'bar' | 'bold'
   /** Mail: a conversation opened also unfolds in the list, a line per message (else only in the reader) */
   mailUnfold: boolean
+  /** Mail: the list's order, for every folder: newest or oldest on top */
+  mailListOrder: 'newest' | 'oldest'
   /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
   mailUnified: Record<string, MailFolderRole[]>
   /** Mail: the accounts shown folded in the sidebar (by mail account id, "unified" for All accounts), per server */
@@ -483,6 +485,7 @@ export const usePrefs = create<PrefsState>()(
       mailSenderPictures: { show: true, nextcloud: true, microsoft: true },
       mailUnreadStyle: 'dot',
       mailUnfold: true,
+      mailListOrder: 'newest',
       mailUnified: {},
       mailCollapsedAccounts: {},
       mailAccountNames: {},

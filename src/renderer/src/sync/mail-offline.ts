@@ -46,6 +46,7 @@ import {
   showingCached,
   type PendingChange
 } from './offline'
+import { inOrder } from '@renderer/lib/mail-list-view'
 
 // Mail without a connection, for Nextcloud Mail and the mail server alike: the backend Mail uses, which
 // keeps the folders, lists, texts and small attachments it reads on this computer (as many days as chosen
@@ -357,18 +358,23 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
         if (!isConnectionError(err)) throw err
       })
     },
-    async list(folder, cursor, query) {
-      // Searching asks the server; offline, what's kept here is looked through
-      if (query) {
-        if (!worthTrying(accountId, kind)) return cursor ? { messages: [] } : searchHere(folder, query)
+    async list(folder, cursor, query, order) {
+      // Searching (or oldest on top) asks the server; offline, what's kept here is looked through
+      if (query || order === 'oldest') {
+        const here = async (): Promise<Awaited<ReturnType<MailBackend['list']>>> => {
+          if (cursor) return { messages: [] }
+          const r = query ? await searchHere(folder, query) : { messages: (await keptList(folder)) ?? [] }
+          return order === 'oldest' ? { ...r, messages: inOrder(r.messages, 'oldest') } : r
+        }
+        if (!worthTrying(accountId, kind)) return here()
         try {
-          const r = await inner.list(folder, cursor, query)
+          const r = await inner.list(folder, cursor, query, order)
           reached(accountId, kind)
           return r
         } catch (err) {
           if (!isConnectionError(err)) throw err
           unreached(accountId, kind)
-          return cursor ? { messages: [] } : searchHere(folder, query)
+          return here()
         }
       }
       return read(

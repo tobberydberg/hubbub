@@ -11073,6 +11073,43 @@ button.cv-more:hover {
   display: flex;
   gap: 2px;
 }
+/* The list's filters on, as chips beside its name (× shows everything again), and a dot on the button */
+.mail-filter-chips {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+.mail-filter-chip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 5px 0 9px;
+  border-radius: 11px;
+  background: var(--button-bg-16);
+  color: var(--center-channel-color);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mail-filter-chip:hover {
+  background: color-mix(in srgb, var(--button-bg) 26%, transparent);
+}
+.mail-filter-btn {
+  position: relative;
+}
+.mail-filter-btn.on::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--button-bg);
+}
 .mail-search {
   width: auto;
   margin-top: 6px;

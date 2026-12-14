@@ -372,6 +372,23 @@
       "label_one": "{{count}} meddelande i konversationen",
       "label_other": "{{count}} meddelanden i konversationen",
       "you": "Du"
+    },
+    "filter": {
+      "button": "Filtrera och sortera",
+      "buttonOn": "Filtrera och sortera (ett filter är på)",
+      "showOnly": "Visa bara",
+      "unread": "Olästa",
+      "starred": "Stjärnmärkta",
+      "toMe": "Till mig",
+      "files": "Med filer",
+      "invitations": "Inbjudningar",
+      "remove": "Visa allt igen (inte bara {{filter}})",
+      "none": "Inget här matchar filtret"
+    },
+    "order": {
+      "title": "Ordning",
+      "newest": "Nyast överst",
+      "oldest": "Äldst överst"
     }
   },
   "scheduled": {

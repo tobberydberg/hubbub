@@ -14,6 +14,15 @@ export interface StructurePart {
   childNodes?: StructurePart[]
 }
 
+/** Whether a message has a calendar part: an invitation (text/calendar), or an .ics file */
+export function hasCalendar(node: StructurePart | undefined): boolean {
+  if (!node) return false
+  const type = (node.type ?? '').toLowerCase()
+  const name = String(node.parameters?.name ?? node.dispositionParameters?.filename ?? '').toLowerCase()
+  if (type === 'text/calendar' || type === 'application/ics' || name.endsWith('.ics')) return true
+  return !!node.childNodes?.some(hasCalendar)
+}
+
 /** Whether a message has attachments: parts given as attachments, or files that aren't shown in the text */
 export function hasAttachments(node: StructurePart | undefined): boolean {
   if (!node || isEncrypted(node)) return false

@@ -33,6 +33,8 @@ export interface GraphAddress {
 
 export interface GraphMessage {
   id: string
+  /** "#microsoft.graph.eventMessage" for a meeting's invitation, answer or cancellation */
+  '@odata.type'?: string
   subject?: string | null
   from?: GraphAddress | null
   sender?: GraphAddress | null
@@ -107,7 +109,8 @@ export function graphMessage(m: GraphMessage, account: string): MailSummary {
     hasAttachments: !!m.hasAttachments,
     ...(preview ? { preview: preview.slice(0, 200) } : {}),
     labels: m.categories ?? [],
-    ...(m.importance === 'high' ? { important: true } : {})
+    ...(m.importance === 'high' ? { important: true } : {}),
+    ...(/eventMessage/i.test(m['@odata.type'] ?? '') ? { invitation: true } : {})
   }
 }
 
@@ -189,16 +192,25 @@ export function graphMailQuery(q: MailQuery): {
   if (q.cc) terms.push(`cc:${kql(q.cc)}`)
   if (q.subject) terms.push(`subject:${word(q.subject)}`)
   if (q.body) terms.push(`body:${word(q.body)}`)
-  if (q.hasAttachment) terms.push('hasattachments:true')
+  // To you: in To (any of your addresses)
+  if (q.toAny?.length)
+    terms.push(
+      q.toAny.length === 1 ? `to:${kql(q.toAny[0])}` : `(${q.toAny.map((a) => `to:${kql(a)}`).join(' OR ')})`
+    )
   if (q.label) terms.push(`category:${word(q.label)}`)
   if (q.after !== undefined) terms.push(`received>=${day(q.after)}`)
   if (q.before !== undefined) terms.push(`received<${day(q.before)}`)
+  // Invitations can't be asked for: those read are looked at (see keepsInvitations)
   const keep = (m: MailSummary): boolean =>
     (q.unread === undefined || m.seen === !q.unread) &&
     (q.starred === undefined || m.flagged === q.starred) &&
-    (q.answered === undefined || m.answered === q.answered)
+    (q.answered === undefined || m.answered === q.answered) &&
+    (!q.invitation || !!m.invitation)
+  // With attachments alone is a filter, which keeps the order asked for; with words, part of the search
+  if (q.hasAttachment && terms.length) terms.push('hasattachments:true')
   if (terms.length) return { search: `"${terms.join(' ').replace(/"/g, '\\"')}"`, keep }
   const filters = ['receivedDateTime ge 1900-01-01T00:00:00Z']
+  if (q.hasAttachment) filters.push('hasAttachments eq true')
   if (q.unread !== undefined) filters.push(`isRead eq ${q.unread ? 'false' : 'true'}`)
   if (q.starred !== undefined) filters.push(`flag/flagStatus ${q.starred ? 'eq' : 'ne'} 'flagged'`)
   return { filter: filters.join(' and '), keep }

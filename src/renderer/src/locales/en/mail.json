@@ -372,6 +372,23 @@
       "label_one": "{{count}} message in the conversation",
       "label_other": "{{count}} messages in the conversation",
       "you": "You"
+    },
+    "filter": {
+      "button": "Filter and sort",
+      "buttonOn": "Filter and sort (a filter is on)",
+      "showOnly": "Show only",
+      "unread": "Unread",
+      "starred": "Starred",
+      "toMe": "To me",
+      "files": "Has files",
+      "invitations": "Invitations",
+      "remove": "Show all again (not only {{filter}})",
+      "none": "Nothing here matches the filter"
+    },
+    "order": {
+      "title": "Order",
+      "newest": "Newest on top",
+      "oldest": "Oldest on top"
     }
   },
   "scheduled": {

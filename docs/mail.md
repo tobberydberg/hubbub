@@ -83,6 +83,24 @@ in **Settings → Mail → Account**:
 - **VIPs** get a crown, and Mail can show only mail from VIPs.
 - **New mail** shows as a desktop notification (Settings → Notifications).
 
+## Filtering and sorting
+
+The filter button at the top of the list (the lines) shows only some of a folder's mail, and sorts it:
+
+- **Show only**: **Unread**, **Starred**, **To me**, **Has files** and **Invitations**. Several can be on
+  at once (mail that is all of them). A filter looks through the whole folder on the server, not only what
+  has been read in so far, and works together with a search. While one is on it shows as a chip beside the
+  folder's name (**Unread ×** shows everything again), and the button has a dot.
+    - The filters are kept for each folder while Hubbub runs, and are off again after a restart.
+    - Invitations can't be asked of the servers, so Hubbub looks at the messages as it reads the folder,
+      page after page, until the list is full.
+    - **To me** is mail with your address in To (a mail server account also looks in Cc, and for each of
+      your sender addresses).
+- **Order**: **Newest on top** or **Oldest on top**, for every folder (remembered). Oldest on top pages
+  through the folder from its oldest message. Nextcloud Mail can only list newest first, so for it (and for
+  a Microsoft 365 search) Hubbub reads the folder through first, up to its newest 5,000 messages.
+- **Group as conversations** turns conversations on or off.
+
 ## Searching
 
 Type in Mail's search, or press <kbd>/</kbd>. You can narrow a search with words like these, and save a
@@ -95,6 +113,8 @@ search you use often:
 | `subject:invoice` | words in the subject |
 | `is:unread` | unread mail |
 | `has:attachment` | mail with attachments |
+| `to:me` | mail to you |
+| `is:invitation` | mail with an invitation in it |
 | `label:work` | mail with a label |
 | `before:2026-11-01`, `after:2026-10-01` | mail before or after a day |
 
