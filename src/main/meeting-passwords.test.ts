@@ -12,6 +12,8 @@ vi.mock('electron', () => ({
   app: { getPath: () => dir },
   safeStorage: {
     isAsyncEncryptionAvailable: async () => keychain.on,
+    // Linux asks which keyring it is: a real one, not Chromium's plain text
+    getSelectedStorageBackend: () => 'gnome_libsecret',
     encryptString: (s: string) => Buffer.from(`enc:${reversed(s)}`),
     encryptStringAsync: async (s: string) => Buffer.from(`enc:${reversed(s)}`),
     decryptStringAsync: async (b: Buffer) => {
