@@ -11148,8 +11148,27 @@ button.cv-more:hover {
 .mail-row.open {
   background: var(--button-bg-16);
 }
-.mail-row.unread {
+.mail-list.unread-bar .mail-row.unread {
   border-left-color: var(--button-bg);
+}
+/* Unread as a dot left of the picture (the default); bold sender and subject either way */
+.mail-row-dot {
+  display: none;
+}
+.mail-list.unread-dot .mail-row-dot {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 8px;
+  height: 38px;
+  margin-right: -4px;
+}
+.mail-list.unread-dot .mail-row.unread .mail-row-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--button-bg);
 }
 /* The sender's picture, which gives way to a box to tick under the mouse and while several are chosen */
 .mail-row-pic {
@@ -15133,6 +15152,10 @@ main:focus-visible,
 /* Windows high contrast (forced colours): backgrounds are taken away, so what showed only by its
    background gets a border, and what is chosen shows in the system's highlight colours */
 @media (forced-colors: active) {
+  /* Mail's unread dot keeps a colour of its own */
+  .mail-list.unread-dot .mail-row.unread .mail-row-dot::before {
+    background: Highlight;
+  }
   :where(:focus-visible),
   .post-list:focus-visible,
   .mail-list:focus-visible,

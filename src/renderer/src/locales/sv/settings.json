@@ -573,6 +573,13 @@
       "nextcloud": "Från Nextcloud: användare och kontakter med foto",
       "microsoft": "Från Microsoft 365: kollegor i din organisation",
       "others": "Alla andra får sina initialer."
+    },
+    "unread": {
+      "title": "Hur olästa meddelanden visas",
+      "sub": "I meddelandelistan. Avsändare och ämne för olästa meddelanden visas i fetstil i alla fall.",
+      "dot": "En prick (blå, till vänster om avsändaren)",
+      "bar": "En stapel (vid vänsterkanten)",
+      "bold": "Bara fetstil"
     }
   },
   "invitations": {
@@ -1054,7 +1061,8 @@
     "sharedAlerts": "delad kalender någon annans andras påminnelser notiser idag följ upp upptagen",
     "mailUnified": "alla konton samlad inkorg gemensam sammanslagen inkorgar mappar",
     "mailAccountNames": "kontonamn namn etikett byt namn smeknamn",
-    "mailSenderPictures": "avatar foto bild ansikte profilbild initialer"
+    "mailSenderPictures": "avatar foto bild ansikte profilbild initialer",
+    "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden"
   },
   "callsUx": {
     "selfView": {

@@ -362,6 +362,7 @@ function MailList({ accountId }: { accountId: string }) {
   const { t } = useTranslation(['mail', 'common'])
   const state = useMail((s) => s.accounts[accountId])
   const grouped = usePrefs((s) => s.mailConversations)
+  const unreadStyle = usePrefs((s) => s.mailUnreadStyle)
   const [query, setQuery] = useState(state?.query ?? '')
   const rowMenu = useMenuState<MailSummary[]>()
   const [picker, setPicker] = useState<{ kind: 'move' | 'label' | 'snooze'; anchor: Anchor } | null>(null)
@@ -596,7 +597,7 @@ function MailList({ accountId }: { accountId: string }) {
       <OfflineNotice accountId={accountId} part="mail" ownServer={sourceOf(accountId) === 'imap'} />
       {list?.kept && <KeptSearchNote />}
       <div
-        className={`mail-list${many ? ' choosing' : ''}`}
+        className={`mail-list unread-${unreadStyle}${many ? ' choosing' : ''}`}
         onScroll={scroll}
         role="listbox"
         aria-multiselectable="true"

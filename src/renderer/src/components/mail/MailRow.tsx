@@ -90,6 +90,8 @@ export function ConversationRow({
         e.dataTransfer.setData(MAIL_DRAG, c.key)
       }}
     >
+      {/* Unread, when it shows as a dot (Settings → Mail → Reading) */}
+      <span className="mail-row-dot" />
       {/* The picture, which gives way to a box to tick under the mouse and while several are chosen */}
       <span className="mail-row-pic">
         <SenderAvatar accountId={accountId} address={who} name={shortName(who) || '?'} size={36} />

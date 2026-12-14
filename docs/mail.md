@@ -39,6 +39,9 @@ in **Settings → Mail → Account**:
 - **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
   In a conversation, the newest and the unread messages are open; click an earlier one to open it, and
   click an open message's header bar (or its date, from the keyboard) to collapse it again.
+- **Unread mail** has a blue dot left of the sender, and its sender and subject are bold. **Settings →
+  Mail → Reading → How unread mail shows** can put a bar at the row's left edge instead, or show it in bold
+  only.
 - **Sender pictures** in the list and above each message: your contact's photo, or the picture of the
   Nextcloud user with that address, then a colleague's picture from your organisation's Microsoft 365
   directory (when a Microsoft account with the directory is connected; only for addresses at its own domain).

@@ -17,6 +17,11 @@ All notable changes to Hubbub are documented here. The format follows
   asked of outside services such as Gravatar. **Settings → Mail → Reading → Sender pictures** turns them off
   or chooses the sources. The box to tick a message now shows over its picture under the mouse.
 
+### Changed
+
+- **Unread mail shows with a blue dot** left of the sender in Mail's list, instead of a bar at the row's edge;
+  the bar (or bold only) can be chosen in **Settings → Mail → Reading → How unread mail shows**.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added

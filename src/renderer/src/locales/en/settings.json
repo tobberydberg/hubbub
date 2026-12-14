@@ -573,6 +573,13 @@
       "nextcloud": "From Nextcloud: users and contacts with a photo",
       "microsoft": "From Microsoft 365: colleagues in your organisation",
       "others": "Everyone else gets their initials."
+    },
+    "unread": {
+      "title": "How unread mail shows",
+      "sub": "In the message list. The sender and subject of unread mail are bold either way.",
+      "dot": "A dot (blue, left of the sender)",
+      "bar": "A bar (at the left edge)",
+      "bold": "Bold only"
     }
   },
   "invitations": {
@@ -1054,7 +1061,8 @@
     "sharedAlerts": "shared calendar someone else others reminders notifications today follow up busy",
     "mailUnified": "all accounts unified inboxes combined merged together one inbox folders",
     "mailAccountNames": "account name label rename nickname",
-    "mailSenderPictures": "avatar photo picture face profile image initials"
+    "mailSenderPictures": "avatar photo picture face profile image initials",
+    "mailUnreadStyle": "unread dot bar bold marker new mail indicator"
   },
   "callsUx": {
     "selfView": {

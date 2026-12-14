@@ -15,7 +15,7 @@ import {
 } from '../MailPreferences'
 import { OfflineMailSettings } from '../OfflineMailSettings'
 import { MailAccounts } from './MailAccountSettings'
-import { MailSenderPictures } from './MailListSettings'
+import { MailSenderPictures, MailUnreadStyle } from './MailListSettings'
 import { MailInvitations } from './MailInvitations'
 import { GoTo, Row, Section } from './ui'
 
@@ -52,6 +52,7 @@ export function MailPage() {
           <Section page="mail" id="reading">
             <MailReading />
             <MailUnifiedFolders />
+            <MailUnreadStyle />
             <MailSenderPictures />
           </Section>
           <Section page="mail" id="writing">

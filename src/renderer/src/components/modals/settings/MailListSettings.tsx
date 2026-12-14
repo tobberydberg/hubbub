@@ -10,7 +10,7 @@ import { Toggle } from '../../common/Modal'
 import { Row } from './ui'
 
 // Settings for Mail's list: the names of your mail accounts (Mail → Account), and how the list shows mail
-// (Mail → Reading): sender pictures.
+// (Mail → Reading): sender pictures and how unread mail shows.
 
 /** A name for each of a server's mail accounts, shown instead of its address */
 export function MailAccountNames({ accountId }: { accountId: string }) {
@@ -121,5 +121,31 @@ export function MailSenderPictures() {
         </div>
       )}
     </>
+  )
+}
+
+const UNREAD_STYLES = ['dot', 'bar', 'bold'] as const
+
+/** Mail → Reading: how an unread message shows in the list */
+export function MailUnreadStyle() {
+  const { t } = useTranslation('settings')
+  const value = usePrefs((s) => s.mailUnreadStyle)
+  return (
+    <Row title={t('mailList.unread.title')} sub={t('mailList.unread.sub')}>
+      <select
+        className="setting-select"
+        aria-label={t('mailList.unread.title')}
+        value={value}
+        onChange={(e) =>
+          usePrefs.getState().set({ mailUnreadStyle: e.target.value as (typeof UNREAD_STYLES)[number] })
+        }
+      >
+        {UNREAD_STYLES.map((v) => (
+          <option key={v} value={v}>
+            {t(`mailList.unread.${v}`)}
+          </option>
+        ))}
+      </select>
+    </Row>
   )
 }
