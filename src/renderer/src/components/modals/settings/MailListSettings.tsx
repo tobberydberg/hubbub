@@ -1,0 +1,86 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { MailAccountInfo } from '@shared/mail'
+import { ACCOUNT_NAME_MAX } from '@renderer/lib/mail-accounts'
+import { useMail } from '@renderer/store/mail'
+import { backendOf } from '@renderer/sync/mail'
+import { setMailAccountName, useMailAccountNames } from '@renderer/sync/mail-accounts'
+import { Row } from './ui'
+
+// Settings for Mail's list: the names of your mail accounts (Mail → Account).
+
+/** A name for each of a server's mail accounts, shown instead of its address */
+export function MailAccountNames({ accountId }: { accountId: string }) {
+  const { t } = useTranslation('settings')
+  const shown = useMail((s) => s.accounts[accountId]?.accounts)
+  const [read, setRead] = useState<MailAccountInfo[] | null>(null)
+  const names = useMailAccountNames(accountId)
+  // Mail not opened yet: its accounts read for this
+  useEffect(() => {
+    if (shown) return
+    let current = true
+    void backendOf(accountId)
+      .accounts()
+      .then((list) => current && setRead(list))
+      .catch(() => undefined)
+    return () => {
+      current = false
+    }
+  }, [accountId, shown])
+  const accounts = shown ?? read ?? []
+  return (
+    <>
+      {accounts.map((a) => (
+        <Row
+          key={a.id}
+          title={
+            accounts.length > 1 ? t('mailList.name.titleFor', { address: a.email }) : t('mailList.name.title')
+          }
+          sub={t('mailList.name.sub')}
+        >
+          <NameInput
+            key={names?.[a.id] ?? ''}
+            initial={names?.[a.id] ?? ''}
+            address={a.email}
+            onSave={(name) => setMailAccountName(accountId, a.id, name)}
+          />
+        </Row>
+      ))}
+    </>
+  )
+}
+
+/** Kept when Enter is pressed or the field is left */
+function NameInput({
+  initial,
+  address,
+  onSave
+}: {
+  initial: string
+  address: string
+  onSave: (name: string) => void
+}) {
+  const { t } = useTranslation('settings')
+  const [value, setValue] = useState(initial)
+  const save = (): void => {
+    if (value.trim() !== initial.trim()) onSave(value)
+  }
+  return (
+    <input
+      className="input mail-account-name-input"
+      value={value}
+      placeholder={address}
+      aria-label={t('mailList.name.titleFor', { address })}
+      maxLength={ACCOUNT_NAME_MAX}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') save()
+        if (e.key === 'Escape' && value !== initial) {
+          e.stopPropagation()
+          setValue(initial)
+        }
+      }}
+    />
+  )
+}

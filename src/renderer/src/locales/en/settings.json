@@ -561,6 +561,13 @@
       "sub": "Inbox, Sent and the other folders you choose, with the mail of every account in one list. Shown at the top of Mail’s sidebar when this server has two mail accounts or more."
     }
   },
+  "mailList": {
+    "name": {
+      "title": "Name in the list",
+      "titleFor": "Name in the list for {{address}}",
+      "sub": "Shown instead of the address in Mail’s sidebar, the From list and All accounts. Only in Hubbub."
+    }
+  },
   "invitations": {
     "title": "Invitations from mail",
     "sub": "Meeting invitations in your inbox, and in other folders you choose (from Microsoft Teams, Outlook, Google and others), are added to your default calendar, so you can see and answer them. The mails stay unread. Checked every few minutes while Hubbub runs.",
@@ -1038,7 +1045,8 @@
     "msRegistration": "application client id tenant entra azure app registration microsoft",
     "msAccounts": "microsoft outlook account sign in again remove hub parts",
     "sharedAlerts": "shared calendar someone else others reminders notifications today follow up busy",
-    "mailUnified": "all accounts unified inboxes combined merged together one inbox folders"
+    "mailUnified": "all accounts unified inboxes combined merged together one inbox folders",
+    "mailAccountNames": "account name label rename nickname"
   },
   "callsUx": {
     "selfView": {

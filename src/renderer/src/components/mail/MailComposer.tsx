@@ -89,6 +89,7 @@ import { calendarOn } from '@renderer/sync/calendar-access'
 import { linkBlock, linkLimit } from '@renderer/sync/mail-links'
 import { draggedKinds, droppedItem } from '@renderer/lib/drag'
 import { emailsOf } from '@renderer/sync/person'
+import { fromLabel } from '@renderer/sync/mail-accounts'
 import { LargeFiles, LinkChips, type BigFile } from './LargeFiles'
 import { useComposePanel } from './compose-panel'
 import { useSaveLabel } from './ComposeBars'
@@ -601,7 +602,7 @@ export function MailComposer() {
             >
               {identities.map(({ account, identity }) => (
                 <option key={`${account}/${identity.id}`} value={`${account}/${identity.id}`}>
-                  {formatAddress({ name: identity.name, email: identity.email })}
+                  {fromLabel(c.accountId, account, identity)}
                 </option>
               ))}
             </select>

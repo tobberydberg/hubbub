@@ -14,6 +14,12 @@ in **Settings → Mail → Account**:
   Folders others share with you are grouped under **Shared**.
 - **Fold an account away**: with several mail accounts, click an account's name in the sidebar to hide its
   folders (its inbox's unread count stays on the name), and again to show them. Hubbub remembers it.
+- **Name an account**: right-click an account's name in the sidebar and choose **Rename…** to give it a name
+  of your own, such as "Work" (<kbd>Enter</kbd> keeps it, <kbd>Esc</kbd> doesn't, and an empty name brings the
+  address back). It shows in the sidebar, in the composer's From list and in All accounts; hovering still
+  shows the address. The same menu marks the account's inbox read, makes a new folder and opens the
+  account's settings. The name can also be set in **Settings → Mail → Account → Name in the list**. It's
+  only a label in Hubbub: nothing changes on the server.
 - **All accounts**: with two mail accounts or more on a server (say Nextcloud Mail and a Microsoft account),
   Mail can show the Inbox of every account as one list, newest first, like Apple Mail's All Inboxes. Turn
   it on in **Settings → Mail → Reading → Folders for all accounts**, per server, and tick which folders get

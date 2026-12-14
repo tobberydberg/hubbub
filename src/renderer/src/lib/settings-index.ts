@@ -390,6 +390,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['mailInvitationSource', 'imap:settings']
   ),
   e('mail', 'account', 'mailPrefs.identities.title', ['index.senders'], ['mailIdentities']),
+  e('mail', 'account', 'mailList.name.title', ['index.mailAccountNames'], ['mailAccountNames']),
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'openwith.quoted.title', ['openwith.quoted.index'], ['mailQuotedText']),
   e('mail', 'reading', 'mailPrefs.conversations.title', ['index.mailConversations'], ['mailConversations']),

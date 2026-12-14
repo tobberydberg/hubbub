@@ -26,6 +26,7 @@ import {
 import { useTranslation } from 'react-i18next'
 import type { MailFolderRole, MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
+import { mailAccountLabel } from '@renderer/lib/mail-accounts'
 import { shortName } from '@renderer/lib/mail-compose'
 import { folderName, labelName, roleName } from '@renderer/lib/mail-folders'
 import type { Conversation } from '@renderer/lib/mail-threads'
@@ -62,6 +63,7 @@ import {
   undoLast,
   moveMessages
 } from '@renderer/sync/mail'
+import { useMailAccountNames } from '@renderer/sync/mail-accounts'
 import { sourceOf } from '@renderer/sync/mail-invitations'
 import { copyText } from '@renderer/sync/actions'
 import { useFeature } from '@renderer/sync/features'
@@ -409,9 +411,10 @@ function MailList({ accountId }: { accountId: string }) {
   const many = (state?.selected.length ?? 0) > 1
   const role = shownRole(accountId)
   const toRecipients = !!role && SENT_ROLES.has(role)
-  // All accounts: each row says whose it is
-  const emailOf = (account: string): string =>
-    state?.accounts?.find((a) => a.id === account)?.email || account
+  // All accounts: each row says whose it is (by the name you gave the account; its address on hover)
+  const names = useMailAccountNames(accountId)
+  const accountOf = (account: string) => state?.accounts?.find((a) => a.id === account)
+  const emailOf = (account: string): string => accountOf(account)?.email || account
   // Moving and labels are within one account
   const oneAccount = new Set(selectedMessages(accountId).map((m) => m.account)).size <= 1
 
@@ -700,7 +703,7 @@ function MailList({ accountId }: { accountId: string }) {
                     {top.answered && <Send size={12} className="mail-row-icon" />}
                     {unified && (
                       <span className="mail-row-account" title={emailOf(top.account)}>
-                        {emailOf(top.account)}
+                        {mailAccountLabel(names, accountOf(top.account), top.account)}
                       </span>
                     )}
                     <span className="mail-row-date" title={new Date(top.date).toLocaleString(dateLocale())}>

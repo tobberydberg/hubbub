@@ -314,6 +314,8 @@ export interface PrefsState {
   mailUnified: Record<string, MailFolderRole[]>
   /** Mail: the accounts shown folded in the sidebar (by mail account id, "unified" for All accounts), per server */
   mailCollapsedAccounts: Record<string, string[]>
+  /** Mail: names given to mail accounts in Hubbub (shown instead of their address), per server, by mail account id */
+  mailAccountNames: Record<string, Record<string, string>>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
   /** Files larger than this (MB) are offered as a link instead of attached */
@@ -474,6 +476,7 @@ export const usePrefs = create<PrefsState>()(
       mailConversations: true,
       mailUnified: {},
       mailCollapsedAccounts: {},
+      mailAccountNames: {},
       mailPlainText: false,
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,

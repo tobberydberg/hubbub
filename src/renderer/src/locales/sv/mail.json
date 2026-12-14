@@ -355,6 +355,15 @@
     "group": "Gruppera i konversationer",
     "saveSearch": "Spara den här sökningen…"
   },
+  "listUx": {
+    "rename": {
+      "hint": "Enter sparar · Esc avbryter · tomt visar adressen",
+      "label": "Namn för {{address}}"
+    },
+    "account": {
+      "settings": "Kontoinställningar…"
+    }
+  },
   "scheduled": {
     "noteImap": "Meddelandena väntar på den här datorn och skickas vid sin tid medan Hubbub körs.",
     "noteNextcloud": "Meddelandena väntar i Nextcloud Mail och skickas vid sin tid, även när Hubbub är stängt.",

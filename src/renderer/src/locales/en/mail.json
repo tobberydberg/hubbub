@@ -355,6 +355,15 @@
     "group": "Group into conversations",
     "saveSearch": "Save this search…"
   },
+  "listUx": {
+    "rename": {
+      "hint": "Enter to save · Esc to cancel · empty for the address",
+      "label": "Name for {{address}}"
+    },
+    "account": {
+      "settings": "Account settings…"
+    }
+  },
   "scheduled": {
     "noteImap": "Messages wait on this computer and are sent at their time while Hubbub runs.",
     "noteNextcloud": "Messages wait in Nextcloud Mail and are sent at their time, also while Hubbub is closed.",

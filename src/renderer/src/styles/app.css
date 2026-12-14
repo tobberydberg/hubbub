@@ -7261,6 +7261,12 @@ body.cal-dragging * {
   color: var(--online-indicator);
 }
 .imap-status.error,
+/* Settings → Mail → Account: an account's name in Mail's list */
+.mail-account-name-input {
+  width: 220px;
+  height: 34px;
+  flex-shrink: 0;
+}
 .imap-note.error {
   color: var(--error-text, var(--dnd-indicator));
 }
@@ -11596,6 +11602,32 @@ button.cv-more:hover {
 .mail-side-add:hover {
   background: var(--sb-08);
   color: var(--sidebar-text);
+}
+/* An account's name written in place of its heading (right-click → Rename…) */
+.mail-account-rename {
+  flex: 1;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 4px;
+  outline: none;
+  box-shadow: 0 0 0 2px var(--button-bg);
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.mail-account-rename::placeholder {
+  color: var(--sb-64);
+}
+.mail-account-rename-hint {
+  margin: 2px 4px 6px;
+  font-size: 11px;
+  color: var(--sb-64);
 }
 .mail-side-loading {
   display: grid;
