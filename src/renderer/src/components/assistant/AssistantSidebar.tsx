@@ -7,6 +7,7 @@ import { useAssistant } from '@renderer/store/assistant'
 import { loadAssistant, openPage } from '@renderer/sync/assistant'
 import { CallWidget } from '../calls/CallWidget'
 import { PartSettingsButton } from '../common/PartSettings'
+import { newAssistantChat } from '../sidebar/NewActions'
 
 // The Assistant's sidebar: your conversations with the AI (Nextcloud Assistant), the tools the
 // server's AI offers, grouped by what they work with, and earlier results.
@@ -44,7 +45,7 @@ export function AssistantSidebar({ accountId }: { accountId: string }) {
       </div>
       <div className="sidebar-scroll cal-side ai-side">
         {chat && (
-          <button className="cal-new" onClick={() => openPage(accountId, { kind: 'chat', sessionId: null })}>
+          <button className="cal-new" onClick={() => newAssistantChat(accountId)}>
             <Plus size={16} /> {t('chat.new')}
           </button>
         )}

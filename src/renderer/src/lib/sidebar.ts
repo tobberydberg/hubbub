@@ -37,5 +37,32 @@ export function sidebarPart(view: AccountView): SidebarPart {
   }
 }
 
+/** The parts whose sidebar has a New button (or menu) the top bar shows while the sidebar is hidden */
+export type NewSection =
+  'chat' | 'mail' | 'calendar' | 'tasks' | 'notes' | 'deck' | 'contacts' | 'files' | 'assistant'
+
+/**
+ * Whose New button a view has: that of the sidebar shown with it (App.tsx and Workspace.tsx), which is the
+ * chat's for the calls list and a page of the server, and Files' for a whiteboard or a document
+ */
+export function newSection(view: AccountView): NewSection {
+  switch (view) {
+    case 'mail':
+    case 'calendar':
+    case 'tasks':
+    case 'notes':
+    case 'deck':
+    case 'contacts':
+    case 'files':
+    case 'assistant':
+      return view
+    case 'whiteboard':
+    case 'office':
+      return 'files'
+    default:
+      return 'chat'
+  }
+}
+
 /** The key that shows or hides the sidebar, as shown in titles (the View menu has it too) */
 export const sidebarKey = (mac: boolean): string => (mac ? '⌘⇧D' : 'Ctrl+Shift+D')

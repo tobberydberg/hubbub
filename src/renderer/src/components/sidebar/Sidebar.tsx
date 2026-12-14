@@ -16,7 +16,6 @@ import {
   Link2,
   ChevronDown,
   Clock,
-  Compass,
   ExternalLink,
   FolderPlus,
   Globe,
@@ -24,7 +23,6 @@ import {
   Lock,
   LogOut,
   Megaphone,
-  MessageSquarePlus,
   MessagesSquare,
   Sun,
   MoreVertical,
@@ -42,7 +40,6 @@ import {
   BookmarkCheck,
   ArchiveRestore,
   Trash2,
-  UserPlus,
   UserX,
   Users,
   Phone,
@@ -110,6 +107,7 @@ import { useDropTarget } from '../common/drop'
 import { dropInConversation, dropInFollowUp } from '@renderer/sync/drops'
 import { useRovingList } from '../common/roving'
 import { openPartSettings } from '../common/PartSettings'
+import { ChatAddMenu } from './NewActions'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -326,49 +324,7 @@ export function Sidebar() {
       )}
 
       {talk && plusMenu.state && (
-        <Menu anchor={plusMenu.state.anchor} onClose={plusMenu.close}>
-          <MenuItem
-            icon={<MessageSquarePlus size={18} />}
-            label={t('sidebar.createChannel')}
-            onClick={() => {
-              plusMenu.close()
-              setApp({ modal: { type: 'new-conversation', kind: 'channel' } })
-            }}
-          />
-          <MenuItem
-            icon={<UserPlus size={18} />}
-            label={t('sidebar.openDm')}
-            onClick={() => {
-              plusMenu.close()
-              setApp({ modal: { type: 'new-conversation', kind: 'dm' } })
-            }}
-          />
-          <MenuItem
-            icon={<Phone size={18} />}
-            label={t('sidebar.startCall')}
-            onClick={() => {
-              plusMenu.close()
-              setApp({ modal: { type: 'new-conversation', kind: 'call' } })
-            }}
-          />
-          <MenuItem
-            icon={<Compass size={18} />}
-            label={t('sidebar.browseChannels')}
-            onClick={() => {
-              plusMenu.close()
-              setApp({ modal: { type: 'browse' } })
-            }}
-          />
-          <MenuSeparator />
-          <MenuItem
-            icon={<FolderPlus size={18} />}
-            label={t('sidebar.createCategory')}
-            onClick={() => {
-              plusMenu.close()
-              setApp({ modal: { type: 'category-name', accountId } })
-            }}
-          />
-        </Menu>
+        <ChatAddMenu accountId={accountId} anchor={plusMenu.state.anchor} onClose={plusMenu.close} />
       )}
     </aside>
   )

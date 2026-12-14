@@ -15,6 +15,7 @@ import { PendingChangesButton } from './common/PendingChanges'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './common/Menu'
 import { GlobalSearch } from './GlobalSearch'
 import { SidebarToggleButton } from './sidebar/SidebarToggle'
+import { NewInTopBar } from './sidebar/NewActions'
 import { dateLocale } from '@renderer/lib/locale'
 
 export function GlobalHeader() {
@@ -25,9 +26,10 @@ export function GlobalHeader() {
   return (
     <header className="global-header">
       {/* Right after the window's buttons on macOS, at the far left elsewhere; as wide as the right side,
-          so the search stays in the middle */}
+          so the search stays in the middle. The part's New button joins it while the sidebar is hidden. */}
       <div className="gh-left">
         <SidebarToggleButton />
+        <NewInTopBar />
       </div>
       <div className="gh-search">{account && <GlobalSearch key={account.info.id} account={account} />}</div>
       <div className="gh-right">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sidebarKey, sidebarPart } from './sidebar'
+import { newSection, sidebarKey, sidebarPart } from './sidebar'
 
 describe('sidebarPart', () => {
   it('gives the chat views the chat’s sidebar', () => {
@@ -14,5 +14,20 @@ describe('sidebarPart', () => {
   it('names the key per platform', () => {
     expect(sidebarKey(true)).toBe('⌘⇧D')
     expect(sidebarKey(false)).toBe('Ctrl+Shift+D')
+  })
+})
+
+describe('newSection', () => {
+  it('gives each part its own New button', () => {
+    for (const v of ['mail', 'calendar', 'tasks', 'notes', 'deck', 'contacts', 'files', 'assistant'] as const)
+      expect(newSection(v)).toBe(v)
+  })
+  it('gives a whiteboard and a document Files’ New menu', () => {
+    expect(newSection('whiteboard')).toBe('files')
+    expect(newSection('office')).toBe('files')
+  })
+  it('gives the chat views, the calls list and a page the chat’s + menu', () => {
+    for (const v of ['room', 'threads', 'today', 'activity', 'followup', 'calls', 'page'] as const)
+      expect(newSection(v)).toBe('chat')
   })
 })

@@ -262,6 +262,7 @@
     "hide": "Hide the sidebar ({{key}})",
     "showLabel": "Show the sidebar",
     "addChannels": "Add channels",
+    "new": "New",
     "findChannel": "Find channel",
     "threads": "Threads",
     "unreadThreads_one": "{{count}} unread",

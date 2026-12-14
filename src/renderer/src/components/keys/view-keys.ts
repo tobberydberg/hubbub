@@ -11,7 +11,7 @@ import {
   type ShortcutArea
 } from '@renderer/lib/keyboard-shortcuts'
 import type { Task, TaskNode } from '@renderer/lib/tasks'
-import { setApp, useApp } from '@renderer/store/app'
+import { useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { useCall } from '@renderer/store/call'
 import { useMail } from '@renderer/store/mail'
@@ -30,6 +30,7 @@ import {
 } from '@renderer/sync/tasks'
 import { TASK_VIEWS } from '../tasks/TasksSidebar'
 import { openShortcuts } from './KeyboardShortcuts'
+import { newEvent, newTask } from '../sidebar/NewActions'
 
 // The keys of Calendar, Tasks and Notes, as Mail has them: single letters while nothing is being typed,
 // G then a letter to go somewhere, ? for the list. Which key does what is in lib/keyboard-shortcuts.ts;
@@ -129,7 +130,7 @@ export function useCalendarKeys(accountId: string): void {
             return true
           case 'calendar.new':
             if (!mayChange(calendarAccess(accountId))) return false
-            setApp({ modal: { type: 'event-edit', accountId } })
+            newEvent(accountId)
             return true
         }
         return false
@@ -173,7 +174,7 @@ export function useTasksKeys(accountId: string, shown: TaskNode[]): void {
       }
       switch (id) {
         case 'tasks.new':
-          window.dispatchEvent(new Event('hubbub:new-task'))
+          newTask()
           return true
         case 'tasks.next':
         case 'tasks.previous': {

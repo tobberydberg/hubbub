@@ -1,28 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
-import {
-  Clock,
-  ExternalLink,
-  FolderPlus,
-  Home,
-  PanelLeft,
-  Plus,
-  Presentation,
-  Share2,
-  Star,
-  Upload,
-  Users
-} from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Clock, ExternalLink, Home, PanelLeft, Plus, Presentation, Share2, Star, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useApp } from '@renderer/store/app'
 import { useFiles, type FilesPlace } from '@renderer/store/files'
-import { newFolder, openPlace, uploadFiles } from '@renderer/sync/file-browser'
+import { openPlace } from '@renderer/sync/file-browser'
 import { useFeature } from '@renderer/sync/features'
-import { newWhiteboard } from '@renderer/sync/whiteboard'
 import { CallWidget } from '../calls/CallWidget'
 import { anchorFrom, Menu, MenuItem, useMenuState, type Anchor } from '../common/Menu'
 import { addShortcut } from '@renderer/sync/shortcuts'
 import type { ShortcutTarget } from '@renderer/lib/rail'
 import { PartSettingsButton } from '../common/PartSettings'
+import { FilesNewMenu } from '../sidebar/NewActions'
 
 // Files' sidebar: New (a folder, files from the computer, a whiteboard), and where to look: all your
 // files, recent ones, favorites, what's shared with you and by you, and your whiteboards.
@@ -51,7 +39,6 @@ export function FilesSidebar({ accountId }: { accountId: string }) {
   const [pinMenu, setPinMenu] = useState<{ anchor: Anchor; target: ShortcutTarget; name: string } | null>(
     null
   )
-  const picker = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!loaded) openPlace(accountId, { kind: 'folder', path: '/' })
@@ -68,17 +55,6 @@ export function FilesSidebar({ accountId }: { accountId: string }) {
         <button className="cal-new" onClick={(e) => menu.open(anchorFrom(e.currentTarget), true)}>
           <Plus size={16} /> {t('sidebar.new')}
         </button>
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => {
-            const files = [...(e.target.files ?? [])]
-            e.target.value = ''
-            void uploadFiles(accountId, files)
-          }}
-        />
         <div className="cal-section">
           <div className="cal-section-title">{t('common:apps.files')}</div>
           <button
@@ -139,36 +115,7 @@ export function FilesSidebar({ accountId }: { accountId: string }) {
         </Menu>
       )}
 
-      {menu.state && (
-        <Menu anchor={menu.state.anchor} onClose={menu.close}>
-          <MenuItem
-            icon={<FolderPlus size={18} />}
-            label={t('sidebar.newFolder')}
-            onClick={() => {
-              menu.close()
-              newFolder(accountId)
-            }}
-          />
-          <MenuItem
-            icon={<Upload size={18} />}
-            label={t('sidebar.upload')}
-            onClick={() => {
-              menu.close()
-              picker.current?.click()
-            }}
-          />
-          {whiteboard && (
-            <MenuItem
-              icon={<Presentation size={18} />}
-              label={t('sidebar.newWhiteboard')}
-              onClick={() => {
-                menu.close()
-                newWhiteboard(accountId)
-              }}
-            />
-          )}
-        </Menu>
-      )}
+      {menu.state && <FilesNewMenu accountId={accountId} anchor={menu.state.anchor} onClose={menu.close} />}
     </aside>
   )
 }

@@ -262,6 +262,7 @@
     "hide": "Dölj sidofältet ({{key}})",
     "showLabel": "Visa sidofältet",
     "addChannels": "Lägg till kanaler",
+    "new": "Nytt",
     "findChannel": "Hitta kanal",
     "threads": "Trådar",
     "unreadThreads_one": "{{count}} oläst",

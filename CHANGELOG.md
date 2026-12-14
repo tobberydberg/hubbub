@@ -12,6 +12,10 @@ All notable changes to Hubbub are documented here. The format follows
   point at the window) hides it; the call goes on. It shows again the next time you leave Hubbub after
   being back in the main window or the popped-out call. Before, only Cmd/Ctrl+W hid it, and only the main
   window brought it back.
+- **New in the top bar while the sidebar is hidden**: hide a part's sidebar and its New button moves to the
+  top bar, next to the sidebar button, and does the same: New message, New event, New task, New note, New
+  board, New contact, New chat, Files' New menu (folder, upload, whiteboard) and the chat's menu (channel,
+  direct message, call, browse, category). In a narrow window it shows only its icon.
 
 ### Changed
 

@@ -13,6 +13,7 @@ import { loadMsContacts, msBooks } from '@renderer/sync/ms-contacts'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { PartSettingsButton } from '../common/PartSettings'
 import { DirectoryItem } from './DirectoryItem'
+import { newContact } from '../sidebar/NewActions'
 
 // Contacts' sidebar: a new contact, and which contacts to show: everyone (your contacts and the people on
 // the server), one address book, the people on the server, or a group.
@@ -95,14 +96,7 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
         <button
           className="cal-new"
           disabled={!writableBooks(accountId).length}
-          onClick={() =>
-            updateContacts(accountId, (c) => {
-              c.editing = 'new'
-              c.newDraft = undefined
-              c.open = null
-              if (c.filter.kind === 'suggested') c.filter = { kind: 'all' }
-            })
-          }
+          onClick={() => newContact(accountId)}
         >
           <Plus size={16} /> {t('sidebar.newContact')}
         </button>

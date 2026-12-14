@@ -111,7 +111,8 @@ You can add as many servers as you like: see [Accounts](accounts.md).
   you like. With several servers, each server has its icon above them; switch with ⌘1…9 (Ctrl+1…9).
 - **The sidebar** next to it lists the conversations, mail folders, calendars or lists of the part you're
   in. Hide it for more room with the sidebar button at the left end of the top bar, or ⌘⇧D
-  (Ctrl+Shift+D); each part remembers its own.
+  (Ctrl+Shift+D); each part remembers its own. While it's hidden, the part's New button (New message, New
+  event, New task, …, Files' and the chat's New menus) shows in the top bar next to the sidebar button.
 - **The middle** shows what you opened, and **the side panel** on the right shows threads, members, details
   and search results.
 - **The top bar** has the sidebar button at its left end, the search across Hubbub in the middle, and your

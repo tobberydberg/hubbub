@@ -63,6 +63,7 @@ import { msBusySourceId } from '@renderer/lib/busy'
 import { parseMsHref } from '@renderer/lib/graph-map'
 import { msBusyIntoId } from '@renderer/lib/ms-busy-into'
 import { PartSettingsButton } from '../common/PartSettings'
+import { newEvent } from '../sidebar/NewActions'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
 
@@ -85,7 +86,7 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
       </div>
       <div className="sidebar-scroll cal-side">
         {changes ? (
-          <button className="cal-new" onClick={() => setApp({ modal: { type: 'event-edit', accountId } })}>
+          <button className="cal-new" onClick={() => newEvent(accountId)}>
             <Plus size={16} /> {t('sidebar.newEvent')}
           </button>
         ) : (
