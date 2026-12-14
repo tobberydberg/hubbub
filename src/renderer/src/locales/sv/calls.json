@@ -298,7 +298,8 @@
     "mini": {
       "label": "Samtal i {{title}}",
       "alone": "Bara du än så länge",
-      "back": "Tillbaka till samtalet"
+      "back": "Tillbaka till samtalet",
+      "hide": "Dölj – du är kvar i samtalet"
     }
   }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Hand, Maximize2, Mic, MicOff, MonitorOff, PhoneOff, Video, VideoOff } from 'lucide-react'
+import { Hand, Maximize2, Mic, MicOff, MonitorOff, PhoneOff, Video, VideoOff, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   callStream,
@@ -12,7 +12,14 @@ import {
   setVisibleVideos,
   toggleScreenShare
 } from '@renderer/calls/call'
-import { MINI_HEIGHT, MINI_WIDTH, defaultMiniPosition, miniSpeaker, miniWanted } from '@renderer/calls/mini'
+import {
+  MINI_HEIGHT,
+  MINI_WIDTH,
+  defaultMiniPosition,
+  miniDismissalOver,
+  miniSpeaker,
+  miniWanted
+} from '@renderer/calls/mini'
 import { callWindow, callWindowFocused } from '@renderer/calls/popout-window'
 import { roomTitle } from '@renderer/lib/rooms'
 import { hasFeature, useApp } from '@renderer/store/app'
@@ -26,8 +33,9 @@ import { VideoStream } from './VideoStream'
 
 // The mini call window, like Microsoft Teams': while you're in a call and Hubbub's window with it isn't in
 // front (hidden, minimised, or another app has the focus), a small window on top of everything shows who
-// is talking with the main buttons, and goes away when the call is in front again. Settings → Chat and
-// calls switches it off.
+// is talking with the main buttons, and goes away when the call is in front again. Its × (or Cmd/Ctrl+W)
+// hides it without leaving the call, until you've been back in Hubbub. Settings → Chat and calls switches
+// it off.
 //
 // Like the popped-out call it is a child window of this page that React draws into, so it plays the
 // call's video directly: the media stays with this page and nothing is copied or reconnected. The main
@@ -44,7 +52,7 @@ export function CallMini() {
   const inCall = !!call && call.status !== 'connecting'
   const poppedOut = !!call?.poppedOut
   const [wanted, setWanted] = useState(false)
-  // Closed by hand: away until Hubbub has the focus again
+  // Hidden by hand: away until the main window or the popped-out call has the focus again
   const dismissed = useRef(false)
 
   useEffect(() => {
@@ -54,7 +62,8 @@ export function CallMini() {
     }
     const look = (): void => {
       const mainFocused = document.hasFocus()
-      if (mainFocused) dismissed.current = false
+      const popoutFocused = callWindowFocused()
+      if (miniDismissalOver({ mainFocused, popoutFocused })) dismissed.current = false
       const popout = callWindow()
       setWanted(
         miniWanted({
@@ -63,7 +72,7 @@ export function CallMini() {
           mainFocused,
           poppedOut,
           popoutShown: !!popout && popout.document.visibilityState === 'visible',
-          popoutFocused: callWindowFocused(),
+          popoutFocused,
           dismissed: dismissed.current
         })
       )
@@ -144,14 +153,14 @@ function MiniWindow({ onClosedByHand }: { onClosedByHand: () => void }) {
   return container && call
     ? createPortal(
         <PortalDocument.Provider value={container.ownerDocument}>
-          <MiniView call={call} />
+          <MiniView call={call} onHide={() => closedByHand.current()} />
         </PortalDocument.Provider>,
         container
       )
     : null
 }
 
-function MiniView({ call }: { call: ActiveCall }) {
+function MiniView({ call, onHide }: { call: ActiveCall; onHide: () => void }) {
   const { t } = useTranslation(['calls', 'common'])
   const account = useApp((s) => s.accounts[call.accountId])
   const room = account?.rooms[call.token]
@@ -212,6 +221,14 @@ function MiniView({ call }: { call: ActiveCall }) {
           <span className={`cw-dot ${call.status}`} />
           <span className="mini-title">{title}</span>
           <span className="mini-time">{status}</span>
+          <button
+            className="mini-hide"
+            title={t('callsUx.mini.hide')}
+            aria-label={t('callsUx.mini.hide')}
+            onClick={onHide}
+          >
+            <X size={14} />
+          </button>
         </div>
         <span className="mini-name">
           {muted && <MicOff size={12} />}

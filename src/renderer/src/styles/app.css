@@ -15811,6 +15811,29 @@ main:focus-visible,
   color: rgba(255, 255, 255, 0.72);
   font-variant-numeric: tabular-nums;
 }
+/* Hide (×): shown on hover, like a window's own buttons */
+.mini-hide {
+  -webkit-app-region: no-drag;
+  display: none;
+  width: 22px;
+  height: 22px;
+  margin: -3px -4px -3px 0;
+  place-items: center;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.48);
+  color: #fff;
+}
+.mini:hover .mini-hide,
+.mini:focus-within .mini-hide {
+  display: grid;
+}
+.mini-hide:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+.mini-hide:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
 .mini-name {
   position: absolute;
   left: 8px;

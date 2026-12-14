@@ -6,6 +6,19 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Hide the mini call window without leaving the call**: a **×** in its top right corner (shown when you
+  point at the window) hides it; the call goes on. It shows again the next time you leave Hubbub after
+  being back in the main window or the popped-out call. Before, only Cmd/Ctrl+W hid it, and only the main
+  window brought it back.
+
+### Fixed
+
+- **The mini call window shows while the call is popped out**: it now shows whenever neither Hubbub's
+  window nor the popped-out call has the focus. Before, a popped-out call that was still partly on screen
+  (behind another app, or on another screen) kept it away.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added

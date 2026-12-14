@@ -298,7 +298,8 @@
     "mini": {
       "label": "Call in {{title}}",
       "alone": "Only you so far",
-      "back": "Back to the call"
+      "back": "Back to the call",
+      "hide": "Hide — you stay in the call"
     }
   }
 }
