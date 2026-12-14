@@ -64,6 +64,8 @@ All notable changes to Hubbub are documented here. The format follows
   "darkslategray") are made readable too, and any text still too faint against what's behind it is made
   readable once the mail is drawn. While you write a reply, the quoted message is readable too; it's still
   sent with its own colours.
+- **Designed mail keeps its look**: styles a mail keeps at its start (as most newsletters and Outlook do) were
+  thrown away, so such mail showed without its layout and colours. They're now kept, cleaned like the rest.
 
 ## [0.16.0] - 2026-12-14
 

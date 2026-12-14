@@ -194,6 +194,21 @@ function cleanCss(css: string, count: { n: number }): string {
 const MAX_REMOTE = 60
 
 /**
+ * Most designed mail keeps its styles in <head>, which is dropped with everything else in it: its <style>
+ * elements move to the start of the body first, to be cleaned like the body's own.
+ */
+export function headStylesInBody(html: string): string {
+  const head = /<head\b[^>]*>([\s\S]*?)<\/head\s*>/i.exec(html)
+  if (!head) return html
+  const styles = head[1].match(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi)
+  if (!styles) return html
+  const rest = html.slice(0, head.index) + html.slice(head.index + head[0].length)
+  const body = /<body\b[^>]*>/i.exec(rest)
+  const at = body ? body.index + body[0].length : 0
+  return rest.slice(0, at) + styles.join('') + rest.slice(at)
+}
+
+/**
  * Makes a message's HTML safe to show. Pictures from the internet are left out (counted), or with
  * `remote` fetched here and put in as data, so the window never loads anything itself.
  */
@@ -202,7 +217,12 @@ export async function safeHtml(html: string, remote: boolean): Promise<{ html: s
   const images: string[] = []
   const styled = (attribs: sanitizeHtml.Attributes): sanitizeHtml.Attributes =>
     attribs.style ? { ...attribs, style: cleanCss(attribs.style, count) } : attribs
-  const clean = sanitizeHtml(html, {
+  // The cleaner leaves a <style>'s text alone (textFilter never sees it), so it's cleaned here
+  const styles = headStylesInBody(html).replace(
+    /(<style\b[^>]*>)([\s\S]*?)(<\/style\s*>)/gi,
+    (_, open: string, css: string, close: string) => open + cleanCss(css, count) + close
+  )
+  const clean = sanitizeHtml(styles, {
     allowedTags: TAGS,
     allowedAttributes: ATTRIBUTES,
     allowedSchemes: ['http', 'https', 'mailto', 'tel'],
@@ -233,8 +253,7 @@ export async function safeHtml(html: string, remote: boolean): Promise<{ html: s
       '*': (tagName, attribs) => ({ tagName, attribs: styled(attribs) }),
       blockquote: (tagName, attribs) => ({ tagName, attribs: styled(quoteMarks(attribs)) }),
       div: (tagName, attribs) => ({ tagName, attribs: styled(quoteMarks(attribs)) })
-    },
-    textFilter: (text, tagName) => (tagName === 'style' ? cleanCss(text, count) : text)
+    }
   })
   if (!remote || !images.length) return { html: clean, remote: count.n }
   const data = await fetchImages(images)

@@ -22,6 +22,23 @@ describe('safeHtml', () => {
     )
     expect(html).toBe('<div>x</div><blockquote>y</blockquote><p>z</p>')
   })
+  it("keeps the head's styles, cleaned like the body's", async () => {
+    const { html, remote } = await safeHtml(
+      '<html><head><title>News</title><style>td{color:#333}</style><style>p{background:url(https://example.com/x.png)}</style></head><body class="b"><p>Hi</p></body></html>',
+      false
+    )
+    expect(html).toBe(
+      '<style>td{color:#333}</style><style>p{background:url(about:blank#example.com/x.png)}</style><p>Hi</p>'
+    )
+    expect(remote).toBe(1)
+  })
+  it('leaves a head without styles, and mail without a head, as they were', async () => {
+    const { headStylesInBody } = await import('./mail-parse')
+    const plain = '<p>Hi</p>'
+    expect(headStylesInBody(plain)).toBe(plain)
+    const noStyle = '<html><head><title>x</title></head><body><p>Hi</p></body></html>'
+    expect(headStylesInBody(noStyle)).toBe(noStyle)
+  })
   it('still cleans the styles of the elements that keep a quote mark', async () => {
     const r = await safeHtml(
       '<div id="divRplyFwdMsg" style="background:url(https://example.com/x.png)">a</div><blockquote type="cite" style="color:red">b</blockquote>',
