@@ -25,17 +25,24 @@ import {
 import { LabelColorPicker } from '../../mail/LabelColorPicker'
 import { LabelDot } from '../../mail/LabelChips'
 import { Popover, type Anchor, anchorFrom } from '../../common/Menu'
+import { Toggle } from '../../common/Modal'
+import { Row } from './ui'
 
 // Settings → Mail → Labels: every label of your mail accounts, one row per name (a label with the same
 // name on several accounts is one label here), with its colour, accounts and how many messages have it;
-// rename, recolour, delete (asked first, saying how many messages lose it) and make new ones.
+// rename, recolour, delete (asked first, saying how many messages lose it) and make new ones. And whether
+// "_" in a mail server's label names shows as spaces.
 
 export function MailLabels() {
   const { t } = useTranslation('settings')
   const order = useApp((s) => s.accountOrder)
   const servers = useApp((s) => s.accounts)
+  const spaces = usePrefs((s) => s.mailLabelSpaces)
   return (
     <>
+      <Row title={t('mailLabels.spaces.title')} sub={t('mailLabels.spaces.sub')}>
+        <Toggle on={spaces} onChange={(v) => usePrefs.getState().set({ mailLabelSpaces: v })} />
+      </Row>
       {order.map((id) => (
         <ServerLabels
           key={id}

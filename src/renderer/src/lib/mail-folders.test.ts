@@ -6,7 +6,8 @@ import {
   folderRows,
   labelKeyword,
   labelName,
-  renamedPath
+  renamedPath,
+  spacedLabel
 } from './mail-folders'
 
 const f = (path: string, extra: Partial<MailFolder> = {}): MailFolder => ({
@@ -101,6 +102,13 @@ describe('labels', () => {
     expect(labelName('$label4')).toBe('To do')
     expect(labelKeyword('to do')).toBe('$label4')
     expect(labelKeyword('Big project (2026)')).toBe('Big_project_2026_')
+  })
+  it('shows "_" in a keyword as spaces when chosen, and makes the same keyword from that name', () => {
+    expect(spacedLabel('Project_Y', true)).toBe('Project Y')
+    expect(spacedLabel('Project_Y', false)).toBe('Project_Y')
+    expect(spacedLabel('Big_project_2026_', true)).toBe('Big project 2026')
+    expect(spacedLabel('___', true)).toBe('___')
+    expect(labelKeyword(spacedLabel('Project_Y', true))).toBe('Project_Y')
   })
 })
 

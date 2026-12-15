@@ -55,6 +55,10 @@ All notable changes to Hubbub are documented here. The format follows
   window's close button, or the X on its bar at the bottom of Mail) asks **Save this draft?** with Cancel,
   Discard and Save draft (Enter saves, Esc goes back to writing). An empty message, or one saved and not
   changed since, closes without asking.
+- **Label names with spaces**: your own mail server keeps a space in a label's name as `_` ("Project_Y");
+  Hubbub now shows it as "Project Y" in the list, the reader, the sidebar, the label menu and Settings.
+  **Settings → Mail → Labels → Show _ in label names as spaces** (on by default) turns it off. The label on
+  the server stays as it is, and `label:` in the search finds it written either way.
 - **Labels in colour, kept on the server**: a message's labels show as coloured chips in Mail's list (three
   at most, then **+N**) and in the reader. Their colours are kept with your mail: Nextcloud Mail's tags and
   Outlook's categories have their own on the server, which Hubbub now shows and changes; your own mail server

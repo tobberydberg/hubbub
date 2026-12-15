@@ -45,7 +45,7 @@ import { followUpOnMail } from '@renderer/sync/followup'
 import { laterChoices } from '@renderer/lib/time'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMailLabels } from '@renderer/store/mail-labels'
-import { labelDisplay, loadLabels, useLabelColors } from '@renderer/sync/mail-labels'
+import { loadLabels, useLabelColors, useLabelDisplay } from '@renderer/sync/mail-labels'
 import { sendMessage } from '@renderer/sync/actions'
 import {
   archive,
@@ -239,6 +239,8 @@ export function LabelPicker({
   const colorOf = useLabelColors(accountId)
   const [name, setName] = useState('')
   const microsoft = isMsMail(account)
+  const display = useLabelDisplay()
+  const nameOf = (l: string): string => display(account, l)
   const known = [
     ...new Set([
       ...(set?.labels.map((l) => l.keyword) ?? []),
@@ -252,8 +254,9 @@ export function LabelPicker({
     ])
   ]
   const q = name.trim().toLowerCase()
-  const shown = known.filter((l) => !q || labelDisplay(l).toLowerCase().includes(q))
-  const exact = known.find((l) => labelDisplay(l).toLowerCase() === q)
+  const shown = known.filter((l) => !q || nameOf(l).toLowerCase().includes(q) || l.toLowerCase().includes(q))
+  // (typed as shown, or as its keyword: "Project Y" or "Project_Y")
+  const exact = known.find((l) => nameOf(l).toLowerCase() === q || l.toLowerCase() === q)
   const toggle = (l: string): void => {
     onClose()
     void setLabel(accountId, messages, l, !messages.every((m) => m.labels.includes(l)))
@@ -298,7 +301,7 @@ export function LabelPicker({
                 {all && <Check size={12} strokeWidth={3} />}
               </span>
               <LabelDot color={colorOf(account, l)} />
-              <span>{labelDisplay(l)}</span>
+              <span>{nameOf(l)}</span>
             </button>
           )
         })}

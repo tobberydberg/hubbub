@@ -205,6 +205,12 @@ mail server (IMAP).
   Hubbub's eight). Your own mail server keeps them when it can (IMAP METADATA, as Dovecot has): in a private
   entry of yours, `/private/vendor/hubbub/labels`, which other mail programs leave alone. Otherwise they're
   kept on this computer. A label without a colour gets one of its own by its name, the same everywhere.
+- **Spaces in names**: your own mail server can't keep a space in a label's keyword, so "Project Y" is kept
+  as `Project_Y`. Hubbub shows it as **Project Y** everywhere (the list, the reader, the sidebar, the
+  **Labels…** menu and Settings); turn off **Show _ in label names as spaces** in **Settings → Mail → Labels**
+  to see the keywords as they are. Only what's shown changes: the keyword on the server stays `Project_Y`, and
+  making or renaming a label "Project Y" still keeps it as `Project_Y`. Nextcloud Mail's tags and Outlook's
+  categories keep their names as they are.
 - **On a new computer** the list of labels fills itself from the server: for your own mail server, from the
   labels used in its folders (and, with METADATA, those you made and haven't used yet).
 - **Microsoft accounts signed in before this** need to sign in again (**Settings → Microsoft 365**) for Hubbub
@@ -252,7 +258,7 @@ search you use often:
 | `has:attachment` | mail with attachments |
 | `to:me` | mail to you |
 | `is:invitation` | mail with an invitation in it |
-| `label:work` | mail with a label |
+| `label:work` | mail with a label (`label:"Project Y"` and `label:Project_Y` find the same) |
 | `before:2026-11-01`, `after:2026-10-01` | mail before or after a day |
 
 Offline, the search looks through the mail kept on this computer, and says so.

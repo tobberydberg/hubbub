@@ -388,6 +388,8 @@ export interface PrefsState {
   mailLabels: Record<string, string[]>
   /** Mail: label colours by keyword, per server, for a mail server that can't keep them (no METADATA) */
   mailLabelColors: Record<string, Record<string, string>>
+  /** Mail: "_" in a mail server's label names shown as spaces ("Project_Y" as "Project Y") */
+  mailLabelSpaces: boolean
   /** Mail: the first words of each message in the list: none, one line or two */
   mailPreview: 'off' | 'one' | 'two'
   /** Mail: labels in the list: after the subject, on a row of their own under the preview, or not shown */
@@ -566,6 +568,7 @@ export const usePrefs = create<PrefsState>()(
       mailSavedSearches: {},
       mailLabels: {},
       mailLabelColors: {},
+      mailLabelSpaces: true,
       mailPreview: 'one',
       mailLabelsInList: 'subject',
       mailListWidth: null,

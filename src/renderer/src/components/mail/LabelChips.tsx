@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { labelChips } from '@renderer/lib/mail-labels'
-import { labelDisplay, useLabelColors } from '@renderer/sync/mail-labels'
+import { useLabelColors, useLabelDisplay } from '@renderer/sync/mail-labels'
 
 // A message's labels as chips in their colours, each with a dot: three at most, then "+N", which names
 // the rest when pointed at.
@@ -18,15 +18,16 @@ export function LabelChips({
 }) {
   const { t } = useTranslation('mail')
   const colorOf = useLabelColors(accountId)
+  const nameOf = useLabelDisplay()
   if (!labels.length) return null
   const { shown, more } = labelChips(labels, max)
-  const rest = more.map((l) => labelDisplay(l.keyword)).join(', ')
+  const rest = more.map((l) => nameOf(l.account, l.keyword)).join(', ')
   return (
     <>
       {shown.map((l) => (
         <LabelChip
           key={`${l.account}\n${l.keyword}`}
-          name={labelDisplay(l.keyword)}
+          name={nameOf(l.account, l.keyword)}
           color={colorOf(l.account, l.keyword)}
         />
       ))}

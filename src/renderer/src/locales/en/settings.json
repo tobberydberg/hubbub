@@ -1584,7 +1584,12 @@
     "counting": "Counting the messages with it…",
     "noCounts": "Nextcloud Mail doesn’t say how many messages have each label, so there are no counts for it.",
     "keptHere": "Your mail server can’t keep label colours, so they’re kept on this computer.",
-    "msNoColors": "To see and change Outlook’s colours for {{accounts}}, sign in to that Microsoft account again (Settings › Microsoft 365)."
+    "msNoColors": "To see and change Outlook’s colours for {{accounts}}, sign in to that Microsoft account again (Settings › Microsoft 365).",
+    "spaces": {
+      "title": "Show _ in label names as spaces",
+      "sub": "Your own mail server keeps a space in a label's name as _ (\"Project_Y\"). Shown with spaces, it reads \"Project Y\"; the label on the server stays as it is.",
+      "index": "labels underscore _ spaces names keywords project tags"
+    }
   },
   "mailQuota": {
     "title": "Mailbox size",

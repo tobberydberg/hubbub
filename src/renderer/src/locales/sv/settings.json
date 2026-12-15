@@ -1584,7 +1584,12 @@
     "counting": "Räknar meddelandena som har den…",
     "noCounts": "Nextcloud Mail talar inte om hur många meddelanden som har varje etikett, så där finns inga antal.",
     "keptHere": "Din e-postserver kan inte spara etiketternas färger, så de sparas på den här datorn.",
-    "msNoColors": "Logga in på Microsoft-kontot igen (Inställningar › Microsoft 365) för att se och ändra Outlooks färger för {{accounts}}."
+    "msNoColors": "Logga in på Microsoft-kontot igen (Inställningar › Microsoft 365) för att se och ändra Outlooks färger för {{accounts}}.",
+    "spaces": {
+      "title": "Visa _ i etikettnamn som mellanslag",
+      "sub": "Din egen e-postserver sparar ett mellanslag i en etiketts namn som _ (\"Projekt_Y\"). Visat med mellanslag står det \"Projekt Y\"; etiketten på servern förblir som den är.",
+      "index": "etiketter understreck _ mellanslag namn nyckelord projekt taggar"
+    }
   },
   "mailQuota": {
     "title": "Postlådans storlek",

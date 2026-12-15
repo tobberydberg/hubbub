@@ -7,6 +7,7 @@ import {
   defaultLabelColor,
   fromOutlookColor,
   labelChips,
+  labelMatches,
   labelRows,
   nearestLabelColor,
   toOutlookColor
@@ -158,5 +159,14 @@ describe('batches', () => {
     expect(batches([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]])
     expect(batches([], 2)).toEqual([])
     expect(batches([1, 2], 0)).toEqual([[1], [2]])
+  })
+})
+
+describe('labelMatches', () => {
+  it('finds a keyword by itself or by its name with spaces, in any case', () => {
+    expect(labelMatches('Project_Y', 'Project_Y')).toBe(true)
+    expect(labelMatches('Project_Y', 'project y')).toBe(true)
+    expect(labelMatches('Project_Y', ' Project  Y ')).toBe(true)
+    expect(labelMatches('Project_Y', 'Project')).toBe(false)
   })
 })
