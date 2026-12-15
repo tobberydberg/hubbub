@@ -2,9 +2,9 @@
 
 ## Desktop notifications
 
-Hubbub shows desktop notifications and puts a badge on the Dock or taskbar icon. **Settings → Notifications
-→ Desktop notifications** turns them all on or off, **Notification sound** their sound, and **Send test**
-checks that your system lets Hubbub notify you (and opens your system's notification settings when it
+Hubbub shows desktop notifications and puts a badge on the Dock or taskbar icon. **Settings → Notifications →
+General → Desktop notifications** turns them all on or off, **Notification sound** their sound, and **Send
+test** checks that your system lets Hubbub notify you (and opens your system's notification settings when it
 doesn't).
 
 ### What you're notified about
@@ -35,9 +35,9 @@ title; on Windows and Linux it comes before the title ("New mail · Anna Berg").
 are summed up in one notification ("4 new messages", from whom).
 
 A ringing call also shows in a small window on top of your other apps while Hubbub isn't in front, with
-**Join** and **Decline**, until it's answered or ends (see [Calls](calls.md#starting-and-joining)).
-**Settings → Notifications → Incoming calls show** chooses **In a window over other apps** (the default) or
-**As a notification only**.
+**Join** and **Decline**, until it's answered or ends (see [Calls](calls.md#starting-and-joining)). **Settings
+→ Notifications → What you're notified about → Incoming calls show** chooses **In a window over other apps**
+(the default) or **As a notification only**.
 
 Per conversation, the conversation's **Info** panel sets what notifies you (every message, mentions only, or
 nothing). There you can also mark a conversation:
@@ -73,12 +73,12 @@ is over.
 Calendars that others have shared with you don't remind you: they only show in the calendar, and their
 events don't count in Today, Follow up, the meeting strip, the menu bar or your busy status. Nextcloud's own
 reminders for them aren't shown either. To have them remind you too, turn on **Settings → Calendar →
-Reminders from calendars shared with you**.
+Meetings → Reminders from calendars shared with you**.
 
 The notification has **Snooze 5 minutes** and **Dismiss** buttons where your system shows them, and
 clicking it brings the Reminders window forward.
 
-**Settings → Notifications → Event reminders stay** chooses:
+**Settings → Notifications → What you're notified about → Event reminders stay** chooses:
 
 - **Until dismissed** (the default): in the Reminders window, as above;
 - **As a notification only**: a notification, which goes away as your system's notifications do. Clicking it
@@ -125,8 +125,8 @@ same. Others see you online while Hubbub runs, and away after five minutes witho
 
 ## Out of office
 
-**Out of office** (in the menu under your picture, Settings → Notifications, and Today while one is set)
-sets everything in one step:
+**Out of office** (in the menu under your picture, Settings → Notifications → When you're away, and Today
+while one is set) sets everything in one step:
 
 - the days you're away, a short and a longer message, and who to contact instead, as your Nextcloud
   absence;

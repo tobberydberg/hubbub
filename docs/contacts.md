@@ -16,10 +16,10 @@ your contact groups.
 
 ## Suggested from mail
 
-Turn on **Settings → Mail → Suggested contacts from mail**, and **Contacts → Suggested from mail** lists
-people who send you mail and aren't in your contacts yet, the most mails first. Add one with the name and
-address filled in, or say no to them. Only who sent each mail is read, from your inbox of the last six
-months, on this computer. You can also add senders from here to a [mail rule](mail.md#rules).
+Turn on **Settings → Mail → Invitations and rules → Suggested contacts from mail**, and **Contacts → Suggested
+from mail** lists people who send you mail and aren't in your contacts yet, the most mails first. Add one with
+the name and address filled in, or say no to them. Only who sent each mail is read, from your inbox of the
+last six months, on this computer. You can also add senders from here to a [mail rule](mail.md#rules).
 
 ## Microsoft contacts
 

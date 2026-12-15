@@ -64,6 +64,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **Settings** lists its pages under the headings Accounts, General, Apps and System, and the larger pages
+  (Appearance, Notifications, Chat and calls, Mail and Calendar) are split into sub-pages, listed under the
+  page while it's open, such as **Mail → Reading** or **Notifications → Focus time**. Each sub-page shows
+  only its own settings, with **Next** at the bottom to go through them. The search shows where a setting is
+  as page › sub-page, and Settings opens again on the page, sub-page and place you left it, also after
+  quitting Hubbub; a link to a setting from elsewhere still goes straight to it.
 - **Newest message on top in a conversation**: the reader now shows a conversation's latest message first.
   To read it from the start as before, choose **Oldest on top** in **Settings → Mail → Reading → Order in a
   conversation**.

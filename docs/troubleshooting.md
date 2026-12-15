@@ -32,26 +32,26 @@ A Microsoft account that needs you to sign in again shows **Sign in again** in *
 - **Screen sharing shows an empty list (macOS)**: allow Hubbub under **System Settings → Privacy & Security →
   Screen Recording**, then quit and open Hubbub again. If it looks allowed already, the screen picker
   explains how to allow it again.
-- **Incoming calls don't ring**: check **Settings → Notifications → Ring for incoming calls**, the
-  conversation's Info panel, and Do not disturb.
+- **Incoming calls don't ring**: check **Settings → Notifications → What you're notified about
+  → Ring for incoming calls**, the conversation's Info panel, and Do not disturb.
 
 ## Mail
 
-- **Test connection** in **Settings → Mail → Account** checks your mail server and says what went
+- **Test connection** in **Settings → Mail → Accounts and names** checks your mail server and says what went
   wrong ("The server stopped answering", a wrong password, …).
 - Sent mail missing in Sent: if your mail server puts it there itself (Gmail does), turn off **Keep a copy of
   sent mail in Sent**; if it doesn't, turn it on.
 - A message that couldn't be sent waits in the **Outbox** with the reason, and **Try again**. If Hubbub isn't
   sure whether a message went out, it asks you before sending it again.
-- Mail rules not saving: in **Settings → Mail → Rules**, try the other way under **Kept through**
-  (Nextcloud Mail, or the mail server directly).
-- **Invitations from mail** not arriving: **Check now** in Settings → Mail → Invitations shows what the last
-  check found, and **Show debug** what it did with each mail.
+- Mail rules not saving: in **Settings → Mail → Invitations and rules → Rules**, try the other way under
+  **Kept through** (Nextcloud Mail, or the mail server directly).
+- **Invitations from mail** not arriving: **Check now** in Settings → Mail → Invitations and rules shows what
+  the last check found, and **Show debug** what it did with each mail.
 
 ## Notifications don't show
 
-Click **Send test** in **Settings → Notifications**. If your system blocks Hubbub's notifications, Hubbub says
-so and opens your system's notification settings.
+Click **Send test** in **Settings → Notifications → General**. If your system blocks Hubbub's notifications,
+Hubbub says so and opens your system's notification settings.
 
 ## Something went wrong in a part of the window
 

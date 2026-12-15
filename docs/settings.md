@@ -1,17 +1,26 @@
 # Settings
 
-Open Settings with ⌘, (Ctrl+,), from the menu under your picture, or with `/settings`. Type at the top of
-Settings to find a setting by its name or words you'd look for it by ("dark", "signature", "imap",
-"vacation"): choosing a result opens its page and highlights it. Rarely changed settings sit under **More
-options** on their page.
+Open Settings with ⌘, (Ctrl+,), from the menu under your picture, or with `/settings`. Its pages are listed
+under four headings: **Accounts** (Accounts, Microsoft 365), **General** (Appearance, Notifications,
+Features, Search), **Apps** (Chat and calls, Mail, Calendar, Files, AI) and **System** (Desktop, Advanced,
+About). The larger pages, marked with a small arrow, are split into sub-pages: clicking one opens the
+sub-page you were on last (the first, the first time) and lists its sub-pages under it, and **Next** at the
+bottom of a sub-page goes to the one after it. Up and Down arrows move through the list.
+
+Type at the top of Settings to find a setting by its name or words you'd look for it by ("dark",
+"signature", "imap", "vacation"): each result shows where it is (**Mail › Reading**), and choosing it opens
+that sub-page and highlights the setting. Rarely changed settings sit under **More options** on their page.
+
+Settings opens again where you left it, on the same page and sub-page and scrolled as it was, also after
+quitting Hubbub. A link to a setting from elsewhere in Hubbub opens at that setting instead.
 
 To go straight to the settings of the part you're in, click the gear at the right of its sidebar's header
 (Mail, Calendar, Contacts, Files, Notes, Tasks, Deck and the Assistant), or right-click its button in the
 left bar and choose **Mail settings…**, **Calendar settings…** and so on. For the chat, it's **Chat
 settings…** in the menu under the server's name at the top of the sidebar, or the right-click on **Chat**.
 Settings opens at that part's page, or at the section its settings are in: Tasks and Deck at **Calendar →
-Tasks**, Notes at **Calendar → Meetings** (the meeting notes it makes), Contacts at **Mail → Suggested
-contacts**, Calls at **Chat and calls → Calls**.
+View and tasks → Tasks**, Notes at **Calendar → Meetings** (the meeting notes it makes), Contacts at **Mail
+→ Invitations and rules → Suggested contacts**, Calls at **Chat and calls → Calls**.
 
 Settings marked *per server* show one row for each server.
 
@@ -35,6 +44,9 @@ background. All are on to begin with; a part your server can't do says so.
 
 ## Appearance
 
+Sub-pages: **Theme and language** (Language, Theme), **Conversations**, and **Left bar and list** (Left
+bar, Conversation list).
+
 - **Theme**: Denim, Sapphire, Quartz, Indigo, Onyx, Cleura, Cleura AI, Cleura AI Night, or **Match system**
   for light and dark with your computer.
 - **Conversations**: **Message layout** (**Standard**, like Teams, with your own messages on the right, or
@@ -44,6 +56,9 @@ background. All are on to begin with; a part your server can't do says so.
 - **Conversation list**: **Show archived conversations**.
 
 ## Notifications
+
+Sub-pages: **General** (desktop notifications), **What you're notified about**, **Focus time**, and **When
+you're away** (out of office).
 
 - **Out of office**: set or change it. See [Out of office](notifications.md#out-of-office).
 - **Desktop notifications**: **Desktop notifications** (all of them on or off), **Notification sound**,
@@ -59,6 +74,8 @@ background. All are on to begin with; a part your server can't do says so.
 
 ## Chat and calls
 
+Sub-pages: **Writing messages**, **Calls**, and **Audio and video**.
+
 - **Writing messages**: **Send messages on Ctrl/⌘+Enter** (Enter then makes a new line), and **Turn
   emoticons into emoji**.
 - **Calls**: **Show call options before a call**, **Show calls** (in the sidebar, in the window, or in its
@@ -67,6 +84,11 @@ background. All are on to begin with; a part your server can't do says so.
   background**, **Noise suppression** and **Push to talk** (hold Space while muted).
 
 ## Mail
+
+Sub-pages: **Accounts and names** (Account), **Reading**, **Writing** (Writing, Large files),
+**Signatures**, **Invitations and rules** (Invitations, Rules, Suggested contacts), and **Offline and
+security** (Offline, Signing and encryption). With Mail off in Features, only **Accounts and names** and
+**Invitations and rules** are listed.
 
 - **Account** (*per server*): the mail account Hubbub uses, **Nextcloud Mail** or your **Mail server
   (IMAP)** with its incoming (IMAP) and outgoing (SMTP) servers, and your **Sender addresses**. Mail,
@@ -92,9 +114,12 @@ background. All are on to begin with; a part your server can't do says so.
 
 ## Calendar
 
+Sub-pages: **Calendars** (What Hubbub may do, Calendars from elsewhere, Your email addresses), **View and
+tasks**, and **Meetings**.
+
 - **What Hubbub may do** (*per server*): view and change, view and answer invitations, view only, or off;
   and the **Default calendar for new events**. Invitations that come by mail are set up in
-  [Mail → Invitations](#mail), as they're read from the mail account there.
+  [Mail → Invitations and rules](#mail), as they're read from the mail account there.
 - **Calendars from elsewhere** (*per server*): calendar links, iCloud and CalDAV calendars. See
   [Calendar](calendar.md).
 - **View**: **Show week numbers**, **Show weekends in the week view**, and **Count unanswered invitations**.

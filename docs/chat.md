@@ -35,13 +35,14 @@ with ⌥⇧↑ / ⌥⇧↓ (Alt+Shift+↑ / Alt+Shift+↓).
 ## Writing messages
 
 Type in the message box and press <kbd>Enter</kbd> to send; <kbd>Shift</kbd>+<kbd>Enter</kbd> makes a new
-line. If you'd rather send with Ctrl/⌘+Enter, turn on **Settings → Chat and calls → Send messages on Ctrl/⌘+Enter**.
+line. If you'd rather send with Ctrl/⌘+Enter, turn on **Settings → Chat and calls → Writing messages → Send
+messages on Ctrl/⌘+Enter**.
 
 - **Formatting**: Markdown, code blocks and tables. ⌘B and ⌘I (Ctrl+B, Ctrl+I) make text bold or italic.
 - **Mentions**: type `@` and a few letters. Mentions show people's names, not their user ids.
 - **Emoji**: type `:` and a couple of letters (`:thu`) for suggestions; a full code such as `:tada:` becomes
   the emoji. Emoticons like `:-)` turn into 🙂 as you type (<kbd>Backspace</kbd> right after brings the
-  text back; turn this off in Settings → Chat and calls).
+  text back; turn this off in Settings → Chat and calls → Writing messages).
 - **Files**: add them with the paperclip, by dragging them in or by pasting. They upload right away and
   wait in the box until you send. The paperclip also shares files from your Nextcloud, without uploading
   them again, and offers **New whiteboard**.
@@ -103,9 +104,9 @@ start with `//` to send a message that begins with `/`.
 - **Shared items**: the button in the header lists everything shared in the conversation: pictures, files,
   voice messages, recordings, polls and more.
 
-The look is yours: Settings → Appearance → **Message layout** puts your own messages on the right, as in
-Teams (**Standard**, where new users start), or everyone on the left, as in Mattermost (**Newsgroup**), and
-can put each message in a box.
+The look is yours: Settings → Appearance → Conversations → **Message layout** puts your own messages on the
+right, as in Teams (**Standard**, where new users start), or everyone on the left, as in Mattermost
+(**Newsgroup**), and can put each message in a box.
 
 ## Your status and other people
 

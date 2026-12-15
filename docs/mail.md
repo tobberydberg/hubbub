@@ -1,7 +1,7 @@
 # Mail
 
 Mail in Hubbub reads and sends your mail next to the chat. It works in one of three ways, chosen per server
-in **Settings → Mail → Account**:
+in **Settings → Mail → Accounts and names**:
 
 - **Nextcloud Mail** on your server: Hubbub uses the accounts, addresses and signatures you have there.
 - **Your mail server directly** (IMAP to read, SMTP to send): **Find settings** fills in the servers from
@@ -18,7 +18,8 @@ in **Settings → Mail → Account**:
   of your own, such as "Work" (<kbd>Enter</kbd> keeps it, <kbd>Esc</kbd> doesn't, and an empty name brings the
   address back). It shows in the sidebar, in the composer's From list and in All accounts; hovering still
   shows the address. The same menu marks the account's inbox read, makes a new folder and opens the
-  account's settings. The name can also be set in **Settings → Mail → Account → Name in the list**. It's
+  account's settings. The name can also be set in **Settings → Mail → Accounts and names → Name in
+  the list**. It's
   only a label in Hubbub: nothing changes on the server.
 - **All accounts**: with two mail accounts or more on a server (say Nextcloud Mail and a Microsoft account),
   Mail can show the Inbox of every account as one list, newest first, like Apple Mail's All Inboxes. Turn
@@ -36,7 +37,7 @@ in **Settings → Mail → Account**:
 - **Marked read** after 3 seconds of reading by default: the seconds count only while the message is open
   and Hubbub's window is in front. Right away, after 10 seconds or only by hand (<kbd>U</kbd>) in
   Settings → Mail.
-- **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail).
+- **Conversations**: messages that belong together are grouped (turn it off in Settings → Mail → Reading).
   In a conversation, the newest and the unread messages are open; click an earlier one to open it, and
   click an open message's header bar (or its date, from the keyboard) to collapse it again. The newest
   message is on top; choose **Oldest on top** in **Settings → Mail → Reading → Order in a conversation** to
@@ -75,7 +76,8 @@ in **Settings → Mail → Account**:
   sent with its own.
 - **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
   shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
-  are shown in full. To always see them, choose **Shown** in **Settings → Mail → Quoted text**.
+  are shown in full. To always see them, choose **Shown** in **Settings → Mail → Reading → Quoted
+  text**.
 - **Read receipts** go out only when you say so. **Unsubscribe** with one click where the sender offers it.
 - **Attachments** open, save to your computer, or save into your Nextcloud files. **Open** asks where: in
   Hubbub (a calendar file goes to Calendar's import, a picture to the viewer), in the default app, or
@@ -90,7 +92,7 @@ in **Settings → Mail → Account**:
 - **Pull to check for new mail**: at the top of the list, keep scrolling up (two fingers on a trackpad, or
   the wheel) and a ring fills; stop when it's full and Hubbub looks for new mail at once, as the refresh
   button does. It only starts when the list is already at the top, so ordinary scrolling never sets it off.
-- **New mail** shows as a desktop notification (Settings → Notifications).
+- **New mail** shows as a desktop notification (Settings → Notifications → What you're notified about).
 
 ## Filtering and sorting
 
@@ -131,7 +133,8 @@ Offline, the search looks through the mail kept on this computer, and says so.
 
 ## Writing
 
-- **Formatting** or **plain text** (Settings → Mail → Write in plain text), and pictures in the text.
+- **Formatting** or **plain text** (Settings → Mail → Writing → Write in plain text), and pictures in the
+  text.
 - **Signatures**: several for each address you send from, each with a name, in **Settings → Mail →
   Signatures**. Write them with bold, italic, underline, colour, size, links, pictures from your computer
   and alignment, or paste a ready-made signature in the **HTML** view. For each address choose the one
@@ -155,7 +158,8 @@ Offline, the search looks through the mail kept on this computer, and says so.
 - **Drafts** are saved as you write. **Templates** save a message to start from.
 - **Attachments** from your computer or your Nextcloud files. A large file (over 10 MB, or what your mail
   server takes) can go as a link instead: it's uploaded to "Mail attachments" in your Nextcloud files and
-  shared by a link that ends after 30 days, optionally with a password. Settings → Mail → Large files.
+  shared by a link that ends after 30 days, optionally with a password. Settings → Mail → Writing → Large
+  files.
 - **Send later**, and a few seconds to **take a sent message back** (10 seconds unless you change it).
 - A reminder when you mention an attachment but didn't add one.
 - **Offer times**: free times from your calendar written into the mail.
@@ -179,8 +183,8 @@ then <kbd>I</kbd> for the inbox.
 
 ## Signing and encryption
 
-Hubbub signs and encrypts mail with **OpenPGP** or **S/MIME**. Set it up in **Settings → Mail → Signing and
-encryption**.
+Hubbub signs and encrypts mail with **OpenPGP** or **S/MIME**. Set it up in **Settings → Mail → Offline and
+security → Signing and encryption**.
 
 1. **Add your key or certificate**: drop or choose the files (OpenPGP `.asc .gpg .pgp .key .pub`; S/MIME
    `.p12 .pfx .pem .crt .cer .der .p7b`). Hubbub tells them apart by their content and asks for a password
@@ -211,8 +215,8 @@ Encrypted mail is never kept for [offline](offline.md) reading.
 
 ## Rules
 
-**Settings → Mail → Rules** builds mail rules (Sieve) that run on your mail server, also when Hubbub is
-closed.
+**Settings → Mail → Invitations and rules → Rules** builds mail rules (Sieve) that run on your mail server,
+also when Hubbub is closed.
 
 - **When**: who sent it, who it's to (or Cc), the subject, a mailing list, any header, the text or the size,
   and today's date; with contains, is, matches, a pattern or not.

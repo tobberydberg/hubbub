@@ -10,7 +10,7 @@ change meanwhile is sent once you're back. There's nothing to turn on: it just w
 
 | Part | Kept |
 | --- | --- |
-| **Mail** | The last 30 days of every folder except Junk and Trash, with the messages' text, and attachments up to 2 MB. Choose 7, 30 or 90 days, all mail, or none in **Settings → Mail → Offline**. Encrypted mail is never kept. |
+| **Mail** | The last 30 days of every folder except Junk and Trash, with the messages' text, and attachments up to 2 MB. Choose 7, 30 or 90 days, all mail, or none in **Settings → Mail → Offline and security**. Encrypted mail is never kept. |
 | **Calendar** | Your calendars from a month back to three months ahead |
 | **Tasks** | All your task lists and tasks |
 | **Deck** | Your boards, and the cards of the boards you opened |
@@ -48,8 +48,9 @@ files from Nextcloud, sharing a task list, and moving a task to another list.
 
 ## Space and clearing
 
-**Settings → Mail → Offline** shows how much room the kept mail takes, and **Clear offline data** empties it
-(mail waiting to be sent stays). What's kept for a server goes when you remove the server from Hubbub.
+**Settings → Mail → Offline and security** shows how much room the kept mail takes, and **Clear offline data**
+empties it (mail waiting to be sent stays). What's kept for a server goes when you remove the server from
+Hubbub.
 
 What's kept is stored in Hubbub's folder on this computer, readable only by your user account, but not
 encrypted. See [Privacy and security](privacy.md#what-is-stored-where).
