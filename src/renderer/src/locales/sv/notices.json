@@ -134,7 +134,11 @@
     "blockOwn": "Du kan inte blockera din egen adress",
     "blockFailed": "Avsändaren blockerades inte: {{error}}",
     "unblocked": "Du blockerar inte längre {{who}}. E-post som redan ligger i Skräppost blir kvar där",
-    "unblockFailed": "Blockeringen togs inte bort: {{error}}"
+    "unblockFailed": "Blockeringen togs inte bort: {{error}}",
+    "muted_one": "Konversationen är tystad: nya meddelanden i den markeras som lästa och ger ingen notis, tills något skickas direkt till dig",
+    "muted_other": "{{count}} konversationer är tystade: nya meddelanden i dem markeras som lästa och ger ingen notis, tills något skickas direkt till dig",
+    "unmuted_one": "Konversationen är inte längre tystad",
+    "unmuted_other": "{{count}} konversationer är inte längre tystade"
   },
   "outbox": {
     "nextcloudFiles": "Filer från ditt Nextcloud kan inte bifogas medan det inte går att nå. Bifoga dem från den här datorn i stället, eller skicka när du är online igen.",

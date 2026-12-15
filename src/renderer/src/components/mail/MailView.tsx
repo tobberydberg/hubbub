@@ -44,6 +44,7 @@ import { mailAccountLabel } from '@renderer/lib/mail-accounts'
 import { shortName } from '@renderer/lib/mail-compose'
 import { folderName, roleName } from '@renderer/lib/mail-folders'
 import type { Conversation } from '@renderer/lib/mail-threads'
+import { mutedThreadOf } from '@renderer/lib/mail-mute'
 import { setApp, useApp } from '@renderer/store/app'
 import { placeKey, useMail } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
@@ -534,6 +535,7 @@ function MailList({ accountId }: { accountId: string }) {
   const pull = usePullToRefresh(listEl, () => refreshMail(accountId))
 
   const readerOff = usePrefs((s) => s.mailReaderPlace === 'off')
+  const muted = usePrefs((s) => s.mailMuted[accountId])
   const click = (e: MouseEvent, c: Conversation): void => {
     // The second click of a double-click (which opens it in a window) changes nothing here
     if (e.detail > 1) return
@@ -800,6 +802,7 @@ function MailList({ accountId }: { accountId: string }) {
                 }
                 onClick={(e) => click(e, c)}
                 onContextMenu={(e) => contextMenu(e, c)}
+                muted={c.messages.some((m) => !!mutedThreadOf(muted?.[m.account], m))}
                 onDoubleClick={(e) => {
                   if (e.shiftKey || e.metaKey || e.ctrlKey) return
                   openMessageWindow(accountId, c)

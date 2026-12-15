@@ -91,6 +91,7 @@ import {
 import { putInOutbox } from './mail-outbox'
 import { setAsideBlocked } from './mail-block'
 import { tellNewMail } from './mail-notify'
+import { quietMuted } from './mail-mute'
 import { newMessageId, sendOutcome, checkSent } from '@renderer/lib/mail-outbox'
 import { onRestart } from '@renderer/lib/mail-unsent'
 import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
@@ -2579,7 +2580,8 @@ async function checkNewMail(accountId: string): Promise<void> {
       }
       const arrived = fresh.filter((x) => !known.has(mailKey(x)))
       for (const x of r.messages) known.add(mailKey(x))
-      tellNewMail(accountId, acc.id, inbox, arrived)
+      // Muted conversations: marked read, untold (one to you directly unmutes its conversation)
+      tellNewMail(accountId, acc.id, inbox, quietMuted(accountId, arrived))
     } catch {
       // Next time
     }

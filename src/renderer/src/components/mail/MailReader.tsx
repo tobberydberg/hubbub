@@ -270,6 +270,7 @@ export function MailReader({ accountId, win }: { accountId: string; win?: string
           accountId={accountId}
           anchor={menu.state.anchor}
           messages={[latest]}
+          conversation={messages}
           listAddress={list}
           onClose={menu.close}
         />

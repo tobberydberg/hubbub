@@ -752,5 +752,10 @@
     "below": "Below the list",
     "off": "In its own window",
     "dragHeight": "Drag to change the height"
+  },
+  "mute": {
+    "mute": "Mute conversation",
+    "unmute": "Unmute conversation",
+    "mutedMark": "Muted: new messages are marked read and don’t notify, until one is to you directly"
   }
 }

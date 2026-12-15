@@ -104,7 +104,10 @@ in **Settings → Mail → Accounts and names**:
 - **Pull to check for new mail**: at the top of the list, keep scrolling up (two fingers on a trackpad, or
   the wheel) and a ring fills; stop when it's full and Hubbub looks for new mail at once, as the refresh
   button does. It only starts when the list is already at the top, so ordinary scrolling never sets it off.
-- **New mail** shows as a desktop notification (Settings → Notifications → What you're notified about).
+- **New mail** shows as a desktop notification, with **Mark read**, **Archive** and **Reply** buttons; choose per
+  account which mail notifies in Settings → Notifications → What you're notified about (see
+  [Notifications](notifications.md#what-youre-notified-about)). A [muted conversation](#muting-a-conversation)
+  doesn't notify.
 
 ## Filtering and sorting
 
@@ -194,6 +197,7 @@ Offline, the search looks through the mail kept on this computer, and says so.
   day you pick.
 - View the source, print, or save as `.eml`.
 - **Add sender to a mail rule…** (see [Rules](#rules)).
+- **Mute conversation** (see [Muting a conversation](#muting-a-conversation)).
 - **Block anna@example.com** or **Block everyone at example.com** (see [Blocking senders](#blocking-senders)).
 
 ## Keys
@@ -251,6 +255,17 @@ script (written by hand, in Roundcube or in Nextcloud Mail) are shown as Hubbub 
 them; the rest of the script is kept as written.
 
 You can add senders to a rule from a mail's menu (**Add sender to a mail rule…**) and from Contacts.
+
+## Muting a conversation
+
+A busy thread you don't need to follow: right-click it in the list (or use **…** in the reader) and choose
+**Mute conversation**. Its row gets a small crossed-out bell. New messages in it are marked read as they
+arrive and don't notify you, until one is written to you directly (your address in **To**, not only in Cc
+or to a mailing list): that one notifies you as usual and unmutes the conversation. **Unmute conversation**
+in the same menu does it by hand.
+
+Muted conversations are kept on this computer, per mail account (up to 300; the oldest are forgotten
+first). Only new mail in the inbox is looked at.
 
 ## Blocking senders
 

@@ -28,7 +28,9 @@ import {
   Plus,
   Check,
   Filter,
-  Ban
+  Ban,
+  Bell,
+  BellOff
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { MailFolder, MailSummary } from '@shared/mail'
@@ -65,6 +67,7 @@ import { useFeatureOn, useHasTalk } from '@renderer/sync/features'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { blockOf, blockSender, unblockSender } from '@renderer/sync/mail-block'
 import { windowDropped } from '@renderer/sync/mail-window'
+import { isMuted, muteConversations } from '@renderer/sync/mail-mute'
 import { ReaderOpsContext } from './reader-ops'
 import { domainOf } from '@renderer/lib/mail-block'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
@@ -411,11 +414,14 @@ export function MessageMenu({
   anchor,
   messages,
   listAddress,
+  conversation,
   onClose
 }: {
   accountId: string
   anchor: Anchor
   messages: MailSummary[]
+  /** The whole conversation, when the menu is for its newest message (the reader's) */
+  conversation?: MailSummary[]
   /** The mailing list's address, when known (Reply to list) */
   listAddress?: string
   onClose: () => void
@@ -443,6 +449,9 @@ export function MessageMenu({
       ? messages.find((m) => m.from[0]?.email.trim().toLowerCase() === senders[0])
       : undefined
   const blocked = fromSender && blockOf(accountId, fromSender)
+  // Muting is for whole conversations
+  const thread = conversation ?? messages
+  const mutedNow = isMuted(accountId, thread)
   const run = (fn: () => void) => () => {
     onClose()
     fn()
@@ -534,6 +543,13 @@ export function MessageMenu({
       />
       {sameAccount && (
         <MenuItem icon={<Tag size={18} />} label={t('list.labels')} onClick={openPicker('label')} />
+      )}
+      {sameAccount && (
+        <MenuItem
+          icon={mutedNow ? <Bell size={18} /> : <BellOff size={18} />}
+          label={mutedNow ? t('mute.unmute') : t('mute.mute')}
+          onClick={run(() => muteConversations(accountId, thread, !mutedNow))}
+        />
       )}
       {folder?.role === 'snoozed' ? (
         <MenuItem

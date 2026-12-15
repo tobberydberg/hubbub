@@ -8,6 +8,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Mute a conversation**: right-click it (or **…** in the reader) and choose **Mute conversation**. New
+  messages in it are marked read and don't notify you, until one is written to you directly (your address
+  in To), which unmutes it. Muted conversations show a small crossed-out bell in the list.
 - **New mail notifications per account**: under **Settings → Notifications → What you're notified about →
   New mail**, choose for each mail account (Microsoft ones too) **All new mail in the inbox**, **Only VIPs and
   replies to me** or **None**. Unread counts don't change. The **New mail** switch stays as it was, for all

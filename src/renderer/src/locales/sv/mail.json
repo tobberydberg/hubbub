@@ -752,5 +752,10 @@
     "below": "Under listan",
     "off": "I ett eget fönster",
     "dragHeight": "Dra för att ändra höjden"
+  },
+  "mute": {
+    "mute": "Tysta konversationen",
+    "unmute": "Sluta tysta konversationen",
+    "mutedMark": "Tystad: nya meddelanden markeras som lästa och ger ingen notis, tills något skickas direkt till dig"
   }
 }

@@ -38,11 +38,12 @@ Under **New mail**, each mail account (Nextcloud Mail, your mail server, a Micro
 accounts in Mail) has its own choice of what notifies you:
 
 - **All new mail in the inbox** (as before, and at first);
-- **Only VIPs and replies to me**: mail from your VIPs (see [Focus time](#focus-time)), and answers to a message that have your
-  address in To;
+- **Only VIPs and replies to me**: mail from your VIPs (see [Focus time](#focus-time)), and answers to a
+  message that have your address in To;
 - **None**.
 
-The unread counts in Mail stay as they are either way. Turning **New mail** off turns it off for every
+A [muted conversation](mail.md#muting-a-conversation) never notifies you. The unread counts in Mail stay as
+they are either way. Turning **New mail** off turns it off for every
 account; your choices are kept for when it's on again. Only the inbox is watched for new mail.
 
 A notification of one new mail has buttons: **Mark read**, **Archive** and **Reply** (which opens Hubbub's

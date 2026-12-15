@@ -134,7 +134,11 @@
     "blockOwn": "You can’t block your own address",
     "blockFailed": "The sender wasn’t blocked: {{error}}",
     "unblocked": "Unblocked {{who}}. Their mail already in Junk stays there",
-    "unblockFailed": "The sender wasn’t unblocked: {{error}}"
+    "unblockFailed": "The sender wasn’t unblocked: {{error}}",
+    "muted_one": "Conversation muted: new messages in it are marked read and don’t notify you, until one is written to you directly",
+    "muted_other": "{{count}} conversations muted: new messages in them are marked read and don’t notify you, until one is written to you directly",
+    "unmuted_one": "Conversation unmuted",
+    "unmuted_other": "{{count}} conversations unmuted"
   },
   "outbox": {
     "nextcloudFiles": "Files from your Nextcloud can’t be attached while it can’t be reached. Attach them from this computer instead, or send it when you’re back online.",

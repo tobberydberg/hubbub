@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
+import { BellOff, Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
 import type { MailSummary } from '@shared/mail'
 import { useTranslation } from 'react-i18next'
 import { ncTagNames } from '@renderer/api/mail'
@@ -135,7 +135,8 @@ export function ConversationRow({
   account,
   onClick,
   onContextMenu,
-  onDoubleClick
+  onDoubleClick,
+  muted
 }: {
   accountId: string
   c: Conversation
@@ -150,6 +151,8 @@ export function ConversationRow({
   onContextMenu: (e: MouseEvent) => void
   /** Opens it in a window of its own */
   onDoubleClick?: (e: MouseEvent) => void
+  /** A muted conversation: new messages in it are marked read and don't notify */
+  muted?: boolean
 }) {
   const { t } = useTranslation(['mail', 'common'])
   const top = c.messages[0]
@@ -223,6 +226,11 @@ export function ConversationRow({
             </span>
           )}
           {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
+          {muted && (
+            <span title={t('mute.mutedMark')}>
+              <BellOff size={13} className="mail-row-icon mail-row-muted" aria-label={t('mute.mutedMark')} />
+            </span>
+          )}
           {account && (
             <span className="mail-row-account" title={account.email}>
               {account.label}
