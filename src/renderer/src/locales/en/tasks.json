@@ -18,6 +18,8 @@
     "myLists": "My lists",
     "newList": "New list",
     "sharedWithMe": "Shared with me",
+    "ownerFolded_one": "{{name}}, {{count}} list",
+    "ownerFolded_other": "{{name}}, {{count}} lists",
     "openInNextcloud": "Open Tasks in Nextcloud",
     "listTooltip": "{{name}}: {{origin}}",
     "listActions": "List actions",

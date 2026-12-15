@@ -22,7 +22,10 @@ that day. With the keyboard:
 In the sidebar you can hide calendars, change a calendar's colour (it changes in Nextcloud too), import and
 export `.ics` files, and see the invitations you haven't answered. Click a group's heading (**My calendars**,
 **Shared with me**, **Microsoft**, **Other calendars**, …) to fold it away; the events of its calendars still
-show. Week numbers, weekends in the week view and tasks with a due date can be shown (Settings → Calendar →
+show. Under **Shared with me** the calendars are grouped by the person who shared them, people A to Z and
+each one's calendars A to Z. Each person's name folds on its own, and a folded name says how many calendars it
+holds. A calendar shared from another Nextcloud server is under **Another server**. A lock beside a shared
+calendar means you may only view it. Hubbub remembers what you folded, for each server. Week numbers, weekends in the week view and tasks with a due date can be shown (Settings → Calendar →
 View and tasks).
 
 ## Events

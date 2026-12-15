@@ -65,6 +65,7 @@ import { msBusyIntoId } from '@renderer/lib/ms-busy-into'
 import { PartSettingsButton } from '../common/PartSettings'
 import { SidebarHead } from '../sidebar/SidebarHead'
 import { newEvent } from '../sidebar/NewActions'
+import { SharedByOwner, useGroupFolded } from './OwnerGroups'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
 
@@ -387,17 +388,20 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
           {note !== undefined ? (
             note && <span className="cal-item-note">{note}</span>
           ) : c.sharedBy ? (
-            <span className="cal-item-note">
-              {!c.writable && (
+            // Whose it is is in the heading above it
+            !c.writable && (
+              <span className="cal-item-note">
                 <Lock
                   size={11}
                   className="cal-item-lock"
-                  aria-label={t('calendar.shared.readOnlyBy', { owner: c.sharedBy })}
+                  aria-label={
+                    c.federated
+                      ? t('calendar.shared.remoteView')
+                      : t('calendar.shared.readOnlyBy', { owner: c.sharedBy })
+                  }
                 />
-              )}
-              {/* Said in the window's language now, not the one it had when the list was read */}
-              {c.federated ? t('calendar.shared.otherServer') : c.sharedBy}
-            </span>
+              </span>
+            )
           ) : !c.writable && !c.subscription ? (
             <span className="cal-item-note">{t('sidebar.readOnly')}</span>
           ) : (
@@ -540,7 +544,13 @@ function CalendarList({ accountId, changes }: { accountId: string; changes: bool
       </CalendarGroup>
       {shared.length > 0 && (
         <CalendarGroup accountId={accountId} id="shared" title={t('sidebar.shared')}>
-          {shared.map((c) => item(c))}
+          <SharedByOwner
+            accountId={accountId}
+            part="calendar"
+            items={shared}
+            render={(c) => item(c)}
+            folded={(name, count) => t('sidebar.ownerFolded', { name, count })}
+          />
         </CalendarGroup>
       )}
       {subscriptions.length > 0 && (
@@ -621,17 +631,7 @@ function CalendarGroup({
   action?: ReactNode
   children: ReactNode
 }) {
-  const folded = usePrefs((s) => !!s.calendarGroupsFolded[accountId]?.includes(id))
-  const toggle = (): void => {
-    const prefs = usePrefs.getState()
-    const list = prefs.calendarGroupsFolded[accountId] ?? []
-    prefs.set({
-      calendarGroupsFolded: {
-        ...prefs.calendarGroupsFolded,
-        [accountId]: folded ? list.filter((x) => x !== id) : [...list, id]
-      }
-    })
-  }
+  const [folded, toggle] = useGroupFolded(accountId, id)
   return (
     <div className={`cal-section${folded ? ' folded' : ''}`}>
       <div className="cal-section-title with-action">

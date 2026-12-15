@@ -36,14 +36,14 @@ import { CallWidget } from '../calls/CallWidget'
 import { ColorPicker } from '../common/ColorPicker'
 import { anchorFrom, Menu, MenuItem, Popover, type Anchor } from '../common/Menu'
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
+import { SharedByOwner } from '../calendar/OwnerGroups'
 import { PartSettingsButton } from '../common/PartSettings'
 import { SidebarHead } from '../sidebar/SidebarHead'
 import { newTask } from '../sidebar/NewActions'
 
 // Tasks' sidebar: a new task, the views (All, Today, Upcoming, Important, Completed) and the task lists,
-// each with its color, to rename, share, recolor or delete: your own, then those shared with you (with
-// who shared them in their tooltip, to recolor or leave), marked when shared, public or view only. The
-// owner isn't written beside the name: the sidebar is too narrow for both.
+// each with its color, to rename, share, recolor or delete: your own, then those shared with you (to
+// recolor or leave) under a heading per person who shared them, marked when shared, public or view only.
 
 /** The views, with the key of their name (in tasks.json) */
 export const TASK_VIEWS: { view: TaskView; nameKey: `views.${TaskView}`; icon: typeof ListTodo }[] = [
@@ -175,7 +175,13 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
         {shared.length > 0 && (
           <div className="cal-section">
             <div className="cal-section-title">{t('sidebar.sharedWithMe')}</div>
-            {shared.map(listItem)}
+            <SharedByOwner
+              accountId={accountId}
+              part="tasks"
+              items={shared}
+              render={listItem}
+              folded={(name, count) => t('sidebar.ownerFolded', { name, count })}
+            />
           </div>
         )}
         {state?.error && <p className="cal-side-note error">{state.error}</p>}

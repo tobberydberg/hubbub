@@ -196,6 +196,8 @@
     "noCalendars": "No calendars yet",
     "shared": "Shared with me",
     "subscriptions": "Subscriptions",
+    "ownerFolded_one": "{{name}}, {{count}} calendar",
+    "ownerFolded_other": "{{name}}, {{count}} calendars",
     "other": "Other calendars",
     "checkFailed": "Couldn’t be checked: {{error}}",
     "busyFailed": "Busy time: {{error}}",
