@@ -368,6 +368,12 @@ export interface PrefsState {
   mailSavedSearches: Record<string, MailSavedSearch[]>
   /** Mail: labels known, per server (mail server accounts; Nextcloud Mail keeps its own) */
   mailLabels: Record<string, string[]>
+  /** Mail: label colours by keyword, per server, for a mail server that can't keep them (no METADATA) */
+  mailLabelColors: Record<string, Record<string, string>>
+  /** Mail: the first words of each message in the list: none, one line or two */
+  mailPreview: 'off' | 'one' | 'two'
+  /** Mail: labels in the list: after the subject, on a row of their own under the preview, or not shown */
+  mailLabelsInList: 'subject' | 'row' | 'off'
   /** Mail: the width of the message list */
   mailListWidth: number | null
   /** Mail: signing and encrypting new messages by default, per sender address (lower case) */
@@ -532,6 +538,9 @@ export const usePrefs = create<PrefsState>()(
       mailTemplates: [],
       mailSavedSearches: {},
       mailLabels: {},
+      mailLabelColors: {},
+      mailPreview: 'one',
+      mailLabelsInList: 'subject',
       mailListWidth: null,
       mailSecurityDefaults: {},
       mailSecurityAuto: 'sign',

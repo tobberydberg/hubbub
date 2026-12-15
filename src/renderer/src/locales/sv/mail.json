@@ -785,5 +785,36 @@
     "title": "Alla konton",
     "listName": "{{folder}} (alla konton)",
     "failed": "Kunde inte läsa {{account}}: {{error}}"
+  },
+  "labelUx": {
+    "more": "Fler etiketter: {{names}}",
+    "new": "Ny etikett",
+    "progress": "Ändrar etiketter: {{done}} av {{total}} meddelanden",
+    "working": "Ändrar etiketter…",
+    "show": "Visa e-post med den här etiketten",
+    "rename": "Byt namn…",
+    "color": "Färg",
+    "markRead": "Markera alla som lästa",
+    "delete": "Ta bort etiketten…",
+    "find": "Hitta eller skapa en etikett",
+    "create": "Skapa ”{{name}}”",
+    "manage": "Hantera etiketter…",
+    "none": "Ingen etikett matchar",
+    "colors": {
+      "red": "Röd",
+      "orange": "Orange",
+      "yellow": "Gul",
+      "green": "Grön",
+      "blue": "Blå",
+      "purple": "Lila",
+      "pink": "Rosa",
+      "grey": "Grå"
+    }
+  },
+  "quota": {
+    "open": "Postlådans storlek, i Inställningar",
+    "used": "Postlådan är {{percent}} % full",
+    "almostFull": "Postlådan är nästan full: {{percent}} %",
+    "of": "{{used}} av {{limit}}"
   }
 }

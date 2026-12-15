@@ -7,6 +7,7 @@ import {
   consentRefused,
   isPersonal,
   msScopes,
+  LATER_SCOPES,
   tenantOfIdToken,
   type GraphRequest,
   type GraphResponse,
@@ -87,7 +88,7 @@ const personalOf = (a: Pick<Stored, 'tenant' | 'tenantId'>): boolean | undefined
 const missing = (a: Stored): boolean => {
   const have = new Set(a.scopes.map((s) => s.toLowerCase()))
   return msScopes(a.parts, personalOf(a)).some(
-    (s) => !['openid', 'profile', 'offline_access'].includes(s) && !have.has(s.toLowerCase())
+    (s) => !['openid', 'profile', 'offline_access', ...LATER_SCOPES].includes(s) && !have.has(s.toLowerCase())
   )
 }
 

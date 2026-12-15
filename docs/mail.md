@@ -64,6 +64,12 @@ in **Settings → Mail → Accounts and names**:
   its right edge: mark read or unread, star, and delete (with **Undo**). A starred row keeps its star.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
+- **Preview of the message**: under its subject, each row shows the first words of the message on one line.
+  **Settings → Mail → Reading → Preview of the message** shows two lines instead, or turns it off: rows are
+  then shorter and the sender's picture smaller, so many more messages fit.
+- **Labels in colour**: a message's labels show as chips in their colours after its subject, three at most
+  and then **+N** (point at it for the rest). **Settings → Mail → Reading → Labels in the list** puts them on
+  a row of their own under the preview, so the whole subject stays readable, or hides them.
 - **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked
   until you show them (or always, for a sender or domain). Hubbub warns about senders your mail server
   couldn't confirm, names with another address in them, and links that go somewhere else than they say.
@@ -93,6 +99,46 @@ in **Settings → Mail → Accounts and names**:
   the wheel) and a ring fills; stop when it's full and Hubbub looks for new mail at once, as the refresh
   button does. It only starts when the list is already at the top, so ordinary scrolling never sets it off.
 - **New mail** shows as a desktop notification (Settings → Notifications → What you're notified about).
+
+## Labels
+
+Which labels a message has is kept on the mail server, so Thunderbird, Outlook and Nextcloud Mail on the web
+see them too: Nextcloud Mail's tags, Outlook's categories for a Microsoft account, and keywords on your own
+mail server (IMAP).
+
+- **Label a message** from the right-click menu's **Labels…**: type to find a label, or
+  to make a new one with **Create "…"**; tick or untick to add or remove it. **Manage labels…** opens
+  Settings.
+- **In the sidebar**, **Labels** lists them in their colours with how many messages have each (where the
+  server says cheaply: your own mail server and Microsoft, not Nextcloud Mail). Click one for its mail in
+  the folder shown; **+** makes a new label. Right-click a label to **Show mail with this label**,
+  **Rename…** it, change its **Colour**, **Mark all as read** or **Delete label…**.
+- **Settings → Mail → Labels** lists every label of your mail accounts, with its colour, its accounts and how
+  many messages have it, to rename, recolour or delete, and **+ New label**. A label with the same name on
+  several accounts is one label there: renaming or recolouring it changes it on all of them.
+- **Renaming** changes the messages too, on the server: on your own mail server every message with the label
+  is given the new one (in turns of a few hundred, with how far it is shown); Nextcloud Mail keeps the tag
+  and changes its name; for Outlook a new category is made, the messages moved over to it, and the old one
+  taken away.
+- **Deleting** a label takes it off every message that has it, on the server, after asking first and saying
+  how many messages lose it (Nextcloud Mail doesn't say how many, so it asks without a number).
+- **Colours** are kept where the server can keep them. Nextcloud Mail's tags and Outlook's categories have
+  their colours on the server, and Hubbub shows and changes them there (Outlook's colours as the nearest of
+  Hubbub's eight). Your own mail server keeps them when it can (IMAP METADATA, as Dovecot has): in a private
+  entry of yours, `/private/vendor/hubbub/labels`, which other mail programs leave alone. Otherwise they're
+  kept on this computer. A label without a colour gets one of its own by its name, the same everywhere.
+- **On a new computer** the list of labels fills itself from the server: for your own mail server, from the
+  labels used in its folders (and, with METADATA, those you made and haven't used yet).
+- **Microsoft accounts signed in before this** need to sign in again (**Settings → Microsoft 365**) for Hubbub
+  to read and change Outlook's category colours; until then their labels show with colours of Hubbub's own.
+
+## Mailbox size
+
+**Settings → Mail → Accounts and names → Mailbox size** shows how full each mailbox is ("4.3 GB of 5 GB
+used"), as the server says: your own mail server when it has quotas (IMAP QUOTA), and Nextcloud Mail when its
+mail server does. Microsoft doesn't say for a single mailbox, so it isn't available for Microsoft accounts.
+Once a mailbox is 80% full, a thin bar at the bottom of Mail's sidebar shows it; from 90% it warns that it's
+almost full. Click it for Settings.
 
 ## Filtering and sorting
 

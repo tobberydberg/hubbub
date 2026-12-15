@@ -13,6 +13,7 @@ import {
   type MailInvitationState
 } from '@renderer/sync/mail-invitations'
 import { MailIdentities } from '../MailPreferences'
+import { MailQuotas } from '../../mail/MailQuota'
 import { MailAccountNames } from './MailListSettings'
 import { Row } from './ui'
 
@@ -65,6 +66,7 @@ export function MailAccounts() {
             {source === 'imap' && <ImapSettingsForm accountId={id} />}
             {source === 'nextcloud' && st?.available && <NextcloudMailNote accountId={id} />}
             <MailAccountNames accountId={id} />
+            <MailQuotas accountId={id} />
           </div>
         )
       })}

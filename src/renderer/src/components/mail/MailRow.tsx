@@ -2,9 +2,7 @@ import type { MouseEvent } from 'react'
 import { Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
 import type { MailSummary } from '@shared/mail'
 import { useTranslation } from 'react-i18next'
-import { ncTagNames } from '@renderer/api/mail'
 import { shortName } from '@renderer/lib/mail-compose'
-import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey, type Conversation } from '@renderer/lib/mail-threads'
 import { startDrag } from '@renderer/lib/drag'
 import { dateLocale } from '@renderer/lib/locale'
@@ -17,7 +15,9 @@ import {
   showInConversation
 } from '@renderer/sync/mail'
 import { useMail } from '@renderer/store/mail'
+import { usePrefs } from '@renderer/store/prefs'
 import { VipBadge } from '../common/VipStar'
+import { LabelChips } from './LabelChips'
 import { MAIL_DRAG } from './MailSidebar'
 import { SenderAvatar } from './SenderAvatar'
 
@@ -149,7 +149,15 @@ export function ConversationRow({
   onContextMenu: (e: MouseEvent) => void
 }) {
   const { t } = useTranslation(['mail', 'common'])
+  // Settings → Mail → Reading: how much of the message shows, and where its labels do
+  const preview = usePrefs((s) => s.mailPreview)
+  const labelsAt = usePrefs((s) => s.mailLabelsInList)
   const top = c.messages[0]
+  const labels = [
+    ...new Map(
+      c.messages.flatMap((m) => m.labels.map((keyword) => [keyword, { account: m.account, keyword }]))
+    ).values()
+  ]
   const people = toRecipients
     ? t('message.toList', { names: [...top.to, ...top.cc].map(shortName).join(', ') })
     : [...new Map(c.messages.map((m) => [m.from[0]?.email ?? '', shortName(m.from[0])])).values()]
@@ -163,7 +171,7 @@ export function ConversationRow({
       id={`mail-row-${encodeURIComponent(c.key)}`}
       role="option"
       aria-selected={selected}
-      className={`mail-row${c.unread ? ' unread' : ''}${selected ? ' selected' : ''}${open ? ' open' : ''}`}
+      className={`mail-row preview-${preview}${c.unread ? ' unread' : ''}${selected ? ' selected' : ''}${open ? ' open' : ''}`}
       onClick={onClick}
       onContextMenu={onContextMenu}
       draggable
@@ -189,7 +197,12 @@ export function ConversationRow({
       <span className="mail-row-dot" />
       {/* The picture, which gives way to a box to tick under the mouse and while several are chosen */}
       <span className="mail-row-pic">
-        <SenderAvatar accountId={accountId} address={who} name={shortName(who) || '?'} size={36} />
+        <SenderAvatar
+          accountId={accountId}
+          address={who}
+          name={shortName(who) || '?'}
+          size={preview === 'off' ? 26 : 36}
+        />
         <input
           type="checkbox"
           className="mail-row-check"
@@ -230,14 +243,21 @@ export function ConversationRow({
           </span>
         </div>
         <div className="mail-row-subject">
-          {top.subject || t('message.noSubject')}
-          {[...new Set(c.messages.flatMap((m) => m.labels))].slice(0, 3).map((l) => (
-            <span key={l} className="mail-label">
-              {ncTagNames.get(l) ?? labelName(l)}
+          <span className="mail-row-subject-text">{top.subject || t('message.noSubject')}</span>
+          {labelsAt === 'subject' && labels.length > 0 && (
+            <span className="mail-row-chips">
+              <LabelChips accountId={accountId} labels={labels} />
             </span>
-          ))}
+          )}
         </div>
-        {top.preview && <div className="mail-row-preview">{top.preview}</div>}
+        {preview !== 'off' && top.preview && (
+          <div className={`mail-row-preview${preview === 'two' ? ' two' : ''}`}>{top.preview}</div>
+        )}
+        {labelsAt === 'row' && labels.length > 0 && (
+          <div className="mail-row-labels">
+            <LabelChips accountId={accountId} labels={labels} />
+          </div>
+        )}
       </div>
       {/* Under the mouse (or the keyboard): read or unread, star, delete (with Undo) */}
       <div className="mail-row-actions">
