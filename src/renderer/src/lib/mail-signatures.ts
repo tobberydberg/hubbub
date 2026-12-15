@@ -105,35 +105,80 @@ export function webPictureSources(html: string): string[] {
   return [...new Set(found.filter((src) => WEB_SRC.test(src)))]
 }
 
-/** The HTML with the pictures from the web that were fetched kept inside (`kept`: data: URL by address) */
-export function withPicturesInside(html: string, kept: Record<string, string>): string {
+/** A picture kept inside a signature: its data: URL and its size in pixels (as made smaller, if it was) */
+export interface KeptPicture {
+  src: string
+  width: number
+  height: number
+  /** Made smaller to fit (at most 600 pixels wide, 1 MB) */
+  scaled?: boolean
+}
+
+/** The widest a picture in a signature is shown when nothing says how wide (as one added from the computer) */
+export const SHOWN_WIDTH = 300
+
+const pixels = (value: string | null): number | null =>
+  value !== null && /^\s*\d+(\.\d+)?\s*(px)?\s*$/i.test(value) ? Math.round(parseFloat(value)) : null
+
+/**
+ * The width and height a picture is shown at (null: no such attribute): with nothing said, at most 300
+ * pixels wide, as a picture from the computer. What the HTML said stays, but a picture made smaller isn't
+ * shown larger than it now is (keeping its shape). Sizes that aren't pixels (50%) stay as they were.
+ */
+export function fitSize(
+  said: { width: string | null; height: string | null },
+  picture: { width: number; height: number; scaled?: boolean }
+): { width: string | null; height: string | null } {
+  if (said.width === null && said.height === null)
+    return { width: String(Math.min(picture.width, SHOWN_WIDTH)), height: null }
+  const w = pixels(said.width)
+  const h = pixels(said.height)
+  if (!picture.scaled || (w === null && h === null)) return said
+  if (w !== null) {
+    const width = Math.min(w, picture.width)
+    if (h === null) return { width: String(width), height: said.height }
+    return { width: String(width), height: String(width === w ? h : Math.round((h * width) / w)) }
+  }
+  return { width: said.width, height: String(Math.min(h as number, picture.height)) }
+}
+
+/** The HTML with the pictures from the web that were fetched kept inside (`kept`: by address), sized to fit */
+export function withPicturesInside(html: string, kept: Record<string, KeptPicture>): string {
   if (!Object.keys(kept).length) return html
   const doc = new DOMParser().parseFromString(html, 'text/html')
   for (const img of doc.querySelectorAll('img')) {
-    const src = kept[img.getAttribute('src')?.trim() ?? '']
-    if (src) img.setAttribute('src', src)
+    const pic = kept[img.getAttribute('src')?.trim() ?? '']
+    if (!pic) continue
+    img.setAttribute('src', pic.src)
+    const size = fitSize({ width: img.getAttribute('width'), height: img.getAttribute('height') }, pic)
+    for (const key of ['width', 'height'] as const) {
+      const value = size[key]
+      if (value === null) img.removeAttribute(key)
+      else img.setAttribute(key, value)
+    }
   }
   return doc.body.innerHTML
 }
 
 /**
  * A signature's pictures from the web fetched and kept inside it (as pictures from the computer are), for
- * a signature pasted or written as HTML. `fetchPicture` gives a picture's data: URL, or null when it can't
- * be had; addresses in `skip` (failed before) aren't asked again. `missed`: the addresses not kept inside
- * (an https one stays a link; an http one is left out by cleanSignature).
+ * a signature pasted or written as HTML. `fetchPicture` gives a picture (made smaller as one from the
+ * computer is), or null when it can't be had; addresses in `skip` (failed before) aren't asked again.
+ * `missed`: the addresses not kept inside (an https one stays a link; an http one is left out by
+ * cleanSignature).
  */
 export async function keepPicturesInside(
   html: string,
-  fetchPicture: (url: string) => Promise<string | null>,
+  fetchPicture: (url: string) => Promise<KeptPicture | null>,
   skip: ReadonlySet<string> = new Set()
 ): Promise<{ html: string; missed: string[] }> {
   const all = webPictureSources(html)
   const asked = all.filter((url) => !skip.has(url)).slice(0, MAX_WEB_PICTURES)
   const got = await Promise.all(asked.map((url) => fetchPicture(url).catch(() => null)))
-  const kept: Record<string, string> = {}
+  const kept: Record<string, KeptPicture> = {}
   asked.forEach((url, i) => {
-    const src = got[i]
-    if (src && /^data:image\/(png|jpeg|gif|webp);base64,/i.test(src)) kept[url] = src
+    const pic = got[i]
+    if (pic && /^data:image\/(png|jpeg|gif|webp);base64,/i.test(pic.src)) kept[url] = pic
   })
   return { html: withPicturesInside(html, kept), missed: all.filter((url) => !kept[url]) }
 }

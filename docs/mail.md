@@ -144,10 +144,10 @@ Offline, the search looks through the mail kept on this computer, and says so.
   first one, named "Signature". With Nextcloud Mail, the one for new messages is saved there too, so its
   web app writes with it; a mail server account's address that Nextcloud Mail also has can do the same.
     - **Pictures from the web in a pasted signature** (pasted into the editor, or into or written in the
-      **HTML** view) are fetched and kept inside the signature, like pictures from your computer. Only PNG,
-      JPEG, GIF and WebP pictures up to 1 MB each are taken (not SVG), from http:// or https:// addresses;
-      Hubbub waits at most 10 seconds for each and sends no cookies or passwords. While they're fetched the
-      editor says so and the signature can't be changed. A picture that can't be fetched stays a link and
+      **HTML** view) are fetched and kept inside the signature, like pictures from your computer, and made
+      at most 600 pixels wide the same way. Only PNG, JPEG, GIF and WebP pictures up to 1 MB each are taken
+      (not SVG), from http:// or https:// addresses; Hubbub waits at most 10 seconds for each and sends no
+      cookies or passwords. While they're fetched the editor says so and the signature can't be changed. A picture that can't be fetched stays a link and
       loads from the web, and a line under the editor says so; one on an http:// address is left out
       instead, since only https:// pictures stay as links.
 - **Addresses** are suggested from your contacts and from everyone you've mailed with.

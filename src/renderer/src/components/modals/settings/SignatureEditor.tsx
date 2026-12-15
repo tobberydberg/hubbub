@@ -12,10 +12,12 @@ import {
   Underline
 } from 'lucide-react'
 import {
+  SHOWN_WIDTH,
   cleanSignature,
   hasWebPictures,
   keepPicturesInside,
-  webPictureSources
+  webPictureSources,
+  type KeptPicture
 } from '@renderer/lib/mail-signatures'
 import { escapeHtml } from '@renderer/lib/mail-compose'
 
@@ -45,30 +47,40 @@ function readAsDataUrl(file: Blob): Promise<string> {
   })
 }
 
-/** A picture for a signature: as it is when it's small, else made at most 600 pixels wide */
-async function signaturePicture(file: File): Promise<{ src: string; width: number } | null> {
-  const src = await readAsDataUrl(file)
+/**
+ * A picture for a signature (a data: URL, `bytes` large): as it is when it's small, else made at most 600
+ * pixels wide. Its size in pixels as it now is; null when it isn't a picture or is still too large
+ */
+async function fitPicture(src: string, type: string, bytes: number): Promise<KeptPicture | null> {
   const img = new Image()
   img.src = src
   await img.decode().catch(() => undefined)
   if (!img.naturalWidth) return null
-  if (img.naturalWidth <= MAX_WIDTH && file.size <= MAX_BYTES)
-    return { src, width: Math.min(img.naturalWidth, 300) }
+  if (img.naturalWidth <= MAX_WIDTH && bytes <= MAX_BYTES)
+    return { src, width: img.naturalWidth, height: img.naturalHeight }
   const scale = Math.min(1, MAX_WIDTH / img.naturalWidth)
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(img.naturalWidth * scale)
   canvas.height = Math.round(img.naturalHeight * scale)
   canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
   // A photo as JPEG, anything that may be see-through (a logo) as PNG
-  const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png'
-  const out = canvas.toDataURL(type, 0.88)
+  const out = canvas.toDataURL(type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.88)
   if (out.length * 0.75 > MAX_BYTES) return null
-  return { src: out, width: Math.min(canvas.width, 300) }
+  return { src: out, width: canvas.width, height: canvas.height, scaled: true }
 }
 
-/** A picture from the web as a data: URL, fetched by the main process; null when it can't be had */
-const fetchPicture = (url: string): Promise<string | null> =>
-  window.hubbub.mail.signaturePicture(url).then((r) => r.src ?? null)
+/** A picture from the computer for a signature, made smaller as it needs */
+async function signaturePicture(file: File): Promise<{ src: string; width: number } | null> {
+  const pic = await fitPicture(await readAsDataUrl(file), file.type, file.size)
+  return pic && { src: pic.src, width: Math.min(pic.width, SHOWN_WIDTH) }
+}
+
+/** A picture from the web, fetched by the main process and made smaller as one from the computer is */
+async function fetchPicture(url: string): Promise<KeptPicture | null> {
+  const { src } = await window.hubbub.mail.signaturePicture(url)
+  const type = src?.match(/^data:(image\/[a-z]+);base64,/i)?.[1]
+  return src && type ? fitPicture(src, type, Math.floor(((src.length - src.indexOf(',') - 1) * 3) / 4)) : null
+}
 
 const isHttps = (url: string): boolean => /^https:/i.test(url)
 
