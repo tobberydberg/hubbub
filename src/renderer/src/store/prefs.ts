@@ -13,6 +13,7 @@ import type { PeoplePlacement } from '@renderer/calls/people-placement'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
+import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
@@ -380,6 +381,8 @@ export interface PrefsState {
   offerHolds: OfferHold[]
   lastAccountId: string | null
   lastRooms: Record<string, string>
+  /** Where Settings was left: its page, sub-page and how far down; it opens there again */
+  settingsPlace: SettingsPlaceKept | null
 
   set: (patch: Partial<Omit<PrefsState, 'set'>>) => void
   setCollapsed: (accountId: string, categoryId: string, collapsed: boolean) => void
@@ -536,6 +539,7 @@ export const usePrefs = create<PrefsState>()(
       callsSeen: {},
       lastAccountId: null,
       lastRooms: {},
+      settingsPlace: null,
 
       set: (patch) => set(patch),
       setCollapsed: (accountId, categoryId, collapsed) =>

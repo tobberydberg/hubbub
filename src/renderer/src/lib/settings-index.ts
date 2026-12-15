@@ -2,9 +2,10 @@ import type { ParseKeys } from 'i18next'
 import { i18next } from '@renderer/i18n'
 import { FEATURES } from './features'
 
-// Settings' pages and their sections, in the order they show; where the places Settings was opened at
-// before went (old links keep working); and what the search at the top of Settings finds: every setting
-// by the name it has on its page, with words people may look for it by.
+// Settings' pages and their sections, in the order they show; the groups the pages are listed in, and the
+// sub-pages the larger pages are split into (each a few of the page's sections); where the places Settings
+// was opened at before went (old links keep working); and what the search at the top of Settings finds:
+// every setting by the name it has on its page, with words people may look for it by.
 //
 // Names are kept as keys of settings.json and translated when shown or searched, never here. The search
 // looks in the language of the window and in English, so "dark" finds Theme in Swedish too; each
@@ -41,12 +42,42 @@ export interface SettingsSection {
   title: SettingsKey
 }
 
+/** A part of a larger page, listed under it: some of the page's sections, shown on their own */
+export interface SettingsSubPage {
+  id: string
+  /** Its name in the list of pages and as its title (a key) */
+  label: SettingsKey
+  /** The page's sections it holds, by id */
+  sections: string[]
+}
+
 export interface SettingsPageInfo {
   id: SettingsPage
   /** Its name in the list of pages (a key) */
   label: SettingsKey
   sections: SettingsSection[]
+  /** Its sub-pages, when it's split into them; each of its sections is in one */
+  subPages?: SettingsSubPage[]
 }
+
+/** A heading in the list of pages, with the pages under it */
+export interface SettingsGroup {
+  id: string
+  label: SettingsKey
+  pages: SettingsPage[]
+}
+
+/** The list of pages: under these headings, in this order */
+export const SETTINGS_GROUPS: SettingsGroup[] = [
+  { id: 'accounts', label: 'nav.groups.accounts', pages: ['accounts', 'microsoft'] },
+  {
+    id: 'general',
+    label: 'nav.groups.general',
+    pages: ['appearance', 'notifications', 'features', 'search']
+  },
+  { id: 'apps', label: 'nav.groups.apps', pages: ['chat', 'mail', 'calendar', 'files', 'ai'] },
+  { id: 'system', label: 'nav.groups.system', pages: ['desktop', 'advanced', 'about'] }
+]
 
 export const SETTINGS_PAGES: SettingsPageInfo[] = [
   {
@@ -68,6 +99,11 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'conversations', title: 'sections.appearance.conversations' },
       { id: 'left-bar', title: 'sections.appearance.left-bar' },
       { id: 'conversation-list', title: 'sections.appearance.conversation-list' }
+    ],
+    subPages: [
+      { id: 'theme', label: 'nav.sub.appearance.theme', sections: ['language', 'theme'] },
+      { id: 'conversations', label: 'nav.sub.appearance.conversations', sections: ['conversations'] },
+      { id: 'left-bar', label: 'nav.sub.appearance.left-bar', sections: ['left-bar', 'conversation-list'] }
     ]
   },
   {
@@ -78,6 +114,12 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'desktop', title: 'sections.notifications.desktop' },
       { id: 'kinds', title: 'notify.sections.kinds' },
       { id: 'focus', title: 'sections.notifications.focus' }
+    ],
+    subPages: [
+      { id: 'general', label: 'nav.sub.notifications.general', sections: ['desktop'] },
+      { id: 'kinds', label: 'nav.sub.notifications.kinds', sections: ['kinds'] },
+      { id: 'focus', label: 'nav.sub.notifications.focus', sections: ['focus'] },
+      { id: 'away', label: 'nav.sub.notifications.away', sections: ['out-of-office'] }
     ]
   },
   {
@@ -87,6 +129,11 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'writing', title: 'sections.chat.writing' },
       { id: 'calls', title: 'sections.chat.calls' },
       { id: 'devices', title: 'sections.chat.devices' }
+    ],
+    subPages: [
+      { id: 'writing', label: 'nav.sub.chat.writing', sections: ['writing'] },
+      { id: 'calls', label: 'nav.sub.chat.calls', sections: ['calls'] },
+      { id: 'devices', label: 'nav.sub.chat.devices', sections: ['devices'] }
     ]
   },
   {
@@ -103,6 +150,18 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'suggestions', title: 'sections.mail.suggestions' },
       { id: 'offline', title: 'sections.mail.offline' },
       { id: 'security', title: 'sections.mail.security' }
+    ],
+    subPages: [
+      { id: 'account', label: 'nav.sub.mail.account', sections: ['account'] },
+      { id: 'reading', label: 'nav.sub.mail.reading', sections: ['reading'] },
+      { id: 'writing', label: 'nav.sub.mail.writing', sections: ['writing', 'large-files'] },
+      { id: 'signatures', label: 'nav.sub.mail.signatures', sections: ['signatures'] },
+      {
+        id: 'invitations',
+        label: 'nav.sub.mail.invitations',
+        sections: ['invitations', 'rules', 'suggestions']
+      },
+      { id: 'offline', label: 'nav.sub.mail.offline', sections: ['offline', 'security'] }
     ]
   },
   {
@@ -115,6 +174,15 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'tasks', title: 'settingsTidy.sections.tasks' },
       { id: 'meetings', title: 'sections.calendar.meetings' },
       { id: 'addresses', title: 'settingsTidy.sections.addresses' }
+    ],
+    subPages: [
+      {
+        id: 'calendars',
+        label: 'nav.sub.calendar.calendars',
+        sections: ['access', 'other-calendars', 'addresses']
+      },
+      { id: 'view', label: 'nav.sub.calendar.view', sections: ['view', 'tasks'] },
+      { id: 'meetings', label: 'nav.sub.calendar.meetings', sections: ['meetings'] }
     ]
   },
   {

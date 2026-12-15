@@ -12,7 +12,46 @@
     "ai": "AI",
     "desktop": "Desktop",
     "advanced": "Advanced",
-    "about": "About"
+    "about": "About",
+    "groups": {
+      "accounts": "Accounts",
+      "general": "General",
+      "apps": "Apps",
+      "system": "System"
+    },
+    "sub": {
+      "appearance": {
+        "theme": "Theme and language",
+        "conversations": "Conversations",
+        "left-bar": "Left bar and list"
+      },
+      "notifications": {
+        "general": "General",
+        "kinds": "What you’re notified about",
+        "focus": "Focus time",
+        "away": "When you’re away"
+      },
+      "chat": {
+        "writing": "Writing messages",
+        "calls": "Calls",
+        "devices": "Audio and video"
+      },
+      "mail": {
+        "account": "Accounts and names",
+        "reading": "Reading",
+        "writing": "Writing",
+        "signatures": "Signatures",
+        "invitations": "Invitations and rules",
+        "offline": "Offline and security"
+      },
+      "calendar": {
+        "calendars": "Calendars",
+        "view": "View and tasks",
+        "meetings": "Meetings"
+      }
+    },
+    "pages": "Settings pages",
+    "next": "Next: {{name}}"
   },
   "sections": {
     "accounts": {

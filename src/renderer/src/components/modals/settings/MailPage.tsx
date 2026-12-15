@@ -18,19 +18,22 @@ import { MailAccounts } from './MailAccountSettings'
 import { MailSenderPictures, MailUnfold, MailUnreadStyle } from './MailListSettings'
 import { MailInvitations } from './MailInvitations'
 import { MailSignatures } from './MailSignatures'
-import { GoTo, Row, Section } from './ui'
+import { GoTo, Row, Section, useSectionShown } from './ui'
 
 // Settings → Mail: the mail account Hubbub uses for each server, how Mail reads and writes, and what Hubbub
 // does with your mail besides: invitations, rules, suggested contacts. With Mail off in Features only what
 // works without it shows (the account, and invitations, rules and suggested contacts, which read it).
+// Split into sub-pages (see lib/settings-index.ts): each shows only its own sections.
 
 export function MailPage() {
   const { t } = useTranslation(['settings', 'common'])
   const mailOn = usePrefs((s) => isOn(s.features, 'mail'))
   const contactsOn = usePrefs((s) => isOn(s.features, 'contacts'))
+  // Said once, above the account
+  const accountShown = useSectionShown('account')
   return (
     <>
-      {!mailOn && (
+      {!mailOn && accountShown && (
         <p className="settings-intro">
           <Trans
             t={t}
