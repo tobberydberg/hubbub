@@ -79,7 +79,8 @@
     "summarizeDay": "Sammanfatta det senaste dygnet, med AI",
     "sharedItems": "Delade objekt",
     "info": "Info",
-    "openInBrowser": "Öppna i webbläsaren"
+    "openInBrowser": "Öppna i webbläsaren",
+    "earlierWhenConnected": "Offline: tidigare meddelanden laddas när du är ansluten. Det du skickar väntar här och skickas när du är tillbaka."
   },
   "summaryBar": {
     "unread_one": "{{count}} oläst meddelande",

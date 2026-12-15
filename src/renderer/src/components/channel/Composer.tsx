@@ -1120,7 +1120,7 @@ function AttachmentChip({
   const fraction = up?.total ? Math.min(1, up.sent / up.total) : 0
   return (
     <div
-      className={`composer-file${src ? ' image' : ''}${up ? ` ${up.state}` : ''}`}
+      className={`composer-file${src ? ' image' : ''}${up ? ` ${up.state === 'waiting' ? 'offline-copy' : up.state}` : ''}`}
       title={
         up?.state === 'failed'
           ? t('composer.file.uploadFailedTitle', { name: file.name, error: up.error ?? '' })

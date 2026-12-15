@@ -27,7 +27,9 @@ const h = vi.hoisted(() => {
     notify: vi.fn<(opts: Record<string, unknown>, onClick?: () => void) => Promise<void>>(),
     fromServer: vi.fn<(accountId: string, n: Record<string, unknown>) => void>(),
     serverReminder: vi.fn<(accountId: string, n: Record<string, unknown>, fresh: boolean) => Promise<void>>(),
-    cacheGet: vi.fn<() => Promise<unknown>>(),
+    cacheGet: vi.fn<(accountId: string, bucket: string, key: string) => Promise<unknown>>(),
+    discardGone: vi.fn<(accountId: string, rooms: Record<string, unknown>) => void>(),
+    cachePut: vi.fn<(accountId: string, bucket: string, key: string, value: unknown) => Promise<void>>(),
     abort: vi.fn<(id: string) => Promise<void>>(),
     setBadge: vi.fn<(n: number, unread: boolean) => Promise<void>>(),
     accountsList: vi.fn<() => Promise<unknown[]>>(),
@@ -86,7 +88,11 @@ vi.mock('./event-reminders', () => ({
   serverReminder: (a: string, n: Record<string, unknown>, fresh: boolean) => h.serverReminder(a, n, fresh),
   serverRemindersLeft: () => undefined
 }))
-vi.mock('./offline', () => ({ cacheGet: () => h.cacheGet(), cachePut: later, startOffline: noop }))
+vi.mock('./offline', () => ({
+  cacheGet: (a: string, b: string, k: string) => h.cacheGet(a, b, k),
+  cachePut: async (a: string, b: string, k: string, v: unknown) => void h.cachePut(a, b, k, v),
+  startOffline: noop
+}))
 vi.mock('./features', () => ({ startFeatureWatch: noop, startTalkWatch: noop }))
 vi.mock('@renderer/store/downloads', () => ({ startDownloads: noop }))
 vi.mock('./statuses', () => ({ startStatuses: noop }))
@@ -116,7 +122,10 @@ vi.mock('./push', () => ({ startLivePush: later }))
 vi.mock('./focus', () => ({ focusAllows: () => true }))
 vi.mock('./recordings', () => ({ isRecordingNotice: () => false, onRecordingNotice: later }))
 vi.mock('./deep-link', () => ({ startDeepLinks: noop }))
-vi.mock('./attachments', () => ({ discardGoneDrafts: noop, startWaitingFiles: noop }))
+vi.mock('./attachments', () => ({
+  discardGoneDrafts: (a: string, rooms: Record<string, unknown>) => h.discardGone(a, rooms),
+  startWaitingFiles: noop
+}))
 vi.mock('./chat-outbox', () => ({ cleanCopies: async () => undefined }))
 vi.mock('@renderer/calls/ringing', () => ({ detectIncomingCalls: noop }))
 vi.mock('@renderer/calls/popout-window', () => ({ callWindowFocused: () => false }))
@@ -199,6 +208,8 @@ beforeEach(async () => {
     h.fromServer,
     h.serverReminder,
     h.cacheGet,
+    h.cachePut,
+    h.discardGone,
     h.abort,
     h.setBadge,
     h.accountsList,
@@ -999,6 +1010,56 @@ describe('starting up', () => {
     expect(app().networkOnline).toBe(true)
     expect(h.currentUser).toHaveBeenCalledTimes(2)
     expect(acc('acc').status).toBe('online')
+  })
+
+  it('shows the conversations kept on this computer until the server answers, whose list replaces them', async () => {
+    h.cacheGet.mockImplementation(async (_a, bucket, key) =>
+      bucket === 'state' && key === 'rooms'
+        ? { v: 1, rooms: [room('room1', { unreadMessages: 2 }), room('left'), { token: 'broken' }] }
+        : undefined
+    )
+    h.currentUser.mockRejectedValue(new Error('net::ERR_INTERNET_DISCONNECTED'))
+    await boot()
+    expect(acc('acc')).toMatchObject({ status: 'offline', roomsLoaded: false, roomsKept: true })
+    expect(Object.keys(acc('acc').rooms)).toEqual(['room1', 'left'])
+    expect(acc('acc').rooms.room1.unreadMessages).toBe(2)
+    // Files waiting in message boxes aren't taken for those of conversations gone
+    expect(h.discardGone).not.toHaveBeenCalledWith('acc', expect.anything())
+
+    // The server answers: its list, nothing of the kept one left (a conversation left meanwhile is gone)
+    h.currentUser.mockResolvedValue(user)
+    h.rooms.mockResolvedValue([room('room1', { lastMessage: msg(9), hasCall: true }), room('new')])
+    for (const fn of h.listeners.online) fn()
+    await flush()
+    expect(acc('acc')).toMatchObject({ status: 'online', roomsLoaded: true, roomsKept: false })
+    expect(Object.keys(acc('acc').rooms)).toEqual(['room1', 'new'])
+    expect(h.discardGone).toHaveBeenCalledWith('acc', acc('acc').rooms)
+    // … and kept for next time, without what was said in it or a call going on
+    const kept = h.cachePut.mock.calls.filter((c) => c[0] === 'acc' && c[2] === 'rooms')
+    expect(kept).toHaveLength(1)
+    const value = kept[0][3] as { v: number; rooms: Room[] }
+    expect(value.v).toBe(1)
+    expect(value.rooms.map((r) => r.token)).toEqual(['room1', 'new'])
+    expect(value.rooms[0]).not.toHaveProperty('lastMessage')
+    expect(value.rooms[0]).not.toHaveProperty('hasCall')
+
+    // An unchanged list isn't written again at every refresh
+    for (const fn of h.listeners.focus) fn()
+    await flush()
+    expect(h.cachePut.mock.calls.filter((c) => c[0] === 'acc' && c[2] === 'rooms')).toHaveLength(1)
+  })
+
+  it('leaves the server’s list alone when the kept one comes later', async () => {
+    let give: (v: unknown) => void = () => undefined
+    h.cacheGet.mockImplementation((_a, _b, key) =>
+      key === 'rooms' ? new Promise((r) => (give = r)) : Promise.resolve(undefined)
+    )
+    h.rooms.mockResolvedValue([room('room1')])
+    await boot()
+    give({ v: 1, rooms: [room('old')] })
+    await flush()
+    expect(Object.keys(acc('acc').rooms)).toEqual(['room1'])
+    expect(acc('acc').roomsKept).toBe(false)
   })
 
   it('refreshes the server you look at when the window gets the focus', async () => {

@@ -120,7 +120,7 @@ export function OutboxPost({
           ? t('outbox.behind')
           : t('outbox.waiting')
   return (
-    <div className={`post own pending outbox ${state}${held ? ' failed' : ''}`}>
+    <div className={`post own pending outbox outbox-${state}${held ? ' failed' : ''}`}>
       <div className="post-gutter">
         <Avatar accountId={accountId} userId={selfId} name={selfName ?? t('messageList.me')} size={32} />
       </div>

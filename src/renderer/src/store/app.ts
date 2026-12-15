@@ -69,6 +69,11 @@ export interface AccountState {
   caps?: TalkCapabilities
   rooms: Record<string, Room>
   roomsLoaded: boolean
+  /**
+   * The conversations shown are the list kept on this computer, until the server answers (started
+   * without a connection): nothing is concluded from what's missing in it
+   */
+  roomsKept?: boolean
   tags: ConversationTag[]
   activeToken: string | null
   /** What the server shows: a conversation, the threads list, the calendar, or the AI assistant */

@@ -22,6 +22,7 @@ import {
 } from '@renderer/store/app'
 import { unreadInThreads } from '@renderer/lib/unread'
 import { isOn } from '@renderer/lib/features'
+import { keptRooms, readKeptRooms } from '@renderer/lib/kept-rooms'
 import { startFeatureWatch, startTalkWatch } from './features'
 import { startDownloads } from '@renderer/store/downloads'
 import { startStatuses } from './statuses'
@@ -287,9 +288,11 @@ class AccountSync {
         for (const r of rooms) next[r.token] = r
         a.rooms = next
         a.roomsLoaded = true
+        a.roomsKept = false
         a.status = 'online'
         if (a.activeToken && !next[a.activeToken]) a.activeToken = null
       })
+      keepRooms(this.accountId, rooms)
       this.failures = 0
       this.notBefore = 0
       this.toldSignedOut = false
@@ -414,11 +417,35 @@ export function addAccountState(info: AccountInfo): void {
         a.caps ??= kept.caps
       })
   })
+  // … and the conversations, as last known
+  void cacheGet<unknown>(info.id, 'state', ROOMS_KEY).then((kept) => {
+    const rooms = readKeptRooms(kept)
+    if (!Object.keys(rooms).length) return
+    update(info.id, (a) => {
+      if (a.roomsLoaded || Object.keys(a.rooms).length) return
+      a.rooms = rooms
+      a.roomsKept = true
+    })
+  })
+}
+
+const ROOMS_KEY = 'rooms'
+/** What was last written of each server's list, so an unchanged list isn't written again at every poll */
+const keptRoomsText = new Map<string, string>()
+
+/** Keeps a server's conversation list on this computer, for starting without a connection */
+function keepRooms(accountId: string, rooms: Room[]): void {
+  const kept = keptRooms(rooms)
+  const text = JSON.stringify(kept)
+  if (keptRoomsText.get(accountId) === text) return
+  keptRoomsText.set(accountId, text)
+  void cachePut(accountId, 'state', ROOMS_KEY, kept)
 }
 
 export function removeAccountState(accountId: string): void {
   syncs.get(accountId)?.stop()
   syncs.delete(accountId)
+  keptRoomsText.delete(accountId)
   stopPollers()
   setApp((s) => {
     delete s.accounts[accountId]

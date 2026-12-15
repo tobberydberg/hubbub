@@ -80,6 +80,10 @@ takes it away. Waiting messages are also listed under **Messages** behind the cl
 Waiting messages and their files are kept when you quit Hubbub, and go when you're back. They're removed
 with the server if you remove it from Hubbub.
 
+When Hubbub starts without a connection, the sidebar shows your conversations as they were last time. A
+conversation opened then shows the messages waiting in it, and says that earlier messages load when you're
+connected. As soon as the server answers, its list takes the place of the kept one.
+
 ### Slash commands
 
 Type `/` for the list. Commands Hubbub doesn't know are sent as messages, so Talk bots still get them;

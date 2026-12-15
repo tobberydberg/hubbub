@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import {
   BellOff,
   CalendarDays,
+  CloudOff,
   DoorClosed,
   ExternalLink,
   Files,
@@ -13,7 +14,7 @@ import {
   Users,
   X
 } from 'lucide-react'
-import { NotificationLevel, RoomType, type Room } from '@shared/talk-types'
+import { NotificationLevel, RoomType, type ChatMessage, type Room } from '@shared/talk-types'
 import { formatEventRange } from '@renderer/lib/events'
 import { isCollapsedReply } from '@renderer/lib/messages'
 import { chatKey, emptyChat, hasFeature, setApp, useApp, type AccountState } from '@renderer/store/app'
@@ -59,6 +60,8 @@ function atInSentence(unix: number): string {
   return days === 0 || days === 1 ? at.charAt(0).toLowerCase() + at.slice(1) : at
 }
 
+const NO_MESSAGES: ChatMessage[] = []
+
 export function ChannelView({ account, room }: { account: AccountState; room: Room }) {
   const { t } = useTranslation(['chat', 'common'])
   const accountId = account.info.id
@@ -84,6 +87,9 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
 
   const readOnly = room.readOnly === 1
   const lobby = inLobby(room)
+  // Not loaded, and no connection to load it: what waits to be sent shows, the rest once connected
+  const unreachable =
+    useApp((s) => !s.networkOnline) || account.status === 'offline' || account.status === 'unauthorized'
   const placeholder =
     room.type === RoomType.NoteToSelf
       ? t('channel.placeholderNoteToSelf')
@@ -136,6 +142,24 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
               : t('channel.lobbyWait')}
           </p>
         </div>
+      ) : !chat.loaded && unreachable ? (
+        <>
+          <div className="offline-notice" role="status">
+            <CloudOff size={14} />
+            <span>{t('channel.earlierWhenConnected')}</span>
+          </div>
+          <MessageList
+            accountId={accountId}
+            token={room.token}
+            messages={NO_MESSAGES}
+            pending={pending}
+            outbox={outbox}
+            selfId={account.user?.id}
+            selfName={account.user?.displayname}
+            participantType={room.participantType}
+            canEdit={false}
+          />
+        </>
       ) : chat.error && !messages.length ? (
         <div className="empty-state">
           <h2>{t('channel.loadFailed')}</h2>

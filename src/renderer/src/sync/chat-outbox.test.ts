@@ -267,13 +267,30 @@ describe('writing without a connection', () => {
     expect(copies.size).toBe(0)
   })
 
-  it('says how much is kept past about 500 MB, without stopping anything', async () => {
-    const big = { id: 'big', name: 'film.mov', size: 600 * 1024 * 1024, file: new File(['x'], 'film.mov') }
-    await outbox.queueMessage('acc', 'room1', { text: '', files: [big] })
+  it('says how much is kept past about 500 MB, once each time it goes over, without stopping anything', async () => {
+    const MB = 1024 * 1024
+    const film = (id: string, size: number) => ({
+      id,
+      name: `${id}.mov`,
+      size,
+      file: new File(['x'], `${id}.mov`)
+    })
+    await outbox.queueMessage('acc', 'room1', { text: '', files: [film('a', 300 * MB)] })
+    expect(h.toasts).toEqual([])
+    await outbox.queueMessage('acc', 'room1', { text: '', files: [film('b', 300 * MB)] })
     expect(h.toasts).toEqual([
       '600 MB of files wait to be sent. They’re kept on this computer until you’re back online.'
     ])
-    expect(waiting()).toHaveLength(1)
+    // Still over: not said again
+    await outbox.queueMessage('acc', 'room1', { text: '', files: [film('c', 100 * MB)] })
+    expect(h.toasts).toHaveLength(1)
+    expect(waiting()).toHaveLength(3)
+    // Below again, then over again: said again
+    await outbox.removeWaiting('acc', outbox.chatOutbox('acc')[1].id)
+    await outbox.removeWaiting('acc', outbox.chatOutbox('acc')[1].id)
+    await outbox.queueMessage('acc', 'room2', { text: '', files: [film('d', 250 * MB)] })
+    expect(h.toasts).toHaveLength(2)
+    expect(h.toasts[1]).toContain('550 MB')
   })
 })
 
@@ -485,6 +502,19 @@ describe('when the server refuses one', () => {
     await outbox.retryHeld('acc', [queue[0].id])
     expect(h.api.postAttachment.mock.calls.map((c) => c[2])).toEqual(['film.mov'])
     expect(h.api.send.mock.calls.map((c) => c[1].message)).toEqual(['Elsewhere', 'After the film'])
+    expect(waiting()).toEqual([])
+  })
+
+  it('doesn’t take a conversation missing from the list kept on this computer for gone', async () => {
+    await actions.sendMessage('acc', 'room1', 'Hello?')
+    // Started offline: the kept list, which doesn't have it (yet), and not the server's
+    app.useApp.setState((s) => {
+      s.accounts.acc.roomsLoaded = false
+      s.accounts.acc.roomsKept = true
+      delete s.accounts.acc.rooms.room1
+    })
+    await goOnline()
+    expect(h.api.send.mock.calls.map((c) => c[1].message)).toEqual(['Hello?'])
     expect(waiting()).toEqual([])
   })
 

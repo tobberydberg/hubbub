@@ -17,7 +17,8 @@ change meanwhile is sent once you're back. There's nothing to turn on: it just w
 | **Notes** | Your notes, and what you write in them |
 
 **Not kept, and so not available offline**: the chat, calls, Files, Contacts, and a Microsoft account's
-calendars and contacts. Chat messages you write offline are kept, though, until they're sent (see below).
+calendars and contacts. Chat messages you write offline are kept, though, until they're sent (see below), and
+so is the conversation list, so the sidebar shows when Hubbub starts offline (not the messages themselves).
 
 ## What you can do offline
 

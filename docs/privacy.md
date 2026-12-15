@@ -38,7 +38,9 @@ Hubbub keeps its files in its own folder for your user account:
 
 In it are your servers and settings, the [offline](offline.md) copies of mail, calendars, tasks and notes,
 the changes waiting to be sent (with copies of the files for chat messages written offline, in
-`chat-outbox`, until they're sent), your mail keys, the list of downloads, and the log. The files are readable
+`chat-outbox`, until they're sent), your mail keys, the list of downloads, and the log. Your conversation list
+is kept too (the conversations' names, kinds, pictures and unread counts, not what was said in them), so the
+sidebar shows when Hubbub starts without a connection. The files are readable
 only by your user account. Passwords in them are encrypted as above; the offline copies are **not**
 encrypted, which is why encrypted mail is never kept offline.
 
