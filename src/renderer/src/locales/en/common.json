@@ -335,7 +335,9 @@
       "hubbubLinkCopied": "Hubbub link copied: it opens the conversation in Hubbub",
       "copyMeetingDetails": "Copy meeting details",
       "close": "Close conversation",
-      "leave": "Leave channel"
+      "leave": "Leave channel",
+      "outboxWaiting": "Messages waiting to be sent",
+      "outboxHeld": "A message couldn’t be sent"
     },
     "label": "Sidebar"
   },
@@ -415,7 +417,9 @@
     "offlineWaiting_other": "Offline: this is what’s kept on this computer. {{count}} changes wait to be sent when you’re back.",
     "keptSearch": "Found in the mail kept on this computer: the server can’t be searched now.",
     "keptSearchDays_one": "Found in the mail kept on this computer (the last {{count}} day): the server can’t be searched now.",
-    "keptSearchDays_other": "Found in the mail kept on this computer (the last {{count}} days): the server can’t be searched now."
+    "keptSearchDays_other": "Found in the mail kept on this computer (the last {{count}} days): the server can’t be searched now.",
+    "messages": "Messages",
+    "largeCopies": "{{size}} of files are kept on this computer for these messages."
   },
   "offer": {
     "noAddress": "Your calendar has no address, so your busy times aren’t known.",

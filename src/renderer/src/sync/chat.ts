@@ -174,12 +174,15 @@ function setLastCommonRead(accountId: string, token: string, id: number): void {
   })
 }
 
-/** Fetches everything newer than what is loaded, without waiting for new messages. */
-export async function catchUp(accountId: string, token: string): Promise<void> {
+/** Fetches everything newer than what is loaded, without waiting for new messages; false when that failed */
+export async function catchUp(accountId: string, token: string): Promise<boolean> {
   const key = chatKey(accountId, token)
   const api = talk(accountId)
   // Nothing loaded: "newer than nothing" is the history from its start, so load the newest instead
-  if (!useApp.getState().chats[key]?.loaded) return loadInitial(accountId, token)
+  if (!useApp.getState().chats[key]?.loaded) {
+    await loadInitial(accountId, token)
+    return !!useApp.getState().chats[key]?.loaded
+  }
   try {
     for (let round = 0; round < 10; round++) {
       const since = useApp.getState().chats[key]?.newestId ?? 0
@@ -189,12 +192,14 @@ export async function catchUp(accountId: string, token: string): Promise<void> {
         timeout: 0,
         limit: PAGE_SIZE
       })
-      if (page.notModified || !page.messages.length) return
+      if (page.notModified || !page.messages.length) return true
       applyMessages(key, page.messages, true)
-      if (page.messages.length < PAGE_SIZE) return
+      if (page.messages.length < PAGE_SIZE) return true
     }
+    return true
   } catch (err) {
     console.warn(`Failed to catch up ${token}`, err)
+    return false
   }
 }
 

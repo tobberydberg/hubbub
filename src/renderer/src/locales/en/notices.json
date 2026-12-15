@@ -1145,5 +1145,17 @@
     "deleteBody_other": "The label is taken off {{count}} messages, on the server, so other mail apps lose it too.",
     "deleteBodyUnknown": "The label is taken off every message that has it, on the server, so other mail apps lose it too.",
     "delete": "Delete label"
+  },
+  "chatOutbox": {
+    "large": "{{size}} of files wait to be sent. They’re kept on this computer until you’re back online.",
+    "notKept": "Hubbub couldn’t keep this message to send later: {{error}}",
+    "quota": "There’s no room left in your Nextcloud for {{name}}.",
+    "fileTooLarge": "{{name}} is larger than the server takes.",
+    "notUploaded": "{{name}} couldn’t be uploaded: {{error}}",
+    "uploadStopped": "The upload of {{name}} was stopped.",
+    "copyGone": "The copy of {{name}} kept on this computer is gone.",
+    "tooLong": "The message is longer than the server takes.",
+    "gone": "The conversation is gone, or you’re no longer in it.",
+    "notAllowed": "You can’t write in this conversation now."
   }
 }

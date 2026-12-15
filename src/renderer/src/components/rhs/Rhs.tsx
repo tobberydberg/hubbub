@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ChatOutboxData } from '@renderer/lib/chat-outbox'
+import { useOutboxEntries } from '../channel/OutboxPost'
 import { useTranslation } from 'react-i18next'
 import {
   Bell,
@@ -272,6 +274,11 @@ function ThreadPanel({
     () => chat.pending.filter((p) => p.threadId === rootId || p.replyTo === rootId),
     [chat.pending, rootId]
   )
+  const inThisThread = useCallback(
+    (d: ChatOutboxData) => d.threadId === rootId || d.replyTo === rootId,
+    [rootId]
+  )
+  const outbox = useOutboxEntries(accountId, room.token, inThisThread)
   const loading = native && !chat.loadedThreads[rootId]
   const canEdit = hasFeature(account, 'edit-messages')
 
@@ -305,6 +312,7 @@ function ThreadPanel({
         token={room.token}
         messages={replies}
         pending={pending}
+        outbox={outbox}
         selfId={account.user?.id}
         selfName={account.user?.displayname}
         participantType={room.participantType}

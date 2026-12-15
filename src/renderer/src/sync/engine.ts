@@ -52,7 +52,8 @@ import { desktopNotify, kindLabel } from './desktop-notify'
 import { focusAllows } from './focus'
 import { isRecordingNotice, onRecordingNotice } from './recordings'
 import { startDeepLinks } from './deep-link'
-import { discardGoneDrafts } from './attachments'
+import { discardGoneDrafts, startWaitingFiles } from './attachments'
+import { cleanCopies } from './chat-outbox'
 import { cacheGet, cachePut, startOffline } from './offline'
 
 const ACTIVE_INTERVAL = 10_000
@@ -479,6 +480,8 @@ export async function bootstrap(): Promise<void> {
 
   startThreadUnread()
   startOffline()
+  startWaitingFiles()
+  void cleanCopies()
   startFeatureWatch()
   startTalkWatch()
   startDownloads()

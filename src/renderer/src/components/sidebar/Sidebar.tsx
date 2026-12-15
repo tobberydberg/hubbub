@@ -47,7 +47,9 @@ import {
   MailWarning,
   FolderInput,
   ArrowLeft,
-  ClipboardCopy
+  ClipboardCopy,
+  CloudUpload,
+  TriangleAlert
 } from 'lucide-react'
 import { toHubbubLink } from '@shared/deep-link'
 import { NotificationLevel, RoomType, type Room } from '@shared/talk-types'
@@ -56,6 +58,8 @@ import { formatEventRange, formatEventTime, isMeeting, isOngoing } from '@render
 import { hasFeature, setApp, useActiveAccount, type AccountState } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { useCalendar } from '@renderer/store/calendar'
+import { chatOutboxOf } from '@renderer/lib/chat-outbox'
+import { useOffline } from '@renderer/sync/offline'
 import {
   confirmDeleteCategory,
   confirmLeaveRoom,
@@ -640,6 +644,11 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
   const [menu, setMenu] = useState<{ anchor: Anchor; mode: 'main' | 'move' } | null>(null)
   const [dragging, setDragging] = useState(false)
   const inCall = useCall((s) => s.active?.accountId === accountId && s.active.token === room.token)
+  // Messages waiting in the outbox: 'held' when one of them couldn't be sent
+  const outbox = useOffline((s) => {
+    const waiting = chatOutboxOf(s.queues[accountId] ?? [], room.token)
+    return !waiting.length ? null : waiting.some((c) => c.error) ? 'held' : 'waiting'
+  })
   // A mail, message, file or person from another part, shared in this conversation
   const drop = useDropTarget(
     ['mail', 'message', 'file', 'person'],
@@ -702,6 +711,15 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
             title={inCall ? t('sidebar.room.inThisCall') : t('sidebar.room.callInProgress')}
           >
             <Phone size={13} />
+          </span>
+        )}
+        {outbox && (
+          <span
+            className={`sidebar-outbox ${outbox}`}
+            title={outbox === 'held' ? t('sidebar.room.outboxHeld') : t('sidebar.room.outboxWaiting')}
+            aria-label={outbox === 'held' ? t('sidebar.room.outboxHeld') : t('sidebar.room.outboxWaiting')}
+          >
+            {outbox === 'held' ? <TriangleAlert size={13} /> : <CloudUpload size={13} />}
           </span>
         )}
         {mentions > 0 && <span className="sidebar-badge">{mentions > 99 ? '99+' : mentions}</span>}

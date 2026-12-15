@@ -17,7 +17,7 @@ change meanwhile is sent once you're back. There's nothing to turn on: it just w
 | **Notes** | Your notes, and what you write in them |
 
 **Not kept, and so not available offline**: the chat, calls, Files, Contacts, and a Microsoft account's
-calendars and contacts.
+calendars and contacts. Chat messages you write offline are kept, though, until they're sent (see below).
 
 ## What you can do offline
 
@@ -31,6 +31,9 @@ These changes show at once, and wait to be sent, in order, until you're back:
 - **Deck**: new, changed, moved, archived and deleted cards.
 - **Notes**: new notes, writing, deleting, favorites and categories. A note written together is merged with
   what others wrote meanwhile.
+- **Chat**: messages you send, with their files, wait in the conversation, marked **Waiting to send**, and go
+  in the order written. Files are kept as copies on this computer until they're uploaded. See
+  [Chat → Without a connection](chat.md#without-a-connection).
 
 Some things need the connection, and say so when you try: opening a message that isn't kept, larger
 attachments, making or renaming folders, labels, snoozing, sending later through Nextcloud Mail, attaching

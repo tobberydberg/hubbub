@@ -1145,5 +1145,17 @@
     "deleteBody_other": "Etiketten tas bort från {{count}} meddelanden, på servern, så att den försvinner i andra e-postprogram också.",
     "deleteBodyUnknown": "Etiketten tas bort från alla meddelanden som har den, på servern, så att den försvinner i andra e-postprogram också.",
     "delete": "Ta bort etiketten"
+  },
+  "chatOutbox": {
+    "large": "{{size}} i filer väntar på att skickas. De sparas på den här datorn tills du är online igen.",
+    "notKept": "Hubbub kunde inte spara meddelandet för att skicka det senare: {{error}}",
+    "quota": "Det finns inget utrymme kvar i ditt Nextcloud för {{name}}.",
+    "fileTooLarge": "{{name}} är större än servern tar emot.",
+    "notUploaded": "{{name}} kunde inte laddas upp: {{error}}",
+    "uploadStopped": "Uppladdningen av {{name}} stoppades.",
+    "copyGone": "Kopian av {{name}} som sparades på den här datorn finns inte längre.",
+    "tooLong": "Meddelandet är längre än servern tar emot.",
+    "gone": "Konversationen finns inte längre, eller så är du inte med i den.",
+    "notAllowed": "Du kan inte skriva i den här konversationen just nu."
   }
 }

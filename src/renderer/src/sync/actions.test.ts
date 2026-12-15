@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // What the user does to messages and conversations: send, edit, delete, react, mark read or unread,
-// conversation settings and sending files, against a stand-in for Talk. Sending a failed message again
-// is in send-retry.test.ts.
+// conversation settings and sending files, against a stand-in for Talk. What can't be sent goes into the
+// chat's outbox, which is in chat-outbox.test.ts.
 
 type Mock = ReturnType<typeof vi.fn<(...args: never[]) => unknown>>
 
@@ -46,7 +46,9 @@ const h = vi.hoisted(() => {
     keepUnreadWhileOpen: fn<(key: string | null) => void>(),
     scheduleMarkRead: fn<() => void>(),
     followAfterReply: fn<(accountId: string, token: string, rootId: number) => void>(),
-    upload: fn<(req: Record<string, unknown>) => Promise<Record<string, unknown>>>()
+    upload: fn<(req: Record<string, unknown>) => Promise<Record<string, unknown>>>(),
+    mustWait: fn<(accountId: string, token: string) => boolean>(),
+    queueMessage: fn<(accountId: string, token: string, m: Record<string, unknown>) => Promise<void>>()
   }
 })
 
@@ -71,6 +73,11 @@ vi.mock('@renderer/calls/call', () => ({
 vi.mock('@renderer/store/uploads', () => ({
   trackedUpload: (req: Record<string, unknown>) => h.upload(req)
 }))
+vi.mock('./chat-outbox', () => ({
+  mustWait: (a: string, t: string) => h.mustWait(a, t),
+  queueMessage: (a: string, t: string, m: Record<string, unknown>) => h.queueMessage(a, t, m),
+  forgetChatOutbox: () => undefined
+}))
 
 import type { ChatMessage, Room } from '@shared/talk-types'
 import { NotificationLevel, RoomType } from '@shared/talk-types'
@@ -79,7 +86,6 @@ import { chatKey, emptyChat, useApp } from '@renderer/store/app'
 import {
   confirmDeleteMessage,
   copyText,
-  discardPending,
   editMessage,
   jumpToMessage,
   markRoomRead,
@@ -141,10 +147,14 @@ beforeEach(() => {
     h.keepUnreadWhileOpen,
     h.scheduleMarkRead,
     h.followAfterReply,
-    h.upload
+    h.upload,
+    h.mustWait,
+    h.queueMessage
   ] as Mock[])
     f.mockReset()
   h.sync.refreshRooms.mockResolvedValue(undefined)
+  h.mustWait.mockReturnValue(false)
+  h.queueMessage.mockResolvedValue(undefined)
   useApp.setState((s) => {
     s.toast = null
     s.modal = null
@@ -182,7 +192,6 @@ describe('sending a message', () => {
     expect(chat().pending).toEqual([
       expect.objectContaining({ message: 'Hello', referenceId: expect.any(String) })
     ])
-    expect(chat().pending[0].error).toBeUndefined()
     const sent = h.api.send.mock.calls[0][1]
     expect(sent).toMatchObject({ message: 'Hello', referenceId: chat().pending[0].referenceId })
     answer.resolve(posted(sent, 13))
@@ -221,13 +230,39 @@ describe('sending a message', () => {
     expect(chat().pending.map((p) => p.message)).toEqual(['one', 'two'])
   })
 
-  it('keeps it, marked as failed, when it can’t be sent; and it can be thrown away', async () => {
-    h.api.send.mockRejectedValueOnce(new Error('offline'))
-    await sendMessage('acc', 'room1', 'Hello')
-    expect(chat().pending).toEqual([expect.objectContaining({ message: 'Hello', error: 'offline' })])
-    expect(h.scheduleMarkRead).not.toHaveBeenCalled()
-    discardPending('acc', 'room1', chat().pending[0].referenceId)
+  it('puts it in the outbox when the connection went, to go by itself as written', async () => {
+    h.api.send.mockRejectedValueOnce(new Error('net::ERR_INTERNET_DISCONNECTED'))
+    await sendMessage('acc', 'room1', 'Hello', { replyTo: 11, silent: true })
+    const ref = h.api.send.mock.calls[0][1].referenceId
     expect(chat().pending).toEqual([])
+    expect(h.scheduleMarkRead).not.toHaveBeenCalled()
+    expect(h.queueMessage).toHaveBeenCalledWith('acc', 'room1', {
+      text: 'Hello',
+      referenceId: ref,
+      tried: true,
+      replyTo: 11,
+      threadId: undefined,
+      threadTitle: undefined,
+      silent: true
+    })
+  })
+
+  it('holds it in the outbox with the reason when the server refuses it', async () => {
+    h.api.send.mockRejectedValueOnce(Object.assign(new Error('Message too long'), { status: 413 }))
+    await sendMessage('acc', 'room1', 'Hello')
+    expect(h.queueMessage.mock.calls[0][2]).toMatchObject({ text: 'Hello', error: 'Message too long' })
+  })
+
+  it('waits in the outbox without a connection, or behind messages waiting there', async () => {
+    h.mustWait.mockReturnValue(true)
+    await sendMessage('acc', 'room1', ' Later ', { threadId: 10, threadTitle: 'Plan' })
+    expect(h.api.send).not.toHaveBeenCalled()
+    expect(chat().pending).toEqual([])
+    expect(h.queueMessage).toHaveBeenCalledWith('acc', 'room1', {
+      text: 'Later',
+      threadId: 10,
+      threadTitle: 'Plan'
+    })
   })
 
   it('takes the waiting copy away when the server answers without the message (it comes with the poll)', async () => {
@@ -604,6 +639,49 @@ describe('sending files', () => {
     const file = { id: 'n', name: 'notes.txt', file: new File(['hello'], 'notes.txt') }
     const res = await postFiles('acc', 'room1', [file] as never)
     expect(res.failed).toEqual([file])
+    expect(toast()).toBeNull()
+  })
+
+  it('puts files in the outbox without a connection, with what they go with', async () => {
+    h.mustWait.mockReturnValue(true)
+    const files = [inNextcloud('a.pdf')]
+    const res = await postFiles('acc', 'room1', files as never, { caption: 'Later', voice: true })
+    expect(res).toEqual({ failed: [], textSent: true })
+    expect(h.queueMessage).toHaveBeenCalledWith('acc', 'room1', {
+      caption: 'Later',
+      voice: true,
+      text: 'Later',
+      files
+    })
+    expect(h.api.shareFile).not.toHaveBeenCalled()
+  })
+
+  it('hands files back when the outbox can’t keep them', async () => {
+    h.mustWait.mockReturnValue(true)
+    h.queueMessage.mockRejectedValueOnce(new Error('disk full'))
+    const files = [inNextcloud('a.pdf')]
+    expect(await postFiles('acc', 'room1', files as never, { caption: 'x' })).toEqual({
+      failed: files,
+      textSent: false
+    })
+    expect(toast()).toMatchObject({ kind: 'error', text: expect.stringContaining('disk full') })
+  })
+
+  it('puts the files not sent yet in the outbox when the connection goes half way', async () => {
+    h.api.shareFile
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('net::ERR_CONNECTION_REFUSED'))
+    const files = [inNextcloud('a.pdf'), inNextcloud('b.pdf'), inNextcloud('c.pdf')]
+    const res = await postFiles('acc', 'room1', files as never, { caption: 'All three' })
+    expect(res).toEqual({ failed: [], textSent: true })
+    expect(h.api.shareFile).toHaveBeenCalledTimes(2)
+    const refs = h.api.shareFile.mock.calls.map((c) => c[2])
+    const queued = h.queueMessage.mock.calls[0][2]
+    expect(queued).toMatchObject({ text: 'All three', files: files.slice(1), tried: true })
+    // The same sending, the same reference ids: the one tried may be there already
+    expect((queued.referenceIds as string[])[0]).toBe(refs[1])
+    expect(queued.referenceIds).toHaveLength(2)
+    // Only the one that went is said to be sent (no toast: none were from this computer)
     expect(toast()).toBeNull()
   })
 

@@ -43,6 +43,7 @@ import { mailMessages } from '@renderer/sync/discuss'
 import { draggedKinds, droppedItem } from '@renderer/lib/drag'
 import { dropInConversation } from '@renderer/sync/drops'
 import { PinnedBar } from './PinnedBar'
+import { notInThread, useOutboxEntries } from './OutboxPost'
 import { roomTitle } from '@renderer/lib/rooms'
 
 /** formatAt's day ("Today 10:00") in lower case, for the middle of a sentence; other days as they are */
@@ -79,6 +80,7 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
     return map
   }, [allThreads, room.token])
   const pending = useMemo(() => chat.pending.filter((p) => !p.threadId), [chat.pending])
+  const outbox = useOutboxEntries(accountId, room.token, notInThread)
 
   const readOnly = room.readOnly === 1
   const lobby = inLobby(room)
@@ -150,6 +152,7 @@ export function ChannelView({ account, room }: { account: AccountState; room: Ro
           token={room.token}
           messages={messages}
           pending={pending}
+          outbox={outbox}
           selfId={account.user?.id}
           selfName={account.user?.displayname}
           participantType={room.participantType}
