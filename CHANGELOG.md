@@ -6,6 +6,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-15
+
 ### Added
 
 - **File previews**: the picture viewer is now one viewer for every kind of file. PDFs (pages with a column
@@ -2187,7 +2189,8 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/tobberydberg/hubbub/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/tobberydberg/hubbub/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/tobberydberg/hubbub/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/tobberydberg/hubbub/compare/v0.13.1...v0.14.0
