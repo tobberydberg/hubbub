@@ -17,6 +17,7 @@ import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read
 import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
 import type { BlockedSender } from '@renderer/lib/mail-block'
+import type { MailNotifyChoice } from '@renderer/lib/mail-notify'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -362,6 +363,8 @@ export interface PrefsState {
   mailLinkPassword: boolean
   /** Mail: a desktop notification for new mail in the inbox */
   mailNotify: boolean
+  /** Mail: which new mail notifies, per server, by mail account id (all of it when not chosen) */
+  mailNotifyAccounts: Record<string, Record<string, MailNotifyChoice>>
   mailTemplates: MailTemplate[]
   /** Mail: searches kept in the sidebar, per server */
   mailSavedSearches: Record<string, MailSavedSearch[]>
@@ -531,6 +534,7 @@ export const usePrefs = create<PrefsState>()(
       mailLinkDays: 30,
       mailLinkPassword: false,
       mailNotify: true,
+      mailNotifyAccounts: {},
       mailTemplates: [],
       mailSavedSearches: {},
       mailLabels: {},

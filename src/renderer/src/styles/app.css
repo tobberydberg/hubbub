@@ -12691,6 +12691,12 @@ button.cv-more:hover {
 .mail-prefs-list {
   margin: -4px 0 10px;
 }
+/* Settings → Notifications → New mail: the choice for each mail account, under the switch */
+.mail-notify-accounts {
+  margin: 0 0 8px 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--cc-12);
+}
 /* Settings → Mail → Blocked senders: where each block is kept, under it */
 .mail-blocked-list .shortcut-row-name {
   display: flex;

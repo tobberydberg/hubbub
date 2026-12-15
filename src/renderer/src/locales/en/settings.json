@@ -1333,7 +1333,7 @@
       },
       "mail": {
         "title": "New mail",
-        "sub": "Messages arriving in your inbox. Several at once are summed up in one notification."
+        "sub": "Messages arriving in your inbox. Several at once are summed up in one notification. Below, choose for each mail account which mail notifies; unread counts stay as they are."
       },
       "events": {
         "title": "Event reminders",
@@ -1380,7 +1380,16 @@
       "shares": "shares shared files folders",
       "mentions": "mentions comments text documents",
       "nextcloud": "nextcloud notifications other updates bell",
-      "mail": "notify notification new mail"
+      "mail": "notify notification new mail",
+      "mailAccounts": "mail account inbox replies notify per account"
+    },
+    "mailAccounts": {
+      "title": "New mail, per account",
+      "for": "New mail notifications for {{account}}",
+      "onServer": "{{account}} on {{server}}",
+      "all": "All new mail in the inbox",
+      "vip": "Only VIPs and replies to me",
+      "none": "None"
     }
   },
   "noTalk": {

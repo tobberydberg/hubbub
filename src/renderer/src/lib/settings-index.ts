@@ -381,6 +381,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['index.mailNotify', 'notify.index.mail'],
     ['mailNotify']
   ),
+  e(
+    'notifications',
+    'kinds',
+    'notify.mailAccounts.title',
+    ['notify.index.mailAccounts'],
+    ['mailNotifyAccounts']
+  ),
   e('notifications', 'kinds', 'notify.kinds.events.title', ['index.eventReminders'], ['eventReminders']),
   e(
     'notifications',

@@ -2,11 +2,22 @@ import type { MailFolder, MailSummary } from '@shared/mail'
 import { t } from '@renderer/i18n'
 import { shortName } from '@renderer/lib/mail-compose'
 import { mailKey } from '@renderer/lib/mail-threads'
+import { notifyChoice, worthTelling } from '@renderer/lib/mail-notify'
 import { setApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { desktopNotify, kindLabel } from './desktop-notify'
 import { focusAllows } from './focus'
-import { archive, listRows, openConversation, openPlace, reply, setSeen, showMail } from './mail'
+import {
+  archive,
+  listRows,
+  openConversation,
+  openPlace,
+  ownAddresses,
+  reply,
+  setSeen,
+  showMail
+} from './mail'
+import { isVip } from './vip'
 
 // Telling about new mail in an inbox (sync/mail.ts finds it): a desktop notification for each message, or
 // one for several at once; focus time holds back all but VIPs' mail. A notification for one message has
@@ -24,6 +35,13 @@ export function tellNewMail(
 ): void {
   const prefs = usePrefs.getState()
   if (!arrived.length || !prefs.mailNotify || !prefs.notificationsEnabled) return
+  // As chosen for the mail account: all of it, only VIPs and replies to you, or none
+  const choice = notifyChoice(prefs.mailNotifyAccounts, accountId, account)
+  const own = ownAddresses(accountId)
+  const told = arrived.filter((x) =>
+    worthTelling(x, choice, { own, vip: (email) => isVip(accountId, { email }) })
+  )
+  if (!told.length) return
   const seenKey = `${accountId}/${account}`
   const open = (x?: MailSummary) => () => {
     void window.hubbub.app.focusWindow()
@@ -36,7 +54,7 @@ export function tellNewMail(
   }
   // Focus time: mail from VIPs gets through, the rest is kept for the Focus chip's list and summed up
   // afterwards
-  const news = arrived.filter((x) =>
+  const news = told.filter((x) =>
     focusAllows({
       accountId,
       kind: 'mail',

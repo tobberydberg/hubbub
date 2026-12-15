@@ -1333,7 +1333,7 @@
       },
       "mail": {
         "title": "Ny e-post",
-        "sub": "Meddelanden som kommer till din inkorg. Flera samtidigt sammanfattas i en notis."
+        "sub": "Meddelanden som kommer till din inkorg. Flera samtidigt sammanfattas i en notis. Välj nedan för varje e-postkonto vilken e-post som ger en notis; antalet olästa påverkas inte."
       },
       "events": {
         "title": "Händelsepåminnelser",
@@ -1380,7 +1380,16 @@
       "shares": "delningar delat filer mappar",
       "mentions": "omnämnanden kommentarer text dokument",
       "nextcloud": "nextcloud notiser andra uppdateringar klocka",
-      "mail": "meddela notis ny e-post"
+      "mail": "meddela notis ny e-post",
+      "mailAccounts": "e-postkonto inkorg svar avisera notis per konto"
+    },
+    "mailAccounts": {
+      "title": "Ny e-post, per konto",
+      "for": "Notiser om ny e-post för {{account}}",
+      "onServer": "{{account}} på {{server}}",
+      "all": "All ny e-post i inkorgen",
+      "vip": "Bara VIP:ar och svar till mig",
+      "none": "Ingen"
     }
   },
   "noTalk": {

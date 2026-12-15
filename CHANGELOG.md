@@ -8,6 +8,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **New mail notifications per account**: under **Settings → Notifications → What you're notified about →
+  New mail**, choose for each mail account (Microsoft ones too) **All new mail in the inbox**, **Only VIPs and
+  replies to me** or **None**. Unread counts don't change. The **New mail** switch stays as it was, for all
+  accounts at once.
 - **Buttons on new mail notifications**: **Mark read**, **Archive** and **Reply** right on the desktop
   notification of a new mail; **Reply** opens Hubbub's composer for it. Where the system shows no buttons
   (some Linux desktops), clicking the notification still opens the mail.
