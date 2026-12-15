@@ -1136,7 +1136,7 @@
     "trustedOn": "Trusted {{date}}",
     "liveUpdates": {
       "title": "Live updates",
-      "sub": "With Nextcloud’s push server (notify_push), new notifications and calendar and task changes arrive at once; otherwise Hubbub checks every few seconds.",
+      "sub": "With Nextcloud’s push server (notify_push), notifications, mentions and calls arrive at once, as do changes to calendars and tasks, and Hubbub checks the server less often.",
       "connected": "connected",
       "unavailable": "not available",
       "serverConnected": "{{server}}: connected",

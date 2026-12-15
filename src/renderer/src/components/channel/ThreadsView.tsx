@@ -14,6 +14,7 @@ import {
 } from '@renderer/sync/threads'
 import { Avatar } from '../common/Avatar'
 import { FollowButton } from './Post'
+import { paced } from '@renderer/sync/pace'
 
 const REFRESH_INTERVAL = 60_000
 
@@ -35,7 +36,11 @@ export function ThreadsView({ account }: { account: AccountState }) {
         if (!cancelled) setScanning(false)
       })
     void refresh()
-    const timer = setInterval(() => void refresh(), REFRESH_INTERVAL)
+    // Less often while nobody looks
+    const timer = setInterval(
+      paced(() => void refresh()),
+      REFRESH_INTERVAL
+    )
     return () => {
       cancelled = true
       clearInterval(timer)

@@ -2,10 +2,12 @@ import { RoomType } from '@shared/talk-types'
 import { serverHasUserStatus } from '@renderer/lib/server-parts'
 import { useApp } from '@renderer/store/app'
 import { setStatuses, type PersonStatus } from '@renderer/store/statuses'
+import { attention, PACE } from './pace'
 
 // Everyone's status on the server shown, for the chat: Nextcloud lists those who have one (online, away,
 // busy, …, with their emoji and message) in one request. Read again every minute while the window shows,
-// and whenever another server is chosen. Direct messages bring their person's status along too.
+// and whenever another server is chosen (every 5 minutes while the computer isn't used). Direct messages
+// bring their person's status along too.
 
 const EVERY = 60_000
 const PAGE = 200
@@ -42,7 +44,8 @@ function tick(): void {
   if (!accountId || document.hidden) return
   // A server without the User status app has no statuses to read
   if (!serverHasUserStatus(useApp.getState().accounts[accountId])) return
-  if (accountId === lastAccount && Date.now() - last < EVERY) return
+  const every = attention() === 'away' ? PACE.away : EVERY
+  if (accountId === lastAccount && Date.now() - last < every) return
   last = Date.now()
   lastAccount = accountId
   void readStatuses(accountId).catch(() => undefined)

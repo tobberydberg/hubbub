@@ -65,6 +65,7 @@ import { msBusyIntoId } from '@renderer/lib/ms-busy-into'
 import { PartSettingsButton } from '../common/PartSettings'
 import { SidebarHead } from '../sidebar/SidebarHead'
 import { newEvent } from '../sidebar/NewActions'
+import { paced } from '@renderer/sync/pace'
 import { SharedByOwner, useGroupFolded } from './OwnerGroups'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
@@ -291,10 +292,13 @@ function PendingShares({ accountId }: { accountId: string }) {
   const list = usePendingShares((s) => s.byAccount[accountId]?.list)
   const answers = mayChange(useCalendarAccess(accountId))
   const [busy, setBusy] = useState<number | null>(null)
-  // Asked for when the calendar shows, then now and then while it does
+  // Asked for when the calendar shows, then now and then while it does (less often while nobody looks)
   useEffect(() => {
     void loadPendingShares(accountId)
-    const timer = setInterval(() => void loadPendingShares(accountId), 60_000)
+    const timer = setInterval(
+      paced(() => void loadPendingShares(accountId)),
+      60_000
+    )
     return () => clearInterval(timer)
   }, [accountId])
   if (!list?.length) return null

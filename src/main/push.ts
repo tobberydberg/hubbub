@@ -100,7 +100,12 @@ function schedule(accountId: string, c: Connection, getWindow: () => BrowserWind
 export function startPush(accountId: string, url: string, getWindow: () => BrowserWindow | null): boolean {
   if (!allowed(accountId, url)) return false
   const existing = connections.get(accountId)
-  if (existing && existing.url === url && !existing.stopped) return true
+  if (existing && existing.url === url && !existing.stopped) {
+    // The window started again (reloaded) and doesn't know yet that it is connected
+    if (existing.authenticated && existing.socket)
+      getWindow()?.webContents.send('push:event', accountId, 'connected')
+    return true
+  }
   stopPush(accountId)
   const c: Connection = { url, socket: null, retry: null, delay: 5_000, stopped: false, authenticated: false }
   connections.set(accountId, c)

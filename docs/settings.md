@@ -162,7 +162,8 @@ server lets you choose. **Check again** asks the server anew.
 
 ## Advanced
 
-- **Live updates**: whether each server's push server (notify_push) is connected.
+- **Live updates**: whether each server's push server (notify_push) is connected. With it, notifications,
+  mentions and calls arrive at once and Hubbub checks the server less often.
 - **Trusted certificates**: the servers' certificates you trusted, to remove.
 
 ## Microsoft 365

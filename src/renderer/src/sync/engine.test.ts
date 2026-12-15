@@ -42,6 +42,7 @@ const h = vi.hoisted(() => {
       selectAccount: vi.fn()
     },
     focused: true,
+    visibility: 'visible',
     listeners: {} as Record<string, (() => void)[]>
   }
 })
@@ -118,7 +119,10 @@ vi.mock('./calendar', () => ({
   upcomingEvents: () => []
 }))
 vi.mock('./calendar-access', () => ({ calendarOn: () => true }))
-vi.mock('./push', () => ({ startLivePush: later }))
+vi.mock('./push', async () => {
+  const { create } = await import('zustand')
+  return { startLivePush: later, usePush: create(() => ({ connected: {} as Record<string, boolean> })) }
+})
 vi.mock('./focus', () => ({ focusAllows: () => true }))
 vi.mock('./recordings', () => ({ isRecordingNotice: () => false, onRecordingNotice: later }))
 vi.mock('./deep-link', () => ({ startDeepLinks: noop }))
@@ -194,6 +198,7 @@ beforeEach(async () => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0.5) // no spread on the waits
   h.focused = true
+  h.visibility = 'visible'
   h.listeners = {}
   for (const f of [
     h.currentUser,
@@ -243,7 +248,9 @@ beforeEach(async () => {
   })
   vi.stubGlobal('document', {
     hasFocus: () => h.focused,
-    visibilityState: 'visible',
+    get visibilityState() {
+      return h.visibility
+    },
     addEventListener: on
   })
   // Settings are kept in storage: each test starts with the defaults
@@ -302,7 +309,7 @@ describe('connecting to a server', () => {
     expect(h.rooms).toHaveBeenCalledTimes(3)
   })
 
-  it('refreshes the server you look at every 10 s, the others every 30 s', async () => {
+  it('refreshes the server you look at every 15 s, the others every 30 s', async () => {
     await connected('acc')
     await connected('other')
     store.setApp({ activeAccountId: 'acc' })
@@ -310,7 +317,7 @@ describe('connecting to a server', () => {
     h.rooms.mockClear()
     await vi.advanceTimersByTimeAsync(60_000)
     const count = (id: string): number => h.rooms.mock.calls.filter(([a]) => a === id).length
-    expect(count('acc')).toBe(6)
+    expect(count('acc')).toBe(4)
     expect(count('other')).toBe(2)
   })
 
@@ -488,12 +495,14 @@ describe('a server without Talk', () => {
     h.capabilities.mockResolvedValue(noTalk())
     await connected('acc')
     h.notifications.mockClear()
-    await vi.advanceTimersByTimeAsync(8000)
+    await vi.advanceTimersByTimeAsync(60_000)
     expect(h.notifications).toHaveBeenCalledTimes(2)
   })
 })
 
 describe('Nextcloud notifications', () => {
+  /** The next check, without the push server, while the window is in use */
+  const NEXT = 30_000
   const spreed = (id: number, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
     notification_id: id,
     app: 'spreed',
@@ -503,10 +512,13 @@ describe('Nextcloud notifications', () => {
     ...extra
   })
 
-  it('are checked every 4 s, with the ETag of the last answer', async () => {
-    await connected()
+  it('are checked at once on connecting, then every 30 s, with the ETag of the last answer', async () => {
     h.notifications.mockResolvedValueOnce({ list: [], etag: 'e1', notModified: false })
-    await vi.advanceTimersByTimeAsync(8000)
+    await connected()
+    expect(h.notifications.mock.calls).toEqual([['acc', undefined]])
+    await vi.advanceTimersByTimeAsync(NEXT - 1)
+    expect(h.notifications).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
     expect(h.notifications.mock.calls).toEqual([
       ['acc', undefined],
       ['acc', 'e1']
@@ -514,32 +526,36 @@ describe('Nextcloud notifications', () => {
   })
 
   it('refresh the conversations at once when a new Talk notification comes, not for the ones there before', async () => {
+    const pushed = async (): Promise<void> => {
+      engine.getSync('acc')?.checkNotificationsNow()
+      await flush()
+    }
     await connected()
     h.notifications.mockResolvedValueOnce({ list: [spreed(5)], etag: 'e1', notModified: false })
-    await vi.advanceTimersByTimeAsync(4000)
+    await pushed()
     expect(acc().notifications?.map((n) => n.notification_id)).toEqual([5])
     h.rooms.mockClear()
     h.notifications.mockResolvedValueOnce({ list: [spreed(5), spreed(6)], etag: 'e2', notModified: false })
-    await vi.advanceTimersByTimeAsync(4000)
+    await pushed()
     expect(h.rooms).toHaveBeenCalledTimes(1)
     // Newest first
     expect(acc().notifications?.map((n) => n.notification_id)).toEqual([6, 5])
     // Nothing changed: the list stays, nothing is refreshed
     h.rooms.mockClear()
     h.notifications.mockResolvedValueOnce({ list: [], etag: 'e2', notModified: true })
-    await vi.advanceTimersByTimeAsync(4000)
+    await pushed()
     expect(h.rooms).not.toHaveBeenCalled()
     expect(acc().notifications).toHaveLength(2)
   })
 
   it('show a “remind me later” reminder, which opens its message', async () => {
     await connected()
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     h.notifications.mockResolvedValueOnce({
       list: [spreed(9, { object_type: 'reminder', object_id: 'room1/42', message: 'Lunch?' })],
       notModified: false
     })
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     expect(h.notify).toHaveBeenCalledTimes(1)
     const [shown, onClick] = h.notify.mock.calls[0]
     expect(shown).toMatchObject({ body: 'Lunch?', tag: 'reminder/9', kind: 'kind:reminder' })
@@ -550,24 +566,24 @@ describe('Nextcloud notifications', () => {
 
   it('don’t show the text of a reminder from a sensitive conversation', async () => {
     await connected('acc', [room('room1', { isSensitive: true })])
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     h.notifications.mockResolvedValueOnce({
       list: [spreed(9, { object_type: 'reminder', object_id: 'room1/42', message: 'Salary talk' })],
       notModified: false
     })
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     expect(h.notify.mock.calls[0][0].body).toBeUndefined()
   })
 
   it('show no “remind me later” reminders when they are turned off', async () => {
     prefs.getState().set({ notifyMessageReminders: false })
     await connected()
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     h.notifications.mockResolvedValueOnce({
       list: [spreed(9, { object_type: 'reminder', object_id: 'room1/42' })],
       notModified: false
     })
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     expect(h.notify).not.toHaveBeenCalled()
   })
 
@@ -581,9 +597,9 @@ describe('Nextcloud notifications', () => {
     })
     h.notifications.mockResolvedValueOnce({ list: [dav(3)], notModified: false })
     await connected()
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     h.notifications.mockResolvedValueOnce({ list: [dav(3), dav(4)], notModified: false })
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     expect(h.serverReminder.mock.calls.map(([, n, fresh]) => [n.notification_id, fresh])).toEqual([
       [3, false],
       [3, false],
@@ -595,13 +611,13 @@ describe('Nextcloud notifications', () => {
     const deck = { notification_id: 7, app: 'deck', object_type: 'card', object_id: '1', subject: 'Card' }
     h.notifications.mockResolvedValueOnce({ list: [deck], notModified: false })
     await connected()
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     expect(h.fromServer).not.toHaveBeenCalled()
     h.notifications.mockResolvedValueOnce({
       list: [deck, { ...deck, notification_id: 8 }],
       notModified: false
     })
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     expect(h.fromServer.mock.calls.map(([, n]) => n.notification_id)).toEqual([8])
   })
 
@@ -611,35 +627,42 @@ describe('Nextcloud notifications', () => {
       notModified: false
     })
     await connected()
-    await vi.advanceTimersByTimeAsync(4000)
+    await vi.advanceTimersByTimeAsync(NEXT)
     expect(h.notify).not.toHaveBeenCalled()
   })
 
   it('are no longer asked for when the server has no notifications app', async () => {
-    await connected()
     h.notifications.mockRejectedValueOnce(new TalkError('Not Found', 404))
+    await connected()
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    // Not on showing the window either, nor when the server is back after it couldn't be reached
+    engine.getSync('acc')?.look()
+    store.setApp((s) => void (s.accounts.acc.status = 'offline'))
     await vi.advanceTimersByTimeAsync(60_000)
+    expect(acc().status).toBe('online')
     expect(h.notifications).toHaveBeenCalledTimes(1)
   })
 
   it('go on after other failures', async () => {
-    await connected()
     h.notifications.mockRejectedValueOnce(new TalkError('Bad Gateway', 502))
-    await vi.advanceTimersByTimeAsync(12_000)
+    await connected()
+    await vi.advanceTimersByTimeAsync(2 * NEXT)
     expect(h.notifications).toHaveBeenCalledTimes(3)
   })
 
   it('aren’t asked for while the server can’t be reached', async () => {
     await connected()
+    h.notifications.mockClear()
     store.setApp((s) => void (s.accounts.acc.status = 'offline'))
     h.currentUser.mockReturnValue(waiting())
-    await vi.advanceTimersByTimeAsync(20_000)
+    await vi.advanceTimersByTimeAsync(2 * NEXT)
     expect(h.notifications).not.toHaveBeenCalled()
   })
 
   it('are checked at once after the computer woke up', async () => {
     await connected()
     h.rooms.mockClear()
+    h.notifications.mockClear()
     engine.wakeAll()
     await flush()
     expect(h.notifications).toHaveBeenCalledTimes(1)
@@ -1064,10 +1087,18 @@ describe('starting up', () => {
 
   it('refreshes the server you look at when the window gets the focus', async () => {
     await boot()
+    await vi.advanceTimersByTimeAsync(10_000)
     h.rooms.mockClear()
+    h.notifications.mockClear()
     for (const fn of h.listeners.focus) fn()
     await flush()
     expect(h.rooms.mock.calls).toEqual([['acc']])
+    expect(h.notifications.mock.calls).toEqual([['acc', 'e0']])
+    // Not again for a focus right after (the window shown and focused at once)
+    for (const fn of h.listeners.focus) fn()
+    await flush()
+    expect(h.rooms).toHaveBeenCalledTimes(1)
+    expect(h.notifications).toHaveBeenCalledTimes(1)
   })
 
   it('asks every server again at once after the computer slept', async () => {
@@ -1075,11 +1106,12 @@ describe('starting up', () => {
     h.rooms.mockClear()
     // Asleep for ten minutes: the clock jumps, the timers come late
     vi.setSystemTime(Date.now() + 10 * 60_000)
-    // The server you look at is refreshed at 10 s as usual; the next wake check (15 s) asks both
+    // The next wake check (15 s) asks both, the one in the background (every 30 s) too
     await vi.advanceTimersByTimeAsync(14_000)
-    expect(h.rooms).toHaveBeenCalledTimes(1)
+    expect(h.rooms).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1000)
-    expect(h.rooms).toHaveBeenCalledTimes(3)
+    expect(h.rooms.mock.calls.filter(([a]) => a === 'other')).toHaveLength(1)
+    expect(h.rooms.mock.calls.filter(([a]) => a === 'acc').length).toBeGreaterThanOrEqual(1)
   })
 
   it('follows the open conversation as soon as its server is online', async () => {
@@ -1098,5 +1130,190 @@ describe('starting up', () => {
     h.rooms.mockResolvedValue([room('dm', { type: RoomType.OneToOne, unreadMessages: 2 })])
     await boot()
     expect(h.setBadge).toHaveBeenLastCalledWith(4, true)
+  })
+})
+
+describe('how often the servers are asked', () => {
+  const MIN = 60_000
+  let push: typeof import('./push').usePush
+  let pace: typeof import('./pace')
+  let call: typeof import('@renderer/store/call').useCall
+
+  /** Two servers, "acc" on screen, both connected and settled */
+  async function boot(): Promise<void> {
+    push = (await import('./push')).usePush
+    // The stand-in for push.ts outlives the test before
+    push.setState({ connected: {} })
+    pace = await import('./pace')
+    call = (await import('@renderer/store/call')).useCall
+    h.accountsList.mockResolvedValue([info('acc'), info('other')])
+    await engine.bootstrap()
+    await flush()
+    await vi.advanceTimersByTimeAsync(10_000)
+  }
+  const count = (fn: { mock: { calls: unknown[][] } }, id = 'acc'): number =>
+    fn.mock.calls.filter(([a]) => a === id).length
+  /** What's asked for in the next `ms` */
+  async function during(ms: number): Promise<{ notifications: number; rooms: number; other: number }> {
+    h.notifications.mockClear()
+    h.rooms.mockClear()
+    await vi.advanceTimersByTimeAsync(ms)
+    return { notifications: count(h.notifications), rooms: count(h.rooms), other: count(h.rooms, 'other') }
+  }
+  function setPush(id: string, connected: boolean): void {
+    push.setState((s) => ({ connected: { ...s.connected, [id]: connected } }))
+    engine.getSync(id)?.pushChanged(connected)
+  }
+  function fire(type: string): void {
+    for (const fn of h.listeners[type] ?? []) fn()
+  }
+
+  it('without the push server, in use: notifications every 30 s, conversations every 15 s', async () => {
+    await boot()
+    expect(await during(10 * MIN)).toEqual({ notifications: 20, rooms: 40, other: 20 })
+  })
+
+  it('without the push server, shown while another app is in use: every 60 s and 30 s', async () => {
+    await boot()
+    h.focused = false
+    fire('blur')
+    expect(await during(10 * MIN)).toEqual({ notifications: 10, rooms: 20, other: 20 })
+  })
+
+  it('with the push server: notifications only every 5 minutes, conversations every 15 s even without the focus', async () => {
+    await boot()
+    setPush('acc', true)
+    expect(await during(10 * MIN)).toEqual({ notifications: 2, rooms: 40, other: 20 })
+    h.focused = false
+    fire('blur')
+    expect(await during(10 * MIN)).toEqual({ notifications: 2, rooms: 40, other: 20 })
+  })
+
+  it('checks the notifications at once when the push server says so', async () => {
+    await boot()
+    setPush('acc', true)
+    await vi.advanceTimersByTimeAsync(MIN)
+    h.notifications.mockClear()
+    engine.getSync('acc')?.checkNotificationsNow()
+    await flush()
+    expect(count(h.notifications)).toBe(1)
+  })
+
+  it('every 5 minutes while the window is hidden, and everything at once when it shows again', async () => {
+    await boot()
+    h.visibility = 'hidden'
+    fire('visibilitychange')
+    expect(await during(10 * MIN)).toEqual({ notifications: 2, rooms: 2, other: 2 })
+    h.notifications.mockClear()
+    h.rooms.mockClear()
+    h.visibility = 'visible'
+    fire('visibilitychange')
+    await flush()
+    expect(count(h.notifications)).toBe(1)
+    expect(count(h.rooms)).toBe(1)
+    expect(await during(MIN)).toEqual({ notifications: 2, rooms: 4, other: 2 })
+  })
+
+  it('every 5 minutes while the computer isn’t used, with or without the push server, and at once when it is again', async () => {
+    await boot()
+    setPush('acc', true)
+    pace.setComputerIdle(true)
+    expect(await during(10 * MIN)).toEqual({ notifications: 2, rooms: 2, other: 2 })
+    h.notifications.mockClear()
+    h.rooms.mockClear()
+    // A push still checks at once
+    engine.getSync('acc')?.checkNotificationsNow()
+    await flush()
+    expect(count(h.notifications)).toBe(1)
+    await vi.advanceTimersByTimeAsync(10_000)
+    h.notifications.mockClear()
+    h.rooms.mockClear()
+    pace.setComputerIdle(false)
+    await flush()
+    expect(count(h.rooms)).toBe(1)
+  })
+
+  it('as usual during a call, though the keyboard and mouse aren’t used', async () => {
+    await boot()
+    call.setState({ active: { accountId: 'acc', token: 'room1' } as never })
+    pace.setComputerIdle(true)
+    expect(await during(MIN)).toEqual({ notifications: 2, rooms: 4, other: 2 })
+    call.setState({ active: null })
+  })
+
+  it('falls back to checking often straight away when the push server goes, and checks once when it is back', async () => {
+    await boot()
+    setPush('acc', true)
+    expect((await during(MIN)).notifications).toBe(0)
+    // Gone: the last check was over 30 s ago, so at once, then every 30 s
+    setPush('acc', false)
+    expect(await during(0)).toMatchObject({ notifications: 1 })
+    expect((await during(MIN)).notifications).toBe(2)
+    // Back: one check now, then every 5 minutes
+    await vi.advanceTimersByTimeAsync(10_000)
+    h.notifications.mockClear()
+    setPush('acc', true)
+    await flush()
+    expect(count(h.notifications)).toBe(1)
+    expect((await during(4 * MIN)).notifications).toBe(0)
+    expect((await during(MIN)).notifications).toBe(1)
+  })
+
+  it('asks the server put on screen every 15 s from then on, the one before every 30 s', async () => {
+    await boot()
+    store.setApp({ activeAccountId: 'other' })
+    const next = await during(MIN)
+    expect(next.other).toBe(4)
+    expect(next.rooms).toBe(2)
+  })
+
+  it('refreshes the conversations at once when the notification of a call goes, so the ringing stops', async () => {
+    await boot()
+    setPush('acc', true)
+    const callNotice = {
+      notification_id: 7,
+      app: 'spreed',
+      object_type: 'call',
+      object_id: 'room1',
+      subject: 'Bob would like to talk with you'
+    }
+    h.notifications.mockResolvedValueOnce({ list: [callNotice], etag: 'e1', notModified: false })
+    engine.getSync('acc')?.checkNotificationsNow()
+    await flush()
+    await vi.advanceTimersByTimeAsync(10_000)
+    h.rooms.mockClear()
+    // The call ended: Talk took its notification back
+    h.notifications.mockResolvedValueOnce({ list: [], etag: 'e2', notModified: false })
+    engine.getSync('acc')?.checkNotificationsNow()
+    await flush()
+    expect(count(h.rooms)).toBe(1)
+  })
+
+  it('asks the server of a call that rings every 5 s, until it stops', async () => {
+    await boot()
+    h.visibility = 'hidden'
+    fire('visibilitychange')
+    call.setState({ incoming: [{ accountId: 'acc', token: 'room1', caller: 'Bob', since: Date.now() }] })
+    const ringing = await during(MIN)
+    expect(ringing.rooms).toBeGreaterThanOrEqual(12)
+    expect(ringing.rooms).toBeLessThanOrEqual(13)
+    expect(ringing.other).toBe(0)
+    call.setState({ incoming: [] })
+    expect((await during(5 * MIN)).rooms).toBe(1)
+  })
+
+  it('stays within the budget over an hour with nothing new, with the push server', async () => {
+    await boot()
+    setPush('acc', true)
+    // In use, the window in front
+    const used = await during(60 * MIN)
+    expect(used.notifications).toBeLessThanOrEqual(15)
+    expect(used.rooms).toBeLessThanOrEqual(250)
+    // Nobody at the computer
+    pace.setComputerIdle(true)
+    const idle = await during(60 * MIN)
+    expect(idle.notifications).toBeLessThanOrEqual(15)
+    expect(idle.rooms).toBeLessThanOrEqual(15)
+    expect(idle.other).toBeLessThanOrEqual(15)
   })
 })

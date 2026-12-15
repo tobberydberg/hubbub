@@ -1136,7 +1136,7 @@
     "trustedOn": "Betrott {{date}}",
     "liveUpdates": {
       "title": "Liveuppdateringar",
-      "sub": "Med Nextclouds push-server (notify_push) kommer nya notiser och ändringar i kalendrar och uppgifter direkt; annars kollar Hubbub med några sekunders mellanrum.",
+      "sub": "Med Nextclouds push-server (notify_push) kommer notiser, omnämnanden och samtal direkt, liksom ändringar i kalendrar och uppgifter, och Hubbub kollar servern mer sällan.",
       "connected": "ansluten",
       "unavailable": "inte tillgänglig",
       "serverConnected": "{{server}}: ansluten",

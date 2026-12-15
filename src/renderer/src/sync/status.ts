@@ -3,6 +3,7 @@ import { talk, TalkError } from '@renderer/api/talk'
 import { chatKey, showToast, useApp } from '@renderer/store/app'
 import type { Room, UserProfile, UserStatus } from '@shared/talk-types'
 import { RoomType } from '@shared/talk-types'
+import { setComputerIdle } from './pace'
 
 // Your own status (online, away, … and a message like "🏡 Working remotely" that can clear itself),
 // and what Hubbub knows about other people for their profile card: their profile, their status, and
@@ -104,6 +105,8 @@ export function startHeartbeat(): void {
   const tick = async (): Promise<void> => {
     const idle = await window.hubbub.app.idleSeconds().catch(() => 0)
     const status = idle >= AWAY_AFTER ? 'away' : 'online'
+    // Hubbub also asks the servers less often meanwhile (pace.ts)
+    setComputerIdle(status === 'away')
     for (const [accountId, a] of Object.entries(useApp.getState().accounts)) {
       if (a.status !== 'online') {
         delete sent[accountId]
