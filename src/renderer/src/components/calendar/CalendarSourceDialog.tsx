@@ -7,17 +7,22 @@ import { parseCalendarList } from '@renderer/lib/caldav'
 import { parseCalendarObjects } from '@renderer/lib/ics-expand'
 import { setApp, showToast } from '@renderer/store/app'
 import { useExternal } from '@renderer/store/external'
-import { removeSource, saveSource } from '@renderer/sync/external'
+import { removeSource, saveSource, sourceCalendars } from '@renderer/sync/external'
+import { focusCounts, setFocusCounts } from '@renderer/sync/focus-calendars'
+import { useCalendar } from '@renderer/store/calendar'
 import { ColorPicker } from '../common/ColorPicker'
 import { Modal } from '../common/Modal'
 import { dateLocale } from '@renderer/lib/locale'
 import { BusySetting, busyDraft, busyOf, useBusyTarget } from './BusySetting'
+import { FocusSetting } from './FocusSetting'
 
 // Adding a calendar from elsewhere to a server's calendar, or changing one: a calendar link, an iCloud
-// account or another CalDAV server, checked before it's saved, and optionally its busy time copied
-// into a Nextcloud calendar.
+// account or another CalDAV server, checked before it's saved, optionally its busy time copied into a
+// Nextcloud calendar, and whether its meetings start focus time (off unless turned on).
 
 const close = (): void => setApp({ modal: null })
+
+const NO_CALENDARS: never[] = []
 
 /** Colors to pick for a calendar */
 export const CALENDAR_COLORS = [
@@ -52,6 +57,15 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
   const [nameTouched, setNameTouched] = useState(!!existing)
   const [color, setColor] = useState(existing?.color ?? CALENDAR_COLORS[0])
   const [busy, setBusy] = useState(() => busyDraft(existing?.busy))
+  // Focus time as changed here, by calendar path ('' for a source not added yet: all its calendars)
+  const [focus, setFocus] = useState<Record<string, boolean>>({})
+  const external = useCalendar((s) => s.accounts[accountId]?.external) ?? NO_CALENDARS
+  const calendars = existing
+    ? external.filter((c) => c.source?.id === existing.id)
+    : [{ href: '', name: name.trim() || t('source.private') }]
+  const focusOn = Object.fromEntries(
+    calendars.map((c) => [c.href, focus[c.href] ?? (!!c.href && focusCounts(accountId, c.href))])
+  )
   const [checked, setChecked] = useState<Checked>(null)
   const [working, setWorking] = useState<'check' | 'save' | 'remove' | null>(null)
   const [confirmRemove, setConfirmRemove] = useState(false)
@@ -130,7 +144,11 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
     setWorking('save')
     try {
       // Checked just now: with the name and color the calendar gives itself
-      await saveSource({ ...input(), ...found.current })
+      const saved = await saveSource({ ...input(), ...found.current })
+      for (const [href, on] of Object.entries(focus)) {
+        if (href) setFocusCounts(accountId, href, on)
+        else if (on) for (const c of sourceCalendars(saved.id)) setFocusCounts(accountId, c.href, true)
+      }
       close()
     } catch (err) {
       setChecked({
@@ -355,6 +373,16 @@ export function CalendarSourceDialog({ accountId, sourceId }: { accountId: strin
       )}
 
       <BusySetting accountId={accountId} draft={busy} onChange={setBusy} />
+
+      {calendars.length > 0 && (
+        <FocusSetting
+          calendars={calendars}
+          on={focusOn}
+          note={t('focus.outside')}
+          onChange={(href, on) => setFocus((f) => ({ ...f, [href]: on }))}
+          onLeave={close}
+        />
+      )}
 
       {existing && status && (
         <p className={`help src-status${status.error ? ' error' : ''}`}>

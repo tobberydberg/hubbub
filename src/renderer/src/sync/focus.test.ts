@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 // Nextcloud's notifications; opening one takes it off the list, Clear empties it.
 
 const h = vi.hoisted(() => ({ vip: false }))
-vi.mock('./calendar', () => ({ upcomingEvents: () => [] }))
+vi.mock('./calendar', () => ({ upcomingByCalendar: () => ({}) }))
 vi.mock('./desktop-notify', () => ({ desktopNotify: async () => undefined, kindLabel: (k: string) => k }))
 vi.mock('./vip', () => ({ isVip: () => h.vip }))
 

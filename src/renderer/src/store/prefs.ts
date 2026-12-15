@@ -177,6 +177,11 @@ export interface PrefsState {
   focusQuietTo: string
   focusMentions: boolean
   focusSummary: boolean
+  /**
+   * Calendars whose meetings turn on focus time ("In meetings"), as the user chose them: on or off by
+   * calendar path, per server. A calendar not chosen counts by its kind (lib/focus-calendars.ts).
+   */
+  focusCalendars: Record<string, Record<string, boolean>>
   /** Opening a meeting's hub makes its notes (from the template "Meeting notes") when it has none */
   meetingNotesAuto: boolean
   /** Meeting notes found or made on this computer: note id by "server|event uid|occurrence" */
@@ -488,6 +493,7 @@ export const usePrefs = create<PrefsState>()(
       focusQuietTo: '08:00',
       focusMentions: false,
       focusSummary: true,
+      focusCalendars: {},
       meetingNotesAuto: false,
       meetingNotes: {},
       meetingNotesEditable: true,

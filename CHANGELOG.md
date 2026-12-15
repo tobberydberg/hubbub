@@ -39,6 +39,13 @@ All notable changes to Hubbub are documented here. The format follows
   notify_push, so calls still ring), and calendars, statuses, Deck and polls slow down too; showing
   the window, clicking into it or coming back checks at once. A ringing call stops ringing within seconds
   of the caller hanging up.
+- **Focus time, calendar by calendar**: calendars added from elsewhere (a calendar link such as Google's,
+  iCloud, another CalDAV server) and subscriptions no longer start focus time during their meetings unless
+  you switch them on. That's already so for the ones you have, without doing anything. Your own Nextcloud
+  calendars and Microsoft calendars still do, and calendars shared with you still follow **Reminders from
+  calendars shared with you**. Each calendar's settings have **Focus time in its meetings**, and
+  **Settings → Notifications → Focus time** lists **Calendars that start focus time** under **In meetings**,
+  with a switch each.
 
 ### Fixed
 

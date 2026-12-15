@@ -7,6 +7,7 @@ import { useApp } from '@renderer/store/app'
 import { updateCalendars, useCalendar } from '@renderer/store/calendar'
 import { setSourceStatus, useExternal } from '@renderer/store/external'
 import { clearBusy, syncBusy } from './busy-time'
+import { forgetFocusChoices } from './focus-calendars'
 
 // Calendars from elsewhere that Hubbub reads itself (a calendar link, iCloud, another CalDAV
 // server), shown in one server's calendar. They're fetched here, on this computer, and never pass
@@ -162,6 +163,11 @@ async function fetchSource(source: CalendarSourceConfig): Promise<void> {
       tags.delete(old.href)
     }
   }
+  const prefix = externalHref(source.id, '')
+  forgetFocusChoices(
+    source.accountId,
+    (href) => href.startsWith(prefix) && !calendars.some((c) => c.href === href)
+  )
   found.set(source.id, calendars)
 }
 
@@ -251,6 +257,7 @@ export async function removeSource(id: string): Promise<{ busyLeft: boolean }> {
   }
   setSources(await window.hubbub.calendarSources.remove(id))
   useExternal.setState((s) => void delete s.status[id])
+  if (source) forgetFocusChoices(source.accountId, (href) => href.startsWith(externalHref(id, '')))
   return { busyLeft }
 }
 

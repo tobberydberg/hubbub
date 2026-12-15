@@ -10,6 +10,7 @@ import { useCalendar } from '@renderer/store/calendar'
 import { copyText } from '@renderer/sync/actions'
 import { setCalendarColor } from '@renderer/sync/calendar'
 import { mayChange, useCalendarAccess } from '@renderer/sync/calendar-access'
+import { setFocusCounts, useFocusCounts } from '@renderer/sync/focus-calendars'
 import {
   createCalendar,
   deleteCalendar,
@@ -24,10 +25,11 @@ import { ColorPicker } from '../common/ColorPicker'
 import { Modal } from '../common/Modal'
 import { ShareIcon, ShareSearch } from '../files/SharePanel'
 import { CALENDAR_COLORS } from './CalendarSourceDialog'
+import { FocusSetting } from './FocusSetting'
 
 // A Nextcloud calendar's settings: a new calendar (name and color); one of your own (rename, color, who it's
 // shared with and whether they may edit, a public link, delete); one shared with you (whose it is, what
-// you may do, your own color for it, leave it). The same as Nextcloud Calendar's, and the same sharing as
+// you may do, your own color for it, leave it). And for each, whether its meetings start focus time. The same as Nextcloud Calendar's, and the same sharing as
 // task lists have in Tasks.
 
 /** The kinds of shares calendars have: people, groups and teams */
@@ -99,6 +101,7 @@ export function CalendarSettingsDialog({
   const { t } = useTranslation(['calendar', 'common'])
   const calendar = useCalendar((s) => s.accounts[accountId]?.calendars?.find((c) => c.href === href))
   const changes = mayChange(useCalendarAccess(accountId))
+  const focus = useFocusCounts(accountId, href)
   if (!calendar) return null
   const own = !calendar.sharedBy && !calendar.subscription
   return (
@@ -133,6 +136,13 @@ export function CalendarSettingsDialog({
             )}
           </div>
         )}
+        <FocusSetting
+          calendars={[calendar]}
+          on={{ [href]: focus }}
+          note={calendar.subscription ? t('focus.subscription') : undefined}
+          onChange={(_, on) => setFocusCounts(accountId, href, on)}
+          onLeave={onClose}
+        />
         {own && changes && calendar.canShare && <Sharing accountId={accountId} calendar={calendar} />}
         {own && changes && calendar.canPublish && <PublicLink accountId={accountId} calendar={calendar} />}
         {changes && (own ? calendar.writable : !!calendar.sharedBy) && (

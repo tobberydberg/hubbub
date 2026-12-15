@@ -470,7 +470,20 @@
     "now": "It’s focus time now: {{reason}}.",
     "busy": {
       "title": "In meetings",
-      "sub": "While a meeting in your calendar blocks the time (not all-day or free ones)"
+      "sub": "While a meeting in one of the calendars below blocks the time (not all-day or free ones)"
+    },
+    "calendars": {
+      "title": "Calendars that start focus time",
+      "sub": "In meetings counts the meetings in these. Calendars added from elsewhere count only when you turn them on.",
+      "off": "In meetings is off, so no calendar starts focus time. Turn it on above to choose.",
+      "shared": "Shared by {{owner}}",
+      "subscription": "Subscription",
+      "outside": "Added from elsewhere: {{source}}",
+      "outsideAlone": "Added from elsewhere",
+      "microsoft": "Microsoft: {{account}}",
+      "hidden": "Hidden in Calendar, so it doesn’t count",
+      "none": "No calendars yet",
+      "of": "{{name}} starts focus time"
     },
     "calls": "In calls",
     "dnd": {
@@ -1211,6 +1224,7 @@
     "testNotification": "test notification check",
     "focusTime": "vip do not disturb dnd quiet",
     "focusBusy": "focus busy calendar",
+    "focusCalendars": "focus busy meetings which calendars google icloud microsoft outlook subscription link elsewhere",
     "focusCalls": "focus",
     "focusDnd": "focus dnd status",
     "focusQuiet": "focus night evening",

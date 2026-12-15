@@ -7,6 +7,7 @@ import { updateCalendars, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { allowed, calendarOn } from './calendar-access'
 import { loadCalendarList, refreshCalendars } from './calendar'
+import { forgetFocusChoices } from './focus-calendars'
 import { serverReachable } from './offline'
 
 // Your own calendars, as Nextcloud Calendar keeps them: making one, renaming, deleting, sharing it with
@@ -49,8 +50,12 @@ export const renameCalendar = (accountId: string, calendar: CalendarInfo, name: 
     window.hubbub.renameCalendar(accountId, calendar.href, name.trim())
   )
 
-/** Forgets what Hubbub kept about a calendar that's gone: shown or hidden, and new events going into it */
+/**
+ * Forgets what Hubbub kept about a calendar that's gone: shown or hidden, new events going into it, and
+ * whether it turns on focus time
+ */
 function forget(accountId: string, href: string): void {
+  forgetFocusChoices(accountId, (h) => h === href)
   const prefs = usePrefs.getState()
   const hidden = prefs.hiddenCalendars[accountId]
   const defaults = { ...prefs.defaultCalendars }

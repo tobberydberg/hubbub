@@ -470,7 +470,20 @@
     "now": "Det är fokustid nu: {{reason}}.",
     "busy": {
       "title": "Under möten",
-      "sub": "När ett möte i din kalender blockerar tiden (inte heldagsmöten eller lediga)"
+      "sub": "När ett möte i någon av kalendrarna nedan blockerar tiden (inte heldagsmöten eller lediga)"
+    },
+    "calendars": {
+      "title": "Kalendrar som startar fokustid",
+      "sub": "Under möten räknar mötena i de här. Kalendrar som lagts till från annat håll räknas bara när du slår på dem.",
+      "off": "Under möten är av, så ingen kalender startar fokustid. Slå på det ovan för att välja.",
+      "shared": "Delad av {{owner}}",
+      "subscription": "Prenumeration",
+      "outside": "Tillagd från annat håll: {{source}}",
+      "outsideAlone": "Tillagd från annat håll",
+      "microsoft": "Microsoft: {{account}}",
+      "hidden": "Dold i Kalender, så den räknas inte",
+      "none": "Inga kalendrar än",
+      "of": "{{name}} startar fokustid"
     },
     "calls": "Under samtal",
     "dnd": {
@@ -1211,6 +1224,7 @@
     "testNotification": "testa notis prova",
     "focusTime": "vip stör ej tyst fokus",
     "focusBusy": "fokus upptagen kalender möte möten",
+    "focusCalendars": "fokus upptagen möten vilka kalendrar google icloud microsoft outlook prenumeration länk annat håll",
     "focusCalls": "fokus samtal",
     "focusDnd": "fokus stör ej status",
     "focusQuiet": "fokus natt kväll tyst tysta timmar",

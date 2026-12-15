@@ -17,7 +17,7 @@ import { requestCall } from '@renderer/calls/call'
 import { talk } from '@renderer/api/talk'
 import { openRoom } from './actions'
 import { busySourceOf } from '@renderer/lib/busy'
-import { externalEventsIn, knownSource } from './external'
+import { externalEventsIn, isExternal, knownSource } from './external'
 import { knownMsBusy } from './ms-busy'
 import { reopenByLink } from './visited'
 import { isConnectionError } from '@renderer/lib/connection'
@@ -26,6 +26,8 @@ import { calendarListXml, keepCalendarsAhead, keptEvents, pendingEvents } from '
 import { showingCached, useOffline } from './offline'
 import { withMovedUnanswered } from './moved-meetings'
 import { paced } from './pace'
+import { forgetFocusChoices } from './focus-calendars'
+import { isMsHref } from '@renderer/lib/graph-map'
 
 // Keeps each server's calendars and events current: the calendar list (cheap) every 30 seconds (every 5
 // minutes while the window is hidden or the computer isn't used), and events again only for calendars
@@ -302,6 +304,12 @@ export async function loadCalendarList(accountId: string): Promise<CalendarInfo[
       a.calendars = calendars
       a.error = undefined
     })
+    // Whether a calendar that's gone turns on focus time is forgotten (calendars from elsewhere and
+    // Microsoft's are listed apart)
+    forgetFocusChoices(
+      accountId,
+      (href) => !isExternal(href) && !isMsHref(href) && !calendars.some((c) => c.href === href)
+    )
     return calendars
   } catch (err) {
     updateCalendars(accountId, (a) => void (a.error = errorText(err)))
@@ -458,14 +466,19 @@ export function remindsOf(accountId: string, href: string): boolean {
   return usePrefs.getState().sharedCalendarAlerts || !sharedWithMe(accountId, href)
 }
 
-/** The events of the coming day in shown calendars; with `all`, also those of calendars shared with the user */
-export function upcomingEvents(accountId: string, all = false): CalendarEvent[] {
+/** The events from now until tomorrow (a little before), by calendar path, of the calendars shown */
+export function upcomingByCalendar(accountId: string): Record<string, CalendarEvent[]> {
   const a = useCalendar.getState().accounts[accountId]
   const hidden = usePrefs.getState().hiddenCalendars[accountId] ?? []
-  if (!a?.upcoming || !calendarOn(accountId)) return []
+  if (!a?.upcoming || !calendarOn(accountId)) return {}
+  return Object.fromEntries(Object.entries(a.upcoming.byCalendar).filter(([href]) => !hidden.includes(href)))
+}
+
+/** The events of the coming day in shown calendars; with `all`, also those of calendars shared with the user */
+export function upcomingEvents(accountId: string, all = false): CalendarEvent[] {
   const now = Date.now()
-  return Object.entries(a.upcoming.byCalendar)
-    .filter(([href]) => !hidden.includes(href) && (all || remindsOf(accountId, href)))
+  return Object.entries(upcomingByCalendar(accountId))
+    .filter(([href]) => all || remindsOf(accountId, href))
     .flatMap(([, events]) => events)
     .filter((e) => e.end > now && e.start < addDays(now, 1))
     .sort((x, y) => x.start - y.start)

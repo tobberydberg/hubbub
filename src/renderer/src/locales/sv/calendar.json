@@ -202,6 +202,16 @@
     "stripMore_one": "och {{count}} möte till nu",
     "stripMore_other": "och {{count}} möten till nu"
   },
+  "focus": {
+    "title": "Fokustid under dess möten",
+    "titleMany": "Fokustid under deras möten",
+    "help": "Under ett möte som blockerar tiden ger bara dina VIP-personer och samtal notiser (inte heldagshändelser eller lediga).",
+    "outside": "Kalendrar som lagts till från annat håll startar inte fokustid om du inte slår på det här.",
+    "subscription": "Prenumerationer startar inte fokustid om du inte slår på det här.",
+    "busyOff": "Under möten är av i Inställningar → Notiser → Fokustid, så ingen kalender startar fokustid.",
+    "openSettings": "Öppna inställningar för fokustid",
+    "of": "Fokustid under mötena i {{name}}"
+  },
   "source": {
     "kinds": {
       "link": "Kalenderlänk",

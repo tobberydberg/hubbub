@@ -7,6 +7,7 @@ import {
   graphEventBody,
   graphTime,
   isMsHref,
+  msCalendarHref,
   msEventHref,
   occurrenceIdOf,
   parseMsHref,
@@ -25,6 +26,7 @@ import { updateCalendars, useCalendar } from '@renderer/store/calendar'
 import { graph, graphAll, msAccount, msAccountsOf, msErrorText, setMsError, useMsShown } from './microsoft'
 import { forgetGoneCalendars, syncMsBusy } from './ms-busy'
 import { forgetGoneInto, syncMsBusyInto } from './ms-busy-into'
+import { forgetFocusChoices } from './focus-calendars'
 
 // A Microsoft account's calendars in Calendar: read from Graph (calendarView, which gives each occurrence
 // of a repeating event), kept here by the range read, and put into the server's event sets like the
@@ -65,6 +67,11 @@ export async function refreshMsCalendars(serverId: string, force = false): Promi
         void forgetGoneInto(
           a.id,
           list.map((c) => c.id)
+        )
+        const hrefs = list.map((c) => msCalendarHref(a.id, c.id))
+        forgetFocusChoices(
+          serverId,
+          (href) => href.startsWith(msCalendarHref(a.id, '')) && !hrefs.includes(href)
         )
         return list.map((c, i) => graphCalendar(c, a.id, a.name, i, a.email))
       } catch (err) {

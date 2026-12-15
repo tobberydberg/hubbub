@@ -73,8 +73,9 @@ you're away** (out of office).
   **Shared with you**, **Mentions in comments and Text**, and **Other Nextcloud notifications**. See
   [What you're notified about](notifications.md#what-youre-notified-about) and
   [Event reminders](notifications.md#event-reminders).
-- **Focus time**: in meetings, in calls, with Do not disturb, **Quiet hours**, **Mentions get through**, and
-  **Sum up when it ends**. See [Focus time](notifications.md#focus-time).
+- **Focus time**: in meetings (and **Calendars that start focus time**, a switch per calendar), in calls,
+  with Do not disturb, **Quiet hours**, **Mentions get through**, and **Sum up when it ends**. See
+  [Focus time](notifications.md#focus-time).
 
 ## Chat and calls
 

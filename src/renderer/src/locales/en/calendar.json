@@ -216,6 +216,16 @@
     "stripMore_one": "and {{count}} more meeting now",
     "stripMore_other": "and {{count}} more meetings now"
   },
+  "focus": {
+    "title": "Focus time in its meetings",
+    "titleMany": "Focus time in their meetings",
+    "help": "During a meeting that blocks the time, only your VIPs and calls notify you (not all-day or free events).",
+    "outside": "Calendars added from elsewhere don’t start focus time unless you turn this on.",
+    "subscription": "Subscriptions don’t start focus time unless you turn this on.",
+    "busyOff": "In meetings is off in Settings → Notifications → Focus time, so no calendar starts focus time.",
+    "openSettings": "Open Focus time settings",
+    "of": "Focus time in the meetings of {{name}}"
+  },
   "source": {
     "kinds": {
       "link": "Calendar link",
