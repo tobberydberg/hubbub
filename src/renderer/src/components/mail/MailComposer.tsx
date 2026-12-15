@@ -10,17 +10,11 @@ import {
   type ReactNode
 } from 'react'
 import {
-  Bold,
   CalendarClock,
   ChevronDown,
   Clock,
   Cloud,
   FileText,
-  Image as ImageIcon,
-  Italic,
-  Link,
-  List,
-  ListOrdered,
   ArrowDownRight,
   Maximize2,
   Minimize2,
@@ -28,14 +22,10 @@ import {
   PanelBottomClose,
   Move,
   Paperclip,
-  Quote,
-  RemoveFormatting,
   Save,
   Send,
-  Strikethrough,
   Trash2,
   Type,
-  Underline,
   Lock,
   LockOpen,
   FileSignature,
@@ -107,6 +97,8 @@ import { fromLabel } from '@renderer/sync/mail-accounts'
 import { LargeFiles, LinkChips, type BigFile } from './LargeFiles'
 import { useComposePanel } from './compose-panel'
 import { useSaveLabel } from './ComposeBars'
+import { FormatBar } from './FormatBar'
+import { fontStack } from '@renderer/lib/mail-format'
 
 // Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
 // the subject, and the text, with formatting or as plain text. Pictures pasted or dropped into the text
@@ -154,6 +146,8 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
   )
   /** Asking whether to throw the draft away */
   const [confirm, setConfirm] = useState(false)
+  const defaultFont = usePrefs((s) => s.mailFont)
+  const defaultSize = usePrefs((s) => s.mailFontSize)
   const saveLabel = useSaveLabel()
   const [large, setLarge] = useState(false)
   const panel = useComposePanel(large)
@@ -447,12 +441,6 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
     void addFiles(files.filter((f) => !pictures.includes(f)))
   }
 
-  const command = (cmd: string, value?: string) => () => {
-    editor.current?.focus()
-    doc().execCommand(cmd, false, value)
-    changed()
-  }
-
   const link = (): void => {
     const sel = win().getSelection()
     const range = sel?.rangeCount ? sel.getRangeAt(0) : null
@@ -463,6 +451,8 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
       confirmLabel: t('compose.addLink'),
       onSubmit: async (url) => {
         const href = /^(https?:|mailto:)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`
+        // After the Enter that answered: it would otherwise go on into the text, over the selection
+        await new Promise((r) => setTimeout(r))
         editor.current?.focus()
         if (range) {
           sel?.removeAllRanges()
@@ -727,93 +717,13 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
           />
         </div>
         {!c.plain && (
-          <div className="mail-compose-tools">
-            <button
-              className="icon-btn small"
-              title={t('compose.bold')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={command('bold')}
-            >
-              <Bold size={15} />
-            </button>
-            <button
-              className="icon-btn small"
-              title={t('compose.italic')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={command('italic')}
-            >
-              <Italic size={15} />
-            </button>
-            <button
-              className="icon-btn small"
-              title={t('compose.underline')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={command('underline')}
-            >
-              <Underline size={15} />
-            </button>
-            <button
-              className="icon-btn small"
-              title={t('compose.strikethrough')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={command('strikeThrough')}
-            >
-              <Strikethrough size={15} />
-            </button>
-            <span className="mail-compose-toolsep" />
-            <button
-              className="icon-btn small"
-              title={t('compose.bulleted')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={command('insertUnorderedList')}
-            >
-              <List size={15} />
-            </button>
-            <button
-              className="icon-btn small"
-              title={t('compose.numbered')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={command('insertOrderedList')}
-            >
-              <ListOrdered size={15} />
-            </button>
-            <button
-              className="icon-btn small"
-              title={t('compose.quote')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={command('formatBlock', 'blockquote')}
-            >
-              <Quote size={15} />
-            </button>
-            <button
-              className="icon-btn small"
-              title={t('compose.link')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={link}
-            >
-              <Link size={15} />
-            </button>
-            <label className="icon-btn small" title={t('compose.picture')}>
-              <ImageIcon size={15} />
-              <input
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => {
-                  for (const f of e.target.files ?? []) void insertImage(f)
-                  e.target.value = ''
-                }}
-              />
-            </label>
-            <button
-              className="icon-btn small"
-              title={t('compose.removeFormatting')}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={command('removeFormat')}
-            >
-              <RemoveFormatting size={15} />
-            </button>
-          </div>
+          <FormatBar
+            editor={editor}
+            font={defaultFont}
+            onChange={changed}
+            onLink={link}
+            onPicture={(f) => void insertImage(f)}
+          />
         )}
         {c.plain ? (
           <textarea
@@ -827,6 +737,7 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
           <div
             ref={editorRef}
             className="mail-compose-editor"
+            style={{ fontFamily: fontStack(defaultFont), fontSize: defaultSize }}
             contentEditable
             suppressContentEditableWarning
             spellCheck

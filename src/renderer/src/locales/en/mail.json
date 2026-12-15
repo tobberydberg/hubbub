@@ -599,9 +599,9 @@
     "cc": "Cc",
     "bcc": "Bcc",
     "subject": "Subject",
-    "bold": "Bold",
-    "italic": "Italic",
-    "underline": "Underline",
+    "bold": "Bold (⌘/Ctrl+B)",
+    "italic": "Italic (⌘/Ctrl+I)",
+    "underline": "Underline (⌘/Ctrl+U)",
     "strikethrough": "Strikethrough",
     "bulleted": "Bulleted list",
     "numbered": "Numbered list",
@@ -636,6 +636,53 @@
     "noKeyFor": "No key for {{emails}}",
     "insertTemplate": "Insert a template",
     "saveAsTemplate": "Save this message as a template…"
+  },
+  "format": {
+    "toolbar": "Formatting",
+    "undo": "Undo (⌘/Ctrl+Z)",
+    "redo": "Redo (⌘/Ctrl+Shift+Z)",
+    "block": "Paragraph style",
+    "blocks": {
+      "div": "Paragraph",
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "pre": "Code"
+    },
+    "font": "Font",
+    "fonts": {
+      "sans": "Sans serif",
+      "serif": "Serif",
+      "mono": "Monospace"
+    },
+    "size": "Size",
+    "colour": "Text colour",
+    "highlight": "Highlight",
+    "automatic": "Automatic",
+    "moreColours": "More colours…",
+    "align": "Alignment",
+    "alignLeft": "Align left",
+    "alignCenter": "Centre",
+    "alignRight": "Align right",
+    "indent": "Indent",
+    "outdent": "Outdent",
+    "link": "Link (⌘/Ctrl+K)",
+    "table": "Table",
+    "tablePick": "Insert a table: rows and columns",
+    "tableSize": "{{cols}} × {{rows}}",
+    "line": "Horizontal line",
+    "code": "Code",
+    "emoji": "Emoji",
+    "more": "More formatting",
+    "cell": {
+      "rowAbove": "Insert row above",
+      "rowBelow": "Insert row below",
+      "colLeft": "Insert column left",
+      "colRight": "Insert column right",
+      "deleteRow": "Delete row",
+      "deleteCol": "Delete column",
+      "deleteTable": "Delete table"
+    }
   },
   "a11y": {
     "removeName": "Remove {{name}}"

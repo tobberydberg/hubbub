@@ -599,9 +599,9 @@
     "cc": "Kopia",
     "bcc": "Dold kopia",
     "subject": "Ämne",
-    "bold": "Fet",
-    "italic": "Kursiv",
-    "underline": "Understruken",
+    "bold": "Fet (⌘/Ctrl+B)",
+    "italic": "Kursiv (⌘/Ctrl+I)",
+    "underline": "Understruken (⌘/Ctrl+U)",
     "strikethrough": "Genomstruken",
     "bulleted": "Punktlista",
     "numbered": "Numrerad lista",
@@ -636,6 +636,53 @@
     "noKeyFor": "Ingen nyckel för {{emails}}",
     "insertTemplate": "Infoga en mall",
     "saveAsTemplate": "Spara meddelandet som mall…"
+  },
+  "format": {
+    "toolbar": "Formatering",
+    "undo": "Ångra (⌘/Ctrl+Z)",
+    "redo": "Gör om (⌘/Ctrl+Skift+Z)",
+    "block": "Styckeformat",
+    "blocks": {
+      "div": "Stycke",
+      "h1": "Rubrik 1",
+      "h2": "Rubrik 2",
+      "h3": "Rubrik 3",
+      "pre": "Kod"
+    },
+    "font": "Typsnitt",
+    "fonts": {
+      "sans": "Sans serif",
+      "serif": "Serif",
+      "mono": "Fast teckenbredd"
+    },
+    "size": "Storlek",
+    "colour": "Textfärg",
+    "highlight": "Färgmarkering",
+    "automatic": "Automatisk",
+    "moreColours": "Fler färger…",
+    "align": "Justering",
+    "alignLeft": "Vänsterjustera",
+    "alignCenter": "Centrera",
+    "alignRight": "Högerjustera",
+    "indent": "Öka indrag",
+    "outdent": "Minska indrag",
+    "link": "Länk (⌘/Ctrl+K)",
+    "table": "Tabell",
+    "tablePick": "Infoga en tabell: rader och kolumner",
+    "tableSize": "{{cols}} × {{rows}}",
+    "line": "Vågrät linje",
+    "code": "Kod",
+    "emoji": "Emoji",
+    "more": "Mer formatering",
+    "cell": {
+      "rowAbove": "Infoga rad ovanför",
+      "rowBelow": "Infoga rad nedanför",
+      "colLeft": "Infoga kolumn till vänster",
+      "colRight": "Infoga kolumn till höger",
+      "deleteRow": "Ta bort rad",
+      "deleteCol": "Ta bort kolumn",
+      "deleteTable": "Ta bort tabell"
+    }
   },
   "a11y": {
     "removeName": "Ta bort {{name}}"

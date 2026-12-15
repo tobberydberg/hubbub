@@ -16,6 +16,7 @@ import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
+import { DEFAULT_FONT, DEFAULT_SIZE, type FontId } from '@renderer/lib/mail-format'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -342,6 +343,9 @@ export interface PrefsState {
   mailAccountNames: Record<string, Record<string, string>>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
+  /** Mail: the font and size (px) new messages, replies and forwards are written in */
+  mailFont: FontId
+  mailFontSize: number
   /** Mail: new messages (and replies and forwards) open in windows of their own */
   mailComposeWindow: boolean
   /** Files larger than this (MB) are offered as a link instead of attached */
@@ -516,6 +520,8 @@ export const usePrefs = create<PrefsState>()(
       mailCollapsedAccounts: {},
       mailAccountNames: {},
       mailPlainText: false,
+      mailFont: DEFAULT_FONT,
+      mailFontSize: DEFAULT_SIZE,
       mailComposeWindow: false,
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,

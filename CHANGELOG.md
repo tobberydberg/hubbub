@@ -8,6 +8,17 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Richer formatting when writing mail**: the composer's toolbar has undo and redo, paragraph styles
+  (headings 1–3 and code), font and size, text colour and highlight, alignment, indent and outdent, tables
+  (rows and columns added or taken away with a right-click in a cell), a horizontal line and emoji, next to
+  bold, lists, links and pictures. In a narrow composer, such as a message in its own window, the buttons
+  used most stay and the rest are under **⋯**. <kbd>⌘</kbd>+<kbd>B</kbd>, <kbd>I</kbd>, <kbd>U</kbd>,
+  <kbd>K</kbd>, <kbd>Z</kbd> and <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> work in the text, and
+  <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> pastes the text only (<kbd>Ctrl</kbd> on Windows and Linux).
+  What's sent keeps its look in Outlook, Gmail and Apple Mail: everything is written into the message
+  itself, in fonts every computer has.
+- **Font for new messages**: **Settings → Mail → Writing → Font for new messages** sets the font and size new
+  messages, replies and forwards are written and sent in. A quoted message keeps its own.
 - **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
   sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
   mail** chooses, in a dark theme, which one mail starts with.
@@ -118,6 +129,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Adding a link with Enter keeps the linked text**: pressing Enter in the composer's link dialog no longer
+  replaces the selected text with a new line.
 - **Mail in a dark theme is always readable**: a mail with its own colours for dark mode no longer shows
   light grey text on its white page, colours written in other ways (such as `hsl()` or names like
   "darkslategray") are made readable too, and any text still too faint against what's behind it is made

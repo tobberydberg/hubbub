@@ -12376,6 +12376,160 @@ button.cv-more:hover {
   margin: 0 4px;
   background: var(--cc-16);
 }
+/* The formatting tools (FormatBar.tsx): those that don't fit go under ⋯ */
+.mail-compose-tools[role='toolbar'] {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+.fmt-slot,
+.fmt-tool {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.fmt-tool[hidden],
+.mail-compose-toolsep[hidden] {
+  display: none;
+}
+.fmt-more {
+  flex: none;
+  margin-left: auto;
+}
+.fmt-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--cc-08);
+  color: var(--center-channel-color);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fmt-select:hover {
+  background: var(--cc-16);
+}
+.fmt-select svg {
+  flex: none;
+  color: var(--cc-64);
+}
+.fmt-select-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.fmt-block {
+  width: 104px;
+  margin-right: 2px;
+}
+.fmt-font {
+  width: 116px;
+  margin-right: 2px;
+}
+.fmt-size {
+  width: 52px;
+}
+.fmt-block-h1 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.fmt-block-h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.fmt-block-h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.fmt-block-pre {
+  font-family: 'Courier New', Courier, monospace;
+}
+.fmt-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 190px;
+  padding: 10px;
+}
+.fmt-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 22px);
+  gap: 7px;
+  margin-bottom: 4px;
+}
+.fmt-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--cc-24);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.fmt-swatch:hover,
+.fmt-swatch:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: 1px;
+}
+.fmt-palette-row {
+  position: relative;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--center-channel-color);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.fmt-palette-row:hover {
+  background: var(--cc-08);
+}
+.fmt-palette-row input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.fmt-table-pick {
+  padding: 10px;
+  outline: 0;
+}
+.fmt-table-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 18px);
+  gap: 3px;
+}
+.fmt-table-cell {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--cc-24);
+  border-radius: 2px;
+  background: none;
+  cursor: pointer;
+}
+.fmt-table-cell.on {
+  border-color: var(--button-bg);
+  background: var(--button-bg-16);
+}
+.fmt-table-size {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--cc-72);
+}
+.mail-font-setting {
+  display: flex;
+  gap: 6px;
+}
 .mail-compose-editor,
 .mail-compose-text {
   flex: 1;
@@ -12402,15 +12556,78 @@ button.cv-more:hover {
 }
 /* In a dark theme, the quoted original reads on the dark background while writing: its own text colours
    and white backgrounds only show here (what's sent keeps them) */
-:root[data-dark='true'] .mail-compose-editor blockquote * {
+:root[data-dark='true'] .mail-compose-editor blockquote[type='cite'] * {
   color: inherit !important;
   background-color: transparent !important;
 }
-:root[data-dark='true'] .mail-compose-editor blockquote a {
+:root[data-dark='true'] .mail-compose-editor blockquote[type='cite'] a {
   color: var(--link-color) !important;
 }
 .mail-compose-editor img {
   max-width: 100%;
+}
+/* What the formatting tools write, as it's sent (lib/mail-format.ts): sizes 1–7, headings, code, lines */
+.mail-compose-editor font[size='1'] {
+  font-size: 10px;
+}
+.mail-compose-editor font[size='2'] {
+  font-size: 12px;
+}
+.mail-compose-editor font[size='3'] {
+  font-size: 14px;
+}
+.mail-compose-editor font[size='4'] {
+  font-size: 16px;
+}
+.mail-compose-editor font[size='5'] {
+  font-size: 18px;
+}
+.mail-compose-editor font[size='6'] {
+  font-size: 24px;
+}
+.mail-compose-editor font[size='7'] {
+  font-size: 32px;
+}
+.mail-compose-editor h1,
+.mail-compose-editor h2,
+.mail-compose-editor h3 {
+  font-weight: bold;
+  line-height: 1.25;
+}
+.mail-compose-editor h1 {
+  margin: 16px 0 8px;
+  font-size: 24px;
+}
+.mail-compose-editor h2 {
+  margin: 14px 0 6px;
+  font-size: 20px;
+}
+.mail-compose-editor h3 {
+  margin: 12px 0 4px;
+  font-size: 17px;
+}
+.mail-compose-editor pre {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #f4f5f7;
+  color: #1f2329;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.mail-compose-editor hr {
+  height: 0;
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid #c8ccd2;
+}
+/* The quoted message keeps its own look, not the font new text is written in */
+.mail-compose-editor .hubbub-quote,
+.mail-compose-editor .hubbub-quote ~ * {
+  font-family: var(--font);
+  font-size: 14px;
 }
 .mail-compose-editor .hubbub-signature {
   color: var(--cc-72);

@@ -534,6 +534,12 @@
       "title": "Write in plain text",
       "sub": "New messages start without formatting."
     },
+    "font": {
+      "title": "Font for new messages",
+      "sub": "New messages, replies and forwards are written in this font and size. A quoted message keeps its own.",
+      "font": "Font",
+      "size": "Size"
+    },
     "undoSend": {
       "title": "Time to take back a sent message",
       "sub": "Sending waits this long, with Undo, before the message goes.",
@@ -1064,6 +1070,7 @@
     "mailConversations": "threads threading",
     "mailTrustedImages": "images remote content trusted senders tracking",
     "mailPlainText": "html formatting",
+    "mailFont": "font typeface size text default arial georgia verdana times courier",
     "mailUndoSend": "undo send delay",
     "mailTemplates": "canned responses",
     "mailReceiptDefault": "mdn receipt",

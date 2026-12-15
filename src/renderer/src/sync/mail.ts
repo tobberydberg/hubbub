@@ -50,6 +50,7 @@ import {
 } from '@renderer/lib/mail-list-view'
 import { saveTracker, type SaveTracker } from '@renderer/lib/save-tracker'
 import { retryDelay, worthKeeping, writtenPrint } from '@renderer/lib/mail-draft'
+import { mailHtml } from '@renderer/lib/mail-format'
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
 import { readStoredList, withStrings } from '@renderer/lib/stored-state'
@@ -1687,8 +1688,8 @@ export function changeCompose(fn: (c: Compose) => void, id = useMail.getState().
   keepSoon()
 }
 
-/** The message being written, ready to send */
-function sending(c: Compose): Sending | null {
+/** The message being written, ready to send (or `draft`: to save as a draft) */
+function sending(c: Compose, draft = false): Sending | null {
   const acc = account(c.accountId, c.account)
   if (!acc) return null
   const identity = acc.identities.find((i) => i.id === c.identityId) ?? acc.identities[0]
@@ -1706,7 +1707,16 @@ function sending(c: Compose): Sending | null {
     cc: c.cc,
     bcc: c.bcc,
     subject: c.subject,
-    ...(c.plain ? {} : { html: content.html }),
+    // Every look inline, in your default font (see mail-format.ts)
+    ...(c.plain
+      ? {}
+      : {
+          html: mailHtml(content.html, {
+            font: usePrefs.getState().mailFont,
+            size: usePrefs.getState().mailFontSize,
+            keepMarks: draft
+          })
+        }),
     text,
     ...(c.inReplyTo ? { inReplyTo: c.inReplyTo } : {}),
     ...(c.references?.length ? { references: c.references } : {}),
@@ -1742,7 +1752,7 @@ export async function saveCompose(id = useMail.getState().compose?.id): Promise<
 async function saveComposeNow(id: string): Promise<boolean> {
   const c = composeById(id)
   if (!c || c.sending) return false
-  const mail = sending(c)
+  const mail = sending(c, true)
   if (!mail) return false
   // What's read from the editor now is what this save holds: more may be typed while it runs
   // Written from a Microsoft account that has been removed since: there's nowhere to save it, and trying

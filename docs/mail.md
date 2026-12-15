@@ -136,7 +136,30 @@ Offline, the search looks through the mail kept on this computer, and says so.
 ## Writing
 
 - **Formatting** or **plain text** (Settings → Mail → Writing → Write in plain text), and pictures in the
-  text.
+  text. The toolbar over the text has:
+    - **Undo** and **redo** (<kbd>⌘</kbd>+<kbd>Z</kbd> and <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>;
+      <kbd>Ctrl</kbd> on Windows and Linux, where <kbd>Ctrl</kbd>+<kbd>Y</kbd> redoes too).
+    - The **paragraph style**: Paragraph, Heading 1–3 or Code. In a code block <kbd>Enter</kbd> starts a new
+      line in it; <kbd>Enter</kbd> on an empty last line goes on below it as text.
+    - The **font** (Sans serif, Serif, Monospace, Arial, Georgia, Verdana, Times New Roman, Courier New) and
+      the **size**.
+    - **Bold**, **italic**, **underline** (<kbd>⌘</kbd>+<kbd>B</kbd>, <kbd>I</kbd>, <kbd>U</kbd>),
+      strikethrough, **text colour** and **highlight** (twelve colours, Automatic for none, or More colours…).
+    - **Alignment** (left, centre, right), bulleted and numbered lists, **indent** and **outdent**, and quote.
+    - **Link** (<kbd>⌘</kbd>+<kbd>K</kbd>), picture, **table** (pick its rows and columns on the grid; a
+      right-click in a cell adds a row above or below or a column left or right, deletes the row or column,
+      or the whole table), a **horizontal line**, code, **emoji**, and remove formatting.
+
+    When the composer is narrow (its own window, or a narrow Hubbub window), the buttons used most stay and
+    the rest are under **⋯**. Pasting keeps the formatting of what's pasted; <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>
+    (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>) pastes the text only.
+
+    What's sent carries all of its formatting inside it (no style sheets or class names) and uses only fonts
+    every computer has, so it looks the same in Outlook, Gmail and Apple Mail: tables have their borders on
+    every cell, headings and code blocks their sizes and colours.
+- **Font for new messages**: **Settings → Mail → Writing → Font for new messages** chooses the font and size
+  new messages, replies and forwards are written in, and sent in (Sans serif 14 unless you change it). In a
+  reply or forward only your text gets it; the quoted message keeps its own.
 - **Signatures**: several for each address you send from, each with a name, in **Settings → Mail →
   Signatures**. Write them with bold, italic, underline, colour, size, links, pictures from your computer
   and alignment, or paste a ready-made signature in the **HTML** view. For each address choose the one
