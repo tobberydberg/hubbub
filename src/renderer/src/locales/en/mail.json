@@ -736,6 +736,11 @@
       "addContact": "Add to contacts",
       "card": "Show card",
       "actions": "{{address}}: actions"
+    },
+    "closeKeeps": "Close — kept as a draft (Esc)",
+    "confirm": {
+      "title": "Discard this draft?",
+      "keep": "Keep editing"
     }
   },
   "mailFb": {
@@ -816,5 +821,30 @@
     "used": "Mailbox {{percent}}% full",
     "almostFull": "Mailbox almost full: {{percent}}%",
     "of": "{{used}} of {{limit}}"
+  },
+  "block": {
+    "address": "Block {{email}}",
+    "domain": "Block everyone at {{domain}}",
+    "unblock": "Unblock {{email}}",
+    "unblockDomain": "Unblock everyone at {{domain}}",
+    "everyoneAt": "everyone at {{domain}}",
+    "ruleName": "Blocked senders",
+    "graphRuleName": "Hubbub: block {{value}}",
+    "askTitle": "Block everyone at {{domain}}?",
+    "askOwn": "{{domain}} is your own domain: mail from your colleagues there would go to Junk too.",
+    "askFree": "{{domain}} is a big mail service with a great many people on it: mail from all of them would go to Junk. Blocking only the address is usually enough.",
+    "askConfirm": "Block everyone"
+  },
+  "layout": {
+    "title": "Show the message",
+    "right": "Right of the list",
+    "below": "Below the list",
+    "off": "In its own window",
+    "dragHeight": "Drag to change the height"
+  },
+  "mute": {
+    "mute": "Mute conversation",
+    "unmute": "Unmute conversation",
+    "mutedMark": "Muted: new messages are marked read and don’t notify, until one is to you directly"
   }
 }

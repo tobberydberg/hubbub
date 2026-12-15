@@ -94,7 +94,8 @@
       "suggestions": "Föreslagna kontakter",
       "offline": "Offline",
       "security": "Signering och kryptering",
-      "labels": "Etiketter"
+      "labels": "Etiketter",
+      "blocked": "Blockerade avsändare"
     },
     "calendar": {
       "access": "Vad Hubbub får göra",
@@ -1285,7 +1286,9 @@
     "mailPreview": "förhandsvisning utdrag första orden rader kompakt täta rader",
     "mailLabelsInList": "etiketter taggar kategorier färger lista rad",
     "mailLabels": "etiketter taggar kategorier färger byt namn ta bort ny hantera nyckelord",
-    "mailQuota": "kvot postlåda storlek lagring utrymme full användning största"
+    "mailQuota": "kvot postlåda storlek lagring utrymme full användning största",
+    "mailBlocked": "blockera blockerad avsändare skräppost spam domän",
+    "mailReaderPlace": "läsruta förhandsvisning layout under höger av fönster dubbelklick delning"
   },
   "callsUx": {
     "selfView": {
@@ -1501,7 +1504,7 @@
       },
       "mail": {
         "title": "Ny e-post",
-        "sub": "Meddelanden som kommer till din inkorg. Flera samtidigt sammanfattas i en notis."
+        "sub": "Meddelanden som kommer till din inkorg. Flera samtidigt sammanfattas i en notis. Välj nedan för varje e-postkonto vilken e-post som ger en notis; antalet olästa påverkas inte."
       },
       "events": {
         "title": "Händelsepåminnelser",
@@ -1548,7 +1551,16 @@
       "shares": "delningar delat filer mappar",
       "mentions": "omnämnanden kommentarer text dokument",
       "nextcloud": "nextcloud notiser andra uppdateringar klocka",
-      "mail": "meddela notis ny e-post"
+      "mail": "meddela notis ny e-post",
+      "mailAccounts": "e-postkonto inkorg svar avisera notis per konto"
+    },
+    "mailAccounts": {
+      "title": "Ny e-post, per konto",
+      "for": "Notiser om ny e-post för {{account}}",
+      "onServer": "{{account}} på {{server}}",
+      "all": "All ny e-post i inkorgen",
+      "vip": "Bara VIP:ar och svar till mig",
+      "none": "Ingen"
     }
   },
   "noTalk": {
@@ -1582,5 +1594,25 @@
     "microsoft": "Finns inte för Microsoft-konton.",
     "unknown": "E-postservern talar inte om det.",
     "warn": "Nästan full: ta bort eller arkivera lite e-post innan ny e-post inte längre kommer fram."
+  },
+  "mailBlock": {
+    "intro": "E-post från de här avsändarna hamnar direkt i Skräppost. Blockera en avsändare från ett meddelandes meny (högerklicka på det, eller … i läsrutan).",
+    "none": "Ingen är blockerad. Blockera en avsändare från ett meddelandes meny (högerklicka på det, eller … i läsrutan).",
+    "everyoneAt": "Alla på {{domain}}",
+    "unblock": "Sluta blockera",
+    "where": {
+      "sieve": "Med en regel på e-postservern",
+      "graph": "Med en regel i Outlook",
+      "hubbub": "Av Hubbub på den här datorn, medan appen är igång"
+    }
+  },
+  "mailLayout": {
+    "place": {
+      "title": "Var meddelandet visas",
+      "sub": "Bredvid listan, under den, eller av: bara listan, och ett meddelande öppnas i ett eget fönster. Dubbelklicka på ett meddelande för att öppna det i ett eget fönster, oavsett val.",
+      "right": "Till höger om listan",
+      "below": "Under listan",
+      "off": "Av (i ett eget fönster)"
+    }
   }
 }

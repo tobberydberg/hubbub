@@ -33,6 +33,7 @@ const NEEDS: Record<string, (s: SettingsShown) => boolean> = {
   'mail#signatures': (s) => s.mail,
   'mail#labels': (s) => s.mail,
   'mail#large-files': (s) => s.mail,
+  'mail#blocked': (s) => s.mail,
   'mail#suggestions': (s) => s.contacts,
   'mail#offline': (s) => s.mail,
   'mail#security': (s) => s.mail,

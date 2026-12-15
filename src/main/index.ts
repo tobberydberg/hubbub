@@ -12,6 +12,7 @@ import { startMailLater } from './mail-later'
 import { closeNotification, openNotificationSettings, showNotification } from './notify'
 import { REMINDERS_WINDOW, remindersWindowOptions, showRemindersWindow } from './reminders-window'
 import { composeWindowOptions, isComposeWindow, trackComposeWindow } from './compose-window'
+import { isMessageWindow, messageWindowOptions, trackMessageWindow } from './message-window'
 import {
   INCOMING_CALL_WINDOW,
   incomingCallWindowOptions,
@@ -359,7 +360,7 @@ function createWindow(): void {
   installContextMenu(mainWindow, isSafeExternalUrl)
 
   // Never open new Electron windows, except Hubbub's own (the call's, Reminders, the incoming call, a
-  // message being written); send links to the default browser
+  // message being written or read); send links to the default browser
   mainWindow.webContents.setWindowOpenHandler(({ url, frameName }) => {
     if (url === 'about:blank' && frameName === CALL_WINDOW) {
       return { action: 'allow', overrideBrowserWindowOptions: callWindowOptions() }
@@ -375,6 +376,9 @@ function createWindow(): void {
     }
     if (url === 'about:blank' && isComposeWindow(frameName)) {
       return { action: 'allow', overrideBrowserWindowOptions: composeWindowOptions() }
+    }
+    if (url === 'about:blank' && isMessageWindow(frameName)) {
+      return { action: 'allow', overrideBrowserWindowOptions: messageWindowOptions() }
     }
     // A Hubbub link in a message opens in Hubbub, like one from another app; an email link in Mail when
     // it's on (the window decides, and hands it to the system's mail app otherwise)
@@ -395,6 +399,9 @@ function createWindow(): void {
     else if (isComposeWindow(frameName)) {
       trackComposeWindow(child, () => quitting)
       // Spelling suggestions, cut, copy and paste, as in the main window
+      installContextMenu(child, isSafeExternalUrl)
+    } else if (isMessageWindow(frameName)) {
+      trackMessageWindow(child)
       installContextMenu(child, isSafeExternalUrl)
     } else child.close()
   })

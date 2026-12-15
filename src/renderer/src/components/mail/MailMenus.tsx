@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import {
   FileText,
   Archive,
@@ -27,7 +27,10 @@ import {
   AlarmClockOff,
   Plus,
   Check,
-  Filter
+  Filter,
+  Ban,
+  Bell,
+  BellOff
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { isAddedMail, type MailFolder, type MailSummary } from '@shared/mail'
@@ -47,6 +50,7 @@ import { sendMessage } from '@renderer/sync/actions'
 import {
   archive,
   backendOf,
+  composeNextInWindow,
   copyMessages,
   deleteMessages,
   folderOfMessage,
@@ -65,6 +69,11 @@ import { pickTime } from '@renderer/sync/messaging'
 import { addTask } from '@renderer/sync/tasks'
 import { useFeatureOn, useHasTalk } from '@renderer/sync/features'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
+import { blockOf, blockSender, unblockSender } from '@renderer/sync/mail-block'
+import { windowDropped } from '@renderer/sync/mail-window'
+import { isMuted, muteConversations } from '@renderer/sync/mail-mute'
+import { ReaderOpsContext } from './reader-ops'
+import { domainOf } from '@renderer/lib/mail-block'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
 import { LabelDot } from './LabelChips'
 import { dateLocale } from '@renderer/lib/locale'
@@ -444,11 +453,14 @@ export function MessageMenu({
   anchor,
   messages,
   listAddress,
+  conversation,
   onClose
 }: {
   accountId: string
   anchor: Anchor
   messages: MailSummary[]
+  /** The whole conversation, when the menu is for its newest message (the reader's) */
+  conversation?: MailSummary[]
   /** The mailing list's address, when known (Reply to list) */
   listAddress?: string
   onClose: () => void
@@ -459,6 +471,8 @@ export function MessageMenu({
   const tasksOn = useFeatureOn('calendar')
   const followUpOn = useFeatureOn('followup')
   const backend = useMail((s) => s.accounts[accountId]?.backend)
+  // In a message's own window: what's moved away leaves it
+  const win = useContext(ReaderOpsContext)?.win
   const first = messages[0]
   if (!first) return null
   const one = messages.length === 1
@@ -468,10 +482,23 @@ export function MessageMenu({
   const sameAccount = messages.every((m) => m.account === first.account)
   // Who sent them (not you), for a mail rule
   const senders = ruleSenders(accountId, messages)
+  // One sender (not you): to block, or unblock
+  const fromSender =
+    senders.length === 1 && sameAccount
+      ? messages.find((m) => m.from[0]?.email.trim().toLowerCase() === senders[0])
+      : undefined
+  const blocked = fromSender && blockOf(accountId, fromSender)
+  // Muting is for whole conversations
+  const thread = conversation ?? messages
+  const mutedNow = isMuted(accountId, thread)
   const run = (fn: () => void) => () => {
     onClose()
     fn()
   }
+  // From a message's own window, replies and forwards open in windows of their own too
+  const write = (fn: () => void) => run(() => (win && composeNextInWindow(), fn()))
+  const away = (fn: () => Promise<void>) =>
+    run(() => void fn().then(() => win && windowDropped(win, messages)))
   const openPicker = (kind: NonNullable<Picker>['kind']) => () => setPicker({ kind, anchor })
 
   if (picker?.kind === 'move' || picker?.kind === 'copy')
@@ -509,27 +536,27 @@ export function MessageMenu({
             icon={<Reply size={18} />}
             label={t('menu.reply')}
             hint="R"
-            onClick={run(() => void reply(accountId, first, 'reply'))}
+            onClick={write(() => void reply(accountId, first, 'reply'))}
           />
           <MenuItem
             icon={<ReplyAll size={18} />}
             label={t('menu.replyAll')}
             hint="A"
-            onClick={run(() => void reply(accountId, first, 'all'))}
+            onClick={write(() => void reply(accountId, first, 'all'))}
           />
           {listAddress && (
             <MenuItem
               icon={<MessagesSquare size={18} />}
               label={t('menu.replyList')}
               hint="L"
-              onClick={run(() => void reply(accountId, first, 'list'))}
+              onClick={write(() => void reply(accountId, first, 'list'))}
             />
           )}
           <MenuItem
             icon={<Forward size={18} />}
             label={t('menu.forward')}
             hint="F"
-            onClick={run(() => void forward(accountId, messages))}
+            onClick={write(() => void forward(accountId, messages))}
           />
         </>
       )}
@@ -538,7 +565,7 @@ export function MessageMenu({
         label={
           one ? t('menu.forwardAsAttachment') : t('menu.forwardAsAttachments', { count: messages.length })
         }
-        onClick={run(() => void forward(accountId, messages, true))}
+        onClick={write(() => void forward(accountId, messages, true))}
       />
       <MenuSeparator />
       <MenuItem
@@ -555,6 +582,13 @@ export function MessageMenu({
       />
       {sameAccount && (
         <MenuItem icon={<Tag size={18} />} label={t('list.labels')} onClick={openPicker('label')} />
+      )}
+      {sameAccount && (
+        <MenuItem
+          icon={mutedNow ? <Bell size={18} /> : <BellOff size={18} />}
+          label={mutedNow ? t('mute.unmute') : t('mute.mute')}
+          onClick={run(() => muteConversations(accountId, thread, !mutedNow))}
+        />
       )}
       {folder?.role === 'snoozed' ? (
         <MenuItem
@@ -577,23 +611,48 @@ export function MessageMenu({
           icon={<Archive size={18} />}
           label={t('menu.archive')}
           hint="E"
-          onClick={run(() => void archive(accountId, messages))}
+          onClick={away(() => archive(accountId, messages))}
         />
       )}
       {folder?.role === 'junk' ? (
         <MenuItem
           icon={<ShieldCheck size={18} />}
           label={t('menu.notJunk')}
-          onClick={run(() => void setJunk(accountId, messages, false))}
+          onClick={away(() => setJunk(accountId, messages, false))}
         />
       ) : (
         <MenuItem
           icon={<ShieldAlert size={18} />}
           label={t('menu.reportJunk')}
           hint="!"
-          onClick={run(() => void setJunk(accountId, messages, true))}
+          onClick={away(() => setJunk(accountId, messages, true))}
         />
       )}
+      {fromSender &&
+        (blocked ? (
+          <MenuItem
+            icon={<Ban size={18} />}
+            label={
+              blocked.value.startsWith('@')
+                ? t('block.unblockDomain', { domain: blocked.value.slice(1) })
+                : t('block.unblock', { email: blocked.value })
+            }
+            onClick={run(() => void unblockSender(accountId, blocked))}
+          />
+        ) : (
+          <>
+            <MenuItem
+              icon={<Ban size={18} />}
+              label={t('block.address', { email: senders[0] })}
+              onClick={run(() => blockSender(accountId, fromSender, false))}
+            />
+            <MenuItem
+              icon={<Ban size={18} />}
+              label={t('block.domain', { domain: domainOf(senders[0]) })}
+              onClick={run(() => blockSender(accountId, fromSender, true))}
+            />
+          </>
+        ))}
       {senders.length > 0 && (
         <MenuItem
           icon={<Filter size={18} />}
@@ -680,7 +739,7 @@ export function MessageMenu({
         danger
         label={folder?.role === 'trash' ? t('menu.deleteForGood') : t('menu.delete')}
         hint="#"
-        onClick={run(() => void deleteMessages(accountId, messages))}
+        onClick={away(() => deleteMessages(accountId, messages))}
       />
     </Menu>
   )

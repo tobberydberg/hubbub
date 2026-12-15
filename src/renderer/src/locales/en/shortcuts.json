@@ -196,6 +196,14 @@
       "select": {
         "description": "Choose the open conversation, or not"
       },
+      "open-window": {
+        "description": "Open the chosen conversation in its own window",
+        "when": "With the message shown off"
+      },
+      "close-window": {
+        "description": "Close a message’s own window",
+        "when": "In a message’s own window"
+      },
       "select-all": {
         "description": "Choose all that are loaded"
       },

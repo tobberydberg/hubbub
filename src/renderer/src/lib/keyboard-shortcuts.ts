@@ -275,6 +275,20 @@ export const SHORTCUTS: Shortcut[] = [
     description: 'Choose more conversations'
   },
   { id: 'mail.select', area: 'mail', keys: ['X'], description: 'Choose the open conversation, or not' },
+  {
+    id: 'mail.open-window',
+    area: 'mail',
+    keys: ['Enter'],
+    description: 'Open the chosen conversation in its own window',
+    when: 'With the message shown off'
+  },
+  {
+    id: 'mail.close-window',
+    area: 'mail',
+    keys: ['Esc'],
+    description: 'Close a message’s own window',
+    when: 'In a message’s own window'
+  },
   { id: 'mail.select-all', area: 'mail', keys: ['Mod+A'], description: 'Choose all that are loaded' },
   { id: 'mail.clear-selection', area: 'mail', keys: ['Esc'], description: 'Choose none' },
   { id: 'mail.new', area: 'mail', keys: ['C'], description: 'Write a new message' },

@@ -17,6 +17,9 @@ import type { AddedMailAccount } from '@renderer/lib/mail-added'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
+import type { BlockedSender } from '@renderer/lib/mail-block'
+import type { MailNotifyChoice } from '@renderer/lib/mail-notify'
+import type { MutedThread } from '@renderer/lib/mail-mute'
 import { DEFAULT_FONT, DEFAULT_SIZE, type FontId } from '@renderer/lib/mail-format'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
@@ -306,6 +309,8 @@ export interface PrefsState {
   railShortcuts: Record<string, RailShortcut[]>
   /** Where each server's mail rules are kept: through Nextcloud Mail, on the mail server, or whichever works */
   mailRulesVia: Record<string, 'auto' | 'nextcloud' | 'imap'>
+  /** Mail: blocked senders (addresses, and "@domain"), per server, with where each block is kept */
+  mailBlocked: Record<string, BlockedSender[]>
   /** Mail: the addresses you send from a mail server account (the account's own first), with signatures */
   mailIdentities: Record<string, MailIdentity[]>
   /** Mail: your signatures, by sender address (lower case), with the ones new messages and replies get */
@@ -372,6 +377,10 @@ export interface PrefsState {
   mailLinkPassword: boolean
   /** Mail: a desktop notification for new mail in the inbox */
   mailNotify: boolean
+  /** Mail: which new mail notifies, per server, by mail account id (all of it when not chosen) */
+  mailNotifyAccounts: Record<string, Record<string, MailNotifyChoice>>
+  /** Mail: muted conversations, per server, by mail account id (newest first, capped) */
+  mailMuted: Record<string, Record<string, MutedThread[]>>
   mailTemplates: MailTemplate[]
   /** Mail: searches kept in the sidebar, per server */
   mailSavedSearches: Record<string, MailSavedSearch[]>
@@ -385,6 +394,10 @@ export interface PrefsState {
   mailLabelsInList: 'subject' | 'row' | 'off'
   /** Mail: the width of the message list */
   mailListWidth: number | null
+  /** Mail: where the message read shows: right of the list, below it, or not (it opens in a window of its own) */
+  mailReaderPlace: 'right' | 'below' | 'off'
+  /** Mail: the height of the message list, with the message below it */
+  mailListHeight: number | null
   /** Mail: signing and encrypting new messages by default, per sender address (lower case) */
   mailSecurityDefaults: Record<string, SecurityRequest>
   /** Mail: new messages without a choice for their address: nothing, signed, or also encrypted when they can be */
@@ -514,6 +527,7 @@ export const usePrefs = create<PrefsState>()(
       dismissedSuggestions: {},
       sieveServers: {},
       mailRulesVia: {},
+      mailBlocked: {},
       mailIdentities: {},
       mailSignatures: {},
       mailTrustedImages: [],
@@ -546,6 +560,8 @@ export const usePrefs = create<PrefsState>()(
       mailLinkDays: 30,
       mailLinkPassword: false,
       mailNotify: true,
+      mailNotifyAccounts: {},
+      mailMuted: {},
       mailTemplates: [],
       mailSavedSearches: {},
       mailLabels: {},
@@ -553,6 +569,8 @@ export const usePrefs = create<PrefsState>()(
       mailPreview: 'one',
       mailLabelsInList: 'subject',
       mailListWidth: null,
+      mailReaderPlace: 'right',
+      mailListHeight: null,
       mailSecurityDefaults: {},
       mailSecurityAuto: 'sign',
       mailSmimeWhere: {},

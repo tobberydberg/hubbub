@@ -114,8 +114,18 @@ describe('What shows', () => {
     expect(sectionShown('mail', 'reading', off)).toBe(false)
     expect(sectionShown('mail', 'rules', off)).toBe(true)
     const invitations = subPageOf('mail', 'rules')!
-    expect(sectionsShown('mail', invitations, ALL)).toEqual(['invitations', 'rules', 'suggestions'])
-    expect(sectionsShown('mail', invitations, { ...ALL, contacts: false })).toEqual(['invitations', 'rules'])
+    expect(sectionsShown('mail', invitations, ALL)).toEqual([
+      'invitations',
+      'rules',
+      'blocked',
+      'suggestions'
+    ])
+    expect(sectionsShown('mail', invitations, { ...ALL, contacts: false })).toEqual([
+      'invitations',
+      'rules',
+      'blocked'
+    ])
+    expect(sectionsShown('mail', invitations, off)).toEqual(['invitations', 'rules', 'suggestions'])
   })
 
   it('shows tasks with Tasks on or a server with Deck, and out of office with a server', () => {

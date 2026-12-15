@@ -196,6 +196,14 @@
       "select": {
         "description": "Välj den öppna konversationen, eller inte"
       },
+      "open-window": {
+        "description": "Öppna den valda konversationen i ett eget fönster",
+        "when": "När meddelandet inte visas bredvid listan"
+      },
+      "close-window": {
+        "description": "Stäng ett meddelandes eget fönster",
+        "when": "I ett meddelandes eget fönster"
+      },
       "select-all": {
         "description": "Välj alla som är inlästa"
       },

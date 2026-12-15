@@ -64,19 +64,24 @@ export function showNotification(
     forget(id)
   })
   n.on('action', (details) => {
+    console.log(`Notification button ${details.actionIndex + 1} chosen`)
     getWindow()?.webContents.send('notify:action', id, details.actionIndex)
     forget(id)
   })
   n.on('close', () => forget(id))
+  // What was asked for, for Diagnostics (its kind and buttons; never what it says)
+  const what = `${opts.kind ? ` (${opts.kind})` : ''}${opts.actions?.length ? ` with buttons ${opts.actions.join(', ')}` : ''}`
   return new Promise((resolve) => {
     // Not every system says when a notification is on screen
     const timer = setTimeout(() => resolve({ shown: true }), 5_000)
     n.on('show', () => {
       clearTimeout(timer)
+      console.log(`Notification shown${what}`)
       resolve({ shown: true })
     })
     n.on('failed', (_e, error) => {
       clearTimeout(timer)
+      console.log(`Notification not shown${what}: ${String(error)}`)
       forget(id)
       resolve({ shown: false, reason: refusal(String(error)) })
     })

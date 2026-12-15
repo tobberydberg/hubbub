@@ -55,23 +55,21 @@ import { refreshCalendars } from '@renderer/sync/calendar'
 import { applyMailChange, mailChangePending } from '@renderer/sync/mail-invitations'
 import { openMailEvent } from '@renderer/sync/mail-event-open'
 import {
-  allowImages,
   archive,
   backendOf,
   closeConversation,
+  composeNextInWindow,
   declineReceipt,
   deleteMessages,
   editDraft,
   folderOfMessage,
   inPlace,
   forward,
-  loadBody,
   recentRecipients,
   reply,
   sendReceipt,
   setSeen,
   setStarred,
-  toggleExpanded,
   trashAnsweredInvitation,
   unsubscribeByMail,
   writeTo
@@ -83,6 +81,9 @@ import { userOf } from '@renderer/sync/person'
 import { askPassphrase } from '@renderer/sync/passphrase'
 import { anchorFrom, useMenuState } from '../common/Menu'
 import { MessageMenu } from './MailMenus'
+import { useReaderOps } from './reader-ops'
+import { useMailWindows } from '@renderer/store/mail-windows'
+import { windowDropped } from '@renderer/sync/mail-window'
 import { AttachmentOpenMenu, hasOpenChoice, isCalendarFile } from './AttachmentOpenMenu'
 import { MailFrame } from './MailFrame'
 import { MessageDetails, MessageRecipients } from './MessageHeaders'
@@ -100,10 +101,21 @@ const errorText = (err: unknown): string => (err instanceof Error ? err.message 
 const fullDate = (ms: number): string =>
   new Date(ms).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })
 
-export function MailReader({ accountId }: { accountId: string }) {
+export function MailReader({ accountId, win }: { accountId: string; win?: string }) {
   const { t } = useTranslation('mail')
   const talk = useHasTalk(accountId)
-  const open = useMail((s) => s.accounts[accountId]?.open)
+  const mainOpen = useMail((s) => s.accounts[accountId]?.open)
+  // In a message's own window: that window's conversation, and the folder it was opened from
+  const shownIn = useMailWindows((s) => (win ? s.windows.find((w) => w.id === win) : undefined))
+  const open = win ? shownIn?.open : mainOpen
+  const ops = useReaderOps(accountId)
+  const here = (list: MailSummary[]): MailSummary[] => {
+    if (!shownIn) return messagesHere(accountId, list)
+    const inFolder = list.filter((m) => m.account === shownIn.account && m.folder === shownIn.folder)
+    return inFolder.length ? inFolder : list.slice(-1)
+  }
+  // Gone from where it was (archived, deleted): out of its window, which closes once it holds none there
+  const gone = (ms: MailSummary[]) => () => win && windowDropped(win, ms)
   const selectedCount = useMail((s) => s.accounts[accountId]?.selected.length ?? 0)
   const newestFirst = usePrefs((s) => s.mailConversationOrder !== 'oldest')
   const menu = useMenuState()
@@ -144,13 +156,15 @@ export function MailReader({ accountId }: { accountId: string }) {
   return (
     <div className="mail-reader">
       <header className="mail-reader-head">
-        <button
-          className="icon-btn mail-reader-back"
-          title={t('reader.backToList')}
-          onClick={() => closeConversation(accountId)}
-        >
-          <ArrowLeft size={18} />
-        </button>
+        {!win && (
+          <button
+            className="icon-btn mail-reader-back"
+            title={t('reader.backToList')}
+            onClick={() => closeConversation(accountId)}
+          >
+            <ArrowLeft size={18} />
+          </button>
+        )}
         <div className="mail-reader-subject">
           <h2>{latest.subject || t('message.noSubject')}</h2>
           <LabelChips accountId={accountId} labels={labels} max={8} />
@@ -159,21 +173,21 @@ export function MailReader({ accountId }: { accountId: string }) {
           <button
             className="icon-btn"
             title={t('reader.replyKey')}
-            onClick={() => void reply(accountId, latest, 'reply')}
+            onClick={() => (win && composeNextInWindow(), void reply(accountId, latest, 'reply'))}
           >
             <Reply size={18} />
           </button>
           <button
             className="icon-btn"
             title={t('reader.replyAllKey')}
-            onClick={() => void reply(accountId, latest, 'all')}
+            onClick={() => (win && composeNextInWindow(), void reply(accountId, latest, 'all'))}
           >
             <ReplyAll size={18} />
           </button>
           <button
             className="icon-btn"
             title={t('reader.forwardKey')}
-            onClick={() => void forward(accountId, [latest])}
+            onClick={() => (win && composeNextInWindow(), void forward(accountId, [latest]))}
           >
             <Forward size={18} />
           </button>
@@ -190,21 +204,21 @@ export function MailReader({ accountId }: { accountId: string }) {
           <button
             className="icon-btn"
             title={t('list.archiveKey')}
-            onClick={() => void archive(accountId, messagesHere(accountId, messages))}
+            onClick={() => void archive(accountId, here(messages)).then(gone(here(messages)))}
           >
             <Archive size={18} />
           </button>
           <button
             className="icon-btn"
             title={t('list.deleteKey')}
-            onClick={() => void deleteMessages(accountId, messagesHere(accountId, messages))}
+            onClick={() => void deleteMessages(accountId, here(messages)).then(gone(here(messages)))}
           >
             <Trash2 size={18} />
           </button>
           <button
             className="icon-btn"
             title={t('reader.markUnreadKey')}
-            onClick={() => void setSeen(accountId, messagesHere(accountId, messages), false)}
+            onClick={() => void setSeen(accountId, here(messages), false)}
           >
             <MailOpen size={18} />
           </button>
@@ -233,7 +247,7 @@ export function MailReader({ accountId }: { accountId: string }) {
               accountId={accountId}
               m={m}
               read={open.read[key]}
-              onCollapse={messages.length > 1 ? () => toggleExpanded(accountId, m) : undefined}
+              onCollapse={messages.length > 1 ? () => ops.toggle(m) : undefined}
             />
           ) : (
             <button
@@ -241,7 +255,7 @@ export function MailReader({ accountId }: { accountId: string }) {
               data-key={key}
               aria-expanded={false}
               className={`mail-collapsed${m.seen ? '' : ' unread'}`}
-              onClick={() => toggleExpanded(accountId, m)}
+              onClick={() => ops.toggle(m)}
             >
               <span className="mail-collapsed-from">{shortName(m.from[0])}</span>
               <span className="mail-collapsed-preview">{m.preview || m.subject}</span>
@@ -255,6 +269,7 @@ export function MailReader({ accountId }: { accountId: string }) {
           accountId={accountId}
           anchor={menu.state.anchor}
           messages={[latest]}
+          conversation={messages}
           listAddress={list}
           onClose={menu.close}
         />
@@ -303,6 +318,7 @@ function MessageCard({
 }) {
   const { t } = useTranslation(['mail', 'common'])
   const menu = useMenuState()
+  const ops = useReaderOps(accountId)
   /** Every address and header shown */
   const [details, setDetails] = useState(false)
   const body = read?.body
@@ -429,7 +445,7 @@ function MessageCard({
         <div className={`mail-banner${read.offline ? '' : ' error'}`}>
           {read.offline && <CloudOff size={15} />}
           <span>{read.offline ? read.error : t('menu.sourceFailed', { error: read.error })}</span>
-          <button className="btn btn-tertiary small" onClick={() => void loadBody(accountId, m)}>
+          <button className="btn btn-tertiary small" onClick={() => ops.load(m)}>
             {t('common:actions.tryAgain')}
           </button>
         </div>
@@ -496,6 +512,7 @@ function Banners({
   junk: boolean
 }) {
   const { t } = useTranslation('mail')
+  const ops = useReaderOps(accountId)
   const receipts = usePrefs((s) => s.mailReceipts)
   const [busy, setBusy] = useState(false)
   const from = m.from[0]
@@ -549,19 +566,16 @@ function Banners({
         <div className="mail-banner">
           <Image size={15} />
           <span>{t('banner.pictures')}</span>
-          <button className="btn btn-tertiary small" onClick={() => allowImages(accountId, m)}>
+          <button className="btn btn-tertiary small" onClick={() => ops.allowImages(m)}>
             {t('banner.showPictures')}
           </button>
           {!junk && !warnings.some((w) => w.kind === 'auth') && from && (
             <>
-              <button className="btn btn-tertiary small" onClick={() => allowImages(accountId, m, 'sender')}>
+              <button className="btn btn-tertiary small" onClick={() => ops.allowImages(m, 'sender')}>
                 {t('banner.alwaysFrom', { from: from.email })}
               </button>
               {domain && (
-                <button
-                  className="btn btn-tertiary small"
-                  onClick={() => allowImages(accountId, m, 'domain')}
-                >
+                <button className="btn btn-tertiary small" onClick={() => ops.allowImages(m, 'domain')}>
                   {t('banner.alwaysFrom', { from: domain })}
                 </button>
               )}
@@ -607,6 +621,7 @@ const PROTOCOL = { pgp: 'OpenPGP', smime: 'S/MIME' }
 /** Whether the message was signed and encrypted, and what came of opening and checking it */
 function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSummary; body: MailBody }) {
   const { t } = useTranslation('mail')
+  const ops = useReaderOps(accountId)
   const [busy, setBusy] = useState(false)
   const sec = body.security
   const from = m.from[0]?.email ?? ''
@@ -615,7 +630,7 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
     fn().then(
       () => {
         showToast(done)
-        void loadBody(accountId, m)
+        ops.load(m)
       },
       (err) => showToast(errorText(err), 'error')
     )
@@ -638,7 +653,7 @@ function SecurityBanners({ accountId, m, body }: { accountId: string; m: MailSum
               className="btn btn-tertiary small"
               onClick={() => {
                 const k = enc.lockedKeys![0]
-                void askPassphrase(k.id, k.label).then((ok) => ok && void loadBody(accountId, m))
+                void askPassphrase(k.id, k.label).then((ok) => ok && ops.load(m))
               }}
             >
               {t('security.enterPassphrase')}

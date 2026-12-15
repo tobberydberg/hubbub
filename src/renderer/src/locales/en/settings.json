@@ -94,7 +94,8 @@
       "suggestions": "Suggested contacts",
       "offline": "Offline",
       "security": "Signing and encryption",
-      "labels": "Labels"
+      "labels": "Labels",
+      "blocked": "Blocked senders"
     },
     "calendar": {
       "access": "What Hubbub may do",
@@ -1285,7 +1286,9 @@
     "mailPreview": "preview snippet first words lines compact dense rows",
     "mailLabelsInList": "labels tags categories chips colours colors list row",
     "mailLabels": "labels tags categories colours colors rename delete new manage keywords",
-    "mailQuota": "quota mailbox size storage space full usage biggest"
+    "mailQuota": "quota mailbox size storage space full usage biggest",
+    "mailBlocked": "block blocked sender spam junk domain unblock",
+    "mailReaderPlace": "reading pane preview layout below right off window double-click split"
   },
   "callsUx": {
     "selfView": {
@@ -1501,7 +1504,7 @@
       },
       "mail": {
         "title": "New mail",
-        "sub": "Messages arriving in your inbox. Several at once are summed up in one notification."
+        "sub": "Messages arriving in your inbox. Several at once are summed up in one notification. Below, choose for each mail account which mail notifies; unread counts stay as they are."
       },
       "events": {
         "title": "Event reminders",
@@ -1548,7 +1551,16 @@
       "shares": "shares shared files folders",
       "mentions": "mentions comments text documents",
       "nextcloud": "nextcloud notifications other updates bell",
-      "mail": "notify notification new mail"
+      "mail": "notify notification new mail",
+      "mailAccounts": "mail account inbox replies notify per account"
+    },
+    "mailAccounts": {
+      "title": "New mail, per account",
+      "for": "New mail notifications for {{account}}",
+      "onServer": "{{account}} on {{server}}",
+      "all": "All new mail in the inbox",
+      "vip": "Only VIPs and replies to me",
+      "none": "None"
     }
   },
   "noTalk": {
@@ -1582,5 +1594,25 @@
     "microsoft": "Not available for Microsoft accounts.",
     "unknown": "The mail server doesn’t say.",
     "warn": "Almost full: delete or archive some mail before new mail can’t arrive."
+  },
+  "mailBlock": {
+    "intro": "Mail from these senders goes straight to Junk. Block a sender from a message’s menu (right-click it, or … in the reader).",
+    "none": "No one blocked. Block a sender from a message’s menu (right-click it, or … in the reader).",
+    "everyoneAt": "Everyone at {{domain}}",
+    "unblock": "Unblock",
+    "where": {
+      "sieve": "By a rule on the mail server",
+      "graph": "By a rule in Outlook",
+      "hubbub": "By Hubbub on this computer, while it runs"
+    }
+  },
+  "mailLayout": {
+    "place": {
+      "title": "Where the message shows",
+      "sub": "Next to the list, below it, or off: the list only, and a message opens in a window of its own. Double-click a message to open it in its own window in any of them.",
+      "right": "Right of the list",
+      "below": "Below the list",
+      "off": "Off (in its own window)"
+    }
   }
 }

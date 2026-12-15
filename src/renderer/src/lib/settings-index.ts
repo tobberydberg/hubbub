@@ -149,6 +149,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'large-files', title: 'sections.mail.large-files' },
       { id: 'invitations', title: 'sections.mail.invitations' },
       { id: 'rules', title: 'sections.mail.rules' },
+      { id: 'blocked', title: 'sections.mail.blocked' },
       { id: 'suggestions', title: 'sections.mail.suggestions' },
       { id: 'offline', title: 'sections.mail.offline' },
       { id: 'security', title: 'sections.mail.security' }
@@ -162,7 +163,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       {
         id: 'invitations',
         label: 'nav.sub.mail.invitations',
-        sections: ['invitations', 'rules', 'suggestions']
+        sections: ['invitations', 'rules', 'blocked', 'suggestions']
       },
       { id: 'offline', label: 'nav.sub.mail.offline', sections: ['offline', 'security'] }
     ]
@@ -385,6 +386,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['index.mailNotify', 'notify.index.mail'],
     ['mailNotify']
   ),
+  e(
+    'notifications',
+    'kinds',
+    'notify.mailAccounts.title',
+    ['notify.index.mailAccounts'],
+    ['mailNotifyAccounts']
+  ),
   e('notifications', 'kinds', 'notify.kinds.events.title', ['index.eventReminders'], ['eventReminders']),
   e(
     'notifications',
@@ -473,6 +481,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['mailAdded', 'mailUnifiedSkip']
   ),
   e('mail', 'account', 'mailQuota.title', ['index.mailQuota']),
+  e(
+    'mail',
+    'reading',
+    'mailLayout.place.title',
+    ['index.mailReaderPlace'],
+    ['mailReaderPlace', 'mailListHeight']
+  ),
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'openwith.quoted.title', ['openwith.quoted.index'], ['mailQuotedText']),
   e('mail', 'reading', 'mailRead.order.title', ['mailRead.order.index'], ['mailConversationOrder']),
@@ -518,6 +533,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ),
   e('mail', 'invitations', 'mailPrefs.inviteTrash.title', ['index.mailInviteTrash'], ['mailInviteTrash']),
   e('mail', 'rules', 'mailFilters.title', ['index.mailRules'], ['mailRulesVia', 'sieveServers']),
+  e('mail', 'blocked', 'sections.mail.blocked', ['index.mailBlocked'], ['mailBlocked']),
   e('mail', 'suggestions', 'mail.suggestions.title', ['index.contactSuggestions'], ['contactSuggestions']),
   e('mail', 'offline', 'offlineMail.keep.title', ['index.mailOfflineKeep'], ['mailOfflineKeep']),
   e('mail', 'offline', 'offlineMail.kept.title', ['index.mailOfflineData']),

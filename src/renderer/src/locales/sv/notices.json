@@ -122,7 +122,23 @@
     "newMail": "Ny e-post",
     "newMessages_one": "{{count}} nytt meddelande",
     "newMessages_other": "{{count}} nya meddelanden",
-    "noSubject": "(inget ämne)"
+    "noSubject": "(inget ämne)",
+    "blocked_one": "Du har blockerat {{who}}: e-posten därifrån hamnar i Skräppost. 1 meddelande flyttat till Skräppost",
+    "blocked_other": "Du har blockerat {{who}}: e-posten därifrån hamnar i Skräppost. {{count}} meddelanden flyttade till Skräppost",
+    "blockedHere_one": "Du har blockerat {{who}}: Hubbub flyttar ny e-post därifrån till Skräppost medan appen är igång. 1 meddelande flyttat till Skräppost",
+    "blockedHere_other": "Du har blockerat {{who}}: Hubbub flyttar ny e-post därifrån till Skräppost medan appen är igång. {{count}} meddelanden flyttade till Skräppost",
+    "blockedNone": "Du har blockerat {{who}}: e-posten därifrån hamnar i Skräppost",
+    "blockedHereNone": "Du har blockerat {{who}}: Hubbub flyttar ny e-post därifrån till Skräppost medan appen är igång",
+    "blockedMoved_one": "1 meddelande från en blockerad avsändare flyttat till Skräppost",
+    "blockedMoved_other": "{{count}} meddelanden från blockerade avsändare flyttade till Skräppost",
+    "blockOwn": "Du kan inte blockera din egen adress",
+    "blockFailed": "Avsändaren blockerades inte: {{error}}",
+    "unblocked": "Du blockerar inte längre {{who}}. E-post som redan ligger i Skräppost blir kvar där",
+    "unblockFailed": "Blockeringen togs inte bort: {{error}}",
+    "muted_one": "Konversationen är tystad: nya meddelanden i den markeras som lästa och ger ingen notis, tills något skickas direkt till dig",
+    "muted_other": "{{count}} konversationer är tystade: nya meddelanden i dem markeras som lästa och ger ingen notis, tills något skickas direkt till dig",
+    "unmuted_one": "Konversationen är inte längre tystad",
+    "unmuted_other": "{{count}} konversationer är inte längre tystade"
   },
   "outbox": {
     "nextcloudFiles": "Filer från ditt Nextcloud kan inte bifogas medan det inte går att nå. Bifoga dem från den här datorn i stället, eller skicka när du är online igen.",
@@ -1099,7 +1115,12 @@
     "invitationsMany_one": "{{count}} inbjudan tillagd i din kalender",
     "invitationsMany_other": "{{count}} inbjudningar tillagda i din kalender",
     "mailFrom": "Från {{names}}",
-    "andMore": "{{names}} och {{count}} till"
+    "andMore": "{{names}} och {{count}} till",
+    "mailActions": {
+      "markRead": "Markera som läst",
+      "archive": "Arkivera",
+      "reply": "Svara"
+    }
   },
   "noTalk": {
     "notOnServer": "Den här servern har inte den appen",

@@ -8,6 +8,29 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Mute a conversation**: right-click it (or **…** in the reader) and choose **Mute conversation**. New
+  messages in it are marked read and don't notify you, until one is written to you directly (your address
+  in To), which unmutes it. Muted conversations show a small crossed-out bell in the list.
+- **New mail notifications per account**: under **Settings → Notifications → What you're notified about →
+  New mail**, choose for each mail account (Microsoft ones too) **All new mail in the inbox**, **Only VIPs and
+  replies to me** or **None**. Unread counts don't change. The **New mail** switch stays as it was, for all
+  accounts at once.
+- **Buttons on new mail notifications**: **Mark read**, **Archive** and **Reply** right on the desktop
+  notification of a new mail; **Reply** opens Hubbub's composer for it. Where the system shows no buttons
+  (some Linux desktops), clicking the notification still opens the mail.
+- **Where the message shows**: right of the list (as before), **below** it with a split you drag (its height
+  is remembered), or **off**, where the list fills Mail and a message opens in a window of its own (click or
+  <kbd>Enter</kbd>; <kbd>J</kbd>/<kbd>K</kbd> only move). Choose it in the list's **…** menu or **Settings →
+  Mail → Reading → Where the message shows**.
+- **Read a message in its own window**: double-click a message in any layout. Reply, forward and the **…**
+  menu work there, and a reply or forward opens in a window of its own; <kbd>R</kbd>, <kbd>A</kbd>,
+  <kbd>F</kbd> and <kbd>Esc</kbd> work too. Several can be open at once.
+- **Block a sender**: right-click a message (or use **…** in the reader) and choose **Block anna@example.com** or
+  **Block everyone at example.com**, next to **Report as junk**. Their mail in the folder moves to Junk, and so
+  does their new mail: by a rule on your mail server (Sieve, also through Nextcloud Mail's filter server) or
+  in Outlook where it can, so other apps see it too, otherwise by Hubbub while it runs. Hubbub asks before
+  blocking your own domain or a big mail service such as gmail.com, and never blocks your own address.
+  **Settings → Mail → Invitations and rules → Blocked senders** lists them, with **Unblock**.
 - **More mail accounts**: add any number of mail accounts besides each server's own, in **Settings → Mail →
   Accounts and names → Add mail account**: Google (Gmail and Workspace), iCloud and Yahoo with an app
   password (a link opens the provider's page for it), Microsoft with the sign-in Hubbub has, Nextcloud Mail,

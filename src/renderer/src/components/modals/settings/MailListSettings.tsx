@@ -176,3 +176,29 @@ export function MailLabelsInList() {
     </Row>
   )
 }
+
+const READER_PLACES = ['right', 'below', 'off'] as const
+
+/** Mail → Reading: where the message shows: right of the list, below it, or in a window of its own */
+export function MailReaderPlace() {
+  const { t } = useTranslation('settings')
+  const value = usePrefs((s) => s.mailReaderPlace)
+  return (
+    <Row title={t('mailLayout.place.title')} sub={t('mailLayout.place.sub')}>
+      <select
+        className="setting-select"
+        aria-label={t('mailLayout.place.title')}
+        value={value}
+        onChange={(e) =>
+          usePrefs.getState().set({ mailReaderPlace: e.target.value as (typeof READER_PLACES)[number] })
+        }
+      >
+        {READER_PLACES.map((v) => (
+          <option key={v} value={v}>
+            {t(`mailLayout.place.${v}`)}
+          </option>
+        ))}
+      </select>
+    </Row>
+  )
+}

@@ -18,6 +18,7 @@ import { CallPopout } from './components/calls/CallPopout'
 import { CallMini } from './components/calls/CallMini'
 import { RemindersWindow } from './components/reminders/RemindersWindow'
 import { ComposeWindows } from './components/mail/ComposeWindow'
+import { MessageWindows } from './components/mail/MessageWindow'
 import { CallView } from './components/calls/CallView'
 import { IncomingCalls } from './components/calls/IncomingCalls'
 import { IncomingCallWindow } from './components/calls/IncomingCallWindow'
@@ -509,6 +510,9 @@ export function App() {
       </ErrorBoundary>
       <ErrorBoundary part="Messages in their own windows" label={t('parts.composeWindows')} quiet>
         <ComposeWindows />
+      </ErrorBoundary>
+      <ErrorBoundary part="Messages read in their own windows" label={t('parts.messageWindows')} quiet>
+        <MessageWindows />
       </ErrorBoundary>
       <ErrorBoundary part="The call’s pickers" label={t('parts.callPickers')} quiet>
         {screenPicker && !callPoppedOut && <ScreenPicker />}

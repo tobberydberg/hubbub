@@ -15,7 +15,7 @@ doesn't).
 | --- | --- | --- |
 | **Messages** | Direct messages, mentions, threads you follow, conversations set to notify for every message | On |
 | **Incoming calls** | Rings and shows a notification when a call starts (not on Do not disturb) | On |
-| **New mail** | Messages arriving in your inbox, also of a Microsoft 365 account | On |
+| **New mail** | Messages arriving in your inbox, also of a Microsoft 365 account; per mail account, all of it, only VIPs and replies to you, or none (see below) | On |
 | **Event reminders** | The reminders of your events (see [Event reminders](#event-reminders)) | On |
 | **New invitations** | Invitations from mail, when Hubbub adds them to your calendar | On |
 | **Message reminders** | A "Remind me" you set on a message is due | On |
@@ -33,6 +33,24 @@ Every notification says what it is: "Event reminder", "New mail", "Message", "Me
 "Invitation", "Reminder", "Call recording", "Deck", "Shared with you", … On macOS that's the line under the
 title; on Windows and Linux it comes before the title ("New mail · Anna Berg"). Several new mails at once
 are summed up in one notification ("4 new messages", from whom).
+
+Under **New mail**, each mail account (Nextcloud Mail, your mail server, a Microsoft account, and the other
+accounts in Mail) has its own choice of what notifies you:
+
+- **All new mail in the inbox** (as before, and at first);
+- **Only VIPs and replies to me**: mail from your VIPs (see [Focus time](#focus-time)), and answers to a
+  message that have your address in To;
+- **None**.
+
+A [muted conversation](mail.md#muting-a-conversation) never notifies you. The unread counts in Mail stay as
+they are either way. Turning **New mail** off turns it off for every
+account; your choices are kept for when it's on again. Only the inbox is watched for new mail.
+
+A notification of one new mail has buttons: **Mark read**, **Archive** and **Reply** (which opens Hubbub's
+composer with the reply to it), so you can deal with it without opening Hubbub. Clicking the notification
+itself opens the mail. On macOS the buttons are under **Options** when notifications for Hubbub are shown as
+alerts (System Settings → Notifications → Hubbub); some Linux desktops don't show buttons on notifications at
+all, and then there are none.
 
 A ringing call also shows in a small window on top of your other apps while Hubbub isn't in front, with
 **Join** and **Decline**, until it's answered or ends (see [Calls](calls.md#starting-and-joining)). **Settings

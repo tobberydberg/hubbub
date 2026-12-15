@@ -104,7 +104,8 @@
     "profileCard": "The profile card",
     "callWindow": "The call’s window",
     "composeWindows": "Messages in their own windows",
-    "callPickers": "The call’s pickers"
+    "callPickers": "The call’s pickers",
+    "messageWindows": "Messages read in their own windows"
   },
   "errorBoundary": {
     "buttonTitle": "{{part}} couldn’t be shown. Reload this part",

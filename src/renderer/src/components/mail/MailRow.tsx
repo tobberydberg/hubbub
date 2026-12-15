@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
+import { BellOff, Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
 import type { MailSummary } from '@shared/mail'
 import { useTranslation } from 'react-i18next'
 import { shortName } from '@renderer/lib/mail-compose'
@@ -134,7 +134,9 @@ export function ConversationRow({
   snoozedUntil,
   account,
   onClick,
-  onContextMenu
+  onContextMenu,
+  onDoubleClick,
+  muted
 }: {
   accountId: string
   c: Conversation
@@ -147,6 +149,10 @@ export function ConversationRow({
   account?: { label: string; email: string }
   onClick: (e: MouseEvent) => void
   onContextMenu: (e: MouseEvent) => void
+  /** Opens it in a window of its own */
+  onDoubleClick?: (e: MouseEvent) => void
+  /** A muted conversation: new messages in it are marked read and don't notify */
+  muted?: boolean
 }) {
   const { t } = useTranslation(['mail', 'common'])
   // Settings → Mail → Reading: how much of the message shows, and where its labels do
@@ -174,6 +180,7 @@ export function ConversationRow({
       className={`mail-row preview-${preview}${c.unread ? ' unread' : ''}${selected ? ' selected' : ''}${open ? ' open' : ''}`}
       onClick={onClick}
       onContextMenu={onContextMenu}
+      onDoubleClick={onDoubleClick}
       draggable
       onDragStart={(e) => {
         if (!selected) selectRow(accountId, c.key, 'open')
@@ -232,6 +239,11 @@ export function ConversationRow({
             </span>
           )}
           {c.hasAttachments && <Paperclip size={13} className="mail-row-icon" />}
+          {muted && (
+            <span title={t('mute.mutedMark')}>
+              <BellOff size={13} className="mail-row-icon mail-row-muted" aria-label={t('mute.mutedMark')} />
+            </span>
+          )}
           {account && (
             <span className="mail-row-account" title={account.email}>
               {account.label}

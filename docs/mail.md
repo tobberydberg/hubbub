@@ -95,6 +95,18 @@ account's own password.
       that can't be read is named above the list, and the others show.
     - With **All accounts → Inbox** on, <kbd>G</kbd> then <kbd>I</kbd> goes there (and likewise for Sent,
       Drafts, Archive and Trash).
+- **Where the message shows**: to the right of the list (the default), **below the list**, or **off**. Choose
+  in the list's **…** menu or in **Settings → Mail → Reading → Where the message shows**.
+    - **Below**: drag the line between the list and the message to make the list taller or shorter; Hubbub
+      remembers it. In a narrow window both still show, one above the other.
+    - **Off**: the list fills Mail. Click a message (or choose it with <kbd>J</kbd>/<kbd>K</kbd> and press
+      <kbd>Enter</kbd>) and it opens in a window of its own.
+- **A message in its own window**: double-click a message, in any layout, to read it in a window of its own,
+  named after its subject; several can be open at once, and the same message again brings its window to the
+  front. Everything in the reader works there: reply, reply all, forward, star, archive, delete and the **…**
+  menu (<kbd>R</kbd>, <kbd>A</kbd> and <kbd>F</kbd> too). A reply or forward from it opens in a window of its
+  own. Archiving or deleting it closes the window; <kbd>Esc</kbd> closes it too. It's marked read as in Mail,
+  counting while its window is in front. The window opens where you left the last one, as large.
 - **Marked read** after 3 seconds of reading by default: the seconds count only while the message is open
   and Hubbub's window is in front. Right away, after 10 seconds or only by hand (<kbd>U</kbd>) in
   Settings → Mail.
@@ -159,7 +171,10 @@ account's own password.
 - **Pull to check for new mail**: at the top of the list, keep scrolling up (two fingers on a trackpad, or
   the wheel) and a ring fills; stop when it's full and Hubbub looks for new mail at once, as the refresh
   button does. It only starts when the list is already at the top, so ordinary scrolling never sets it off.
-- **New mail** shows as a desktop notification (Settings → Notifications → What you're notified about).
+- **New mail** shows as a desktop notification, with **Mark read**, **Archive** and **Reply** buttons; choose per
+  account which mail notifies in Settings → Notifications → What you're notified about (see
+  [Notifications](notifications.md#what-youre-notified-about)). A [muted conversation](#muting-a-conversation)
+  doesn't notify.
 
 ## Labels
 
@@ -319,6 +334,8 @@ Offline, the search looks through the mail kept on this computer, and says so.
   day you pick.
 - View the source, print, or save as `.eml`.
 - **Add sender to a mail rule…** (see [Rules](#rules)).
+- **Mute conversation** (see [Muting a conversation](#muting-a-conversation)).
+- **Block anna@example.com** or **Block everyone at example.com** (see [Blocking senders](#blocking-senders)).
 
 ## Keys
 
@@ -375,6 +392,40 @@ script (written by hand, in Roundcube or in Nextcloud Mail) are shown as Hubbub 
 them; the rest of the script is kept as written.
 
 You can add senders to a rule from a mail's menu (**Add sender to a mail rule…**) and from Contacts.
+
+## Muting a conversation
+
+A busy thread you don't need to follow: right-click it in the list (or use **…** in the reader) and choose
+**Mute conversation**. Its row gets a small crossed-out bell. New messages in it are marked read as they
+arrive and don't notify you, until one is written to you directly (your address in **To**, not only in Cc
+or to a mailing list): that one notifies you as usual and unmutes the conversation. **Unmute conversation**
+in the same menu does it by hand.
+
+Muted conversations are kept on this computer, per mail account (up to 300; the oldest are forgotten
+first). Only new mail in the inbox is looked at.
+
+## Blocking senders
+
+Right-click a message (or use **…** in the reader) and choose **Block anna@example.com** (the sender's
+address), or **Block everyone at example.com** for everyone at the sender's domain. Their mail in that folder
+moves to Junk (with **Undo**), and their new mail goes to Junk from now on:
+
+- On **your mail server** or through **Nextcloud Mail's filter server**: by a rule named "Blocked senders" in
+  your Sieve script (see [Rules](#rules)), so it works when Hubbub is closed and in other mail apps too. A
+  mail account you added in Mail gets the rule on its own mail server, when that has a filter server
+  (ManageSieve).
+- For a **Microsoft 365 or Outlook.com** account: by an inbox rule in Outlook. Outlook only lets Hubbub
+  make one when the account has given Hubbub the permission for mailbox settings
+  (`MailboxSettings.ReadWrite`); otherwise Hubbub does it as below.
+- Otherwise (a server without Sieve, or another account): **Hubbub** moves their new mail to Junk itself,
+  while it runs.
+
+Hubbub asks before it blocks everyone at your own domain or at a big mail service such as gmail.com or
+outlook.com, and never blocks your own address. A message from someone you blocked offers **Unblock** in
+the same menu.
+
+**Settings → Mail → Invitations and rules → Blocked senders** lists who is blocked, and how. **Unblock**
+takes the rule away; mail already in Junk stays there.
 
 ## Hubbub as your mail app
 

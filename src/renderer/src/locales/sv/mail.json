@@ -736,6 +736,11 @@
       "addContact": "Lägg till i kontakter",
       "card": "Visa kort",
       "actions": "{{address}}: åtgärder"
+    },
+    "closeKeeps": "Stäng – sparas som utkast (Esc)",
+    "confirm": {
+      "title": "Slänga utkastet?",
+      "keep": "Fortsätt skriva"
     }
   },
   "mailFb": {
@@ -816,5 +821,30 @@
     "used": "Postlådan är {{percent}} % full",
     "almostFull": "Postlådan är nästan full: {{percent}} %",
     "of": "{{used}} av {{limit}}"
+  },
+  "block": {
+    "address": "Blockera {{email}}",
+    "domain": "Blockera alla på {{domain}}",
+    "unblock": "Sluta blockera {{email}}",
+    "unblockDomain": "Sluta blockera alla på {{domain}}",
+    "everyoneAt": "alla på {{domain}}",
+    "ruleName": "Blockerade avsändare",
+    "graphRuleName": "Hubbub: blockera {{value}}",
+    "askTitle": "Blockera alla på {{domain}}?",
+    "askOwn": "{{domain}} är din egen domän: e-post från dina kollegor där skulle också hamna i Skräppost.",
+    "askFree": "{{domain}} är en stor e-posttjänst med väldigt många användare: e-post från dem alla skulle hamna i Skräppost. Oftast räcker det att blockera bara adressen.",
+    "askConfirm": "Blockera alla"
+  },
+  "layout": {
+    "title": "Visa meddelandet",
+    "right": "Till höger om listan",
+    "below": "Under listan",
+    "off": "I ett eget fönster",
+    "dragHeight": "Dra för att ändra höjden"
+  },
+  "mute": {
+    "mute": "Tysta konversationen",
+    "unmute": "Sluta tysta konversationen",
+    "mutedMark": "Tystad: nya meddelanden markeras som lästa och ger ingen notis, tills något skickas direkt till dig"
   }
 }

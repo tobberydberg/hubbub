@@ -81,8 +81,6 @@ import { usePrefs } from '@renderer/store/prefs'
 import { showView } from './actions'
 import { myAddresses as calendarAddressesOf } from './calendar'
 import { noteMail, noteSent, scanCorrespondents } from './correspondents'
-import { desktopNotify, kindLabel } from './desktop-notify'
-import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
 import { withPassphrases } from './passphrase'
 import { onMailSourceChanged, sourceOf } from './mail-invitations'
@@ -103,6 +101,9 @@ import {
   replayMail
 } from './mail-offline'
 import { putInOutbox } from './mail-outbox'
+import { setAsideBlocked } from './mail-block'
+import { tellNewMail } from './mail-notify'
+import { quietMuted } from './mail-mute'
 import { newMessageId, sendOutcome, checkSent } from '@renderer/lib/mail-outbox'
 import { onRestart } from '@renderer/lib/mail-unsent'
 import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
@@ -1161,6 +1162,19 @@ export async function setJunk(accountId: string, ms: MailSummary[], junk: boolea
   )
 }
 
+/** Moves messages to Junk (marked as junk too), said in words of the caller's, with Undo (blocking) */
+export async function moveToJunk(
+  accountId: string,
+  ms: MailSummary[],
+  say: (count: number) => string
+): Promise<void> {
+  if (!ms.length) return
+  await backendOf(accountId)
+    .setFlags(ms, { junk: true })
+    .catch(() => undefined)
+  await moveToRole(accountId, ms, 'junk', say)
+}
+
 export async function snoozeMessages(accountId: string, ms: MailSummary[], until: number): Promise<void> {
   if (!ms.length) return
   drop(accountId, ms)
@@ -1385,6 +1399,12 @@ async function ensureLoaded(accountId: string): Promise<boolean> {
   return !!mailOf(accountId)?.accounts?.length
 }
 
+/** When the next message started opens in a window of its own (a reply or forward from a message's window) */
+let nextInWindow = 0
+export function composeNextInWindow(): void {
+  nextInWindow = Date.now()
+}
+
 /** Starts writing a message */
 export async function newMessage(
   accountId: string,
@@ -1397,7 +1417,8 @@ export async function newMessage(
   }
   // In a window of its own (Settings → Mail → Writing), or in the composer: the message being written
   // there (if any) is put aside first: kept, saved as a draft, and shown as a bar to take up
-  const ownWindow = usePrefs.getState().mailComposeWindow
+  const ownWindow = usePrefs.getState().mailComposeWindow || Date.now() - nextInWindow < 15_000
+  nextInWindow = 0
   if (!ownWindow) setAside()
   const place = mailOf(accountId)?.place
   const acc = account(accountId, init.account ?? (place?.kind === 'folder' ? place.account : undefined))
@@ -2602,7 +2623,9 @@ async function checkNewMail(accountId: string): Promise<void> {
     try {
       await backend.refresh(inbox).catch(() => undefined)
       const r = await backend.list(inbox, undefined, parseQuery('is:unread'))
-      const fresh = r.messages.filter((x) => !x.seen && x.date > started - 10 * 60_000)
+      // Mail from blocked senders that Hubbub moves itself goes to Junk, untold
+      const unblocked = setAsideBlocked(accountId, r.messages)
+      const fresh = unblocked.filter((x) => !x.seen && x.date > started - 10 * 60_000)
       if (!known) {
         // The first look only learns what's there
         notified.set(seenKey, new Set(r.messages.map(mailKey)))
@@ -2610,67 +2633,8 @@ async function checkNewMail(accountId: string): Promise<void> {
       }
       const arrived = fresh.filter((x) => !known.has(mailKey(x)))
       for (const x of r.messages) known.add(mailKey(x))
-      const prefs = usePrefs.getState()
-      if (!arrived.length || !prefs.mailNotify || !prefs.notificationsEnabled) continue
-      const open = (x?: MailSummary) => () => {
-        void window.hubbub.app.focusWindow()
-        setApp((s) => void (s.activeAccountId = accountId))
-        showMail(accountId)
-        void openPlace(accountId, { kind: 'folder', account: acc.id, folder: inbox.id }).then(() => {
-          const row = x && listRows(accountId).find((c) => c.messages.some((y) => mailKey(y) === mailKey(x)))
-          if (row) openConversation(accountId, row)
-        })
-      }
-      // Focus time: mail from VIPs gets through, the rest is kept for the Focus chip's list and summed up
-      // afterwards
-      const news = arrived.filter((x) =>
-        focusAllows({
-          accountId,
-          kind: 'mail',
-          email: x.from[0]?.email,
-          held: {
-            key: `${seenKey}/${mailKey(x)}`,
-            title: shortName(x.from[0]) || x.from[0]?.email || t('notices:mail.newMail'),
-            text: x.subject || t('notices:mail.noSubject'),
-            at: x.date,
-            open: open(x)
-          }
-        })
-      )
-      if (!news.length) continue
-      if (news.length > 3) {
-        // Several at once: summed up in one
-        const names = [...new Set(news.map((x) => shortName(x.from[0])).filter(Boolean))]
-        void desktopNotify(
-          {
-            title: t('notices:mail.newMessages', { count: news.length }),
-            kind: kindLabel('mail'),
-            silent: !prefs.notifySound,
-            body: t('notices:notify.mailFrom', {
-              names:
-                names.length > 3
-                  ? t('notices:notify.andMore', {
-                      names: names.slice(0, 3).join(', '),
-                      count: names.length - 3
-                    })
-                  : names.join(', ')
-            }),
-            tag: `mail-${accountId}`
-          },
-          open()
-        )
-      } else {
-        for (const x of news)
-          void desktopNotify(
-            {
-              title: shortName(x.from[0]) || t('notices:mail.newMail'),
-              kind: kindLabel('mail'),
-              silent: !prefs.notifySound,
-              body: x.subject || t('notices:mail.noSubject')
-            },
-            open(x)
-          )
-      }
+      // Muted conversations: marked read, untold (one to you directly unmutes its conversation)
+      tellNewMail(accountId, acc.id, inbox, quietMuted(accountId, arrived))
     } catch {
       // Next time
     }
