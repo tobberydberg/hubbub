@@ -1,6 +1,6 @@
 import { t } from '@renderer/i18n'
 import type { FilePreviewRead } from '@shared/ipc'
-import type { MailBody } from '@shared/mail'
+import type { MailBody, MailSummary } from '@shared/mail'
 import { talk, type SharedItemType } from '@renderer/api/talk'
 import { draftOf, type Contact } from '@renderer/lib/contacts'
 import { mailKey as mailKeyOf } from '@renderer/lib/mail-threads'
@@ -23,6 +23,7 @@ import { setApp, showToast, type AppState } from '@renderer/store/app'
 import { updateContacts } from '@renderer/store/contacts'
 import { filesOf, updateFiles, type FileRow } from '@renderer/store/files'
 import { useMail } from '@renderer/store/mail'
+import { useMailWindows } from '@renderer/store/mail-windows'
 import { trackedUpload } from '@renderer/store/uploads'
 import { showView } from './actions'
 import { saveContact } from './contact-book'
@@ -124,23 +125,32 @@ export function openChatFile(
   previewChatFile(accountId, token, f, shared)
 }
 
-/** A mail's attachment in the viewer, stepping through the message's, then the conversation's others */
+/**
+ * A mail's attachment in the viewer, stepping through the message's, then those of the other messages of
+ * its conversation (the one in Mail's reader, or in a message's own window, whichever holds it)
+ */
 export function previewMailAttachment(accountId: string, body: MailBody, attachmentId: string): void {
-  const open_ = useMail.getState().accounts[accountId]?.open
   const like = (b: MailBody, from?: string, date?: number): MailBodyLike => ({
     key: b.key,
     attachments: b.attachments,
     from,
     date
   })
-  const messages = open_?.messages ?? []
-  const summaryOf = (key: string) => messages.find((m) => open_?.read[mailKeyOf(m)]?.body?.key === key)
-  const own = summaryOf(body.key)
+  const conversations = [
+    useMail.getState().accounts[accountId]?.open,
+    ...useMailWindows.getState().windows.map((w) => w.open)
+  ]
+  const holding = conversations.find((c) =>
+    c?.messages.some((m) => c.read[mailKeyOf(m)]?.body?.key === body.key)
+  )
+  const messages = holding?.messages ?? []
+  const bodyOf = (m: MailSummary): MailBody | undefined => holding?.read[mailKeyOf(m)]?.body
+  const own = messages.find((m) => bodyOf(m)?.key === body.key)
+  const who = (m: MailSummary | undefined): string | undefined => m?.from[0]?.name || m?.from[0]?.email
   const others = messages
-    .map((m) => ({ m, b: open_?.read[mailKeyOf(m)]?.body }))
-    .filter((x): x is { m: (typeof messages)[number]; b: MailBody } => !!x.b && x.b.key !== body.key)
-    .map(({ m, b }) => like(b, m.from[0]?.name || m.from[0]?.email, m.date))
-  const items = mailItems(accountId, like(body, own?.from[0]?.name || own?.from[0]?.email, own?.date), others)
+    .filter((m) => !!bodyOf(m) && bodyOf(m)!.key !== body.key)
+    .map((m) => like(bodyOf(m)!, who(m), m.date))
+  const items = mailItems(accountId, like(body, who(own), own?.date), others)
   open(items, indexOfKey(items, attachmentKey(body.key, attachmentId)))
 }
 
