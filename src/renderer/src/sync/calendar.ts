@@ -25,10 +25,12 @@ import { withPendingEvents } from '@renderer/lib/calendar-offline'
 import { calendarListXml, keepCalendarsAhead, keptEvents, pendingEvents } from './calendar-offline'
 import { showingCached, useOffline } from './offline'
 import { withMovedUnanswered } from './moved-meetings'
+import { paced } from './pace'
 
-// Keeps each server's calendars and events current: the calendar list (cheap) every 30 seconds, and
-// events again only for calendars whose change tag moved, so edits in Nextcloud Calendar or on a
-// phone show up within half a minute. The next day's events are kept for the next-meeting strip.
+// Keeps each server's calendars and events current: the calendar list (cheap) every 30 seconds (every 5
+// minutes while the window is hidden or the computer isn't used), and events again only for calendars
+// whose change tag moved, so edits in Nextcloud Calendar or on a phone show up within half a minute. The
+// next day's events are kept for the next-meeting strip.
 
 const POLL = 30_000
 const UPCOMING_HOURS = 24
@@ -431,7 +433,7 @@ export function startCalendarSync(): void {
         void refreshCalendars(id)
     }
   }
-  timer = setInterval(tick, POLL)
+  timer = setInterval(paced(tick), POLL)
   setTimeout(tick, 3_000)
   // Coming back to the app: check right away, with your addresses again (one may have been added in
   // Nextcloud's settings meanwhile)

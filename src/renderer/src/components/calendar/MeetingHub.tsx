@@ -78,6 +78,7 @@ import { MessageText } from '../channel/MessageText'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { ANSWER_LABEL, dedupe } from './EventPanel'
 import { GuestPassword } from '../calls/MeetingPassword'
+import { paced } from '@renderer/sync/pace'
 import { canModerate } from '@renderer/sync/moderation'
 import { RoomType } from '@shared/talk-types'
 import { dateLocale } from '@renderer/lib/locale'
@@ -443,11 +444,14 @@ function NotesCard({
   // What others change shows while the hub is open (and in what's read from the notes)
   useEffect(() => {
     if ((noteId == null && !shared) || !plain) return
-    const timer = setInterval(() => {
-      if (document.visibilityState !== 'visible') return
-      if (file.current) void file.current.refresh()
-      else if (noteId != null) void refreshOpenNote(accountId, noteId)
-    }, 15_000)
+    const timer = setInterval(
+      paced(() => {
+        if (document.visibilityState !== 'visible') return
+        if (file.current) void file.current.refresh()
+        else if (noteId != null) void refreshOpenNote(accountId, noteId)
+      }),
+      15_000
+    )
     return () => clearInterval(timer)
   }, [accountId, noteId, shared, plain])
   // The note's title and category, from Notes' list
