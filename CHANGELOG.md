@@ -59,6 +59,11 @@ All notable changes to Hubbub are documented here. The format follows
   Hubbub now shows it as "Project Y" in the list, the reader, the sidebar, the label menu and Settings.
   **Settings → Mail → Labels → Show _ in label names as spaces** (on by default) turns it off. The label on
   the server stays as it is, and `label:` in the search finds it written either way.
+- **Microsoft accounts signed in before this release are asked, once, to sign in again**: Mail shows a
+  notice explaining why (to show Outlook's label colours and to make blocked senders an Outlook rule), with
+  **Sign in again** and **Not now**, which is remembered for the account. Everything else keeps working
+  without it. The Labels page, **Blocked senders** and **Settings → Microsoft 365** keep a small line with
+  **Sign in again**.
 - **Labels in colour, kept on the server**: a message's labels show as coloured chips in Mail's list (three
   at most, then **+N**) and in the reader. Their colours are kept with your mail: Nextcloud Mail's tags and
   Outlook's categories have their own on the server, which Hubbub now shows and changes; your own mail server

@@ -371,6 +371,8 @@ export interface PrefsState {
    * its Application (client) ID and the tenant. Neither is a secret.
    */
   msRegistration: { clientId: string; tenant: string }
+  /** Microsoft accounts that answered "Not now" to signing in again for the mailbox's settings (by id) */
+  msSignInAgainNotNow: string[]
   /** Days a link to a large file works; 0 for no end */
   mailLinkDays: number
   /** Links to large files get a password */
@@ -559,6 +561,7 @@ export const usePrefs = create<PrefsState>()(
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,
       msRegistration: { clientId: '', tenant: 'common' },
+      msSignInAgainNotNow: [],
       mailLinkDays: 30,
       mailLinkPassword: false,
       mailNotify: true,

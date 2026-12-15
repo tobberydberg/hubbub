@@ -4,6 +4,7 @@ import {
   cleanParts,
   consentRefused,
   isPersonal,
+  lacksLater,
   msScopes,
   tenantOfIdToken
 } from './microsoft'
@@ -103,5 +104,14 @@ describe('consentRefused', () => {
     expect(consentRefused('invalid_grant', 'AADSTS70008: The refresh token has expired')).toBe(false)
     expect(consentRefused(undefined, 'cancelled')).toBe(false)
     expect(consentRefused(undefined, 'AADSTS650010')).toBe(false)
+  })
+})
+
+describe('lacksLater', () => {
+  const mail = { mail: true, calendar: true, contacts: false }
+  it('is an account with mail signed in before the mailbox settings were asked for', () => {
+    expect(lacksLater(mail, ['Mail.ReadWrite', 'Mail.Send', 'Calendars.ReadWrite'])).toBe(true)
+    expect(lacksLater(mail, ['Mail.ReadWrite', 'mailboxsettings.readwrite'])).toBe(false)
+    expect(lacksLater({ ...mail, mail: false }, ['Calendars.ReadWrite'])).toBe(false)
   })
 })

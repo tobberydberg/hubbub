@@ -211,6 +211,7 @@
     "remove": "Remove this account from Hubbub",
     "signedOut": "Signed out: sign in again to see this account.",
     "missingScopes": "Sign in again to allow the parts you turned on.",
+    "lacksLater": "Signed in before Hubbub asked to read the mailbox settings: sign in again to show Outlook’s label colours and to make blocked senders an Outlook rule. Everything else works as it is.",
     "showIt": "Show it",
     "mode": {
       "hub": "As its own hub",

@@ -213,8 +213,10 @@ mail server (IMAP).
   categories keep their names as they are.
 - **On a new computer** the list of labels fills itself from the server: for your own mail server, from the
   labels used in its folders (and, with METADATA, those you made and haven't used yet).
-- **Microsoft accounts signed in before this** need to sign in again (**Settings → Microsoft 365**) for Hubbub
-  to read and change Outlook's category colours; until then their labels show with colours of Hubbub's own.
+- **Microsoft accounts signed in before this** need to sign in again for Hubbub to read and change Outlook's
+  category colours; until then their labels show with colours of Hubbub's own. Mail says so once, over the
+  list, with **Sign in again** and **Not now** (remembered for the account, so it isn't asked again); the
+  Labels page keeps a small line with **Sign in again**, as does **Settings → Microsoft 365**.
 
 ## Mailbox size
 
@@ -424,7 +426,8 @@ moves to Junk (with **Undo**), and their new mail goes to Junk from now on:
   (ManageSieve).
 - For a **Microsoft 365 or Outlook.com** account: by an inbox rule in Outlook. Outlook only lets Hubbub
   make one when the account has given Hubbub the permission for mailbox settings
-  (`MailboxSettings.ReadWrite`); otherwise Hubbub does it as below.
+  (`MailboxSettings.ReadWrite`); otherwise Hubbub does it as below. An account signed in before Hubbub asked
+  for it can **Sign in again** from Mail's notice, **Blocked senders** or **Settings → Microsoft 365**.
 - Otherwise (a server without Sieve, or another account): **Hubbub** moves their new mail to Junk itself,
   while it runs.
 

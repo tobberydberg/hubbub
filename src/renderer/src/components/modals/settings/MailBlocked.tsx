@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useShallow } from 'zustand/react/shallow'
 import { allBlocked, BLOCK_RULE_ID, blockedInRule, type BlockedSender } from '@renderer/lib/mail-block'
 import { useApp } from '@renderer/store/app'
+import { useMicrosoft } from '@renderer/store/microsoft'
 import { useMailRules } from '@renderer/store/mail-rules'
 import { usePrefs } from '@renderer/store/prefs'
 import { unblockSender } from '@renderer/sync/mail-block'
+import { MsSignInAgainLine } from '../../mail/MsSignInAgain'
 
 // Settings → Mail → Invitations and rules → Blocked senders: the addresses and domains blocked from a
 // message's menu, per server, with where each block is kept and Unblock. Blocks in the server's Sieve
@@ -21,9 +24,19 @@ export function MailBlocked() {
   const inScripts = useMailRules((s) =>
     order.some((id) => s.accounts[id]?.rules.some((r) => r.id === BLOCK_RULE_ID))
   )
-  if (!any && !inScripts) return <p className="imap-note">{t('mailBlock.none')}</p>
+  // Microsoft accounts signed in before Hubbub asked for Outlook's rules: a line with Sign in again
+  const ms = useMicrosoft(useShallow((s) => s.accounts.filter((a) => a.parts.mail).map((a) => a.id)))
+  const again = <MsSignInAgainLine ms={ms} why="rules" />
+  if (!any && !inScripts)
+    return (
+      <>
+        <p className="imap-note">{t('mailBlock.none')}</p>
+        {again}
+      </>
+    )
   return (
     <>
+      {again}
       {order.map((id) => (
         <ServerBlocked
           key={id}

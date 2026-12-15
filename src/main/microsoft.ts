@@ -8,6 +8,7 @@ import {
   isPersonal,
   msScopes,
   LATER_SCOPES,
+  lacksLater,
   tenantOfIdToken,
   type GraphRequest,
   type GraphResponse,
@@ -98,7 +99,8 @@ const publicInfo = (stored: Stored): MsAccountInfo => {
   return {
     ...a,
     ...(personal !== undefined ? { personal } : {}),
-    ...(missing(stored) ? { missingScopes: true } : {})
+    ...(missing(stored) ? { missingScopes: true } : {}),
+    ...(lacksLater(stored.parts, stored.scopes) ? { lacksLater: true } : {})
   }
 }
 

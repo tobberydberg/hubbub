@@ -213,7 +213,7 @@ export function MicrosoftPage() {
                 <div className="sr-title">{a.name}</div>
                 <div className="sr-sub">{a.email}</div>
               </div>
-              {(a.needsSignIn || a.missingScopes) && (
+              {(a.needsSignIn || a.missingScopes || a.lacksLater) && (
                 <button className="btn btn-primary" disabled={busy} onClick={() => void signIn(a)}>
                   <LogIn size={15} /> {t('microsoft.signInAgain')}
                 </button>
@@ -228,6 +228,9 @@ export function MicrosoftPage() {
             </div>
             {a.needsSignIn && <p className="ms-note error">{t('microsoft.signedOut')}</p>}
             {a.missingScopes && !a.needsSignIn && <p className="ms-note">{t('microsoft.missingScopes')}</p>}
+            {a.lacksLater && !a.missingScopes && !a.needsSignIn && (
+              <p className="ms-note">{t('microsoft.lacksLater')}</p>
+            )}
             <Row title={t('microsoft.showIt')}>
               <select
                 className="setting-select"

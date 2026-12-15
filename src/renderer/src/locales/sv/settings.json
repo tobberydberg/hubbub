@@ -211,6 +211,7 @@
     "remove": "Ta bort kontot från Hubbub",
     "signedOut": "Utloggad: logga in igen för att se kontot.",
     "missingScopes": "Logga in igen för att tillåta delarna du slagit på.",
+    "lacksLater": "Inloggat innan Hubbub bad om att få läsa brevlådans inställningar: logga in igen för att visa Outlooks etikettfärger och göra blockerade avsändare till en regel i Outlook. Allt annat fungerar som det är.",
     "showIt": "Visa det",
     "mode": {
       "hub": "Som en egen hubb",

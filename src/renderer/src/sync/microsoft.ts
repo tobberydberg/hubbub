@@ -139,6 +139,27 @@ export function useMsShown(serverId: string, part: MsPart): { accounts: string[]
   return msShown(serverId, part)
 }
 
+/**
+ * Signs a Microsoft account in again, as it is (the same parts, server and way of showing), so it's asked
+ * for what Hubbub asks for now; null once done (or cancelled), else what went wrong
+ */
+export async function signInAgain(a: MsAccountInfo): Promise<string | null> {
+  try {
+    const r = await window.hubbub.microsoft.signIn({
+      clientId: a.clientId,
+      tenant: a.tenant,
+      mode: a.mode,
+      serverId: a.serverId,
+      parts: a.parts,
+      replaces: a.id
+    })
+    if (r.ok) setAccounts(await window.hubbub.microsoft.list())
+    return r.ok || r.error === 'cancelled' ? null : r.error
+  } catch (err) {
+    return errorText(err)
+  }
+}
+
 export function msAccount(ms: string): MsAccountInfo | undefined {
   return useMicrosoft.getState().accounts.find((a) => a.id === ms)
 }
