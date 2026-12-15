@@ -152,7 +152,9 @@ account's own password.
   readable. The sun button on a message shows it **as it was sent**, on white, and the moon button adapts
   it again; to always see mail as it was sent, choose **As it was sent** in **Settings → Mail → Reading →
   Colours of mail**. While you write a reply, the quoted message is shown in readable colours too; it's
-  sent with its own.
+  sent with its own. The same goes for text you colour yourself: black (or another colour too dark for the
+  theme) shows in a readable light colour while you write, and the message is sent, and saved as a draft,
+  with the colour you chose.
 - **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
   shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
   are shown in full. To always see them, choose **Shown** in **Settings → Mail → Reading → Quoted

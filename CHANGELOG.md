@@ -145,6 +145,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **Dark text you colour yourself stays readable while you write in a dark theme**: text you make black, or
+  another colour too dark for the theme, shows in a readable light colour in the composer, as the quoted
+  message does. The message is sent and saved with the colour you chose.
 - **The bin button in the composer discards at once**, with Undo for a few seconds, instead of asking first.
 - **Settings** lists its pages under the headings Accounts, General, Apps and System, and the larger pages
   (Appearance, Notifications, Chat and calls, Mail and Calendar) are split into sub-pages, listed under the
