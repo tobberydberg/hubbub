@@ -6,6 +6,17 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Much lighter on the server**: Hubbub asks Nextcloud far less often. With the server's push server
+  (notify_push) connected, notifications, mentions and calls come by push, and Hubbub checks for
+  notifications only every 5 minutes to be safe (it was every 4 seconds); without it, every 30 seconds, or
+  every minute while another app is in use. The conversation list of the server on screen is read every 15
+  seconds (it was 10). While the window is hidden or minimised, or the computer hasn't been used for 5
+  minutes, Hubbub asks only every 5 minutes, and calendars, statuses, Deck and polls slow down too; showing
+  the window, clicking into it or coming back checks at once. A ringing call stops ringing within seconds
+  of the caller hanging up.
+
 ## [0.17.0] - 2026-12-15
 
 ### Added

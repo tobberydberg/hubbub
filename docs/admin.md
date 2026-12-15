@@ -58,10 +58,27 @@ live transcription app.
 | Link previews, Smart Picker | Reference API (`/ocs/v2.php/references`) | — |
 | Assistant, summaries, writing help | Task processing (`/ocs/v2.php/taskprocessing`), translation, the Assistant app | The Assistant is hidden |
 | Meeting passwords | Password policy (`generate`), when installed | Hubbub makes a strong password itself |
-| Instant updates | notify_push | Hubbub polls the server every few seconds |
+| Instant updates | notify_push | Hubbub checks for notifications every 30 seconds (every minute while another app is in use) |
 
-**notify_push** is recommended: with it, notifications, calendar and task changes reach Hubbub at once, and
-Hubbub asks the server less often. Users see whether it's connected in Settings → Advanced.
+**notify_push** is recommended, and makes Hubbub much lighter on the server: with it, notifications,
+mentions, calls, calendar and task changes reach Hubbub at once, and Hubbub checks for notifications only
+every 5 minutes, to be safe. Users see whether it's connected in Settings → Advanced.
+
+How often Hubbub asks the server:
+
+| | Notifications | Conversation list |
+|---|---|---|
+| notify_push connected | when it says so, and every 5 minutes | every 15 seconds for the server on screen |
+| Without notify_push, Hubbub in use | every 30 seconds | every 15 seconds for the server on screen |
+| Without notify_push, another app in use | every minute | every 30 seconds |
+| Servers not on screen | as above | every 30 seconds |
+| Window hidden or minimised, or the computer not used for 5 minutes | every 5 minutes (a push still checks at once) | every 5 minutes |
+
+Showing the window, clicking into it, waking the computer and getting back online check at once. While a
+call rings, its server's conversation list is read every 5 seconds, so the ringing stops soon after the
+caller hangs up. Hubbub sends ETags, so most answers are a short "not modified", and it waits as long as a
+busy server asks (Retry-After on 429 and 503). Other regular checks (calendars, statuses, Deck, polls in
+chat) also slow down to once every 5 minutes while nobody looks.
 
 ## App passwords
 

@@ -18,7 +18,7 @@ Some parts need more on the server. Hubbub finds out what your server has, and s
 | Whiteboards | The **Whiteboard** app (drawing together live also needs its collaboration server) |
 | Office documents inside Hubbub | **Nextcloud Office**, **Euro-Office** or **ONLYOFFICE** |
 | Assistant, summaries, translation | An **AI provider** set up on the server, such as Nextcloud Assistant |
-| Instant updates | The **notify_push** app (optional: without it Hubbub asks the server every few seconds) |
+| Instant updates | The **notify_push** app (optional: without it Hubbub asks the server more often, and notifications and calls can come later) |
 
 Your administrator can read more in [For administrators](admin.md).
 
