@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, Ellipsis, Plus, Settings } from 'lucide-react'
 import { dockRoom, dockSplit, keptUnderMore, topDockRoom } from '@renderer/lib/rail'
@@ -15,6 +15,7 @@ import { ErrorBoundary } from '../common/ErrorBoundary'
 import { DockMore, RailButton, RailMenu, useRailMoves, type RailMenuState } from './RailParts'
 import { countText, hubParts, openHubPart, ServerStatus, useHubs, useRailItems } from './rail-items'
 import { useSidebarHidden } from './SidebarToggle'
+import { useWindowWidth } from './SidebarResizer'
 import { SwitcherSlot } from './SidebarHead'
 import { ServerMenuItems } from './Sidebar'
 
@@ -234,17 +235,6 @@ function ServerLabel({ a }: { a: AccountState }) {
       <span className="switcher-menu-address">{a.info.serverUrl.replace(/^https?:\/\//, '')}</span>
     </span>
   )
-}
-
-/** The window's width, as it changes */
-function useWindowWidth(): number {
-  const [width, setWidth] = useState(window.innerWidth)
-  useEffect(() => {
-    const on = (): void => setWidth(window.innerWidth)
-    window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
-  }, [])
-  return width
 }
 
 /**

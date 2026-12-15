@@ -227,6 +227,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **The sidebar gives way in a narrow window**: a sidebar dragged wide stayed that wide however narrow the
+  window got. It now shows narrower when the window is, leaving what's beside it at least 480 px (never
+  narrower than its least), and goes back to the width you chose as the window grows. Dragging it in a
+  narrow window chooses a new width, as before. The dock's room follows the width it shows at.
 - **Adding a link with Enter keeps the linked text**: pressing Enter in the composer's link dialog no longer
   replaces the selected text with a new line.
 - **Showing mail with a label in Nextcloud Mail** now shows only that label's mail (the search for a tag
