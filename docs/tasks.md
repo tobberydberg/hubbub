@@ -6,7 +6,9 @@ that holds both events and tasks counts as a task list too.
 ## Lists and views
 
 The sidebar has the views **All**, **Today** (due or starting today, and overdue), **Upcoming**,
-**Important** and **Completed**, then your own lists, then the lists **Shared with me**.
+**Important** and **Completed**, then your own lists, then the lists **Shared with me**, grouped by the
+person who shared them (people A to Z, and each one's lists A to Z). Click a person's name to fold their lists
+away; a folded name says how many lists it holds, and Hubbub remembers it for each server.
 
 - **New list** at the bottom of your lists. A list's menu renames, recolours, shares or deletes it.
 - **Sorting**: by due date, priority, or **My order** (drag a task into place).

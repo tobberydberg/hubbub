@@ -182,6 +182,8 @@
     "noCalendars": "Inga kalendrar än",
     "shared": "Delade med mig",
     "subscriptions": "Prenumerationer",
+    "ownerFolded_one": "{{name}}, {{count}} kalender",
+    "ownerFolded_other": "{{name}}, {{count}} kalendrar",
     "other": "Andra kalendrar",
     "checkFailed": "Kunde inte kontrolleras: {{error}}",
     "busyFailed": "Upptagen tid: {{error}}",

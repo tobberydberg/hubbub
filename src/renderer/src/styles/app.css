@@ -18387,6 +18387,51 @@ main:focus-visible,
 .cal-section.folded .cal-section-title {
   padding-bottom: 0;
 }
+/* Calendars and task lists shared with you: a heading per person who shared them, each folding its own */
+.cal-owner {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.cal-owner-toggle {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sb-64);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.cal-owner-toggle:hover {
+  color: var(--sidebar-text);
+  background: var(--sb-08);
+}
+.cal-owner-toggle svg {
+  flex-shrink: 0;
+}
+.cal-owner-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-owner-count {
+  flex-shrink: 0;
+  font-weight: 400;
+}
+.cal-owner-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 12px;
+}
 .cal-item-note .cal-item-lock {
   vertical-align: -1px;
   margin-right: 3px;

@@ -18,6 +18,8 @@
     "myLists": "Mina listor",
     "newList": "Ny lista",
     "sharedWithMe": "Delade med mig",
+    "ownerFolded_one": "{{name}}, {{count}} lista",
+    "ownerFolded_other": "{{name}}, {{count}} listor",
     "openInNextcloud": "Öppna Uppgifter i Nextcloud",
     "listTooltip": "{{name}}: {{origin}}",
     "listActions": "Åtgärder för listan",

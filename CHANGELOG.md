@@ -20,6 +20,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **Calendars and task lists shared with you** are grouped by the person who shared them, under **Shared
+  with me** in the Calendar and Tasks sidebars: people A to Z, each with their calendars or lists A to Z.
+  Each person folds on its own (a folded one says how many it holds), and the folding is remembered for each
+  server. The owner's name is no longer written beside each calendar, as the heading says it; the lock for
+  view only stays.
+
 - **A chat message that couldn't be sent** is no longer lost when you quit. One that failed because the
   connection went is sent again by itself when it's back, without sending it twice if the server got it
   after all; one the server refused stays with the reason, **Try again**, **Edit** and **Remove**, and the
