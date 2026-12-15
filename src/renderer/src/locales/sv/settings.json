@@ -344,6 +344,28 @@
       "subOne": "Utelämna serverns ikon och knappen för att lägga till en server; dess märken för olästa och omnämnanden hamnar på Chatt. Lägg till en server från menyn (Arkiv → Lägg till server…).",
       "subMany": "Bara med en enda server: med fler är serverikonerna sättet att växla mellan dem."
     },
+    "railStyle": {
+      "title": "Stil",
+      "bar": "Fält med namn",
+      "barSub": "Apparna i ett fält längst till vänster, med sina namn.",
+      "dock": "Docka under sidofältet",
+      "dockSub": "Inget fält: apparna ligger längst ner i sidofältet, servern överst."
+    },
+    "railList": {
+      "barTitle": "Vad som finns i fältet",
+      "barSub": "Stäng av det du sällan använder: det flyttas under Mer. Med allt påslaget finns ingen Mer-knapp. Dra för att ändra ordningen.",
+      "dockTitle": "Vad som finns i dockan",
+      "dockSub": "Dra för att välja ordningen. De första som får plats finns i dockan, resten under Mer; ett bredare sidofält rymmer fler.",
+      "room_one": "Plats för {{count}} i dockan vid den här bredden · resten hamnar under Mer",
+      "room_other": "Plats för {{count}} i dockan vid den här bredden · resten hamnar under Mer",
+      "onBar": "I fältet",
+      "underMore": "Under Mer",
+      "inDock": "I dockan",
+      "move": "Dra, eller Alt+↑ ↓, för att flytta",
+      "moveName": "Flytta {{name}} (Alt+↑ ↓)",
+      "onBarName": "{{name}} i fältet",
+      "shortcut": "{{name}} (genväg)"
+    },
     "railOrder": {
       "title": "Knapparnas ordning",
       "sub": "Dra knapparna i vänsterfältet i den ordning du vill.",
@@ -1032,6 +1054,8 @@
     "railLarge": "vänsterfältet stora knappar storlek",
     "railLabels": "vänsterfältet etiketter text namn",
     "railSimple": "vänsterfältet enkel server ikon",
+    "railStyle": "vänsterfältet stil docka fält namn sidofältet nederst",
+    "railMore": "vänsterfältet mer dölj appar docka ordning fäst",
     "railShortcuts": "vänsterfältet genvägar länkar mappar fäst",
     "railOrder": "vänsterfältet ordning dra återställ sortera",
     "showArchived": "arkiv arkiverade sidofält kategorier",

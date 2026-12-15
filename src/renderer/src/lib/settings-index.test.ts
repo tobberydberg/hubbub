@@ -42,6 +42,8 @@ const REACHABLE_BEFORE = [
   'railSimple',
   'railShortcuts',
   'railOrder',
+  'railStyle',
+  'railMore',
   // Features
   'features',
   'searchParts',

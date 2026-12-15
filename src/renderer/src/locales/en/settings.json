@@ -344,6 +344,28 @@
       "subOne": "Leave out the server’s icon and the button to add a server; its unread and mention badges go on Chat. Add a server from the menu (File → Add Server…).",
       "subMany": "Only with a single server: with more, the server icons are how to switch between them."
     },
+    "railStyle": {
+      "title": "Style",
+      "bar": "Bar with names",
+      "barSub": "Apps on a bar at the far left, with their names.",
+      "dock": "Dock under the sidebar",
+      "dockSub": "No bar: the apps sit at the bottom of the sidebar, the server at its top."
+    },
+    "railList": {
+      "barTitle": "What’s on the bar",
+      "barSub": "Switch off what you rarely use: it moves under More. With everything on, there’s no More button. Drag to change the order.",
+      "dockTitle": "What’s in the dock",
+      "dockSub": "Drag to choose the order. The first ones that fit are in the dock, the rest under More; a wider sidebar fits more.",
+      "room_one": "Room for {{count}} in the dock at this width · the rest go under More",
+      "room_other": "Room for {{count}} in the dock at this width · the rest go under More",
+      "onBar": "On the bar",
+      "underMore": "Under More",
+      "inDock": "In the dock",
+      "move": "Drag, or Alt+↑ ↓, to move",
+      "moveName": "Move {{name}} (Alt+↑ ↓)",
+      "onBarName": "{{name}} on the bar",
+      "shortcut": "{{name}} (shortcut)"
+    },
     "railOrder": {
       "title": "Order of the buttons",
       "sub": "Drag the buttons in the left bar into the order you like.",
@@ -1032,6 +1054,8 @@
     "railLarge": "rail big size",
     "railLabels": "rail labels text",
     "railSimple": "rail server icon",
+    "railStyle": "rail left bar style dock bar names sidebar bottom",
+    "railMore": "rail left bar more hide apps dock order pin",
     "railShortcuts": "rail links folders pin",
     "railOrder": "rail drag reset usual order",
     "showArchived": "archive sidebar categories",
