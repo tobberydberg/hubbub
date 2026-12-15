@@ -7,12 +7,12 @@ import { groupFileBatches } from '@renderer/lib/file-batches'
 import { chatStyleClass } from '@renderer/lib/chat-style'
 import type { PendingMessage } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
-import { discardPending, retryPending } from '@renderer/sync/actions'
 import type { ThreadEntry } from '@renderer/sync/threads'
 import { listKeys } from '../common/a11y'
 import { Avatar } from '../common/Avatar'
 import { MessageText } from './MessageText'
 import { Post } from './Post'
+import { OutboxPost, type OutboxEntry } from './OutboxPost'
 
 /** ↑ ↓ Home End between the messages, from the list (Tab reaches it) */
 const postKeys = listKeys('.post')
@@ -22,6 +22,8 @@ interface Props {
   token: string
   messages: ChatMessage[]
   pending: PendingMessage[]
+  /** Messages waiting in the outbox, after those being sent */
+  outbox?: OutboxEntry[]
   selfId?: string
   selfName?: string
   participantType?: number
@@ -42,6 +44,7 @@ interface Props {
 }
 
 const BOTTOM_THRESHOLD = 48
+const NO_OUTBOX: OutboxEntry[] = []
 
 export function MessageList(props: Props) {
   const {
@@ -49,6 +52,7 @@ export function MessageList(props: Props) {
     token,
     messages,
     pending,
+    outbox = NO_OUTBOX,
     selfId,
     unreadFromId,
     onLoadOlder,
@@ -110,7 +114,7 @@ export function MessageList(props: Props) {
     prevFirst.current = first
     prevHeight.current = el.scrollHeight
     lastCount.current = messages.length
-  }, [messages, pending.length])
+  }, [messages, pending.length, outbox.length])
 
   // Images and embeds change height after load; keep pinned to the bottom when we were there
   useEffect(() => {
@@ -191,7 +195,7 @@ export function MessageList(props: Props) {
             )
           })}
           {pending.map((p) => (
-            <div key={p.referenceId} className={`post own pending${p.error ? ' failed' : ''}`}>
+            <div key={p.referenceId} className="post own pending">
               <div className="post-gutter">
                 <Avatar
                   accountId={accountId}
@@ -203,24 +207,20 @@ export function MessageList(props: Props) {
               <div className="post-content">
                 <div className="post-header">
                   <span className="post-name">{props.selfName}</span>
-                  <span className="post-time">
-                    {p.error ? t('messageList.failedToSend') : t('common:status.sending')}
-                  </span>
+                  <span className="post-time">{t('common:status.sending')}</span>
                 </div>
                 <MessageText markdown={p.message} />
-                {p.error && (
-                  <div className="pending-actions">
-                    <button onClick={() => void retryPending(accountId, token, p.referenceId)}>
-                      {t('common:actions.retry')}
-                    </button>
-                    <button onClick={() => discardPending(accountId, token, p.referenceId)}>
-                      {t('messageList.discard')}
-                    </button>
-                    <span>{p.error}</span>
-                  </div>
-                )}
               </div>
             </div>
+          ))}
+          {outbox.map((e) => (
+            <OutboxPost
+              key={e.change.id}
+              accountId={accountId}
+              entry={e}
+              selfId={selfId}
+              selfName={props.selfName}
+            />
           ))}
         </div>
       </div>

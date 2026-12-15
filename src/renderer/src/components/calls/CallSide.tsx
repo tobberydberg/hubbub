@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { notInThread, useOutboxEntries } from '../channel/OutboxPost'
 import { BellRing, Check, ChevronDown, ChevronRight, Hand, MicOff, UserPlus, Video, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Participant } from '@shared/talk-types'
@@ -266,6 +267,7 @@ function Chat({ accountId, token }: { accountId: string; token: string }) {
     return chat.ids.map((id) => chat.byId[id]).filter((m) => !isCollapsedReply(m, chat.byId, opts))
   }, [chat.ids, chat.byId, collapseReplies, threadsEnabled])
   const pending = useMemo(() => chat.pending.filter((p) => !p.threadId), [chat.pending])
+  const outbox = useOutboxEntries(accountId, token, notInThread)
 
   if (!account || !room) return <div className="empty-state">{t('side.unavailable')}</div>
   return (
@@ -286,6 +288,7 @@ function Chat({ accountId, token }: { accountId: string; token: string }) {
           token={token}
           messages={messages}
           pending={pending}
+          outbox={outbox}
           selfId={account.user?.id}
           selfName={account.user?.displayname}
           participantType={room.participantType}

@@ -481,7 +481,7 @@ describe('catching up', () => {
     loaded([10])
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     h.messages.mockRejectedValueOnce(new Error('offline'))
-    await expect(catchUp('acc', 'room1')).resolves.toBeUndefined()
+    await expect(catchUp('acc', 'room1')).resolves.toBe(false)
     expect(chat().ids).toEqual([10])
   })
 })

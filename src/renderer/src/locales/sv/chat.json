@@ -131,9 +131,7 @@
   "messageList": {
     "newMessagesSeparator": "Nya meddelanden",
     "newMessages": "Nya meddelanden",
-    "me": "Jag",
-    "failedToSend": "Kunde inte skickas",
-    "discard": "Släng"
+    "me": "Jag"
   },
   "poll": {
     "error": "Omröstning: {{error}}",
@@ -347,7 +345,9 @@
       "fromFiles": "{{name}} (från Nextcloud Filer)",
       "uploadFailed": "Uppladdningen misslyckades",
       "progress": "{{percent}} % av {{total}}",
-      "cancelUpload": "Avbryt uppladdningen"
+      "cancelUpload": "Avbryt uppladdningen",
+      "waiting": "Väntar på anslutning",
+      "waitingTitle": "{{name}} sparas på den här datorn och laddas upp när du är online igen"
     },
     "editHint": "Esc för att <cancel>avbryta</cancel> • Enter för att <save>spara</save>"
   },
@@ -668,5 +668,15 @@
     "meetings": "Möten",
     "noTitle": "(ingen rubrik)",
     "next": "Nästa: {{time}}"
+  },
+  "outbox": {
+    "label": "Meddelande till {{room}}",
+    "group_one": "{{count}} meddelande till {{room}}",
+    "group_other": "{{count}} meddelanden till {{room}}",
+    "waiting": "Väntar på att skickas",
+    "waitingTitle": "Skickas av sig självt när du är online igen",
+    "behind": "Väntar på meddelandet ovanför",
+    "held": "Inte skickat",
+    "fileSent": "Skickad"
   }
 }

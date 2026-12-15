@@ -33,11 +33,13 @@ import { requestCall, startCall, type CallHandover } from '@renderer/calls/call'
 import { GROUP_MESSAGE, groupMessageName, isGroupMessage } from '@renderer/lib/rooms'
 import { usePrefs, type LocalCategory } from '@renderer/store/prefs'
 import { useCalendar } from '@renderer/store/calendar'
-import { applyMessages, catchUp } from './chat'
+import { applyMessages } from './chat'
 import { addAccountState, getSync, keepUnreadWhileOpen, removeAccountState, scheduleMarkRead } from './engine'
 import { followAfterReply } from './threads'
 import type { PendingFile } from '@renderer/store/attachments'
 import { trackedUpload } from '@renderer/store/uploads'
+import { fileMeta, uploadError, waitsForConnection } from '@renderer/lib/chat-outbox'
+import { forgetChatOutbox, mustWait, queueMessage } from './chat-outbox'
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
@@ -238,6 +240,7 @@ export function accountAdded(info: AccountInfo): void {
 
 export async function removeAccount(accountId: string): Promise<void> {
   removeAccountState(accountId)
+  forgetChatOutbox(accountId)
   await window.hubbub.accounts.remove(accountId)
   const prefs = usePrefs.getState()
   const { [accountId]: _a, ...lastRooms } = prefs.lastRooms
@@ -293,6 +296,8 @@ export async function sendMessage(
 ): Promise<void> {
   const message = text.trim()
   if (!message) return
+  // Without a connection, or behind messages to the conversation waiting for one: it waits with them
+  if (mustWait(accountId, token)) return queueMessage(accountId, token, { ...extras, text: message })
   const key = chatKey(accountId, token)
   const referenceId = newReferenceId()
   setApp((s) => {
@@ -313,7 +318,11 @@ export async function sendMessage(
 const pendingMessage = (accountId: string, token: string, referenceId: string): PendingMessage | undefined =>
   useApp.getState().chats[chatKey(accountId, token)]?.pending.find((x) => x.referenceId === referenceId)
 
-/** Sends a waiting message as it was written; it stays in the list, marked as failed, when that doesn't work */
+/**
+ * Sends a message as it was written. One that doesn't get through goes into the outbox: to go by itself
+ * when the connection is back (the server may have it although no answer came, which is looked at
+ * first), or held with the server's reason
+ */
 async function deliver(accountId: string, token: string, referenceId: string): Promise<void> {
   const key = chatKey(accountId, token)
   const p = pendingMessage(accountId, token, referenceId)
@@ -342,35 +351,20 @@ async function deliver(accountId: string, token: string, referenceId: string): P
     }
   } catch (err) {
     setApp((s) => {
-      const failed = s.chats[key]?.pending.find((x) => x.referenceId === referenceId)
-      if (failed) failed.error = errorText(err)
+      const chat = s.chats[key]
+      if (chat) chat.pending = chat.pending.filter((x) => x.referenceId !== referenceId)
+    })
+    await queueMessage(accountId, token, {
+      text: p.message,
+      referenceId,
+      tried: true,
+      replyTo: p.replyTo,
+      threadId: p.threadId,
+      threadTitle: p.threadTitle,
+      silent: p.silent,
+      ...(waitsForConnection(err) ? {} : { error: errorText(err) })
     })
   }
-}
-
-export function discardPending(accountId: string, token: string, referenceId: string): void {
-  setApp((s) => {
-    const chat = s.chats[chatKey(accountId, token)]
-    if (chat) chat.pending = chat.pending.filter((p) => p.referenceId !== referenceId)
-  })
-}
-
-/**
- * Sends a message that failed once more: the same message (its reference id, thread title and "notify
- * nobody" included). A send can reach the server although its answer never reached us (a timeout), so
- * what's new in the conversation is fetched first, and a message that is there isn't sent twice.
- */
-export async function retryPending(accountId: string, token: string, referenceId: string): Promise<void> {
-  const key = chatKey(accountId, token)
-  // Not failed means it is being sent right now (a second click on Retry)
-  if (!pendingMessage(accountId, token, referenceId)?.error) return
-  setApp((s) => {
-    const p = s.chats[key]?.pending.find((x) => x.referenceId === referenceId)
-    if (p) p.error = undefined
-  })
-  // Messages that arrive take their waiting copy off the list (see applyMessages)
-  await catchUp(accountId, token)
-  await deliver(accountId, token, referenceId)
 }
 
 export async function editMessage(
@@ -482,6 +476,8 @@ export async function postFiles(
   files: PendingFile[],
   opts: PostFilesOptions = {}
 ): Promise<{ failed: PendingFile[]; textSent: boolean }> {
+  // Without a connection, or behind messages waiting for one: into the outbox, to go when it's back
+  if (mustWait(accountId, token)) return outboxOrBack(accountId, token, files, opts)
   const a = account(accountId)
   if (!a?.caps) return { failed: files, textSent: !opts.caption }
   const api = talk(accountId)
@@ -490,18 +486,13 @@ export async function postFiles(
   const captions = hasFeature(a, 'media-caption')
   const failed: PendingFile[] = []
   let textSent = !opts.caption
+  /** Waiting in the outbox (the connection went half way) */
+  let waiting = 0
   // Several files are marked as sent together, for Hubbub to show them as one message
   const referenceIds = files.length > 1 ? batchReferenceIds(files.length) : [newReferenceId()]
 
   for (const [i, f] of files.entries()) {
-    const last = i === files.length - 1
-    const meta: Record<string, unknown> = {}
-    if (last && captions && opts.caption) meta.caption = opts.caption
-    if (last && opts.threadTitle) meta.threadTitle = opts.threadTitle
-    if (opts.threadId) meta.threadId = opts.threadId
-    if (opts.replyTo) meta.replyTo = opts.replyTo
-    if (opts.silent) meta.silent = true
-    if (opts.voice) meta.messageType = 'voice-message'
+    const meta = fileMeta(opts, i, files.length, captions)
     const referenceId = referenceIds[i]
     try {
       if (f.path) {
@@ -522,7 +513,7 @@ export async function postFiles(
           const path = `${folder.replace(/\/+$/, '')}/${crypto.randomUUID()}-${f.name}`
           const up = await trackedUpload({ accountId, remotePath: path, data, contentType }, target, f.name)
           if (up.cancelled) throw new Cancelled()
-          if (!up.ok) throw new Error(up.error)
+          if (!up.ok) throw uploadError(up)
           await api.postAttachment(token, path, f.name, referenceId, meta)
         } else {
           const up = await trackedUpload(
@@ -531,20 +522,34 @@ export async function postFiles(
             f.name
           )
           if (up.cancelled) throw new Cancelled()
-          if (!up.ok) throw new Error(up.error)
+          if (!up.ok) throw uploadError(up)
           await api.shareFile(token, up.path, referenceId, meta)
         }
       }
       if (meta.caption) textSent = true
     } catch (err) {
+      // The connection went: this file and those after it wait in the outbox, with the text, as they were
+      // meant (the same reference ids: the server may have this one although no answer came)
+      if (!(err instanceof Cancelled) && waitsForConnection(err)) {
+        const rest = files.slice(i)
+        const left = await outboxOrBack(accountId, token, rest, {
+          ...opts,
+          referenceIds: referenceIds.slice(i),
+          tried: true
+        })
+        failed.push(...left.failed)
+        if (!left.failed.length) waiting = rest.length
+        if (left.textSent) textSent = true
+        break
+      }
       failed.push(f)
       // A cancelled one goes back into the message box, without more ado
       if (!(err instanceof Cancelled))
         showToast(t('notices:chat.fileNotSent', { name: f.name, error: errorText(err) }), 'error')
     }
   }
-  // Servers without captions: the text as a message of its own, after the files
-  if (opts.caption && !captions) {
+  // Servers without captions: the text as a message of its own, after the files (or with those waiting)
+  if (opts.caption && !captions && !textSent) {
     await sendMessage(accountId, token, opts.caption, {
       threadId: opts.threadId,
       replyTo: opts.replyTo,
@@ -553,7 +558,7 @@ export async function postFiles(
     })
     textSent = true
   }
-  const sent = files.length - failed.length
+  const sent = files.length - failed.length - waiting
   if (sent && files.some((f) => f.file))
     showToast(
       sent === 1
@@ -561,6 +566,22 @@ export async function postFiles(
         : t('notices:chat.sentFiles', { count: sent })
     )
   return { failed, textSent }
+}
+
+/** Files (and their text) into the outbox; those that can't wait there (no copy could be kept) come back */
+async function outboxOrBack(
+  accountId: string,
+  token: string,
+  files: PendingFile[],
+  opts: PostFilesOptions & { referenceIds?: string[]; tried?: boolean }
+): Promise<{ failed: PendingFile[]; textSent: boolean }> {
+  try {
+    await queueMessage(accountId, token, { ...opts, text: opts.caption ?? '', files })
+    return { failed: [], textSent: true }
+  } catch (err) {
+    showToast(t('notices:chatOutbox.notKept', { error: errorText(err) }), 'error')
+    return { failed: files, textSent: !opts.caption }
+  }
 }
 
 // --- Conversations --------------------------------------------------------------

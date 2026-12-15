@@ -6,6 +6,23 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Chat without a connection**: messages you send offline, or while the server can't be reached, wait in
+  the conversation, marked **Waiting to send**, and go by themselves once the server can be reached, in the
+  order written. **Edit** puts one back in the message box, **Remove** takes it away. Files added offline
+  (picked, dragged in or pasted) are kept as copies on this computer and uploaded from there, so moving the
+  original doesn't matter; past about 500 MB of waiting files Hubbub says how much it keeps. Waiting messages
+  are kept when you quit, show with a small cloud in the sidebar, and are listed under **Messages** behind the
+  cloud button at the top right ("2 messages to Design team").
+
+### Changed
+
+- **A chat message that couldn't be sent** is no longer lost when you quit. One that failed because the
+  connection went is sent again by itself when it's back, without sending it twice if the server got it
+  after all; one the server refused stays with the reason, **Try again**, **Edit** and **Remove**, and the
+  messages after it to the same conversation wait behind it.
+
 ## [0.17.0] - 2026-12-15
 
 ### Added

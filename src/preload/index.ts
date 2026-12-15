@@ -48,6 +48,12 @@ const api: HubbubApi = {
     return () => ipcRenderer.removeListener('upload:progress', listener)
   },
   cancelUpload: (id) => invoke('upload:cancel', id),
+  chatOutbox: {
+    keep: (accountId, id, name, data) => invoke('chatOutbox:keep', accountId, id, name, data),
+    read: (accountId, id, name) => invoke('chatOutbox:read', accountId, id, name),
+    drop: (accountId, id) => invoke('chatOutbox:drop', accountId, id),
+    keepOnly: (accountId, ids) => invoke('chatOutbox:keepOnly', accountId, ids)
+  },
   downloadFile: (accountId, remotePath, name) => invoke('files:download', accountId, remotePath, name),
   showDownloaded: (path) => invoke('files:showDownloaded', path),
   downloads: {

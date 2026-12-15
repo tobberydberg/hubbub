@@ -376,5 +376,8 @@
   },
   "noTalk": {
     "notNextcloud": "This does not look like a Nextcloud server: it didn’t say what it has."
+  },
+  "chatOutbox": {
+    "copyGone": "The copy kept on this computer is gone"
   }
 }

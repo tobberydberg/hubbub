@@ -59,6 +59,27 @@ messages on Ctrl/⌘+Enter**.
 
 Press <kbd>↑</kbd> in an empty message box to edit your last message. Drafts are kept, also after a restart.
 
+### Without a connection
+
+You can write and send while you're offline, or while the server can't be reached. A message you send waits
+in the conversation, marked **Waiting to send**, and goes by itself once the server can be reached again, in
+the order you wrote it. Until then **Edit** puts it back in the message box (with its files) and **Remove**
+takes it away. Waiting messages are also listed under **Messages** behind the cloud button at the top right
+("2 messages to Design team"), and the conversation shows a small cloud in the sidebar.
+
+- **Files** you add offline (picked, dragged in or pasted) are marked **Waiting for connection**, and Hubbub
+  keeps a copy of each on this computer. The copy is what's uploaded, so moving or deleting the original
+  meanwhile doesn't matter. Copies are removed once the message is sent or the file taken out. There's no
+  limit on size, but past about 500 MB of waiting files Hubbub says how much it keeps.
+- **A message that doesn't get through** because the connection went also waits, and goes once it's back.
+  Hubbub looks in the conversation first, so a message the server got without answering isn't sent twice.
+- **A message the server refuses** (a file too large, your Nextcloud full, a conversation you left) stays
+  with the reason and **Try again**, **Edit** and **Remove**. Messages you write after it to the same
+  conversation wait behind it, so they arrive in order.
+
+Waiting messages and their files are kept when you quit Hubbub, and go when you're back. They're removed
+with the server if you remove it from Hubbub.
+
 ### Slash commands
 
 Type `/` for the list. Commands Hubbub doesn't know are sent as messages, so Talk bots still get them;

@@ -131,9 +131,7 @@
   "messageList": {
     "newMessagesSeparator": "New Messages",
     "newMessages": "New messages",
-    "me": "Me",
-    "failedToSend": "Failed to send",
-    "discard": "Discard"
+    "me": "Me"
   },
   "poll": {
     "error": "Poll: {{error}}",
@@ -349,7 +347,9 @@
       "fromFiles": "{{name}} (from Nextcloud Files)",
       "uploadFailed": "Upload failed",
       "progress": "{{percent}}% of {{total}}",
-      "cancelUpload": "Cancel the upload"
+      "cancelUpload": "Cancel the upload",
+      "waiting": "Waiting for connection",
+      "waitingTitle": "{{name}} is kept on this computer and uploaded when you’re back online"
     },
     "editHint": "Escape to <cancel>cancel</cancel> • Enter to <save>save</save>"
   },
@@ -670,5 +670,15 @@
     "meetings": "Meetings",
     "noTitle": "(no title)",
     "next": "Next: {{time}}"
+  },
+  "outbox": {
+    "label": "Message to {{room}}",
+    "group_one": "{{count}} message to {{room}}",
+    "group_other": "{{count}} messages to {{room}}",
+    "waiting": "Waiting to send",
+    "waitingTitle": "Sent by itself when you’re back online",
+    "behind": "Waits for the message above",
+    "held": "Not sent",
+    "fileSent": "Sent"
   }
 }

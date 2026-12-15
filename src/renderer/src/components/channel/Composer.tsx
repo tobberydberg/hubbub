@@ -43,9 +43,9 @@ import {
   stopWaiting,
   uploadNow
 } from '@renderer/sync/attachments'
-import { media } from '@shared/ipc'
 import { formatBytes } from '@renderer/lib/messages'
 import { FileTypeIcon } from './Attachments'
+import { useWaitingThumb } from './OutboxPost'
 import { VoiceRecorder } from './VoiceRecorder'
 import { SmartPicker } from './SmartPicker'
 import { OfferTimes } from '../common/OfferTimes'
@@ -1114,7 +1114,8 @@ function AttachmentChip({
   onRetry: () => void
 }) {
   const { t } = useTranslation(['chat', 'common'])
-  const src = file.preview ?? (file.fileId ? media.preview(accountId, file.fileId, 128) : undefined)
+  // Waiting for the connection after a restart: from the copy kept of it
+  const src = useWaitingThumb(accountId, file)
   const up = file.upload
   const fraction = up?.total ? Math.min(1, up.sent / up.total) : 0
   return (
@@ -1123,9 +1124,11 @@ function AttachmentChip({
       title={
         up?.state === 'failed'
           ? t('composer.file.uploadFailedTitle', { name: file.name, error: up.error ?? '' })
-          : file.path
-            ? t('composer.file.fromFiles', { name: file.name })
-            : file.name
+          : up?.state === 'waiting'
+            ? t('composer.file.waitingTitle', { name: file.name })
+            : file.path
+              ? t('composer.file.fromFiles', { name: file.name })
+              : file.name
       }
     >
       {src ? (
@@ -1140,14 +1143,16 @@ function AttachmentChip({
         <span className="composer-file-size">
           {up?.state === 'failed'
             ? t('composer.file.uploadFailed')
-            : up?.state === 'uploading'
-              ? t('composer.file.progress', {
-                  percent: Math.floor(fraction * 100),
-                  total: formatBytes(up.total)
-                })
-              : [file.size !== undefined ? formatBytes(file.size) : '', file.path ? 'Nextcloud' : '']
-                  .filter(Boolean)
-                  .join(' · ')}
+            : up?.state === 'waiting'
+              ? t('composer.file.waiting')
+              : up?.state === 'uploading'
+                ? t('composer.file.progress', {
+                    percent: Math.floor(fraction * 100),
+                    total: formatBytes(up.total)
+                  })
+                : [file.size !== undefined ? formatBytes(file.size) : '', file.path ? 'Nextcloud' : '']
+                    .filter(Boolean)
+                    .join(' · ')}
         </span>
         {up?.state === 'uploading' && (
           <span className="composer-file-bar">

@@ -1,13 +1,16 @@
 import { create } from 'zustand'
+import type { OutboxCopy } from '@shared/ipc'
 import { t } from '@renderer/i18n'
 import { listOf, readStoredMap, withStrings } from '@renderer/lib/stored-state'
 
 // Files waiting in a message box until the message is sent, as in Mattermost: from this computer
 // (uploaded as soon as they're added, see sync/attachments.ts) or already in Nextcloud (shared when sent).
-// Kept per draft, so they stay when you switch conversations; uploaded ones also across restarts.
+// Kept per draft, so they stay when you switch conversations; uploaded ones also across restarts, and so
+// do those added without a connection, whose copy waits on this computer (see sync/chat-outbox.ts).
 
 export interface FileUpload {
-  state: 'uploading' | 'done' | 'failed'
+  /** `waiting`: for the connection, as a copy kept on this computer */
+  state: 'uploading' | 'done' | 'failed' | 'waiting'
   sent: number
   total: number
   /** Where it went, once there */
@@ -26,6 +29,8 @@ export interface PendingFile {
   mime?: string
   /** From this computer */
   file?: File
+  /** From this computer without a connection: the copy kept of it, uploaded when the connection is back */
+  copy?: OutboxCopy
   /** Already in Nextcloud: its path in the user's files */
   path?: string
   /** For Nextcloud's preview of a file already there */
@@ -77,6 +82,16 @@ export function patchUpload(id: string, change: Partial<FileUpload>): void {
         ? { ...f, upload: { ...(f.upload ?? { state: 'uploading', sent: 0, total: 0 }), ...change } }
         : f
     )
+  )
+}
+
+/** Changes a waiting file itself, wherever it waits (its copy) */
+export function patchAttachment(id: string, change: Partial<Pick<PendingFile, 'copy' | 'upload'>>): void {
+  const found = findAttachment(id)
+  if (!found) return
+  set(
+    found.draftKey,
+    filesOf(found.draftKey).map((f) => (f.id === id ? { ...f, ...change } : f))
   )
 }
 
@@ -162,17 +177,26 @@ export function setWaiting(draftKey: string, waiting: { caption?: string } | nul
   })
 }
 
-// Uploaded files and files from Nextcloud stay in their message box across restarts (those still on
-// their way, or failed, can't: their content is gone)
+// Uploaded files, files from Nextcloud and those waiting for the connection (by their copy) stay in their
+// message box across restarts (those still on their way, or failed, can't: their content is gone)
 const FILES_KEY = 'hubbub-draft-files'
 
-/** A file as kept across restarts: one in Nextcloud, by its path or where it was uploaded to */
+const isCopy = (v: unknown): v is OutboxCopy => withStrings('id', 'name')(v)
+
+/** A file as kept across restarts: one in Nextcloud, by its path or where it was uploaded to, or a copy */
 export const isKeptFile = (v: unknown): v is PendingFile =>
   withStrings('id', 'name')(v) &&
-  (typeof (v as PendingFile).path === 'string' || typeof (v as PendingFile).upload?.path === 'string')
+  (typeof (v as PendingFile).path === 'string' ||
+    typeof (v as PendingFile).upload?.path === 'string' ||
+    isCopy((v as PendingFile).copy))
 
 /** What of a waiting file is kept across restarts; null when it can't be */
 export function keptFile(f: PendingFile): PendingFile | null {
+  // Waiting for the connection (or on its way up from its copy): from the copy again
+  if (f.copy && f.upload?.state !== 'done') {
+    const { id, name, size, mime, copy } = f
+    return { id, name, size, mime, copy, upload: { state: 'waiting', sent: 0, total: size ?? 0 } }
+  }
   if (f.upload) {
     if (f.upload.state !== 'done' || !f.upload.path) return null
     const { path, draft } = f.upload

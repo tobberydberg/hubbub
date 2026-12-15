@@ -130,6 +130,19 @@ function loadQueue(accountId: string): Promise<void> {
   return done
 }
 
+/** Resolves once the changes kept for a server are read (those made meanwhile come after them) */
+export const queueReady = (accountId: string): Promise<void> => loadQueue(accountId)
+
+/** A removed server's changes, gone from here too (the main process takes away what it kept) */
+export function forgetQueue(accountId: string): void {
+  loaded.delete(accountId)
+  useOffline.setState((s) => {
+    const { [accountId]: _q, ...queues } = s.queues
+    const { [accountId]: _p, ...problems } = s.problems
+    return { queues, problems }
+  })
+}
+
 /** Servers whose changes couldn't be written to this computer (said once, until it works again) */
 const unkept = new Set<string>()
 /** Servers whose queue is in its own kind now (the one kept with the session's state is gone) */
@@ -168,6 +181,8 @@ export interface NewChange<D> {
   base?: string | null
   /** Changes in different lanes don't wait for each other (mail from a mail server, and Nextcloud) */
   lane?: string
+  /** Held from the start, with the reason (a chat message the server refused when it was sent) */
+  error?: string
 }
 
 /** Changes being sent right now, per server: a change made meanwhile isn't folded into them */
@@ -271,14 +286,18 @@ async function replay(accountId: string, auto: boolean): Promise<void> {
         {
           // Not sent for now (no connection, or the server didn't take it): it and those after it stay
           isConnectionError: shouldRetry,
-          // What's left in this lane, with the other lanes' changes (also those made meanwhile)
+          // What's left in this lane, with the other lanes' changes (also those made meanwhile). One kept
+          // stays as it is now (a part may have noted how far it got), with the reason it was held
           onProgress: (remaining) => {
             const keep = new Map(remaining.map((c) => [c.id, c]))
             return setQueue(
               accountId,
-              pendingChanges(accountId).flatMap((c) =>
-                !ids.has(c.id) ? [c] : keep.has(c.id) ? [keep.get(c.id) as PendingChange] : []
-              )
+              pendingChanges(accountId).flatMap((c) => {
+                if (!ids.has(c.id)) return [c]
+                const left = keep.get(c.id)
+                if (!left) return []
+                return [left.error === c.error ? c : { ...c, error: left.error }]
+              })
             )
           }
         }
@@ -359,13 +378,18 @@ export function startOffline(): void {
   const accountIds = (): string[] => Object.keys(useApp.getState().accounts)
   for (const id of accountIds()) void loadQueue(id).then(() => replayPending(id, true))
   let was: Record<string, string | undefined> = {}
+  let network = useApp.getState().networkOnline
   useApp.subscribe((s) => {
     const now: Record<string, string | undefined> = {}
+    // The computer's network back, while the server never seemed gone
+    const networkBack = s.networkOnline && !network
+    network = s.networkOnline
     for (const [id, a] of Object.entries(s.accounts)) {
       now[id] = a.status
       if (!loaded.has(id)) void loadQueue(id)
       // Back online
-      if (a.status === 'online' && was[id] !== 'online' && pendingChanges(id).length) void replayPending(id)
+      const back = a.status === 'online' && (was[id] !== 'online' || networkBack)
+      if (back && pendingChanges(id).length) void replayPending(id)
     }
     was = now
   })

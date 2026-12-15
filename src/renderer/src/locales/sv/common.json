@@ -335,7 +335,9 @@
       "hubbubLinkCopied": "Hubbub-länken har kopierats: den öppnar konversationen i Hubbub",
       "copyMeetingDetails": "Kopiera mötesinformation",
       "close": "Stäng konversationen",
-      "leave": "Lämna kanalen"
+      "leave": "Lämna kanalen",
+      "outboxWaiting": "Meddelanden väntar på att skickas",
+      "outboxHeld": "Ett meddelande kunde inte skickas"
     },
     "label": "Sidofält"
   },
@@ -415,7 +417,9 @@
     "offlineWaiting_other": "Offline: det här är det som finns sparat på den här datorn. {{count}} ändringar väntar på att skickas när du är tillbaka.",
     "keptSearch": "Hittat i e-posten som finns sparad på den här datorn: det går inte att söka på servern just nu.",
     "keptSearchDays_one": "Hittat i e-posten som finns sparad på den här datorn (det senaste {{count}} dygnet): det går inte att söka på servern just nu.",
-    "keptSearchDays_other": "Hittat i e-posten som finns sparad på den här datorn (de senaste {{count}} dagarna): det går inte att söka på servern just nu."
+    "keptSearchDays_other": "Hittat i e-posten som finns sparad på den här datorn (de senaste {{count}} dagarna): det går inte att söka på servern just nu.",
+    "messages": "Meddelanden",
+    "largeCopies": "{{size}} i filer sparas på den här datorn för de här meddelandena."
   },
   "offer": {
     "noAddress": "Din kalender har ingen adress, så dina upptagna tider är okända.",
