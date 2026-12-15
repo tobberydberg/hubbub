@@ -30,6 +30,8 @@ protocols:
   - name: Email link
     schemes: [mailto]
 
+# Signed with a Developer ID when the release workflow has one (MAC_CERTS), and then notarized too (the APPLE_*
+# variables, which the workflow sets only then); else with Hubbub's own certificate by scripts/after-pack.cjs
 mac:
   category: public.app-category.social-networking
   icon: build/icon.png

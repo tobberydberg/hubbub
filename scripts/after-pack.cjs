@@ -7,10 +7,11 @@
 //    them (Hubbub's own page is on app://hubbub/, see src/main/app-protocol.ts). The fuses must be flipped before signing, which
 //    happens below on macOS, so electron-builder's own `electronFuses` (applied after this hook) isn't used.
 //
-// 2. macOS: signs the app with Hubbub's own (self-signed) certificate. Hubbub isn't signed by an Apple
-//    Developer ID. Signed ad hoc, every build is a different app to macOS, so permissions like Screen
-//    Recording are lost on each update. Signed with the same certificate every time, macOS knows it is
-//    the same app.
+// 2. macOS without an Apple Developer ID: signs the app with Hubbub's own (self-signed) certificate. Signed
+//    ad hoc, every build is a different app to macOS, so permissions like Screen Recording are lost on each
+//    update. Signed with the same certificate every time, macOS knows it is the same app. With a Developer
+//    ID (MAC_CERTS in the release workflow), electron-builder signs and notarizes the app after this hook
+//    instead, and this part doesn't run.
 //
 //    Runs only when HUBBUB_MAC_SIGN is set (the release workflow sets it, along with electron-builder's
 //    own signing turned off by mac.identity=null):

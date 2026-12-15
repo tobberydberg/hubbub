@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Which signatures an update of the macOS app may have. codesign is a stand-in here that knows each app's
@@ -129,6 +130,10 @@ describe('the Developer ID requirement', () => {
         'certificate 1[field.1.2.840.113635.100.6.2.6] exists and ' +
         'certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "VGBA77JB93"'
     )
+  })
+  it('is the one the release workflow checks a Developer ID build against', () => {
+    const workflow = readFileSync(resolve(__dirname, '../../.github/workflows/release.yml'), 'utf8')
+    expect(workflow).toContain(`'=${DEVELOPER_ID_REQUIREMENT}'`)
   })
   it('an update is checked against the running app’s own requirement first, then the Developer ID', () => {
     expect(updateRequirements('identifier "x" and certificate root = H"ab"')).toEqual([

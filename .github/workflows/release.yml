@@ -51,6 +51,38 @@ jobs:
             exit 1
           fi
 
+      # A build signed with Apple's Developer ID (MAC_CERTS) must also be notarized, or macOS refuses to open
+      # it: with an App Store Connect API key (APPLE_API_KEY, the contents of its AuthKey_….p8 file, with
+      # APPLE_API_KEY_ID and APPLE_API_ISSUER), or else an Apple ID (APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and
+      # APPLE_TEAM_ID). Without either, nothing is built. Builds without a Developer ID are never notarized.
+      - name: Check the macOS notarization credentials
+        if: runner.os == 'macOS' && env.HAS_MAC_CERT == 'true'
+        shell: bash
+        env:
+          API_KEY: ${{ secrets.APPLE_API_KEY }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$API_KEY" ] && [ -n "$API_KEY_ID" ] && [ -n "$API_ISSUER" ]; then
+            case "$API_KEY" in
+              *"-----BEGIN PRIVATE KEY-----"*) ;;
+              *) echo "::error::APPLE_API_KEY must be the contents of the AuthKey_….p8 file"; exit 1 ;;
+            esac
+            notary=api-key
+          elif [ -n "$APPLE_ID" ] && [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            notary=apple-id
+          else
+            echo "::error::MAC_CERTS is set, but not how to notarize: add APPLE_API_KEY, APPLE_API_KEY_ID and APPLE_API_ISSUER (or APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD and APPLE_TEAM_ID)"
+            exit 1
+          fi
+          echo "Notarizing with the $notary credentials"
+          echo "HUBBUB_NOTARY=$notary" >> "$GITHUB_ENV"
+          # electron-builder signs the disk images too, so that they can be notarized (scripts/notarize-dmgs.mjs)
+          echo "SIGNING_ARGS=-c.dmg.sign=true" >> "$GITHUB_ENV"
+
       - name: Install rpm tooling
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y rpm
@@ -82,17 +114,22 @@ jobs:
       # once under System Settings → Privacy & Security, and without WIN_CSC_LINK Windows shows a
       # SmartScreen prompt.
       #
+      # With a Developer ID, electron-builder signs the macOS app with it (hardened runtime, with
+      # build/entitlements.mac.plist), then notarizes it and staples the ticket to it, before it makes the
+      # disk images and the zip the updater downloads.
+      #
       # Without a Developer ID, the macOS app is signed by scripts/after-pack.cjs: with Hubbub's own
       # self-signed certificate (MAC_SELF_SIGNED_P12 and MAC_SELF_SIGNED_PASSWORD), so that macOS sees
       # every version as the same app and keeps permissions like Screen Recording across updates, or
-      # else ad hoc, as Apple Silicon refuses to open an app whose bundle isn't sealed.
+      # else ad hoc, as Apple Silicon refuses to open an app whose bundle isn't sealed. Such a build is
+      # never notarized.
       - name: Disable code signing when no certificate is configured
         if: (runner.os == 'macOS' && env.HAS_MAC_CERT != 'true') || (runner.os == 'Windows' && env.HAS_WIN_CERT != 'true')
         shell: bash
         run: |
           echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
           if [ "$RUNNER_OS" = macOS ]; then
-            echo "SIGNING_ARGS=-c.mac.identity=null" >> "$GITHUB_ENV"
+            echo "SIGNING_ARGS=-c.mac.identity=null -c.mac.notarize=false" >> "$GITHUB_ENV"
             echo "HUBBUB_MAC_SIGN=1" >> "$GITHUB_ENV"
           fi
 
@@ -130,18 +167,38 @@ jobs:
       - name: Package
         shell: bash
         run: |
+          # Notarization, only with a Developer ID, with the credentials checked above. electron-builder reads
+          # the API key from a file: it's written for this step only, readable by this job's user alone
+          case "$HUBBUB_NOTARY" in
+            api-key)
+              export APPLE_API_KEY="$RUNNER_TEMP/notarization/AuthKey.p8"
+              trap 'rm -rf "$RUNNER_TEMP/notarization"' EXIT
+              (umask 077 && mkdir -p "$RUNNER_TEMP/notarization" && printf '%s\n' "$NOTARY_API_KEY" > "$APPLE_API_KEY")
+              unset APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID ;;
+            apple-id)
+              unset APPLE_API_KEY_ID APPLE_API_ISSUER ;;
+            *)
+              unset APPLE_API_KEY_ID APPLE_API_ISSUER APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID ;;
+          esac
+          unset NOTARY_API_KEY
           # electron-builder treats an empty CSC_LINK as a certificate path, so drop unset secrets
-          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
+          for v in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID WIN_CSC_LINK WIN_CSC_KEY_PASSWORD; do
             if [ -z "${!v}" ]; then unset "$v"; fi
           done
           npx electron-builder ${{ matrix.args }} --publish never $SIGNING_ARGS
+          # electron-builder notarizes the app, not the disk images
+          if [ -n "$HUBBUB_NOTARY" ]; then node scripts/notarize-dmgs.mjs dist; fi
         env:
-          # macOS signing (base64 .p12) and notarization
+          # macOS signing with a Developer ID (base64 .p12)
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CERTS || '' }}
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CERTS_PASSWORD || '' }}
-          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
-          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
-          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          # and notarization (see "Check the macOS notarization credentials")
+          NOTARY_API_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY || '' }}
+          APPLE_API_KEY_ID: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY_ID || '' }}
+          APPLE_API_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
           # Windows signing (base64 .pfx)
           WIN_CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
           WIN_CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
@@ -161,6 +218,62 @@ jobs:
             esac
           done
 
+      # The same for a Developer ID build: signed with Hubbub's Developer ID, so that updates of it must be
+      # too (macOS's own updater takes only those), and notarized with the ticket stapled, in the app, in
+      # the zip the updater downloads, and in the disk image
+      - name: Check that the macOS app is signed with Hubbub's Developer ID and notarized
+        if: runner.os == 'macOS' && env.HAS_MAC_CERT == 'true'
+        shell: bash
+        run: |
+          # DEVELOPER_ID_REQUIREMENT in src/main/mac-update.ts
+          requirement='=identifier "io.github.tobberydberg.hubbub" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists and certificate leaf[field.1.2.840.113635.100.6.1.13] exists and certificate leaf[subject.OU] = "VGBA77JB93"'
+          fail() { echo "::error::$1"; exit 1; }
+          check_app() {
+            codesign --verify --deep --strict "$1"
+            designated="$(codesign -d -r- "$1" 2>&1 | sed -n 's/^designated => //p' | tr -d '"')"
+            echo "$1: $designated"
+            case "$designated" in
+              *" or "*) fail "$1 has more than one designated requirement" ;;
+              "identifier io.github.tobberydberg.hubbub and anchor apple generic and "*"certificate leaf[subject.OU] = VGBA77JB93") ;;
+              *) fail "$1 is not signed with Hubbub's Developer ID" ;;
+            esac
+            codesign --verify --deep --strict -R "$requirement" "$1" || fail "$1 is not signed with Hubbub's Developer ID"
+            codesign --verify -R '=notarized' "$1" || fail "$1 is not notarized"
+            assessment="$(spctl -a -vvv -t exec "$1" 2>&1)" || true
+            echo "$assessment"
+            case "$assessment" in
+              *"accepted"*"source=Notarized Developer ID"*) ;;
+              # Gatekeeper turned off on the runner: the codesign check above stands in for it
+              *"security disabled"* | *"assessments disabled"*) echo "::warning::Gatekeeper is off on this runner" ;;
+              *) fail "Gatekeeper doesn't accept $1 as notarized" ;;
+            esac
+            xcrun stapler validate "$1" || fail "$1 has no notarization ticket stapled"
+          }
+          for app in dist/mac*/Hubbub.app; do check_app "$app"; done
+          for zip in dist/*.zip; do
+            unzipped="$(mktemp -d)"
+            ditto -x -k "$zip" "$unzipped"
+            check_app "$unzipped/Hubbub.app"
+            rm -rf "$unzipped"
+          done
+          for dmg in dist/*.dmg; do
+            codesign --verify --strict "$dmg" || fail "$dmg is not signed"
+            xcrun stapler validate "$dmg" || fail "$dmg has no notarization ticket stapled"
+          done
+          # Stapling changed the disk images after electron-builder wrote latest-mac.yml
+          node -e '
+            const { createHash } = require("node:crypto")
+            const fs = require("node:fs")
+            const info = require("js-yaml").load(fs.readFileSync("dist/latest-mac.yml", "utf8"))
+            for (const f of info.files) {
+              const data = fs.readFileSync("dist/" + f.url)
+              if (data.length !== f.size || createHash("sha512").update(data).digest("base64") !== f.sha512) {
+                console.error("::error::latest-mac.yml has the wrong size or checksum for " + f.url)
+                process.exit(1)
+              }
+            }
+          '
+
       # The installers and the latest*.yml files the updater reads, as electron-builder would publish them
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -176,6 +289,11 @@ jobs:
             dist/*.rpm
             dist/*.blockmap
             dist/latest*.yml
+
+      - name: Remove the notarization key
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/notarization"
 
   publish:
     name: Upload to the draft release
