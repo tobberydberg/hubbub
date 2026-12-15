@@ -97,6 +97,8 @@ A few things to know:
 | Previous conversation | <kbd>K</kbd> or <kbd>↑</kbd> | <kbd>K</kbd> or <kbd>↑</kbd> |
 | Choose more conversations | <kbd>⇧</kbd><kbd>↓</kbd> or <kbd>⇧</kbd><kbd>↑</kbd> or <kbd>⇧</kbd><kbd>J</kbd> or <kbd>⇧</kbd><kbd>K</kbd> | <kbd>Shift</kbd><kbd>↓</kbd> or <kbd>Shift</kbd><kbd>↑</kbd> or <kbd>Shift</kbd><kbd>J</kbd> or <kbd>Shift</kbd><kbd>K</kbd> |
 | Choose the open conversation, or not | <kbd>X</kbd> | <kbd>X</kbd> |
+| Open the chosen conversation in its own window <br>_With the message shown off_ | <kbd>↩</kbd> | <kbd>Enter</kbd> |
+| Close a message’s own window <br>_In a message’s own window_ | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
 | Choose all that are loaded | <kbd>⌘</kbd><kbd>A</kbd> | <kbd>Ctrl</kbd><kbd>A</kbd> |
 | Choose none | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
 | Write a new message | <kbd>C</kbd> | <kbd>C</kbd> |
@@ -238,5 +240,7 @@ A few things to know:
 | Open the row | <kbd>↩</kbd> | <kbd>Enter</kbd> |
 | Close or open a category <br>_On a category in the sidebar_ | <kbd>←</kbd> or <kbd>→</kbd> | <kbd>←</kbd> or <kbd>→</kbd> |
 | Move it up or down, as dragging does <br>_On a server or a button in the left bar, or on a task sorted in your own order_ | <kbd>⌥</kbd><kbd>↑</kbd> or <kbd>⌥</kbd><kbd>↓</kbd> | <kbd>Alt</kbd><kbd>↑</kbd> or <kbd>Alt</kbd><kbd>↓</kbd> |
+| Go to the button before or after <br>_In the dock under the sidebar_ | <kbd>←</kbd> or <kbd>→</kbd> | <kbd>←</kbd> or <kbd>→</kbd> |
+| Move it left or right, as dragging does <br>_On a button in the dock under the sidebar_ | <kbd>⌥</kbd><kbd>←</kbd> or <kbd>⌥</kbd><kbd>→</kbd> | <kbd>Alt</kbd><kbd>←</kbd> or <kbd>Alt</kbd><kbd>→</kbd> |
 
 <!-- shortcuts:end -->

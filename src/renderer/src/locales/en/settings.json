@@ -42,7 +42,8 @@
         "writing": "Writing",
         "signatures": "Signatures",
         "invitations": "Invitations and rules",
-        "offline": "Offline and security"
+        "offline": "Offline and security",
+        "labels": "Labels"
       },
       "calendar": {
         "calendars": "Calendars",
@@ -83,6 +84,7 @@
       "devices": "Audio and video"
     },
     "mail": {
+      "mail-accounts": "Mail accounts",
       "reading": "Reading",
       "writing": "Writing",
       "signatures": "Signatures",
@@ -91,7 +93,9 @@
       "rules": "Rules",
       "suggestions": "Suggested contacts",
       "offline": "Offline",
-      "security": "Signing and encryption"
+      "security": "Signing and encryption",
+      "labels": "Labels",
+      "blocked": "Blocked senders"
     },
     "calendar": {
       "access": "What Hubbub may do",
@@ -344,6 +348,28 @@
       "subOne": "Leave out the server’s icon and the button to add a server; its unread and mention badges go on Chat. Add a server from the menu (File → Add Server…).",
       "subMany": "Only with a single server: with more, the server icons are how to switch between them."
     },
+    "railStyle": {
+      "title": "Style",
+      "bar": "Bar with names",
+      "barSub": "Apps on a bar at the far left, with their names.",
+      "dock": "Dock under the sidebar",
+      "dockSub": "No bar: the apps sit at the bottom of the sidebar, the server at its top."
+    },
+    "railList": {
+      "barTitle": "What’s on the bar",
+      "barSub": "Switch off what you rarely use: it moves under More. With everything on, there’s no More button. Drag to change the order.",
+      "dockTitle": "What’s in the dock",
+      "dockSub": "Drag to choose the order. The first ones that fit are in the dock, the rest under More; a wider sidebar fits more.",
+      "room_one": "Room for {{count}} in the dock at this width · the rest go under More",
+      "room_other": "Room for {{count}} in the dock at this width · the rest go under More",
+      "onBar": "On the bar",
+      "underMore": "Under More",
+      "inDock": "In the dock",
+      "move": "Drag, or Alt+↑ ↓, to move",
+      "moveName": "Move {{name}} (Alt+↑ ↓)",
+      "onBarName": "{{name}} on the bar",
+      "shortcut": "{{name}} (shortcut)"
+    },
     "railOrder": {
       "title": "Order of the buttons",
       "sub": "Drag the buttons in the left bar into the order you like.",
@@ -534,6 +560,12 @@
       "title": "Write in plain text",
       "sub": "New messages start without formatting."
     },
+    "font": {
+      "title": "Font for new messages",
+      "sub": "New messages, replies and forwards are written in this font and size. A quoted message keeps its own.",
+      "font": "Font",
+      "size": "Size"
+    },
     "undoSend": {
       "title": "Time to take back a sent message",
       "sub": "Sending waits this long, with Undo, before the message goes.",
@@ -626,6 +658,138 @@
       "sub": "Unfolded in the list, a line per message on a dotted line (click one to show it), or only in the reader. Click the conversation again to fold it.",
       "list": "Unfold it in the list",
       "reader": "Only in the reader"
+    },
+    "preview": {
+      "title": "Preview of the message",
+      "sub": "The first words of each message, under its subject. Without it, rows are shorter and more messages fit.",
+      "off": "Off",
+      "one": "One line",
+      "two": "Two lines"
+    },
+    "labelsAt": {
+      "title": "Labels in the list",
+      "sub": "After the subject, on a row of their own under the preview (the whole subject stays readable), or not at all.",
+      "subject": "After the subject",
+      "row": "On their own row",
+      "off": "Off"
+    }
+  },
+  "mailAccounts": {
+    "intro": "Every mail account Hubbub shows: your servers’ own, Microsoft accounts and the ones you add. An added account shows in every server’s Mail, unless you choose otherwise.",
+    "none": "No mail accounts yet.",
+    "add": "Add mail account",
+    "kind": {
+      "nextcloud": "Nextcloud Mail",
+      "imap": "Mail server (IMAP)",
+      "microsoft": "Microsoft",
+      "google": "Google",
+      "icloud": "iCloud",
+      "yahoo": "Yahoo",
+      "other": "Mail server (IMAP)"
+    },
+    "onServer": "with {{server}}",
+    "unified": "In All accounts",
+    "unifiedSub": "Its Inbox, Sent and the other folders chosen under Reading, together with the other accounts’ at the top of Mail’s sidebar.",
+    "shownIn": "Shows in",
+    "everyServer": "Every server’s Mail",
+    "onlyIn": "Only in the Mail of:",
+    "nowhere": "Choose a server, or it shows nowhere.",
+    "serverSettings": "Change server settings…",
+    "hideSettings": "Hide server settings",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "remove": "Remove…",
+    "removeTitle": "Remove {{name}} from Hubbub?",
+    "removeText": "Hubbub forgets this account: its password, what it kept on this computer to read offline, and its messages waiting to be sent later. The mail itself stays on the server.",
+    "removeConfirm": "Remove",
+    "microsoftHow": "Signed in, and removed, under Microsoft.",
+    "microsoftSettings": "Microsoft settings",
+    "nextcloudHow": "Your server’s Nextcloud Mail: chosen under Account below, its accounts set up in Nextcloud Mail.",
+    "imapHow": "Your server’s own mail server: set up under Account below."
+  },
+  "mailAdd": {
+    "title": "Add a mail account",
+    "back": "Back",
+    "tiles": {
+      "google": {
+        "name": "Google",
+        "sub": "Gmail, Workspace"
+      },
+      "icloud": {
+        "name": "iCloud",
+        "sub": "icloud.com, me.com"
+      },
+      "microsoft": {
+        "name": "Microsoft",
+        "sub": "Outlook.com, 365"
+      },
+      "yahoo": {
+        "name": "Yahoo",
+        "sub": "yahoo.com"
+      },
+      "nextcloud": {
+        "name": "Nextcloud Mail",
+        "sub": "On your server"
+      },
+      "other": {
+        "name": "Other",
+        "sub": "Any mail address"
+      }
+    },
+    "footnote": "Added accounts show in Mail with the others: their folders in the sidebar, in All accounts, and as a From address when you write.",
+    "email": "Email address",
+    "appPassword": "App password",
+    "password": "Password",
+    "name": "Your name",
+    "add": "Add account",
+    "adding": "Connecting…",
+    "otherInstead": "Enter the servers yourself",
+    "exists": "This address is already added.",
+    "readingFails": "Couldn’t read mail: {{error}}",
+    "refused": "{{error}}. Check that you used an app password made for Hubbub, not your account’s own password.",
+    "testServer": "Testing: connects to {{server}} instead of the provider.",
+    "unencrypted": "unencrypted",
+    "google": {
+      "explain": "Google needs an <b>app password</b> for Hubbub: turn on 2-Step Verification for your Google account, then make an app password and paste it here. Works for Gmail, and for Google Workspace when your organisation allows it.",
+      "link": "Open Google’s page ›",
+      "placeholder": "you@gmail.com"
+    },
+    "icloud": {
+      "explain": "iCloud needs an <b>app-specific password</b> for Hubbub: sign in to your Apple Account, choose Sign-In and Security › App-Specific Passwords, and make one.",
+      "link": "Open Apple’s page ›",
+      "placeholder": "you@icloud.com",
+      "username": "Hubbub signs in with your address, or with the part before the @ when iCloud asks for that."
+    },
+    "yahoo": {
+      "explain": "Yahoo needs an <b>app password</b> for Hubbub: in your Yahoo account’s security settings, choose Generate app password and make one.",
+      "link": "Open Yahoo’s page ›",
+      "placeholder": "you@yahoo.com"
+    },
+    "microsoft": {
+      "explain": "Outlook.com, Hotmail and work or school accounts sign in with Microsoft, as Microsoft 365 does. Its mail shows in Mail with the server you choose.",
+      "server": "With the server",
+      "signIn": "Sign in with Microsoft",
+      "needsRegistration": "Signing in with Microsoft needs an app registration first:",
+      "settings": "Microsoft settings",
+      "more": "More choices in Microsoft settings"
+    },
+    "nextcloud": {
+      "explain": "Nextcloud Mail is your server’s own mail: the accounts you have in Nextcloud Mail show in Hubbub as they are. Choose it for a server here; add or change its accounts in Nextcloud Mail.",
+      "use": "Use Nextcloud Mail",
+      "inUse": "In use",
+      "unavailable": "Not on this server",
+      "open": "Open Nextcloud Mail ›"
+    },
+    "other": {
+      "finding": "Looking for the servers…",
+      "found": "Found the servers for {{domain}}",
+      "servers": "IMAP {{imap}} · SMTP {{smtp}}",
+      "noSmtp": "none (reading only)",
+      "notFound": "No settings were found for {{domain}}. Enter them below.",
+      "change": "Change server settings…",
+      "needServer": "Enter the server for incoming mail.",
+      "isPreset": "This is a {{provider}} address, which needs an app password.",
+      "usePreset": "Add it as {{provider}}"
     }
   },
   "invitations": {
@@ -1032,6 +1196,8 @@
     "railLarge": "rail big size",
     "railLabels": "rail labels text",
     "railSimple": "rail server icon",
+    "railStyle": "rail left bar style dock bar names sidebar bottom",
+    "railMore": "rail left bar more hide apps dock order pin",
     "railShortcuts": "rail links folders pin",
     "railOrder": "rail drag reset usual order",
     "showArchived": "archive sidebar categories",
@@ -1064,6 +1230,7 @@
     "mailConversations": "threads threading",
     "mailTrustedImages": "images remote content trusted senders tracking",
     "mailPlainText": "html formatting",
+    "mailFont": "font typeface size text default arial georgia verdana times courier",
     "mailUndoSend": "undo send delay",
     "mailTemplates": "canned responses",
     "mailReceiptDefault": "mdn receipt",
@@ -1112,9 +1279,16 @@
     "eventTalk": "talk conversation call meeting new event video chat",
     "mailUnified": "all accounts unified inboxes combined merged together one inbox folders",
     "mailAccountNames": "account name label rename nickname",
+    "mailAdded": "add mail account accounts gmail google workspace icloud yahoo outlook app password imap remove all accounts unified shown in servers",
     "mailSenderPictures": "avatar photo picture face profile image initials",
     "mailUnreadStyle": "unread dot bar bold marker new mail indicator",
-    "mailUnfold": "unfold expand thread conversation tree lines thunderbird"
+    "mailUnfold": "unfold expand thread conversation tree lines thunderbird",
+    "mailPreview": "preview snippet first words lines compact dense rows",
+    "mailLabelsInList": "labels tags categories chips colours colors list row",
+    "mailLabels": "labels tags categories colours colors rename delete new manage keywords",
+    "mailQuota": "quota mailbox size storage space full usage biggest",
+    "mailBlocked": "block blocked sender spam junk domain unblock",
+    "mailReaderPlace": "reading pane preview layout below right off window double-click split"
   },
   "callsUx": {
     "selfView": {
@@ -1330,7 +1504,7 @@
       },
       "mail": {
         "title": "New mail",
-        "sub": "Messages arriving in your inbox. Several at once are summed up in one notification."
+        "sub": "Messages arriving in your inbox. Several at once are summed up in one notification. Below, choose for each mail account which mail notifies; unread counts stay as they are."
       },
       "events": {
         "title": "Event reminders",
@@ -1377,10 +1551,68 @@
       "shares": "shares shared files folders",
       "mentions": "mentions comments text documents",
       "nextcloud": "nextcloud notifications other updates bell",
-      "mail": "notify notification new mail"
+      "mail": "notify notification new mail",
+      "mailAccounts": "mail account inbox replies notify per account"
+    },
+    "mailAccounts": {
+      "title": "New mail, per account",
+      "for": "New mail notifications for {{account}}",
+      "onServer": "{{account}} on {{server}}",
+      "all": "All new mail in the inbox",
+      "vip": "Only VIPs and replies to me",
+      "none": "None"
     }
   },
   "noTalk": {
     "withoutTalk": "Chat, calls and threads aren’t on {{servers}}: the server doesn’t have Talk. Everything else it has shows as usual."
+  },
+  "mailLabels": {
+    "intro": "Your labels on all your mail accounts, with their colours. They’re kept on the mail server, so other mail apps see them too.",
+    "oneLabel": "A label with the same name on several accounts is one label here: renaming or recolouring it changes it on all of them. Deleting a label removes it from the messages too, on the server.",
+    "progress": "Changing labels: {{done}} of {{total}} messages",
+    "working": "Changing labels…",
+    "none": "No labels yet.",
+    "new": "New label",
+    "newName": "Label name",
+    "create": "Create",
+    "rename": "Rename",
+    "delete": "Delete",
+    "color": "Change the colour",
+    "colorOf": "Colour of {{name}}",
+    "count_one": "{{count}} message",
+    "count_other": "{{count}} messages",
+    "counting": "Counting the messages with it…",
+    "noCounts": "Nextcloud Mail doesn’t say how many messages have each label, so there are no counts for it.",
+    "keptHere": "Your mail server can’t keep label colours, so they’re kept on this computer.",
+    "msNoColors": "To see and change Outlook’s colours for {{accounts}}, sign in to that Microsoft account again (Settings › Microsoft 365)."
+  },
+  "mailQuota": {
+    "title": "Mailbox size",
+    "titleFor": "Mailbox size of {{name}}",
+    "reading": "Asking the server…",
+    "used": "{{used}} of {{limit}} used ({{percent}}%)",
+    "microsoft": "Not available for Microsoft accounts.",
+    "unknown": "The mail server doesn’t say.",
+    "warn": "Almost full: delete or archive some mail before new mail can’t arrive."
+  },
+  "mailBlock": {
+    "intro": "Mail from these senders goes straight to Junk. Block a sender from a message’s menu (right-click it, or … in the reader).",
+    "none": "No one blocked. Block a sender from a message’s menu (right-click it, or … in the reader).",
+    "everyoneAt": "Everyone at {{domain}}",
+    "unblock": "Unblock",
+    "where": {
+      "sieve": "By a rule on the mail server",
+      "graph": "By a rule in Outlook",
+      "hubbub": "By Hubbub on this computer, while it runs"
+    }
+  },
+  "mailLayout": {
+    "place": {
+      "title": "Where the message shows",
+      "sub": "Next to the list, below it, or off: the list only, and a message opens in a window of its own. Double-click a message to open it in its own window in any of them.",
+      "right": "Right of the list",
+      "below": "Below the list",
+      "off": "Off (in its own window)"
+    }
   }
 }

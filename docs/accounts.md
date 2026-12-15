@@ -7,8 +7,10 @@ addresses in **Settings → Calendar → Calendars**, and Microsoft accounts in 
 ## Several Nextcloud servers
 
 Add as many Nextcloud servers as you like: **Add a server…** in Settings → Accounts, the **+** in the left
-bar, or **File → Add Server…** (see [Getting started](getting-started.md#add-your-server)). Each server has
-its icon in the left bar with its unread and mention counts; switch with ⌘1…9 (Ctrl+1…9). ⌘K finds
+bar, or **File → Add Server…** (see [Getting started](getting-started.md#add-your-server)). Each server is
+a round avatar at the bottom of the left bar with a dot when something is unread and a red count of your
+mentions (with the dock style, they're in the switcher at the top of the sidebar); switch with ⌘1…9
+(Ctrl+1…9). ⌘K finds
 conversations and people on all of them that have Talk.
 
 **Change…** next to a server sets its name and colour. **Sign out of this server** (in the menu under the
@@ -19,7 +21,7 @@ When a server's app password stops working (it was revoked or has expired), Hubb
 server, and offers **Sign in again**. Your settings and categories are kept.
 
 With only one server, **Settings → Appearance → Left bar and list → Simple bar for one server** hides the
-server's icon and the add button.
+server's avatar and the add button (in the bar style).
 
 ## Servers without Talk
 
@@ -66,6 +68,9 @@ Each server has one mail account, chosen in **Settings → Mail → Accounts and
 
 Mail, invitations from mail, suggested contacts and mail rules all use this account. The password is kept in
 your system's keychain, and is only used for that server and user name.
+
+Besides it, **Add mail account** on the same page adds more mail accounts (Gmail, iCloud, Yahoo or any
+address) to Mail; see [More mail accounts](mail.md#more-mail-accounts).
 
 ## Microsoft 365 and Outlook.com
 

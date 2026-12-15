@@ -388,36 +388,6 @@ a:hover {
     0 0 0 2px var(--sidebar-team-bar-bg),
     0 0 0 4px var(--sidebar-text);
 }
-.server-btn .server-unread-dot {
-  position: absolute;
-  left: -15px;
-  top: 16px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--sidebar-unread-text);
-}
-.server-btn.active .server-unread-dot {
-  display: none;
-}
-.server-btn .server-badge,
-.server-mode .server-badge {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  min-width: 20px;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: 8px;
-  background: var(--mention-bg);
-  color: var(--mention-color);
-  font-family: var(--font);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 16px;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--sidebar-team-bar-bg);
-}
 .server-btn .server-status,
 .server-mode .server-status {
   position: absolute;
@@ -5450,6 +5420,53 @@ textarea.input {
   white-space: nowrap;
 }
 .cal-item-note,
+/* Mail's sidebar: labels in their colours, + for a new one; how full the mailbox is at the bottom (from 80%) */
+.mail-labels-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mail-labels-add {
+  width: 22px;
+  height: 22px;
+  color: var(--sb-64);
+}
+.mail-side-label-dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  flex-shrink: 0;
+}
+.mail-side-quota {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 8px 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--sb-08, rgba(127, 127, 127, 0.08));
+  color: var(--sidebar-text);
+  font-size: 12px;
+  text-align: left;
+}
+.mail-side-quota.full {
+  box-shadow: inset 3px 0 0 var(--error-text, var(--dnd-indicator));
+}
+.mail-side-quota-text {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-side-quota-name,
+.mail-side-quota-size {
+  font-weight: 400;
+  color: var(--sb-64);
+}
+.mail-side-quota .mail-quota-bar {
+  height: 4px;
+  background: var(--sb-16, rgba(127, 127, 127, 0.2));
+}
 .cal-side-note {
   font-size: 11px;
   color: var(--sb-64);
@@ -6871,22 +6888,6 @@ body.cal-dragging * {
   margin-top: 6px;
 }
 
-/* Unanswered invitations */
-.server-mode-badge {
-  position: absolute;
-  top: -5px;
-  right: -6px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--mention-bg, var(--dnd-indicator));
-  color: var(--mention-color, #fff);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 16px;
-  text-align: center;
-}
 .cal-invite {
   display: flex;
   flex-direction: column;
@@ -8349,6 +8350,129 @@ body.cal-dragging * {
   height: 34px;
   flex-shrink: 0;
 }
+/* Settings → Mail → Accounts and names: how full a mailbox is */
+.mail-quota-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--cc-12);
+  overflow: hidden;
+}
+.mail-quota-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--button-bg);
+}
+.mail-quota-bar.high > span {
+  background: #d9822b;
+}
+.mail-quota-bar.full > span {
+  background: var(--error-text, var(--dnd-indicator));
+}
+.mail-quota-row .mail-quota-bar {
+  width: 220px;
+  flex-shrink: 0;
+}
+.mail-quota-warn {
+  color: var(--error-text, var(--dnd-indicator));
+}
+/* Settings → Mail → Labels: a row per label, with its colour, accounts, count, Rename and Delete */
+.mail-labels-server + .mail-labels-server {
+  margin-top: 20px;
+}
+.mail-labels-server-name {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.mail-labels-progress {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--cc-72);
+}
+.mail-labels-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--cc-08);
+}
+.mail-labels-color {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.mail-labels-color:hover,
+.mail-labels-color:focus-visible {
+  background: var(--cc-08);
+}
+.mail-labels-name {
+  flex: 1;
+  min-width: 80px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-labels-accounts {
+  width: 170px;
+  font-size: 12.5px;
+  color: var(--cc-64);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-labels-count {
+  width: 96px;
+  font-size: 12.5px;
+  color: var(--cc-64);
+}
+.mail-labels-row .btn-link {
+  font-size: 13px;
+}
+.mail-labels-row .btn-link.danger {
+  color: var(--error-text, var(--dnd-indicator));
+}
+.mail-labels-row .btn-link:disabled {
+  opacity: 0.5;
+}
+.mail-labels-confirm {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--cc-04);
+  font-size: 13px;
+}
+.mail-labels-confirm span {
+  flex: 1;
+  min-width: 200px;
+}
+.mail-labels-field {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.mail-labels-field .input {
+  flex: 1;
+  max-width: 300px;
+  height: 32px;
+}
+.mail-labels-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+}
 .imap-note.error {
   color: var(--error-text, var(--dnd-indicator));
 }
@@ -8372,6 +8496,243 @@ body.cal-dragging * {
 }
 .imap-debug-toggle {
   font-size: 12px;
+}
+/* Settings → Mail → Accounts and names: every mail account, each opening to its options */
+.mail-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: #6b6f78;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mail-kind-badge.big {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+.mail-kind-badge.kind-nextcloud {
+  background: #0082c9;
+}
+.mail-kind-badge.kind-microsoft {
+  background: #2563c9;
+}
+.mail-kind-badge.kind-google {
+  background: #d64545;
+}
+.mail-kind-badge.kind-icloud {
+  background: #3a3a3c;
+}
+.mail-kind-badge.kind-yahoo {
+  background: #6e2bd9;
+}
+.mail-acct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+.mail-acct {
+  border: 1px solid var(--cc-16);
+  border-radius: 8px;
+  background: var(--cc-04);
+}
+.mail-acct-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mail-acct-head > svg {
+  flex-shrink: 0;
+  color: var(--cc-64);
+}
+.mail-acct-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.mail-acct-name .sr-title,
+.mail-acct-name .sr-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-acct-options {
+  padding: 0 12px 12px 54px;
+}
+.mail-acct-servers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.mail-acct-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.mail-acct-server-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 24px;
+}
+.mail-acct-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.mail-acct-spacer {
+  flex: 1;
+}
+.mail-acct-actions .btn svg,
+.mail-acct-add svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+/* Settings → Mail → + Add mail account: the kinds, then the kind's step */
+.add-mail-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.add-mail-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.add-mail-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 112px;
+  padding: 14px;
+  border: 1px solid var(--cc-16);
+  border-radius: 10px;
+  background: var(--cc-04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.add-mail-tile:hover,
+.add-mail-tile:focus-visible {
+  border-color: var(--button-bg);
+  background: var(--button-bg-08);
+}
+.add-mail-tile-name {
+  margin-top: 2px;
+  font-weight: 600;
+}
+.add-mail-tile-sub {
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.add-mail-choose > .imap-note {
+  margin-top: 14px;
+}
+.add-mail-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 420px;
+}
+.add-mail-explain {
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--button-bg-08);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.add-mail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-72);
+}
+.add-mail-field .input {
+  height: 34px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.add-mail-hint {
+  font-weight: 400;
+  color: var(--cc-64);
+}
+.add-mail-found {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--cc-04);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.add-mail-found.ok {
+  background: color-mix(in srgb, var(--online-indicator) 16%, transparent);
+}
+.add-mail-found-head svg {
+  vertical-align: -2px;
+}
+.add-mail-found-servers {
+  color: var(--cc-64);
+}
+.add-mail-change {
+  align-self: flex-start;
+}
+.add-mail-servers {
+  margin: 0;
+}
+.add-mail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.add-mail-buttons {
+  display: flex;
+  gap: 8px;
+}
+.add-mail-actions .btn svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.add-mail-server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cc-08);
+}
+.add-mail-server-name {
+  flex: 1;
+  font-weight: 600;
+}
+.add-mail-server .imap-note {
+  margin: 0;
 }
 .mail-debug {
   flex-basis: 100%;
@@ -11906,25 +12267,722 @@ button.cv-more:hover {
   background: none;
   padding-top: 0;
 }
-/* With the server's icon left out, its badges are on Chat */
-.server-mode .server-badge {
-  top: -8px;
-  right: -12px;
-}
-.server-mode .server-unread-dot {
-  position: absolute;
-  top: -3px;
-  right: -5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--sidebar-unread-text);
-}
 .server-mode .server-status {
   bottom: -5px;
   right: -7px;
   width: 10px;
   height: 10px;
+}
+
+/* ---- lane left-bar: the left bar's two styles, the bar with names and the dock under the sidebar ---- */
+
+/* One badge style: blue counts, red only for missed calls and mentions; ringed in what's behind them */
+:root {
+  --rail-count: #2b6de0;
+}
+.rail-badge {
+  position: absolute;
+  top: -7px;
+  right: -11px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--rail-count);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--rail-ring, var(--sidebar-team-bar-bg));
+}
+.rail-badge.alert,
+.rail-dot.alert {
+  background: var(--dnd-indicator);
+}
+.rail-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rail-count);
+  box-shadow: 0 0 0 2px var(--rail-ring, var(--sidebar-team-bar-bg));
+}
+.rail-badge.inline,
+.rail-dot.inline {
+  position: static;
+  display: inline-block;
+  flex-shrink: 0;
+  margin-left: 6px;
+  box-shadow: none;
+  vertical-align: 1px;
+}
+
+/* The bar: the apps at the top (scrolling on their own when there are many), the servers at the bottom */
+.server-rail {
+  --rail-ring: var(--sidebar-team-bar-bg);
+  padding: 10px 0 12px;
+  gap: 0;
+  overflow: hidden;
+}
+.rail-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.server-rail .server-modes {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+.rail-apps {
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+}
+/* Room for the badges sticking out at the top; in a short window, the last ones fade where they scroll */
+.server-rail .rail-apps {
+  padding-top: 6px;
+  padding-bottom: 12px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+}
+.rail-apps > .server-mode {
+  flex-shrink: 0;
+}
+.rail-apps::-webkit-scrollbar {
+  display: none;
+}
+.rail-more-slot {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.server-rail .server-mode {
+  width: 40px;
+  height: 36px;
+  border-radius: 8px;
+}
+.server-rail .server-modes.large .server-mode {
+  width: 48px;
+  height: 44px;
+}
+.server-rail .server-modes.labels .server-mode {
+  width: 62px;
+  min-height: 48px;
+  height: auto;
+}
+.server-rail .server-modes.labels.large .server-mode {
+  width: 70px;
+  min-height: 56px;
+}
+.server-rail.wide.large {
+  width: 84px;
+}
+/* The app shown: a soft blue tile */
+.server-mode.on,
+.server-mode.on:hover {
+  background: color-mix(in srgb, var(--sidebar-text-active-border) 26%, transparent);
+  color: var(--sidebar-text);
+}
+.rail-servers {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  max-height: 45%;
+  width: 100%;
+  overflow-y: auto;
+}
+.rail-servers::-webkit-scrollbar {
+  display: none;
+}
+/* Servers (and Microsoft accounts' hubs) as round avatars */
+.server-rail .server-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.server-rail.large .server-btn {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.server-rail .server-btn.active {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px var(--sidebar-team-bar-bg),
+    0 0 0 4px var(--sidebar-text-active-border);
+}
+.server-btn .rail-badge {
+  top: -5px;
+  right: -9px;
+}
+.server-btn .rail-dot {
+  top: 0;
+  right: 0;
+}
+.ms-hub-warn {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--away-indicator);
+  box-shadow: 0 0 0 2px var(--rail-ring, var(--sidebar-team-bar-bg));
+}
+.server-rail .server-add {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: none;
+  border: 1px dashed var(--sb-24);
+}
+.server-rail .server-add:hover {
+  border-style: solid;
+  background: var(--sb-08);
+}
+
+/* The bar's More: the apps as tiles, your shortcuts as rows, each with a pin to put it back on the bar */
+.rail-more {
+  --rail-ring: var(--center-channel-bg);
+  width: 300px;
+  padding: 12px;
+  font-size: 13px;
+}
+.rail-more-title {
+  margin: 0 2px 8px;
+  font-weight: 700;
+}
+.rail-more-title.small {
+  margin-top: 14px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cc-64);
+}
+.rail-more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.rail-more-tile,
+.rail-more-row {
+  position: relative;
+  border-radius: 8px;
+}
+.rail-more-tile {
+  background: var(--cc-04);
+}
+.rail-more-tile:hover,
+.rail-more-tile:focus-within,
+.rail-more-row:hover,
+.rail-more-row:focus-within {
+  background: var(--cc-08);
+}
+.rail-more-tile.on,
+.rail-more-row.on {
+  background: var(--button-bg-16);
+}
+.rail-more-open {
+  color: inherit;
+  min-width: 0;
+}
+.rail-more-tile .rail-more-open {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 4px 10px;
+  font-size: 12px;
+}
+.rail-more-tile .rail-more-name {
+  max-width: 100%;
+}
+.rail-more-row {
+  display: flex;
+  align-items: center;
+}
+.rail-more-row .rail-more-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  text-align: left;
+}
+.rail-more-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-more-pin {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-right: 4px;
+  border-radius: 4px;
+  color: var(--cc-56);
+  opacity: 0.55;
+}
+.rail-more-tile .rail-more-pin {
+  position: absolute;
+  top: 3px;
+  right: 0;
+}
+.rail-more-tile:hover .rail-more-pin,
+.rail-more-row:hover .rail-more-pin,
+.rail-more-pin:focus-visible {
+  opacity: 1;
+}
+.rail-more-pin:hover {
+  color: var(--button-bg);
+  background: var(--cc-08);
+}
+.rail-more-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cc-08);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.rail-more-foot .link-btn {
+  font-size: 12px;
+}
+
+/* The dock style: the sidebar's column, with the server's switcher at its top and the dock at its bottom */
+.side-column {
+  --focus-ring: var(--sidebar-text);
+  width: var(--sidebar-width, 240px);
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  border-right: 1px solid color-mix(in srgb, var(--sidebar-text) 12%, transparent);
+  transition:
+    margin-left 180ms ease,
+    visibility 0s linear 0s;
+}
+.side-column > .sidebar,
+.side-column > .part-error.column {
+  width: auto;
+  flex: 1;
+  min-height: 0;
+  border-right: 0;
+}
+.app-body.sidebar-hidden > .side-column {
+  margin-left: calc(-1 * var(--sidebar-width, 240px));
+  visibility: hidden;
+  transition:
+    margin-left 180ms ease,
+    visibility 0s linear 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-column,
+  .app-body.sidebar-hidden > .side-column {
+    transition: none;
+  }
+}
+.side-switcher {
+  flex-shrink: 0;
+  padding: 8px 8px 6px;
+  border-bottom: 1px solid var(--sb-16);
+}
+.switcher-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  color: var(--sidebar-text);
+  text-align: left;
+}
+.switcher-btn:hover,
+.switcher-btn[aria-expanded='true'] {
+  background: var(--sb-08);
+}
+.switcher-avatar {
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 600;
+}
+.switcher-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.switcher-name,
+.switcher-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.switcher-name {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+.switcher-address {
+  font-size: 11.5px;
+  color: var(--sb-64);
+}
+.switcher-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--sb-64);
+}
+.switcher-menu {
+  max-width: 360px;
+}
+.switcher-menu .menu-item {
+  min-height: 44px;
+}
+.switcher-menu-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.switcher-menu-address {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.switcher-menu-avatar {
+  position: relative;
+  display: grid;
+}
+.switcher-menu-avatar .server-status {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dnd-indicator);
+  box-shadow: 0 0 0 2px var(--center-channel-bg);
+}
+.switcher-menu-avatar .server-status.connecting {
+  background: var(--away-indicator);
+}
+/* The dock: its buttons share its width, each at least DOCK_SLOT (lib/rail.ts) wide, DOCK_GAP apart; its
+   margins and padding are DOCK_INSET */
+.rail-dock {
+  --rail-ring: var(--sidebar-team-bar-bg);
+  flex-shrink: 0;
+  display: flex;
+  gap: 2px;
+  margin: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sidebar-team-bar-bg);
+}
+.rail-dock .dock-btn {
+  flex: 1 1 0;
+  min-width: 40px;
+  width: auto;
+  height: 40px;
+  border-radius: 9px;
+}
+.rail-dock.dragging .dock-btn {
+  cursor: grabbing;
+}
+.rail-dock .rail-badge {
+  top: -9px;
+  right: -12px;
+}
+.rail-dock-more-item .server-mode-icon {
+  color: var(--cc-64);
+}
+.rail-dock-more-item .rail-more-name {
+  flex: 1;
+}
+.rail-dock-more-item.on {
+  background: var(--button-bg-08);
+}
+/* With the sidebar hidden: the switcher (its avatar) and the dock in the top bar, next to the sidebar button */
+.top-switcher .switcher-btn {
+  height: 30px;
+  gap: 2px;
+  padding: 0 4px;
+  color: var(--sidebar-header-text-color);
+}
+.top-switcher .switcher-chevron {
+  color: inherit;
+  opacity: 0.64;
+}
+.top-dock {
+  --rail-ring: var(--sidebar-header-bg);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.top-dock .dock-btn {
+  width: 32px;
+  height: 30px;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--sidebar-header-text-color) 72%, transparent);
+}
+.top-dock .dock-btn:hover {
+  color: var(--sidebar-header-text-color);
+  background: color-mix(in srgb, var(--sidebar-header-text-color) 8%, transparent);
+}
+.top-dock .dock-btn.on {
+  color: var(--sidebar-header-text-color);
+}
+.top-dock .rail-badge {
+  top: -7px;
+  right: -10px;
+  min-width: 15px;
+  height: 15px;
+  font-size: 9.5px;
+  line-height: 15px;
+}
+/* Settings → Appearance → Left bar and list: the two styles with small pictures, and what shows directly */
+.rail-style-row .sr-label {
+  flex: 1;
+}
+.rail-style-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.rail-style-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--cc-16);
+  border-radius: 8px;
+  text-align: left;
+  color: var(--center-channel-color);
+}
+.rail-style-card:hover {
+  border-color: var(--cc-32);
+}
+.rail-style-card.selected {
+  border-color: var(--button-bg);
+  box-shadow: inset 0 0 0 1px var(--button-bg);
+  background: var(--button-bg-08);
+}
+.rail-style-name {
+  margin-top: 8px;
+  font-weight: 600;
+}
+.rail-style-sub {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.rail-style-preview {
+  height: 84px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--cc-12);
+  --p-side: var(--sidebar-bg);
+  --p-bar: var(--sidebar-team-bar-bg);
+  --p-text: var(--sidebar-text);
+}
+.rsp-bar {
+  width: 22px;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--p-bar);
+  color: color-mix(in srgb, var(--p-text) 64%, transparent);
+}
+.rsp-app {
+  width: 18px;
+  padding: 2px 0;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.rsp-app i {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.rsp-app.on {
+  color: var(--p-text);
+  background: color-mix(in srgb, var(--sidebar-text-active-border) 30%, transparent);
+}
+.rsp-side {
+  width: 72px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--p-side);
+}
+.rsp-side > i {
+  display: block;
+  width: 70%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--p-text);
+  opacity: 0.4;
+}
+.rsp-side > i.long {
+  width: 90%;
+}
+.rsp-switcher {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.rsp-switcher b {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--button-bg);
+}
+.rsp-switcher i {
+  width: 30px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--p-text);
+  opacity: 0.7;
+}
+.rsp-dock {
+  margin-top: auto;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--p-bar);
+  color: color-mix(in srgb, var(--p-text) 64%, transparent);
+}
+.rsp-dock span {
+  flex: 1;
+  height: 11px;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+}
+.rsp-dock span.on {
+  color: var(--p-text);
+  background: color-mix(in srgb, var(--sidebar-text-active-border) 30%, transparent);
+}
+.rsp-center {
+  flex: 1;
+  background: var(--center-channel-bg);
+}
+.rail-list-row .sr-label {
+  flex: 1;
+}
+.rail-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.rail-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 2px 4px 2px 0;
+  border-bottom: 1px solid var(--cc-08);
+  font-size: 14px;
+  color: var(--center-channel-color);
+}
+.rail-list-item.drop-target {
+  box-shadow: inset 0 2px 0 var(--button-bg);
+}
+.rail-list.dragging .rail-list-item {
+  cursor: grabbing;
+}
+.rail-list-grip {
+  width: 22px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--cc-56);
+  cursor: grab;
+}
+.rail-list-icon {
+  display: grid;
+  color: var(--cc-72);
+}
+.rail-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-list-where {
+  font-size: 12px;
+  color: var(--cc-64);
+  white-space: nowrap;
+}
+.rail-list-item.under .rail-list-name,
+.rail-list-item.under .rail-list-icon {
+  opacity: 0.64;
+}
+.rail-list-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-72);
+}
+.rail-list-line::before,
+.rail-list-line::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--new-message-separator);
+}
+.rail-list-line span {
+  text-align: center;
+}
+@media (forced-colors: active) {
+  .server-mode.on {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .rail-badge,
+  .rail-dot {
+    border: 1px solid CanvasText;
+  }
 }
 .settings-group {
   margin: 20px 0 4px;
@@ -12084,10 +13142,6 @@ button.cv-more:hover {
 .call-row-actions .call-back {
   color: var(--online-indicator);
 }
-.server-mode-badge.missed {
-  background: var(--dnd-indicator);
-  color: #fff;
-}
 .calls-view .spin {
   animation: spin 0.8s linear infinite;
 }
@@ -12126,6 +13180,42 @@ button.cv-more:hover {
   display: flex;
   flex-direction: column;
   min-height: 0;
+}
+/* The message below the list (Settings → Mail → Reading → Where the message shows), or not shown at all */
+.mail-view.reader-below {
+  flex-direction: column;
+}
+.mail-view.reader-below .mail-list-pane {
+  width: auto;
+  flex: 0 0 var(--mail-list-height, 42%);
+  min-height: 120px;
+  max-height: calc(100% - 160px);
+}
+.mail-view.reader-below .mail-resizer {
+  width: auto;
+  height: 5px;
+  margin: -2px 0;
+  border-left: 0;
+  border-top: 1px solid var(--cc-12);
+  cursor: row-resize;
+}
+.mail-view.reader-below .mail-resizer:hover {
+  border-top-color: var(--button-bg);
+}
+.mail-view.reader-below .mail-reader-pane {
+  min-width: 0;
+  min-height: 160px;
+}
+.mail-view.reader-off .mail-list-pane {
+  width: auto;
+  flex: 1;
+}
+/* A message read in a window of its own */
+.message-window {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 .mail-list-head {
   padding: 10px 12px 8px;
@@ -12563,14 +13653,89 @@ button.cv-more:hover {
   background: var(--button-bg);
 }
 .mail-label {
+  --label-color: var(--button-bg);
   flex-shrink: 0;
-  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 0 6px;
+  padding: 0 7px 0 6px;
   line-height: 16px;
   border-radius: 8px;
-  background: var(--button-bg-16);
+  background: color-mix(in srgb, var(--label-color) 20%, transparent);
   color: var(--center-channel-color);
+  white-space: nowrap;
+}
+.mail-label-dot,
+.label-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--label-color);
+}
+.label-dot {
+  width: 9px;
+  height: 9px;
+}
+.mail-label.more {
+  padding: 0 6px;
+  background: var(--cc-08);
+  color: var(--cc-72);
+  cursor: default;
+}
+/* Settings → Mail → Reading: the subject keeps its room before the labels; two lines of the message, or none
+   (shorter rows, a smaller picture); labels on a row of their own */
+.mail-row-subject-text {
+  flex: 0 1 auto;
+  min-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The labels give way faster than the subject, whole chips at a time: those that don't fit go to a second
+   line, which isn't shown (all of them show on a row of their own) */
+.mail-row-chips {
+  flex: 0 3 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  height: 16px;
+  overflow: hidden;
+}
+.mail-row-preview.two {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.mail-row-labels {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+  overflow: hidden;
+}
+.mail-row.preview-off {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.mail-row.preview-off .mail-row-pic {
+  width: 26px;
+  height: 26px;
+  margin-top: 3px;
+}
+.mail-list.unread-dot .mail-row.preview-off .mail-row-dot {
+  height: 32px;
+}
+.mail-row.preview-off .mail-row-actions {
+  top: 2px;
+  bottom: 2px;
+}
+.mail-row.preview-off .mail-row-act {
+  height: 13px;
 }
 .mail-draft-tag {
   color: var(--error-text-color, var(--dnd-indicator));
@@ -12638,6 +13803,24 @@ button.cv-more:hover {
   }
   .mail-view.reading .mail-reader-back {
     display: grid;
+  }
+}
+/* Below the list there's room for both, also when narrow */
+@container mailview (max-width: 640px) {
+  .mail-view.reader-below .mail-list-pane,
+  .mail-view.reader-below.reading .mail-list-pane {
+    display: flex;
+    width: auto;
+  }
+  .mail-view.reader-below .mail-resizer {
+    display: block;
+  }
+  .mail-view.reader-below .mail-reader-pane {
+    display: flex;
+    min-width: 0;
+  }
+  .mail-view.reader-below.reading .mail-reader-back {
+    display: none;
   }
 }
 .mail-reader-sep {
@@ -13184,6 +14367,164 @@ button.cv-more:hover {
   margin: 0 4px;
   background: var(--cc-16);
 }
+/* The formatting tools (FormatBar.tsx): those that don't fit go under ⋯ */
+.mail-compose-tools[role='toolbar'] {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+}
+.fmt-slot,
+.fmt-tool {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.fmt-tool[hidden],
+.mail-compose-toolsep[hidden] {
+  display: none;
+}
+.fmt-more {
+  flex: none;
+  margin-left: auto;
+}
+.fmt-select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--cc-08);
+  color: var(--center-channel-color);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.fmt-select:hover {
+  background: var(--cc-16);
+}
+.fmt-select svg {
+  flex: none;
+  color: var(--cc-64);
+}
+.fmt-select-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.fmt-block {
+  width: 104px;
+  margin-right: 2px;
+}
+.fmt-font {
+  width: 116px;
+  margin-right: 2px;
+}
+.fmt-size {
+  width: 52px;
+}
+.fmt-block-h1 {
+  font-size: 20px;
+  font-weight: 700;
+}
+.fmt-block-h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.fmt-block-h3 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.fmt-block-pre {
+  font-family: 'Courier New', Courier, monospace;
+}
+.fmt-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 190px;
+  padding: 10px;
+}
+.fmt-swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 22px);
+  gap: 7px;
+  margin-bottom: 4px;
+}
+.fmt-swatch {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--cc-24);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.fmt-swatch:hover,
+.fmt-swatch:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: 1px;
+}
+.fmt-palette-row {
+  position: relative;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--center-channel-color);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.fmt-palette-row:hover {
+  background: var(--cc-08);
+}
+.fmt-palette-row input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.fmt-table-pick {
+  padding: 10px;
+  outline: 0;
+}
+.fmt-table-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 18px);
+  gap: 3px;
+}
+.fmt-table-cell {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--cc-24);
+  border-radius: 2px;
+  background: none;
+  cursor: pointer;
+}
+.fmt-table-cell.on {
+  border-color: var(--button-bg);
+  background: var(--button-bg-16);
+}
+.fmt-table-size {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--cc-72);
+}
+.mail-font-setting {
+  display: flex;
+  gap: 6px;
+}
+/* "Save this draft?": Discard reads as the one that loses something */
+.save-draft-discard {
+  color: var(--error-text-color, var(--dnd-indicator));
+}
 .mail-compose-editor,
 .mail-compose-text {
   flex: 1;
@@ -13210,15 +14551,78 @@ button.cv-more:hover {
 }
 /* In a dark theme, the quoted original reads on the dark background while writing: its own text colours
    and white backgrounds only show here (what's sent keeps them) */
-:root[data-dark='true'] .mail-compose-editor blockquote * {
+:root[data-dark='true'] .mail-compose-editor blockquote[type='cite'] * {
   color: inherit !important;
   background-color: transparent !important;
 }
-:root[data-dark='true'] .mail-compose-editor blockquote a {
+:root[data-dark='true'] .mail-compose-editor blockquote[type='cite'] a {
   color: var(--link-color) !important;
 }
 .mail-compose-editor img {
   max-width: 100%;
+}
+/* What the formatting tools write, as it's sent (lib/mail-format.ts): sizes 1–7, headings, code, lines */
+.mail-compose-editor font[size='1'] {
+  font-size: 10px;
+}
+.mail-compose-editor font[size='2'] {
+  font-size: 12px;
+}
+.mail-compose-editor font[size='3'] {
+  font-size: 14px;
+}
+.mail-compose-editor font[size='4'] {
+  font-size: 16px;
+}
+.mail-compose-editor font[size='5'] {
+  font-size: 18px;
+}
+.mail-compose-editor font[size='6'] {
+  font-size: 24px;
+}
+.mail-compose-editor font[size='7'] {
+  font-size: 32px;
+}
+.mail-compose-editor h1,
+.mail-compose-editor h2,
+.mail-compose-editor h3 {
+  font-weight: bold;
+  line-height: 1.25;
+}
+.mail-compose-editor h1 {
+  margin: 16px 0 8px;
+  font-size: 24px;
+}
+.mail-compose-editor h2 {
+  margin: 14px 0 6px;
+  font-size: 20px;
+}
+.mail-compose-editor h3 {
+  margin: 12px 0 4px;
+  font-size: 17px;
+}
+.mail-compose-editor pre {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #f4f5f7;
+  color: #1f2329;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.mail-compose-editor hr {
+  height: 0;
+  margin: 12px 0;
+  border: 0;
+  border-top: 1px solid #c8ccd2;
+}
+/* The quoted message keeps its own look, not the font new text is written in */
+.mail-compose-editor .hubbub-quote,
+.mail-compose-editor .hubbub-quote ~ * {
+  font-family: var(--font);
+  font-size: 14px;
 }
 .mail-compose-editor .hubbub-signature {
   color: var(--cc-72);
@@ -13310,6 +14714,7 @@ button.cv-more:hover {
 }
 .mail-picker-filter {
   margin: 4px 8px 6px;
+  width: calc(100% - 16px);
   height: 30px;
   font-size: 13px;
 }
@@ -13331,6 +14736,59 @@ button.cv-more:hover {
 .mail-picker-new .input {
   height: 30px;
   font-size: 13px;
+}
+/* Labels: a box to tick, the label's colour, its name */
+.mail-picker-label {
+  gap: 9px;
+}
+.mail-picker-tick {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1.5px solid var(--cc-56);
+  color: #fff;
+}
+.mail-picker-tick.on {
+  border-color: var(--button-bg);
+  background: var(--button-bg);
+}
+/* The colours a label can have */
+.label-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 2px;
+}
+.label-color {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+}
+.label-color:hover,
+.label-color:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--center-channel-bg),
+    0 0 0 4px var(--cc-40);
+}
+.label-color.on {
+  box-shadow:
+    0 0 0 2px var(--center-channel-bg),
+    0 0 0 4px var(--center-channel-color);
+}
+.menu-colors {
+  padding: 2px 12px 6px;
+}
+.label-colors-popover {
+  padding: 10px 12px;
 }
 .mail-source {
   max-height: 65vh;
@@ -13444,6 +14902,22 @@ button.cv-more:hover {
 }
 .mail-prefs-list {
   margin: -4px 0 10px;
+}
+/* Settings → Notifications → New mail: the choice for each mail account, under the switch */
+.mail-notify-accounts {
+  margin: 0 0 8px 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--cc-12);
+}
+/* Settings → Mail → Blocked senders: where each block is kept, under it */
+.mail-blocked-list .shortcut-row-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mail-blocked-where {
+  font-size: 12px;
+  color: var(--cc-64);
 }
 .settings-subhead {
   margin: 8px 0 4px;

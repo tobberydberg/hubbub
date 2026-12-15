@@ -94,7 +94,15 @@ describe('The list of pages', () => {
 
 describe('What shows', () => {
   it('shows every sub-page with everything on', () => {
-    expect(ids('mail')).toEqual(['account', 'reading', 'writing', 'signatures', 'invitations', 'offline'])
+    expect(ids('mail')).toEqual([
+      'account',
+      'reading',
+      'writing',
+      'signatures',
+      'labels',
+      'invitations',
+      'offline'
+    ])
     expect(ids('calendar')).toEqual(['calendars', 'view', 'meetings'])
     expect(ids('notifications')).toEqual(['general', 'kinds', 'focus', 'away'])
     expect(ids('accounts')).toEqual([])
@@ -106,8 +114,18 @@ describe('What shows', () => {
     expect(sectionShown('mail', 'reading', off)).toBe(false)
     expect(sectionShown('mail', 'rules', off)).toBe(true)
     const invitations = subPageOf('mail', 'rules')!
-    expect(sectionsShown('mail', invitations, ALL)).toEqual(['invitations', 'rules', 'suggestions'])
-    expect(sectionsShown('mail', invitations, { ...ALL, contacts: false })).toEqual(['invitations', 'rules'])
+    expect(sectionsShown('mail', invitations, ALL)).toEqual([
+      'invitations',
+      'rules',
+      'blocked',
+      'suggestions'
+    ])
+    expect(sectionsShown('mail', invitations, { ...ALL, contacts: false })).toEqual([
+      'invitations',
+      'rules',
+      'blocked'
+    ])
+    expect(sectionsShown('mail', invitations, off)).toEqual(['invitations', 'rules', 'suggestions'])
   })
 
   it('shows tasks with Tasks on or a server with Deck, and out of office with a server', () => {

@@ -19,6 +19,69 @@ All notable changes to Hubbub are documented here. The format follows
   (<kbd>I</kbd>). In Files, <kbd>Space</kbd> previews any file, as Quick Look does on a Mac; double-click
   and <kbd>Enter</kbd> still follow **Settings → Files → Opening files**, and files that used to open in
   Nextcloud in the browser open in the viewer instead. Nothing in a previewed file runs.
+- **Mute a conversation**: right-click it (or **…** in the reader) and choose **Mute conversation**. New
+  messages in it are marked read and don't notify you, until one is written to you directly (your address
+  in To), which unmutes it. Muted conversations show a small crossed-out bell in the list.
+- **New mail notifications per account**: under **Settings → Notifications → What you're notified about →
+  New mail**, choose for each mail account (Microsoft ones too) **All new mail in the inbox**, **Only VIPs and
+  replies to me** or **None**. Unread counts don't change. The **New mail** switch stays as it was, for all
+  accounts at once.
+- **Buttons on new mail notifications**: **Mark read**, **Archive** and **Reply** right on the desktop
+  notification of a new mail; **Reply** opens Hubbub's composer for it. Where the system shows no buttons
+  (some Linux desktops), clicking the notification still opens the mail.
+- **Where the message shows**: right of the list (as before), **below** it with a split you drag (its height
+  is remembered), or **off**, where the list fills Mail and a message opens in a window of its own (click or
+  <kbd>Enter</kbd>; <kbd>J</kbd>/<kbd>K</kbd> only move). Choose it in the list's **…** menu or **Settings →
+  Mail → Reading → Where the message shows**.
+- **Read a message in its own window**: double-click a message in any layout. Reply, forward and the **…**
+  menu work there, and a reply or forward opens in a window of its own; <kbd>R</kbd>, <kbd>A</kbd>,
+  <kbd>F</kbd> and <kbd>Esc</kbd> work too. Several can be open at once.
+- **Block a sender**: right-click a message (or use **…** in the reader) and choose **Block anna@example.com** or
+  **Block everyone at example.com**, next to **Report as junk**. Their mail in the folder moves to Junk, and so
+  does their new mail: by a rule on your mail server (Sieve, also through Nextcloud Mail's filter server) or
+  in Outlook where it can, so other apps see it too, otherwise by Hubbub while it runs. Hubbub asks before
+  blocking your own domain or a big mail service such as gmail.com, and never blocks your own address.
+  **Settings → Mail → Invitations and rules → Blocked senders** lists them, with **Unblock**.
+- **More mail accounts**: add any number of mail accounts besides each server's own, in **Settings → Mail →
+  Accounts and names → Add mail account**: Google (Gmail and Workspace), iCloud and Yahoo with an app
+  password (a link opens the provider's page for it), Microsoft with the sign-in Hubbub has, Nextcloud Mail,
+  or any other address, whose servers Hubbub finds and you can change. Hubbub connects before it adds one.
+  An added account works like the others: its folders in the sidebar, All accounts, sending with its own
+  From address and signatures, drafts, sending later, notifications, search and reading offline. The same
+  page lists every mail account with its name, address and kind; each can be renamed, left out of All
+  accounts, shown in every server's Mail or chosen ones, moved up or down, and removed (its mail stays on
+  the server).
+- **Richer formatting when writing mail**: the composer's toolbar has undo and redo, paragraph styles
+  (headings 1–3 and code), font and size, text colour and highlight, alignment, indent and outdent, tables
+  (rows and columns added or taken away with a right-click in a cell), a horizontal line and emoji, next to
+  bold, lists, links and pictures. In a narrow composer, such as a message in its own window, the buttons
+  used most stay and the rest are under **⋯**. <kbd>⌘</kbd>+<kbd>B</kbd>, <kbd>I</kbd>, <kbd>U</kbd>,
+  <kbd>K</kbd>, <kbd>Z</kbd> and <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> work in the text, and
+  <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> pastes the text only (<kbd>Ctrl</kbd> on Windows and Linux).
+  What's sent keeps its look in Outlook, Gmail and Apple Mail: everything is written into the message
+  itself, in fonts every computer has.
+- **Font for new messages**: **Settings → Mail → Writing → Font for new messages** sets the font and size new
+  messages, replies and forwards are written and sent in. A quoted message keeps its own.
+- **Closing a draft asks what to do**: closing a message with something unsaved in it (its X, Esc, or its own
+  window's close button) asks **Save this draft?** with Cancel, Discard and Save draft (Enter saves, Esc
+  goes back to writing). An empty message, or one saved and not changed since, closes without asking.
+- **Labels in colour, kept on the server**: a message's labels show as coloured chips in Mail's list (three
+  at most, then **+N**) and in the reader. Their colours are kept with your mail: Nextcloud Mail's tags and
+  Outlook's categories have their own on the server, which Hubbub now shows and changes; your own mail server
+  keeps them where it can (IMAP METADATA), else this computer does. On a new computer the list of labels fills
+  itself from the server's folders. **Settings → Mail → Reading → Labels in the list** shows them after the
+  subject, on a row of their own, or not at all.
+- **Manage labels**: the sidebar's **Labels** shows each label's colour and how many messages have it;
+  right-click one to show its mail, rename it, change its colour, mark its mail read or delete it, and **+**
+  makes a new one. The new **Settings → Mail → Labels** lists every label of all your mail accounts, one row
+  per name, to rename, recolour or delete. Renaming and deleting change the messages on the server too, so
+  other mail apps follow; deleting asks first and says how many messages lose the label. The label menu on a
+  message finds or makes a label as you type, with colours, and opens **Manage labels…**.
+- **Preview of the message**: **Settings → Mail → Reading → Preview of the message** shows one line of each
+  message (as before), two lines, or none, for shorter rows with a smaller picture.
+- **Mailbox size**: **Settings → Mail → Accounts and names** shows how full each mailbox is, for your own mail
+  server and Nextcloud Mail when their server says. From 80% full, a thin bar at the bottom of Mail's sidebar
+  shows it, with a warning from 90%.
 - **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
   sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
   mail** chooses, in a dark theme, which one mail starts with.
@@ -79,6 +142,16 @@ All notable changes to Hubbub are documented here. The format follows
   **Clear** empties the list. The gear opens the Focus settings, as the chip did before. The list is kept
   only while Hubbub runs. Invitations and Nextcloud's notifications held back are now counted and summed up
   when focus time ends, too; before, they were dropped.
+- **Left bar** in two styles, chosen in **Settings → Appearance → Left bar and list → Style**. **Bar with
+  names**, the usual, keeps the apps on a bar at the far left with their names under them (on for new
+  users; **Names under the buttons** turns them on or off), the app you're in on a soft blue tile, and your
+  servers as round avatars at the bottom with **+** to add one. What you rarely use goes under **More**,
+  whose pin puts it back; with everything on the bar there's no More. **Dock under the sidebar** has no bar:
+  the server and its switcher (servers and Microsoft 365 hubs) sit at the top of the sidebar, and the apps in
+  a dock at its bottom, the first that fit at the sidebar's width in it and the rest under More; with the
+  sidebar hidden, the switcher and the dock move into the top bar. In both, right-click a button to move it
+  under More or back, up or down, or to customise the bar, and the badges are one style: blue counts, red
+  only for missed calls and mentions.
 
 ### Changed
 
@@ -87,6 +160,7 @@ All notable changes to Hubbub are documented here. The format follows
   whiteboards still open for editing), and clicking a mail's attachment previews it there (the open button
   beside it still opens it in this computer's app). In Files' list, <kbd>Space</kbd> previews the file;
   <kbd>Ctrl</kbd><kbd>Space</kbd> now chooses it, or takes it away.
+- **The bin button in the composer discards at once**, with Undo for a few seconds, instead of asking first.
 - **Settings** lists its pages under the headings Accounts, General, Apps and System, and the larger pages
   (Appearance, Notifications, Chat and calls, Mail and Calendar) are split into sub-pages, listed under the
   page while it's open, such as **Mail → Reading** or **Notifications → Focus time**. Each sub-page shows
@@ -134,6 +208,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Adding a link with Enter keeps the linked text**: pressing Enter in the composer's link dialog no longer
+  replaces the selected text with a new line.
+- **Showing mail with a label in Nextcloud Mail** now shows only that label's mail (the search for a tag
+  found every message in the folder).
 - **Mail in a dark theme is always readable**: a mail with its own colours for dark mode no longer shows
   light grey text on its white page, colours written in other ways (such as `hsl()` or names like
   "darkslategray") are made readable too, and any text still too faint against what's behind it is made

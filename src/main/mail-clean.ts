@@ -1,4 +1,10 @@
-import type { MailAddress, MailSource, OutgoingAttachment, OutgoingMail } from '@shared/mail'
+import {
+  isAddedMail,
+  type MailAddress,
+  type MailSource,
+  type OutgoingAttachment,
+  type OutgoingMail
+} from '@shared/mail'
 
 // A message to send comes from the window: here it's made what it says it is, so that nothing in it can
 // be taken by the mail library as a file to read or an address to fetch (it takes {path} and {href} for
@@ -18,7 +24,12 @@ const addresses = (list: unknown): MailAddress[] =>
 function source(v: unknown): MailSource | null {
   const s = (v ?? {}) as Record<string, unknown>
   if (s.kind === 'imap' && typeof s.folder === 'string' && Number.isInteger(s.uid))
-    return { kind: 'imap', folder: s.folder, uid: s.uid as number }
+    return {
+      kind: 'imap',
+      folder: s.folder,
+      uid: s.uid as number,
+      ...(typeof s.account === 'string' && isAddedMail(s.account) ? { account: s.account } : {})
+    }
   if (s.kind === 'nextcloud' && Number.isInteger(s.id)) return { kind: 'nextcloud', id: s.id as number }
   if (s.kind === 'graph' && typeof s.ms === 'string' && typeof s.id === 'string')
     return { kind: 'graph', ms: s.ms, id: s.id }
@@ -33,7 +44,14 @@ function attachment(a: unknown): OutgoingAttachment | null {
       if (!(x.data instanceof Uint8Array)) return null
       return { kind: 'file', name: str(x.name), type: str(x.type), data: x.data }
     case 'nextcloud':
-      return { kind: 'nextcloud', name: str(x.name), type: str(x.type), path: str(x.path), ...size }
+      return {
+        kind: 'nextcloud',
+        name: str(x.name),
+        type: str(x.type),
+        path: str(x.path),
+        ...size,
+        ...(typeof x.accountId === 'string' && x.accountId ? { accountId: x.accountId } : {})
+      }
     case 'cached':
       return { kind: 'cached', name: str(x.name), type: str(x.type), key: str(x.key), id: str(x.id), ...size }
     case 'message': {

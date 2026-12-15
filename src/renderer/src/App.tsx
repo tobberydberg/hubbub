@@ -18,6 +18,7 @@ import { CallPopout } from './components/calls/CallPopout'
 import { CallMini } from './components/calls/CallMini'
 import { RemindersWindow } from './components/reminders/RemindersWindow'
 import { ComposeWindows } from './components/mail/ComposeWindow'
+import { MessageWindows } from './components/mail/MessageWindow'
 import { CallView } from './components/calls/CallView'
 import { IncomingCalls } from './components/calls/IncomingCalls'
 import { IncomingCallWindow } from './components/calls/IncomingCallWindow'
@@ -30,6 +31,7 @@ import { Toast } from './components/common/Toast'
 import { ProfileCardHost } from './components/common/ProfileCard'
 import { Rhs } from './components/rhs/Rhs'
 import { ServerRail } from './components/sidebar/ServerRail'
+import { SideColumn, useDockStyle } from './components/sidebar/SidebarDock'
 import { isCertificateError } from './components/common/Certificate'
 import { OfflineBanner } from './components/common/Connection'
 import { connectionProblem } from './lib/connection'
@@ -348,6 +350,9 @@ export function App() {
   const addPeople = useCall((s) => !!s.active?.addPeople)
   const sidebarWidth = useSidebarWidth()
   const sidebarHidden = useSidebarHidden()
+  // The left bar's style: the bar at the far left, or a dock under the sidebar (with the server's switcher
+  // above it)
+  const dockStyle = useDockStyle()
   const [dragWidth, setDragWidth] = useState<number | null>(null)
   // The active server's calendar, when that is what it shows
   const calendar = useApp((s) => {
@@ -419,20 +424,27 @@ export function App() {
           <Welcome />
         ) : (
           <>
-            <ErrorBoundary part="The server list" label={t('parts.serverList')} size="button">
-              <ServerRail />
-            </ErrorBoundary>
-            <ErrorBoundary part="The sidebar" label={t('parts.sidebar')} size="column" resetKey={place}>
-              {calendar ? (
-                <CalendarSidebar />
-              ) : assistant ? (
-                <AssistantSidebar accountId={assistant} />
-              ) : workspace ? (
-                <WorkspaceSidebar accountId={workspace.id} view={workspace.view} />
-              ) : (
-                <Sidebar />
-              )}
-            </ErrorBoundary>
+            {!dockStyle && (
+              <ErrorBoundary part="The server list" label={t('parts.serverList')} size="button">
+                <ServerRail />
+              </ErrorBoundary>
+            )}
+            {(() => {
+              const sidebar = (
+                <ErrorBoundary part="The sidebar" label={t('parts.sidebar')} size="column" resetKey={place}>
+                  {calendar ? (
+                    <CalendarSidebar />
+                  ) : assistant ? (
+                    <AssistantSidebar accountId={assistant} />
+                  ) : workspace ? (
+                    <WorkspaceSidebar accountId={workspace.id} view={workspace.view} />
+                  ) : (
+                    <Sidebar />
+                  )}
+                </ErrorBoundary>
+              )
+              return dockStyle ? <SideColumn>{sidebar}</SideColumn> : sidebar
+            })()}
             {sidebarHidden ? <SidebarReveal /> : <SidebarResizer onDrag={setDragWidth} />}
             {callExpanded && (
               <ErrorBoundary part="The call’s view" label={t('parts.callView')}>
@@ -498,6 +510,9 @@ export function App() {
       </ErrorBoundary>
       <ErrorBoundary part="Messages in their own windows" label={t('parts.composeWindows')} quiet>
         <ComposeWindows />
+      </ErrorBoundary>
+      <ErrorBoundary part="Messages read in their own windows" label={t('parts.messageWindows')} quiet>
+        <MessageWindows />
       </ErrorBoundary>
       <ErrorBoundary part="The call’s pickers" label={t('parts.callPickers')} quiet>
         {screenPicker && !callPoppedOut && <ScreenPicker />}

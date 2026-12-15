@@ -43,6 +43,15 @@ export interface MailIdentity {
   ncSmimeCertificateId?: number
 }
 
+/**
+ * Mail accounts added in Hubbub besides each server's own (Gmail, iCloud, any mail server): each is kept
+ * like a server's own mail server (IMAP and SMTP, its password in the keychain) under an id of its own,
+ * "added-" and 12 hex digits, which is also its mail account's id in Mail.
+ */
+export const ADDED_MAIL = 'added-'
+export const isAddedMail = (id: string | undefined): boolean =>
+  typeof id === 'string' && /^added-[0-9a-f]{12}$/.test(id)
+
 export interface MailAccountInfo {
   id: string
   email: string
@@ -89,6 +98,51 @@ export interface MailSummary {
   invitation?: boolean
   /** Moved here offline, not yet on the server: where it still is there (its folder and id) */
   movedFrom?: { folder: string; id: string }
+}
+
+/** A label as a mail account has it, for managing labels */
+export interface MailLabelInfo {
+  /** The keyword on the server (Nextcloud Mail's tag, Outlook's category name) */
+  keyword: string
+  /** As shown, when not its keyword (Nextcloud Mail's tags) */
+  name?: string
+  /** #rrggbb, where the server (or this computer) keeps one */
+  color?: string
+  /** Messages with it, where that's cheap to know */
+  count?: number
+}
+
+/** A mail account's labels */
+export interface MailLabelSet {
+  labels: MailLabelInfo[]
+  /**
+   * Where colours are kept: on the server, on this computer (a mail server that can't keep them), or
+   * nowhere they can be changed (a Microsoft account signed in before Hubbub asked to)
+   */
+  colors: 'server' | 'local' | 'none'
+  /** Counts given for every label */
+  counted: boolean
+}
+
+/** How full a mailbox is, in bytes */
+export interface MailQuota {
+  used: number
+  limit: number
+}
+
+/** How far renaming or taking away a label is */
+export interface MailLabelProgress {
+  job: string
+  done: number
+  total: number
+}
+
+/** A tag of Nextcloud Mail */
+export interface NcMailTag {
+  id: number
+  imapLabel: string
+  displayName: string
+  color?: string
 }
 
 export interface MailAttachment {
@@ -294,7 +348,8 @@ export interface MailKeysApi {
 
 /** Where a message is, to read it again */
 export type MailSource =
-  | { kind: 'imap'; folder: string; uid: number }
+  /** `account`: an added mail account's, when it's one (see ADDED_MAIL); else the server's mail server */
+  | { kind: 'imap'; folder: string; uid: number; account?: string }
   | { kind: 'nextcloud'; id: number }
   /** A Microsoft account's message (Graph): the account and the message's id */
   | { kind: 'graph'; ms: string; id: string }
@@ -328,8 +383,8 @@ export interface MailQuery {
 export type OutgoingAttachment =
   /** From this computer */
   | { kind: 'file'; name: string; type: string; data: Uint8Array }
-  /** From the user's Nextcloud files */
-  | { kind: 'nextcloud'; name: string; type: string; path: string; size?: number }
+  /** From the user's Nextcloud files (`accountId`: the server's, when sent from an added mail account) */
+  | { kind: 'nextcloud'; name: string; type: string; path: string; size?: number; accountId?: string }
   /** From a message read (forwarding, or a draft opened again) */
   | { kind: 'cached'; name: string; type: string; key: string; id: string; size?: number }
   /** A whole message, as .eml (forward as attachment) */
@@ -506,6 +561,16 @@ export interface MailApi {
   saveToNextcloud(accountId: string, key: string, id: string, folder: string): Promise<string>
   /** Finds the mail server settings for an address */
   discover(email: string): Promise<MailDiscovery | null>
+  /**
+   * Testing only (a development build with HUBBUB_MAIL_PRESET_SERVER): the local server to use instead of
+   * Google's, iCloud's and Yahoo's; null otherwise
+   */
+  presetServer(): Promise<Pick<MailDiscovery, 'imap' | 'smtp'> | null>
+  /**
+   * Forgets an added mail account: its settings and passwords, what's kept of it on this computer (its
+   * Outbox), and its messages to send later and snoozed. Its mail stays on its server.
+   */
+  forgetAdded(accountId: string): Promise<void>
   /** Tries sending settings (without sending anything) */
   testSmtp(
     accountId: string,
@@ -520,4 +585,25 @@ export interface MailApi {
   smtpSize(accountId: string): Promise<number | null>
   /** How far a message being sent is: bytes handed to the server for sending, of all */
   onSendProgress(cb: (p: { sent: number; total: number }) => void): () => void
+  /** Labels on the mail server: those on messages (with counts), and their colours where it keeps them */
+  labels(
+    accountId: string
+  ): Promise<{ labels: { keyword: string; count: number }[]; colors: Record<string, string> | null }>
+  /** Changes label colours kept on the mail server; false when it can't keep them */
+  setLabelColors(
+    accountId: string,
+    change: { set?: Record<string, string>; remove?: string[] }
+  ): Promise<boolean>
+  /** How many messages have a label, in all folders */
+  labelCount(accountId: string, keyword: string): Promise<number>
+  /** Gives every message with a label another one instead, or (null) takes it away; how many changed */
+  relabel(accountId: string, from: string, to: string | null, job: string): Promise<number>
+  /** Marks every unread message with a label read; how many */
+  labelRead(accountId: string, keyword: string): Promise<number>
+  /** How renaming or taking away a label goes */
+  onLabelProgress(cb: (p: MailLabelProgress) => void): () => void
+  /** How full the mailbox is, when the server says */
+  quota(accountId: string): Promise<MailQuota | null>
+  /** Nextcloud Mail's tags, read from its page (its API has no list) */
+  ncTags(accountId: string): Promise<NcMailTag[] | null>
 }

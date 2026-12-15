@@ -6,7 +6,14 @@ import MailComposer from 'nodemailer/lib/mail-composer'
 import SMTPConnection from 'nodemailer/lib/smtp-connection'
 import { Readable } from 'node:stream'
 import type Mail from 'nodemailer/lib/mailer'
-import type { MailAddress, MailSource, OutgoingAttachment, OutgoingMail, SmtpSettings } from '@shared/mail'
+import {
+  isAddedMail,
+  type MailAddress,
+  type MailSource,
+  type OutgoingAttachment,
+  type OutgoingMail,
+  type SmtpSettings
+} from '@shared/mail'
 import { getAccount, getCredentials } from './accounts'
 import { accountSession, authHeaders, buildUrl, ocsRequest } from './http'
 import { describeImapError, smtpCredentials, getImapSettings } from './imap'
@@ -37,7 +44,12 @@ const MAX_SIZE = 50 * 1024 * 1024
 
 /** The message as it came, from wherever it is */
 export async function sourceOf(accountId: string, source: MailSource): Promise<Buffer> {
-  if (source.kind === 'imap') return imapSource(accountId, source.folder, source.uid)
+  if (source.kind === 'imap')
+    return imapSource(
+      source.account && isAddedMail(source.account) ? source.account : accountId,
+      source.folder,
+      source.uid
+    )
   if (source.kind === 'graph') return graphMessageSource(source.ms, source.id)
   const res = await ocsRequest(getCredentials(accountId), {
     accountId,
@@ -85,7 +97,7 @@ async function attachment(accountId: string, a: OutgoingAttachment): Promise<Mai
       return {
         filename: a.name,
         contentType: a.type || undefined,
-        content: await nextcloudFile(accountId, a.path)
+        content: await nextcloudFile(a.accountId ?? accountId, a.path)
       }
     case 'cached': {
       const kept = keptAttachment(a.key, a.id)

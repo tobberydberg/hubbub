@@ -100,7 +100,8 @@
     "exportDiagnostics": "Export diagnostics",
     "textFiles": "Text",
     "callWindow": "Hubbub call",
-    "composeWindow": "New message"
+    "composeWindow": "New message",
+    "messageWindow": "Message"
   },
   "polish2": {
     "common": {

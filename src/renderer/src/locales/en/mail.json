@@ -599,9 +599,9 @@
     "cc": "Cc",
     "bcc": "Bcc",
     "subject": "Subject",
-    "bold": "Bold",
-    "italic": "Italic",
-    "underline": "Underline",
+    "bold": "Bold (⌘/Ctrl+B)",
+    "italic": "Italic (⌘/Ctrl+I)",
+    "underline": "Underline (⌘/Ctrl+U)",
     "strikethrough": "Strikethrough",
     "bulleted": "Bulleted list",
     "numbered": "Numbered list",
@@ -637,6 +637,64 @@
     "insertTemplate": "Insert a template",
     "saveAsTemplate": "Save this message as a template…"
   },
+  "format": {
+    "toolbar": "Formatting",
+    "undo": "Undo (⌘/Ctrl+Z)",
+    "redo": "Redo (⌘/Ctrl+Shift+Z)",
+    "block": "Paragraph style",
+    "blocks": {
+      "div": "Paragraph",
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "pre": "Code"
+    },
+    "font": "Font",
+    "fonts": {
+      "sans": "Sans serif",
+      "serif": "Serif",
+      "mono": "Monospace"
+    },
+    "size": "Size",
+    "colour": "Text colour",
+    "highlight": "Highlight",
+    "automatic": "Automatic",
+    "moreColours": "More colours…",
+    "align": "Alignment",
+    "alignLeft": "Align left",
+    "alignCenter": "Centre",
+    "alignRight": "Align right",
+    "indent": "Indent",
+    "outdent": "Outdent",
+    "link": "Link (⌘/Ctrl+K)",
+    "table": "Table",
+    "tablePick": "Insert a table: rows and columns",
+    "tableSize": "{{cols}} × {{rows}}",
+    "line": "Horizontal line",
+    "code": "Code",
+    "emoji": "Emoji",
+    "more": "More formatting",
+    "cell": {
+      "rowAbove": "Insert row above",
+      "rowBelow": "Insert row below",
+      "colLeft": "Insert column left",
+      "colRight": "Insert column right",
+      "deleteRow": "Delete row",
+      "deleteCol": "Delete column",
+      "deleteTable": "Delete table"
+    }
+  },
+  "closeDraft": {
+    "title": "Save this draft?",
+    "reply": "Your reply to {{name}} isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "replyNoName": "Your reply isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "forward": "Your forward to {{name}} isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "forwardNoName": "Your forward isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "new": "Your message to {{name}} isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "newNoName": "Your message isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "discard": "Discard",
+    "save": "Save draft"
+  },
   "a11y": {
     "removeName": "Remove {{name}}"
   },
@@ -657,12 +715,7 @@
       "move": "Move (arrow keys; Home puts it back in the corner)",
       "dock": "Back to the corner"
     },
-    "closeKeeps": "Close — kept as a draft (Esc)",
     "discardTitle": "Discard draft",
-    "confirm": {
-      "title": "Discard this draft?",
-      "keep": "Keep editing"
-    },
     "headers": {
       "more": "+{{count}} more",
       "details": "Show who it’s from and to",
@@ -683,6 +736,11 @@
       "addContact": "Add to contacts",
       "card": "Show card",
       "actions": "{{address}}: actions"
+    },
+    "closeKeeps": "Close — kept as a draft (Esc)",
+    "confirm": {
+      "title": "Discard this draft?",
+      "keep": "Keep editing"
     }
   },
   "mailFb": {
@@ -732,5 +790,61 @@
     "title": "All accounts",
     "listName": "{{folder}} (all accounts)",
     "failed": "Couldn’t read {{account}}: {{error}}"
+  },
+  "labelUx": {
+    "more": "More labels: {{names}}",
+    "new": "New label",
+    "progress": "Changing labels: {{done}} of {{total}} messages",
+    "working": "Changing labels…",
+    "show": "Show mail with this label",
+    "rename": "Rename…",
+    "color": "Colour",
+    "markRead": "Mark all as read",
+    "delete": "Delete label…",
+    "find": "Find or create a label",
+    "create": "Create “{{name}}”",
+    "manage": "Manage labels…",
+    "none": "No label matches",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple",
+      "pink": "Pink",
+      "grey": "Grey"
+    }
+  },
+  "quota": {
+    "open": "Mailbox size, in Settings",
+    "used": "Mailbox {{percent}}% full",
+    "almostFull": "Mailbox almost full: {{percent}}%",
+    "of": "{{used}} of {{limit}}"
+  },
+  "block": {
+    "address": "Block {{email}}",
+    "domain": "Block everyone at {{domain}}",
+    "unblock": "Unblock {{email}}",
+    "unblockDomain": "Unblock everyone at {{domain}}",
+    "everyoneAt": "everyone at {{domain}}",
+    "ruleName": "Blocked senders",
+    "graphRuleName": "Hubbub: block {{value}}",
+    "askTitle": "Block everyone at {{domain}}?",
+    "askOwn": "{{domain}} is your own domain: mail from your colleagues there would go to Junk too.",
+    "askFree": "{{domain}} is a big mail service with a great many people on it: mail from all of them would go to Junk. Blocking only the address is usually enough.",
+    "askConfirm": "Block everyone"
+  },
+  "layout": {
+    "title": "Show the message",
+    "right": "Right of the list",
+    "below": "Below the list",
+    "off": "In its own window",
+    "dragHeight": "Drag to change the height"
+  },
+  "mute": {
+    "mute": "Mute conversation",
+    "unmute": "Unmute conversation",
+    "mutedMark": "Muted: new messages are marked read and don’t notify, until one is to you directly"
   }
 }

@@ -6,6 +6,7 @@ import { usePrefs } from '@renderer/store/prefs'
 import { Toggle } from '../../common/Modal'
 import { EventReminderStyle } from './EventReminderStyle'
 import { IncomingCallStyle } from './IncomingCallStyle'
+import { MailNotifyAccounts } from './MailNotifyAccounts'
 import { Row } from './ui'
 
 // Settings → Notifications → What you're notified about: each kind of notification on or off (see
@@ -86,6 +87,7 @@ export function NotificationKinds() {
           </Row>
           {k.id === 'calls' && <IncomingCallStyle />}
           {k.id === 'events' && <EventReminderStyle />}
+          {k.id === 'mail' && <MailNotifyAccounts />}
         </div>
       ))}
     </>

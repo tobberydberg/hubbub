@@ -11,6 +11,8 @@
 //   MOCK_MS_CONSENT=refuse   asking for User.ReadBasic.All is refused (needs an administrator's consent)
 //   MOCK_MS_THROTTLE=n   every n-th directory request answers 429 with Retry-After: 1
 //   MOCK_MS_MAIL=1       a few messages in the inbox (some replied to or forwarded); else it's empty
+//   MOCK_MS_RULES=allow  inbox rules (messageRules) may be made without MailboxSettings.ReadWrite (as if given)
+// Outlook's categories (labels, /me/outlook/masterCategories) need MailboxSettings.ReadWrite, as at Microsoft.
 
 import { randomBytes } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
@@ -23,8 +25,11 @@ const options = {
   personal: process.env.MOCK_MS_PERSONAL === '1',
   consent: process.env.MOCK_MS_CONSENT || 'allow',
   throttle: Number(process.env.MOCK_MS_THROTTLE || 0),
-  mail: process.env.MOCK_MS_MAIL === '1'
+  mail: process.env.MOCK_MS_MAIL === '1',
+  rules: process.env.MOCK_MS_RULES || 'scope'
 }
+/** Inbox rules made (blocked senders) */
+const messageRules = []
 /** What the stand-in was asked, for tests to look at (GET /ms/mock/log) */
 const log = []
 let directoryRequests = 0
@@ -326,7 +331,10 @@ const mailbox = (() => {
     ...extra
   })
   return [
-    one(1, person(users[0]), 'Design review agenda', 'Here is the agenda for Thursday.', 1, { verb: 102 }),
+    one(1, person(users[0]), 'Design review agenda', 'Here is the agenda for Thursday.', 1, {
+      verb: 102,
+      categories: ['Customer', 'Project X']
+    }),
     one(2, person(users[3]), 'Quarterly numbers', 'The numbers for the quarter are in.', 3, {
       verb: 104,
       isRead: false
@@ -341,13 +349,29 @@ const mailbox = (() => {
         isRead: false
       }
     ),
-    one(4, person(users[1]), 'Lunch on Friday?', 'Thai place again?', 26),
+    one(4, person(users[1]), 'Lunch on Friday?', 'Thai place again?', 26, { categories: ['Customer'] }),
     one(5, person(users[1]), 'Re: Lunch on Friday?', 'Booked for four.', 25, {
       conversationId: 'conv-4',
       verb: 103
     })
   ]
 })()
+
+/** Outlook's categories: their names and colours (preset0…preset24) */
+let nextCategory = 3
+const masterCategories = [
+  { id: 'cat-1', displayName: 'Customer', color: 'preset4' },
+  { id: 'cat-2', displayName: 'Project X', color: 'preset7' },
+  { id: 'cat-3', displayName: 'Red category', color: 'preset0' }
+]
+
+/** Messages with a category ($filter=categories/any(c:c eq 'Name')), unread only too */
+function withCategory(list, filter) {
+  const name = /categories\/any\(\w+:\w+ eq '((?:[^']|'')*)'\)/.exec(filter)?.[1]?.replace(/''/g, "'")
+  let out = name === undefined ? list : list.filter((x) => x.categories.includes(name))
+  if (/isRead eq false/.test(filter)) out = out.filter((x) => !x.isRead)
+  return out
+}
 
 /** A message as Graph gives it: the fields asked for, and the extended property when expanded */
 function messageOut(msg, q) {
@@ -396,6 +420,7 @@ export async function microsoft(req, res, url) {
     if (q.has('consent')) options.consent = q.get('consent')
     if (q.has('throttle')) options.throttle = Number(q.get('throttle'))
     if (q.has('mail')) options.mail = q.get('mail') === '1'
+    if (q.has('rules')) options.rules = q.get('rules')
     return (json(res, options), true)
   }
   if (p === '/ms/mock/log') return (json(res, log), true)
@@ -568,16 +593,63 @@ export async function microsoft(req, res, url) {
     )
   }
 
+  // Outlook's categories: listed, made, recoloured and taken away (renaming one isn't possible, as at Microsoft)
+  if (/^\/me\/outlook\/masterCategories(\/|$)/.test(path)) {
+    if (!may('MailboxSettings.ReadWrite'))
+      return (
+        graphError(res, 403, 'ErrorAccessDenied', 'Access is denied. Check credentials and try again.'),
+        true
+      )
+    const id = decodeURIComponent(path.split('/')[4] ?? '')
+    const found = masterCategories.find((c) => c.id === id)
+    if (!id && m === 'GET') return (json(res, { value: masterCategories }), true)
+    if (!id && m === 'POST') {
+      const body = JSON.parse((await bodyOf(req)) || '{}')
+      const name = String(body.displayName ?? '').trim()
+      if (!name || masterCategories.some((c) => c.displayName.toLowerCase() === name.toLowerCase()))
+        return (
+          graphError(res, 409, 'ErrorDuplicateCategoryName', 'A category with this name already exists.'),
+          true
+        )
+      const made = { id: `cat-${++nextCategory}`, displayName: name, color: String(body.color ?? 'none') }
+      masterCategories.push(made)
+      return (json(res, made, 201), true)
+    }
+    if (!found)
+      return (graphError(res, 404, 'ErrorItemNotFound', 'The specified object was not found.'), true)
+    if (m === 'GET') return (json(res, found), true)
+    if (m === 'PATCH') {
+      const body = JSON.parse((await bodyOf(req)) || '{}')
+      if (body.displayName !== undefined && body.displayName !== found.displayName)
+        return (graphError(res, 400, 'ErrorInvalidRequest', 'The displayName can’t be changed.'), true)
+      if (body.color) found.color = String(body.color)
+      return (json(res, found), true)
+    }
+    if (m === 'DELETE') {
+      masterCategories.splice(masterCategories.indexOf(found), 1)
+      res.writeHead(204)
+      res.end()
+      return true
+    }
+  }
+
   // Messages (with MOCK_MS_MAIL): changed (read, starred, replied) and read one by one
   if (/^\/me\/messages(\/|$)/.test(path)) {
     if (!may('Mail.ReadWrite')) return (graphError(res, 403, 'ErrorAccessDenied', 'Access is denied.'), true)
     const [, , , rawId, part] = path.split('/')
     if (!rawId && m === 'GET') {
       const conversation = /conversationId eq '([^']*)'/.exec(q.get('$filter') ?? '')?.[1]
-      const list = options.mail
-        ? mailbox.filter((x) => !conversation || x.conversationId === conversation)
-        : []
-      return (json(res, { value: list.map((x) => messageOut(x, q)) }), true)
+      const list = withCategory(
+        options.mail ? mailbox.filter((x) => !conversation || x.conversationId === conversation) : [],
+        q.get('$filter') ?? ''
+      )
+      return (
+        json(res, {
+          value: list.slice(0, Number(q.get('$top') || 1000)).map((x) => messageOut(x, q)),
+          ...(q.get('$count') === 'true' ? { '@odata.count': list.length } : {})
+        }),
+        true
+      )
     }
     const msg = options.mail && mailbox.find((x) => x.id === decodeURIComponent(rawId ?? ''))
     if (!msg) return (graphError(res, 404, 'ErrorItemNotFound', 'The specified object was not found.'), true)
@@ -585,9 +657,16 @@ export async function microsoft(req, res, url) {
       const body = JSON.parse((await bodyOf(req)) || '{}')
       if (typeof body.isRead === 'boolean') msg.isRead = body.isRead
       if (body.flag?.flagStatus) msg.flag = { flagStatus: body.flag.flagStatus }
+      if (Array.isArray(body.categories)) msg.categories = body.categories.map(String)
       for (const p of body.singleValueExtendedProperties ?? [])
         if (p.id?.toLowerCase() === LAST_VERB.toLowerCase()) msg.verb = Number(p.value)
       return (json(res, messageOut(msg, new URLSearchParams())), true)
+    }
+    // Moved to another folder (Junk Email, say)
+    if (m === 'POST' && part === 'move') {
+      const body = JSON.parse((await bodyOf(req)) || '{}')
+      msg.parentFolderId = String(body.destinationId ?? msg.parentFolderId)
+      return (json(res, messageOut(msg, new URLSearchParams()), 201), true)
     }
     if (m === 'GET' && part === '$value') {
       res.writeHead(200, { 'Content-Type': 'text/plain' })
@@ -600,6 +679,36 @@ export async function microsoft(req, res, url) {
     }
     if (m === 'GET' && !part) return (json(res, messageOut(msg, q)), true)
     return (graphError(res, 400, 'ErrorInvalidRequest', 'Not in the stand-in'), true)
+  }
+
+  // Inbox rules: made and taken away (Outlook needs MailboxSettings.ReadWrite for them)
+  const rule = /^\/me\/mailFolders\/inbox\/messageRules(?:\/([^/]+))?$/.exec(path)
+  if (rule) {
+    if (!may('MailboxSettings.ReadWrite') && options.rules !== 'allow')
+      return (
+        graphError(res, 403, 'ErrorAccessDenied', 'Access is denied. Check credentials and try again.'),
+        true
+      )
+    if (m === 'GET' && !rule[1]) return (json(res, { value: messageRules }), true)
+    if (m === 'POST' && !rule[1]) {
+      const made = {
+        id: `rule-${randomBytes(4).toString('hex')}`,
+        ...JSON.parse((await bodyOf(req)) || '{}')
+      }
+      messageRules.push(made)
+      return (json(res, made, 201), true)
+    }
+    const at = messageRules.findIndex((x) => x.id === decodeURIComponent(rule[1] ?? ''))
+    if (m === 'DELETE' && at >= 0) {
+      messageRules.splice(at, 1)
+      res.writeHead(204)
+      res.end()
+      return true
+    }
+    return (
+      graphError(res, 404, 'ErrorItemNotFound', 'The specified object was not found in the store.'),
+      true
+    )
   }
 
   // An empty mailbox, so Mail can be turned on (to write mail and see suggestions); with MOCK_MS_MAIL, a few
@@ -618,7 +727,12 @@ export async function microsoft(req, res, url) {
     if (path === '/me/mailFolders')
       return (
         json(res, {
-          value: [folder('inbox', 'Inbox'), folder('sentitems', 'Sent Items'), folder('drafts', 'Drafts')]
+          value: [
+            folder('inbox', 'Inbox'),
+            folder('sentitems', 'Sent Items'),
+            folder('drafts', 'Drafts'),
+            folder('junkemail', 'Junk Email')
+          ]
         }),
         true
       )

@@ -275,6 +275,20 @@ export const SHORTCUTS: Shortcut[] = [
     description: 'Choose more conversations'
   },
   { id: 'mail.select', area: 'mail', keys: ['X'], description: 'Choose the open conversation, or not' },
+  {
+    id: 'mail.open-window',
+    area: 'mail',
+    keys: ['Enter'],
+    description: 'Open the chosen conversation in its own window',
+    when: 'With the message shown off'
+  },
+  {
+    id: 'mail.close-window',
+    area: 'mail',
+    keys: ['Esc'],
+    description: 'Close a message’s own window',
+    when: 'In a message’s own window'
+  },
   { id: 'mail.select-all', area: 'mail', keys: ['Mod+A'], description: 'Choose all that are loaded' },
   { id: 'mail.clear-selection', area: 'mail', keys: ['Esc'], description: 'Choose none' },
   { id: 'mail.new', area: 'mail', keys: ['C'], description: 'Write a new message' },
@@ -584,6 +598,20 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['Alt+Up', 'Alt+Down'],
     description: 'Move it up or down, as dragging does',
     when: 'On a server or a button in the left bar, or on a task sorted in your own order'
+  },
+  {
+    id: 'lists.dock',
+    area: 'lists',
+    keys: ['Left', 'Right'],
+    description: 'Go to the button before or after',
+    when: 'In the dock under the sidebar'
+  },
+  {
+    id: 'lists.dockReorder',
+    area: 'lists',
+    keys: ['Alt+Left', 'Alt+Right'],
+    description: 'Move it left or right, as dragging does',
+    when: 'On a button in the dock under the sidebar'
   }
 ]
 

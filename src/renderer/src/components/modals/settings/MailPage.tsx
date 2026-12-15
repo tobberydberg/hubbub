@@ -15,8 +15,18 @@ import {
 } from '../MailPreferences'
 import { OfflineMailSettings } from '../OfflineMailSettings'
 import { MailAccounts } from './MailAccountSettings'
-import { MailSenderPictures, MailUnfold, MailUnreadStyle } from './MailListSettings'
+import { MailBlocked } from './MailBlocked'
+import { MailAccountList } from './MailAccountList'
+import {
+  MailLabelsInList,
+  MailPreviewLines,
+  MailReaderPlace,
+  MailSenderPictures,
+  MailUnfold,
+  MailUnreadStyle
+} from './MailListSettings'
 import { MailInvitations } from './MailInvitations'
+import { MailLabels } from './MailLabelsSettings'
 import { MailSignatures } from './MailSignatures'
 import { GoTo, Row, Section, useSectionShown } from './ui'
 
@@ -48,16 +58,24 @@ export function MailPage() {
           />
         </p>
       )}
+      {mailOn && (
+        <Section page="mail" id="mail-accounts" intro={t('mailAccounts.intro')}>
+          <MailAccountList />
+        </Section>
+      )}
       <Section page="mail" id="account" intro={t('accounts.mail.intro')}>
         <MailAccounts />
       </Section>
       {mailOn && (
         <>
           <Section page="mail" id="reading">
+            <MailReaderPlace />
             <MailReading />
             <MailUnifiedFolders />
             <MailUnreadStyle />
             <MailUnfold />
+            <MailPreviewLines />
+            <MailLabelsInList />
             <MailSenderPictures />
           </Section>
           <Section page="mail" id="writing">
@@ -65,6 +83,9 @@ export function MailPage() {
           </Section>
           <Section page="mail" id="signatures" intro={t('mailRead.signatures.intro')}>
             <MailSignatures />
+          </Section>
+          <Section page="mail" id="labels" intro={t('mailLabels.intro')}>
+            <MailLabels />
           </Section>
           <Section page="mail" id="large-files">
             <MailLargeFiles />
@@ -78,6 +99,11 @@ export function MailPage() {
       <Section page="mail" id="rules" intro={t('mail.rulesIntro')}>
         <MailRules />
       </Section>
+      {mailOn && (
+        <Section page="mail" id="blocked" intro={t('mailBlock.intro')}>
+          <MailBlocked />
+        </Section>
+      )}
       {contactsOn && (
         <Section page="mail" id="suggestions">
           <Suggestions />

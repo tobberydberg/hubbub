@@ -22,6 +22,12 @@ export const CONSUMER_TENANT = '9188040d-6c67-4c5b-b112-36a304b66dad'
 export const DIRECTORY_SCOPES = ['User.ReadBasic.All', 'People.Read']
 
 /**
+ * Asked for with mail but not missed when an account signed in before Hubbub asked (it doesn't make them
+ * sign in again): the mailbox's settings, which keep Outlook's categories (labels) and their colours
+ */
+export const LATER_SCOPES = ['MailboxSettings.ReadWrite']
+
+/**
  * How it shows: as its own hub in the left bar (with its own Mail, Calendar and Contacts), or in the parts
  * of one of your servers (an extra mail account, its calendars, "Microsoft contacts")
  */
@@ -138,7 +144,7 @@ export function msScopes(parts: MsParts, personal?: boolean): string[] {
     'openid',
     'profile',
     'User.Read',
-    ...(parts.mail ? ['Mail.ReadWrite', 'Mail.Send'] : []),
+    ...(parts.mail ? ['Mail.ReadWrite', 'Mail.Send', ...LATER_SCOPES] : []),
     ...(parts.calendar ? ['Calendars.ReadWrite'] : []),
     ...(parts.contacts ? ['Contacts.ReadWrite'] : []),
     ...(parts.directory && !personal ? DIRECTORY_SCOPES : [])

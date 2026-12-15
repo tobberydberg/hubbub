@@ -104,7 +104,8 @@
     "profileCard": "The profile card",
     "callWindow": "The call’s window",
     "composeWindows": "Messages in their own windows",
-    "callPickers": "The call’s pickers"
+    "callPickers": "The call’s pickers",
+    "messageWindows": "Messages read in their own windows"
   },
   "errorBoundary": {
     "buttonTitle": "{{part}} couldn’t be shown. Reload this part",
@@ -524,7 +525,30 @@
     "addLink": "Add a link…",
     "addLinkHint": "a page in the bar",
     "usualOrder": "Usual order",
-    "servers": "Servers"
+    "servers": "Servers",
+    "mentions_one": "{{count}} mention or direct message",
+    "mentions_other": "{{count}} mentions or direct messages",
+    "mentionsElsewhere_one": "{{count}} mention or direct message on your other servers",
+    "mentionsElsewhere_other": "{{count}} mentions or direct messages on your other servers",
+    "unreadElsewhere": "Unread on your other servers",
+    "switchServer": "{{server}}: switch server",
+    "more": "More",
+    "moreLabel_one": "More: {{count}} more",
+    "moreLabel_other": "More: {{count}} more",
+    "moreApps": "More apps",
+    "yourShortcuts": "Your shortcuts",
+    "pin": "Put {{name}} on the bar",
+    "pinHint": "The pin puts an app or shortcut on the bar.",
+    "moveUnderMore": "Move under More",
+    "moveToBar": "Move to the bar",
+    "moveToDock": "Move to the dock",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "movedUnderMore": "Moved under More",
+    "movedToBar": "Moved to the bar",
+    "movedToDock": "Moved to the dock",
+    "customiseBar": "Customise the bar…",
+    "customiseDock": "Customise the dock…"
   },
   "page": {
     "reload": "Reload",

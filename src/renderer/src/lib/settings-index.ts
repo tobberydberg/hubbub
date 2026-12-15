@@ -140,26 +140,30 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     id: 'mail',
     label: 'nav.mail',
     sections: [
+      { id: 'mail-accounts', title: 'sections.mail.mail-accounts' },
       { id: 'account', title: 'settingsTidy.sections.account' },
       { id: 'reading', title: 'sections.mail.reading' },
       { id: 'writing', title: 'sections.mail.writing' },
       { id: 'signatures', title: 'sections.mail.signatures' },
+      { id: 'labels', title: 'sections.mail.labels' },
       { id: 'large-files', title: 'sections.mail.large-files' },
       { id: 'invitations', title: 'sections.mail.invitations' },
       { id: 'rules', title: 'sections.mail.rules' },
+      { id: 'blocked', title: 'sections.mail.blocked' },
       { id: 'suggestions', title: 'sections.mail.suggestions' },
       { id: 'offline', title: 'sections.mail.offline' },
       { id: 'security', title: 'sections.mail.security' }
     ],
     subPages: [
-      { id: 'account', label: 'nav.sub.mail.account', sections: ['account'] },
+      { id: 'account', label: 'nav.sub.mail.account', sections: ['mail-accounts', 'account'] },
       { id: 'reading', label: 'nav.sub.mail.reading', sections: ['reading'] },
       { id: 'writing', label: 'nav.sub.mail.writing', sections: ['writing', 'large-files'] },
       { id: 'signatures', label: 'nav.sub.mail.signatures', sections: ['signatures'] },
+      { id: 'labels', label: 'nav.sub.mail.labels', sections: ['labels'] },
       {
         id: 'invitations',
         label: 'nav.sub.mail.invitations',
-        sections: ['invitations', 'rules', 'suggestions']
+        sections: ['invitations', 'rules', 'blocked', 'suggestions']
       },
       { id: 'offline', label: 'nav.sub.mail.offline', sections: ['offline', 'security'] }
     ]
@@ -349,6 +353,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('appearance', 'left-bar', 'appearance.railLarge.title', ['index.railLarge'], ['railLarge']),
   e('appearance', 'left-bar', 'appearance.railLabels.title', ['index.railLabels'], ['railLabels']),
   e('appearance', 'left-bar', 'appearance.railSimple.title', ['index.railSimple'], ['railSimple']),
+  e('appearance', 'left-bar', 'appearance.railStyle.title', ['index.railStyle'], ['railStyle']),
+  e('appearance', 'left-bar', 'appearance.railList.barTitle', ['index.railMore'], ['railMore']),
   e('appearance', 'left-bar', 'appearance.shortcuts.title', ['index.railShortcuts'], ['railShortcuts']),
   e('appearance', 'left-bar', 'appearance.railOrder.title', ['index.railOrder'], ['railOrder']),
   e(
@@ -379,6 +385,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     'notify.kinds.mail.title',
     ['index.mailNotify', 'notify.index.mail'],
     ['mailNotify']
+  ),
+  e(
+    'notifications',
+    'kinds',
+    'notify.mailAccounts.title',
+    ['notify.index.mailAccounts'],
+    ['mailNotifyAccounts']
   ),
   e('notifications', 'kinds', 'notify.kinds.events.title', ['index.eventReminders'], ['eventReminders']),
   e(
@@ -459,7 +472,22 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['mailInvitationSource', 'imap:settings']
   ),
   e('mail', 'account', 'mailPrefs.identities.title', ['index.senders'], ['mailIdentities']),
-  e('mail', 'account', 'mailList.name.title', ['index.mailAccountNames'], ['mailAccountNames']),
+  e('mail', 'mail-accounts', 'mailList.name.title', ['index.mailAccountNames'], ['mailAccountNames']),
+  e(
+    'mail',
+    'mail-accounts',
+    'sections.mail.mail-accounts',
+    ['index.mailAdded'],
+    ['mailAdded', 'mailUnifiedSkip']
+  ),
+  e('mail', 'account', 'mailQuota.title', ['index.mailQuota']),
+  e(
+    'mail',
+    'reading',
+    'mailLayout.place.title',
+    ['index.mailReaderPlace'],
+    ['mailReaderPlace', 'mailListHeight']
+  ),
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'openwith.quoted.title', ['openwith.quoted.index'], ['mailQuotedText']),
   e('mail', 'reading', 'mailRead.order.title', ['mailRead.order.index'], ['mailConversationOrder']),
@@ -470,7 +498,11 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('mail', 'reading', 'mailList.unread.title', ['index.mailUnreadStyle'], ['mailUnreadStyle']),
   e('mail', 'reading', 'mailList.unfold.title', ['index.mailUnfold'], ['mailUnfold']),
   e('mail', 'reading', 'mailList.pictures.title', ['index.mailSenderPictures'], ['mailSenderPictures']),
+  e('mail', 'reading', 'mailList.preview.title', ['index.mailPreview'], ['mailPreview']),
+  e('mail', 'reading', 'mailList.labelsAt.title', ['index.mailLabelsInList'], ['mailLabelsInList']),
+  e('mail', 'labels', 'sections.mail.labels', ['index.mailLabels'], ['mailLabels', 'mailLabelColors']),
   e('mail', 'writing', 'mailPrefs.plainText.title', ['index.mailPlainText'], ['mailPlainText']),
+  e('mail', 'writing', 'mailPrefs.font.title', ['index.mailFont'], ['mailFont', 'mailFontSize']),
   e('mail', 'writing', 'mailRead.window.title', ['mailRead.window.index'], ['mailComposeWindow']),
   e(
     'mail',
@@ -501,6 +533,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ),
   e('mail', 'invitations', 'mailPrefs.inviteTrash.title', ['index.mailInviteTrash'], ['mailInviteTrash']),
   e('mail', 'rules', 'mailFilters.title', ['index.mailRules'], ['mailRulesVia', 'sieveServers']),
+  e('mail', 'blocked', 'sections.mail.blocked', ['index.mailBlocked'], ['mailBlocked']),
   e('mail', 'suggestions', 'mail.suggestions.title', ['index.contactSuggestions'], ['contactSuggestions']),
   e('mail', 'offline', 'offlineMail.keep.title', ['index.mailOfflineKeep'], ['mailOfflineKeep']),
   e('mail', 'offline', 'offlineMail.kept.title', ['index.mailOfflineData']),

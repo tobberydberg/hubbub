@@ -4,7 +4,7 @@ import type { BubbleTheme, ChatLayout } from '@renderer/lib/chat-style'
 import type { FeatureId } from '@renderer/lib/features'
 import type { InviteTrash } from '@renderer/lib/invitations'
 import type { LanguagePref } from '@renderer/lib/locale'
-import type { RailShortcut } from '@renderer/lib/rail'
+import type { RailShortcut, RailStyle } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
 import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
@@ -13,9 +13,14 @@ import type { PeoplePlacement } from '@renderer/calls/people-placement'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { PlaceFilters } from '@renderer/lib/mail-list-view'
 import type { OpenGroup } from '@renderer/lib/open-outside'
+import type { AddedMailAccount } from '@renderer/lib/mail-added'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
+import type { BlockedSender } from '@renderer/lib/mail-block'
+import type { MailNotifyChoice } from '@renderer/lib/mail-notify'
+import type { MutedThread } from '@renderer/lib/mail-mute'
+import { DEFAULT_FONT, DEFAULT_SIZE, type FontId } from '@renderer/lib/mail-format'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -294,12 +299,18 @@ export interface PrefsState {
   railLabels: boolean
   /** The left bar with one server: without its icon and the button to add a server */
   railSimple: boolean
+  /** The left bar's style: the bar at the far left, or a dock at the bottom of the sidebar */
+  railStyle: RailStyle
+  /** The bar style: the buttons put under More (parts and shortcuts, as in railOrder) */
+  railMore: string[]
   /** When the Calls view was last looked at, per server (unix time): missed calls since then are counted */
   callsSeen: Record<string, number>
   /** Your shortcuts in the left bar, per server */
   railShortcuts: Record<string, RailShortcut[]>
   /** Where each server's mail rules are kept: through Nextcloud Mail, on the mail server, or whichever works */
   mailRulesVia: Record<string, 'auto' | 'nextcloud' | 'imap'>
+  /** Mail: blocked senders (addresses, and "@domain"), per server, with where each block is kept */
+  mailBlocked: Record<string, BlockedSender[]>
   /** Mail: the addresses you send from a mail server account (the account's own first), with signatures */
   mailIdentities: Record<string, MailIdentity[]>
   /** Mail: your signatures, by sender address (lower case), with the ones new messages and replies get */
@@ -340,8 +351,15 @@ export interface PrefsState {
   mailCollapsedAccounts: Record<string, string[]>
   /** Mail: names given to mail accounts in Hubbub (shown instead of their address), per server, by mail account id */
   mailAccountNames: Record<string, Record<string, string>>
+  /** Mail: accounts added besides each server's own (Gmail, iCloud, any mail server), in order; see lib/mail-added.ts */
+  mailAdded: AddedMailAccount[]
+  /** Mail: a server's own and Microsoft accounts left out of its All inboxes, per server, by mail account id */
+  mailUnifiedSkip: Record<string, string[]>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
+  /** Mail: the font and size (px) new messages, replies and forwards are written in */
+  mailFont: FontId
+  mailFontSize: number
   /** Mail: new messages (and replies and forwards) open in windows of their own */
   mailComposeWindow: boolean
   /** Files larger than this (MB) are offered as a link instead of attached */
@@ -359,13 +377,27 @@ export interface PrefsState {
   mailLinkPassword: boolean
   /** Mail: a desktop notification for new mail in the inbox */
   mailNotify: boolean
+  /** Mail: which new mail notifies, per server, by mail account id (all of it when not chosen) */
+  mailNotifyAccounts: Record<string, Record<string, MailNotifyChoice>>
+  /** Mail: muted conversations, per server, by mail account id (newest first, capped) */
+  mailMuted: Record<string, Record<string, MutedThread[]>>
   mailTemplates: MailTemplate[]
   /** Mail: searches kept in the sidebar, per server */
   mailSavedSearches: Record<string, MailSavedSearch[]>
   /** Mail: labels known, per server (mail server accounts; Nextcloud Mail keeps its own) */
   mailLabels: Record<string, string[]>
+  /** Mail: label colours by keyword, per server, for a mail server that can't keep them (no METADATA) */
+  mailLabelColors: Record<string, Record<string, string>>
+  /** Mail: the first words of each message in the list: none, one line or two */
+  mailPreview: 'off' | 'one' | 'two'
+  /** Mail: labels in the list: after the subject, on a row of their own under the preview, or not shown */
+  mailLabelsInList: 'subject' | 'row' | 'off'
   /** Mail: the width of the message list */
   mailListWidth: number | null
+  /** Mail: where the message read shows: right of the list, below it, or not (it opens in a window of its own) */
+  mailReaderPlace: 'right' | 'below' | 'off'
+  /** Mail: the height of the message list, with the message below it */
+  mailListHeight: number | null
   /** Mail: signing and encrypting new messages by default, per sender address (lower case) */
   mailSecurityDefaults: Record<string, SecurityRequest>
   /** Mail: new messages without a choice for their address: nothing, signed, or also encrypted when they can be */
@@ -495,6 +527,7 @@ export const usePrefs = create<PrefsState>()(
       dismissedSuggestions: {},
       sieveServers: {},
       mailRulesVia: {},
+      mailBlocked: {},
       mailIdentities: {},
       mailSignatures: {},
       mailTrustedImages: [],
@@ -515,7 +548,11 @@ export const usePrefs = create<PrefsState>()(
       mailUnified: {},
       mailCollapsedAccounts: {},
       mailAccountNames: {},
+      mailAdded: [],
+      mailUnifiedSkip: {},
       mailPlainText: false,
+      mailFont: DEFAULT_FONT,
+      mailFontSize: DEFAULT_SIZE,
       mailComposeWindow: false,
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,
@@ -523,10 +560,17 @@ export const usePrefs = create<PrefsState>()(
       mailLinkDays: 30,
       mailLinkPassword: false,
       mailNotify: true,
+      mailNotifyAccounts: {},
+      mailMuted: {},
       mailTemplates: [],
       mailSavedSearches: {},
       mailLabels: {},
+      mailLabelColors: {},
+      mailPreview: 'one',
+      mailLabelsInList: 'subject',
       mailListWidth: null,
+      mailReaderPlace: 'right',
+      mailListHeight: null,
       mailSecurityDefaults: {},
       mailSecurityAuto: 'sign',
       mailSmimeWhere: {},
@@ -537,8 +581,10 @@ export const usePrefs = create<PrefsState>()(
       offerHolds: [],
       railOrder: [],
       railLarge: false,
-      railLabels: false,
+      railLabels: true,
       railSimple: false,
+      railStyle: 'bar',
+      railMore: [],
       railShortcuts: {},
       callsSeen: {},
       lastAccountId: null,

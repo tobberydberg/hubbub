@@ -104,7 +104,8 @@
     "profileCard": "Profilkortet",
     "callWindow": "Samtalsfönstret",
     "composeWindows": "Meddelanden i egna fönster",
-    "callPickers": "Samtalets väljare"
+    "callPickers": "Samtalets väljare",
+    "messageWindows": "Meddelanden som läses i egna fönster"
   },
   "errorBoundary": {
     "buttonTitle": "{{part}} kunde inte visas. Läs in den här delen igen",
@@ -524,7 +525,30 @@
     "addLink": "Lägg till en länk…",
     "addLinkHint": "en sida i fältet",
     "usualOrder": "Standardordning",
-    "servers": "Servrar"
+    "servers": "Servrar",
+    "mentions_one": "{{count}} omnämnande eller direktmeddelande",
+    "mentions_other": "{{count}} omnämnanden eller direktmeddelanden",
+    "mentionsElsewhere_one": "{{count}} omnämnande eller direktmeddelande på dina andra servrar",
+    "mentionsElsewhere_other": "{{count}} omnämnanden eller direktmeddelanden på dina andra servrar",
+    "unreadElsewhere": "Oläst på dina andra servrar",
+    "switchServer": "{{server}}: byt server",
+    "more": "Mer",
+    "moreLabel_one": "Mer: {{count}} till",
+    "moreLabel_other": "Mer: {{count}} till",
+    "moreApps": "Fler appar",
+    "yourShortcuts": "Dina genvägar",
+    "pin": "Sätt {{name}} i fältet",
+    "pinHint": "Nålen sätter en app eller genväg i fältet.",
+    "moveUnderMore": "Flytta under Mer",
+    "moveToBar": "Flytta till fältet",
+    "moveToDock": "Flytta till dockan",
+    "moveLeft": "Flytta åt vänster",
+    "moveRight": "Flytta åt höger",
+    "movedUnderMore": "Flyttad under Mer",
+    "movedToBar": "Flyttad till fältet",
+    "movedToDock": "Flyttad till dockan",
+    "customiseBar": "Anpassa fältet…",
+    "customiseDock": "Anpassa dockan…"
   },
   "page": {
     "reload": "Läs in igen",

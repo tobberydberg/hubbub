@@ -143,6 +143,8 @@ export interface Compose {
   savedAt?: number
   /** What was written when the composer opened (see writtenPrint): whether anything was written since */
   start?: string
+  /** What the saved draft holds (see draftPrint): the same now, closing it needn't ask */
+  savedPrint?: string
   sending: boolean
   error?: string
   /** Made smaller, to see the mail behind */

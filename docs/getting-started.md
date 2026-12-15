@@ -107,8 +107,12 @@ You can add as many servers as you like: see [Accounts](accounts.md).
 ## Finding your way around
 
 - **The left bar** has a button for each part of Hubbub: Chat, Mail, Calendar, Tasks, Notes, Files,
-  Contacts, Calls, the Assistant and more, with what's unread or waiting on them. Drag them into the order
-  you like. With several servers, each server has its icon above them; switch with ⌘1…9 (Ctrl+1…9).
+  Contacts, Calls, the Assistant and more, each with its name and what's unread or waiting on it (blue
+  counts; red for missed calls and mentions). Drag them into the order you like. Your servers are round
+  avatars at the bottom of the bar, with **+** to add one; switch with ⌘1…9 (Ctrl+1…9).
+- **Two styles**: in **Settings → Appearance → Left bar and list → Style**, choose **Bar with names** (the
+  bar at the far left, the usual) or **Dock under the sidebar**: no bar, the server and its switcher at the
+  top of the sidebar and the apps in a dock at its bottom. See [The left bar's two styles](#the-left-bars-two-styles).
 - **The sidebar** next to it lists the conversations, mail folders, calendars or lists of the part you're
   in. Hide it for more room with the sidebar button at the left end of the top bar, or ⌘⇧D
   (Ctrl+Shift+D); each part remembers its own. While it's hidden, the part's New button (New message, New
@@ -119,6 +123,27 @@ You can add as many servers as you like: see [Accounts](accounts.md).
   notifications, downloads, and the changes waiting to be sent when you've worked offline on the right.
 
 Parts you don't use can be switched off in **Settings → Features**: they then don't show anywhere.
+
+### The left bar's two styles
+
+**Bar with names**: the apps on a bar at the far left, each with its name under it (turn **Names under the
+buttons** off for icons only, or on **Larger buttons**). Anything you rarely use can go under **More** (the
+grid button): switch it off under **What's on the bar** in Settings, or right-click it and choose **Move
+under More**. More opens the apps and shortcuts put there; the pin on one puts it back on the bar. With
+everything on the bar there's no More button.
+
+**Dock under the sidebar**: there's no bar at the far left. The server you're in sits at the top of the
+sidebar with its name and address; click it to switch to another server (or to a Microsoft 365 account
+shown as a hub of its own), to open the server's settings or to add one. The apps are a dock at the bottom
+of the sidebar, in your order: the first ones that fit at the sidebar's width are in the dock and the rest
+go under **More** (**⋯**), so a wider sidebar fits more. **What's in the dock** in Settings shows the order
+with a line where the dock ends at the sidebar's width now. With the sidebar hidden, the server's switcher
+and the dock move into the top bar, next to the sidebar button. The names under the buttons, larger buttons
+and the simple bar for one server are for the bar only.
+
+In both, right-click a button to **Move under More** (or back to the bar or the dock), **Move up** and
+**Move down** (left and right in the dock), or **Customise…**, which opens these settings. From the keyboard,
+⌥↑ ⌥↓ (Alt+↑ Alt+↓) moves a button on the bar, and ⌥← ⌥→ (Alt+← Alt+→) in the dock.
 
 **Shortcuts in the left bar**: a mail folder, a list in Files, a file, a whiteboard, a note, a conversation
 or a web link can have a button of its own. Choose **Add to the left bar** in its menu, or right-click the

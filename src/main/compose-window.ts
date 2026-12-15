@@ -58,10 +58,17 @@ export function composeWindowOptions(): BrowserWindowConstructorOptions {
   }
 }
 
-/** A message window opened: kept from navigating, and where it's moved to and how large is remembered */
-export function trackComposeWindow(win: BrowserWindow): void {
+/**
+ * A message window opened: kept from navigating, and where it's moved to and how large is remembered.
+ * Closed with something unsaved in it, the window asks first (its page holds the close back); quitting
+ * Hubbub never waits for that, the message is kept as it is.
+ */
+export function trackComposeWindow(win: BrowserWindow, quitting: () => boolean): void {
   secureCallWindow(win)
   composeWindows.add(win)
+  win.webContents.on('will-prevent-unload', (e) => {
+    if (quitting()) e.preventDefault()
+  })
   const save = (): void => {
     if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return
     writeJson(FILE, win.getNormalBounds())

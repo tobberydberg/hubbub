@@ -196,6 +196,14 @@
       "select": {
         "description": "Choose the open conversation, or not"
       },
+      "open-window": {
+        "description": "Open the chosen conversation in its own window",
+        "when": "With the message shown off"
+      },
+      "close-window": {
+        "description": "Close a message’s own window",
+        "when": "In a message’s own window"
+      },
       "select-all": {
         "description": "Choose all that are loaded"
       },
@@ -533,6 +541,14 @@
       "reorder": {
         "description": "Move it up or down, as dragging does",
         "when": "On a server or a button in the left bar, or on a task sorted in your own order"
+      },
+      "dock": {
+        "description": "Go to the button before or after",
+        "when": "In the dock under the sidebar"
+      },
+      "dockReorder": {
+        "description": "Move it left or right, as dragging does",
+        "when": "On a button in the dock under the sidebar"
       }
     }
   }

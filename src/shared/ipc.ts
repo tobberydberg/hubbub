@@ -776,6 +776,8 @@ export interface HubbubApi {
     openExternal(url: string): Promise<void>
     /** Puts text on the clipboard, whichever window has the focus */
     copyText(text: string): Promise<void>
+    /** Pastes the clipboard's text, without its formatting, where the focused window is typing */
+    pastePlain(): Promise<void>
     /** A page of the account's server in a Hubbub window, signed in; other links open in the browser */
     openNextcloud(accountId: string, url: string): Promise<void>
     /** Brings Hubbub's window to the front, or the popped-out call's with 'call' */

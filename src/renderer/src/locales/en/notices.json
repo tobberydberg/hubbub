@@ -122,7 +122,23 @@
     "newMail": "New mail",
     "newMessages_one": "{{count}} new message",
     "newMessages_other": "{{count}} new messages",
-    "noSubject": "(no subject)"
+    "noSubject": "(no subject)",
+    "blocked_one": "Blocked {{who}}: their mail goes to Junk. 1 message moved to Junk",
+    "blocked_other": "Blocked {{who}}: their mail goes to Junk. {{count}} messages moved to Junk",
+    "blockedHere_one": "Blocked {{who}}: Hubbub moves their new mail to Junk while it runs. 1 message moved to Junk",
+    "blockedHere_other": "Blocked {{who}}: Hubbub moves their new mail to Junk while it runs. {{count}} messages moved to Junk",
+    "blockedNone": "Blocked {{who}}: their mail goes to Junk",
+    "blockedHereNone": "Blocked {{who}}: Hubbub moves their new mail to Junk while it runs",
+    "blockedMoved_one": "1 message from a blocked sender moved to Junk",
+    "blockedMoved_other": "{{count}} messages from blocked senders moved to Junk",
+    "blockOwn": "You can’t block your own address",
+    "blockFailed": "The sender wasn’t blocked: {{error}}",
+    "unblocked": "Unblocked {{who}}. Their mail already in Junk stays there",
+    "unblockFailed": "The sender wasn’t unblocked: {{error}}",
+    "muted_one": "Conversation muted: new messages in it are marked read and don’t notify you, until one is written to you directly",
+    "muted_other": "{{count}} conversations muted: new messages in them are marked read and don’t notify you, until one is written to you directly",
+    "unmuted_one": "Conversation unmuted",
+    "unmuted_other": "{{count}} conversations unmuted"
   },
   "outbox": {
     "nextcloudFiles": "Files from your Nextcloud can’t be attached while it can’t be reached. Attach them from this computer instead, or send it when you’re back online.",
@@ -1099,10 +1115,35 @@
     "invitationsMany_one": "{{count}} invitation added to your calendar",
     "invitationsMany_other": "{{count}} invitations added to your calendar",
     "mailFrom": "From {{names}}",
-    "andMore": "{{names}} and {{count}} more"
+    "andMore": "{{names}} and {{count}} more",
+    "mailActions": {
+      "markRead": "Mark read",
+      "archive": "Archive",
+      "reply": "Reply"
+    }
   },
   "noTalk": {
     "notOnServer": "This server doesn’t have that app",
     "linkWithoutTalk": "{{server}} doesn’t have Talk, so there’s no conversation to open there."
+  },
+  "mailLabels": {
+    "colorFailed": "The colour of “{{name}}” couldn’t be changed: {{error}}",
+    "createFailed": "The label “{{name}}” couldn’t be made: {{error}}",
+    "renameFailed": "“{{name}}” couldn’t be renamed: {{error}}",
+    "deleteFailed": "“{{name}}” couldn’t be deleted: {{error}}",
+    "readFailed": "The mail with “{{name}}” couldn’t be marked as read: {{error}}",
+    "renamed": "Renamed “{{from}}” to “{{to}}”",
+    "deleted": "Deleted the label “{{name}}”",
+    "newTitle": "New label",
+    "name": "Label name",
+    "create": "Create",
+    "renameTitle": "Rename “{{name}}”",
+    "rename": "Rename",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteBody_zero": "No message has the label: it’s only taken off the list.",
+    "deleteBody_one": "The label is taken off {{count}} message, on the server, so other mail apps lose it too.",
+    "deleteBody_other": "The label is taken off {{count}} messages, on the server, so other mail apps lose it too.",
+    "deleteBodyUnknown": "The label is taken off every message that has it, on the server, so other mail apps lose it too.",
+    "delete": "Delete label"
   }
 }

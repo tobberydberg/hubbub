@@ -196,6 +196,14 @@
       "select": {
         "description": "Välj den öppna konversationen, eller inte"
       },
+      "open-window": {
+        "description": "Öppna den valda konversationen i ett eget fönster",
+        "when": "När meddelandet inte visas bredvid listan"
+      },
+      "close-window": {
+        "description": "Stäng ett meddelandes eget fönster",
+        "when": "I ett meddelandes eget fönster"
+      },
       "select-all": {
         "description": "Välj alla som är inlästa"
       },
@@ -533,6 +541,14 @@
       "reorder": {
         "description": "Flytta upp eller ner, som att dra",
         "when": "På en server eller en knapp i vänsterfältet, eller på en uppgift i din egen ordning"
+      },
+      "dock": {
+        "description": "Gå till knappen före eller efter",
+        "when": "I dockan under sidofältet"
+      },
+      "dockReorder": {
+        "description": "Flytta åt vänster eller höger, som att dra",
+        "when": "På en knapp i dockan under sidofältet"
       }
     }
   }

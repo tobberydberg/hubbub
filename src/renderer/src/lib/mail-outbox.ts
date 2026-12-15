@@ -18,7 +18,8 @@ export const SEND_KIND = 'mail.send'
 
 /** What the Outbox shows of a message waiting, and what's done once it's sent */
 export interface OutboxData {
-  backend: 'nextcloud' | 'imap' | 'graph'
+  /** `added`: from a mail account added in Hubbub, kept under its own id (`account`) */
+  backend: 'nextcloud' | 'imap' | 'graph' | 'added'
   /** Where the message is kept ("outbox" kind, by this key) */
   id: string
   /** The mail account it goes from, and which of its addresses */
@@ -105,12 +106,15 @@ export function readSending<M>(stored: StoredSending): M {
   } as M
 }
 
-/** The messages in the Outbox, in the order they go, for Mail's kind (Nextcloud Mail or the mail server) */
+/**
+ * The messages in the Outbox, in the order they go, for Mail's kind (Nextcloud Mail or the mail server),
+ * with those of the mail accounts added in Hubbub
+ */
 export const outboxOf = (queue: PendingChange[], backend: string): (PendingChange & { data: OutboxData })[] =>
-  queue.filter(
-    (c): c is PendingChange & { data: OutboxData } =>
-      c.kind === SEND_KIND && (c.data as OutboxData | null)?.backend === backend
-  )
+  queue.filter((c): c is PendingChange & { data: OutboxData } => {
+    const kind = c.kind === SEND_KIND ? (c.data as OutboxData | null)?.backend : undefined
+    return !!kind && (kind === backend || kind === 'added')
+  })
 
 /** For the changes waiting: "Send “Minutes” to Anna" */
 export const outboxLabel = (d: Pick<OutboxData, 'subject' | 'to' | 'cc' | 'bcc'>): string => {
@@ -122,9 +126,15 @@ export const outboxLabel = (d: Pick<OutboxData, 'subject' | 'to' | 'cc' | 'bcc'>
     : t('mail:outbox.label.to', { subject, first })
 }
 
-/** A mail server's and Microsoft's changes don't wait for Nextcloud's, nor for each other */
+/** A mail server's, Microsoft's and added accounts' changes don't wait for Nextcloud's, nor for each other */
 export const queueLane = (kind: OutboxData['backend']): string | undefined =>
-  kind === 'imap' ? 'mail-server' : kind === 'graph' ? 'microsoft' : undefined
+  kind === 'imap'
+    ? 'mail-server'
+    : kind === 'graph'
+      ? 'microsoft'
+      : kind === 'added'
+        ? 'added-mail'
+        : undefined
 
 // Sending can fail in ways that mean different things for the message, and only one of them may put it
 // (back) in the Outbox to be tried again by itself: when nothing was handed over. A try that ended without
@@ -164,7 +174,7 @@ export function sendOutcome(
   const message = text.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
   if (WITH_SERVER.test(message)) return 'with-server'
   if (MAYBE_SENT.test(message)) return 'maybe-sent'
-  if (backend !== 'imap') {
+  if (backend !== 'imap' && backend !== 'added') {
     if (e?.status === 502 || e?.status === 504 || NO_ANSWER.test(message)) return 'maybe-sent'
   }
   return isConnectionError(err) ? 'not-sent' : 'refused'

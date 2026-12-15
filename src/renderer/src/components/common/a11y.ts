@@ -6,8 +6,11 @@ import { tabbables } from './focus'
 // what's said aloud when something happens (a toast, a new message), the arrow keys in a list, and the
 // Menu key (or Shift+F10) for what a right-click opens.
 
-/** The parts of the window, in order: the header, the servers, the sidebar, the middle, the right panel */
-export const REGIONS = '.global-header, .server-rail, .sidebar, main, .rhs'
+/**
+ * The parts of the window, in order: the header, the servers (the left bar, or the switcher above the sidebar),
+ * the sidebar (and the dock under it), the middle, the right panel
+ */
+export const REGIONS = '.global-header, .server-rail, .side-switcher, .sidebar, .rail-dock, main, .rhs'
 /** A page of the server in a part (a whiteboard, an office document): a stop of its own, after that part */
 export const EMBEDDED = '.embedded-page[tabindex]'
 

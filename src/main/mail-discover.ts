@@ -125,6 +125,25 @@ async function guess(email: string, domain: string): Promise<MailDiscovery | nul
   return { imap, ...(smtp ? { smtp } : {}), via: 'the usual server names' }
 }
 
+/**
+ * The local server a development build uses instead of Google's, iCloud's and Yahoo's while testing
+ * (HUBBUB_MAIL_PRESET_SERVER="host:port:security,host:port:security", IMAP first, then SMTP)
+ */
+export function parsePresetServer(value: string | undefined): Pick<MailDiscovery, 'imap' | 'smtp'> | null {
+  const parts = (value ?? '')
+    .split(',')
+    .map((p) => /^([\w.-]+):(\d{1,5}):(tls|starttls|none)$/.exec(p.trim()))
+  const [imap, smtp] = parts
+  if (!imap || !smtp) return null
+  const server = (m: RegExpExecArray): Server => ({
+    host: m[1],
+    port: Number(m[2]),
+    security: m[3] as Security,
+    username: ''
+  })
+  return { imap: server(imap), smtp: server(smtp) }
+}
+
 export async function discover(email: string): Promise<MailDiscovery | null> {
   const address = email.trim().toLowerCase()
   const domain = /^[^\s@]+@([a-z0-9.-]+\.[a-z]{2,})$/i.exec(address)?.[1]
