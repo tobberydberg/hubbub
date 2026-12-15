@@ -4,7 +4,8 @@ import type { MailQuery, MailSummary } from '@shared/mail'
 // with files or with invitations (together: all of them at once), newest or oldest on top. The filters
 // search the whole folder on the server, as the search box's operators do (is:unread, is:starred, to:me,
 // has:attachment, is:invitation); where a server can't search for something, the pages read are looked
-// through instead.
+// through instead. The filters on are remembered for each folder, also across restarts: the button shows
+// when one is on.
 
 export type MailListFilter = 'unread' | 'starred' | 'toMe' | 'files' | 'invitations'
 
@@ -13,8 +14,47 @@ export const LIST_FILTERS: MailListFilter[] = ['unread', 'starred', 'toMe', 'fil
 export type MailListOrder = 'newest' | 'oldest'
 
 /** The filters on, in the menu's order, each once (anything else left out) */
-export const cleanFilters = (filters: readonly unknown[] | undefined): MailListFilter[] =>
-  LIST_FILTERS.filter((f) => filters?.includes(f))
+export const cleanFilters = (filters: unknown): MailListFilter[] =>
+  Array.isArray(filters) ? LIST_FILTERS.filter((f) => filters.includes(f)) : []
+
+/** The filters kept per place (by its key without the search), remembered across restarts */
+export type PlaceFilters = Record<string, MailListFilter[]>
+
+/** The filters kept with one place's set to these: a place with none on is left out */
+export function withPlaceFilters(
+  kept: PlaceFilters | undefined,
+  key: string,
+  filters: readonly unknown[]
+): PlaceFilters {
+  const { [key]: _old, ...rest } = kept ?? {}
+  const on = cleanFilters(filters)
+  return on.length ? { ...rest, [key]: on } : rest
+}
+
+/**
+ * The filters kept, less those of folders that are gone: `folders` has the keys of each mail account's
+ * folders as just read. A folder's key starts with its account's id and "::". An account read keeps only its
+ * folders still there; one that wasn't read (it may not have answered) goes only when `gone` says it was
+ * removed. Other places (All accounts' Inbox, …) stay. The same object back when nothing went.
+ */
+export function keptFilters(
+  kept: PlaceFilters,
+  folders: Record<string, string[]>,
+  gone: (account: string) => boolean
+): PlaceFilters {
+  const out: PlaceFilters = {}
+  let dropped = false
+  for (const [key, filters] of Object.entries(kept)) {
+    const at = key.indexOf('::')
+    const account = at < 0 ? null : key.slice(0, at)
+    const keep =
+      cleanFilters(filters).length > 0 &&
+      (account === null || (folders[account] ? folders[account].includes(key) : !gone(account)))
+    if (keep) out[key] = filters
+    else dropped = true
+  }
+  return dropped ? out : kept
+}
 
 /** A search with the filters added to it (all of them at once); null when neither asks for anything */
 export function withFilters(q: MailQuery | null, filters: readonly MailListFilter[]): MailQuery | null {

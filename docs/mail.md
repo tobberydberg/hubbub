@@ -100,7 +100,9 @@ The filter button at the top of the list (the lines) shows only some of a folder
   at once (mail that is all of them). A filter looks through the whole folder on the server, not only what
   has been read in so far, and works together with a search. While one is on it shows as a chip beside the
   folder's name (**Unread ×** shows everything again), and the button has a dot.
-    - The filters are kept for each folder while Hubbub runs, and are off again after a restart.
+    - The filters are kept for each folder, also when Hubbub restarts: a folder opens with its filters still
+      on, so look for the chips and the button's dot if mail seems to be missing. Removing the server from
+      Hubbub forgets them.
     - Invitations can't be asked of the servers, so Hubbub looks at the messages as it reads the folder,
       page after page, until the list is full.
     - **To me** is mail with your address in To (a mail server account also looks in Cc, and for each of

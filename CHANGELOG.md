@@ -43,6 +43,7 @@ All notable changes to Hubbub are documented here. The format follows
 - **Filter and sort Mail's list**, like Outlook: the filter button at the top of the list shows only
   **Unread**, **Starred**, **To me**, **Has files** or **Invitations** (several at once if you like), looking
   through the whole folder, with a chip for each filter on; and puts the **newest** or the **oldest** on top.
+  Each folder remembers its filters, also when Hubbub restarts, and the chips and the button show they're on.
   **Group as conversations** moved there from the … menu. The search box knows `to:me` and `is:invitation`
   too.
 - **Pull to check for new mail**: at the top of Mail's list, keep scrolling up with the trackpad or wheel

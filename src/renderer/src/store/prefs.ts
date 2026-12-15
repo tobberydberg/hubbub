@@ -11,6 +11,7 @@ import type { TaskSort } from '@renderer/lib/tasks'
 import type { Corner } from '@renderer/calls/selfview'
 import type { PeoplePlacement } from '@renderer/calls/people-placement'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
+import type { PlaceFilters } from '@renderer/lib/mail-list-view'
 import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
@@ -330,6 +331,8 @@ export interface PrefsState {
   mailUnfold: boolean
   /** Mail: the list's order, for every folder: newest or oldest on top */
   mailListOrder: 'newest' | 'oldest'
+  /** Mail: the list's filters on (Unread, Starred, …), per server, by place (its key without the search) */
+  mailListFilters: Record<string, PlaceFilters>
   /** Mail: the folders shown for all accounts at once (Inbox, Sent, …), per server; none when off */
   mailUnified: Record<string, MailFolderRole[]>
   /** Mail: the accounts shown folded in the sidebar (by mail account id, "unified" for All accounts), per server */
@@ -505,6 +508,7 @@ export const usePrefs = create<PrefsState>()(
       mailUnreadStyle: 'dot',
       mailUnfold: true,
       mailListOrder: 'newest',
+      mailListFilters: {},
       mailUnified: {},
       mailCollapsedAccounts: {},
       mailAccountNames: {},
