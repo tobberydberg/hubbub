@@ -230,6 +230,11 @@ const api: HubbubApi = {
   filesSearch: (accountId, query) => invoke('files:search', accountId, query),
   filesChange: (accountId, change) => invoke('files:change', accountId, change),
   filesText: (accountId, req) => invoke('files:text', accountId, req),
+  preview: {
+    read: (accountId, path, max) => invoke('preview:read', accountId, path, max),
+    mail: (data) => invoke('preview:mail', data),
+    safeHtml: (html) => invoke('preview:safeHtml', html)
+  },
   embed: {
     show: (id, accountId, url, bounds, where, theme) =>
       invoke('embed:show', id, accountId, url, bounds, where, theme),

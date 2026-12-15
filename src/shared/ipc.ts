@@ -2,7 +2,7 @@
 // Credentials never leave the main process: the renderer asks main to perform
 // requests on behalf of an account, identified by its id.
 
-import type { MailApi, MailKeysApi, SmtpSettings } from './mail'
+import type { MailAddress, MailApi, MailBody, MailKeysApi, SmtpSettings } from './mail'
 import type { MicrosoftApi } from './microsoft'
 import type { MeetingPasswordsApi } from './meeting-passwords'
 
@@ -155,6 +155,20 @@ export interface OutsideCopy {
   edited: boolean
   openedAt: number
   changedAt?: number
+}
+
+/** A file read whole for the file viewer, or only its size when it's larger than the viewer asked for */
+export type FilePreviewRead = { data: Uint8Array } | { tooBig: true; size: number }
+
+/** A mail file (.eml) as the file viewer shows it: who it's from and to, and the message as Mail reads it */
+export interface MailFilePreview {
+  subject: string
+  from: MailAddress[]
+  to: MailAddress[]
+  cc: MailAddress[]
+  /** ms */
+  date?: number
+  body: MailBody
 }
 
 /** How saving a copy's changes to Nextcloud went: done, someone changed the file meanwhile, or it's gone */
@@ -662,6 +676,15 @@ export interface HubbubApi {
     accountId: string,
     req: { method: 'GET' | 'PUT'; path: string; body?: string; etag?: string | null }
   ): Promise<{ status: number; body: string; etag: string | null }>
+  /** The file viewer's reading (main/file-preview.ts) */
+  preview: {
+    /** A file of yours read whole, unless it's larger than `max` bytes (then only its size) */
+    read(accountId: string, path: string, max: number): Promise<FilePreviewRead>
+    /** A mail file (.eml) taken apart as Mail reads a message; its attachments by MailApi.attachment */
+    mail(data: Uint8Array): Promise<MailFilePreview>
+    /** A document's HTML (a .docx made into HTML) made safe as a mail's is */
+    safeHtml(html: string): Promise<string>
+  }
   /**
    * Pages of the server (a whiteboard, an office document) inside Hubbub's windows, each by an id the app
    * gives it, where the app keeps room for it: shown (again), moved along with the layout (an empty size
@@ -855,6 +878,9 @@ export const media = {
   /** A sound in the user's files (a voice message), by its path there, to play */
   audio: (accountId: string, path: string): string =>
     `hubbub-media://${accountId}/audio/${path.split('/').filter(Boolean).map(encodeURIComponent).join('/')}`,
+  /** A video or a sound in the user's files, by its path there, streamed (so it can be seeked) to play */
+  file: (accountId: string, path: string): string =>
+    `hubbub-media://${accountId}/file/${path.split('/').filter(Boolean).map(encodeURIComponent).join('/')}`,
   /** A file an AI task made (an image, speech) */
   taskFile: (accountId: string, taskId: number, fileId: number): string =>
     `hubbub-media://${accountId}/task-file/${taskId}/${fileId}`
