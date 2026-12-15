@@ -56,6 +56,7 @@ import { SidebarQuota } from './MailQuota'
 import { SidebarLabels } from './SidebarLabels'
 import { Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
 import { PartSettingsButton } from '../common/PartSettings'
+import { SidebarHead } from '../sidebar/SidebarHead'
 
 // Mail's sidebar: a new message, each mail account's folders (special ones first, with how many are
 // unread), messages waiting to be sent, labels and saved searches. Messages dragged onto a folder move
@@ -150,10 +151,9 @@ export function MailSidebar({ accountId }: { accountId: string }) {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-header">
-        <span className="sidebar-header-title static">{label}</span>
+      <SidebarHead title={<span className="sidebar-header-title static">{label}</span>}>
         <PartSettingsButton part="mail" />
-      </div>
+      </SidebarHead>
       <div className="sidebar-scroll cal-side ws-side mail-side">
         <button className="cal-new" onClick={() => void newMessage(accountId)}>
           <Pencil size={16} /> {t('sidebar.newMessage')}

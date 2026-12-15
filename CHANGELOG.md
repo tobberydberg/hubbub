@@ -157,8 +157,10 @@ All notable changes to Hubbub are documented here. The format follows
   users; **Names under the buttons** turns them on or off), the app you're in on a soft blue tile, and your
   servers as round avatars at the bottom with **+** to add one. What you rarely use goes under **More**,
   whose pin puts it back; with everything on the bar there's no More. **Dock under the sidebar** has no bar:
-  the server and its switcher (servers and Microsoft 365 hubs) sit at the top of the sidebar, and the apps in
-  a dock at its bottom, the first that fit at the sidebar's width in it and the rest under More; with the
+  the server and its switcher (servers and Microsoft 365 hubs) sit at the top of the sidebar in place of its
+  own header (Chat's **+** and each app's settings button sit beside the switcher, and the switcher's menu
+  has what the header's menu had: Chat settings, Talk in the browser, a new category, signing out), and the
+  apps in a dock at its bottom, the first that fit at the sidebar's width in it and the rest under More; with the
   sidebar hidden, the switcher and the dock move into the top bar. In both, right-click a button to move it
   under More or back, up or down, or to customise the bar, and the badges are one style: blue counts, red
   only for missed calls and mentions.

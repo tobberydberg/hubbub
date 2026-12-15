@@ -35,6 +35,7 @@ import { ColorPicker } from '../common/ColorPicker'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 import { PartSettingsButton } from '../common/PartSettings'
+import { SidebarHead } from '../sidebar/SidebarHead'
 
 // Deck's sidebar: a new board, all boards, and your boards each with its color (marked when shared), to
 // rename, recolor, edit its tags, share, show in Calendar and Tasks or not, archive or delete; the archived ones behind
@@ -80,10 +81,9 @@ export function DeckSidebar({ accountId }: { accountId: string }) {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-header">
-        <span className="sidebar-header-title static">{label}</span>
+      <SidebarHead title={<span className="sidebar-header-title static">{label}</span>}>
         <PartSettingsButton part="deck" />
-      </div>
+      </SidebarHead>
       <div className="sidebar-scroll cal-side ws-side">
         <button className="cal-new" onClick={() => askNewBoard(accountId)}>
           <Plus size={16} /> {t('deck.sidebar.newBoard')}

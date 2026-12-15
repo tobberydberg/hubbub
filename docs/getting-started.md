@@ -136,8 +136,10 @@ everything on the bar there's no More button.
 More, in both styles; move it to the bar or into the dock like any other app.
 
 **Dock under the sidebar**: there's no bar at the far left. The server you're in sits at the top of the
-sidebar with its name and address; click it to switch to another server (or to a Microsoft 365 account
-shown as a hub of its own), to open the server's settings or to add one. The apps are a dock at the bottom
+sidebar with its name and address, in place of the sidebar's own header; click it to switch to another
+server (or to a Microsoft 365 account shown as a hub of its own), to open the server's settings, to add one,
+or for what the header's menu had (Chat settings, Talk in the browser, a new category, signing out). The
+header's buttons sit beside it: Chat's **+** for a new conversation, and each app's settings. The apps are a dock at the bottom
 of the sidebar, in your order: the first ones that fit at the sidebar's width are in the dock and the rest
 go under **More** (**⋯**), so a wider sidebar fits more. **What's in the dock** in Settings shows the order
 with a line where the dock ends at the sidebar's width now. With the sidebar hidden, the server's switcher

@@ -6,6 +6,7 @@ import { useNotes, updateNotes, type NotesFilter } from '@renderer/store/notes'
 import { loadNotes, newNote } from '@renderer/sync/notes'
 import { CallWidget } from '../calls/CallWidget'
 import { PartSettingsButton } from '../common/PartSettings'
+import { SidebarHead } from '../sidebar/SidebarHead'
 
 // Notes' sidebar: a new note, and which notes to show: all, favorites, or a category.
 
@@ -49,10 +50,9 @@ export function NotesSidebar({ accountId }: { accountId: string }) {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-header">
-        <span className="sidebar-header-title static">{label}</span>
+      <SidebarHead title={<span className="sidebar-header-title static">{label}</span>}>
         <PartSettingsButton part="notes" />
-      </div>
+      </SidebarHead>
       <div className="sidebar-scroll cal-side ws-side">
         <button className="cal-new" onClick={() => void newNote(accountId)}>
           <Plus size={16} /> {t('sidebar.newNote')}

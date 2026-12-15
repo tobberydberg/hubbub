@@ -10,6 +10,7 @@ import { anchorFrom, Menu, MenuItem, useMenuState, type Anchor } from '../common
 import { addShortcut } from '@renderer/sync/shortcuts'
 import type { ShortcutTarget } from '@renderer/lib/rail'
 import { PartSettingsButton } from '../common/PartSettings'
+import { SidebarHead } from '../sidebar/SidebarHead'
 import { FilesNewMenu } from '../sidebar/NewActions'
 
 // Files' sidebar: New (a folder, files from the computer, a whiteboard), and where to look: all your
@@ -47,10 +48,9 @@ export function FilesSidebar({ accountId }: { accountId: string }) {
   const kind = place?.kind ?? 'folder'
   return (
     <aside className="sidebar">
-      <div className="sidebar-header">
-        <span className="sidebar-header-title static">{label}</span>
+      <SidebarHead title={<span className="sidebar-header-title static">{label}</span>}>
         <PartSettingsButton part="files" />
-      </div>
+      </SidebarHead>
       <div className="sidebar-scroll cal-side ws-side">
         <button className="cal-new" onClick={(e) => menu.open(anchorFrom(e.currentTarget), true)}>
           <Plus size={16} /> {t('sidebar.new')}

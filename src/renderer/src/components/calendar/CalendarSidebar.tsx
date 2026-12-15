@@ -63,6 +63,7 @@ import { msBusySourceId } from '@renderer/lib/busy'
 import { parseMsHref } from '@renderer/lib/graph-map'
 import { msBusyIntoId } from '@renderer/lib/ms-busy-into'
 import { PartSettingsButton } from '../common/PartSettings'
+import { SidebarHead } from '../sidebar/SidebarHead'
 import { newEvent } from '../sidebar/NewActions'
 
 // The calendar's sidebar: a month to pick dates from, the calendars to show, and what's next.
@@ -80,10 +81,9 @@ function SidebarFor({ accountId, label }: { accountId: string; label: string }) 
   return (
     <aside className="sidebar">
       {person && <PersonCalendarDialog accountId={accountId} onClose={() => setPerson(false)} />}
-      <div className="sidebar-header">
-        <span className="sidebar-header-title static">{label}</span>
+      <SidebarHead title={<span className="sidebar-header-title static">{label}</span>}>
         <PartSettingsButton part="calendar" />
-      </div>
+      </SidebarHead>
       <div className="sidebar-scroll cal-side">
         {changes ? (
           <button className="cal-new" onClick={() => newEvent(accountId)}>
