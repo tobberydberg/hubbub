@@ -34,6 +34,12 @@ Every notification says what it is: "Event reminder", "New mail", "Message", "Me
 title; on Windows and Linux it comes before the title ("New mail · Anna Berg"). Several new mails at once
 are summed up in one notification ("4 new messages", from whom).
 
+A notification of one new mail has buttons: **Mark read**, **Archive** and **Reply** (which opens Hubbub's
+composer with the reply to it), so you can deal with it without opening Hubbub. Clicking the notification
+itself opens the mail. On macOS the buttons are under **Options** when notifications for Hubbub are shown as
+alerts (System Settings → Notifications → Hubbub); some Linux desktops don't show buttons on notifications at
+all, and then there are none.
+
 A ringing call also shows in a small window on top of your other apps while Hubbub isn't in front, with
 **Join** and **Decline**, until it's answered or ends (see [Calls](calls.md#starting-and-joining)). **Settings
 → Notifications → What you're notified about → Incoming calls show** chooses **In a window over other apps**

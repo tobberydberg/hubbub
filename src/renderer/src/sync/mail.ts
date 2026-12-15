@@ -77,8 +77,6 @@ import { usePrefs } from '@renderer/store/prefs'
 import { showView } from './actions'
 import { myAddresses as calendarAddressesOf } from './calendar'
 import { noteMail, noteSent, scanCorrespondents } from './correspondents'
-import { desktopNotify, kindLabel } from './desktop-notify'
-import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
 import { withPassphrases } from './passphrase'
 import { onMailSourceChanged, sourceOf } from './mail-invitations'
@@ -92,6 +90,7 @@ import {
 } from './mail-offline'
 import { putInOutbox } from './mail-outbox'
 import { setAsideBlocked } from './mail-block'
+import { tellNewMail } from './mail-notify'
 import { newMessageId, sendOutcome, checkSent } from '@renderer/lib/mail-outbox'
 import { onRestart } from '@renderer/lib/mail-unsent'
 import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
@@ -2580,67 +2579,7 @@ async function checkNewMail(accountId: string): Promise<void> {
       }
       const arrived = fresh.filter((x) => !known.has(mailKey(x)))
       for (const x of r.messages) known.add(mailKey(x))
-      const prefs = usePrefs.getState()
-      if (!arrived.length || !prefs.mailNotify || !prefs.notificationsEnabled) continue
-      const open = (x?: MailSummary) => () => {
-        void window.hubbub.app.focusWindow()
-        setApp((s) => void (s.activeAccountId = accountId))
-        showMail(accountId)
-        void openPlace(accountId, { kind: 'folder', account: acc.id, folder: inbox.id }).then(() => {
-          const row = x && listRows(accountId).find((c) => c.messages.some((y) => mailKey(y) === mailKey(x)))
-          if (row) openConversation(accountId, row)
-        })
-      }
-      // Focus time: mail from VIPs gets through, the rest is kept for the Focus chip's list and summed up
-      // afterwards
-      const news = arrived.filter((x) =>
-        focusAllows({
-          accountId,
-          kind: 'mail',
-          email: x.from[0]?.email,
-          held: {
-            key: `${seenKey}/${mailKey(x)}`,
-            title: shortName(x.from[0]) || x.from[0]?.email || t('notices:mail.newMail'),
-            text: x.subject || t('notices:mail.noSubject'),
-            at: x.date,
-            open: open(x)
-          }
-        })
-      )
-      if (!news.length) continue
-      if (news.length > 3) {
-        // Several at once: summed up in one
-        const names = [...new Set(news.map((x) => shortName(x.from[0])).filter(Boolean))]
-        void desktopNotify(
-          {
-            title: t('notices:mail.newMessages', { count: news.length }),
-            kind: kindLabel('mail'),
-            silent: !prefs.notifySound,
-            body: t('notices:notify.mailFrom', {
-              names:
-                names.length > 3
-                  ? t('notices:notify.andMore', {
-                      names: names.slice(0, 3).join(', '),
-                      count: names.length - 3
-                    })
-                  : names.join(', ')
-            }),
-            tag: `mail-${accountId}`
-          },
-          open()
-        )
-      } else {
-        for (const x of news)
-          void desktopNotify(
-            {
-              title: shortName(x.from[0]) || t('notices:mail.newMail'),
-              kind: kindLabel('mail'),
-              silent: !prefs.notifySound,
-              body: x.subject || t('notices:mail.noSubject')
-            },
-            open(x)
-          )
-      }
+      tellNewMail(accountId, acc.id, inbox, arrived)
     } catch {
       // Next time
     }

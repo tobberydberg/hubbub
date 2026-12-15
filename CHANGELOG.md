@@ -8,6 +8,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Buttons on new mail notifications**: **Mark read**, **Archive** and **Reply** right on the desktop
+  notification of a new mail; **Reply** opens Hubbub's composer for it. Where the system shows no buttons
+  (some Linux desktops), clicking the notification still opens the mail.
 - **Where the message shows**: right of the list (as before), **below** it with a split you drag (its height
   is remembered), or **off**, where the list fills Mail and a message opens in a window of its own (click or
   <kbd>Enter</kbd>; <kbd>J</kbd>/<kbd>K</kbd> only move). Choose it in the list's **…** menu or **Settings →

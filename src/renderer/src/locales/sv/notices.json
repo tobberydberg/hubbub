@@ -1111,7 +1111,12 @@
     "invitationsMany_one": "{{count}} inbjudan tillagd i din kalender",
     "invitationsMany_other": "{{count}} inbjudningar tillagda i din kalender",
     "mailFrom": "Från {{names}}",
-    "andMore": "{{names}} och {{count}} till"
+    "andMore": "{{names}} och {{count}} till",
+    "mailActions": {
+      "markRead": "Markera som läst",
+      "archive": "Arkivera",
+      "reply": "Svara"
+    }
   },
   "noTalk": {
     "notOnServer": "Den här servern har inte den appen",
