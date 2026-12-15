@@ -113,6 +113,13 @@ describe('addedMailBackend', () => {
     ])
   })
 
+  it('keeps labels and mailbox size with each account', async () => {
+    await added.setLabelColor!(B, '$label1', '#123456')
+    await added.quota!(A)
+    expect(each[B].calls.at(-1)).toEqual(['setLabelColor', B, '$label1', '#123456'])
+    expect(each[A].calls.at(-1)).toEqual(['quota', A])
+  })
+
   it('gathers every account’s messages to send later', async () => {
     expect((await added.scheduled()).map((s) => s.account)).toEqual([A, B])
   })
@@ -157,6 +164,19 @@ describe('withAddedMail', () => {
     await all.securityStatus({ id: 'account', email: '7@x.example', name: '' }, [])
     expect(added.calls.map((c) => c[0])).toEqual(['securityStatus'])
     expect(own.calls.map((c) => c[0])).toEqual(['securityStatus'])
+  })
+
+  it('asks an account’s labels and mailbox size of its own kind, and says when it has none', async () => {
+    const own = fake('nextcloud', ['7'])
+    const added = fake('added', [A])
+    const all = withAddedMail(own, added, () => [A])
+    await all.labels!(A)
+    await all.quota!(A)
+    await all.renameLabel!('7', 'k', 'n', '#fff', 'j')
+    expect(added.calls.map((c) => c[0])).toEqual(['labels', 'quota'])
+    expect(own.calls.map((c) => c[0])).toEqual(['renameLabel'])
+    const bare = { ...fake('nextcloud', ['7']), labels: undefined } as unknown as MailBackend
+    await expect(withAddedMail(bare, added, () => [A]).labels!('7')).rejects.toThrow()
   })
 
   it('lists both kinds of messages to send later, the added ones only when shown', async () => {

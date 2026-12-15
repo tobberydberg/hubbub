@@ -1,8 +1,10 @@
 import { useContext, useEffect, useState } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { MailAccountInfo } from '@shared/mail'
-import { mailAccountRows, leftOutOfUnified, type MailAccountRow } from '@renderer/lib/mail-added'
+import type { MailAccountInfo, MailQuota } from '@shared/mail'
+import { homeServer, mailAccountRows, leftOutOfUnified, type MailAccountRow } from '@renderer/lib/mail-added'
+import { quotaLevel, quotaPercent } from '@renderer/lib/mail-quota'
+import { formatBytes } from '@renderer/lib/messages'
 import { useApp } from '@renderer/store/app'
 import { useMail } from '@renderer/store/mail'
 import { useMicrosoft } from '@renderer/store/microsoft'
@@ -17,6 +19,7 @@ import {
   settingsSaved
 } from '@renderer/sync/mail-added'
 import { Modal, Toggle } from '../../common/Modal'
+import { QuotaBar } from '../../mail/MailQuota'
 import { AddMailAccount, KindBadge } from './AddMailAccount'
 import { ImapSettingsForm } from './MailAccountSettings'
 import { NameInput } from './MailListSettings'
@@ -182,6 +185,7 @@ function AccountOptions({ row }: { row: MailAccountRow }) {
           )}
         </div>
       )}
+      {a && <AddedQuota id={a.id} />}
       {a && (
         <>
           <div className="mail-acct-actions">
@@ -258,6 +262,48 @@ function AccountOptions({ row }: { row: MailAccountRow }) {
           <p className="modal-text">{t('mailAccounts.removeText')}</p>
         </Modal>
       )}
+    </div>
+  )
+}
+
+/** An added account's mailbox size (a server's own accounts' show under Account, see MailQuotas) */
+function AddedQuota({ id }: { id: string }) {
+  const { t } = useTranslation('settings')
+  const order = useApp((s) => s.accountOrder)
+  const added = usePrefs((s) => s.mailAdded.find((x) => x.id === id))
+  const server = added ? (homeServer(added, order) ?? order[0]) : order[0]
+  const [quota, setQuota] = useState<MailQuota | null | undefined>(undefined)
+  useEffect(() => {
+    if (!server) return
+    let current = true
+    const backend = backendOf(server)
+    void (backend.quota ? backend.quota(id) : Promise.resolve(null))
+      .catch(() => null)
+      .then((q) => current && setQuota(q))
+    return () => {
+      current = false
+    }
+  }, [server, id])
+  return (
+    <div className="setting-row mail-quota-row">
+      <div className="sr-label">
+        <div className="sr-title">{t('mailQuota.title')}</div>
+        <div className="sr-sub">
+          {quota === undefined
+            ? t('mailQuota.reading')
+            : quota
+              ? t('mailQuota.used', {
+                  used: formatBytes(quota.used) || '0 B',
+                  limit: formatBytes(quota.limit),
+                  percent: quotaPercent(quota)
+                })
+              : t('mailQuota.unknown')}
+        </div>
+        {quota && quotaLevel(quota) === 'full' && (
+          <div className="sr-sub mail-quota-warn">{t('mailQuota.warn')}</div>
+        )}
+      </div>
+      {quota && <QuotaBar quota={quota} />}
     </div>
   )
 }

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useShallow } from 'zustand/react/shallow'
 import { useMail } from '@renderer/store/mail'
 import { composeWindowClosed } from '@renderer/sync/mail'
+import { askBeforeClosing, askClose } from '@renderer/sync/mail-close'
 import { adoptStyles } from '../calls/CallPopout'
 import { PortalDocument } from '../common/Menu'
 import { Toast } from '../common/Toast'
@@ -13,7 +14,9 @@ import { MailComposer } from './MailComposer'
 // Messages written in windows of their own: one window each, drawn by this page through a portal (like the
 // popped-out call), so the message stays where it is in Hubbub's state and Hubbub's main window is free to
 // show anything else meanwhile. The window is named after the message's subject. Closing it keeps the
-// message (as a bar in Mail, saved as a draft); sending or discarding it closes it.
+// message (as a bar in Mail, saved as a draft), after asking when something in it isn't saved yet (the
+// window stays open meanwhile; quitting Hubbub doesn't ask, see compose-window.ts); sending or discarding
+// it closes it.
 
 /** The start of a message window's frame name (main process: compose-window.ts) */
 const FRAME_NAME = 'hubbub-compose-'
@@ -59,12 +62,21 @@ function ComposeWindow({ id }: { id: string }) {
       if (!closing) composeWindowClosed(id)
     }
     win.addEventListener('pagehide', onClose)
+    // Something in it isn't saved: the window stays, and asks
+    const onBeforeUnload = (e: BeforeUnloadEvent): void => {
+      if (closing || !askBeforeClosing(id)) return
+      e.preventDefault()
+      e.returnValue = ''
+      askClose(id, 'window')
+    }
+    win.addEventListener('beforeunload', onBeforeUnload)
     setContainer(el)
     win.focus()
     return () => {
       closing = true
       theme.disconnect()
       win.removeEventListener('pagehide', onClose)
+      win.removeEventListener('beforeunload', onBeforeUnload)
       win.close()
     }
   }, [id])

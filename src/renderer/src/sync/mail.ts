@@ -52,6 +52,8 @@ import {
 } from '@renderer/lib/mail-list-view'
 import { saveTracker, type SaveTracker } from '@renderer/lib/save-tracker'
 import { retryDelay, worthKeeping, writtenPrint } from '@renderer/lib/mail-draft'
+import { draftPrint } from '@renderer/lib/mail-close'
+import { mailHtml } from '@renderer/lib/mail-format'
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
 import { readStoredList, withStrings } from '@renderer/lib/stored-state'
@@ -915,11 +917,14 @@ export async function setLabel(
   patch(accountId, changing, (m) => {
     m.labels = on ? [...m.labels, keyword] : m.labels.filter((l) => l !== keyword)
   })
-  if (sourceOf(accountId) === 'imap' || changing.some((m) => isAddedMail(m.account))) {
+  // A mail server's labels made here are kept with it (an added account's under its own id)
+  const account = changing[0]?.account
+  if (sourceOf(accountId) === 'imap' || isAddedMail(account)) {
+    const at = mailServerKey(accountId, account)
     const prefs = usePrefs.getState()
-    const known = prefs.mailLabels[accountId] ?? []
+    const known = prefs.mailLabels[at] ?? []
     if (on && !known.includes(keyword))
-      prefs.set({ mailLabels: { ...prefs.mailLabels, [accountId]: [...known, keyword] } })
+      prefs.set({ mailLabels: { ...prefs.mailLabels, [at]: [...known, keyword] } })
   }
   try {
     await backendOf(accountId).setLabel(changing, keyword, on)
@@ -1721,8 +1726,8 @@ export function changeCompose(fn: (c: Compose) => void, id = useMail.getState().
   keepSoon()
 }
 
-/** The message being written, ready to send */
-function sending(c: Compose): Sending | null {
+/** The message being written, ready to send (or `draft`: to save as a draft) */
+function sending(c: Compose, draft = false): Sending | null {
   const acc = account(c.accountId, c.account)
   if (!acc) return null
   const identity = acc.identities.find((i) => i.id === c.identityId) ?? acc.identities[0]
@@ -1740,7 +1745,16 @@ function sending(c: Compose): Sending | null {
     cc: c.cc,
     bcc: c.bcc,
     subject: c.subject,
-    ...(c.plain ? {} : { html: content.html }),
+    // Every look inline, in your default font (see mail-format.ts)
+    ...(c.plain
+      ? {}
+      : {
+          html: mailHtml(content.html, {
+            font: usePrefs.getState().mailFont,
+            size: usePrefs.getState().mailFontSize,
+            keepMarks: draft
+          })
+        }),
     text,
     ...(c.inReplyTo ? { inReplyTo: c.inReplyTo } : {}),
     ...(c.references?.length ? { references: c.references } : {}),
@@ -1776,8 +1790,10 @@ export async function saveCompose(id = useMail.getState().compose?.id): Promise<
 async function saveComposeNow(id: string): Promise<boolean> {
   const c = composeById(id)
   if (!c || c.sending) return false
-  const mail = sending(c)
+  const mail = sending(c, true)
   if (!mail) return false
+  const content = contentOf(c)
+  const print = draftPrint({ ...c, startHtml: content.html, text: c.plain ? c.text : content.text })
   // What's read from the editor now is what this save holds: more may be typed while it runs
   // Written from a Microsoft account that has been removed since: there's nowhere to save it, and trying
   // again won't change that. It stays on this computer until another From is chosen.
@@ -1802,6 +1818,7 @@ async function saveComposeNow(id: string): Promise<boolean> {
       if (ref) x.draft = ref
       x.replaces = undefined
       x.savedAt = Date.now()
+      x.savedPrint = print
       // The draft's own error is over; one from sending stays until it's sent again
       if (failedBefore && x.error?.startsWith(draftErrorPrefix())) x.error = undefined
       // Written on while saving: that isn't in the draft yet, so it's saved again in a moment

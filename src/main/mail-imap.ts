@@ -85,7 +85,7 @@ async function connection(accountId: string): Promise<ImapFlow> {
 }
 
 /** Runs commands on the account's connection; once more on a new one when the old one had dropped */
-async function run<T>(accountId: string, fn: (c: ImapFlow) => Promise<T>): Promise<T> {
+export async function run<T>(accountId: string, fn: (c: ImapFlow) => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     const c = await connection(accountId)
     try {
@@ -100,7 +100,7 @@ async function run<T>(accountId: string, fn: (c: ImapFlow) => Promise<T>): Promi
 }
 
 /** Runs commands in a folder (opened read-only for only reading) */
-function inFolder<T>(
+export function inFolder<T>(
   accountId: string,
   path: string,
   fn: (c: ImapFlow) => Promise<T>,

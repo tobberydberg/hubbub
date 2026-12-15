@@ -12,8 +12,18 @@ import {
   type GraphMessage
 } from '@renderer/lib/graph-map'
 import { OLDEST_CAP, oldestFirst, type ReadThrough } from '@renderer/lib/mail-list-view'
+import { cleanColor, fromOutlookColor, labelKey, toOutlookColor } from '@renderer/lib/mail-labels'
+import { setLabelProgress } from '@renderer/store/mail-labels'
 import { usePrefs } from '@renderer/store/prefs'
-import { graph, graphAll, graphGet, msAccount, msAccountsOf, msErrorText } from '@renderer/sync/microsoft'
+import {
+  graph,
+  graphAll,
+  GraphError,
+  graphGet,
+  msAccount,
+  msAccountsOf,
+  msErrorText
+} from '@renderer/sync/microsoft'
 import type { MailBackend, Sending } from './mail'
 
 // Microsoft mail as a third way to mail, beside Nextcloud Mail and the mail server: through Microsoft
@@ -321,9 +331,152 @@ function accountBackend(serverId: string, ms: string): MailBackend {
     unsnooze: async () => undefined,
     sendReceipt: async () => {
       throw unsupported(t('notices:graph.noReceipts'))
-    }
+    },
+    ...categoryMethods(ms)
   }
   return backend
+}
+
+/** An Outlook category: Outlook's labels, kept with their colours in the mailbox's settings */
+interface Category {
+  id: string
+  displayName: string
+  color?: string
+}
+
+/** A search for messages with a category (a quote in its name doubled, as OData wants) */
+const withCategory = (name: string): string => `categories/any(c:c eq '${name.replace(/'/g, "''")}')`
+
+/**
+ * Labels as Outlook's categories: the list and colours from the mailbox's categories (which needs the
+ * mailbox settings permission: an account signed in before Hubbub asked for it can't, and says so), counts
+ * by a counting search. Microsoft's mailboxes don't say how full they are (not without an administrator's
+ * reports), so there's no quota.
+ */
+function categoryMethods(ms: string): Partial<MailBackend> {
+  const categories = (): Promise<Category[]> =>
+    graphAll<Category>(ms, '/me/outlook/masterCategories', undefined, 500)
+  const find = async (name: string): Promise<Category | undefined> =>
+    (await categories()).find((c) => labelKey(c.displayName) === labelKey(name))
+  const count = async (name: string): Promise<number | null> => {
+    const r = await graphGet<{ '@odata.count'?: number }>(
+      ms,
+      '/me/messages',
+      { $filter: withCategory(name), $count: 'true', $top: 1, $select: 'id' },
+      { ConsistencyLevel: 'eventual' }
+    ).catch(() => null)
+    return typeof r?.['@odata.count'] === 'number' ? r['@odata.count'] : null
+  }
+  /** Changes the categories of every message with one (in all folders), telling how far it is */
+  const recategorize = async (from: string, to: string | null, job: string): Promise<void> => {
+    const list = await graphAll<{ id: string; categories?: string[] }>(
+      ms,
+      '/me/messages',
+      { $filter: withCategory(from), $select: 'id,categories', $top: 100 },
+      20_000
+    )
+    setLabelProgress({ job, done: 0, total: list.length })
+    let done = 0
+    for (const m of list) {
+      const now = (m.categories ?? []).filter((c) => c !== from)
+      await graph(ms, {
+        method: 'PATCH',
+        path: messagePath(m),
+        body: { categories: to ? [...new Set([...now, to])] : now }
+      })
+      setLabelProgress({ job, done: ++done, total: list.length })
+    }
+  }
+  const make = (name: string, color: string): Promise<Category> =>
+    graph<Category>(ms, {
+      method: 'POST',
+      path: '/me/outlook/masterCategories',
+      body: { displayName: name, color: toOutlookColor(color) }
+    })
+  return {
+    async labels() {
+      let list: Category[]
+      try {
+        list = await categories()
+      } catch (err) {
+        // Signed in before Hubbub asked to read the mailbox's settings: the labels on messages only
+        if (err instanceof GraphError && (err.status === 403 || err.status === 401))
+          return { labels: [], colors: 'none', counted: false }
+        throw err
+      }
+      const counts = await Promise.all(list.map((c) => count(c.displayName)))
+      return {
+        labels: list.map((c, i) => ({
+          keyword: c.displayName,
+          ...(fromOutlookColor(c.color) ? { color: fromOutlookColor(c.color) } : {}),
+          ...(counts[i] !== null ? { count: counts[i] as number } : {})
+        })),
+        colors: 'server',
+        counted: counts.every((n) => n !== null)
+      }
+    },
+    async createLabel(_account, name, color) {
+      return (await find(name))?.displayName ?? (await make(name, color)).displayName
+    },
+    async setLabelColor(_account, keyword, color) {
+      const c = await find(keyword)
+      if (!c) {
+        await make(keyword, color)
+        return
+      }
+      await graph(ms, {
+        method: 'PATCH',
+        path: `/me/outlook/masterCategories/${encodeURIComponent(c.id)}`,
+        body: { color: toOutlookColor(color) }
+      })
+    },
+    async renameLabel(_account, keyword, name, color, job) {
+      // A category's name can't be changed: a new one, the messages moved over, the old one taken away
+      if (name === keyword) return keyword
+      const old = await find(keyword)
+      const same = labelKey(name) === labelKey(keyword)
+      const made = same ? undefined : await find(name)
+      const to =
+        made?.displayName ?? (same ? name : (await make(name, cleanColor(color) ?? color)).displayName)
+      if (same && old) {
+        // Only the case changes: Outlook takes it as the same name
+        await graph(ms, {
+          method: 'DELETE',
+          path: `/me/outlook/masterCategories/${encodeURIComponent(old.id)}`
+        })
+        await make(name, color)
+        await recategorize(keyword, to, job)
+        return to
+      }
+      await recategorize(keyword, to, job)
+      if (old)
+        await graph(ms, {
+          method: 'DELETE',
+          path: `/me/outlook/masterCategories/${encodeURIComponent(old.id)}`
+        })
+      return to
+    },
+    async deleteLabel(_account, keyword, job) {
+      await recategorize(keyword, null, job)
+      const c = await find(keyword).catch(() => undefined)
+      if (c)
+        await graph(ms, {
+          method: 'DELETE',
+          path: `/me/outlook/masterCategories/${encodeURIComponent(c.id)}`
+        })
+    },
+    labelCount: (_account, keyword) => count(keyword),
+    async labelRead(_account, keyword) {
+      const list = await graphAll<{ id: string }>(
+        ms,
+        '/me/messages',
+        { $filter: `${withCategory(keyword)} and isRead eq false`, $select: 'id', $top: 100 },
+        20_000
+      )
+      for (const m of list) await graph(ms, { method: 'PATCH', path: messagePath(m), body: { isRead: true } })
+    },
+    quota: async () => null
+  }
 }
 
 /** The mail of a server's Microsoft accounts, each a mail account of its own ("ms:<account>") */
@@ -381,7 +534,16 @@ export function graphMailBackend(serverId: string): MailBackend {
     scheduledAction: async () => null,
     snooze: (list, until) => split(list, (b, part) => b.snooze(part, until)),
     unsnooze: async () => undefined,
-    sendReceipt: (m, from) => of(m.account).sendReceipt(m, from)
+    sendReceipt: (m, from) => of(m.account).sendReceipt(m, from),
+    labels: (account) => of(account).labels!(account),
+    createLabel: (account, name, color) => of(account).createLabel!(account, name, color),
+    setLabelColor: (account, keyword, color) => of(account).setLabelColor!(account, keyword, color),
+    renameLabel: (account, keyword, name, color, job) =>
+      of(account).renameLabel!(account, keyword, name, color, job),
+    deleteLabel: (account, keyword, job) => of(account).deleteLabel!(account, keyword, job),
+    labelCount: (account, keyword) => of(account).labelCount!(account, keyword),
+    labelRead: (account, keyword) => of(account).labelRead!(account, keyword),
+    quota: (account) => of(account).quota!(account)
   }
 }
 
@@ -459,6 +621,22 @@ export function withMicrosoftMail(
     scheduledAction: (item, action) => by(item.account).scheduledAction(item, action),
     snooze: (list, until) => split(list, (b, part) => b.snooze(part, until)),
     unsnooze: (list) => split(list, (b, part) => b.unsnooze(part)),
-    sendReceipt: (m, from) => by(m.account).sendReceipt(m, from)
+    sendReceipt: (m, from) => by(m.account).sendReceipt(m, from),
+    // Labels and quotas of the account's own kind, where it has them
+    labels: (account) => call(by(account).labels, account),
+    createLabel: (account, name, color) => call(by(account).createLabel, account, name, color),
+    setLabelColor: (account, keyword, color) => call(by(account).setLabelColor, account, keyword, color),
+    renameLabel: (account, keyword, name, color, job) =>
+      call(by(account).renameLabel, account, keyword, name, color, job),
+    deleteLabel: (account, keyword, job) => call(by(account).deleteLabel, account, keyword, job),
+    labelCount: (account, keyword) => call(by(account).labelCount, account, keyword),
+    labelRead: (account, keyword) => call(by(account).labelRead, account, keyword),
+    quota: (account) => call(by(account).quota, account)
   }
+}
+
+/** A backend's own method, which it may not have */
+function call<A extends unknown[], R>(fn: ((...args: A) => Promise<R>) | undefined, ...args: A): Promise<R> {
+  if (!fn) return Promise.reject(new Error(t('notices:mailApi.notAvailable')))
+  return fn(...args)
 }

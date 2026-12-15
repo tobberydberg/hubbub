@@ -42,7 +42,8 @@
         "writing": "Skriva",
         "signatures": "Signaturer",
         "invitations": "Inbjudningar och regler",
-        "offline": "Offline och säkerhet"
+        "offline": "Offline och säkerhet",
+        "labels": "Etiketter"
       },
       "calendar": {
         "calendars": "Kalendrar",
@@ -92,7 +93,8 @@
       "rules": "Regler",
       "suggestions": "Föreslagna kontakter",
       "offline": "Offline",
-      "security": "Signering och kryptering"
+      "security": "Signering och kryptering",
+      "labels": "Etiketter"
     },
     "calendar": {
       "access": "Vad Hubbub får göra",
@@ -535,6 +537,12 @@
       "title": "Skriv i oformaterad text",
       "sub": "Nya meddelanden börjar utan formatering."
     },
+    "font": {
+      "title": "Typsnitt för nya meddelanden",
+      "sub": "Nya meddelanden, svar och vidarebefordringar skrivs med det här typsnittet och den här storleken. Ett citerat meddelande behåller sitt eget.",
+      "font": "Typsnitt",
+      "size": "Storlek"
+    },
     "undoSend": {
       "title": "Tid att ångra ett skickat meddelande",
       "sub": "Så här länge väntar skickandet, med Ångra, innan meddelandet går iväg.",
@@ -627,6 +635,20 @@
       "sub": "Utfälld i listan, en rad per meddelande längs en prickad linje (klicka på en för att visa den), eller bara i läsfönstret. Klicka på konversationen igen för att fälla ihop den.",
       "list": "Fäll ut den i listan",
       "reader": "Bara i läsfönstret"
+    },
+    "preview": {
+      "title": "Förhandsvisning av meddelandet",
+      "sub": "De första orden i varje meddelande, under ämnet. Utan den blir raderna lägre och fler meddelanden får plats.",
+      "off": "Av",
+      "one": "En rad",
+      "two": "Två rader"
+    },
+    "labelsAt": {
+      "title": "Etiketter i listan",
+      "sub": "Efter ämnet, på en egen rad under förhandsvisningen (så att hela ämnet syns), eller inte alls.",
+      "subject": "Efter ämnet",
+      "row": "På en egen rad",
+      "off": "Av"
     }
   },
   "mailAccounts": {
@@ -1183,6 +1205,7 @@
     "mailConversations": "trådar konversationer gruppera",
     "mailTrustedImages": "bilder externt innehåll betrodda avsändare spårning",
     "mailPlainText": "html formatering ren text oformaterad",
+    "mailFont": "typsnitt teckensnitt font storlek textstorlek standard arial georgia verdana times courier",
     "mailUndoSend": "ångra skicka fördröjning ta tillbaka",
     "mailTemplates": "mallar standardsvar färdiga svar",
     "mailReceiptDefault": "mdn läskvitto kvitto",
@@ -1234,7 +1257,11 @@
     "mailAdded": "lägg till e-postkonto konton gmail google workspace icloud yahoo outlook applösenord imap ta bort alla konton samlad visas i servrar",
     "mailSenderPictures": "avatar foto bild ansikte profilbild initialer",
     "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden",
-    "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird"
+    "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird",
+    "mailPreview": "förhandsvisning utdrag första orden rader kompakt täta rader",
+    "mailLabelsInList": "etiketter taggar kategorier färger lista rad",
+    "mailLabels": "etiketter taggar kategorier färger byt namn ta bort ny hantera nyckelord",
+    "mailQuota": "kvot postlåda storlek lagring utrymme full användning största"
   },
   "callsUx": {
     "selfView": {
@@ -1502,5 +1529,34 @@
   },
   "noTalk": {
     "withoutTalk": "Chatt, samtal och trådar finns inte på {{servers}}: servern har inte Talk. Allt annat som den har visas som vanligt."
+  },
+  "mailLabels": {
+    "intro": "Dina etiketter på alla dina e-postkonton, med sina färger. De sparas på e-postservern, så att andra e-postprogram ser dem också.",
+    "oneLabel": "En etikett med samma namn på flera konton är en etikett här: byter du namn eller färg ändras den på alla. Tar du bort en etikett försvinner den från meddelandena också, på servern.",
+    "progress": "Ändrar etiketter: {{done}} av {{total}} meddelanden",
+    "working": "Ändrar etiketter…",
+    "none": "Inga etiketter än.",
+    "new": "Ny etikett",
+    "newName": "Etikettens namn",
+    "create": "Skapa",
+    "rename": "Byt namn",
+    "delete": "Ta bort",
+    "color": "Ändra färgen",
+    "colorOf": "Färgen på {{name}}",
+    "count_one": "{{count}} meddelande",
+    "count_other": "{{count}} meddelanden",
+    "counting": "Räknar meddelandena som har den…",
+    "noCounts": "Nextcloud Mail talar inte om hur många meddelanden som har varje etikett, så där finns inga antal.",
+    "keptHere": "Din e-postserver kan inte spara etiketternas färger, så de sparas på den här datorn.",
+    "msNoColors": "Logga in på Microsoft-kontot igen (Inställningar › Microsoft 365) för att se och ändra Outlooks färger för {{accounts}}."
+  },
+  "mailQuota": {
+    "title": "Postlådans storlek",
+    "titleFor": "Postlådans storlek för {{name}}",
+    "reading": "Frågar servern…",
+    "used": "{{used}} av {{limit}} används ({{percent}} %)",
+    "microsoft": "Finns inte för Microsoft-konton.",
+    "unknown": "E-postservern talar inte om det.",
+    "warn": "Nästan full: ta bort eller arkivera lite e-post innan ny e-post inte längre kommer fram."
   }
 }

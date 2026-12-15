@@ -17,6 +17,7 @@ import type { AddedMailAccount } from '@renderer/lib/mail-added'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
+import { DEFAULT_FONT, DEFAULT_SIZE, type FontId } from '@renderer/lib/mail-format'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -347,6 +348,9 @@ export interface PrefsState {
   mailUnifiedSkip: Record<string, string[]>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
+  /** Mail: the font and size (px) new messages, replies and forwards are written in */
+  mailFont: FontId
+  mailFontSize: number
   /** Mail: new messages (and replies and forwards) open in windows of their own */
   mailComposeWindow: boolean
   /** Files larger than this (MB) are offered as a link instead of attached */
@@ -369,6 +373,12 @@ export interface PrefsState {
   mailSavedSearches: Record<string, MailSavedSearch[]>
   /** Mail: labels known, per server (mail server accounts; Nextcloud Mail keeps its own) */
   mailLabels: Record<string, string[]>
+  /** Mail: label colours by keyword, per server, for a mail server that can't keep them (no METADATA) */
+  mailLabelColors: Record<string, Record<string, string>>
+  /** Mail: the first words of each message in the list: none, one line or two */
+  mailPreview: 'off' | 'one' | 'two'
+  /** Mail: labels in the list: after the subject, on a row of their own under the preview, or not shown */
+  mailLabelsInList: 'subject' | 'row' | 'off'
   /** Mail: the width of the message list */
   mailListWidth: number | null
   /** Mail: signing and encrypting new messages by default, per sender address (lower case) */
@@ -523,6 +533,8 @@ export const usePrefs = create<PrefsState>()(
       mailAdded: [],
       mailUnifiedSkip: {},
       mailPlainText: false,
+      mailFont: DEFAULT_FONT,
+      mailFontSize: DEFAULT_SIZE,
       mailComposeWindow: false,
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,
@@ -533,6 +545,9 @@ export const usePrefs = create<PrefsState>()(
       mailTemplates: [],
       mailSavedSearches: {},
       mailLabels: {},
+      mailLabelColors: {},
+      mailPreview: 'one',
+      mailLabelsInList: 'subject',
       mailListWidth: null,
       mailSecurityDefaults: {},
       mailSecurityAuto: 'sign',

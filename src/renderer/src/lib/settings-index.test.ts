@@ -129,6 +129,10 @@ const REACHABLE_BEFORE = [
   'filesOpenOutside',
   // Mail's folders for all accounts (added after the regrouping)
   'mailUnified',
+  // Mail's preview lines, labels in the list and their colours (added after the regrouping)
+  'mailPreview',
+  'mailLabelsInList',
+  'mailLabelColors',
   // Advanced
   'sendOnCtrlEnter',
   'convertEmoticons',

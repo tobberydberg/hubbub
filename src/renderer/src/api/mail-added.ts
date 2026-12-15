@@ -1,5 +1,6 @@
 import type { MailIdentity, OutgoingAttachment } from '@shared/mail'
 import { isAddedMail } from '@shared/mail'
+import { t } from '@renderer/i18n'
 import { addedFor } from '@renderer/lib/mail-added'
 import { usePrefs } from '@renderer/store/prefs'
 import { hubOf } from '@renderer/sync/microsoft'
@@ -95,7 +96,17 @@ export function addedMailBackend(
     scheduledAction: (item, action) => each(item.account).scheduledAction(item, action),
     snooze: (list, until) => split(list, (b, part) => b.snooze(part, until)),
     unsnooze: (list) => split(list, (b, part) => b.unsnooze(part)),
-    sendReceipt: (m, from) => each(m.account).sendReceipt(m, from)
+    sendReceipt: (m, from) => each(m.account).sendReceipt(m, from),
+    // Labels and the mailbox's size, kept with each account (its own id, see imapLabelMethods)
+    labels: (account) => call(each(account).labels, account),
+    createLabel: (account, name, color) => call(each(account).createLabel, account, name, color),
+    setLabelColor: (account, keyword, color) => call(each(account).setLabelColor, account, keyword, color),
+    renameLabel: (account, keyword, name, color, job) =>
+      call(each(account).renameLabel, account, keyword, name, color, job),
+    deleteLabel: (account, keyword, job) => call(each(account).deleteLabel, account, keyword, job),
+    labelCount: (account, keyword) => call(each(account).labelCount, account, keyword),
+    labelRead: (account, keyword) => call(each(account).labelRead, account, keyword),
+    quota: (account) => call(each(account).quota, account)
   }
 }
 
@@ -175,6 +186,22 @@ export function withAddedMail(base: MailBackend, added: MailBackend, shown: () =
     scheduledAction: (item, action) => by(item.account).scheduledAction(item, action),
     snooze: (list, until) => split(list, (b, part) => b.snooze(part, until)),
     unsnooze: (list) => split(list, (b, part) => b.unsnooze(part)),
-    sendReceipt: (m, from) => by(m.account).sendReceipt(m, from)
+    sendReceipt: (m, from) => by(m.account).sendReceipt(m, from),
+    // Labels and quotas of the account's own kind, where it has them
+    labels: (account) => call(by(account).labels, account),
+    createLabel: (account, name, color) => call(by(account).createLabel, account, name, color),
+    setLabelColor: (account, keyword, color) => call(by(account).setLabelColor, account, keyword, color),
+    renameLabel: (account, keyword, name, color, job) =>
+      call(by(account).renameLabel, account, keyword, name, color, job),
+    deleteLabel: (account, keyword, job) => call(by(account).deleteLabel, account, keyword, job),
+    labelCount: (account, keyword) => call(by(account).labelCount, account, keyword),
+    labelRead: (account, keyword) => call(by(account).labelRead, account, keyword),
+    quota: (account) => call(by(account).quota, account)
   }
+}
+
+/** A backend's own method, which it may not have */
+function call<A extends unknown[], R>(fn: ((...args: A) => Promise<R>) | undefined, ...args: A): Promise<R> {
+  if (!fn) return Promise.reject(new Error(t('notices:mailApi.notAvailable')))
+  return fn(...args)
 }

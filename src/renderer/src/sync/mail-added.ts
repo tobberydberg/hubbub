@@ -113,6 +113,9 @@ export async function removeAccount(id: string): Promise<void> {
   await window.hubbub.mail.forgetAdded(id)
   for (const s of servers) await forgetKeptOf(s, 'added', id).catch(() => undefined)
   const prefs = usePrefs.getState()
-  prefs.set(prefsWithoutAdded(prefs, id))
+  // Its labels made here and their colours, kept under its id
+  const { [id]: _labels, ...labels } = prefs.mailLabels
+  const { [id]: _colors, ...colors } = prefs.mailLabelColors
+  prefs.set({ ...prefsWithoutAdded(prefs, id), mailLabels: labels, mailLabelColors: colors })
   changed()
 }

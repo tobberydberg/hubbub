@@ -13,6 +13,7 @@ import {
   type MailInvitationState
 } from '@renderer/sync/mail-invitations'
 import { MailIdentities } from '../MailPreferences'
+import { MailQuotas } from '../../mail/MailQuota'
 import { Row } from './ui'
 
 // Settings → Mail → Account: per server, the mail account Hubbub uses (Nextcloud Mail, or your own mail
@@ -63,6 +64,7 @@ export function MailAccounts() {
             )}
             {source === 'imap' && <ImapSettingsForm accountId={id} />}
             {source === 'nextcloud' && st?.available && <NextcloudMailNote accountId={id} />}
+            <MailQuotas accountId={id} />
           </div>
         )
       })}
