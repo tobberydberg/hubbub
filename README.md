@@ -70,7 +70,7 @@ release notes are on the [Releases page](https://github.com/tobberydberg/hubbub/
 >   scroll down and click **Open Anyway** next to the message about Hubbub. (Or run
 >   `xattr -dr com.apple.quarantine /Applications/Hubbub.app` in Terminal.) Hubbub is signed with its own
 >   certificate, so macOS keeps permissions like Screen Recording across updates, and Hubbub only installs
->   updates signed with that same certificate.
+>   updates signed with that same certificate or with Hubbub's Apple Developer ID.
 > - **Windows:** choose **More info → Run anyway** in the SmartScreen prompt.
 
 Open Hubbub, click **Add a server**, enter your Nextcloud address, and approve access in the browser window

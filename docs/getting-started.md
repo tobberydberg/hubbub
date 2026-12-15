@@ -53,7 +53,7 @@ Hubbub the first time. That's expected.
 
     Hubbub is signed with its own certificate, so macOS keeps permissions such as the camera, the
     microphone and Screen Recording across updates, and Hubbub only installs updates signed with that same
-    certificate.
+    certificate or with Hubbub's Apple Developer ID.
 
 === "Windows"
 
