@@ -57,6 +57,7 @@ import { askNewBoard } from './DeckSidebar'
 import { DeckCardDetails } from './DeckCardDetails'
 import { DeckSharing } from './DeckSharing'
 import { DeckTags } from './DeckTags'
+import { paced } from '@renderer/sync/pace'
 
 // Deck: all your boards as tiles, or a board as its lists side by side, each with its cards (their tags,
 // due date, people, comments), to add to, drag between and into place, and open beside the board. From
@@ -74,10 +75,13 @@ export function DeckView({ accountId }: { accountId: string }) {
   const dialog = state?.dialog
   const dialogBoard = dialog && state?.boards.find((b) => b.id === dialog.boardId)
 
-  // Read again now and then while Deck shows (only what changed is read)
+  // Read again now and then while Deck shows (only what changed is read; less often while nobody looks)
   useEffect(() => {
     void loadBoards(accountId)
-    const timer = setInterval(() => void loadBoards(accountId), 60_000)
+    const timer = setInterval(
+      paced(() => void loadBoards(accountId)),
+      60_000
+    )
     return () => clearInterval(timer)
   }, [accountId])
   useEffect(() => {

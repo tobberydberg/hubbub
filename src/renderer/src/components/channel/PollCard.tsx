@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { BarChart3 } from 'lucide-react'
 import { talk, type Poll } from '@renderer/api/talk'
 import { showToast, useApp } from '@renderer/store/app'
+import { paced } from '@renderer/sync/pace'
 
 // A Talk poll in the chat: vote, then see the results (or wait for them when they are hidden until
 // the poll closes). Refreshes while open.
@@ -38,7 +39,11 @@ export function PollCard(props: {
   const open = poll?.status === 0
   useEffect(() => {
     if (!open) return
-    const timer = setInterval(() => void load(), REFRESH)
+    // Less often while nobody looks
+    const timer = setInterval(
+      paced(() => void load()),
+      REFRESH
+    )
     return () => clearInterval(timer)
   }, [open, load])
 

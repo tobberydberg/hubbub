@@ -8,16 +8,30 @@ export class PollLoop {
   private running: Promise<void> | null = null
   private again = false
   private stopped = false
+  /** When the last check finished */
+  private doneAt = Date.now()
 
   constructor(
     /** One check; resolving with false ends the loop (until now() is called) */
     private readonly check: () => Promise<boolean | void>,
-    private readonly interval: number
+    /** The wait after a check, in ms; asked anew for each wait */
+    private readonly interval: number | (() => number)
   ) {}
 
-  /** Checks after the interval, and from then on */
+  /** Checks after the interval, and from then on; nothing when it already does */
   start(): void {
+    if (this.timer || this.running) return
+    this.doneAt = Date.now()
     this.schedule()
+  }
+
+  /**
+   * The interval changed: the check that waits comes the new interval after the last one finished (at
+   * once when that is past). Nothing while a check runs (it waits the new interval after) or the loop ended.
+   */
+  retime(): void {
+    if (!this.timer || this.running || this.stopped) return
+    this.schedule(Math.max(this.doneAt + this.wait() - Date.now(), 0))
   }
 
   /** Checks now; during a check, once more right after it */
@@ -47,6 +61,7 @@ export class PollLoop {
         // The next round tries again
       }
     } while (this.again && goOn && !this.stopped)
+    this.doneAt = Date.now()
     if (goOn) this.schedule()
   }
 
@@ -55,12 +70,16 @@ export class PollLoop {
     this.timer = null
   }
 
-  private schedule(): void {
+  private wait(): number {
+    return typeof this.interval === 'number' ? this.interval : this.interval()
+  }
+
+  private schedule(wait = this.wait()): void {
     this.clear()
     if (this.stopped) return
     this.timer = setTimeout(() => {
       this.timer = null
       void this.now()
-    }, this.interval)
+    }, wait)
   }
 }

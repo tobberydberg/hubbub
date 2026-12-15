@@ -54,6 +54,7 @@ import { TextEditor, useTextEditor } from './TextEditor'
 import { BetaBadge } from '@renderer/components/common/BetaBadge'
 import { dateLocale } from '@renderer/lib/locale'
 import { useRovingList } from '../common/roving'
+import { paced } from '@renderer/sync/pace'
 
 // Notes: the notes on the left (newest first, favorites on top), the one open on the right, in Hubbub's
 // own editor (Markdown formats as you type, and others with the note, here or in Nextcloud Text, write
@@ -217,9 +218,12 @@ function NoteEditor({ accountId, note, title }: { accountId: string; note: Note;
   // What's written shows in the list (its title is the first line), now and then
   useEffect(() => {
     if (!inCollab && view?.status !== 'fallback') return
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void refreshWrittenNote(accountId, note.id)
-    }, 10_000)
+    const timer = setInterval(
+      paced(() => {
+        if (document.visibilityState === 'visible') void refreshWrittenNote(accountId, note.id)
+      }),
+      10_000
+    )
     return () => clearInterval(timer)
   }, [accountId, note.id, inCollab, view?.status])
 

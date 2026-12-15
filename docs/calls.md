@@ -20,8 +20,10 @@ time you share your screen.
   like), watch the microphone's level and play a test sound; start muted or with the camera on; and choose
   how the call shows: **in the sidebar**, **in the window** or **in its own window**. **Don't ring anyone**
   starts a silent call. Turn the options off in **Settings → Chat and calls**.
-- **Incoming calls** ring within seconds, with **Join** and **Decline**. Turn ringing off in **Settings →
-  Notifications → What you're notified about**, or for one conversation in its Info panel.
+- **Incoming calls** ring within seconds, with **Join** and **Decline**, when the server has the push server
+  (notify_push). Without it, a call rings within 15 to 30 seconds while Hubbub's window shows, and within 5
+  minutes while it's hidden. Turn ringing off in **Settings → Notifications → What you're notified about**,
+  or for one conversation in its Info panel.
 - **When Hubbub isn't in front** (hidden, minimised, behind another app or on another desktop), a ringing
   call shows in a small window on top of your other apps, also over an app in full screen, with **Join**
   and **Decline**, until the call is answered or ends. Several calls at once are listed in it, the newest

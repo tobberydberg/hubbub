@@ -48,7 +48,8 @@ import {
 } from './threads'
 import { serverReminder, serverRemindersLeft } from './event-reminders'
 import { notifyFromServer } from './server-notify'
-import { startLivePush } from './push'
+import { startLivePush, usePush } from './push'
+import { attention, notificationsInterval, PACE, roomsInterval, watchAttention } from './pace'
 import { desktopNotify, kindLabel } from './desktop-notify'
 import { focusAllows } from './focus'
 import { isRecordingNotice, onRecordingNotice } from './recordings'
@@ -57,13 +58,11 @@ import { discardGoneDrafts, startWaitingFiles } from './attachments'
 import { cleanCopies } from './chat-outbox'
 import { cacheGet, cachePut, startOffline } from './offline'
 
-const ACTIVE_INTERVAL = 10_000
-const BACKGROUND_INTERVAL = 30_000
+// How often the conversations and notifications are asked for: see pace.ts. A new Talk notification (a
+// call, a mention) refreshes the conversations at once.
 const THREADS_INTERVAL = 60_000
 /** After signing in, conversations are read for threads once the rest has loaded */
 const THREADS_FIRST_SCAN = 5_000
-/** Cheap with ETags; a new Talk notification (call, mention) refreshes the conversations at once */
-const NOTIFICATIONS_INTERVAL = 4_000
 
 // --- Account sync -------------------------------------------------------------
 
@@ -80,16 +79,27 @@ class AccountSync {
   /** The refresh in progress: a poke during it waits for it instead of starting a second one */
   private ticking: Promise<void> | null = null
   /** One loop, however many pushes arrive while a check is under way (see PollLoop) */
-  private readonly notificationLoop = new PollLoop(() => this.checkNotifications(), NOTIFICATIONS_INTERVAL)
+  private readonly notificationLoop = new PollLoop(
+    () => this.checkNotifications(),
+    () => notificationsInterval(this.pushed(), attention())
+  )
   private notificationsEtag: string | undefined
   /** Highest notification id seen; null until the first check */
   private lastNotificationId: number | null = null
+  /** When the conversations and the notifications were last asked for */
+  private roomsAt = 0
+  private notificationsAt = 0
+  /** When the timer for the next refresh was set */
+  private scheduledAt = 0
+  /** The server has no notifications app: they aren't asked for again unless the computer wakes */
+  private noNotifications = false
 
   constructor(readonly accountId: string) {}
 
   async start(): Promise<void> {
+    // Coming online checks the notifications at once (see refresh); until then, from time to time
     await this.tick()
-    this.notificationLoop.start()
+    if (!this.noNotifications) this.notificationLoop.start()
   }
 
   stop(): void {
@@ -125,11 +135,20 @@ class AccountSync {
 
   /** False when the server has no notifications to ask for */
   private async checkNotifications(): Promise<boolean> {
+    this.notificationsAt = Date.now()
     try {
       if (useApp.getState().accounts[this.accountId]?.status === 'online') {
         const res = await talk(this.accountId).notifications(this.notificationsEtag)
+        this.noNotifications = false
         if (!res.notModified) {
           this.notificationsEtag = res.etag
+          // Talk takes back the notification of a call when the call ends: then the ringing stops at once,
+          // not at the next refresh of the conversations
+          const now = new Set(res.list.map((n) => n.notification_id))
+          const before = useApp.getState().accounts[this.accountId]?.notifications ?? []
+          const callGone = before.some(
+            (n) => n.app === 'spreed' && n.object_type === 'call' && !now.has(n.notification_id)
+          )
           const list = [...res.list].sort((a, b) => b.notification_id - a.notification_id)
           update(this.accountId, (a) => void (a.notifications = list))
           const last = this.lastNotificationId
@@ -149,12 +168,15 @@ class AccountSync {
               void serverReminder(this.accountId, n, last !== null && n.notification_id > last)
           serverRemindersLeft(this.accountId, new Set(res.list.map((n) => n.notification_id)))
           this.lastNotificationId = Math.max(last ?? 0, ...res.list.map((n) => n.notification_id))
-          if (fresh) await this.poke()
+          if (fresh || callGone) await this.poke()
         }
       }
     } catch (err) {
       // Without the notifications app the regular refresh still runs
-      if (err instanceof TalkError && err.status === 404) return false
+      if (err instanceof TalkError && err.status === 404) {
+        this.noNotifications = true
+        return false
+      }
     }
     return true
   }
@@ -162,6 +184,48 @@ class AccountSync {
   /** Checks notifications now (the push server said there's a new one) */
   checkNotificationsNow(): void {
     void this.notificationLoop.now()
+  }
+
+  /** Whether the server's push server is connected */
+  private pushed(): boolean {
+    return !!usePush.getState().connected[this.accountId]
+  }
+
+  /** The push server connected (check once now, then rely on it) or went away (back to checking often) */
+  pushChanged(connected: boolean): void {
+    if (connected && !this.noNotifications && Date.now() - this.notificationsAt >= PACE.fresh)
+      void this.notificationLoop.now()
+    this.retime()
+  }
+
+  /** The window was shown or got the focus: both asked for at once, unless that was just done */
+  look(): void {
+    if (Date.now() - this.roomsAt >= PACE.fresh) void this.poke()
+    if (!this.noNotifications && Date.now() - this.notificationsAt >= PACE.fresh)
+      void this.notificationLoop.now()
+  }
+
+  /**
+   * How often to ask changed (the window, the computer, the server on screen, the push server): the waits
+   * under way are made the new length, counted from the last time (at once when that has passed).
+   * A server being waited for after failures keeps its wait.
+   */
+  retime(): void {
+    this.notificationLoop.retime()
+    if (this.stopped || !this.timer || this.ticking || this.failures > 0 || Date.now() < this.notBefore)
+      return
+    clearTimeout(this.timer)
+    const wait = Math.max(this.scheduledAt + this.roomsWait() - Date.now(), 0)
+    this.timer = setTimeout(() => void this.tick(), wait)
+  }
+
+  /** The usual wait between refreshes of the conversations */
+  private roomsWait(): number {
+    const onScreen = useApp.getState().activeAccountId === this.accountId
+    const wait = roomsInterval(this.pushed(), attention(), onScreen)
+    // While a call rings, asked often, so the ringing stops soon after the caller hangs up
+    const ringing = useCall.getState().incoming.some((c) => c.accountId === this.accountId)
+    return ringing ? Math.min(wait, PACE.ringing) : wait
   }
 
   /** Refresh now and restart the timer; not before the time a server asked us to wait until. */
@@ -181,13 +245,12 @@ class AccountSync {
   private schedule(): void {
     if (this.stopped) return
     if (this.timer) clearTimeout(this.timer)
-    const active = useApp.getState().activeAccountId === this.accountId
-    const interval = active ? ACTIVE_INTERVAL : BACKGROUND_INTERVAL
     // A server that can't be reached is asked less and less often; one that said when, not before then
     const asked = Math.max(this.notBefore - Date.now(), 0)
+    this.scheduledAt = Date.now()
     this.timer = setTimeout(
       () => void this.tick(),
-      retryDelay(interval, this.failures, { retryAfterMs: asked })
+      retryDelay(this.roomsWait(), this.failures, { retryAfterMs: asked })
     )
   }
 
@@ -199,9 +262,14 @@ class AccountSync {
   private async refresh(): Promise<void> {
     const state = useApp.getState().accounts[this.accountId]
     if (!state) return
+    const wasOnline = state.status === 'online'
     if (state.status !== 'online') await this.connect()
     else if (state.caps?.talk === false) await this.recheckApps()
     else await this.refreshRooms()
+    this.roomsAt = Date.now()
+    // Just connected (at the start, or back after the server couldn't be reached): notifications at once
+    const online = useApp.getState().accounts[this.accountId]?.status === 'online'
+    if (online && !wasOnline && !this.noNotifications && !this.stopped) void this.notificationLoop.now()
     const active = useApp.getState().activeAccountId === this.accountId
     if (active && Date.now() - this.threadsRefreshedAt > THREADS_INTERVAL) this.refreshThreads()
     this.schedule()
@@ -486,14 +554,31 @@ export async function bootstrap(): Promise<void> {
 
   window.addEventListener('focus', () => {
     const id = useApp.getState().activeAccountId
-    if (id) void syncs.get(id)?.poke()
+    if (id) syncs.get(id)?.look()
     scheduleMarkRead()
   })
   document.addEventListener('visibilitychange', () => {
     // Shown again (the window was hidden or minimized): up to date at once, not at the next round
     const id = useApp.getState().activeAccountId
-    if (document.visibilityState === 'visible' && id) void syncs.get(id)?.poke()
+    if (document.visibilityState === 'visible' && id) syncs.get(id)?.look()
     scheduleMarkRead()
+  })
+  // Hidden, shown, used or left alone: every server is asked as often as that calls for, from now on;
+  // coming back to the computer is like showing the window
+  watchAttention((now, before) => {
+    for (const sync of syncs.values()) sync.retime()
+    const id = useApp.getState().activeAccountId
+    if (before === 'away' && now !== 'away' && id) syncs.get(id)?.look()
+  })
+  // Another server on screen: its conversations every 15 s from now on, the one before every 30 s
+  useApp.subscribe((s, prev) => {
+    if (s.activeAccountId === prev.activeAccountId) return
+    for (const id of [s.activeAccountId, prev.activeAccountId]) if (id) syncs.get(id)?.retime()
+  })
+  // A call that rings: its server is asked often until it stops
+  useCall.subscribe((s, prev) => {
+    if (s.incoming === prev.incoming) return
+    for (const c of s.incoming) syncs.get(c.accountId)?.retime()
   })
   // After sleep the long poll in flight is dead and the timers are late: start over right away
   watchWake(wakeAll)
