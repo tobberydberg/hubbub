@@ -7,7 +7,8 @@ import { loadTasks } from './tasks'
 
 // Live updates from the server's push server (notify_push), when it has one: a new notification is
 // fetched at once, and activity (a calendar or task changed, something shared) brings the calendars
-// and tasks up to date right away. The regular checks go on as before, so nothing depends on it.
+// and tasks up to date right away. While it is connected, notifications are checked only now and then
+// to be safe (see pace.ts); when it goes away, as often as without one, straight away.
 
 export const usePush = create<{ connected: Record<string, boolean> }>(() => ({ connected: {} }))
 
@@ -19,6 +20,7 @@ function listen(): void {
   window.hubbub.push.onEvent((accountId, type) => {
     if (type === 'connected' || type === 'disconnected') {
       usePush.setState((s) => ({ connected: { ...s.connected, [accountId]: type === 'connected' } }))
+      getSync(accountId)?.pushChanged(type === 'connected')
     } else if (type === 'notification') {
       getSync(accountId)?.checkNotificationsNow()
     } else if (type === 'activity') {
