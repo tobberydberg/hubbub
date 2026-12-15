@@ -1,5 +1,4 @@
 import { t } from '@renderer/i18n'
-import { media } from '@shared/ipc'
 import { nextcloud, type FileShare } from '@renderer/api/nextcloud'
 import { talk } from '@renderer/api/talk'
 import { parseEntries, parseFolder } from '@renderer/lib/files'
@@ -8,12 +7,13 @@ import { setApp, showToast, useApp } from '@renderer/store/app'
 import { filesOf, samePlace, updateFiles, type FilesPlace, type FileRow } from '@renderer/store/files'
 import { copyText } from './actions'
 import { trackedUpload } from '@renderer/store/uploads'
-import { fileLink, openInNextcloud } from './files'
+import { fileLink } from './files'
 import { isWhiteboard, openWhiteboard } from './whiteboard'
 import { isOfficeDocument, openOfficeDocument } from './office'
 import { openOnComputer } from './files-outside'
 import { chosenApp, opensOutside } from '@renderer/lib/open-outside'
 import { usePrefs } from '@renderer/store/prefs'
+import { previewInFiles } from './preview'
 
 // Files in Hubbub: going to a folder or a list (Recent, Favorites, the shares, Whiteboards, a search),
 // opening files, and organizing them. Everything is done in Nextcloud right away; the list is read again
@@ -125,31 +125,26 @@ export async function reloadFiles(accountId: string): Promise<void> {
   }
 }
 
-const isPicture = (f: FileRow): boolean => !!f.mime && /^image\/(png|jpe?g|gif|webp|heic|bmp)$/.test(f.mime)
-
 /**
- * Opens a file: a folder in Files, a picture in the viewer, a whiteboard as one, an office document in the
- * server's office app, anything else in Nextcloud; or, for the kinds chosen in Settings (unless `here`), in
- * this computer's own app for it
+ * Opens a file: a folder in Files, a whiteboard as one, an office document in the server's office app,
+ * anything else in the file viewer (with the list's other files to step through); or, for the kinds
+ * chosen in Settings (unless `here`), in this computer's own app for it
  */
 export function openFile(accountId: string, f: FileRow, opts: { here?: boolean } = {}): void {
   if (f.folder) return openPlace(accountId, { kind: 'folder', path: f.path })
   if (!opts.here && f.path && opensOutside(f.name, usePrefs.getState().filesOpenOutside))
     return void openOnComputer(accountId, f, chosenApp(f.name, usePrefs.getState().filesOpenWith))
-  if (!f.fileId) return showToast(t('notices:files.cantOpen'), 'error')
-  if (isWhiteboard(f)) return openWhiteboard(accountId, { fileId: f.fileId, name: f.name, path: f.path })
+  if ((isWhiteboard(f) || isOfficeDocument(f)) && !f.fileId)
+    return showToast(t('notices:files.cantOpen'), 'error')
+  if (isWhiteboard(f)) return openWhiteboard(accountId, { fileId: f.fileId!, name: f.name, path: f.path })
   if (isOfficeDocument(f))
-    return openOfficeDocument(accountId, { fileId: f.fileId, name: f.name, path: f.path, mime: f.mime })
-  if (isPicture(f) && f.hasPreview)
-    return setApp({
-      modal: {
-        type: 'image',
-        src: media.preview(accountId, f.fileId, 2048),
-        name: f.name,
-        link: fileLink(accountId, f.fileId)
-      }
-    })
-  openInNextcloud(accountId, fileLink(accountId, f.fileId))
+    return openOfficeDocument(accountId, { fileId: f.fileId!, name: f.name, path: f.path, mime: f.mime })
+  previewInFiles(accountId, f)
+}
+
+/** Space on a file: the viewer, whatever kind it is and whatever "Open" does for it (Quick Look) */
+export function previewFile(accountId: string, f: FileRow): void {
+  if (!f.folder) previewInFiles(accountId, f)
 }
 
 const join = (folder: string, name: string): string => `${folder.replace(/\/+$/, '')}/${name}`

@@ -19,12 +19,12 @@ import { useTranslation } from 'react-i18next'
 import { Menu, MenuItem, MenuSeparator, anchorFrom, type Anchor } from '../common/Menu'
 import { copyText } from '@renderer/sync/actions'
 import { copyPublicLink, downloadToComputer, fileLink, openInNextcloud } from '@renderer/sync/files'
-import { isOfficeDocument, openOfficeDocument, useOfficeApp } from '@renderer/sync/office'
+import { openOfficeDocument, useOfficeApp } from '@renderer/sync/office'
 import { media } from '@shared/ipc'
 import type { RichObjectParameter } from '@shared/talk-types'
 import { formatBytes } from '@renderer/lib/messages'
-import { setApp } from '@renderer/store/app'
-import { isWhiteboard, openSharedWhiteboard } from '@renderer/sync/whiteboard'
+import { openChatFile, previewChatFile } from '@renderer/sync/preview'
+import { isWhiteboard } from '@renderer/sync/whiteboard'
 
 export function FileTypeIcon({ mime }: { mime?: string }) {
   const m = mime ?? ''
@@ -94,10 +94,8 @@ export function Attachments({
       )}
       {files.map((f) => {
         const isImage = f['preview-available'] === 'yes' && (f.mimetype?.startsWith('image/') ?? false)
-        const showImage = (): void =>
-          setApp({
-            modal: { type: 'image', src: media.preview(accountId, f.id, 2048), name: f.name, link: f.link }
-          })
+        // In the file viewer, stepping through what the conversation shared
+        const showImage = (): void => previewChatFile(accountId, token, f)
         if (isImage && !cards) {
           return (
             <span key={f.id} className="attachment-image-wrap">
@@ -128,16 +126,7 @@ export function Attachments({
         }
         const ext = f.name.includes('.') ? f.name.split('.').pop()?.toUpperCase() : ''
         const board = isWhiteboard({ name: f.name, mime: f.mimetype })
-        const officeDoc = !board && isOfficeDocument({ name: f.name, mime: f.mimetype })
-        const path = typeof f.path === 'string' ? f.path : undefined
-        const open = (): void =>
-          isImage
-            ? showImage()
-            : board && token
-              ? openSharedWhiteboard(accountId, token, { fileId: f.id, name: f.name, path })
-              : officeDoc
-                ? openOfficeDocument(accountId, { fileId: f.id, name: f.name, path, mime: f.mimetype })
-                : openInNextcloud(accountId, f.link ?? fileLink(accountId, f.id))
+        const open = (): void => (isImage ? showImage() : openChatFile(accountId, token, f))
         return (
           <div
             key={f.id}
@@ -157,9 +146,7 @@ export function Attachments({
                 ? f.name
                 : board
                   ? t('attachments.openWhiteboard', { name: f.name })
-                  : officeDoc
-                    ? t('attachments.openFile', { name: f.name })
-                    : t('attachments.openInNextcloudFile', { name: f.name })
+                  : t('attachments.openFile', { name: f.name })
             }
           >
             {isImage ? (

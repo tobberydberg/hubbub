@@ -8,12 +8,17 @@ Files shows your Nextcloud files: browse your folders, **Recent**, **Favorites**
 - **Upload** by dropping files from your computer, or **New → Upload files**. A panel shows how far each
   upload is, with a way to cancel it.
 - **Make folders**, rename, move, copy, add to favorites, download, and delete (to Nextcloud's trash).
-- **Open**: pictures open in Hubbub's viewer, office documents [inside Hubbub](#office-documents), and other
-  files in Nextcloud, in a window of Hubbub's that's already signed in. **Open in browser** is in a file's
-  menu too. A file can also open in [this computer's own app](#opening-files-in-your-computers-apps).
+- **Open** (double-click or <kbd>Enter</kbd>): office documents and whiteboards open for editing
+  [inside Hubbub](#office-documents), and everything else in [the file viewer](#the-file-viewer). The kinds
+  you chose in **Settings → Files → Opening files** open in
+  [this computer's own app](#opening-files-in-your-computers-apps) instead. **Open in Nextcloud** and
+  **Open in browser** are in a file's menu.
+- **Preview** any file with <kbd>Space</kbd>, as Quick Look does on a Mac: it shows in the viewer whatever
+  kind it is and whatever **Open** does for it, office documents too.
 - **Share in a conversation**, copy a link, or copy a public link.
-- Select a file and press <kbd>Enter</kbd> to open it, or <kbd>Delete</kbd> (<kbd>⌘</kbd><kbd>⌫</kbd> on a Mac)
-  to delete the files chosen.
+- Select a file and press <kbd>Enter</kbd> to open it, <kbd>Space</kbd> to preview it, or <kbd>Delete</kbd>
+  (<kbd>⌘</kbd><kbd>⌫</kbd> on a Mac) to delete the files chosen. <kbd>Ctrl</kbd><kbd>Space</kbd> adds a file
+  to the files chosen, or takes it away.
 
 **Sharing**: a file's menu (or its share mark) opens the **Sharing** panel. Share with people, groups,
 teams, conversations or email addresses as you type; choose view only or can edit (and file drop for a
@@ -67,11 +72,61 @@ bottom right says the file changed on this computer:
     could run code on your computer: Hubbub says so and doesn't open them. Download such a file if you trust
     it.
 
-## The picture viewer
+## The file viewer
 
-Pinch, ⌘/Ctrl + scroll, or <kbd>+</kbd> and <kbd>−</kbd> to zoom; <kbd>0</kbd> fits the window and
-<kbd>1</kbd> shows the actual size. Double-click switches between the two. Zoomed in, drag the picture to
-move around.
+Files open in Hubbub's viewer, over the whole window: from Files, from a file or picture in a conversation
+or its **Shared items**, from a mail's attachments, and from **Recent files** on Today. The bar at the top
+says what the file is, how large, when it changed and by whom, and where it is in the list (**3 of 12**),
+with **Download**, **Share** (in a conversation, a public link, or a link for people who can see it),
+**Open in Nextcloud** (a mail's attachment: **Open on this computer**), **Details** and **Close**.
+
+**Moving between files.** <kbd>←</kbd> and <kbd>→</kbd>, or the big buttons at the sides, go to the previous
+and next file; <kbd>Home</kbd> and <kbd>End</kbd> to the first and last. The strip of small pictures at the
+bottom shows where you are: click one to jump there. What the arrows step through:
+
+- **Files**: the files of the folder or list shown (**Recent**, a search, …), in its order and filter;
+  folders are skipped. When you close the viewer, the list has the last file you looked at chosen.
+- **A conversation**: every file and picture shared in it, as **Shared items** lists them, newest last.
+- **Mail**: the message's attachments, then those of the conversation's other messages.
+- **Today's recent files**: those files.
+
+**Keys.** <kbd>↑</kbd> <kbd>↓</kbd> and <kbd>Page Up</kbd> <kbd>Page Down</kbd> scroll the file.
+<kbd>Space</kbd> plays or pauses a video or a sound, and closes the viewer on anything else.
+<kbd>⇧</kbd><kbd>←</kbd> and <kbd>⇧</kbd><kbd>→</kbd> go back and forward 10 seconds. <kbd>+</kbd>
+<kbd>−</kbd> and <kbd>0</kbd> zoom a picture or a PDF (<kbd>1</kbd>: a picture's actual size).
+<kbd>⌘</kbd><kbd>F</kbd> (<kbd>Ctrl</kbd><kbd>F</kbd>) searches in a PDF, text or a table; in the search box
+the keys are its own. <kbd>I</kbd> shows **Details**: kind, size, changed, folder, owner, and who it's
+shared with. <kbd>Esc</kbd> closes it, back where you were.
+
+What it shows:
+
+| Kind | In the viewer |
+| --- | --- |
+| Pictures (and SVG drawings) | Fitted to the window. Pinch, ⌘/Ctrl + scroll or the buttons zoom; double-click switches between fitted and actual size; zoomed in, drag to move around. |
+| PDF | The pages, with a column of small pages to jump with, zoom, **Page n / N** and search. |
+| Video and sound | Played from the server as it streams, so a long one starts at once and can be seeked. |
+| Markdown | Formatted, with **Plain text** to see it as written. Links open in your browser. |
+| Text, logs and code | In a fixed-width font with line numbers, coloured for common languages. |
+| csv | A table (comma, semicolon or tab separated). |
+| Word (.docx) and Excel (.xlsx) | The server's picture of the document when Nextcloud can make one; otherwise a read-only preview made in Hubbub (a workbook's sheets as tables, picked above it). **Open to edit** opens it in the office app. |
+| Other office documents | The server's picture when it has one; otherwise a card with **Open to edit**. |
+| Mail files (.eml) | Like a message in Mail, with its attachments (click one to see it). |
+| Zip files | What's inside, folders folded. From a folder in Files, **Extract to this folder** puts the files there. |
+| Invitations (.ics) | What's in it, with **Add to calendar**. |
+| Contact cards (.vcf) | Who's in it, with **Add to contacts** (one contact opens the new-contact form to check first). |
+| Anything else | A card with **Open on this computer** and **Download**. |
+
+!!! note "Large files"
+    Text, tables, Word and Excel files up to 50 MB, PDFs and zip files up to 200 MB, and pictures up to
+    50 MB are shown; a larger one gets the card with **Download**. Only the first 20 000 lines of a text and
+    2 000 rows of a table are shown. Videos and sounds stream, whatever their size.
+
+!!! info "Nothing in a file runs"
+    Every file is someone else's. A PDF's scripts never run, an SVG drawing is shown as a picture, Markdown is
+    shown without any HTML of its own, a Word document and a mail file are cleaned as Mail cleans a message
+    and shown in a frame where nothing runs, and nothing is loaded from the internet. A zip's entry whose
+    name would land outside the folder (`../…` or a path from the top) is never extracted, and neither is a
+    zip of more than 500 files or 500 MB.
 
 ## Office documents
 

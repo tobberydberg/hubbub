@@ -206,21 +206,29 @@ A few things to know:
 | Choose the file above or below <br>_In the list; ← and → too when shown as a grid_ | <kbd>↑</kbd> or <kbd>↓</kbd> | <kbd>↑</kbd> or <kbd>↓</kbd> |
 | Choose more files, from the last one chosen | <kbd>⇧</kbd><kbd>↑</kbd> or <kbd>⇧</kbd><kbd>↓</kbd> | <kbd>Shift</kbd><kbd>↑</kbd> or <kbd>Shift</kbd><kbd>↓</kbd> |
 | Move without choosing | <kbd>⌘</kbd><kbd>↑</kbd> or <kbd>⌘</kbd><kbd>↓</kbd> | <kbd>Ctrl</kbd><kbd>↑</kbd> or <kbd>Ctrl</kbd><kbd>↓</kbd> |
-| Choose the file, or not | <kbd>Space</kbd> | <kbd>Space</kbd> |
+| Show the file in the viewer, as Quick Look does <br>_Any kind of file, whatever Open does for it_ | <kbd>Space</kbd> | <kbd>Space</kbd> |
+| Choose the file, or not | <kbd>⌃</kbd><kbd>Space</kbd> | <kbd>Ctrl</kbd><kbd>Space</kbd> |
 | Rename the file | <kbd>F2</kbd> | <kbd>F2</kbd> |
 | Clear the search <br>_In the search_ | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
 
-## Pictures
+## The file viewer
 
 | What it does | macOS | Windows and Linux |
 | --- | --- | --- |
+| Previous or next file | <kbd>←</kbd> or <kbd>→</kbd> | <kbd>←</kbd> or <kbd>→</kbd> |
+| First or last file | <kbd>Home</kbd> or <kbd>End</kbd> | <kbd>Home</kbd> or <kbd>End</kbd> |
+| Scroll the file | <kbd>↑</kbd> or <kbd>↓</kbd> or <kbd>PageUp</kbd> or <kbd>PageDown</kbd> | <kbd>↑</kbd> or <kbd>↓</kbd> or <kbd>PageUp</kbd> or <kbd>PageDown</kbd> |
+| Play or pause <br>_A video or a sound; on anything else Space closes the viewer_ | <kbd>Space</kbd> | <kbd>Space</kbd> |
+| Back or forward 10 seconds <br>_A video or a sound_ | <kbd>⇧</kbd><kbd>←</kbd> or <kbd>⇧</kbd><kbd>→</kbd> | <kbd>Shift</kbd><kbd>←</kbd> or <kbd>Shift</kbd><kbd>→</kbd> |
+| Search in the file <br>_PDFs, text, tables_ | <kbd>⌘</kbd><kbd>F</kbd> | <kbd>Ctrl</kbd><kbd>F</kbd> |
+| Details: size, changed, shared with | <kbd>I</kbd> | <kbd>I</kbd> |
 | Zoom in | <kbd>+</kbd> | <kbd>+</kbd> |
 | Zoom out | <kbd>-</kbd> | <kbd>-</kbd> |
 | Zoom in or out | <kbd>⌘</kbd><kbd>scroll</kbd> | <kbd>Ctrl</kbd><kbd>scroll</kbd> |
 | Fit the window | <kbd>0</kbd> | <kbd>0</kbd> |
 | Actual size | <kbd>1</kbd> | <kbd>1</kbd> |
 | Switch between fitted and actual size | <kbd>Double-click</kbd> | <kbd>Double-click</kbd> |
-| Close the picture | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
+| Close the viewer | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
 
 ## Lists and menus
 
