@@ -14,7 +14,6 @@ import {
 } from '@renderer/sync/mail-invitations'
 import { MailIdentities } from '../MailPreferences'
 import { MailQuotas } from '../../mail/MailQuota'
-import { MailAccountNames } from './MailListSettings'
 import { Row } from './ui'
 
 // Settings → Mail → Account: per server, the mail account Hubbub uses (Nextcloud Mail, or your own mail
@@ -65,7 +64,6 @@ export function MailAccounts() {
             )}
             {source === 'imap' && <ImapSettingsForm accountId={id} />}
             {source === 'nextcloud' && st?.available && <NextcloudMailNote accountId={id} />}
-            <MailAccountNames accountId={id} />
             <MailQuotas accountId={id} />
           </div>
         )
@@ -101,7 +99,14 @@ const SMTP_PORT = { tls: 465, starttls: 587, none: 25 } as const
  * Settings can be found from the address. The passwords are kept in the system keychain. The folders looked
  * through for invitations are chosen in Mail → Invitations, and kept with these settings.
  */
-function ImapSettingsForm({ accountId }: { accountId: string }) {
+export function ImapSettingsForm({
+  accountId,
+  onSaved
+}: {
+  accountId: string
+  /** Instead of what's done for a server's own mail server (an added account's, see MailAccountList) */
+  onSaved?: (settings: ImapSettings) => void
+}) {
   const { t } = useTranslation(['settings', 'common'])
   const [config, setConfig] = useState<ImapSettings>({
     host: '',
@@ -235,9 +240,12 @@ function ImapSettingsForm({ accountId }: { accountId: string }) {
       if (smtp?.ownPassword) setSmtpSaved(true)
       setDirty(false)
       setStatus({ ok: true, text: t('accounts.imap.saved') })
-      forgetMail(accountId)
-      void hasMail(accountId, true)
-      void scanMail(accountId)
+      if (onSaved) onSaved(config)
+      else {
+        forgetMail(accountId)
+        void hasMail(accountId, true)
+        void scanMail(accountId)
+      }
     } catch (err) {
       setStatus({ ok: false, text: err instanceof Error ? err.message : String(err) })
     }

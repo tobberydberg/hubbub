@@ -13,6 +13,7 @@ import type { PeoplePlacement } from '@renderer/calls/people-placement'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { PlaceFilters } from '@renderer/lib/mail-list-view'
 import type { OpenGroup } from '@renderer/lib/open-outside'
+import type { AddedMailAccount } from '@renderer/lib/mail-added'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
@@ -341,6 +342,10 @@ export interface PrefsState {
   mailCollapsedAccounts: Record<string, string[]>
   /** Mail: names given to mail accounts in Hubbub (shown instead of their address), per server, by mail account id */
   mailAccountNames: Record<string, Record<string, string>>
+  /** Mail: accounts added besides each server's own (Gmail, iCloud, any mail server), in order; see lib/mail-added.ts */
+  mailAdded: AddedMailAccount[]
+  /** Mail: a server's own and Microsoft accounts left out of its All inboxes, per server, by mail account id */
+  mailUnifiedSkip: Record<string, string[]>
   /** Mail: write new messages as plain text */
   mailPlainText: boolean
   /** Mail: the font and size (px) new messages, replies and forwards are written in */
@@ -525,6 +530,8 @@ export const usePrefs = create<PrefsState>()(
       mailUnified: {},
       mailCollapsedAccounts: {},
       mailAccountNames: {},
+      mailAdded: [],
+      mailUnifiedSkip: {},
       mailPlainText: false,
       mailFont: DEFAULT_FONT,
       mailFontSize: DEFAULT_SIZE,

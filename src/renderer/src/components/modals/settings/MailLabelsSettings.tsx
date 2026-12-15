@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
-import type { MailAccountInfo } from '@shared/mail'
+import { isAddedMail, type MailAccountInfo } from '@shared/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
 import { mailAccountLabel } from '@renderer/lib/mail-accounts'
 import type { LabelRow } from '@renderer/lib/mail-labels'
@@ -10,6 +10,7 @@ import { useMailLabels } from '@renderer/store/mail-labels'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMailAccountNames } from '@renderer/sync/mail-accounts'
 import { sourceOf } from '@renderer/sync/mail-invitations'
+import { onceHere } from '@renderer/sync/mail-added'
 import {
   countLabel,
   createLabel,
@@ -49,7 +50,9 @@ export function MailLabels() {
 
 function ServerLabels({ accountId, server }: { accountId: string; server?: string }) {
   const { t } = useTranslation(['settings', 'common'])
-  const accounts = useServerMailAccounts(accountId)
+  const all = useServerMailAccounts(accountId)
+  // An added mail account shown with more servers is listed with the first
+  const accounts = useMemo(() => all?.filter((a) => onceHere(accountId, a.id)), [all, accountId])
   const rows = useLabelRows(accountId, undefined, accounts)
   const sets = useMailLabels((s) => s.sets[accountId])
   const progress = useMailLabels((s) => s.progress)
@@ -121,8 +124,9 @@ function ServerLabels({ accountId, server }: { accountId: string; server?: strin
   )
 }
 
+/** (an added mail account is a mail server of its own) */
 const kindOf = (accountId: string, a: MailAccountInfo): 'graph' | 'nextcloud' | 'imap' =>
-  isMsMail(a.id) ? 'graph' : sourceOf(accountId)
+  isMsMail(a.id) ? 'graph' : isAddedMail(a.id) ? 'imap' : sourceOf(accountId)
 
 /** A label's row: its colour (click to change), name, accounts and count; rename and delete in place */
 function LabelLine({

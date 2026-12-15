@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { ImapFlow, type MessageStructureObject } from 'imapflow'
-import type { SmtpSettings } from '@shared/mail'
+import { isAddedMail, type SmtpSettings } from '@shared/mail'
 import {
   MAX_INVITATION_FOLDERS,
   sameImapServer,
@@ -151,6 +151,9 @@ function stored(accountId: string, settings: ImapSettings): Secret {
   if (!sameImapServer(s, settings)) throw new Error(mt('polish2.common.enterPasswordAgain'))
   return s.password
 }
+
+/** The mail accounts added in Hubbub (see ADDED_MAIL) that have settings */
+export const addedMailKeys = (): string[] => Object.keys(load()).filter((id) => isAddedMail(id))
 
 export function removeImapSettings(accountId: string): void {
   const all = load()

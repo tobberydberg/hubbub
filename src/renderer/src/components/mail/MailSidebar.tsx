@@ -23,11 +23,12 @@ import {
   X
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { MailFolder, MailFolderRole } from '@shared/mail'
+import { isAddedMail, type MailFolder, type MailFolderRole } from '@shared/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
 import { ACCOUNT_NAME_MAX, mailAccountLabel } from '@renderer/lib/mail-accounts'
 import { childPath, folderRows, renamedPath, roleName } from '@renderer/lib/mail-folders'
 import { unifiedFolders, unifiedRoles } from '@renderer/lib/mail-unified'
+import { unifiedAccounts } from '@renderer/lib/mail-added'
 import { setApp, useApp } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { useMail } from '@renderer/store/mail'
@@ -85,6 +86,9 @@ export function MailSidebar({ accountId }: { accountId: string }) {
   const state = useMail((s) => s.accounts[accountId])
   const savedSearches = usePrefs((s) => s.mailSavedSearches[accountId] ?? NONE)
   const unifiedStored = usePrefs((s) => s.mailUnified[accountId])
+  // Accounts left out of All inboxes (Settings → Mail → Accounts and names)
+  const addedList = usePrefs((s) => s.mailAdded)
+  const unifiedSkip = usePrefs((s) => s.mailUnifiedSkip)
   const folded = usePrefs((s) => s.mailCollapsedAccounts[accountId] ?? NONE)
   const [over, setOver] = useState<string | null>(null)
   const menu = useMenuState<{ folder: MailFolder; name: string; hasChildren: boolean }>()
@@ -101,15 +105,17 @@ export function MailSidebar({ accountId }: { accountId: string }) {
   const accounts = state?.accounts ?? []
   const place = state?.place
   const many = accounts.length > 1
+  const gathered = unifiedAccounts(accounts, accountId, addedList, unifiedSkip)
   // All accounts: the folders chosen that at least one account has
-  const unified = many
-    ? unifiedRoles(unifiedStored).filter((r) => unifiedFolders(accounts, state?.folders ?? {}, r).length)
-    : []
+  const unified =
+    gathered.length > 1
+      ? unifiedRoles(unifiedStored).filter((r) => unifiedFolders(gathered, state?.folders ?? {}, r).length)
+      : []
   /** Unread in a role's folder of every account (none counted in Sent and Trash) */
   const unifiedUnread = (role: MailFolderRole): number =>
     role === 'sent' || role === 'trash'
       ? 0
-      : unifiedFolders(accounts, state?.folders ?? {}, role).reduce((n, f) => n + f.unread, 0)
+      : unifiedFolders(gathered, state?.folders ?? {}, role).reduce((n, f) => n + f.unread, 0)
   /** Folds an account (or All accounts) away in the sidebar, or shows it again; kept */
   const toggleAccount = (id: string): void => {
     const prefs = usePrefs.getState()
@@ -521,7 +527,7 @@ function AccountMenu({
           setApp({
             modal: isMsMail(account)
               ? { type: 'settings', tab: 'microsoft' }
-              : { type: 'settings', tab: 'mail', section: 'account' }
+              : { type: 'settings', tab: 'mail', section: isAddedMail(account) ? 'mail-accounts' : 'account' }
           })
         )}
       />

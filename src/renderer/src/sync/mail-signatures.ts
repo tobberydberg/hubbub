@@ -1,4 +1,4 @@
-import type { MailAccountInfo, MailIdentity } from '@shared/mail'
+import { isAddedMail, type MailAccountInfo, type MailIdentity } from '@shared/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
 import { ncSenderAddresses, saveNcSignature } from '@renderer/api/mail-signatures'
 import { t } from '@renderer/i18n'
@@ -53,14 +53,15 @@ export function keptInNextcloud(
   set: SignatureSet | undefined
 ): 'always' | 'chosen' | 'no' {
   if (isMsMail(owner.account.id)) return 'no'
-  if (sourceOf(owner.accountId) === 'nextcloud') return 'always'
+  // An added account is a mail server of its own, whichever way the server reads its mail
+  if (sourceOf(owner.accountId) === 'nextcloud' && !isAddedMail(owner.account.id)) return 'always'
   return set?.alsoNextcloud ? 'chosen' : 'no'
 }
 
 /** The address in Nextcloud Mail to save its signature at */
 async function ncAddressOf(owner: SignatureOwner): Promise<NcSenderAddress | undefined> {
   const { account, identity } = owner
-  if (sourceOf(owner.accountId) === 'nextcloud')
+  if (sourceOf(owner.accountId) === 'nextcloud' && !isAddedMail(account.id))
     return {
       email: identity.email,
       name: identity.name,

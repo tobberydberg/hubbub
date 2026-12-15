@@ -8,6 +8,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **More mail accounts**: add any number of mail accounts besides each server's own, in **Settings → Mail →
+  Accounts and names → Add mail account**: Google (Gmail and Workspace), iCloud and Yahoo with an app
+  password (a link opens the provider's page for it), Microsoft with the sign-in Hubbub has, Nextcloud Mail,
+  or any other address, whose servers Hubbub finds and you can change. Hubbub connects before it adds one.
+  An added account works like the others: its folders in the sidebar, All accounts, sending with its own
+  From address and signatures, drafts, sending later, notifications, search and reading offline. The same
+  page lists every mail account with its name, address and kind; each can be renamed, left out of All
+  accounts, shown in every server's Mail or chosen ones, moved up or down, and removed (its mail stays on
+  the server).
 - **Richer formatting when writing mail**: the composer's toolbar has undo and redo, paragraph styles
   (headings 1–3 and code), font and size, text colour and highlight, alignment, indent and outdent, tables
   (rows and columns added or taken away with a right-click in a cell), a horizontal line and emoji, next to

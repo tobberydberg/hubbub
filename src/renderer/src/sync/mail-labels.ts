@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { MailAccountInfo, MailLabelSet, MailSummary } from '@shared/mail'
+import { isAddedMail, type MailAccountInfo, type MailLabelSet, type MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
 import { labelName } from '@renderer/lib/mail-folders'
@@ -18,6 +18,7 @@ import { setLabelProgress, useMailLabels } from '@renderer/store/mail-labels'
 import { usePrefs } from '@renderer/store/prefs'
 import { backendOf, refreshMail, searchMail } from './mail'
 import { sourceOf } from './mail-invitations'
+import { mailServerKey } from './mail-added'
 
 // Managing labels across a server's mail accounts: read from the servers (with colours and counts where
 // they have them), shown in colour, renamed, recoloured, made and taken away; a label with the same name
@@ -47,10 +48,12 @@ export function labelColor(
 /** The colour of a label on a message, as it changes */
 export function useLabelColors(accountId: string): (account: string, keyword: string) => string {
   const sets = useMailLabels((s) => s.sets[accountId])
-  const local = usePrefs((s) => s.mailLabelColors[accountId])
+  // (an added mail account's are kept under its own id)
+  const local = usePrefs((s) => s.mailLabelColors)
   return useCallback(
-    (account: string, keyword: string) => labelColor(sets, local, account, keyword),
-    [sets, local]
+    (account: string, keyword: string) =>
+      labelColor(sets, local[mailServerKey(accountId, account)], account, keyword),
+    [sets, local, accountId]
   )
 }
 
@@ -79,8 +82,8 @@ export function useLabelRows(
   accounts?: MailAccountInfo[]
 ): LabelRow[] {
   const sets = useMailLabels((s) => s.sets[accountId])
-  const local = usePrefs((s) => s.mailLabelColors[accountId])
-  const cached = usePrefs((s) => s.mailLabels[accountId])
+  const local = usePrefs((s) => s.mailLabelColors)
+  const cached = usePrefs((s) => s.mailLabels)
   const shown = useMail((s) => s.accounts[accountId]?.accounts)
   return useMemo(() => {
     const entries: LabelEntry[] = []
@@ -89,7 +92,7 @@ export function useLabelRows(
         account,
         keyword,
         name: name ?? labelDisplay(keyword),
-        color: labelColor(sets, local, account, keyword),
+        color: labelColor(sets, local[mailServerKey(accountId, account)], account, keyword),
         ...(count !== undefined ? { count } : {})
       })
     }
@@ -97,8 +100,8 @@ export function useLabelRows(
       const set = sets?.[a.id]
       for (const l of set?.labels ?? []) add(a.id, l.keyword, l.count, l.name)
       // Until the server has said: those made here (mail server accounts)
-      if (!set && !isMsMail(a.id) && sourceOf(accountId) === 'imap')
-        for (const k of cached ?? []) add(a.id, k)
+      if (!set && !isMsMail(a.id) && (sourceOf(accountId) === 'imap' || isAddedMail(a.id)))
+        for (const k of cached[mailServerKey(accountId, a.id)] ?? []) add(a.id, k)
     }
     // On messages, where the server gives no list (a Microsoft account without the permission)
     const listed = new Set(entries.map((e) => `${e.account}\n${e.keyword}`))

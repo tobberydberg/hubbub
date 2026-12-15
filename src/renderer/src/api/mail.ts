@@ -1,20 +1,21 @@
 import { t } from '@renderer/i18n'
 import type { QueryValue } from '@shared/ipc'
-import type {
-  MailAccountInfo,
-  MailAddress,
-  MailBody,
-  MailFolder,
-  MailFolderRole,
-  MailIdentity,
-  MailLabelSet,
-  MailQuery,
-  MailQuota,
-  MailSource,
-  MailSummary,
-  OutgoingAttachment,
-  OutgoingMail,
-  SecurityStatus
+import {
+  isAddedMail,
+  type MailAccountInfo,
+  type MailAddress,
+  type MailBody,
+  type MailFolder,
+  type MailFolderRole,
+  type MailIdentity,
+  type MailLabelSet,
+  type MailQuery,
+  type MailQuota,
+  type MailSource,
+  type MailSummary,
+  type OutgoingAttachment,
+  type OutgoingMail,
+  type SecurityStatus
 } from '@shared/mail'
 import { nextcloudFilter } from '@renderer/lib/mail-query'
 import { labelKeyword } from '@renderer/lib/mail-folders'
@@ -23,18 +24,23 @@ import { oldestFirst, OLDEST_CAP, type MailListOrder, type ReadThrough } from '@
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { graphMailBackend } from './mail-graph'
+import { addedMailBackend, addedShown } from './mail-added'
 import { mailboxChanged, syncMailbox } from './mail-sync'
 
 // Mail's ways to the mail: Nextcloud Mail (its web API on the user's server), the mail server itself
-// (IMAP and SMTP, done by the main process) and Microsoft accounts (Graph, see mail-graph). All look the
-// same to the rest of Hubbub.
+// (IMAP and SMTP, done by the main process), Microsoft accounts (Graph, see mail-graph) and mail accounts
+// added in Hubbub (each a mail server of its own, see mail-added). All look the same to the rest of Hubbub.
 
-export type MailBackendKind = 'nextcloud' | 'imap' | 'graph'
+export type MailBackendKind = 'nextcloud' | 'imap' | 'graph' | 'added'
+
+/** Mail read and sent by the main process (the server's mail server, or an added account's) */
+export const onMailServer = (kind: MailBackendKind): boolean => kind === 'imap' || kind === 'added'
 
 /** Where a draft is kept: in Nextcloud Mail (before it goes to Drafts), or in the Drafts folder */
 export type DraftRef =
   | { kind: 'nextcloud'; id: number }
-  | { kind: 'imap'; folder: string; uid: number }
+  /** `account`: an added mail account's Drafts */
+  | { kind: 'imap'; folder: string; uid: number; account?: string }
   /** In a Microsoft account's Drafts: the mail account ("ms:<account>") and the message */
   | { kind: 'graph'; account: string; id: string }
 
@@ -941,6 +947,8 @@ const IMAP_FLAGS: Record<string, string> = {
 
 function imapBackend(accountId: string): MailBackend {
   const api = window.hubbub.mail
+  // An added mail account's messages say whose they are (the main process reads them under its id)
+  const tag = isAddedMail(accountId) ? { account: accountId } : {}
   const byFolder = (ms: MailSummary[]): Map<string, number[]> => {
     const map = new Map<string, number[]>()
     for (const m of ms) map.set(m.folder, [...(map.get(m.folder) ?? []), Number(m.id)])
@@ -1000,8 +1008,8 @@ function imapBackend(accountId: string): MailBackend {
     },
     thread: (m) => api.thread(accountId, m.folder, Number(m.id)),
     body: (m, remote) =>
-      api.body(accountId, { kind: 'imap', folder: m.folder, uid: Number(m.id) }, { remote }),
-    source: (m) => ({ kind: 'imap', folder: m.folder, uid: Number(m.id) }),
+      api.body(accountId, { kind: 'imap', folder: m.folder, uid: Number(m.id), ...tag }, { remote }),
+    source: (m) => ({ kind: 'imap', folder: m.folder, uid: Number(m.id), ...tag }),
     async setFlags(ms, change) {
       const add: string[] = []
       const remove: string[] = []
@@ -1068,7 +1076,7 @@ function imapBackend(accountId: string): MailBackend {
     },
     async saveDraft(mail, previous) {
       const r = await api.saveDraft(accountId, strip(mail), previous?.kind === 'imap' ? previous : undefined)
-      return r ? { kind: 'imap', ...r } : null
+      return r ? { kind: 'imap', ...r, ...tag } : null
     },
     async deleteDraft(ref) {
       if (ref.kind === 'imap') await api.remove(accountId, ref.folder, [ref.uid]).catch(() => undefined)
@@ -1099,7 +1107,7 @@ function imapBackend(accountId: string): MailBackend {
       )
     },
     sendReceipt: (m, from) =>
-      api.sendReceipt(accountId, { kind: 'imap', folder: m.folder, uid: Number(m.id) }, from),
+      api.sendReceipt(accountId, { kind: 'imap', folder: m.folder, uid: Number(m.id), ...tag }, from),
     ...imapLabelMethods(accountId)
   }
   return backend
@@ -1200,7 +1208,13 @@ export function mailBackend(accountId: string, kind: MailBackendKind): MailBacke
         ? nextcloudBackend(accountId)
         : kind === 'graph'
           ? graphMailBackend(accountId)
-          : imapBackend(accountId)
+          : kind === 'added'
+            ? addedMailBackend(
+                accountId,
+                () => addedShown(accountId),
+                (id) => mailBackend(id, 'imap')
+              )
+            : imapBackend(accountId)
     backends.set(key, b)
   }
   return b

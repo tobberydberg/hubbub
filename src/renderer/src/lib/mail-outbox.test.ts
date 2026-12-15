@@ -4,6 +4,7 @@ import {
   fromBase64,
   outboxLabel,
   outboxOf,
+  queueLane,
   newMessageId,
   readSending,
   SEND_KIND,
@@ -78,6 +79,13 @@ describe('the Outbox', () => {
     expect(outboxOf(queue, 'nextcloud').map((c) => c.id)).toEqual(['2'])
   })
 
+  it('lists an added mail account’s messages waiting in every kind’s Outbox', () => {
+    const queue = [sendChange('1', 'nextcloud'), sendChange('2', 'added'), sendChange('3', 'imap')]
+    expect(outboxOf(queue, 'nextcloud').map((c) => c.id)).toEqual(['1', '2'])
+    expect(outboxOf(queue, 'imap').map((c) => c.id)).toEqual(['2', '3'])
+    expect(queueLane('added')).toBe('added-mail')
+  })
+
   it('says what waits, for the changes made offline', () => {
     expect(outboxLabel({ subject: 'Minutes', to: [{ name: 'Anna', email: 'a@x' }], cc: [], bcc: [] })).toBe(
       'Send “Minutes” to Anna'
@@ -101,6 +109,8 @@ describe('sendOutcome', () => {
     expect(of(http(503))).toBe('not-sent')
     expect(of(new Error('The server for sending wasn’t found'), 'imap')).toBe('not-sent')
     expect(of(new Error('The server for sending didn’t answer'), 'imap')).toBe('not-sent')
+    // An added account is a mail server too: it says itself when a message may have gone
+    expect(of(new Error('net::ERR_TIMED_OUT'), 'added')).toBe('not-sent')
   })
   it('doesn’t know whether it went out when the answer never came', () => {
     expect(of(new Error('net::ERR_TIMED_OUT'))).toBe('maybe-sent')

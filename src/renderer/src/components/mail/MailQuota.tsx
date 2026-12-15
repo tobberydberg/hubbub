@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { MailQuota } from '@shared/mail'
+import { isAddedMail, type MailQuota } from '@shared/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
 import { mailAccountLabel } from '@renderer/lib/mail-accounts'
 import { formatBytes } from '@renderer/lib/messages'
@@ -24,7 +24,9 @@ export function QuotaBar({ quota }: { quota: MailQuota }) {
 /** Settings → Mail → Accounts and names: each mail account's mailbox size */
 export function MailQuotas({ accountId }: { accountId: string }) {
   const { t } = useTranslation('settings')
-  const accounts = useServerMailAccounts(accountId)
+  const all = useServerMailAccounts(accountId)
+  // Added mail accounts' show with them in the list of every mail account (MailAccountList)
+  const accounts = useMemo(() => all?.filter((a) => !isAddedMail(a.id)), [all])
   const quotas = useMailLabels((s) => s.quotas[accountId])
   const names = useMailAccountNames(accountId)
   useEffect(() => {

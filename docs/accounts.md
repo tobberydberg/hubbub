@@ -67,6 +67,9 @@ Each server has one mail account, chosen in **Settings → Mail → Accounts and
 Mail, invitations from mail, suggested contacts and mail rules all use this account. The password is kept in
 your system's keychain, and is only used for that server and user name.
 
+Besides it, **Add mail account** on the same page adds more mail accounts (Gmail, iCloud, Yahoo or any
+address) to Mail; see [More mail accounts](mail.md#more-mail-accounts).
+
 ## Microsoft 365 and Outlook.com
 
 A Microsoft 365 (work or school) or Outlook.com account brings its **mail**, **calendars** and **contacts**

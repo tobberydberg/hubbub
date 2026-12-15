@@ -1,7 +1,8 @@
 import type { MailAccountInfo, MailBody, MailFolder, MailQuery, MailSummary } from '@shared/mail'
 import { t } from '@renderer/i18n'
-import { mailBackend, type MailBackend, type MailBackendKind } from '@renderer/api/mail'
+import { mailBackend, onMailServer, type MailBackend, type MailBackendKind } from '@renderer/api/mail'
 import { withMicrosoftMail } from '@renderer/api/mail-graph'
+import { addedShown, withAddedMail } from '@renderer/api/mail-added'
 import { msAccountsOf, msShown } from './microsoft'
 import { isConnectionError } from '@renderer/lib/connection'
 import {
@@ -161,18 +162,26 @@ const wrapped = new Map<string, MailBackend>()
 
 /**
  * Mail's backend for a server and kind, kept on this computer to work offline; with the server's
- * Microsoft accounts' mail besides, when it has any
+ * Microsoft accounts' mail besides, when it has any, and the mail accounts added in Hubbub
  */
 export function offlineMail(accountId: string, kind: MailBackendKind): MailBackend {
   const own = offlineOf(accountId, kind)
-  if (kind === 'graph' || !msAccountsOf(accountId, 'mail').length) return own
-  const key = `${accountId}/${kind}+graph`
-  let b = wrapped.get(key)
+  if (kind === 'graph' || kind === 'added') return own
+  const ms = msAccountsOf(accountId, 'mail').length > 0
+  let key = `${accountId}/${kind}+graph`
+  let b = ms ? wrapped.get(key) : own
   if (!b) {
     b = withMicrosoftMail(own, offlineOf(accountId, 'graph'), () => msShown(accountId, 'mail'))
     wrapped.set(key, b)
   }
-  return b
+  if (!usePrefs.getState().mailAdded.length) return b
+  key = `${accountId}/${kind}${ms ? '+graph' : ''}+added`
+  let all = wrapped.get(key)
+  if (!all) {
+    all = withAddedMail(b, offlineOf(accountId, 'added'), () => addedShown(accountId))
+    wrapped.set(key, all)
+  }
+  return all
 }
 
 function offlineOf(accountId: string, kind: MailBackendKind): MailBackend {
@@ -516,7 +525,7 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
     // A mail server account's messages to send later wait on this computer: they don't need the connection
     // to be put there or listed (they're sent at their time once the server can be reached)
     async schedule(mail, at) {
-      if (kind === 'imap') return inner.schedule(mail, at)
+      if (onMailServer(kind)) return inner.schedule(mail, at)
       if (!navigator.onLine) throw needs('sendLater')
       try {
         await inner.schedule(mail, at)
@@ -527,7 +536,7 @@ function withOffline(accountId: string, kind: MailBackendKind, inner: MailBacken
         throw needs('sendLater')
       }
     },
-    scheduled: kind === 'imap' ? inner.scheduled : online('listScheduled', inner.scheduled),
+    scheduled: onMailServer(kind) ? inner.scheduled : online('listScheduled', inner.scheduled),
     scheduledAction: online('that', inner.scheduledAction),
     snooze: online('snooze', inner.snooze),
     unsnooze: online('unsnooze', inner.unsnooze),
@@ -594,6 +603,32 @@ function retryLater(err: unknown): boolean {
   return /user name or password was not accepted|användarnamnet eller lösenordet godtogs inte/i.test(text)
 }
 
+/**
+ * Forgets what's kept on this computer of one mail account in a server's Mail (an added account removed
+ * from Hubbub): its lists, texts and files, its folders, and its changes and messages waiting to go
+ */
+export async function forgetKeptOf(accountId: string, kind: MailBackendKind, account: string): Promise<void> {
+  const prefix = `${kind}/${account}/`
+  const off = window.hubbub.offline
+  for (const bucket of [BODIES, FILES, LISTS]) {
+    const keys = await off.keys(accountId, bucket).catch(() => [] as string[])
+    for (const k of keys.filter((x) => x.startsWith(prefix)))
+      await off.remove(accountId, bucket, k).catch(() => undefined)
+  }
+  const state = await off.keys(accountId, STATE).catch(() => [] as string[])
+  for (const k of state.filter((x) => x.startsWith(`${kind}/ahead/`) && x.includes(account)))
+    await off.remove(accountId, STATE, k).catch(() => undefined)
+  await off.remove(accountId, STATE, `${kind}/folders/${account}`).catch(() => undefined)
+  await off.remove(accountId, STATE, `${kind}/accounts`).catch(() => undefined)
+  const theirs = (c: PendingChange): boolean => {
+    if (!c.kind.startsWith('mail.')) return false
+    const d = c.data as Partial<MailChange & { account: string }> | null
+    if (d?.backend !== kind) return false
+    return d.account === account || !!d.messages?.some((m) => m.account === account)
+  }
+  await editQueue(accountId, (q) => q.filter((c) => !theirs(c)))
+}
+
 /** Sends a mail change made offline: a message gone meanwhile is fine (it was moved or deleted elsewhere) */
 export async function replayMail(accountId: string, change: PendingChange): Promise<ReplayOutcome> {
   if (change.kind === SEND_KIND) return replayOutbox(accountId, change)
@@ -602,15 +637,29 @@ export async function replayMail(accountId: string, change: PendingChange): Prom
   try {
     // A mail server knows its messages by numbers it may give out anew: each is looked up again by its
     // Message-ID, so the change never lands on another message that has the number now
+    // (an added account's by its own account: each is a mail server of its own)
+    const again = (list: MailSummary[], account: string): Promise<MailSummary[]> =>
+      sameMessages(
+        list,
+        async (folder, ids) =>
+          (await inner.find({ id: folder, account } as MailFolder, ids)).map((m) => m.id),
+        change.kind !== 'mail.flags'
+      )
     const messages =
       data.backend === 'imap'
-        ? await sameMessages(
-            data.messages,
-            async (folder, ids) =>
-              (await inner.find({ id: folder, account: accountId } as MailFolder, ids)).map((m) => m.id),
-            change.kind !== 'mail.flags'
-          )
-        : data.messages
+        ? await again(data.messages, accountId)
+        : data.backend === 'added'
+          ? (
+              await Promise.all(
+                [...new Set(data.messages.map((m) => m.account))].map((account) =>
+                  again(
+                    data.messages.filter((m) => m.account === account),
+                    account
+                  )
+                )
+              )
+            ).flat()
+          : data.messages
     if (!messages.length) return 'gone'
     if (change.kind === 'mail.flags' && data.change) await inner.setFlags(messages, data.change)
     else if (change.kind === 'mail.move' && data.to) await inner.move(messages, data.to)
@@ -659,7 +708,15 @@ export async function keepMailAhead(
   const key = `${accountId}/${kind}`
   const days = offlineDays()
   if (!days) return
-  const last = await cacheGet<number>(accountId, STATE, `${kind}/ahead`)
+  // Added accounts are kept ahead as a set: one added since is kept at once, not hours later
+  const ahead =
+    kind === 'added'
+      ? `${kind}/ahead/${accounts
+          .map((a) => a.id)
+          .sort()
+          .join(',')}`
+      : `${kind}/ahead`
+  const last = await cacheGet<number>(accountId, STATE, ahead)
   if (!force && last && Date.now() - last < EVERY_MS) return
   // Asked again (more days chosen): the round going on stops, and this one starts over
   if (runs.has(key) && !force) return
@@ -713,7 +770,7 @@ export async function keepMailAhead(
     await window.hubbub.offline.prune(accountId, BODIES, since).catch(() => 0)
     await window.hubbub.offline.prune(accountId, FILES, since).catch(() => 0)
     await dropLoneFiles(accountId)
-    await cachePut(accountId, STATE, `${kind}/ahead`, Date.now())
+    await cachePut(accountId, STATE, ahead, Date.now())
   } catch (err) {
     if (!isConnectionError(err)) console.warn('[mail] keeping mail ahead', err)
   } finally {

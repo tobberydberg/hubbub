@@ -30,7 +30,7 @@ import {
   Filter
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { MailFolder, MailSummary } from '@shared/mail'
+import { isAddedMail, type MailFolder, type MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
 import { folderRows, labelKeyword } from '@renderer/lib/mail-folders'
@@ -60,6 +60,7 @@ import {
   snoozeMessages,
   unsnoozeMessages
 } from '@renderer/sync/mail'
+import { mailServerKey } from '@renderer/sync/mail-added'
 import { pickTime } from '@renderer/sync/messaging'
 import { addTask } from '@renderer/sync/tasks'
 import { useFeatureOn, useHasTalk } from '@renderer/sync/features'
@@ -222,8 +223,9 @@ export function LabelPicker({
 }) {
   const { t } = useTranslation(['mail', 'common'])
   const backend = useMail((s) => s.accounts[accountId]?.backend)
-  const imapLabels = usePrefs((s) => s.mailLabels[accountId] ?? NONE)
   const account = messages[0]?.account ?? ''
+  // (an added mail account's under its own id)
+  const imapLabels = usePrefs((s) => s.mailLabels[mailServerKey(accountId, account)] ?? NONE)
   const set = useMailLabels((s) => s.sets[accountId]?.[account])
   const colorOf = useLabelColors(accountId)
   const [name, setName] = useState('')
@@ -234,7 +236,7 @@ export function LabelPicker({
       // Until the server has said (and the labels every mail program shares)
       ...(microsoft
         ? []
-        : backend === 'imap'
+        : backend === 'imap' || isAddedMail(account)
           ? ['$label1', '$label2', '$label3', '$label4', '$label5', ...imapLabels]
           : ncTagNames.keys()),
       ...messages.flatMap((m) => m.labels)

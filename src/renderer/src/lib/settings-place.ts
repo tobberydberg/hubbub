@@ -27,6 +27,7 @@ export interface SettingsShown {
 /** The sections shown only sometimes ("page#section"); the rest always show */
 const NEEDS: Record<string, (s: SettingsShown) => boolean> = {
   'notifications#out-of-office': (s) => s.account,
+  'mail#mail-accounts': (s) => s.mail,
   'mail#reading': (s) => s.mail,
   'mail#writing': (s) => s.mail,
   'mail#signatures': (s) => s.mail,

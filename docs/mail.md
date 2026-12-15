@@ -8,6 +8,67 @@ in **Settings → Mail → Accounts and names**:
   your address. See [Accounts](accounts.md#mail-accounts).
 - A **Microsoft 365 or Outlook.com** account (see [Accounts](accounts.md#microsoft-365-and-outlookcom)).
 
+You can also add any number of other mail accounts (Gmail, iCloud, Yahoo or any address) besides; see
+[More mail accounts](#more-mail-accounts).
+
+## More mail accounts
+
+**Settings → Mail → Accounts and names** lists every mail account Hubbub shows, on one page: your servers'
+own (Nextcloud Mail's accounts, or your mail server), your Microsoft accounts and the ones you add. Each
+shows its name, address and kind; click one to open its options.
+
+**Add mail account** asks what kind:
+
+- **Google** (Gmail, and Google Workspace when your organisation allows it), **iCloud** and **Yahoo**: your
+  address and an **app password**. Hubbub knows their servers. See [App passwords](#app-passwords) below.
+- **Microsoft** (Outlook.com, Hotmail, work or school): starts the Microsoft sign-in Hubbub already has;
+  its mail shows with the server you choose. More choices are in **Settings → Microsoft**.
+- **Nextcloud Mail**: your server's own mail. Choose it for a server there; its accounts are set up in
+  Nextcloud Mail.
+- **Other**: any address and its password. Hubbub looks up the servers from the address (as **Find
+  settings** does for your own mail server) and shows what it found; **Change server settings…** lets you
+  enter or change them.
+
+Hubbub connects to the account (reading and sending) before it adds it, and says in words what went wrong
+when it can't. The password is kept in your system's keychain, like your own mail server's.
+
+An added account works like the others: its folders in Mail's sidebar with unread counts, reading, moving
+and deleting, sending from its own server with its own From address and signatures, drafts, sending later,
+snoozing, tags, searching, notifications of new mail, reading offline, and as a From choice when you write
+(also from an email link).
+
+Each account's options:
+
+- **Name in the list**: shown instead of its address in Mail's sidebar, the From list and All accounts.
+- **In All accounts**: whether its Inbox and the other folders chosen under **Reading** are in All
+  accounts at the top of Mail's sidebar.
+- **Shows in** (with more than one server): an added account shows in every server's Mail; choose
+  **Only in the Mail of** to pick servers.
+- **Change server settings…**: its servers, passwords and the addresses you send from.
+- **Move up** and **Move down** change the order of added accounts in the sidebar.
+- **Remove…** asks first, then removes the account from Hubbub: its password, what was kept on this
+  computer to read offline, and its messages waiting to be sent later. The mail itself stays on the server.
+
+Rules (Sieve), invitations from mail and suggested contacts use each server's own mail account only, not
+added ones.
+
+### App passwords
+
+Google, iCloud and Yahoo don't let mail apps sign in with your account's own password: you make an app
+password for Hubbub at the provider and paste it in. The link in each step opens the right page in your
+browser.
+
+- **Google**: turn on 2-Step Verification for your Google account, then make an app password at
+  myaccount.google.com/apppasswords. With Google Workspace, your organisation must allow it. Gmail keeps a
+  copy of what you send in Sent itself, so Hubbub doesn't add another.
+- **iCloud**: at account.apple.com, choose **Sign-In and Security → App-Specific Passwords**. Hubbub signs in
+  with your address, or with the part before the @ when iCloud asks for that.
+- **Yahoo**: in your Yahoo account's security settings (login.yahoo.com/account/security), choose **Generate
+  app password**.
+
+If Hubbub says the user name or password wasn't accepted, check that you pasted the app password, not your
+account's own password.
+
 ## Reading
 
 - **Folders** with unread counts; make, rename and delete folders, mark one read, and empty Trash and Junk.

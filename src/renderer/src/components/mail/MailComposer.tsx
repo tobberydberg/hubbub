@@ -83,6 +83,7 @@ import {
   saveCompose,
   applyAutoSecurity,
   securityDefault,
+  sendsFor,
   sendCompose,
   setEditorReader
 } from '@renderer/sync/mail'
@@ -247,7 +248,7 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
     change((x) => {
       x.account = account
       x.identityId = identityId
-      x.security = securityDefault(c.accountId, next?.email)
+      x.security = securityDefault(c.accountId, next?.email, account)
       x.securityAuto = !usePrefs.getState().mailSecurityDefaults[(next?.email ?? '').toLowerCase()]
     })
     void applyAutoSecurity(c.id)
@@ -974,7 +975,7 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
         <Menu anchor={securityMenu.state.anchor} onClose={securityMenu.close}>
           <MenuTitle>{t('compose.security')}</MenuTitle>
           {(['pgp', 'smime'] as const)
-            .filter((p) => backendOf(c.accountId).sends[p])
+            .filter((p) => sendsFor(c.accountId, c.account)[p])
             .map((p) => (
               <MenuItem
                 key={p}

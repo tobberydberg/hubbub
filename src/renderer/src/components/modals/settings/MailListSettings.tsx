@@ -1,60 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { MailAccountInfo } from '@shared/mail'
 import { ACCOUNT_NAME_MAX } from '@renderer/lib/mail-accounts'
-import { useMail } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
-import { backendOf } from '@renderer/sync/mail'
-import { setMailAccountName, useMailAccountNames } from '@renderer/sync/mail-accounts'
 import { Toggle } from '../../common/Modal'
 import { Row } from './ui'
 
-// Settings for Mail's list: the names of your mail accounts (Mail → Account), and how the list shows mail
-// (Mail → Reading): sender pictures, how unread mail shows, and conversations unfolded in the list.
-
-/** A name for each of a server's mail accounts, shown instead of its address */
-export function MailAccountNames({ accountId }: { accountId: string }) {
-  const { t } = useTranslation('settings')
-  const shown = useMail((s) => s.accounts[accountId]?.accounts)
-  const [read, setRead] = useState<MailAccountInfo[] | null>(null)
-  const names = useMailAccountNames(accountId)
-  // Mail not opened yet: its accounts read for this
-  useEffect(() => {
-    if (shown) return
-    let current = true
-    void backendOf(accountId)
-      .accounts()
-      .then((list) => current && setRead(list))
-      .catch(() => undefined)
-    return () => {
-      current = false
-    }
-  }, [accountId, shown])
-  const accounts = shown ?? read ?? []
-  return (
-    <>
-      {accounts.map((a) => (
-        <Row
-          key={a.id}
-          title={
-            accounts.length > 1 ? t('mailList.name.titleFor', { address: a.email }) : t('mailList.name.title')
-          }
-          sub={t('mailList.name.sub')}
-        >
-          <NameInput
-            key={names?.[a.id] ?? ''}
-            initial={names?.[a.id] ?? ''}
-            address={a.email}
-            onSave={(name) => setMailAccountName(accountId, a.id, name)}
-          />
-        </Row>
-      ))}
-    </>
-  )
-}
+// Settings for Mail's list: the field for a mail account's name (Mail → Accounts and names, see
+// MailAccountList), and how the list shows mail (Mail → Reading): sender pictures, how unread mail shows,
+// and conversations unfolded in the list.
 
 /** Kept when Enter is pressed or the field is left */
-function NameInput({
+export function NameInput({
   initial,
   address,
   onSave

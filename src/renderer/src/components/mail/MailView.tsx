@@ -137,7 +137,10 @@ export function MailView({ accountId }: { accountId: string }) {
   // All accounts switched off (or one account left) while shown: the first account's inbox instead
   const unified = usePrefs((s) => s.mailUnified[accountId])
   const accountCount = state?.accounts?.length ?? 0
-  useEffect(() => leaveUnified(accountId), [accountId, unified, accountCount])
+  // (or accounts left out of it)
+  const unifiedSkip = usePrefs((s) => s.mailUnifiedSkip[accountId])
+  const addedList = usePrefs((s) => s.mailAdded)
+  useEffect(() => leaveUnified(accountId), [accountId, unified, accountCount, unifiedSkip, addedList])
 
   // Keys, while Mail shows and nothing is being typed
   const go = useRef<number>(0)

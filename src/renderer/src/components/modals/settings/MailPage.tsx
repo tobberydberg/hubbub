@@ -15,6 +15,7 @@ import {
 } from '../MailPreferences'
 import { OfflineMailSettings } from '../OfflineMailSettings'
 import { MailAccounts } from './MailAccountSettings'
+import { MailAccountList } from './MailAccountList'
 import {
   MailLabelsInList,
   MailPreviewLines,
@@ -54,6 +55,11 @@ export function MailPage() {
             }}
           />
         </p>
+      )}
+      {mailOn && (
+        <Section page="mail" id="mail-accounts" intro={t('mailAccounts.intro')}>
+          <MailAccountList />
+        </Section>
       )}
       <Section page="mail" id="account" intro={t('accounts.mail.intro')}>
         <MailAccounts />
