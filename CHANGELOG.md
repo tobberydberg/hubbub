@@ -6,6 +6,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-15
+
 ### Added
 
 - **Chat without a connection**: messages you send offline, or while the server can't be reached, wait in
@@ -25,7 +27,6 @@ All notable changes to Hubbub are documented here. The format follows
   Each person folds on its own (a folded one says how many it holds), and the folding is remembered for each
   server. The owner's name is no longer written beside each calendar, as the heading says it; the lock for
   view only stays.
-
 - **A chat message that couldn't be sent** is no longer lost when you quit. One that failed because the
   connection went is sent again by itself when it's back, without sending it twice if the server got it
   after all; one the server refused stays with the reason, **Try again**, **Edit** and **Remove**, and the
@@ -2235,7 +2236,8 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/tobberydberg/hubbub/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/tobberydberg/hubbub/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/tobberydberg/hubbub/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/tobberydberg/hubbub/compare/v0.14.0...v0.15.0
