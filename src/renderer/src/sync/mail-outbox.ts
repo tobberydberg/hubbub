@@ -1,6 +1,7 @@
 import type { MailSummary, OutgoingAttachment } from '@shared/mail'
 import {
   mailBackend,
+  onMailServer,
   toOutgoing,
   type DraftRef,
   type MailBackendKind,
@@ -32,6 +33,13 @@ import { withPassphrases } from './passphrase'
 // One that couldn't be sent stays with the reason, to try again, change or take back.
 
 const OUTBOX = 'outbox'
+
+/**
+ * Where a mail server account's Outbox is kept in the main process: under the server's id, or an added
+ * mail account's own (it's sent with that account's settings)
+ */
+const keptUnder = (accountId: string, d: Pick<OutboxData, 'backend' | 'account'>): string =>
+  d.backend === 'added' ? d.account : accountId
 
 /** An error in words, without how it came from the main process */
 const errorText = (err: unknown): string =>
@@ -78,9 +86,10 @@ export async function putInOutbox(
 ): Promise<void> {
   const id = crypto.randomUUID()
   let size = mail.attachments.reduce((n, a) => n + sizeOf(a), (mail.html ?? mail.text).length)
-  if (kind === 'imap') {
+  if (onMailServer(kind)) {
+    const under = keptUnder(accountId, { backend: kind, account: mail.account })
     try {
-      size = await withPassphrases(() => window.hubbub.mail.outboxKeep(accountId, id, toOutgoing(mail)))
+      size = await withPassphrases(() => window.hubbub.mail.outboxKeep(under, id, toOutgoing(mail)))
     } catch (err) {
       if (isConnectionError(err) && mail.attachments.some((a) => a.kind === 'nextcloud'))
         throw new Error(t('notices:outbox.nextcloudFiles'))
@@ -109,7 +118,7 @@ export async function putInOutbox(
     ...(extra.answers ? { answers: slim(extra.answers) } : {}),
     ...(extra.forwards?.length ? { forwards: extra.forwards.map((m) => slim(m) as MailSummary) } : {}),
     ...(extra.replaces ? { replaces: slim(extra.replaces) } : {}),
-    ...(kind === 'imap' && mail.draft ? { draft: mail.draft } : {}),
+    ...(onMailServer(kind) && mail.draft ? { draft: mail.draft } : {}),
     ...(mail.messageId ? { messageId: mail.messageId } : {}),
     ...(mail.inReplyTo ? { inReplyTo: mail.inReplyTo } : {}),
     ...(mail.references?.length ? { references: mail.references } : {}),
@@ -133,8 +142,8 @@ export async function replayOutbox(accountId: string, change: PendingChange): Pr
   const d = change.data as OutboxData
   const inner = mailBackend(accountId, d.backend)
   try {
-    if (d.backend === 'imap') {
-      await window.hubbub.mail.outboxSend(accountId, d.id)
+    if (onMailServer(d.backend)) {
+      await window.hubbub.mail.outboxSend(keptUnder(accountId, d), d.id)
       if (d.draft) await inner.deleteDraft(d.draft as DraftRef).catch(() => undefined)
     } else {
       const stored = await cacheGet<StoredSending>(accountId, OUTBOX, d.id)
@@ -194,8 +203,8 @@ export interface OutboxMessage {
 
 /** Reads a message in the Outbox (your own copy of an encrypted one is opened with your key) */
 export async function openOutbox(accountId: string, d: OutboxData): Promise<OutboxMessage> {
-  if (d.backend === 'imap') {
-    const body = await withPassphrases(() => window.hubbub.mail.outboxOpen(accountId, d.id))
+  if (onMailServer(d.backend)) {
+    const body = await withPassphrases(() => window.hubbub.mail.outboxOpen(keptUnder(accountId, d), d.id))
     return {
       html: body.html,
       text: body.text,
@@ -229,6 +238,7 @@ export async function openOutbox(accountId: string, d: OutboxData): Promise<Outb
 export async function dropFromOutbox(accountId: string, change: PendingChange): Promise<void> {
   const d = change.data as OutboxData
   await editQueue(accountId, (queue) => withoutChange(queue, change.id))
-  if (d.backend === 'imap') await window.hubbub.mail.outboxDrop(accountId, d.id).catch(() => undefined)
+  if (onMailServer(d.backend))
+    await window.hubbub.mail.outboxDrop(keptUnder(accountId, d), d.id).catch(() => undefined)
   else await cacheRemove(accountId, OUTBOX, d.id)
 }

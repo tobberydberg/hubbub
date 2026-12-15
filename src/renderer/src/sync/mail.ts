@@ -7,7 +7,9 @@ import type {
   OutgoingMail,
   SecurityRequest
 } from '@shared/mail'
-import type { MailBackend, Sending } from '@renderer/api/mail'
+import { onMailServer, type MailBackend, type Sending } from '@renderer/api/mail'
+import { isAddedMail } from '@shared/mail'
+import { unifiedAccounts } from '@renderer/lib/mail-added'
 import { isMsMail, msMailGone } from '@renderer/api/mail-graph'
 import {
   escapeHtml,
@@ -50,6 +52,8 @@ import {
 } from '@renderer/lib/mail-list-view'
 import { saveTracker, type SaveTracker } from '@renderer/lib/save-tracker'
 import { retryDelay, worthKeeping, writtenPrint } from '@renderer/lib/mail-draft'
+import { draftPrint } from '@renderer/lib/mail-close'
+import { mailHtml } from '@renderer/lib/mail-format'
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
 import { readStoredList, withStrings } from '@renderer/lib/stored-state'
@@ -82,6 +86,14 @@ import { focusAllows } from './focus'
 import { featureOn, hasMail } from './features'
 import { withPassphrases } from './passphrase'
 import { onMailSourceChanged, sourceOf } from './mail-invitations'
+import {
+  addedMailGone,
+  kindFor,
+  mailServerKey,
+  onAddedMailChanged,
+  onceHere,
+  serversShowing
+} from './mail-added'
 import {
   applyOfflineKeep,
   keepMailAhead,
@@ -152,9 +164,15 @@ export const roleFolder = (
   role: MailFolderRole
 ): MailFolder | undefined => mailOf(accountId)?.folders[account]?.find((f) => f.role === role)
 
+/** The mail accounts All inboxes gathers: all of them but those left out (Settings → Mail → Accounts) */
+export function inUnified<A extends { id: string }>(accountId: string, accounts: A[]): A[] {
+  const prefs = usePrefs.getState()
+  return unifiedAccounts(accounts, accountId, prefs.mailAdded, prefs.mailUnifiedSkip)
+}
+
 /** The folders shown for all accounts at once (Inbox, Sent, …): as chosen, with two mail accounts or more */
 export function unifiedShown(accountId: string): MailFolderRole[] {
-  if ((mailOf(accountId)?.accounts?.length ?? 0) < 2) return []
+  if (inUnified(accountId, mailOf(accountId)?.accounts ?? []).length < 2) return []
   return unifiedRoles(usePrefs.getState().mailUnified[accountId])
 }
 
@@ -162,7 +180,8 @@ export function unifiedShown(accountId: string): MailFolderRole[] {
 export function placeFolders(accountId: string, place = mailOf(accountId)?.place): MailFolder[] {
   const m = mailOf(accountId)
   if (!m || !place) return []
-  if (place.kind === 'unified') return unifiedFolders(m.accounts ?? [], m.folders, place.role)
+  if (place.kind === 'unified')
+    return unifiedFolders(inUnified(accountId, m.accounts ?? []), m.folders, place.role)
   const f = place.kind === 'folder' ? folderOf(accountId, place.account, place.folder) : undefined
   return f ? [f] : []
 }
@@ -229,7 +248,7 @@ export async function loadMail(accountId: string): Promise<void> {
         place?.kind === 'scheduled' ||
         (place?.kind === 'folder' && folders[place.account]?.some((f) => f.id === place.folder)) ||
         (place?.kind === 'unified' &&
-          accounts.length > 1 &&
+          inUnified(accountId, accounts).length > 1 &&
           unifiedRoles(usePrefs.getState().mailUnified[accountId]).includes(place.role))
       if (!valid) m.place = homePlace(accounts, folders)
     })
@@ -243,10 +262,12 @@ export async function loadMail(accountId: string): Promise<void> {
     // The last 30 days kept on this computer, to read offline
     setTimeout(() => {
       const still = (): boolean => sourceOf(accountId) === kind && !!mailOf(accountId)?.accounts
-      const own = accounts.filter((a) => !isMsMail(a.id))
+      const own = accounts.filter((a) => !isMsMail(a.id) && !isAddedMail(a.id))
       const microsoft = accounts.filter((a) => isMsMail(a.id))
+      const added = accounts.filter((a) => isAddedMail(a.id))
       if (own.length) void keepMailAhead(accountId, kind, own, folders, still)
       if (microsoft.length) void keepMailAhead(accountId, 'graph', microsoft, folders, still)
+      if (added.length) void keepMailAhead(accountId, 'added', added, folders, still)
     }, 20_000)
     if (mailOf(accountId)?.place) await loadList(accountId)
   } catch (err) {
@@ -349,7 +370,7 @@ function forgetGoneFilters(accountId: string, folders: Record<string, MailFolder
       list.map((f) => placeKey({ kind: 'folder', account, folder: f.id }, ''))
     ])
   )
-  const left = keptFilters(kept, keys, msMailGone)
+  const left = keptFilters(kept, keys, (a) => msMailGone(a) || addedMailGone(a))
   if (left !== kept) prefs.set({ mailListFilters: { ...prefs.mailListFilters, [accountId]: left } })
 }
 
@@ -555,9 +576,9 @@ async function loadUnified(
 }
 
 async function loadSnoozed(accountId: string, folder: MailFolder): Promise<void> {
-  if (folder.role !== 'snoozed' || sourceOf(accountId) !== 'imap') return
+  if (folder.role !== 'snoozed' || !onMailServer(kindFor(accountId, folder.account))) return
   try {
-    const until = await window.hubbub.mail.snoozed(accountId)
+    const until = await window.hubbub.mail.snoozed(mailServerKey(accountId, folder.account))
     updateMail(accountId, (m) => {
       m.snoozed = Object.fromEntries(
         Object.entries(until).map(([uid, at]) => [
@@ -896,11 +917,14 @@ export async function setLabel(
   patch(accountId, changing, (m) => {
     m.labels = on ? [...m.labels, keyword] : m.labels.filter((l) => l !== keyword)
   })
-  if (sourceOf(accountId) === 'imap') {
+  // A mail server's labels made here are kept with it (an added account's under its own id)
+  const account = changing[0]?.account
+  if (sourceOf(accountId) === 'imap' || isAddedMail(account)) {
+    const at = mailServerKey(accountId, account)
     const prefs = usePrefs.getState()
-    const known = prefs.mailLabels[accountId] ?? []
+    const known = prefs.mailLabels[at] ?? []
     if (on && !known.includes(keyword))
-      prefs.set({ mailLabels: { ...prefs.mailLabels, [accountId]: [...known, keyword] } })
+      prefs.set({ mailLabels: { ...prefs.mailLabels, [at]: [...known, keyword] } })
   }
   try {
     await backendOf(accountId).setLabel(changing, keyword, on)
@@ -1019,10 +1043,10 @@ async function moveWithin(
   for (const m of moving) if (m.messageId) where.set(m.folder, [...(where.get(m.folder) ?? []), m.messageId])
   const back = new Map<string, MailSummary[]>()
   for (const m of moving) back.set(m.folder, [...(back.get(m.folder) ?? []), m])
-  if (queuedMove(accountId, sourceOf(accountId), moving, to))
+  if (queuedMove(accountId, kindFor(accountId, to.account), moving, to))
     // Made offline: Undo takes the move waiting back (or moves them back to where they were shown)
     return async () => {
-      if (queuedMove(accountId, sourceOf(accountId), moving, to)) {
+      if (queuedMove(accountId, kindFor(accountId, to.account), moving, to)) {
         for (const [folderId, ms] of back) {
           const f = folderOf(accountId, to.account, folderId)
           if (f) await backend.move(ms, f)
@@ -1251,7 +1275,11 @@ export function renameFolder(
           await backendOf(accountId).renameFolder(folder, path(name))
           await refreshFolders(accountId)
           const m = mailOf(accountId)
-          if (m?.place?.kind === 'folder' && m.place.folder === folder.id && sourceOf(accountId) === 'imap') {
+          if (
+            m?.place?.kind === 'folder' &&
+            m.place.folder === folder.id &&
+            onMailServer(kindFor(accountId, folder.account))
+          ) {
             await openPlace(accountId, { kind: 'folder', account: folder.account, folder: path(name) })
           }
         } catch (err) {
@@ -1396,7 +1424,7 @@ export async function newMessage(
       subject: '',
       attachments: [],
       receipt: prefs.mailReceiptDefault,
-      security: securityDefault(accountId, identity?.email),
+      security: securityDefault(accountId, identity?.email, acc.id),
       securityAuto: !usePrefs.getState().mailSecurityDefaults[(identity?.email ?? '').toLowerCase()],
       saved: 'new',
       sending: false,
@@ -1485,7 +1513,8 @@ export async function applyAutoSecurity(id: string): Promise<void> {
   const backend = backendOf(c.accountId)
   const status = await backend.securityStatus(identity, []).catch(() => null)
   if (!status) return
-  const protocol = (['pgp', 'smime'] as const).find((p) => backend.sends[p] && status.sign[p])
+  const sends = sendsFor(c.accountId, c.account)
+  const protocol = (['pgp', 'smime'] as const).find((p) => sends[p] && status.sign[p])
   if (!protocol) return
   useMail.setState((s) => {
     if (s.compose?.id === id && s.compose.securityAuto)
@@ -1493,11 +1522,21 @@ export async function applyAutoSecurity(id: string): Promise<void> {
   })
 }
 
-export function securityDefault(accountId: string, email: string | undefined): SecurityRequest {
+/** Which kinds of protection a mail account's messages can be sent with (see MailBackend.sends) */
+export function sendsFor(accountId: string, account: string | undefined): MailBackend['sends'] {
+  return isAddedMail(account) ? { pgp: true, smime: true } : backendOf(accountId).sends
+}
+
+export function securityDefault(
+  accountId: string,
+  email: string | undefined,
+  account?: string
+): SecurityRequest {
   const chosen = email ? usePrefs.getState().mailSecurityDefaults[email.toLowerCase()] : undefined
-  const protocol = backendOf(accountId).sends.pgp ? 'pgp' : 'smime'
+  const sends = sendsFor(accountId, account)
+  const protocol = sends.pgp ? 'pgp' : 'smime'
   return chosen
-    ? { ...chosen, ...(backendOf(accountId).sends[chosen.protocol] ? {} : { protocol }) }
+    ? { ...chosen, ...(sends[chosen.protocol] ? {} : { protocol }) }
     : { protocol, sign: false, encrypt: false }
 }
 
@@ -1687,8 +1726,8 @@ export function changeCompose(fn: (c: Compose) => void, id = useMail.getState().
   keepSoon()
 }
 
-/** The message being written, ready to send */
-function sending(c: Compose): Sending | null {
+/** The message being written, ready to send (or `draft`: to save as a draft) */
+function sending(c: Compose, draft = false): Sending | null {
   const acc = account(c.accountId, c.account)
   if (!acc) return null
   const identity = acc.identities.find((i) => i.id === c.identityId) ?? acc.identities[0]
@@ -1706,7 +1745,16 @@ function sending(c: Compose): Sending | null {
     cc: c.cc,
     bcc: c.bcc,
     subject: c.subject,
-    ...(c.plain ? {} : { html: content.html }),
+    // Every look inline, in your default font (see mail-format.ts)
+    ...(c.plain
+      ? {}
+      : {
+          html: mailHtml(content.html, {
+            font: usePrefs.getState().mailFont,
+            size: usePrefs.getState().mailFontSize,
+            keepMarks: draft
+          })
+        }),
     text,
     ...(c.inReplyTo ? { inReplyTo: c.inReplyTo } : {}),
     ...(c.references?.length ? { references: c.references } : {}),
@@ -1742,12 +1790,14 @@ export async function saveCompose(id = useMail.getState().compose?.id): Promise<
 async function saveComposeNow(id: string): Promise<boolean> {
   const c = composeById(id)
   if (!c || c.sending) return false
-  const mail = sending(c)
+  const mail = sending(c, true)
   if (!mail) return false
+  const content = contentOf(c)
+  const print = draftPrint({ ...c, startHtml: content.html, text: c.plain ? c.text : content.text })
   // What's read from the editor now is what this save holds: more may be typed while it runs
   // Written from a Microsoft account that has been removed since: there's nowhere to save it, and trying
   // again won't change that. It stays on this computer until another From is chosen.
-  if (msMailGone(mail.account)) {
+  if (msMailGone(mail.account) || addedMailGone(mail.account)) {
     saveTries.delete(id)
     updateComposeById(id, (x) => {
       x.saved = 'failed'
@@ -1768,6 +1818,7 @@ async function saveComposeNow(id: string): Promise<boolean> {
       if (ref) x.draft = ref
       x.replaces = undefined
       x.savedAt = Date.now()
+      x.savedPrint = print
       // The draft's own error is over; one from sending stays until it's sent again
       if (failedBefore && x.error?.startsWith(draftErrorPrefix())) x.error = undefined
       // Written on while saving: that isn't in the draft yet, so it's saved again in a moment
@@ -2079,7 +2130,7 @@ async function securityReady(c: Compose, mail: Sending, at?: number): Promise<bo
     updateComposeById(c.id, (x) => void (x.error = error))
     return false
   }
-  if (!backend.sends[sec.protocol]) return fail(t('notices:mail.pgpThroughNextcloud'))
+  if (!sendsFor(c.accountId, mail.account)[sec.protocol]) return fail(t('notices:mail.pgpThroughNextcloud'))
   let status
   try {
     status = await backend.securityStatus(
@@ -2161,10 +2212,10 @@ export async function sendCompose(at?: number, id = useMail.getState().compose?.
   const messageId = c.messageId ?? newMessageId(mail.from.email)
   mail.messageId = messageId
   const backend = backendOf(c.accountId)
-  const kind = sourceOf(c.accountId)
+  const kind = kindFor(c.accountId, mail.account)
   // Offline it goes to the Outbox. Nextcloud Mail checks the certificates itself when it sends it
   const reachable = mailReachable(c.accountId, kind)
-  if (reachable || kind === 'imap') {
+  if (reachable || onMailServer(kind)) {
     checking.add(c.id)
     try {
       if (!(await securityReady(c, mail, at))) return
@@ -2231,7 +2282,7 @@ export async function sendCompose(at?: number, id = useMail.getState().compose?.
     rememberRecipients([...mail.to, ...mail.cc, ...mail.bcc])
   }
   // A mail server account's messages to send later wait on this computer anyway
-  if (!reachable && !(at && kind === 'imap')) {
+  if (!reachable && !(at && onMailServer(kind))) {
     try {
       await outbox()
     } catch (err) {
@@ -2246,7 +2297,7 @@ export async function sendCompose(at?: number, id = useMail.getState().compose?.
       markUnsent(c.accountId, c.id, 'handed')
       await withPassphrases(() => (at ? backend.schedule(mail, at) : backend.send(mail)))
     } catch (err) {
-      if (at && kind === 'imap') throw err
+      if (at && onMailServer(kind)) throw err
       const outcome = err instanceof NeedsConnection ? 'not-sent' : sendOutcome(err, kind, isConnectionError)
       // Queued to go later only when nothing was handed over: anything else could send it twice
       if (outcome === 'not-sent') {
@@ -2361,7 +2412,7 @@ async function resumeUnsent(accountId: string): Promise<void> {
     const { sending: mail, unsent } = u
     const again = (error?: string): void =>
       comeBack(composeOf(accountId, u.id, mail, unsent, error), t('notices:mail.notSentTitle'))
-    const how = unsent.kind === sourceOf(accountId) ? onRestart(u.state) : 'write'
+    const how = unsent.kind === kindFor(accountId, mail.account) ? onRestart(u.state) : 'write'
     if (how === 'send') {
       try {
         await putInOutbox(accountId, unsent.kind, mail, {
@@ -2408,7 +2459,7 @@ function composeOf(accountId: string, id: string, mail: Sending, unsent: Unsent,
     ...(mail.messageId ? { messageId: mail.messageId } : {}),
     ...unsent.extra,
     receipt: !!mail.receipt,
-    security: mail.security ?? securityDefault(accountId, mail.from.email),
+    security: mail.security ?? securityDefault(accountId, mail.from.email, mail.account),
     securityAuto: false,
     ...(mail.draft ? { draft: mail.draft } : {}),
     saved: 'changed',
@@ -2543,6 +2594,8 @@ async function checkNewMail(accountId: string): Promise<void> {
   for (const acc of m.accounts) {
     const inbox = m.folders[acc.id]?.find((f) => f.role === 'inbox')
     if (!inbox) continue
+    // An added account shown with more servers tells of its new mail once
+    if (!onceHere(accountId, acc.id)) continue
     const seenKey = `${accountId}/${acc.id}`
     const known = notified.get(seenKey)
     if (known && inbox.unread === 0) continue
@@ -2672,9 +2725,16 @@ export function startMailSync(): void {
     })
   })
   window.hubbub.mail.onChanged((accountId) => {
-    if (mailOf(accountId)) void refreshMail(accountId)
+    // An added account's: in every server's Mail that shows it
+    for (const id of isAddedMail(accountId) ? serversShowing(accountId) : [accountId])
+      if (mailOf(id)) void refreshMail(id)
   })
 }
+
+// Accounts added, removed or shown elsewhere: Mail reads its accounts again where it's open
+onAddedMailChanged(() => {
+  for (const id of useApp.getState().accountOrder) if (mailOf(id)?.accounts) void loadMail(id)
+})
 
 onMailSourceChanged((accountId) => forgetMail(accountId))
 

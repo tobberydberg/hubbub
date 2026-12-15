@@ -18,18 +18,17 @@ import {
   Send,
   Settings,
   ShieldAlert,
-  Tag,
   Trash2,
   Users,
   X
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { MailFolder, MailFolderRole } from '@shared/mail'
-import { ncTagNames } from '@renderer/api/mail'
+import { isAddedMail, type MailFolder, type MailFolderRole } from '@shared/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
 import { ACCOUNT_NAME_MAX, mailAccountLabel } from '@renderer/lib/mail-accounts'
-import { childPath, folderRows, labelName, renamedPath, roleName } from '@renderer/lib/mail-folders'
+import { childPath, folderRows, renamedPath, roleName } from '@renderer/lib/mail-folders'
 import { unifiedFolders, unifiedRoles } from '@renderer/lib/mail-unified'
+import { unifiedAccounts } from '@renderer/lib/mail-added'
 import { setApp, useApp } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { useMail } from '@renderer/store/mail'
@@ -53,6 +52,8 @@ import { addShortcut } from '@renderer/sync/shortcuts'
 import { sourceOf } from '@renderer/sync/mail-invitations'
 import { CallWidget } from '../calls/CallWidget'
 import { OutboxFolder } from './Outbox'
+import { SidebarQuota } from './MailQuota'
+import { SidebarLabels } from './SidebarLabels'
 import { Menu, MenuItem, MenuSeparator, useMenuState } from '../common/Menu'
 import { PartSettingsButton } from '../common/PartSettings'
 
@@ -84,8 +85,10 @@ export function MailSidebar({ accountId }: { accountId: string }) {
   const serverUrl = useApp((s) => s.accounts[accountId]?.info.serverUrl ?? '')
   const state = useMail((s) => s.accounts[accountId])
   const savedSearches = usePrefs((s) => s.mailSavedSearches[accountId] ?? NONE)
-  const imapLabels = usePrefs((s) => s.mailLabels[accountId] ?? NONE)
   const unifiedStored = usePrefs((s) => s.mailUnified[accountId])
+  // Accounts left out of All inboxes (Settings → Mail → Accounts and names)
+  const addedList = usePrefs((s) => s.mailAdded)
+  const unifiedSkip = usePrefs((s) => s.mailUnifiedSkip)
   const folded = usePrefs((s) => s.mailCollapsedAccounts[accountId] ?? NONE)
   const [over, setOver] = useState<string | null>(null)
   const menu = useMenuState<{ folder: MailFolder; name: string; hasChildren: boolean }>()
@@ -102,15 +105,17 @@ export function MailSidebar({ accountId }: { accountId: string }) {
   const accounts = state?.accounts ?? []
   const place = state?.place
   const many = accounts.length > 1
+  const gathered = unifiedAccounts(accounts, accountId, addedList, unifiedSkip)
   // All accounts: the folders chosen that at least one account has
-  const unified = many
-    ? unifiedRoles(unifiedStored).filter((r) => unifiedFolders(accounts, state?.folders ?? {}, r).length)
-    : []
+  const unified =
+    gathered.length > 1
+      ? unifiedRoles(unifiedStored).filter((r) => unifiedFolders(gathered, state?.folders ?? {}, r).length)
+      : []
   /** Unread in a role's folder of every account (none counted in Sent and Trash) */
   const unifiedUnread = (role: MailFolderRole): number =>
     role === 'sent' || role === 'trash'
       ? 0
-      : unifiedFolders(accounts, state?.folders ?? {}, role).reduce((n, f) => n + f.unread, 0)
+      : unifiedFolders(gathered, state?.folders ?? {}, role).reduce((n, f) => n + f.unread, 0)
   /** Folds an account (or All accounts) away in the sidebar, or shows it again; kept */
   const toggleAccount = (id: string): void => {
     const prefs = usePrefs.getState()
@@ -122,11 +127,6 @@ export function MailSidebar({ accountId }: { accountId: string }) {
       }
     })
   }
-  const labels =
-    state?.backend === 'imap'
-      ? imapLabels
-      : [...new Set([...ncTagNames.keys(), ...(state?.list?.messages ?? []).flatMap((m) => m.labels)])]
-
   const toggleCollapsed = (key: string): void => {
     useMail.setState((s) => {
       const m = s.accounts[accountId]
@@ -325,25 +325,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
             </button>
           </div>
         )}
-        {accounts.length > 0 && labels.length > 0 && (
-          <div className="cal-section">
-            <div className="cal-section-title">{t('sidebar.labels')}</div>
-            {labels.map((l) => {
-              const q = `label:${l}`
-              return (
-                <button
-                  key={l}
-                  className={`cal-item${state?.query === q ? ' active' : ''}`}
-                  title={t('sidebar.labelTitle')}
-                  onClick={() => void searchMail(accountId, state?.query === q ? '' : q)}
-                >
-                  <Tag size={16} />
-                  <span className="cal-item-name">{ncTagNames.get(l) ?? labelName(l)}</span>
-                </button>
-              )
-            })}
-          </div>
-        )}
+        <SidebarLabels accountId={accountId} />
         {savedSearches.length > 0 && (
           <div className="cal-section">
             <div className="cal-section-title">{t('sidebar.savedSearches')}</div>
@@ -384,6 +366,7 @@ export function MailSidebar({ accountId }: { accountId: string }) {
           </button>
         )}
       </div>
+      <SidebarQuota accountId={accountId} />
       <CallWidget />
       {menu.state && (
         <FolderMenu
@@ -544,7 +527,7 @@ function AccountMenu({
           setApp({
             modal: isMsMail(account)
               ? { type: 'settings', tab: 'microsoft' }
-              : { type: 'settings', tab: 'mail', section: 'account' }
+              : { type: 'settings', tab: 'mail', section: isAddedMail(account) ? 'mail-accounts' : 'account' }
           })
         )}
       />

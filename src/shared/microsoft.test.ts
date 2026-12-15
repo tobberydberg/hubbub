@@ -32,6 +32,12 @@ describe('msScopes', () => {
       expect.arrayContaining(['User.ReadBasic.All', 'People.Read'])
     )
   })
+  it('asks to keep labels’ colours with mail', () => {
+    expect(msScopes({ mail: true, calendar: false, contacts: false })).toContain('MailboxSettings.ReadWrite')
+    expect(msScopes({ mail: false, calendar: true, contacts: false })).not.toContain(
+      'MailboxSettings.ReadWrite'
+    )
+  })
   it('never asks for them for a personal account', () => {
     const s = msScopes({ ...all, directory: true }, true)
     expect(s).not.toContain('User.ReadBasic.All')

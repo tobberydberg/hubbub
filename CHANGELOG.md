@@ -8,6 +8,46 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **More mail accounts**: add any number of mail accounts besides each server's own, in **Settings → Mail →
+  Accounts and names → Add mail account**: Google (Gmail and Workspace), iCloud and Yahoo with an app
+  password (a link opens the provider's page for it), Microsoft with the sign-in Hubbub has, Nextcloud Mail,
+  or any other address, whose servers Hubbub finds and you can change. Hubbub connects before it adds one.
+  An added account works like the others: its folders in the sidebar, All accounts, sending with its own
+  From address and signatures, drafts, sending later, notifications, search and reading offline. The same
+  page lists every mail account with its name, address and kind; each can be renamed, left out of All
+  accounts, shown in every server's Mail or chosen ones, moved up or down, and removed (its mail stays on
+  the server).
+- **Richer formatting when writing mail**: the composer's toolbar has undo and redo, paragraph styles
+  (headings 1–3 and code), font and size, text colour and highlight, alignment, indent and outdent, tables
+  (rows and columns added or taken away with a right-click in a cell), a horizontal line and emoji, next to
+  bold, lists, links and pictures. In a narrow composer, such as a message in its own window, the buttons
+  used most stay and the rest are under **⋯**. <kbd>⌘</kbd>+<kbd>B</kbd>, <kbd>I</kbd>, <kbd>U</kbd>,
+  <kbd>K</kbd>, <kbd>Z</kbd> and <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> work in the text, and
+  <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> pastes the text only (<kbd>Ctrl</kbd> on Windows and Linux).
+  What's sent keeps its look in Outlook, Gmail and Apple Mail: everything is written into the message
+  itself, in fonts every computer has.
+- **Font for new messages**: **Settings → Mail → Writing → Font for new messages** sets the font and size new
+  messages, replies and forwards are written and sent in. A quoted message keeps its own.
+- **Closing a draft asks what to do**: closing a message with something unsaved in it (its X, Esc, or its own
+  window's close button) asks **Save this draft?** with Cancel, Discard and Save draft (Enter saves, Esc
+  goes back to writing). An empty message, or one saved and not changed since, closes without asking.
+- **Labels in colour, kept on the server**: a message's labels show as coloured chips in Mail's list (three
+  at most, then **+N**) and in the reader. Their colours are kept with your mail: Nextcloud Mail's tags and
+  Outlook's categories have their own on the server, which Hubbub now shows and changes; your own mail server
+  keeps them where it can (IMAP METADATA), else this computer does. On a new computer the list of labels fills
+  itself from the server's folders. **Settings → Mail → Reading → Labels in the list** shows them after the
+  subject, on a row of their own, or not at all.
+- **Manage labels**: the sidebar's **Labels** shows each label's colour and how many messages have it;
+  right-click one to show its mail, rename it, change its colour, mark its mail read or delete it, and **+**
+  makes a new one. The new **Settings → Mail → Labels** lists every label of all your mail accounts, one row
+  per name, to rename, recolour or delete. Renaming and deleting change the messages on the server too, so
+  other mail apps follow; deleting asks first and says how many messages lose the label. The label menu on a
+  message finds or makes a label as you type, with colours, and opens **Manage labels…**.
+- **Preview of the message**: **Settings → Mail → Reading → Preview of the message** shows one line of each
+  message (as before), two lines, or none, for shorter rows with a smaller picture.
+- **Mailbox size**: **Settings → Mail → Accounts and names** shows how full each mailbox is, for your own mail
+  server and Nextcloud Mail when their server says. From 80% full, a thin bar at the bottom of Mail's sidebar
+  shows it, with a warning from 90%.
 - **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
   sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
   mail** chooses, in a dark theme, which one mail starts with.
@@ -81,6 +121,7 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **The bin button in the composer discards at once**, with Undo for a few seconds, instead of asking first.
 - **Settings** lists its pages under the headings Accounts, General, Apps and System, and the larger pages
   (Appearance, Notifications, Chat and calls, Mail and Calendar) are split into sub-pages, listed under the
   page while it's open, such as **Mail → Reading** or **Notifications → Focus time**. Each sub-page shows
@@ -128,6 +169,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Adding a link with Enter keeps the linked text**: pressing Enter in the composer's link dialog no longer
+  replaces the selected text with a new line.
+- **Showing mail with a label in Nextcloud Mail** now shows only that label's mail (the search for a tag
+  found every message in the folder).
 - **Mail in a dark theme is always readable**: a mail with its own colours for dark mode no longer shows
   light grey text on its white page, colours written in other ways (such as `hsl()` or names like
   "darkslategray") are made readable too, and any text still too faint against what's behind it is made

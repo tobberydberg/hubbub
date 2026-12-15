@@ -2,14 +2,21 @@ import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { promises as fs, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import type { MailBody, MailQuery, MailSource, OutgoingMail, SmtpSettings } from '@shared/mail'
+import {
+  isAddedMail,
+  type MailBody,
+  type MailQuery,
+  type MailSource,
+  type OutgoingMail,
+  type SmtpSettings
+} from '@shared/mail'
 import { getAccount, getCredentials } from './accounts'
 import { saveToDownloads } from './downloads'
 import { safeFileName } from './file-name'
 import { opensInApp } from './open-file'
 import { openIn } from './open-with'
 import { accountSession, authHeaders, buildUrl, davUpload, ocsRequest } from './http'
-import { discover } from './mail-discover'
+import { discover, parsePresetServer } from './mail-discover'
 import {
   imapCopy,
   imapCreateFolder,
@@ -25,7 +32,26 @@ import {
   imapSetFlags,
   imapThread
 } from './mail-imap'
-import { schedule, scheduledAction, scheduledOf, snooze, snoozedOf, unsnooze } from './mail-later'
+import {
+  forgetLaterOf,
+  schedule,
+  scheduledAction,
+  scheduledOf,
+  snooze,
+  snoozedOf,
+  unsnooze
+} from './mail-later'
+import { getImapSettings, removeImapSettings } from './imap'
+import { offlineClear } from './offline'
+import {
+  imapLabelCount,
+  imapLabelRead,
+  imapLabels,
+  imapQuota,
+  imapRelabel,
+  imapSetLabelColors,
+  ncMailTags
+} from './mail-labels'
 import {
   autocryptOffer,
   exportPublic,
@@ -80,9 +106,21 @@ const flags = (list: unknown): string[] =>
       typeof f === 'string' && /^(\\(Seen|Flagged|Answered|Deleted|Draft)|\$?[\w.-]{1,64})$/.test(f)
   )
 
+/** A label's keyword from the window: an atom, as for flags (none of the server's own) */
+const keyword = (v: unknown): string => {
+  if (typeof v !== 'string' || !/^\$?[\w.-]{1,64}$/.test(v)) throw new Error('Not a label')
+  return v
+}
+
 function source(v: unknown): MailSource {
   const s = v as MailSource
-  if (s?.kind === 'imap' && typeof s.folder === 'string' && Number.isInteger(s.uid)) return s
+  if (
+    s?.kind === 'imap' &&
+    typeof s.folder === 'string' &&
+    Number.isInteger(s.uid) &&
+    (s.account === undefined || isAddedMail(s.account))
+  )
+    return s
   if (s?.kind === 'nextcloud' && Number.isInteger(s.id)) return s
   if (s?.kind === 'graph' && typeof s.ms === 'string' && typeof s.id === 'string' && s.id.length < 512)
     return s
@@ -327,7 +365,9 @@ export function registerMailIpc(handle: Handle): void {
     restoreFiles(accountId, str(bodyKey, 'message'), Array.isArray(ids) ? ids.map(String) : [])
   )
   handle('mail:outboxKeep', (accountId: string, id: string, mail: OutgoingMail) => {
-    if (!getAccount(accountId)) throw new Error(mt('polish2.common.unknownAccount'))
+    // A server's, or an added mail account's (kept under its own id)
+    if (!getAccount(accountId) && !(isAddedMail(accountId) && getImapSettings(accountId)))
+      throw new Error(mt('polish2.common.unknownAccount'))
     return outboxKeep(accountId, str(id, 'message'), mail)
   })
   handle('mail:outboxSend', (accountId: string, id: string) => outboxSend(accountId, str(id, 'message')))
@@ -407,7 +447,33 @@ export function registerMailIpc(handle: Handle): void {
     saveToNextcloud(accountId, key, id, typeof folder === 'string' ? folder : '/')
   )
   handle('mail:discover', (email: string) => discover(String(email)))
+  // Only a development build tests against a local server (the app as shipped uses the providers' own)
+  handle('mail:presetServer', () =>
+    app.isPackaged ? null : parsePresetServer(process.env.HUBBUB_MAIL_PRESET_SERVER)
+  )
+  handle('mail:forgetAdded', (accountId: string) => {
+    if (!isAddedMail(accountId)) throw new Error(mt('polish2.common.unknownAccount'))
+    removeImapSettings(accountId)
+    forgetLaterOf(accountId)
+    offlineClear(accountId)
+  })
   handle('mail:smtpSize', (accountId: string) => smtpMaxSize(String(accountId)))
+  handle('mail:labels', (accountId: string) => imapLabels(accountId))
+  handle(
+    'mail:setLabelColors',
+    (accountId: string, change: { set?: Record<string, string>; remove?: string[] }) =>
+      imapSetLabelColors(accountId, {
+        set: change?.set && typeof change.set === 'object' ? change.set : {},
+        remove: Array.isArray(change?.remove) ? change.remove.map(String) : []
+      })
+  )
+  handle('mail:labelCount', (accountId: string, label: string) => imapLabelCount(accountId, keyword(label)))
+  handle('mail:relabel', (accountId: string, from: string, to: string | null, job: string) =>
+    imapRelabel(accountId, keyword(from), to === null ? null : keyword(to), String(job))
+  )
+  handle('mail:labelRead', (accountId: string, label: string) => imapLabelRead(accountId, keyword(label)))
+  handle('mail:quota', (accountId: string) => imapQuota(accountId))
+  handle('mail:ncTags', (accountId: string) => ncMailTags(accountId))
   handle('mailKeys:list', () => listKeys())
   handle(
     'mailKeys:import',

@@ -10,6 +10,7 @@ import { useApp } from '@renderer/store/app'
 import { roleName } from '@renderer/lib/mail-folders'
 import { UNIFIED_ROLES, unifiedRoles } from '@renderer/lib/mail-unified'
 import { MailQuotedSetting } from './settings/MailQuotedSetting'
+import { MailFontSetting } from './settings/MailFontSetting'
 import { MailDarkSetting, MailOrderSetting } from './settings/MailReaderSettings'
 import { useMail } from '@renderer/store/mail'
 import { forgetMail } from '@renderer/sync/mail'
@@ -144,6 +145,7 @@ export function MailWriting() {
       <Row title={t('mailPrefs.plainText.title')} sub={t('mailPrefs.plainText.sub')}>
         <Toggle on={p.mailPlainText} onChange={(v) => p.set({ mailPlainText: v })} />
       </Row>
+      <MailFontSetting />
       <Row title={t('mailRead.window.title')} sub={t('mailRead.window.sub')}>
         <Toggle on={p.mailComposeWindow} onChange={(v) => p.set({ mailComposeWindow: v })} />
       </Row>

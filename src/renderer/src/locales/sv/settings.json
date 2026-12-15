@@ -42,7 +42,8 @@
         "writing": "Skriva",
         "signatures": "Signaturer",
         "invitations": "Inbjudningar och regler",
-        "offline": "Offline och säkerhet"
+        "offline": "Offline och säkerhet",
+        "labels": "Etiketter"
       },
       "calendar": {
         "calendars": "Kalendrar",
@@ -83,6 +84,7 @@
       "devices": "Ljud och video"
     },
     "mail": {
+      "mail-accounts": "E-postkonton",
       "reading": "Läsa",
       "writing": "Skriva",
       "signatures": "Signaturer",
@@ -91,7 +93,8 @@
       "rules": "Regler",
       "suggestions": "Föreslagna kontakter",
       "offline": "Offline",
-      "security": "Signering och kryptering"
+      "security": "Signering och kryptering",
+      "labels": "Etiketter"
     },
     "calendar": {
       "access": "Vad Hubbub får göra",
@@ -556,6 +559,12 @@
       "title": "Skriv i oformaterad text",
       "sub": "Nya meddelanden börjar utan formatering."
     },
+    "font": {
+      "title": "Typsnitt för nya meddelanden",
+      "sub": "Nya meddelanden, svar och vidarebefordringar skrivs med det här typsnittet och den här storleken. Ett citerat meddelande behåller sitt eget.",
+      "font": "Typsnitt",
+      "size": "Storlek"
+    },
     "undoSend": {
       "title": "Tid att ångra ett skickat meddelande",
       "sub": "Så här länge väntar skickandet, med Ångra, innan meddelandet går iväg.",
@@ -648,6 +657,138 @@
       "sub": "Utfälld i listan, en rad per meddelande längs en prickad linje (klicka på en för att visa den), eller bara i läsfönstret. Klicka på konversationen igen för att fälla ihop den.",
       "list": "Fäll ut den i listan",
       "reader": "Bara i läsfönstret"
+    },
+    "preview": {
+      "title": "Förhandsvisning av meddelandet",
+      "sub": "De första orden i varje meddelande, under ämnet. Utan den blir raderna lägre och fler meddelanden får plats.",
+      "off": "Av",
+      "one": "En rad",
+      "two": "Två rader"
+    },
+    "labelsAt": {
+      "title": "Etiketter i listan",
+      "sub": "Efter ämnet, på en egen rad under förhandsvisningen (så att hela ämnet syns), eller inte alls.",
+      "subject": "Efter ämnet",
+      "row": "På en egen rad",
+      "off": "Av"
+    }
+  },
+  "mailAccounts": {
+    "intro": "Alla e-postkonton som Hubbub visar: dina servrars egna, Microsoft-konton och de du lägger till. Ett tillagt konto visas i E-post för varje server, om du inte väljer något annat.",
+    "none": "Inga e-postkonton ännu.",
+    "add": "Lägg till e-postkonto",
+    "kind": {
+      "nextcloud": "Nextcloud Mail",
+      "imap": "E-postserver (IMAP)",
+      "microsoft": "Microsoft",
+      "google": "Google",
+      "icloud": "iCloud",
+      "yahoo": "Yahoo",
+      "other": "E-postserver (IMAP)"
+    },
+    "onServer": "med {{server}}",
+    "unified": "I Alla konton",
+    "unifiedSub": "Dess Inkorg, Skickat och de andra mappar som valts under Läsa, tillsammans med de andra kontonas överst i sidofältet i E-post.",
+    "shownIn": "Visas i",
+    "everyServer": "E-post för varje server",
+    "onlyIn": "Bara i E-post för:",
+    "nowhere": "Välj en server, annars visas kontot ingenstans.",
+    "serverSettings": "Ändra serverinställningar…",
+    "hideSettings": "Dölj serverinställningar",
+    "moveUp": "Flytta upp",
+    "moveDown": "Flytta ned",
+    "remove": "Ta bort…",
+    "removeTitle": "Ta bort {{name}} från Hubbub?",
+    "removeText": "Hubbub glömmer kontot: dess lösenord, det som sparats på den här datorn för att läsa offline och dess meddelanden som väntar på att skickas senare. Själva e-posten finns kvar på servern.",
+    "removeConfirm": "Ta bort",
+    "microsoftHow": "Loggas in och tas bort under Microsoft.",
+    "microsoftSettings": "Inställningar för Microsoft",
+    "nextcloudHow": "Din servers Nextcloud Mail: väljs under Konto nedan, och dess konton ställs in i Nextcloud Mail.",
+    "imapHow": "Din servers egen e-postserver: ställs in under Konto nedan."
+  },
+  "mailAdd": {
+    "title": "Lägg till ett e-postkonto",
+    "back": "Tillbaka",
+    "tiles": {
+      "google": {
+        "name": "Google",
+        "sub": "Gmail, Workspace"
+      },
+      "icloud": {
+        "name": "iCloud",
+        "sub": "icloud.com, me.com"
+      },
+      "microsoft": {
+        "name": "Microsoft",
+        "sub": "Outlook.com, 365"
+      },
+      "yahoo": {
+        "name": "Yahoo",
+        "sub": "yahoo.com"
+      },
+      "nextcloud": {
+        "name": "Nextcloud Mail",
+        "sub": "På din server"
+      },
+      "other": {
+        "name": "Annat",
+        "sub": "Vilken e-postadress som helst"
+      }
+    },
+    "footnote": "Tillagda konton visas i E-post med de andra: deras mappar i sidofältet, i Alla konton och som Från-adress när du skriver.",
+    "email": "E-postadress",
+    "appPassword": "Applösenord",
+    "password": "Lösenord",
+    "name": "Ditt namn",
+    "add": "Lägg till konto",
+    "adding": "Ansluter…",
+    "otherInstead": "Fyll i servrarna själv",
+    "exists": "Den här adressen är redan tillagd.",
+    "readingFails": "Det gick inte att läsa e-post: {{error}}",
+    "refused": "{{error}}. Kontrollera att du använde ett applösenord som skapats för Hubbub, inte kontots eget lösenord.",
+    "testServer": "Test: ansluter till {{server}} i stället för leverantören.",
+    "unencrypted": "okrypterad",
+    "google": {
+      "explain": "Google kräver ett <b>applösenord</b> för Hubbub: slå på tvåstegsverifiering för ditt Google-konto, skapa sedan ett applösenord och klistra in det här. Fungerar för Gmail, och för Google Workspace när din organisation tillåter det.",
+      "link": "Öppna Googles sida ›",
+      "placeholder": "du@gmail.com"
+    },
+    "icloud": {
+      "explain": "iCloud kräver ett <b>appspecifikt lösenord</b> för Hubbub: logga in på ditt Apple-konto, välj Inloggning och säkerhet › Appspecifika lösenord och skapa ett.",
+      "link": "Öppna Apples sida ›",
+      "placeholder": "du@icloud.com",
+      "username": "Hubbub loggar in med din adress, eller med delen före @ när iCloud vill ha det."
+    },
+    "yahoo": {
+      "explain": "Yahoo kräver ett <b>applösenord</b> för Hubbub: välj Skapa applösenord i säkerhetsinställningarna för ditt Yahoo-konto och skapa ett.",
+      "link": "Öppna Yahoos sida ›",
+      "placeholder": "du@yahoo.com"
+    },
+    "microsoft": {
+      "explain": "Outlook.com, Hotmail och jobb- eller skolkonton loggar in med Microsoft, precis som Microsoft 365. Kontots e-post visas i E-post med den server du väljer.",
+      "server": "Med servern",
+      "signIn": "Logga in med Microsoft",
+      "needsRegistration": "För att logga in med Microsoft behövs först en appregistrering:",
+      "settings": "Inställningar för Microsoft",
+      "more": "Fler val i inställningarna för Microsoft"
+    },
+    "nextcloud": {
+      "explain": "Nextcloud Mail är din servers egen e-post: kontona du har i Nextcloud Mail visas i Hubbub som de är. Välj det för en server här; lägg till eller ändra dess konton i Nextcloud Mail.",
+      "use": "Använd Nextcloud Mail",
+      "inUse": "Används",
+      "unavailable": "Finns inte på den här servern",
+      "open": "Öppna Nextcloud Mail ›"
+    },
+    "other": {
+      "finding": "Letar efter servrarna…",
+      "found": "Hittade servrarna för {{domain}}",
+      "servers": "IMAP {{imap}} · SMTP {{smtp}}",
+      "noSmtp": "ingen (bara läsa)",
+      "notFound": "Inga inställningar hittades för {{domain}}. Fyll i dem nedan.",
+      "change": "Ändra serverinställningar…",
+      "needServer": "Fyll i servern för inkommande e-post.",
+      "isPreset": "Det här är en adress hos {{provider}}, som kräver ett applösenord.",
+      "usePreset": "Lägg till den som {{provider}}"
     }
   },
   "invitations": {
@@ -1088,6 +1229,7 @@
     "mailConversations": "trådar konversationer gruppera",
     "mailTrustedImages": "bilder externt innehåll betrodda avsändare spårning",
     "mailPlainText": "html formatering ren text oformaterad",
+    "mailFont": "typsnitt teckensnitt font storlek textstorlek standard arial georgia verdana times courier",
     "mailUndoSend": "ångra skicka fördröjning ta tillbaka",
     "mailTemplates": "mallar standardsvar färdiga svar",
     "mailReceiptDefault": "mdn läskvitto kvitto",
@@ -1136,9 +1278,14 @@
     "eventTalk": "talk konversation samtal möte ny händelse video chatt",
     "mailUnified": "alla konton samlad inkorg gemensam sammanslagen inkorgar mappar",
     "mailAccountNames": "kontonamn namn etikett byt namn smeknamn",
+    "mailAdded": "lägg till e-postkonto konton gmail google workspace icloud yahoo outlook applösenord imap ta bort alla konton samlad visas i servrar",
     "mailSenderPictures": "avatar foto bild ansikte profilbild initialer",
     "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden",
-    "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird"
+    "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird",
+    "mailPreview": "förhandsvisning utdrag första orden rader kompakt täta rader",
+    "mailLabelsInList": "etiketter taggar kategorier färger lista rad",
+    "mailLabels": "etiketter taggar kategorier färger byt namn ta bort ny hantera nyckelord",
+    "mailQuota": "kvot postlåda storlek lagring utrymme full användning största"
   },
   "callsUx": {
     "selfView": {
@@ -1406,5 +1553,34 @@
   },
   "noTalk": {
     "withoutTalk": "Chatt, samtal och trådar finns inte på {{servers}}: servern har inte Talk. Allt annat som den har visas som vanligt."
+  },
+  "mailLabels": {
+    "intro": "Dina etiketter på alla dina e-postkonton, med sina färger. De sparas på e-postservern, så att andra e-postprogram ser dem också.",
+    "oneLabel": "En etikett med samma namn på flera konton är en etikett här: byter du namn eller färg ändras den på alla. Tar du bort en etikett försvinner den från meddelandena också, på servern.",
+    "progress": "Ändrar etiketter: {{done}} av {{total}} meddelanden",
+    "working": "Ändrar etiketter…",
+    "none": "Inga etiketter än.",
+    "new": "Ny etikett",
+    "newName": "Etikettens namn",
+    "create": "Skapa",
+    "rename": "Byt namn",
+    "delete": "Ta bort",
+    "color": "Ändra färgen",
+    "colorOf": "Färgen på {{name}}",
+    "count_one": "{{count}} meddelande",
+    "count_other": "{{count}} meddelanden",
+    "counting": "Räknar meddelandena som har den…",
+    "noCounts": "Nextcloud Mail talar inte om hur många meddelanden som har varje etikett, så där finns inga antal.",
+    "keptHere": "Din e-postserver kan inte spara etiketternas färger, så de sparas på den här datorn.",
+    "msNoColors": "Logga in på Microsoft-kontot igen (Inställningar › Microsoft 365) för att se och ändra Outlooks färger för {{accounts}}."
+  },
+  "mailQuota": {
+    "title": "Postlådans storlek",
+    "titleFor": "Postlådans storlek för {{name}}",
+    "reading": "Frågar servern…",
+    "used": "{{used}} av {{limit}} används ({{percent}} %)",
+    "microsoft": "Finns inte för Microsoft-konton.",
+    "unknown": "E-postservern talar inte om det.",
+    "warn": "Nästan full: ta bort eller arkivera lite e-post innan ny e-post inte längre kommer fram."
   }
 }

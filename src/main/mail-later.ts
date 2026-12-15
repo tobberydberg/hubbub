@@ -244,6 +244,22 @@ export async function sendDue(): Promise<void> {
   }
 }
 
+/** An added mail account removed: its messages to send later and its snoozes are forgotten */
+export function forgetLaterOf(accountId: string): void {
+  const scheduled = loadScheduled()
+  if (scheduled.some((s) => s.accountId === accountId))
+    writeJson(
+      SCHEDULED,
+      scheduled.filter((s) => s.accountId !== accountId)
+    )
+  const snoozed = loadSnoozed()
+  if (snoozed.some((s) => s.accountId === accountId))
+    writeJson(
+      SNOOZED,
+      snoozed.filter((s) => s.accountId !== accountId)
+    )
+}
+
 // Snoozing
 
 const loadSnoozed = (): Snoozed[] => readJson<Snoozed[]>(SNOOZED, [])
