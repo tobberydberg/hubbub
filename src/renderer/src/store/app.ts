@@ -7,6 +7,7 @@ import { isString, listOf, readStoredMap, withStrings } from '@renderer/lib/stor
 import type { DavFile } from '@renderer/lib/files'
 import { withoutThreadReplies } from '@renderer/lib/unread'
 import type { RailShortcut } from '@renderer/lib/rail'
+import type { PreviewItem } from '@renderer/lib/preview'
 import type { SettingsTarget } from '@renderer/lib/settings-index'
 import { placeRhs } from '@renderer/lib/rhs'
 import type {
@@ -162,6 +163,18 @@ export type ModalState =
       onCancel?: () => void
     }
   | { type: 'image'; src: string; name: string; link?: string }
+  /** The file viewer: the files ← and → step through, and the one shown first */
+  | {
+      type: 'preview'
+      items: PreviewItem[]
+      index: number
+      /** The whole list, read after it opened (a conversation's shared files): the file shown stays */
+      more?: () => Promise<PreviewItem[]>
+      /** Opened from a folder in Files: where a zip is extracted to */
+      folder?: string
+      /** Closed, on the last file looked at */
+      onClose?: (item: PreviewItem) => void
+    }
   /** A name for something new or renamed; `onSubmit` resolves false to keep asking (it said why) */
   | {
       type: 'ask-name'

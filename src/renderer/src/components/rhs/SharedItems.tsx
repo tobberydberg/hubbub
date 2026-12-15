@@ -14,9 +14,9 @@ import { media } from '@shared/ipc'
 import type { ChatMessage, RichObjectParameter } from '@shared/talk-types'
 import { talk, type SharedItemType } from '@renderer/api/talk'
 import { formatBytes, params } from '@renderer/lib/messages'
-import { setApp } from '@renderer/store/app'
+import { openChatFile, previewChatFile } from '@renderer/sync/preview'
 import { jumpToMessage } from '@renderer/sync/actions'
-import { downloadToComputer, openInNextcloud } from '@renderer/sync/files'
+import { downloadToComputer } from '@renderer/sync/files'
 import { FileTypeIcon } from '../channel/Attachments'
 import { dateLocale } from '@renderer/lib/locale'
 
@@ -110,12 +110,19 @@ export function SharedItemsPanel({ accountId, token }: { accountId: string; toke
             {type === 'media' ? (
               <div className="shared-media">
                 {list.map((m) => (
-                  <MediaTile key={m.id} accountId={accountId} m={m} onGo={() => go(m)} />
+                  <MediaTile key={m.id} accountId={accountId} token={token} m={m} />
                 ))}
               </div>
             ) : (
               list.map((m) => (
-                <ItemRow key={m.id} accountId={accountId} type={type} m={m} onGo={() => go(m)} />
+                <ItemRow
+                  key={m.id}
+                  accountId={accountId}
+                  token={token}
+                  type={type}
+                  m={m}
+                  onGo={() => go(m)}
+                />
               ))
             )}
             {!complete[type] && (
@@ -140,25 +147,17 @@ const when = (m: ChatMessage): string =>
     year: 'numeric'
   })
 
-function MediaTile({ accountId, m, onGo }: { accountId: string; m: ChatMessage; onGo: () => void }) {
+function MediaTile({ accountId, token, m }: { accountId: string; token: string; m: ChatMessage }) {
   const { t } = useTranslation('chat')
   const f = fileOf(m)
   if (!f) return null
-  const image = f.mimetype?.startsWith('image/')
   const preview = f['preview-available'] === 'yes'
   return (
     <button
       className="shared-tile"
       title={t('shared.tileTitle', { name: f.name, author: m.actorDisplayName, date: when(m) })}
-      onClick={() =>
-        image && preview
-          ? setApp({
-              modal: { type: 'image', src: media.preview(accountId, f.id, 2048), name: f.name, link: f.link }
-            })
-          : f.link
-            ? openInNextcloud(accountId, f.link)
-            : onGo()
-      }
+      // In the file viewer, stepping through all the conversation shared
+      onClick={() => previewChatFile(accountId, token, f, { by: m.actorDisplayName, at: m.timestamp * 1000 })}
     >
       {preview ? (
         <img src={media.preview(accountId, f.id, 256)} alt={f.name} loading="lazy" draggable={false} />
@@ -185,11 +184,13 @@ const ICONS: Partial<Record<SharedItemType, ReactNode>> = {
 
 function ItemRow({
   accountId,
+  token,
   type,
   m,
   onGo
 }: {
   accountId: string
+  token: string
   type: SharedItemType
   m: ChatMessage
   onGo: () => void
@@ -199,13 +200,17 @@ function ItemRow({
   const o = objectOf(m)
   const name = f?.name ?? o?.name ?? m.message
   const meta = [f ? formatBytes(f.size) : '', m.actorDisplayName, when(m)].filter(Boolean).join(' · ')
-  // Files open in Nextcloud; the rest is best seen where it was shared
-  const open = f?.link ? () => openInNextcloud(accountId, f.link!) : onGo
+  // Files open in the viewer (office documents and whiteboards as before); the rest is best seen where it
+  // was shared
+  const open =
+    f && (type === 'file' || type === 'audio' || type === 'media' || type === 'recording')
+      ? () => openChatFile(accountId, token, f, { by: m.actorDisplayName, at: m.timestamp * 1000 })
+      : onGo
   return (
     <div className="shared-row">
       <button
         className="shared-row-main"
-        title={f?.link ? t('attachments.openInNextcloudFile', { name }) : t('shared.showInConversation')}
+        title={f ? t('attachments.openFile', { name }) : t('shared.showInConversation')}
         onClick={open}
       >
         <span className="file-icon">{ICONS[type] ?? <FileTypeIcon mime={f?.mimetype} />}</span>

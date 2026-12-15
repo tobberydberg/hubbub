@@ -3,7 +3,8 @@ import { getAccount, getCredentials } from './accounts'
 import { accountSession, authHeaders } from './http'
 
 // hubbub-media://<accountId>/<kind>/... serves avatars, file previews and what AI tasks made (images,
-// speech), which require authentication, to <img> and <audio> tags in the renderer.
+// speech), which require authentication, to <img> and <audio> tags in the renderer; and the user's videos
+// and sounds to the file viewer's players, streamed.
 
 export const MEDIA_SCHEME = 'hubbub-media'
 
@@ -129,9 +130,65 @@ function resolveTarget(
   return null
 }
 
+/** A video or sound of the user's files: its WebDAV path, or null for a path that could leave them */
+export function streamPath(parts: string[], userId: string): string | null {
+  if (!parts.length || parts.some((p) => !p || p === '..' || p === '.' || /[\\\0]/.test(p))) return null
+  return `/remote.php/dav/files/${encodeURIComponent(userId)}/${parts.map(encodeURIComponent).join('/')}`
+}
+
+/** What a player may ask for: one range of bytes, in the one form servers all understand */
+export const playerRange = (range: string | null): string | null =>
+  range && /^bytes=\d*-\d*$/.test(range.trim()) ? range.trim() : null
+
+/** Only videos and sounds are streamed; anything else is refused (it would be no use to a player) */
+export const streamable = (type: string): boolean => /^(video|audio)\//i.test(type.trim())
+
+/**
+ * Streams a video or sound of the user's files to the viewer's player, the parts it asks for (Range), so a
+ * long one starts at once and can be seeked. Nothing is kept: only what's played is read.
+ */
+async function streamFile(request: Request, url: URL): Promise<Response> {
+  const accountId = url.hostname
+  const account = getAccount(accountId)
+  let parts: string[]
+  try {
+    parts = url.pathname.split('/').filter(Boolean).slice(1).map(decodeURIComponent)
+  } catch {
+    return new Response('Not found', { status: 404 })
+  }
+  const path = account ? streamPath(parts, account.userId) : null
+  if (!path) return new Response('Not found', { status: 404 })
+  try {
+    const creds = getCredentials(accountId)
+    const range = playerRange(request.headers.get('range'))
+    const res = await accountSession(accountId).fetch(creds.serverUrl.replace(/\/+$/, '') + path, {
+      headers: { ...authHeaders(creds), ...(range ? { Range: range } : {}) }
+    })
+    const type = res.headers.get('content-type') ?? ''
+    if (!res.ok || !streamable(type)) {
+      await res.body?.cancel().catch(() => undefined)
+      return new Response('Not found', { status: res.ok ? 415 : res.status })
+    }
+    const headers: Record<string, string> = {
+      'Content-Type': type,
+      'Accept-Ranges': 'bytes',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store'
+    }
+    for (const name of ['content-length', 'content-range']) {
+      const value = res.headers.get(name)
+      if (value) headers[name] = value
+    }
+    return new Response(res.body, { status: res.status, headers })
+  } catch {
+    return new Response('Unavailable', { status: 502 })
+  }
+}
+
 export function handleMediaProtocol(): void {
   protocol.handle(MEDIA_SCHEME, async (request) => {
     const url = new URL(request.url)
+    if (url.pathname.startsWith('/file/')) return streamFile(request, url)
     const accountId = url.hostname
     const target = resolveTarget(url)
     if (!target || !getAccount(accountId)) return new Response('Not found', { status: 404 })

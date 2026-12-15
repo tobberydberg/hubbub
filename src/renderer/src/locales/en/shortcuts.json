@@ -19,7 +19,7 @@
     "notes": "Notes",
     "note-editor": "Writing a note",
     "files": "Files",
-    "viewer": "Pictures",
+    "viewer": "The file viewer",
     "lists": "Lists and menus"
   },
   "items": {
@@ -461,6 +461,10 @@
       "move-focus": {
         "description": "Move without choosing"
       },
+      "preview": {
+        "description": "Show the file in the viewer, as Quick Look does",
+        "when": "Any kind of file, whatever Open does for it"
+      },
       "toggle": {
         "description": "Choose the file, or not"
       },
@@ -469,6 +473,30 @@
       }
     },
     "viewer": {
+      "step": {
+        "description": "Previous or next file"
+      },
+      "ends": {
+        "description": "First or last file"
+      },
+      "scroll": {
+        "description": "Scroll the file"
+      },
+      "play": {
+        "description": "Play or pause",
+        "when": "A video or a sound; on anything else Space closes the viewer"
+      },
+      "seek": {
+        "description": "Back or forward 10 seconds",
+        "when": "A video or a sound"
+      },
+      "find": {
+        "description": "Search in the file",
+        "when": "PDFs, text, tables"
+      },
+      "details": {
+        "description": "Details: size, changed, shared with"
+      },
       "zoom-in": {
         "description": "Zoom in"
       },
@@ -488,7 +516,7 @@
         "description": "Switch between fitted and actual size"
       },
       "close": {
-        "description": "Close the picture"
+        "description": "Close the viewer"
       }
     },
     "lists": {

@@ -19,6 +19,10 @@ import { Menu, MenuItem, Popover, anchorFrom, type Anchor } from '../common/Menu
 import { FileTypeIcon } from '../channel/Attachments'
 import { copyText } from '@renderer/sync/actions'
 import { copyPublicLink, fileLink, openInNextcloud, recentFiles } from '@renderer/sync/files'
+import { openFile } from '@renderer/sync/file-browser'
+import { previewList } from '@renderer/sync/preview'
+import { isOfficeDocument } from '@renderer/sync/office'
+import { isWhiteboard } from '@renderer/sync/whiteboard'
 import type { DavFile } from '@renderer/lib/files'
 import {
   AtSign,
@@ -410,9 +414,10 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
     }
   }, [accountId, on])
   if (!on || !files?.length) return null
-  const open = (f: DavFile): void => {
-    if (f.fileId) openInNextcloud(accountId, fileLink(accountId, f.fileId))
-  }
+  // Office documents and whiteboards open for editing, as from Files; the rest in the file viewer, stepping
+  // through the recent files
+  const open = (f: DavFile): void =>
+    isOfficeDocument(f) || isWhiteboard(f) ? openFile(accountId, f) : previewList(accountId, files, f)
   return (
     <Card id="recent-files" icon={<FileClock size={18} />} title={t('today.recentFiles.title')}>
       {files.map((f) => (
@@ -450,7 +455,7 @@ function RecentFilesCard({ accountId }: { accountId: string }) {
             label={t('today.recentFiles.openInNextcloud')}
             onClick={() => {
               setMenu(null)
-              open(menu.file)
+              if (menu.file.fileId) openInNextcloud(accountId, fileLink(accountId, menu.file.fileId))
             }}
           />
           {menu.file.fileId && (

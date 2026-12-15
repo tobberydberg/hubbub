@@ -8,6 +8,17 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **File previews**: the picture viewer is now one viewer for every kind of file. PDFs (pages with a column
+  to jump with, zoom and search), videos and sounds (streamed, so they can be seeked), Markdown, text and
+  code (with line numbers and colours), csv files and Excel workbooks as tables, Word documents, mail files,
+  what's inside a zip (with **Extract to this folder**), invitations (**Add to calendar**) and contact cards
+  (**Add to contacts**); anything else gets a card with **Open on this computer** and **Download**. Office
+  documents show the server's preview when Nextcloud makes one. <kbd>←</kbd> and <kbd>→</kbd> step through
+  the folder or list in Files, everything shared in a conversation, or a mail's attachments, with a strip of
+  small pictures at the bottom; the top bar has Download, Share, Open in Nextcloud and Details
+  (<kbd>I</kbd>). In Files, <kbd>Space</kbd> previews any file, as Quick Look does on a Mac; double-click
+  and <kbd>Enter</kbd> still follow **Settings → Files → Opening files**, and files that used to open in
+  Nextcloud in the browser open in the viewer instead. Nothing in a previewed file runs.
 - **Mute a conversation**: right-click it (or **…** in the reader) and choose **Mute conversation**. New
   messages in it are marked read and don't notify you, until one is written to you directly (your address
   in To), which unmutes it. Muted conversations show a small crossed-out bell in the list.
@@ -157,6 +168,11 @@ All notable changes to Hubbub are documented here. The format follows
 - **Dark text you colour yourself stays readable while you write in a dark theme**: text you make black, or
   another colour too dark for the theme, shows in a readable light colour in the composer, as the quoted
   message does. The message is sent and saved with the colour you chose.
+- **Files open in the viewer**: a file or picture in a conversation, in **Shared items** or in Today's
+  **Recent files** now opens in the file viewer instead of Nextcloud in the browser (office documents and
+  whiteboards still open for editing), and clicking a mail's attachment previews it there (the open button
+  beside it still opens it in this computer's app). In Files' list, <kbd>Space</kbd> previews the file;
+  <kbd>Ctrl</kbd><kbd>Space</kbd> now chooses it, or takes it away.
 - **The bin button in the composer discards at once**, with Undo for a few seconds, instead of asking first.
 - **Settings** lists its pages under the headings Accounts, General, Apps and System, and the larger pages
   (Appearance, Notifications, Chat and calls, Mail and Calendar) are split into sub-pages, listed under the
