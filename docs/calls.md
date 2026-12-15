@@ -21,15 +21,15 @@ time you share your screen.
   how the call shows: **in the sidebar**, **in the window** or **in its own window**. **Don't ring anyone**
   starts a silent call. Turn the options off in **Settings → Chat and calls**.
 - **Incoming calls** ring within seconds, with **Join** and **Decline**. Turn ringing off in **Settings →
-  Notifications**, or for one conversation in its Info panel.
+  Notifications → What you're notified about**, or for one conversation in its Info panel.
 - **When Hubbub isn't in front** (hidden, minimised, behind another app or on another desktop), a ringing
   call shows in a small window on top of your other apps, also over an app in full screen, with **Join**
   and **Decline**, until the call is answered or ends. Several calls at once are listed in it, the newest
   first. **Join** brings Hubbub forward with the call. The window opens in the top right corner of the
   screen (below the Reminders window when that is there); drag it elsewhere and it opens there next time.
   It doesn't take the keyboard from the app you're in, and it stays out of your own screen share. With
-  Hubbub in front the call shows in Hubbub's window instead. **Settings → Notifications → Incoming calls
-  show → As a notification only** leaves it to the notification.
+  Hubbub in front the call shows in Hubbub's window instead. **Settings → Notifications → What you're
+  notified about → Incoming calls show → As a notification only** leaves it to the notification.
 - Meetings in your calendar have **Join call** in the event, in Today, in the menu bar icon and in the chat
   sidebar shortly before they start. Teams, Zoom, Google Meet and Webex meetings get a button that opens them.
 
@@ -37,7 +37,7 @@ time you share your screen.
 
 - **Microphone and camera**: the arrows next to their buttons switch the microphone, speaker or camera, and
   blur your background (worked out on your own computer). **Push to talk**: while muted, hold
-  <kbd>Space</kbd> to talk (Settings → Chat and calls).
+  <kbd>Space</kbd> to talk (Settings → Chat and calls → Audio and video).
 - **Share your screen**: the whole screen or a single window, picked with live previews.
 - **Raise your hand** and send **reactions**.
 - **Grid or speaker view**, or go **full screen** (double-click a shared screen; <kbd>Esc</kbd> leaves it).
@@ -49,12 +49,12 @@ time you share your screen.
   the next calls.
 - **Pop the call out** into its own window and keep chatting in the main one. Closing that window puts the
   call back in the sidebar; it doesn't hang up.
-- **The mini call window**: whenever you're in a call and neither Hubbub's window nor the popped-out call
-  has the focus (you're working in another app, also when the call is still partly on screen behind it or
-  on another screen), a small window floats on top with whoever is talking and the main buttons: mute,
-  camera, stop sharing, raise your hand, back to the call and leave. Its **×** (shown when you point at it)
-  hides it without leaving the call; it shows again the next time you leave Hubbub after coming back to the
-  main window or the popped-out call. **Settings → Chat and calls → Mini call window** switches it off.
+- **The mini call window**: whenever you're in a call and neither Hubbub's window nor the popped-out call has
+  the focus (you're working in another app, also when the call is still partly on screen behind it or on
+  another screen), a small window floats on top with whoever is talking and the main buttons: mute, camera,
+  stop sharing, raise your hand, back to the call and leave. Its **×** (shown when you point at it) hides it
+  without leaving the call; it shows again the next time you leave Hubbub after coming back to the main window
+  or the popped-out call. **Settings → Chat and calls → Calls → Mini call window** switches it off.
 - **The side panel** shows who is in the call (raised hands first) and the conversation's chat.
 - **The People panel** also lists who was invited but isn't there yet, with their answers, so you can ring
   them. Add people to a running call, or ring members who aren't in it.
@@ -83,15 +83,16 @@ Every meeting can have a page of its own: **Open meeting hub** in the event, or 
 
 - the title, time, calendar, organizer, how long until it starts, with **Edit** and **Join call**;
 - **meeting notes**, kept in Nextcloud Notes (category Meetings, from the template "Meeting notes": Agenda,
-  Notes, Action items), saved as you type and found again for each occurrence of a repeating meeting.
-  With Text on your server, everyone invited can write in them together, live (Settings → Calendar → "Let
-  everyone invited edit the notes");
+  Notes, Action items), saved as you type and found again for each occurrence of a repeating meeting. With
+  Text on your server, everyone invited can write in them together, live (Settings → Calendar → Meetings →
+  "Let everyone invited edit the notes");
 - the **mail** about the meeting, the meeting's **chat** with a box to write in, its **files**, and the
   **people** invited with their answers;
 - after the meeting: who joined the call, your open action items, and **Share the notes** in the meeting's
   chat or by mail to everyone invited.
 
-Turn on **Settings → Calendar → Create meeting notes automatically** to have notes made for every meeting.
+Turn on **Settings → Calendar → Meetings → Create meeting notes automatically** to have notes made for every
+meeting.
 
 ## Meeting passwords and guests
 

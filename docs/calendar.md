@@ -22,7 +22,8 @@ that day. With the keyboard:
 In the sidebar you can hide calendars, change a calendar's colour (it changes in Nextcloud too), import and
 export `.ics` files, and see the invitations you haven't answered. Click a group's heading (**My calendars**,
 **Shared with me**, **Microsoft**, **Other calendars**, …) to fold it away; the events of its calendars still
-show. Week numbers, weekends in the week view and tasks with a due date can be shown (Settings → Calendar).
+show. Week numbers, weekends in the week view and tasks with a due date can be shown (Settings → Calendar →
+View and tasks).
 
 ## Events
 
@@ -33,9 +34,9 @@ show. Week numbers, weekends in the week view and tasks with a due date can be s
   and the **reminder**, each with its menu. **Custom…** in the repeat menu shows the full rule below: every
   few days, weeks, months or years, on chosen days, ending never, after a number of times or on a date.
 - **Talk conversation** makes the meeting's conversation; it's on to start with when your server has Talk
-  (**Settings → Calendar → Add a Talk conversation to new events**), and you can switch it off per event.
-  **Password for guests** next to it shows a [password](calls.md#meeting-passwords-and-guests), made up for
-  you, which × takes away again; where your server asks for one it's always there.
+  (**Settings → Calendar → Meetings → Add a Talk conversation to new events**), and you can switch it off per
+  event. **Password for guests** next to it shows a [password](calls.md#meeting-passwords-and-guests), made up
+  for you, which × takes away again; where your server asks for one it's always there.
 - **Invite** people of your server or anyone by email address (or drop a person on the field); Nextcloud
   sends the invitations, updates and cancellations. **Find a time** shows when everyone is busy, with a
   button for the next time all are free. Then the place (**Book a room** when your server has rooms), the
@@ -78,19 +79,19 @@ then. Hubbub notices this also when the organizer's calendar app passed your old
 time (as Nextcloud Calendar does), and sets it to unanswered without telling the organizer anything. When
 you move a meeting you organize, the people invited are asked to answer again.
 
-**Invitations from mail**: Hubbub can add meeting invitations that arrive by mail (from Teams, Outlook,
-Google and others) to your calendar, and follow their updates and cancellations, while the mails stay
-unread. Turn it on in **Settings → Mail → Invitations**, and choose which folders it looks in. An update or
-cancellation changes your calendar by itself only when it really comes from the meeting's organizer;
-otherwise the mail says so and offers **Apply to calendar**.
+**Invitations from mail**: Hubbub can add meeting invitations that arrive by mail (from Teams, Outlook, Google
+and others) to your calendar, and follow their updates and cancellations, while the mails stay unread. Turn it
+on in **Settings → Mail → Invitations and rules**, and choose which folders it looks in. An update or
+cancellation changes your calendar by itself only when it really comes from the meeting's organizer; otherwise
+the mail says so and offers **Apply to calendar**.
 
 ## Calendars from elsewhere
 
 Add a calendar link (Google's secret address, an iCloud public calendar, an Outlook published calendar), an
-iCloud account or another CalDAV server from the calendar's sidebar or **Settings → Calendar → Calendars
-from elsewhere**. Hubbub reads them on your computer, so private calendars never go through Nextcloud.
-They're read-only. Optionally, the busy times from such a calendar are copied into a Nextcloud calendar of
-your choice (see below).
+iCloud account or another CalDAV server from the calendar's sidebar or **Settings → Calendar → Calendars →
+Calendars from elsewhere**. Hubbub reads them on your computer, so private calendars never go through
+Nextcloud. They're read-only. Optionally, the busy times from such a calendar are copied into a Nextcloud
+calendar of your choice (see below).
 
 A Microsoft 365 account's calendars show here too (see [Accounts](accounts.md#microsoft-365-and-outlookcom)).
 
@@ -143,8 +144,9 @@ calendar (see below), and when the Microsoft calendar is one Hubbub can't change
 
 ## What Hubbub may change
 
-**Settings → Calendar → What Hubbub may do** sets, per server, whether Hubbub may **view and change** your
-calendars (the default), **view and answer invitations**, only **view**, or not show the calendar at all.
+**Settings → Calendar → Calendars → What Hubbub may do** sets, per server, whether Hubbub may **view and
+change** your calendars (the default), **view and answer invitations**, only **view**, or not show the
+calendar at all.
 
 ## Offline
 

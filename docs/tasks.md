@@ -21,11 +21,11 @@ priority, how far along it is, tags and **subtasks**. Tick it off, move it to an
 A task changed elsewhere meanwhile isn't overwritten: Hubbub shows it as it is now.
 
 A board from **[Deck](deck.md#calendar-and-tasks)** shows as a read-only list of its cards, unless that's
-turned off in Settings → Calendar; tick a card off here, and change it in Deck.
+turned off in Settings → Calendar → View and tasks; tick a card off here, and change it in Deck.
 
 Tasks also turn up elsewhere: due tasks in **Today**, tasks with a due date in the **Calendar** (Settings →
-Calendar), the "Follow up" list in **[Follow up](today.md#follow-up)**, and **Add as a task** on a chat
-message or a mail.
+Calendar → View and tasks), the "Follow up" list in **[Follow up](today.md#follow-up)**, and **Add as a task**
+on a chat message or a mail.
 
 ## Keys
 

@@ -12,7 +12,46 @@
     "ai": "AI",
     "desktop": "Skrivbord",
     "advanced": "Avancerat",
-    "about": "Om"
+    "about": "Om",
+    "groups": {
+      "accounts": "Konton",
+      "general": "Allmänt",
+      "apps": "Appar",
+      "system": "System"
+    },
+    "sub": {
+      "appearance": {
+        "theme": "Tema och språk",
+        "conversations": "Konversationer",
+        "left-bar": "Vänsterfältet och listan"
+      },
+      "notifications": {
+        "general": "Allmänt",
+        "kinds": "Vad du får notiser om",
+        "focus": "Fokustid",
+        "away": "När du är borta"
+      },
+      "chat": {
+        "writing": "Skriva meddelanden",
+        "calls": "Samtal",
+        "devices": "Ljud och video"
+      },
+      "mail": {
+        "account": "Konton och namn",
+        "reading": "Läsa",
+        "writing": "Skriva",
+        "signatures": "Signaturer",
+        "invitations": "Inbjudningar och regler",
+        "offline": "Offline och säkerhet"
+      },
+      "calendar": {
+        "calendars": "Kalendrar",
+        "view": "Visning och uppgifter",
+        "meetings": "Möten"
+      }
+    },
+    "pages": "Inställningssidor",
+    "next": "Nästa: {{name}}"
   },
   "sections": {
     "accounts": {

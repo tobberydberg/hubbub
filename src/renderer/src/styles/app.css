@@ -15028,13 +15028,111 @@ button.cv-more:hover {
   height: 80vh;
   width: 860px;
 }
+/* The list of pages and the page scroll each on their own, the search staying at the top of the list */
+.modal.large:has(.settings-layout) > .modal-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
 .settings-layout {
-  align-items: flex-start;
+  flex: 1;
+  min-height: 0;
 }
 .settings-nav {
-  position: sticky;
-  top: 0;
-  width: 190px;
+  width: 210px;
+  min-height: 0;
+}
+.settings-nav-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+.settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.settings-nav-heading {
+  padding: 14px 12px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cc-56);
+}
+.settings-nav-group:first-child .settings-nav-heading {
+  padding-top: 4px;
+}
+.settings-nav .settings-nav-item {
+  padding: 6px 12px;
+}
+.settings-nav-label {
+  flex: 1;
+  min-width: 0;
+}
+.settings-nav-chevron {
+  display: flex;
+  color: var(--cc-56);
+}
+.settings-nav button.open {
+  color: var(--center-channel-color);
+  font-weight: 600;
+}
+/* A page's sub-pages, under it while it's open */
+.settings-nav-subs {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 1px 0 4px 19px;
+  border-left: 2px solid var(--cc-16);
+}
+.settings-nav .settings-nav-sub {
+  margin-left: -2px;
+  padding: 5px 10px 5px 12px;
+  border-left: 2px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 13px;
+}
+.settings-nav .settings-nav-sub.active {
+  border-left-color: var(--button-bg);
+}
+.settings-panel {
+  align-self: stretch;
+  overflow-y: auto;
+  /* Room for a setting's flash, and the scroll bar */
+  margin: 0 -12px 0 -8px;
+  padding: 0 12px 16px 8px;
+}
+.settings-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.settings-crumbs + .settings-page-title {
+  margin-top: 0;
+}
+.settings-next {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--cc-08);
+}
+.settings-next .btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+/* A narrow window: a narrower list */
+@media (max-width: 820px) {
+  .settings-nav {
+    width: 170px;
+  }
 }
 .settings-search {
   position: relative;

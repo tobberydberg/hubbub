@@ -10,7 +10,7 @@ below); click the badge to come to this page.
   snoozing and read receipts aren't there yet, and an existing Microsoft event's repeating can only be
   changed in Outlook. See [Accounts](accounts.md#microsoft-365-and-outlookcom). Badge: **Settings → Microsoft 365**.
 - **Working offline**: see [Working offline](offline.md). Badge: the list of changes waiting to be sent, and
-  **Settings → Mail → Offline**.
+  **Settings → Mail → Offline and security**.
 - **The shared notes editor**: writing a note together, live, in Hubbub's own editor. See [Notes](notes.md).
   Badge: above a note open in it.
 - **S/MIME keys kept on the Nextcloud server** for Nextcloud Mail accounts. See

@@ -1,8 +1,8 @@
 # Accounts
 
 Your Nextcloud servers are in **Settings → Accounts**. The accounts each part uses are with that part:
-the mail account in **Settings → Mail → Account**, calendars from elsewhere and your email addresses in
-**Settings → Calendar**, and Microsoft accounts in **Settings → Microsoft 365**.
+the mail account in **Settings → Mail → Accounts and names**, calendars from elsewhere and your email
+addresses in **Settings → Calendar → Calendars**, and Microsoft accounts in **Settings → Microsoft 365**.
 
 ## Several Nextcloud servers
 
@@ -18,8 +18,8 @@ for that server on this computer goes with it.
 When a server's app password stops working (it was revoked or has expired), Hubbub tells you, marks the
 server, and offers **Sign in again**. Your settings and categories are kept.
 
-With only one server, **Settings → Appearance → Simple bar for one server** hides the server's icon and the
-add button.
+With only one server, **Settings → Appearance → Left bar and list → Simple bar for one server** hides the
+server's icon and the add button.
 
 ## Servers without Talk
 
@@ -46,7 +46,7 @@ conversation on a server without Talk says there is none to open.
 
 ## Mail accounts
 
-Each server has one mail account, chosen in **Settings → Mail → Account**:
+Each server has one mail account, chosen in **Settings → Mail → Accounts and names**:
 
 - **Nextcloud Mail**: Hubbub uses the accounts and sender addresses you have in Nextcloud Mail. Change them
   there ("Change them in Nextcloud Mail"). Their signatures are in **Settings → Mail → Signatures** (the
