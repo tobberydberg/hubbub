@@ -23,6 +23,11 @@ All notable changes to Hubbub are documented here. The format follows
   message, and changing the From address takes that address's. Pictures go inside the mail, so they show
   even when the receiver blocks pictures from the web. Your signature from before is kept as the first
   one; with Nextcloud Mail, the one for new messages is saved there too.
+- **Pictures from the web stay inside a pasted signature**: when a ready-made signature is pasted into
+  **Settings → Mail → Signatures** (in the editor or its **HTML** view), Hubbub fetches its pictures from the
+  web and keeps them inside the signature, as it does with pictures from your computer, so they're sent
+  inside the mail and show even where pictures from the web are blocked. PNG, JPEG, GIF and WebP up to 1 MB
+  each; a picture that can't be fetched stays a link, and the editor says so.
 - **Name a mail account**: right-click an account in Mail's sidebar and choose **Rename…** to call it "Work"
   or "Personal" instead of its address, in the sidebar, the From list and All accounts (hovering still shows
   the address). The same menu marks the account's inbox read, makes a new folder and opens its settings;

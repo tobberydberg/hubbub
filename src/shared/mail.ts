@@ -393,6 +393,10 @@ export interface MailDiscovery {
   via: string
 }
 
+/** A signature's picture from the web: kept inside as a data: URL, or why it couldn't be */
+export type SignaturePicture =
+  { src: string; error?: undefined } | { src?: undefined; error: 'address' | 'type' | 'size' | 'failed' }
+
 export interface MailApi {
   /** The account's mail server's folders, with unread counts */
   folders(accountId: string): Promise<MailFolder[]>
@@ -491,6 +495,8 @@ export interface MailApi {
   sendReceipt(accountId: string, source: MailSource, from: MailAddress): Promise<void>
   /** One-click unsubscribe (RFC 8058): posts to the list's address */
   unsubscribe(url: string): Promise<void>
+  /** A picture from the web for a signature, fetched to be kept inside it (a data: URL), or why it wasn't */
+  signaturePicture(url: string): Promise<SignaturePicture>
   /** Uploads a file to Nextcloud Mail for a message to send; its id */
   ncUpload(
     accountId: string,

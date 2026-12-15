@@ -4,6 +4,9 @@ import {
   cleanSignature,
   freeName,
   hasWebPictures,
+  keepPicturesInside,
+  webPictureSources,
+  withPicturesInside,
   plainSignature,
   seedSignatures,
   signatureBlock,
@@ -74,6 +77,57 @@ describe('cleanSignature', () => {
   it('tells pictures from the web', () => {
     expect(hasWebPictures('<img src="https://example.com/logo.png">')).toBe(true)
     expect(hasWebPictures(`<img src="${PNG}">`)).toBe(false)
+  })
+})
+
+describe('pictures from the web kept inside', () => {
+  const pasted =
+    '<html><body><!--StartFragment--><p><b>Alice Test</b><br><img src="https://example.com/logo.png" width="120" alt="Logo"> <img src="http://example.com/a.gif"><img src="https://example.com/logo.png"><img src="data:image/png;base64,AAAA"><img src="/rel.png"></p><!--EndFragment--></body></html>'
+
+  it('finds each picture from the web once, http or https', () => {
+    expect(webPictureSources(pasted)).toEqual(['https://example.com/logo.png', 'http://example.com/a.gif'])
+    expect(webPictureSources('<p>no pictures</p>')).toEqual([])
+  })
+
+  it('puts the pictures fetched in place, keeping their size and text', () => {
+    const out = withPicturesInside(pasted, { 'https://example.com/logo.png': PNG })
+    expect(out).toContain(`<img src="${PNG}" width="120" alt="Logo">`)
+    expect(out).toContain('<img src="http://example.com/a.gif">')
+    expect(withPicturesInside(pasted, {})).toBe(pasted)
+  })
+
+  it('fetches each once, keeps what came and tells what didn’t', async () => {
+    const asked: string[] = []
+    const r = await keepPicturesInside(pasted, async (url) => {
+      asked.push(url)
+      return url.startsWith('https:') ? PNG : null
+    })
+    expect(asked).toEqual(['https://example.com/logo.png', 'http://example.com/a.gif'])
+    expect(r.missed).toEqual(['http://example.com/a.gif'])
+    // Cleaned as kept: the picture fetched stays, the http one that couldn't be is left out
+    expect(cleanSignature(r.html)).toBe(
+      `<p><b>Alice Test</b><br><img src="${PNG}" width="120" alt="Logo"> <img src="${PNG}"><img src="data:image/png;base64,AAAA"></p>`
+    )
+  })
+
+  it('doesn’t ask again for what failed before, and takes only pictures back', async () => {
+    const asked: string[] = []
+    const r = await keepPicturesInside(
+      '<img src="https://a.example/1.png"><img src="https://a.example/2.png"><img src="https://a.example/3.png">',
+      async (url) => {
+        asked.push(url)
+        if (url.endsWith('2.png')) throw new Error('offline')
+        return url.endsWith('3.png') ? 'data:text/html;base64,PHA+' : PNG
+      },
+      new Set(['https://a.example/1.png'])
+    )
+    expect(asked).toEqual(['https://a.example/2.png', 'https://a.example/3.png'])
+    expect(r.missed).toEqual([
+      'https://a.example/1.png',
+      'https://a.example/2.png',
+      'https://a.example/3.png'
+    ])
+    expect(webPictureSources(r.html)).toHaveLength(3)
   })
 })
 

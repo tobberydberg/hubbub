@@ -157,6 +157,7 @@ const api: HubbubApi = {
     snoozed: (accountId) => invoke('mail:snoozed', accountId),
     sendReceipt: (accountId, source, from) => invoke('mail:sendReceipt', accountId, source, from),
     unsubscribe: (url) => invoke('mail:unsubscribe', url),
+    signaturePicture: (url) => invoke('mail:signaturePicture', url),
     ncUpload: (accountId, file) => invoke('mail:ncUpload', accountId, file),
     saveToNextcloud: (accountId, key, id, folder) =>
       invoke('mail:saveToNextcloud', accountId, key, id, folder),

@@ -1231,7 +1231,12 @@
       "html": "HTML",
       "htmlTitle": "Visa HTML-koden, för att klistra in en färdig signatur",
       "htmlHint": "Klistra in eller skriv signaturens HTML. Skript och formatmallar tas bort.",
-      "webPictures": "Bilder som länkas från webben visas inte här och skickas som länkar. Lägg till bilder med bildknappen för att skicka dem inuti brevet.",
+      "webPictures": "Bilder som länkas från webben visas inte här och skickas som länkar. Klistra in signaturen igen, eller lägg till bilderna med bildknappen, för att skicka dem inuti brevet.",
+      "keepingPictures": "Lägger in bilderna från webben i signaturen…",
+      "notKeptInside_one": "En bild kunde inte läggas in i signaturen och hämtas från webben.",
+      "notKeptInside_other": "{{count}} bilder kunde inte läggas in i signaturen och hämtas från webben.",
+      "notFetchedHttp_one": "En bild kunde inte hämtas och togs bort (bara bilder på https://-adresser kan ligga kvar som länkar).",
+      "notFetchedHttp_other": "{{count}} bilder kunde inte hämtas och togs bort (bara bilder på https://-adresser kan ligga kvar som länkar).",
       "editorLabel": "Signaturen {{name}}",
       "index": "signatur signaturer avslutning sidfot bild logotyp namn nya meddelanden svar vidarebefordringar html signature"
     }

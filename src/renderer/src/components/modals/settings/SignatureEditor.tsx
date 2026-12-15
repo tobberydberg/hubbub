@@ -11,12 +11,19 @@ import {
   Link,
   Underline
 } from 'lucide-react'
-import { cleanSignature, hasWebPictures } from '@renderer/lib/mail-signatures'
+import {
+  cleanSignature,
+  hasWebPictures,
+  keepPicturesInside,
+  webPictureSources
+} from '@renderer/lib/mail-signatures'
 import { escapeHtml } from '@renderer/lib/mail-compose'
 
 // Writing a signature: bold, italic, underline, colour, size, links, pictures (from your computer, kept in
 // the signature and sent inside the mail) and alignment; or its HTML, to paste a ready-made signature.
-// What's written is cleaned (lib/mail-signatures.ts) before it's kept or shown.
+// What's written is cleaned (lib/mail-signatures.ts) before it's kept or shown. Pictures from the web in a
+// signature pasted, or written in the HTML view, are fetched (by the main process) and kept inside it too;
+// while that goes on the signature can't be changed, so nothing older is saved over it.
 
 /** At most this large, a picture is put in as it is; a larger one is made smaller first */
 const MAX_WIDTH = 600
@@ -59,6 +66,12 @@ async function signaturePicture(file: File): Promise<{ src: string; width: numbe
   return { src: out, width: Math.min(canvas.width, 300) }
 }
 
+/** A picture from the web as a data: URL, fetched by the main process; null when it can't be had */
+const fetchPicture = (url: string): Promise<string | null> =>
+  window.hubbub.mail.signaturePicture(url).then((r) => r.src ?? null)
+
+const isHttps = (url: string): boolean => /^https:/i.test(url)
+
 export function SignatureEditor({
   id,
   html,
@@ -77,6 +90,16 @@ export function SignatureEditor({
   const [linking, setLinking] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [current, setCurrent] = useState(html)
+  /** Pictures from the web being fetched to keep inside */
+  const [busy, setBusy] = useState(false)
+  /** Pictures from the web that couldn't be fetched (not asked for again) */
+  const [failed, setFailed] = useState<string[]>([])
+  /** Pictures over http that couldn't be fetched, and so were left out (only https stays as a link) */
+  const [dropped, setDropped] = useState(0)
+  /** The signature shown, to tell whether it's still the one a fetch was for (null once closed) */
+  const live = useRef<string | null>(id)
+  const sourceNow = useRef<string | null>(null)
+  sourceNow.current = source
   /** Where the cursor was in the signature, for the colour, size and link chosen outside it */
   const range = useRef<Range | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -90,7 +113,54 @@ export function SignatureEditor({
     setError(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, source === null])
-  useEffect(() => () => void (timer.current && clearTimeout(timer.current)), [])
+  useEffect(() => {
+    live.current = id
+    setFailed([])
+    setDropped(0)
+  }, [id])
+  useEffect(
+    () => () => {
+      live.current = null
+      if (timer.current) clearTimeout(timer.current)
+    },
+    []
+  )
+
+  /**
+   * The signature's pictures from the web fetched and kept inside; null when another signature is shown
+   * by then (or the editor was closed), and nothing is to be done with it. The signature can't be changed
+   * meanwhile.
+   */
+  const keepInside = async (from: string): Promise<string | null> => {
+    const forId = id
+    if (timer.current) clearTimeout(timer.current)
+    setBusy(true)
+    setError(null)
+    if (editor.current) editor.current.contentEditable = 'false'
+    try {
+      const r = await keepPicturesInside(from, fetchPicture, new Set(failed))
+      if (live.current !== forId) return null
+      setFailed((f) => [...new Set([...f, ...r.missed])])
+      setDropped(r.missed.filter((url) => !isHttps(url)).length)
+      return r.html
+    } finally {
+      if (editor.current) editor.current.contentEditable = 'true'
+      setBusy(false)
+    }
+  }
+
+  /** The HTML view's text with its pictures from the web kept inside, kept */
+  const keepSource = async (value: string, then?: () => void): Promise<void> => {
+    const next = webPictureSources(value).some((url) => !failed.includes(url))
+      ? await keepInside(value)
+      : value
+    if (next === null || sourceNow.current !== value) return
+    const clean = cleanSignature(next)
+    setSource(next)
+    setCurrent(clean)
+    latest.current(clean)
+    then?.()
+  }
 
   const changed = (): void => {
     if (timer.current) clearTimeout(timer.current)
@@ -143,6 +213,9 @@ export function SignatureEditor({
     else document.execCommand('insertHTML', false, `<a href="${escapeHtml(href)}">${escapeHtml(href)}</a>`)
     changed()
   }
+
+  /** Pictures shown as links to the web because they couldn't be fetched */
+  const missed = webPictureSources(source ?? current).filter((url) => isHttps(url) && failed.includes(url))
 
   const tool = (title: string, icon: ReactNode, onClick: () => void, active = false) => (
     <button
@@ -223,6 +296,7 @@ export function SignatureEditor({
           className={`btn btn-tertiary small mail-sig-html${source !== null ? ' active' : ''}`}
           title={t('mailRead.signatures.htmlTitle')}
           aria-pressed={source !== null}
+          disabled={busy}
           onClick={() => {
             if (source === null) {
               if (timer.current) clearTimeout(timer.current)
@@ -231,10 +305,8 @@ export function SignatureEditor({
               latest.current(now)
               setSource(now)
             } else {
-              const next = cleanSignature(source)
-              latest.current(next)
-              setCurrent(next)
-              setSource(null)
+              // Back from the HTML: its pictures from the web kept inside first
+              void keepSource(source, () => setSource(null))
             }
           }}
         >
@@ -282,12 +354,22 @@ export function SignatureEditor({
           onMouseUp={keepRange}
           onBlur={keepRange}
           onPaste={(e) => {
-            // Pasted as it looks, cleaned
+            // Pasted as it looks, cleaned, with its pictures from the web kept inside
             const pasted = e.clipboardData.getData('text/html')
             if (!pasted) return
             e.preventDefault()
-            document.execCommand('insertHTML', false, cleanSignature(pasted))
-            changed()
+            if (busy) return
+            const put = (html: string): void => {
+              document.execCommand('insertHTML', false, cleanSignature(html))
+              changed()
+            }
+            if (!webPictureSources(pasted).length) return put(pasted)
+            keepRange()
+            void keepInside(pasted).then((kept) => {
+              if (kept === null) return
+              restoreRange()
+              put(kept)
+            })
           }}
         />
       ) : (
@@ -298,6 +380,14 @@ export function SignatureEditor({
             spellCheck={false}
             rows={8}
             value={source}
+            readOnly={busy}
+            onPaste={() => {
+              // Once the pasted text is in, its pictures from the web are kept inside
+              setTimeout(() => {
+                const value = sourceNow.current
+                if (value !== null && webPictureSources(value).length) void keepSource(value)
+              })
+            }}
             onChange={(e) => {
               const value = e.target.value
               setSource(value)
@@ -311,9 +401,21 @@ export function SignatureEditor({
           />
         </>
       )}
+      {busy && (
+        <p className="imap-note mail-sig-busy" role="status">
+          <span className="spinner tiny" aria-hidden /> {t('mailRead.signatures.keepingPictures')}
+        </p>
+      )}
       {error && <p className="imap-status error">{error}</p>}
-      {hasWebPictures(source ?? current) && (
-        <p className="imap-note">{t('mailRead.signatures.webPictures')}</p>
+      {missed.length > 0 ? (
+        <p className="imap-note">{t('mailRead.signatures.notKeptInside', { count: missed.length })}</p>
+      ) : (
+        hasWebPictures(source ?? current) && (
+          <p className="imap-note">{t('mailRead.signatures.webPictures')}</p>
+        )
+      )}
+      {dropped > 0 && (
+        <p className="imap-note">{t('mailRead.signatures.notFetchedHttp', { count: dropped })}</p>
       )}
     </div>
   )

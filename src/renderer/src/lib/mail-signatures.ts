@@ -5,6 +5,8 @@ import { signatureHtml as asHtml } from './mail-signature'
 // Signatures: several per sender address, each with a name. For each address one is chosen for new
 // messages and one (maybe the same, maybe none) for replies and forwards. They're kept by Hubbub (in its
 // settings), as HTML, with their pictures in them (data: URLs, sent inside the mail as parts it points at).
+// Pictures from the web in a signature pasted or written as HTML are fetched (by the main process) and kept
+// inside it the same way; one that can't be fetched stays a link to the web.
 // An address's first list comes from the signature it had before: Hubbub's own (a mail server account) or
 // Nextcloud Mail's.
 
@@ -89,6 +91,52 @@ export function cleanSignature(html: string): string {
 
 /** Whether a signature has pictures from the web (not shown in Hubbub, and sent as links) */
 export const hasWebPictures = (html: string): boolean => /<img[^>]+src\s*=\s*["']?https:/i.test(html)
+
+/** At most this many pictures from the web are fetched for one signature */
+const MAX_WEB_PICTURES = 20
+
+const WEB_SRC = /^https?:\/\//i
+
+/** The addresses of a signature's pictures from the web (http or https), each once */
+export function webPictureSources(html: string): string[] {
+  if (!/<img/i.test(html)) return []
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  const found = [...doc.querySelectorAll('img')].map((img) => img.getAttribute('src')?.trim() ?? '')
+  return [...new Set(found.filter((src) => WEB_SRC.test(src)))]
+}
+
+/** The HTML with the pictures from the web that were fetched kept inside (`kept`: data: URL by address) */
+export function withPicturesInside(html: string, kept: Record<string, string>): string {
+  if (!Object.keys(kept).length) return html
+  const doc = new DOMParser().parseFromString(html, 'text/html')
+  for (const img of doc.querySelectorAll('img')) {
+    const src = kept[img.getAttribute('src')?.trim() ?? '']
+    if (src) img.setAttribute('src', src)
+  }
+  return doc.body.innerHTML
+}
+
+/**
+ * A signature's pictures from the web fetched and kept inside it (as pictures from the computer are), for
+ * a signature pasted or written as HTML. `fetchPicture` gives a picture's data: URL, or null when it can't
+ * be had; addresses in `skip` (failed before) aren't asked again. `missed`: the addresses not kept inside
+ * (an https one stays a link; an http one is left out by cleanSignature).
+ */
+export async function keepPicturesInside(
+  html: string,
+  fetchPicture: (url: string) => Promise<string | null>,
+  skip: ReadonlySet<string> = new Set()
+): Promise<{ html: string; missed: string[] }> {
+  const all = webPictureSources(html)
+  const asked = all.filter((url) => !skip.has(url)).slice(0, MAX_WEB_PICTURES)
+  const got = await Promise.all(asked.map((url) => fetchPicture(url).catch(() => null)))
+  const kept: Record<string, string> = {}
+  asked.forEach((url, i) => {
+    const src = got[i]
+    if (src && /^data:image\/(png|jpeg|gif|webp);base64,/i.test(src)) kept[url] = src
+  })
+  return { html: withPicturesInside(html, kept), missed: all.filter((url) => !kept[url]) }
+}
 
 /** A signature in a message being written (HTML): the "-- " line, then the signature */
 export const signatureBlock = (html: string): string =>
