@@ -352,6 +352,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('appearance', 'left-bar', 'appearance.railLarge.title', ['index.railLarge'], ['railLarge']),
   e('appearance', 'left-bar', 'appearance.railLabels.title', ['index.railLabels'], ['railLabels']),
   e('appearance', 'left-bar', 'appearance.railSimple.title', ['index.railSimple'], ['railSimple']),
+  e('appearance', 'left-bar', 'appearance.railStyle.title', ['index.railStyle'], ['railStyle']),
+  e('appearance', 'left-bar', 'appearance.railList.barTitle', ['index.railMore'], ['railMore']),
   e('appearance', 'left-bar', 'appearance.shortcuts.title', ['index.railShortcuts'], ['railShortcuts']),
   e('appearance', 'left-bar', 'appearance.railOrder.title', ['index.railOrder'], ['railOrder']),
   e(

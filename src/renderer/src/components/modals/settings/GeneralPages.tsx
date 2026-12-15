@@ -13,6 +13,7 @@ import { ShortcutIcon } from '../../sidebar/ShortcutIcons'
 import { ChatLayoutSettings } from '../ChatLayoutSettings'
 import { FocusSettings } from '../FocusSettings'
 import { LanguageSection } from './LanguageSection'
+import { RailSettings } from './RailSettings'
 import { CallViewSettings } from './CallViewSettings'
 import { NotificationKinds } from './NotificationKinds'
 import { More, Row, Section } from './ui'
@@ -22,7 +23,6 @@ import { More, Row, Section } from './ui'
 export function AppearancePage() {
   const { t } = useTranslation('settings')
   const prefs = usePrefs()
-  const serverCount = useApp((s) => s.accountOrder.length)
   const themeOptions: { id: ThemeName; label: string }[] = [
     ...Object.keys(THEMES).map((id) => ({ id: id as ThemeName, label: themeLabel(id as ThemeName) })),
     { id: 'system', label: themeLabel('system') }
@@ -70,22 +70,7 @@ export function AppearancePage() {
         </Row>
       </Section>
       <Section page="appearance" id="left-bar">
-        <Row title={t('appearance.railLarge.title')} sub={t('appearance.railLarge.sub')}>
-          <Toggle on={prefs.railLarge} onChange={(v) => prefs.set({ railLarge: v })} />
-        </Row>
-        <Row title={t('appearance.railLabels.title')} sub={t('appearance.railLabels.sub')}>
-          <Toggle on={prefs.railLabels} onChange={(v) => prefs.set({ railLabels: v })} />
-        </Row>
-        <Row
-          title={t('appearance.railSimple.title')}
-          sub={serverCount === 1 ? t('appearance.railSimple.subOne') : t('appearance.railSimple.subMany')}
-        >
-          <Toggle
-            on={prefs.railSimple && serverCount === 1}
-            disabled={serverCount !== 1}
-            onChange={(v) => prefs.set({ railSimple: v })}
-          />
-        </Row>
+        <RailSettings />
         <Shortcuts />
         <More>
           <Row title={t('appearance.railOrder.title')} sub={t('appearance.railOrder.sub')}>

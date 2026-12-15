@@ -38,6 +38,81 @@ export function modeOrder(chosen: string[], shortcuts: string[] = []): string[] 
   return out
 }
 
+/**
+ * The two styles of the left bar: "bar", the apps on a bar at the far left (with their names), and "dock",
+ * no bar, the apps in a dock at the bottom of the sidebar with the server's switcher at its top
+ */
+export type RailStyle = 'bar' | 'dock'
+
+/** The bar: the buttons shown on it and those put under More, each in the order chosen */
+export function barSplit(shown: string[], underMore: string[]): { bar: string[]; more: string[] } {
+  const more = new Set(underMore)
+  return { bar: shown.filter((m) => !more.has(m)), more: shown.filter((m) => more.has(m)) }
+}
+
+/** Puts a button under More (or back on the bar) */
+export function setUnderMore(underMore: string[], id: string, under: boolean): string[] {
+  const rest = underMore.filter((m) => m !== id)
+  return under ? [...rest, id] : rest
+}
+
+/** A dock button's least width and the room between two, in pixels (as in app.css: .rail-dock) */
+export const DOCK_SLOT = 40
+export const DOCK_GAP = 2
+/** What the sidebar's width leaves for the dock's buttons: its edges, margins and padding */
+export const DOCK_INSET = 25
+
+/** How many buttons a dock this wide has room for (More takes one of them) */
+export function dockRoom(width: number, slot = DOCK_SLOT, gap = DOCK_GAP): number {
+  return Math.max(0, Math.floor((width + gap) / (slot + gap)))
+}
+
+/**
+ * The dock: the first buttons that fit, and the rest under More. When they don't all fit, More takes the
+ * last place.
+ */
+export function dockSplit(shown: string[], room: number): { dock: string[]; more: string[] } {
+  if (shown.length <= room) return { dock: shown, more: [] }
+  const n = Math.max(0, room - 1)
+  return { dock: shown.slice(0, n), more: shown.slice(n) }
+}
+
+/** With the sidebar hidden, the dock in the top bar: a few buttons in a narrow window, more in a wide one */
+export function topDockRoom(windowWidth: number): number {
+  return Math.max(2, Math.min(8, Math.floor((windowWidth - 700) / 60)))
+}
+
+/** The order with `id` moved just before or after `target` */
+export function placeBy(order: string[], id: string, target: string, after: boolean): string[] {
+  if (id === target || !order.includes(target)) return order
+  const next = order.filter((m) => m !== id)
+  const at = next.indexOf(target)
+  next.splice(after ? at + 1 : at, 0, id)
+  return next
+}
+
+/**
+ * The order with `id` one place up (-1) or down (1) among `shown`, the buttons it's shown with (others in
+ * the order, such as a part switched off, keep their places); null when it's already first or last
+ */
+export function moveAmong(order: string[], id: string, shown: string[], d: -1 | 1): string[] | null {
+  const at = shown.indexOf(id)
+  const other = at < 0 ? undefined : shown[at + d]
+  return other ? placeBy(order, id, other, d > 0) : null
+}
+
+/** The dock: a button in it moved under More, swapping places with the first one there */
+export function outOfDock(order: string[], id: string, more: string[]): string[] | null {
+  return more[0] && !more.includes(id) ? placeBy(order, id, more[0], true) : null
+}
+
+/** The dock: a button under More moved into the dock's last place, the one there going under More */
+export function intoDock(order: string[], id: string, dock: string[]): string[] | null {
+  const last = dock[dock.length - 1]
+  if (dock.includes(id)) return null
+  return last ? placeBy(order, id, last, false) : [id, ...order.filter((m) => m !== id)]
+}
+
 export type FilesList = 'recent' | 'favorites' | 'shared-with-you' | 'shared-by-you' | 'whiteboards'
 
 /** What a shortcut opens */

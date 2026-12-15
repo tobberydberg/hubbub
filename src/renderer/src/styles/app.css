@@ -388,36 +388,6 @@ a:hover {
     0 0 0 2px var(--sidebar-team-bar-bg),
     0 0 0 4px var(--sidebar-text);
 }
-.server-btn .server-unread-dot {
-  position: absolute;
-  left: -15px;
-  top: 16px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--sidebar-unread-text);
-}
-.server-btn.active .server-unread-dot {
-  display: none;
-}
-.server-btn .server-badge,
-.server-mode .server-badge {
-  position: absolute;
-  top: -6px;
-  right: -8px;
-  min-width: 20px;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: 8px;
-  background: var(--mention-bg);
-  color: var(--mention-color);
-  font-family: var(--font);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 16px;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--sidebar-team-bar-bg);
-}
 .server-btn .server-status,
 .server-mode .server-status {
   position: absolute;
@@ -6110,22 +6080,6 @@ body.cal-dragging * {
   margin-top: 6px;
 }
 
-/* Unanswered invitations */
-.server-mode-badge {
-  position: absolute;
-  top: -5px;
-  right: -6px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  background: var(--mention-bg, var(--dnd-indicator));
-  color: var(--mention-color, #fff);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 16px;
-  text-align: center;
-}
 .cal-invite {
   display: flex;
   flex-direction: column;
@@ -11505,25 +11459,722 @@ button.cv-more:hover {
   background: none;
   padding-top: 0;
 }
-/* With the server's icon left out, its badges are on Chat */
-.server-mode .server-badge {
-  top: -8px;
-  right: -12px;
-}
-.server-mode .server-unread-dot {
-  position: absolute;
-  top: -3px;
-  right: -5px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--sidebar-unread-text);
-}
 .server-mode .server-status {
   bottom: -5px;
   right: -7px;
   width: 10px;
   height: 10px;
+}
+
+/* ---- lane left-bar: the left bar's two styles, the bar with names and the dock under the sidebar ---- */
+
+/* One badge style: blue counts, red only for missed calls and mentions; ringed in what's behind them */
+:root {
+  --rail-count: #2b6de0;
+}
+.rail-badge {
+  position: absolute;
+  top: -7px;
+  right: -11px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--rail-count);
+  color: #fff;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--rail-ring, var(--sidebar-team-bar-bg));
+}
+.rail-badge.alert,
+.rail-dot.alert {
+  background: var(--dnd-indicator);
+}
+.rail-dot {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--rail-count);
+  box-shadow: 0 0 0 2px var(--rail-ring, var(--sidebar-team-bar-bg));
+}
+.rail-badge.inline,
+.rail-dot.inline {
+  position: static;
+  display: inline-block;
+  flex-shrink: 0;
+  margin-left: 6px;
+  box-shadow: none;
+  vertical-align: 1px;
+}
+
+/* The bar: the apps at the top (scrolling on their own when there are many), the servers at the bottom */
+.server-rail {
+  --rail-ring: var(--sidebar-team-bar-bg);
+  padding: 10px 0 12px;
+  gap: 0;
+  overflow: hidden;
+}
+.rail-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 0 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+.server-rail .server-modes {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+.rail-apps {
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+}
+/* Room for the badges sticking out at the top; in a short window, the last ones fade where they scroll */
+.server-rail .rail-apps {
+  padding-top: 6px;
+  padding-bottom: 12px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+}
+.rail-apps > .server-mode {
+  flex-shrink: 0;
+}
+.rail-apps::-webkit-scrollbar {
+  display: none;
+}
+.rail-more-slot {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.server-rail .server-mode {
+  width: 40px;
+  height: 36px;
+  border-radius: 8px;
+}
+.server-rail .server-modes.large .server-mode {
+  width: 48px;
+  height: 44px;
+}
+.server-rail .server-modes.labels .server-mode {
+  width: 62px;
+  min-height: 48px;
+  height: auto;
+}
+.server-rail .server-modes.labels.large .server-mode {
+  width: 70px;
+  min-height: 56px;
+}
+.server-rail.wide.large {
+  width: 84px;
+}
+/* The app shown: a soft blue tile */
+.server-mode.on,
+.server-mode.on:hover {
+  background: color-mix(in srgb, var(--sidebar-text-active-border) 26%, transparent);
+  color: var(--sidebar-text);
+}
+.rail-servers {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  max-height: 45%;
+  width: 100%;
+  overflow-y: auto;
+}
+.rail-servers::-webkit-scrollbar {
+  display: none;
+}
+/* Servers (and Microsoft accounts' hubs) as round avatars */
+.server-rail .server-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 12px;
+  opacity: 0.85;
+}
+.server-rail.large .server-btn {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+.server-rail .server-btn.active {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px var(--sidebar-team-bar-bg),
+    0 0 0 4px var(--sidebar-text-active-border);
+}
+.server-btn .rail-badge {
+  top: -5px;
+  right: -9px;
+}
+.server-btn .rail-dot {
+  top: 0;
+  right: 0;
+}
+.ms-hub-warn {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--away-indicator);
+  box-shadow: 0 0 0 2px var(--rail-ring, var(--sidebar-team-bar-bg));
+}
+.server-rail .server-add {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: none;
+  border: 1px dashed var(--sb-24);
+}
+.server-rail .server-add:hover {
+  border-style: solid;
+  background: var(--sb-08);
+}
+
+/* The bar's More: the apps as tiles, your shortcuts as rows, each with a pin to put it back on the bar */
+.rail-more {
+  --rail-ring: var(--center-channel-bg);
+  width: 300px;
+  padding: 12px;
+  font-size: 13px;
+}
+.rail-more-title {
+  margin: 0 2px 8px;
+  font-weight: 700;
+}
+.rail-more-title.small {
+  margin-top: 14px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cc-64);
+}
+.rail-more-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.rail-more-tile,
+.rail-more-row {
+  position: relative;
+  border-radius: 8px;
+}
+.rail-more-tile {
+  background: var(--cc-04);
+}
+.rail-more-tile:hover,
+.rail-more-tile:focus-within,
+.rail-more-row:hover,
+.rail-more-row:focus-within {
+  background: var(--cc-08);
+}
+.rail-more-tile.on,
+.rail-more-row.on {
+  background: var(--button-bg-16);
+}
+.rail-more-open {
+  color: inherit;
+  min-width: 0;
+}
+.rail-more-tile .rail-more-open {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 4px 10px;
+  font-size: 12px;
+}
+.rail-more-tile .rail-more-name {
+  max-width: 100%;
+}
+.rail-more-row {
+  display: flex;
+  align-items: center;
+}
+.rail-more-row .rail-more-open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  text-align: left;
+}
+.rail-more-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-more-pin {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-right: 4px;
+  border-radius: 4px;
+  color: var(--cc-56);
+  opacity: 0.55;
+}
+.rail-more-tile .rail-more-pin {
+  position: absolute;
+  top: 3px;
+  right: 0;
+}
+.rail-more-tile:hover .rail-more-pin,
+.rail-more-row:hover .rail-more-pin,
+.rail-more-pin:focus-visible {
+  opacity: 1;
+}
+.rail-more-pin:hover {
+  color: var(--button-bg);
+  background: var(--cc-08);
+}
+.rail-more-foot {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--cc-08);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.rail-more-foot .link-btn {
+  font-size: 12px;
+}
+
+/* The dock style: the sidebar's column, with the server's switcher at its top and the dock at its bottom */
+.side-column {
+  --focus-ring: var(--sidebar-text);
+  width: var(--sidebar-width, 240px);
+  flex-shrink: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  border-right: 1px solid color-mix(in srgb, var(--sidebar-text) 12%, transparent);
+  transition:
+    margin-left 180ms ease,
+    visibility 0s linear 0s;
+}
+.side-column > .sidebar,
+.side-column > .part-error.column {
+  width: auto;
+  flex: 1;
+  min-height: 0;
+  border-right: 0;
+}
+.app-body.sidebar-hidden > .side-column {
+  margin-left: calc(-1 * var(--sidebar-width, 240px));
+  visibility: hidden;
+  transition:
+    margin-left 180ms ease,
+    visibility 0s linear 180ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .side-column,
+  .app-body.sidebar-hidden > .side-column {
+    transition: none;
+  }
+}
+.side-switcher {
+  flex-shrink: 0;
+  padding: 8px 8px 6px;
+  border-bottom: 1px solid var(--sb-16);
+}
+.switcher-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  color: var(--sidebar-text);
+  text-align: left;
+}
+.switcher-btn:hover,
+.switcher-btn[aria-expanded='true'] {
+  background: var(--sb-08);
+}
+.switcher-avatar {
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 600;
+}
+.switcher-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.switcher-name,
+.switcher-address {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.switcher-name {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+}
+.switcher-address {
+  font-size: 11.5px;
+  color: var(--sb-64);
+}
+.switcher-chevron {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--sb-64);
+}
+.switcher-menu {
+  max-width: 360px;
+}
+.switcher-menu .menu-item {
+  min-height: 44px;
+}
+.switcher-menu-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.switcher-menu-address {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.switcher-menu-avatar {
+  position: relative;
+  display: grid;
+}
+.switcher-menu-avatar .server-status {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dnd-indicator);
+  box-shadow: 0 0 0 2px var(--center-channel-bg);
+}
+.switcher-menu-avatar .server-status.connecting {
+  background: var(--away-indicator);
+}
+/* The dock: its buttons share its width, each at least DOCK_SLOT (lib/rail.ts) wide, DOCK_GAP apart; its
+   margins and padding are DOCK_INSET */
+.rail-dock {
+  --rail-ring: var(--sidebar-team-bar-bg);
+  flex-shrink: 0;
+  display: flex;
+  gap: 2px;
+  margin: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sidebar-team-bar-bg);
+}
+.rail-dock .dock-btn {
+  flex: 1 1 0;
+  min-width: 40px;
+  width: auto;
+  height: 40px;
+  border-radius: 9px;
+}
+.rail-dock.dragging .dock-btn {
+  cursor: grabbing;
+}
+.rail-dock .rail-badge {
+  top: -9px;
+  right: -12px;
+}
+.rail-dock-more-item .server-mode-icon {
+  color: var(--cc-64);
+}
+.rail-dock-more-item .rail-more-name {
+  flex: 1;
+}
+.rail-dock-more-item.on {
+  background: var(--button-bg-08);
+}
+/* With the sidebar hidden: the switcher (its avatar) and the dock in the top bar, next to the sidebar button */
+.top-switcher .switcher-btn {
+  height: 30px;
+  gap: 2px;
+  padding: 0 4px;
+  color: var(--sidebar-header-text-color);
+}
+.top-switcher .switcher-chevron {
+  color: inherit;
+  opacity: 0.64;
+}
+.top-dock {
+  --rail-ring: var(--sidebar-header-bg);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.top-dock .dock-btn {
+  width: 32px;
+  height: 30px;
+  border-radius: 6px;
+  color: color-mix(in srgb, var(--sidebar-header-text-color) 72%, transparent);
+}
+.top-dock .dock-btn:hover {
+  color: var(--sidebar-header-text-color);
+  background: color-mix(in srgb, var(--sidebar-header-text-color) 8%, transparent);
+}
+.top-dock .dock-btn.on {
+  color: var(--sidebar-header-text-color);
+}
+.top-dock .rail-badge {
+  top: -7px;
+  right: -10px;
+  min-width: 15px;
+  height: 15px;
+  font-size: 9.5px;
+  line-height: 15px;
+}
+/* Settings → Appearance → Left bar and list: the two styles with small pictures, and what shows directly */
+.rail-style-row .sr-label {
+  flex: 1;
+}
+.rail-style-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.rail-style-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--cc-16);
+  border-radius: 8px;
+  text-align: left;
+  color: var(--center-channel-color);
+}
+.rail-style-card:hover {
+  border-color: var(--cc-32);
+}
+.rail-style-card.selected {
+  border-color: var(--button-bg);
+  box-shadow: inset 0 0 0 1px var(--button-bg);
+  background: var(--button-bg-08);
+}
+.rail-style-name {
+  margin-top: 8px;
+  font-weight: 600;
+}
+.rail-style-sub {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.rail-style-preview {
+  height: 84px;
+  display: flex;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 1px solid var(--cc-12);
+  --p-side: var(--sidebar-bg);
+  --p-bar: var(--sidebar-team-bar-bg);
+  --p-text: var(--sidebar-text);
+}
+.rsp-bar {
+  width: 22px;
+  padding: 6px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--p-bar);
+  color: color-mix(in srgb, var(--p-text) 64%, transparent);
+}
+.rsp-app {
+  width: 18px;
+  padding: 2px 0;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+.rsp-app i {
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+.rsp-app.on {
+  color: var(--p-text);
+  background: color-mix(in srgb, var(--sidebar-text-active-border) 30%, transparent);
+}
+.rsp-side {
+  width: 72px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--p-side);
+}
+.rsp-side > i {
+  display: block;
+  width: 70%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--p-text);
+  opacity: 0.4;
+}
+.rsp-side > i.long {
+  width: 90%;
+}
+.rsp-switcher {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+.rsp-switcher b {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--button-bg);
+}
+.rsp-switcher i {
+  width: 30px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--p-text);
+  opacity: 0.7;
+}
+.rsp-dock {
+  margin-top: auto;
+  display: flex;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--p-bar);
+  color: color-mix(in srgb, var(--p-text) 64%, transparent);
+}
+.rsp-dock span {
+  flex: 1;
+  height: 11px;
+  display: grid;
+  place-items: center;
+  border-radius: 2px;
+}
+.rsp-dock span.on {
+  color: var(--p-text);
+  background: color-mix(in srgb, var(--sidebar-text-active-border) 30%, transparent);
+}
+.rsp-center {
+  flex: 1;
+  background: var(--center-channel-bg);
+}
+.rail-list-row .sr-label {
+  flex: 1;
+}
+.rail-list {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+}
+.rail-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 2px 4px 2px 0;
+  border-bottom: 1px solid var(--cc-08);
+  font-size: 14px;
+  color: var(--center-channel-color);
+}
+.rail-list-item.drop-target {
+  box-shadow: inset 0 2px 0 var(--button-bg);
+}
+.rail-list.dragging .rail-list-item {
+  cursor: grabbing;
+}
+.rail-list-grip {
+  width: 22px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--cc-56);
+  cursor: grab;
+}
+.rail-list-icon {
+  display: grid;
+  color: var(--cc-72);
+}
+.rail-list-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-list-where {
+  font-size: 12px;
+  color: var(--cc-64);
+  white-space: nowrap;
+}
+.rail-list-item.under .rail-list-name,
+.rail-list-item.under .rail-list-icon {
+  opacity: 0.64;
+}
+.rail-list-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-72);
+}
+.rail-list-line::before,
+.rail-list-line::after {
+  content: '';
+  flex: 1;
+  border-top: 1px dashed var(--new-message-separator);
+}
+.rail-list-line span {
+  text-align: center;
+}
+@media (forced-colors: active) {
+  .server-mode.on {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  .rail-badge,
+  .rail-dot {
+    border: 1px solid CanvasText;
+  }
 }
 .settings-group {
   margin: 20px 0 4px;
@@ -11682,10 +12333,6 @@ button.cv-more:hover {
 }
 .call-row-actions .call-back {
   color: var(--online-indicator);
-}
-.server-mode-badge.missed {
-  background: var(--dnd-indicator);
-  color: #fff;
 }
 .calls-view .spin {
   animation: spin 0.8s linear infinite;

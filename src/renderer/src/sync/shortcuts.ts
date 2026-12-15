@@ -56,7 +56,10 @@ export function removeShortcut(accountId: string, id: string): void {
     shortcutsOf(accountId).filter((s) => s.id !== id)
   )
   const prefs = usePrefs.getState()
-  prefs.set({ railOrder: prefs.railOrder.filter((k) => k !== shortcutKey(id)) })
+  prefs.set({
+    railOrder: prefs.railOrder.filter((k) => k !== shortcutKey(id)),
+    railMore: prefs.railMore.filter((k) => k !== shortcutKey(id))
+  })
 }
 
 const server = (accountId: string): string =>

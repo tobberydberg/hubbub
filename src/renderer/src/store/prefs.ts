@@ -4,7 +4,7 @@ import type { BubbleTheme, ChatLayout } from '@renderer/lib/chat-style'
 import type { FeatureId } from '@renderer/lib/features'
 import type { InviteTrash } from '@renderer/lib/invitations'
 import type { LanguagePref } from '@renderer/lib/locale'
-import type { RailShortcut } from '@renderer/lib/rail'
+import type { RailShortcut, RailStyle } from '@renderer/lib/rail'
 import type { SearchPart } from '@renderer/lib/search-parts'
 import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
@@ -296,6 +296,10 @@ export interface PrefsState {
   railLabels: boolean
   /** The left bar with one server: without its icon and the button to add a server */
   railSimple: boolean
+  /** The left bar's style: the bar at the far left, or a dock at the bottom of the sidebar */
+  railStyle: RailStyle
+  /** The bar style: the buttons put under More (parts and shortcuts, as in railOrder) */
+  railMore: string[]
   /** When the Calls view was last looked at, per server (unix time): missed calls since then are counted */
   callsSeen: Record<string, number>
   /** Your shortcuts in the left bar, per server */
@@ -559,8 +563,10 @@ export const usePrefs = create<PrefsState>()(
       offerHolds: [],
       railOrder: [],
       railLarge: false,
-      railLabels: false,
+      railLabels: true,
       railSimple: false,
+      railStyle: 'bar',
+      railMore: [],
       railShortcuts: {},
       callsSeen: {},
       lastAccountId: null,

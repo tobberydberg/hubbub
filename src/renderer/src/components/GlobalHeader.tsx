@@ -16,6 +16,7 @@ import { anchorFrom, Menu, MenuItem, MenuSeparator, useMenuState } from './commo
 import { GlobalSearch } from './GlobalSearch'
 import { SidebarToggleButton } from './sidebar/SidebarToggle'
 import { NewInTopBar } from './sidebar/NewActions'
+import { TopBarDock } from './sidebar/SidebarDock'
 import { dateLocale } from '@renderer/lib/locale'
 
 export function GlobalHeader() {
@@ -26,9 +27,11 @@ export function GlobalHeader() {
   return (
     <header className="global-header">
       {/* Right after the window's buttons on macOS, at the far left elsewhere; as wide as the right side,
-          so the search stays in the middle. The part's New button joins it while the sidebar is hidden. */}
+          so the search stays in the middle. The part's New button joins it while the sidebar is hidden, and
+          with the dock style the server's switcher and the dock too. */}
       <div className="gh-left">
         <SidebarToggleButton />
+        <TopBarDock />
         <NewInTopBar />
       </div>
       <div className="gh-search">{account && <GlobalSearch key={account.info.id} account={account} />}</div>

@@ -547,6 +547,20 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['Alt+Up', 'Alt+Down'],
     description: 'Move it up or down, as dragging does',
     when: 'On a server or a button in the left bar, or on a task sorted in your own order'
+  },
+  {
+    id: 'lists.dock',
+    area: 'lists',
+    keys: ['Left', 'Right'],
+    description: 'Go to the button before or after',
+    when: 'In the dock under the sidebar'
+  },
+  {
+    id: 'lists.dockReorder',
+    area: 'lists',
+    keys: ['Alt+Left', 'Alt+Right'],
+    description: 'Move it left or right, as dragging does',
+    when: 'On a button in the dock under the sidebar'
   }
 ]
 
