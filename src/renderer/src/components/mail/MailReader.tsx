@@ -40,6 +40,7 @@ import { startDrag } from '@renderer/lib/drag'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
 import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
+import { previewMailAttachment } from '@renderer/sync/preview'
 import { collapsesOnClick } from '@renderer/lib/mail-reader'
 import { markQuoted } from '@renderer/lib/mail-quoted'
 import { organizerDoubt, parseUnsubscribe, receiptAddress, senderWarnings } from '@renderer/lib/mail-trust'
@@ -992,17 +993,10 @@ function Attachments({ accountId, body }: { accountId: string; body: MailBody })
   // "Open": in Hubbub, in the default app, or with another app on this computer
   const openMenu = useMenuState<MailAttachment>()
   if (!list.length) return null
+  // In the file viewer, stepping through the message's attachments, then the conversation's
   const preview = async (a: MailAttachment): Promise<void> => {
     if (notKept(a)) return
-    try {
-      if (a.type.startsWith('image/') && !/svg/.test(a.type)) {
-        const data = await window.hubbub.mail.attachment(body.key, a.id, 'data')
-        const url = URL.createObjectURL(new Blob([data as BlobPart], { type: a.type }))
-        setApp({ modal: { type: 'image', src: url, name: a.name } })
-      } else await window.hubbub.mail.openAttachment(body.key, a.id)
-    } catch (err) {
-      showToast(errorText(err), 'error')
-    }
+    previewMailAttachment(accountId, body, a.id)
   }
   const addKey = async (a: MailAttachment): Promise<void> => {
     if (notKept(a)) return

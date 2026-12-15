@@ -44,6 +44,7 @@ import {
   reloadFiles,
   renameFile,
   openSharing,
+  previewFile,
   setFavorite,
   shareInConversation,
   uploadFiles
@@ -52,6 +53,7 @@ import { copyPublicLink, downloadToComputer, fileLink, openInNextcloud } from '@
 import { openDocumentInBrowser, openOfficeDocument, useOfficeApp } from '@renderer/sync/office'
 import { openOnComputer, useApps, useDefaultApp } from '@renderer/sync/files-outside'
 import { opensOutside } from '@renderer/lib/open-outside'
+import { listSpacePreviews } from '@renderer/lib/preview'
 import { isWhiteboard, openWhiteboardWindow } from '@renderer/sync/whiteboard'
 import { FileTypeIcon } from '../channel/Attachments'
 import { SharePanel } from './SharePanel'
@@ -65,8 +67,9 @@ import { useRovingList } from '../common/roving'
 // Files: a folder of yours, or a list across your files (Recent, Favorites, the shares, Whiteboards, a
 // search), as a list or a grid of pictures. Double-click opens; right-click or ⋯ for the rest. Files
 // dropped from the computer are uploaded into the folder shown. From the keyboard the list is one Tab stop:
-// the arrows choose (with Shift more, with ⌘/Ctrl only moving), Space adds or takes away, Enter opens, F2
-// renames, Delete deletes, and the Menu key or Shift+F10 is the right-click.
+// the arrows choose (with Shift more, with ⌘/Ctrl only moving), Space shows the file in the viewer (⌘/Ctrl
+// + Space adds or takes away), Enter opens, F2 renames, Delete deletes, and the Menu key or Shift+F10 is the
+// right-click.
 
 /** The titles of the places (as in the sidebar) */
 const PLACE_TITLES = {
@@ -182,6 +185,9 @@ export function FilesView({ accountId }: { accountId: string }) {
       const may = f.may ?? { delete: true, rename: true }
       let act: (() => void) | null = null
       if (e.key === 'Enter' && !mod && !e.shiftKey) act = () => openFile(accountId, f)
+      // Space on a file: the viewer, whatever "Open" does for it (Quick Look); on a folder, or with
+      // Ctrl/⌘ or Shift, it chooses as before
+      else if (listSpacePreviews(e, f.folder)) act = () => previewFile(accountId, f)
       else if (e.key === ' ')
         act = () => select({ metaKey: !e.shiftKey, ctrlKey: false, shiftKey: e.shiftKey }, f)
       else if (e.key === 'F2' && !mod && may.rename) act = () => renameFile(accountId, f)
