@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-// The left bar's style: everyone starts on the bar with names under its buttons, also who used Hubbub before
-// the styles (the names were off by default then); who chose a style since keeps their names as chosen.
+// The left bar's style: a new user starts on the bar with names under its buttons; who used Hubbub before
+// the styles gets the bar too and keeps the names as they had them (off was the usual then).
 
 const kept = new Map<string, string>()
 globalThis.localStorage = {
@@ -31,18 +31,17 @@ describe('the left bar kept in the prefs', () => {
     expect(prefs.railMore).toEqual([])
   })
 
-  it('gets the names once for who had the bar from before its styles', async () => {
-    const prefs = await start({ state: { railLabels: false, railOrder: ['files'] }, version: 5 })
-    expect(prefs.railStyle).toBe('bar')
-    expect(prefs.railLabels).toBe(true)
-    expect(prefs.railOrder).toEqual(['files'])
+  it('is the bar for who used Hubbub before its styles, with the names as they had them', async () => {
+    const before = await start({ state: { railLabels: false, railOrder: ['files'] }, version: 5 })
+    expect(before.railStyle).toBe('bar')
+    expect(before.railLabels).toBe(false)
+    expect(before.railOrder).toEqual(['files'])
+    expect((await start({ state: { railLabels: true }, version: 5 })).railLabels).toBe(true)
   })
 
-  it('keeps the names off for who turned them off since', async () => {
-    const prefs = await start({ state: { railLabels: false, railStyle: 'bar' }, version: 5 })
+  it('keeps the style and names chosen', async () => {
+    const prefs = await start({ state: { railLabels: false, railStyle: 'dock' }, version: 5 })
+    expect(prefs.railStyle).toBe('dock')
     expect(prefs.railLabels).toBe(false)
-    expect((await start({ state: { railLabels: false, railStyle: 'dock' }, version: 5 })).railStyle).toBe(
-      'dock'
-    )
   })
 })

@@ -615,13 +615,6 @@ export const usePrefs = create<PrefsState>()(
         // could be chosen had the old one. (Prefs kept since version 5 always have it.)
         if (!prefs.chatLayout) prefs.chatLayout = 'standard'
         return prefs as PrefsState
-      },
-      merge: (persisted, current) => {
-        const prefs = (persisted ?? {}) as Partial<PrefsState>
-        // The left bar got its two styles with names under the buttons as the usual: kept from before them,
-        // the names are turned on once (Settings → Appearance turns them off again)
-        if (prefs.railLabels === false && !prefs.railStyle) prefs.railLabels = true
-        return { ...current, ...prefs }
       }
     }
   )

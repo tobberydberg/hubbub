@@ -109,8 +109,8 @@ All notable changes to Hubbub are documented here. The format follows
   only while Hubbub runs. Invitations and Nextcloud's notifications held back are now counted and summed up
   when focus time ends, too; before, they were dropped.
 - **Left bar** in two styles, chosen in **Settings → Appearance → Left bar and list → Style**. **Bar with
-  names**, the usual, keeps the apps on a bar at the far left with their names under them (now on for
-  everyone; **Names under the buttons** turns them off), the app you're in on a soft blue tile, and your
+  names**, the usual, keeps the apps on a bar at the far left with their names under them (on for new
+  users; **Names under the buttons** turns them on or off), the app you're in on a soft blue tile, and your
   servers as round avatars at the bottom with **+** to add one. What you rarely use goes under **More**,
   whose pin puts it back; with everything on the bar there's no More. **Dock under the sidebar** has no bar:
   the server and its switcher (servers and Microsoft 365 hubs) sit at the top of the sidebar, and the apps in
