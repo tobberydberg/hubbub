@@ -162,6 +162,10 @@ All notable changes to Hubbub are documented here. The format follows
   sidebar hidden, the switcher and the dock move into the top bar. In both, right-click a button to move it
   under More or back, up or down, or to customise the bar, and the badges are one style: blue counts, red
   only for missed calls and mentions.
+- **Activity in the left bar**: Activity (the list of what happened on your server, in Chat's sidebar) is an
+  app of the left bar too. It starts under **More**, in both styles, so your bar stays as it was; move it to
+  the bar or into the dock like any app, from its right-click menu or **Settings → Appearance → Left bar and
+  list**. It opens the Activity of the server you're in.
 
 ### Changed
 

@@ -5,12 +5,15 @@ import {
   dockSplit,
   DOCK_INSET,
   intoDock,
+  keptUnderMore,
   modeOrder,
   moveAmong,
   outOfDock,
   placeBy,
+  placeMore,
   setUnderMore,
-  topDockRoom
+  topDockRoom,
+  underMore
 } from './rail'
 
 describe('modeOrder', () => {
@@ -25,7 +28,8 @@ describe('modeOrder', () => {
       'notes',
       'tasks',
       'deck',
-      'assistant'
+      'assistant',
+      'activity'
     ])
   })
 
@@ -40,7 +44,8 @@ describe('modeOrder', () => {
       'notes',
       'tasks',
       'deck',
-      'assistant'
+      'assistant',
+      'activity'
     ])
     expect(modeOrder(['whatever', 'files', 'files'])).toEqual([
       'chat',
@@ -52,7 +57,8 @@ describe('modeOrder', () => {
       'notes',
       'tasks',
       'deck',
-      'assistant'
+      'assistant',
+      'activity'
     ])
   })
 
@@ -67,7 +73,8 @@ describe('modeOrder', () => {
       'notes',
       'tasks',
       'deck',
-      'assistant'
+      'assistant',
+      'activity'
     ])
   })
 
@@ -84,6 +91,7 @@ describe('modeOrder', () => {
       'tasks',
       'deck',
       'assistant',
+      'activity',
       'sc:b'
     ])
   })
@@ -108,6 +116,23 @@ describe('the bar and More', () => {
     expect(setUnderMore(['notes'], 'notes', true)).toEqual(['notes'])
     expect(setUnderMore(['notes', 'deck'], 'notes', false)).toEqual(['deck'])
   })
+
+  it('has Activity under More until it is placed on the bar, and back under More', () => {
+    const withActivity = [...shown, 'activity']
+    expect(barSplit(withActivity, underMore([], []))).toEqual({ bar: shown, more: ['activity'] })
+    const out = placeMore([], [], 'activity', false)
+    expect(out).toEqual({ railMore: [], railPlaced: ['activity'] })
+    expect(barSplit(withActivity, underMore(out.railMore, out.railPlaced)).bar).toContain('activity')
+    expect(placeMore(out.railMore, out.railPlaced, 'activity', true)).toEqual({
+      railMore: [],
+      railPlaced: []
+    })
+    // The others as before
+    expect(placeMore(['mail'], ['activity'], 'notes', true)).toEqual({
+      railMore: ['mail', 'notes'],
+      railPlaced: ['activity']
+    })
+  })
 })
 
 describe('the dock', () => {
@@ -129,6 +154,19 @@ describe('the dock', () => {
     })
     expect(dockSplit(shown, 1)).toEqual({ dock: [], more: shown })
     expect(dockSplit(shown, 0)).toEqual({ dock: [], more: shown })
+  })
+
+  it('keeps Activity under More, wherever it is in the order, until it is placed in the dock', () => {
+    const shown = ['chat', 'mail', 'activity', 'calendar']
+    expect(dockSplit(shown, 10, keptUnderMore([]))).toEqual({
+      dock: ['chat', 'mail', 'calendar'],
+      more: ['activity']
+    })
+    expect(dockSplit(shown, 3, keptUnderMore([]))).toEqual({
+      dock: ['chat', 'mail'],
+      more: ['activity', 'calendar']
+    })
+    expect(dockSplit(shown, 10, keptUnderMore(['activity']))).toEqual({ dock: shown, more: [] })
   })
 
   it('in the top bar, fits a few in a narrow window and more in a wide one', () => {

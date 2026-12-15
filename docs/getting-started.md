@@ -132,6 +132,9 @@ grid button): switch it off under **What's on the bar** in Settings, or right-cl
 under More**. More opens the apps and shortcuts put there; the pin on one puts it back on the bar. With
 everything on the bar there's no More button.
 
+**Activity** (what happened on your server, also in Chat's sidebar) is one of the apps too. It starts under
+More, in both styles; move it to the bar or into the dock like any other app.
+
 **Dock under the sidebar**: there's no bar at the far left. The server you're in sits at the top of the
 sidebar with its name and address; click it to switch to another server (or to a Microsoft 365 account
 shown as a hub of its own), to open the server's settings or to add one. The apps are a dock at the bottom

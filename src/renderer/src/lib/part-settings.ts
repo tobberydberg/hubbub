@@ -6,7 +6,10 @@ import type { SettingsPage } from './settings-index'
 // page its settings live in (Tasks and Deck's boards show in the calendar; meeting notes go into Notes;
 // suggested contacts come from your mail).
 
-export const PART_SETTINGS: Record<ModeId, { page: SettingsPage; section?: string }> = {
+/** The parts with settings (Activity has none) */
+export type PartWithSettings = Exclude<ModeId, 'activity'>
+
+export const PART_SETTINGS: Record<PartWithSettings, { page: SettingsPage; section?: string }> = {
   chat: { page: 'chat' },
   calls: { page: 'chat', section: 'calls' },
   mail: { page: 'mail' },

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, Ellipsis, Plus, Settings } from 'lucide-react'
-import { dockRoom, dockSplit, topDockRoom } from '@renderer/lib/rail'
+import { dockRoom, dockSplit, keptUnderMore, topDockRoom } from '@renderer/lib/rail'
 import { initials } from '@renderer/lib/messages'
 import { setApp, useApp, type AccountState } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
@@ -234,6 +234,7 @@ function Dock({ variant }: { variant: 'dock' | 'top' }) {
   const { t } = useTranslation()
   const a = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId] : undefined))
   const items = useRailItems(a)
+  const placed = usePrefs((s) => s.railPlaced)
   const root = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
   const windowWidth = useWindowWidth()
@@ -255,7 +256,7 @@ function Dock({ variant }: { variant: 'dock' | 'top' }) {
   }, [variant])
   const shown = items.map((i) => i.id)
   const room = variant === 'top' ? topDockRoom(windowWidth) : dockRoom(width)
-  const { dock, more } = dockSplit(shown, room)
+  const { dock, more } = dockSplit(shown, room, keptUnderMore(placed))
   const split = { shown, on: dock, more }
   const moves = useRailMoves(a?.info.id ?? '', 'dock', split, () => root.current)
   if (!a) return null

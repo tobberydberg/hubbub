@@ -303,6 +303,8 @@ export interface PrefsState {
   railStyle: RailStyle
   /** The bar style: the buttons put under More (parts and shortcuts, as in railOrder) */
   railMore: string[]
+  /** Parts that start under More (Activity) that you placed on the bar or in the dock (see MORE_AT_FIRST) */
+  railPlaced: string[]
   /** When the Calls view was last looked at, per server (unix time): missed calls since then are counted */
   callsSeen: Record<string, number>
   /** Your shortcuts in the left bar, per server */
@@ -591,6 +593,7 @@ export const usePrefs = create<PrefsState>()(
       railSimple: false,
       railStyle: 'bar',
       railMore: [],
+      railPlaced: [],
       railShortcuts: {},
       callsSeen: {},
       lastAccountId: null,
