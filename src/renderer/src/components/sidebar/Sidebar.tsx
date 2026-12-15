@@ -715,7 +715,7 @@ function RoomItem({ account, room }: { account: AccountState; room: Room }) {
         )}
         {outbox && (
           <span
-            className={`sidebar-outbox ${outbox}`}
+            className={`sidebar-outbox${outbox === 'held' ? ' held' : ''}`}
             title={outbox === 'held' ? t('sidebar.room.outboxHeld') : t('sidebar.room.outboxWaiting')}
             aria-label={outbox === 'held' ? t('sidebar.room.outboxHeld') : t('sidebar.room.outboxWaiting')}
           >

@@ -129,12 +129,27 @@ export function dropCopy(accountId: string, copy: OutboxCopy | undefined): void 
   void window.hubbub.chatOutbox.drop(accountId, copy.id).catch(() => undefined)
 }
 
-/** Past about 500 MB of copies waiting, says how much is kept on this computer (it doesn't stop anything) */
+/** Over about 500 MB of copies waiting, and said so: not said again until it's been below and over again */
+let overLarge = false
+const copiesNow = (): number => copiesSize(useOffline.getState().queues, useAttachments.getState().byDraft)
+
+/**
+ * When a file kept takes the copies waiting over about 500 MB, says how much is kept on this computer
+ * (it doesn't stop anything); once each time the total goes over
+ */
 export function warnIfLarge(): void {
-  const bytes = copiesSize(useOffline.getState().queues, useAttachments.getState().byDraft)
-  if (bytes > LARGE_COPIES)
+  const bytes = copiesNow()
+  if (bytes > LARGE_COPIES && !overLarge)
     showToast(t('notices:chatOutbox.large', { size: formatBytes(bytes) }), 'info', undefined, 12_000)
+  overLarge = bytes > LARGE_COPIES
 }
+
+// Below the line again (sent, or taken out): the next time over is said
+const belowAgain = (): void => {
+  if (overLarge && copiesNow() <= LARGE_COPIES) overLarge = false
+}
+useOffline.subscribe(belowAgain)
+useAttachments.subscribe(belowAgain)
 
 /** A file from a message box as it waits in the outbox: a copy is kept of one from this computer */
 async function outboxFile(accountId: string, f: PendingFile): Promise<OutboxFile> {

@@ -14,7 +14,9 @@ All notable changes to Hubbub are documented here. The format follows
   (picked, dragged in or pasted) are kept as copies on this computer and uploaded from there, so moving the
   original doesn't matter; past about 500 MB of waiting files Hubbub says how much it keeps. Waiting messages
   are kept when you quit, show with a small cloud in the sidebar, and are listed under **Messages** behind the
-  cloud button at the top right ("2 messages to Design team").
+  cloud button at the top right ("2 messages to Design team"). Started without a connection, Hubbub shows your
+  conversations as they were last time (their names, not what was said), so the waiting messages show in their
+  conversation; the server's list takes over as soon as it answers.
 
 ### Changed
 

@@ -1047,11 +1047,11 @@ a:hover {
   opacity: 0.5;
 }
 /* A message waiting in the outbox: its files, and how it stands */
-.post.outbox.waiting,
-.post.outbox.behind {
+.post.outbox.outbox-waiting,
+.post.outbox.outbox-behind {
   opacity: 0.75;
 }
-.post.outbox.held {
+.post.outbox.outbox-held {
   opacity: 1;
 }
 .outbox-status {
@@ -1059,7 +1059,7 @@ a:hover {
   align-items: center;
   gap: 4px;
 }
-.post.outbox.held .outbox-status {
+.post.outbox.outbox-held .outbox-status {
   color: var(--error-text-color);
 }
 .outbox-files {
@@ -1531,7 +1531,7 @@ a:hover {
   color: var(--error-text-color);
 }
 /* Waiting for the connection, as a copy on this computer */
-.composer-file.waiting {
+.composer-file.offline-copy {
   border-style: dashed;
 }
 .composer-file-retry {

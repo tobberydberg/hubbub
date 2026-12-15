@@ -79,7 +79,8 @@
     "summarizeDay": "Summarize the last day, with AI",
     "sharedItems": "Shared items",
     "info": "Info",
-    "openInBrowser": "Open in browser"
+    "openInBrowser": "Open in browser",
+    "earlierWhenConnected": "Offline: earlier messages load when you’re connected. What you send waits here and goes when you’re back."
   },
   "summaryBar": {
     "unread_one": "{{count}} unread message",
