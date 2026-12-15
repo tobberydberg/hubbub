@@ -33,9 +33,10 @@ import {
   BellOff
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import type { MailFolder, MailSummary } from '@shared/mail'
+import { isAddedMail, type MailFolder, type MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
-import { folderRows, labelKeyword, labelName } from '@renderer/lib/mail-folders'
+import { isMsMail } from '@renderer/api/mail-graph'
+import { folderRows, labelKeyword } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
 import { rawHeaders } from '@renderer/lib/mail-headers'
 import { setApp, showToast } from '@renderer/store/app'
@@ -43,6 +44,8 @@ import { useMail } from '@renderer/store/mail'
 import { followUpOnMail } from '@renderer/sync/followup'
 import { laterChoices } from '@renderer/lib/time'
 import { usePrefs } from '@renderer/store/prefs'
+import { useMailLabels } from '@renderer/store/mail-labels'
+import { labelDisplay, loadLabels, useLabelColors } from '@renderer/sync/mail-labels'
 import { sendMessage } from '@renderer/sync/actions'
 import {
   archive,
@@ -61,6 +64,7 @@ import {
   snoozeMessages,
   unsnoozeMessages
 } from '@renderer/sync/mail'
+import { mailServerKey } from '@renderer/sync/mail-added'
 import { pickTime } from '@renderer/sync/messaging'
 import { addTask } from '@renderer/sync/tasks'
 import { useFeatureOn, useHasTalk } from '@renderer/sync/features'
@@ -71,6 +75,7 @@ import { isMuted, muteConversations } from '@renderer/sync/mail-mute'
 import { ReaderOpsContext } from './reader-ops'
 import { domainOf } from '@renderer/lib/mail-block'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
+import { LabelDot } from './LabelChips'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
 
@@ -210,7 +215,10 @@ export function FolderPicker({
   )
 }
 
-/** Labels on the messages: tick to add or remove, or make a new one */
+/**
+ * Labels on the messages: type to find one or make a new one, tick to add or remove; each in its colour;
+ * and a way to Settings → Mail → Labels
+ */
 export function LabelPicker({
   accountId,
   anchor,
@@ -224,64 +232,95 @@ export function LabelPicker({
 }) {
   const { t } = useTranslation(['mail', 'common'])
   const backend = useMail((s) => s.accounts[accountId]?.backend)
-  const imapLabels = usePrefs((s) => s.mailLabels[accountId] ?? NONE)
+  const account = messages[0]?.account ?? ''
+  // (an added mail account's under its own id)
+  const imapLabels = usePrefs((s) => s.mailLabels[mailServerKey(accountId, account)] ?? NONE)
+  const set = useMailLabels((s) => s.sets[accountId]?.[account])
+  const colorOf = useLabelColors(accountId)
   const [name, setName] = useState('')
-  const known =
-    backend === 'imap'
-      ? [
-          ...new Set([
-            '$label1',
-            '$label2',
-            '$label3',
-            '$label4',
-            '$label5',
-            ...imapLabels,
-            ...messages.flatMap((m) => m.labels)
-          ])
-        ]
-      : [...new Set([...ncTagNames.keys(), ...messages.flatMap((m) => m.labels)])]
-  const display = (l: string): string => ncTagNames.get(l) ?? labelName(l)
+  const microsoft = isMsMail(account)
+  const known = [
+    ...new Set([
+      ...(set?.labels.map((l) => l.keyword) ?? []),
+      // Until the server has said (and the labels every mail program shares)
+      ...(microsoft
+        ? []
+        : backend === 'imap' || isAddedMail(account)
+          ? ['$label1', '$label2', '$label3', '$label4', '$label5', ...imapLabels]
+          : ncTagNames.keys()),
+      ...messages.flatMap((m) => m.labels)
+    ])
+  ]
+  const q = name.trim().toLowerCase()
+  const shown = known.filter((l) => !q || labelDisplay(l).toLowerCase().includes(q))
+  const exact = known.find((l) => labelDisplay(l).toLowerCase() === q)
+  const toggle = (l: string): void => {
+    onClose()
+    void setLabel(accountId, messages, l, !messages.every((m) => m.labels.includes(l)))
+  }
   const add = (): void => {
     const n = name.trim()
     if (!n) return
+    if (exact) return toggle(exact)
     onClose()
-    const existing = known.find((l) => display(l).toLowerCase() === n.toLowerCase())
-    void setLabel(accountId, messages, existing ?? (backend === 'imap' ? labelKeyword(n) : n), true)
+    void setLabel(accountId, messages, !microsoft && backend === 'imap' ? labelKeyword(n) : n, true).then(
+      () => loadLabels(accountId, true)
+    )
   }
   return (
     <Popover anchor={anchor} onClose={onClose} className="popover menu mail-picker" role="menu">
       <div className="menu-title">{t('sidebar.labels')}</div>
+      <input
+        className="input mail-picker-filter"
+        autoFocus
+        placeholder={t('labelUx.find')}
+        aria-label={t('labelUx.find')}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          if (shown.length === 1 && !exact && q) toggle(shown[0])
+          else add()
+        }}
+      />
       <div className="mail-picker-list">
-        {known.map((l) => {
+        {shown.map((l) => {
           const all = messages.every((m) => m.labels.includes(l))
           return (
             <button
               key={l}
-              className="menu-item"
-              onClick={() => {
-                onClose()
-                void setLabel(accountId, messages, l, !all)
-              }}
+              className="menu-item mail-picker-label"
+              role="menuitemcheckbox"
+              aria-checked={all}
+              onClick={() => toggle(l)}
             >
-              <Tag size={16} />
-              <span>{display(l)}</span>
-              {all && <Check size={16} className="menu-check" />}
+              <span className={`mail-picker-tick${all ? ' on' : ''}`}>
+                {all && <Check size={12} strokeWidth={3} />}
+              </span>
+              <LabelDot color={colorOf(account, l)} />
+              <span>{labelDisplay(l)}</span>
             </button>
           )
         })}
+        {q && !exact && (
+          <button className="menu-item" onClick={add}>
+            <Plus size={16} />
+            <span>{t('labelUx.create', { name: name.trim() })}</span>
+          </button>
+        )}
+        {!shown.length && !q && <div className="mail-picker-none">{t('labelUx.none')}</div>}
       </div>
-      <div className="mail-picker-new">
-        <input
-          className="input"
-          placeholder={t('picker.newLabel')}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && add()}
-        />
-        <button className="icon-btn" title={t('common:actions.add')} disabled={!name.trim()} onClick={add}>
-          <Plus size={16} />
-        </button>
-      </div>
+      <MenuSeparator />
+      <button
+        className="menu-item"
+        onClick={() => {
+          onClose()
+          setApp({ modal: { type: 'settings', tab: 'mail', section: 'labels' } })
+        }}
+      >
+        <Tag size={16} />
+        <span>{t('labelUx.manage')}</span>
+      </button>
     </Popover>
   )
 }

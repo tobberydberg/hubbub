@@ -1,4 +1,4 @@
-import type { MailSummary } from '@shared/mail'
+import { isAddedMail, type MailSummary } from '@shared/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
 import { t } from '@renderer/i18n'
 import {
@@ -15,6 +15,7 @@ import {
   type BlockWhere
 } from '@renderer/lib/mail-block'
 import { parseQuery } from '@renderer/lib/mail-query'
+import { buildRules, parseRules, type MailRule } from '@renderer/lib/sieve-rules'
 import { setApp, showToast } from '@renderer/store/app'
 import { mailOf } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
@@ -47,6 +48,16 @@ async function junkPath(accountId: string, account: string): Promise<string> {
   return (await backendOf(accountId).ensureRole(account, 'junk')).path
 }
 
+/**
+ * An added mail account's own Sieve script (on its own mail server, ManageSieve), changed: Hubbub's rules
+ * in it as the change makes them, the rest kept as it is
+ */
+async function changeAddedScript(account: string, change: (rules: MailRule[]) => MailRule[]): Promise<void> {
+  const got = await window.hubbub.imap.sieveScripts(account)
+  const own = parseRules(got.script)
+  await window.hubbub.imap.saveSieveScript(account, buildRules(change(own.rules), own.rest))
+}
+
 /** Puts the block where it's kept: the Sieve script, Outlook's inbox rules, or (failing those) Hubbub */
 async function keepBlock(
   accountId: string,
@@ -67,6 +78,17 @@ async function keepBlock(
     } catch (err) {
       // Outlook's rules need a permission Hubbub may not have been given: Hubbub does it instead
       window.hubbub.diagnostics.log('warn', `Blocking: no Outlook rule made (${errorText(err)})`)
+      return { where: 'hubbub' }
+    }
+  }
+  // An added account: a rule on its own mail server, where it has a filter server
+  if (isAddedMail(account)) {
+    try {
+      const junk = await junkPath(accountId, account)
+      await changeAddedScript(account, (rules) => withBlock(rules, value, true, junk, name))
+      return { where: 'sieve' }
+    } catch (err) {
+      window.hubbub.diagnostics.log('warn', `Blocking: no Sieve rule made (${errorText(err)})`)
       return { where: 'hubbub' }
     }
   }
@@ -152,7 +174,9 @@ export function blockSender(accountId: string, m: MailSummary, domain: boolean):
 /** Takes a block away (its rule too); mail already in Junk stays there */
 export async function unblockSender(accountId: string, b: BlockedSender): Promise<void> {
   try {
-    if (b.where === 'sieve') {
+    if (b.where === 'sieve' && isAddedMail(b.account)) {
+      await changeAddedScript(b.account, (rules) => withBlock(rules, b.value, false, '', ''))
+    } else if (b.where === 'sieve') {
       const rules = await mailRules(accountId)
       if (rules.some((r) => r.id === BLOCK_RULE_ID)) {
         const saved = await saveMailRules(accountId, withBlock(rules, b.value, false, '', ''))

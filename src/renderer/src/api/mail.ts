@@ -1,36 +1,46 @@
 import { t } from '@renderer/i18n'
 import type { QueryValue } from '@shared/ipc'
-import type {
-  MailAccountInfo,
-  MailAddress,
-  MailBody,
-  MailFolder,
-  MailFolderRole,
-  MailIdentity,
-  MailQuery,
-  MailSource,
-  MailSummary,
-  OutgoingAttachment,
-  OutgoingMail,
-  SecurityStatus
+import {
+  isAddedMail,
+  type MailAccountInfo,
+  type MailAddress,
+  type MailBody,
+  type MailFolder,
+  type MailFolderRole,
+  type MailIdentity,
+  type MailLabelSet,
+  type MailQuery,
+  type MailQuota,
+  type MailSource,
+  type MailSummary,
+  type OutgoingAttachment,
+  type OutgoingMail,
+  type SecurityStatus
 } from '@shared/mail'
 import { nextcloudFilter } from '@renderer/lib/mail-query'
+import { labelKeyword } from '@renderer/lib/mail-folders'
+import { cleanColor } from '@renderer/lib/mail-labels'
 import { oldestFirst, OLDEST_CAP, type MailListOrder, type ReadThrough } from '@renderer/lib/mail-list-view'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { graphMailBackend } from './mail-graph'
+import { addedMailBackend, addedShown } from './mail-added'
 import { mailboxChanged, syncMailbox } from './mail-sync'
 
 // Mail's ways to the mail: Nextcloud Mail (its web API on the user's server), the mail server itself
-// (IMAP and SMTP, done by the main process) and Microsoft accounts (Graph, see mail-graph). All look the
-// same to the rest of Hubbub.
+// (IMAP and SMTP, done by the main process), Microsoft accounts (Graph, see mail-graph) and mail accounts
+// added in Hubbub (each a mail server of its own, see mail-added). All look the same to the rest of Hubbub.
 
-export type MailBackendKind = 'nextcloud' | 'imap' | 'graph'
+export type MailBackendKind = 'nextcloud' | 'imap' | 'graph' | 'added'
+
+/** Mail read and sent by the main process (the server's mail server, or an added account's) */
+export const onMailServer = (kind: MailBackendKind): boolean => kind === 'imap' || kind === 'added'
 
 /** Where a draft is kept: in Nextcloud Mail (before it goes to Drafts), or in the Drafts folder */
 export type DraftRef =
   | { kind: 'nextcloud'; id: number }
-  | { kind: 'imap'; folder: string; uid: number }
+  /** `account`: an added mail account's Drafts */
+  | { kind: 'imap'; folder: string; uid: number; account?: string }
   /** In a Microsoft account's Drafts: the mail account ("ms:<account>") and the message */
   | { kind: 'graph'; account: string; id: string }
 
@@ -114,6 +124,22 @@ export interface MailBackend {
   securityStatus(identity: MailIdentity, recipients: string[]): Promise<SecurityStatus>
   /** Which kinds of protection it can send: both locally, or S/MIME through Nextcloud Mail */
   sends: { pgp: boolean; smime: boolean }
+  // Labels, managed (see sync/mail-labels.ts), and how full the mailbox is
+  /** A mail account's labels, with their colours, and counts where they're cheap to know */
+  labels?(account: string): Promise<MailLabelSet>
+  /** Makes a label, before any message has it; its keyword */
+  createLabel?(account: string, name: string, color: string): Promise<string>
+  setLabelColor?(account: string, keyword: string, color: string): Promise<void>
+  /** Renames a label, on its messages too (`job` tells how far it is); its keyword now */
+  renameLabel?(account: string, keyword: string, name: string, color: string, job: string): Promise<string>
+  /** Takes a label away, from its messages too */
+  deleteLabel?(account: string, keyword: string, job: string): Promise<void>
+  /** How many messages have a label; null when the server can't say cheaply */
+  labelCount?(account: string, keyword: string): Promise<number | null>
+  /** Marks all mail with a label read */
+  labelRead?(account: string, keyword: string): Promise<void>
+  /** How full the mailbox is; null when the server doesn't say */
+  quota?(account: string): Promise<MailQuota | null>
 }
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
@@ -163,6 +189,7 @@ interface NcMessage {
 const readThrough = new Map<string, ReadThrough>()
 
 interface NcTag {
+  id?: number
   imapLabel: string
   displayName?: string
   color?: string
@@ -304,6 +331,17 @@ export const ncTagNames = {
   set: (label: string, name: string): void => void learnedTags.set(label, name)
 }
 
+/** Nextcloud Mail's tags as seen (on messages or its page), by keyword: their ids and colours */
+const ncTagInfo = new Map<string, { id?: number; color?: string }>()
+const learnTag = (tag: NcTag): void => {
+  if (tag.displayName) ncTagNames.set(tag.imapLabel, tag.displayName)
+  const known = ncTagInfo.get(tag.imapLabel)
+  ncTagInfo.set(tag.imapLabel, {
+    id: tag.id ?? known?.id,
+    color: tag.color ?? known?.color
+  })
+}
+
 const ROLE_FIELDS: [MailFolderRole, keyof NcAccount][] = [
   ['drafts', 'draftsMailboxId'],
   ['sent', 'sentMailboxId'],
@@ -324,6 +362,12 @@ const ROLE_FOLDER_NAMES: Record<MailFolderRole, string> = {
 }
 
 const hasRecipients = (m: OutgoingMail): boolean => m.to.length + m.cc.length + m.bcc.length > 0
+
+/** A search with a label, as Nextcloud Mail takes it: by the tag's id */
+const withTag = (filter: string, label: string | undefined): string => {
+  const id = label ? ncTagInfo.get(label)?.id : undefined
+  return id ? [filter, `tags:${id}`].filter(Boolean).join(' ') : filter
+}
 
 function nextcloudBackend(accountId: string): MailBackend {
   let accounts: NcAccount[] = []
@@ -409,6 +453,17 @@ function nextcloudBackend(accountId: string): MailBackend {
       })
     )
     if (failed.length) throw new Error(failed[0])
+  }
+
+  /** A tag's id in Nextcloud Mail, read from its page when it hasn't been seen yet */
+  const tagId = async (keyword: string): Promise<number> => {
+    let id = ncTagInfo.get(keyword)?.id
+    if (!id) {
+      for (const tag of (await window.hubbub.mail.ncTags(accountId).catch(() => null)) ?? []) learnTag(tag)
+      id = ncTagInfo.get(keyword)?.id
+    }
+    if (!id) throw new Error(t('notices:mailApi.notAvailable'))
+    return id
   }
 
   /** Attachments as Nextcloud Mail takes them: uploaded ones by id, files by path, messages by id */
@@ -546,7 +601,7 @@ function nextcloudBackend(accountId: string): MailBackend {
               limit,
               view: 'singleton',
               ...(from ? { cursor: Number(from) } : {}),
-              ...(query ? { filter: nextcloudFilter(query) } : {})
+              ...(query ? { filter: withTag(nextcloudFilter(query), query.label) } : {})
             },
             timeoutMs: 60_000
           })
@@ -558,8 +613,7 @@ function nextcloudBackend(accountId: string): MailBackend {
           await sync(folder, true)
           list = await ask()
         }
-        for (const m of list)
-          for (const tag of tagsOf(m)) if (tag.displayName) ncTagNames.set(tag.imapLabel, tag.displayName)
+        for (const m of list) for (const tag of tagsOf(m)) learnTag(tag)
         const messages = list.map((m) => ncSummary(m, folder.account))
         const last = list[list.length - 1]
         return { messages, ...(list.length >= limit && last?.dateInt ? { next: String(last.dateInt) } : {}) }
@@ -789,6 +843,77 @@ function nextcloudBackend(accountId: string): MailBackend {
     async sendReceipt(m) {
       await nc(accountId, 'POST', `/messages/${m.id}/mdn`)
     },
+    async labels() {
+      const page = await window.hubbub.mail.ncTags(accountId).catch(() => null)
+      for (const tag of page ?? []) learnTag(tag)
+      // Without its page: Nextcloud Mail's usual ones and those seen on messages
+      const keywords = page ? page.map((x) => x.imapLabel) : ncTagNames.keys()
+      return {
+        labels: keywords.map((keyword) => ({
+          keyword,
+          ...(ncTagNames.get(keyword) ? { name: ncTagNames.get(keyword) } : {}),
+          ...(cleanColor(ncTagInfo.get(keyword)?.color)
+            ? { color: cleanColor(ncTagInfo.get(keyword)?.color) }
+            : {})
+        })),
+        colors: 'server',
+        counted: false
+      }
+    },
+    async createLabel(_account, name, color) {
+      const tag = unwrap<NcTag>(await nc(accountId, 'POST', '/tags', { body: { displayName: name, color } }))
+      if (!tag?.imapLabel) throw new Error(t('notices:mailApi.labelNotMade'))
+      learnTag({ ...tag, displayName: tag.displayName ?? name, color: tag.color ?? color })
+      return tag.imapLabel
+    },
+    async setLabelColor(_account, keyword, color) {
+      const id = await tagId(keyword)
+      const tag = unwrap<NcTag>(
+        await nc(accountId, 'PUT', `/tags/${id}`, {
+          body: { displayName: ncTagNames.get(keyword) ?? keyword, color }
+        })
+      )
+      learnTag({ ...tag, imapLabel: keyword, color })
+    },
+    async renameLabel(_account, keyword, name, color) {
+      // Nextcloud Mail keeps a tag's keyword: only its name changes, the messages stay as they are
+      const id = await tagId(keyword)
+      await nc(accountId, 'PUT', `/tags/${id}`, { body: { displayName: name, color } })
+      learnTag({ id, imapLabel: keyword, displayName: name, color })
+      return keyword
+    },
+    async deleteLabel(account, keyword) {
+      // Off every message of every account of yours, and gone from the list
+      const id = await tagId(keyword)
+      await nc(accountId, 'DELETE', `/tags/${Number(account)}/delete/${id}`)
+      ncTagInfo.delete(keyword)
+    },
+    labelCount: async () => null,
+    async labelRead(account, keyword) {
+      const id = await tagId(keyword)
+      for (const folder of folderLists.get(account) ?? (await folders(account))) {
+        if (!folder.selectable || !folder.unread) continue
+        const list = await nc<NcMessage[]>(accountId, 'GET', '/messages', {
+          query: { mailboxId: Number(folder.id), limit: 200, filter: `tags:${id} is:unread` }
+        }).catch(() => [] as NcMessage[])
+        await each(
+          list.filter((m) => !m.flags?.seen).map((m) => ncSummary(m, account)),
+          (m) => nc(accountId, 'PUT', `/messages/${m.id}/flags`, { body: { flags: { seen: true } } })
+        )
+      }
+    },
+    async quota(account) {
+      try {
+        const q = unwrap<{ usage?: number; limit?: number }>(
+          await nc(accountId, 'GET', `/accounts/${Number(account)}/quota`)
+        )
+        return q && Number(q.limit) > 0 ? { used: Number(q.usage) || 0, limit: Number(q.limit) } : null
+      } catch (err) {
+        // 501: the mail server doesn't say
+        if (err instanceof NcError && (err.status === 501 || err.status === 404)) return null
+        throw err
+      }
+    },
     async suggest(term) {
       const list = await nc<{ label?: string; email?: string | string[] }[]>(
         accountId,
@@ -822,6 +947,8 @@ const IMAP_FLAGS: Record<string, string> = {
 
 function imapBackend(accountId: string): MailBackend {
   const api = window.hubbub.mail
+  // An added mail account's messages say whose they are (the main process reads them under its id)
+  const tag = isAddedMail(accountId) ? { account: accountId } : {}
   const byFolder = (ms: MailSummary[]): Map<string, number[]> => {
     const map = new Map<string, number[]>()
     for (const m of ms) map.set(m.folder, [...(map.get(m.folder) ?? []), Number(m.id)])
@@ -881,8 +1008,8 @@ function imapBackend(accountId: string): MailBackend {
     },
     thread: (m) => api.thread(accountId, m.folder, Number(m.id)),
     body: (m, remote) =>
-      api.body(accountId, { kind: 'imap', folder: m.folder, uid: Number(m.id) }, { remote }),
-    source: (m) => ({ kind: 'imap', folder: m.folder, uid: Number(m.id) }),
+      api.body(accountId, { kind: 'imap', folder: m.folder, uid: Number(m.id), ...tag }, { remote }),
+    source: (m) => ({ kind: 'imap', folder: m.folder, uid: Number(m.id), ...tag }),
     async setFlags(ms, change) {
       const add: string[] = []
       const remove: string[] = []
@@ -949,7 +1076,7 @@ function imapBackend(accountId: string): MailBackend {
     },
     async saveDraft(mail, previous) {
       const r = await api.saveDraft(accountId, strip(mail), previous?.kind === 'imap' ? previous : undefined)
-      return r ? { kind: 'imap', ...r } : null
+      return r ? { kind: 'imap', ...r, ...tag } : null
     },
     async deleteDraft(ref) {
       if (ref.kind === 'imap') await api.remove(accountId, ref.folder, [ref.uid]).catch(() => undefined)
@@ -980,9 +1107,93 @@ function imapBackend(accountId: string): MailBackend {
       )
     },
     sendReceipt: (m, from) =>
-      api.sendReceipt(accountId, { kind: 'imap', folder: m.folder, uid: Number(m.id) }, from)
+      api.sendReceipt(accountId, { kind: 'imap', folder: m.folder, uid: Number(m.id), ...tag }, from),
+    ...imapLabelMethods(accountId)
   }
   return backend
+}
+
+/**
+ * Labels on the mail server: those on messages, read from its folders, with those made here (kept as
+ * `mailLabels`, so one not used yet stays); colours on the server where it can keep them (METADATA), else
+ * on this computer (`mailLabelColors`)
+ */
+function imapLabelMethods(accountId: string): Partial<MailBackend> {
+  const api = window.hubbub.mail
+  const prefs = usePrefs.getState
+  const known = (): string[] => prefs().mailLabels[accountId] ?? []
+  const keep = (list: string[]): void => {
+    const now = known()
+    if (list.length !== now.length || list.some((k, i) => k !== now[i]))
+      prefs().set({ mailLabels: { ...prefs().mailLabels, [accountId]: list } })
+  }
+  const localColors = (): Record<string, string> => prefs().mailLabelColors[accountId] ?? {}
+  const keepLocal = (change: { set?: Record<string, string>; remove?: string[] }): void => {
+    const next = { ...localColors(), ...change.set }
+    for (const k of change.remove ?? []) delete next[k]
+    prefs().set({ mailLabelColors: { ...prefs().mailLabelColors, [accountId]: next } })
+  }
+  /** On the server when it keeps colours, else here */
+  const colors = async (change: { set?: Record<string, string>; remove?: string[] }): Promise<void> => {
+    if (!(await api.setLabelColors(accountId, change))) keepLocal(change)
+  }
+  return {
+    async labels() {
+      const scan = await api.labels(accountId)
+      const counts = new Map(scan.labels.map((l) => [l.keyword, l.count]))
+      const kept = scan.colors ?? localColors()
+      // On a server that keeps colours, a label not on any message lives on there; else only here
+      const list = [
+        ...new Set([
+          ...known().filter((k) => counts.has(k) || !scan.colors || k in scan.colors),
+          ...scan.labels.map((l) => l.keyword),
+          ...Object.keys(scan.colors ?? {})
+        ])
+      ]
+      keep(list)
+      return {
+        labels: list.map((keyword) => ({
+          keyword,
+          count: counts.get(keyword) ?? 0,
+          ...(kept[keyword] ? { color: kept[keyword] } : {})
+        })),
+        colors: scan.colors ? 'server' : 'local',
+        counted: true
+      }
+    },
+    async createLabel(_account, name, color) {
+      const keyword = labelKeyword(name)
+      if (!keyword) throw new Error(t('notices:mailApi.labelNotMade'))
+      if (!known().includes(keyword)) keep([...known(), keyword])
+      await colors({ set: { [keyword]: color } })
+      return keyword
+    },
+    setLabelColor: (_account, keyword, color) => colors({ set: { [keyword]: color } }),
+    async renameLabel(_account, keyword, name, color, job) {
+      const to = labelKeyword(name)
+      if (!to) throw new Error(t('notices:mailApi.labelNotMade'))
+      if (to !== keyword) await api.relabel(accountId, keyword, to, job)
+      await colors({ set: { [to]: color }, ...(to !== keyword ? { remove: [keyword] } : {}) })
+      keep([
+        ...new Set(
+          known()
+            .map((k) => (k === keyword ? to : k))
+            .concat(to)
+        )
+      ])
+      return to
+    },
+    async deleteLabel(_account, keyword, job) {
+      await api.relabel(accountId, keyword, null, job)
+      await colors({ remove: [keyword] })
+      keep(known().filter((k) => k !== keyword))
+    },
+    labelCount: (_account, keyword) => api.labelCount(accountId, keyword),
+    async labelRead(_account, keyword) {
+      await api.labelRead(accountId, keyword)
+    },
+    quota: () => api.quota(accountId)
+  }
 }
 
 const backends = new Map<string, MailBackend>()
@@ -997,7 +1208,13 @@ export function mailBackend(accountId: string, kind: MailBackendKind): MailBacke
         ? nextcloudBackend(accountId)
         : kind === 'graph'
           ? graphMailBackend(accountId)
-          : imapBackend(accountId)
+          : kind === 'added'
+            ? addedMailBackend(
+                accountId,
+                () => addedShown(accountId),
+                (id) => mailBackend(id, 'imap')
+              )
+            : imapBackend(accountId)
     backends.set(key, b)
   }
   return b

@@ -18,6 +18,7 @@ import { openEvent, openInvitations, showCalendar } from './calendar'
 import { calendarOn } from './calendar-access'
 import { featureOn, hasMail, hasNotes } from './features'
 import { backendOf, searchMail, setStarred, showMail, snoozeMessages, unsnoozeMessages } from './mail'
+import { mailServerKey, onceHere } from './mail-added'
 import { removeReminder } from './messaging'
 import { openNote } from './notes'
 import { openMailMessage } from './person'
@@ -75,6 +76,8 @@ async function mailItems(accountId: string): Promise<FollowEntry[]> {
   const backend = backendOf(accountId)
   const out: FollowEntry[] = []
   for (const acc of await backend.accounts()) {
+    // An added account shown with more servers is followed up in one
+    if (!onceHere(accountId, acc.id)) continue
     const folders = await backend.folders(acc.id)
     for (const role of ['inbox', 'archive'] as const) {
       const folder = folders.find((f) => f.role === role)
@@ -94,7 +97,9 @@ async function mailItems(accountId: string): Promise<FollowEntry[]> {
     }
     const snoozed = folders.find((f) => f.role === 'snoozed')
     if (snoozed) {
-      const until = await window.hubbub.mail.snoozed(accountId).catch(() => ({}) as Record<number, number>)
+      const until = await window.hubbub.mail
+        .snoozed(mailServerKey(accountId, acc.id))
+        .catch(() => ({}) as Record<number, number>)
       const list = await backend.list(snoozed, undefined, null).catch(() => ({ messages: [] }))
       for (const m of list.messages.slice(0, MAIL_CAP)) {
         const src = backend.source(m)

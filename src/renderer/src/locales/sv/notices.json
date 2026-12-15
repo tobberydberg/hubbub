@@ -1125,5 +1125,25 @@
   "noTalk": {
     "notOnServer": "Den här servern har inte den appen",
     "linkWithoutTalk": "{{server}} har inte Talk, så det finns ingen konversation att öppna där."
+  },
+  "mailLabels": {
+    "colorFailed": "Färgen på ”{{name}}” kunde inte ändras: {{error}}",
+    "createFailed": "Etiketten ”{{name}}” kunde inte skapas: {{error}}",
+    "renameFailed": "”{{name}}” kunde inte byta namn: {{error}}",
+    "deleteFailed": "”{{name}}” kunde inte tas bort: {{error}}",
+    "readFailed": "E-posten med ”{{name}}” kunde inte markeras som läst: {{error}}",
+    "renamed": "Bytte namn på ”{{from}}” till ”{{to}}”",
+    "deleted": "Tog bort etiketten ”{{name}}”",
+    "newTitle": "Ny etikett",
+    "name": "Etikettens namn",
+    "create": "Skapa",
+    "renameTitle": "Byt namn på ”{{name}}”",
+    "rename": "Byt namn",
+    "deleteTitle": "Ta bort ”{{name}}”?",
+    "deleteBody_zero": "Inget meddelande har etiketten: den tas bara bort från listan.",
+    "deleteBody_one": "Etiketten tas bort från {{count}} meddelande, på servern, så att den försvinner i andra e-postprogram också.",
+    "deleteBody_other": "Etiketten tas bort från {{count}} meddelanden, på servern, så att den försvinner i andra e-postprogram också.",
+    "deleteBodyUnknown": "Etiketten tas bort från alla meddelanden som har den, på servern, så att den försvinner i andra e-postprogram också.",
+    "delete": "Ta bort etiketten"
   }
 }

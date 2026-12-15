@@ -129,6 +129,10 @@ const REACHABLE_BEFORE = [
   'filesOpenOutside',
   // Mail's folders for all accounts (added after the regrouping)
   'mailUnified',
+  // Mail's preview lines, labels in the list and their colours (added after the regrouping)
+  'mailPreview',
+  'mailLabelsInList',
+  'mailLabelColors',
   // Advanced
   'sendOnCtrlEnter',
   'convertEmoticons',
@@ -278,7 +282,9 @@ describe('Searching Settings', () => {
     expect(first('imap')).toBe('mail#account:Mail account')
     expect(first('smtp')).toBe('mail#account:Mail account')
     expect(first('signature')).toBe('mail#signatures:Signatures')
-    expect(first('icloud')).toBe('calendar#other-calendars:Calendars from elsewhere')
+    expect(titles('icloud')).toEqual(expect.arrayContaining(['Calendars from elsewhere', 'Mail accounts']))
+    expect(first('gmail')).toBe('mail#mail-accounts:Mail accounts')
+    expect(first('app password')).toBe('mail#mail-accounts:Mail accounts')
     expect(first('organizer')).toBe('calendar#addresses:Your email addresses')
     expect(first('teams')).toBe('appearance#conversations:Message layout')
     expect(first('push to talk')).toBe('chat#devices:Push to talk')

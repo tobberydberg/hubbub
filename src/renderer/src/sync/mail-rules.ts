@@ -17,6 +17,7 @@ import { updateMailRules, useMailRules } from '@renderer/store/mail-rules'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMail } from '@renderer/store/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
+import { isAddedMail } from '@shared/mail'
 import { ownAddresses } from './mail'
 
 // Mail rules (Sieve) in Hubbub: the active Sieve script read through Nextcloud Mail (its Sieve script
@@ -98,7 +99,9 @@ export async function rulesMailAccount(accountId: string): Promise<string | null
     const email = (
       p.via === 'nextcloud' ? p.account.emailAddress : imap?.email || imap?.username || ''
     ).toLowerCase()
-    const shown = (useMail.getState().accounts[accountId]?.accounts ?? []).filter((a) => !isMsMail(a.id))
+    const shown = (useMail.getState().accounts[accountId]?.accounts ?? []).filter(
+      (a) => !isMsMail(a.id) && !isAddedMail(a.id)
+    )
     // Nextcloud Mail's account itself, when Mail reads through it
     if (p.via === 'nextcloud' && shown.some((a) => a.id === String(p.account.id))) return String(p.account.id)
     return shown.find((a) => a.email.toLowerCase() === email)?.id ?? null

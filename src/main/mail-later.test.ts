@@ -27,7 +27,7 @@ vi.mock('./mail-send', () => ({
   onSendProgress: () => undefined
 }))
 
-const { schedule, scheduledAction, scheduledOf, sendDue } = await import('./mail-later')
+const { forgetLaterOf, schedule, scheduledAction, scheduledOf, sendDue } = await import('./mail-later')
 const { SendError } = await import('./mail-send-errors')
 
 const mail: OutgoingMail = {
@@ -49,6 +49,29 @@ function held(): { done: (err?: Error) => void } {
   )
   return { done: (err) => done(err) }
 }
+
+describe('an added mail account removed', () => {
+  beforeEach(() => files.clear())
+
+  it('forgets its messages to send later and its snoozes, not the others’', async () => {
+    await schedule('added-aaaaaaaaaaaa', mail, Date.now() + 60_000)
+    await schedule('b', mail, Date.now() + 60_000)
+    files.set('mail-snoozed.json', [
+      { accountId: 'added-aaaaaaaaaaaa', messageId: '<1@x>', folder: 'INBOX', until: 1 },
+      { accountId: 'b', messageId: '<2@x>', folder: 'INBOX', until: 1 }
+    ])
+    forgetLaterOf('added-aaaaaaaaaaaa')
+    expect(scheduledOf('added-aaaaaaaaaaaa')).toEqual([])
+    expect(scheduledOf('b')).toHaveLength(1)
+    expect(files.get('mail-snoozed.json')).toEqual([
+      { accountId: 'b', messageId: '<2@x>', folder: 'INBOX', until: 1 }
+    ])
+    // Nothing of its: nothing written
+    files.delete('mail-scheduled.json')
+    forgetLaterOf('added-aaaaaaaaaaaa')
+    expect(files.has('mail-scheduled.json')).toBe(false)
+  })
+})
 
 describe('a message to send later', () => {
   beforeEach(() => {

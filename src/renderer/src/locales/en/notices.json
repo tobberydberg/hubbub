@@ -1125,5 +1125,25 @@
   "noTalk": {
     "notOnServer": "This server doesn’t have that app",
     "linkWithoutTalk": "{{server}} doesn’t have Talk, so there’s no conversation to open there."
+  },
+  "mailLabels": {
+    "colorFailed": "The colour of “{{name}}” couldn’t be changed: {{error}}",
+    "createFailed": "The label “{{name}}” couldn’t be made: {{error}}",
+    "renameFailed": "“{{name}}” couldn’t be renamed: {{error}}",
+    "deleteFailed": "“{{name}}” couldn’t be deleted: {{error}}",
+    "readFailed": "The mail with “{{name}}” couldn’t be marked as read: {{error}}",
+    "renamed": "Renamed “{{from}}” to “{{to}}”",
+    "deleted": "Deleted the label “{{name}}”",
+    "newTitle": "New label",
+    "name": "Label name",
+    "create": "Create",
+    "renameTitle": "Rename “{{name}}”",
+    "rename": "Rename",
+    "deleteTitle": "Delete “{{name}}”?",
+    "deleteBody_zero": "No message has the label: it’s only taken off the list.",
+    "deleteBody_one": "The label is taken off {{count}} message, on the server, so other mail apps lose it too.",
+    "deleteBody_other": "The label is taken off {{count}} messages, on the server, so other mail apps lose it too.",
+    "deleteBodyUnknown": "The label is taken off every message that has it, on the server, so other mail apps lose it too.",
+    "delete": "Delete label"
   }
 }

@@ -1,60 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { MailAccountInfo } from '@shared/mail'
 import { ACCOUNT_NAME_MAX } from '@renderer/lib/mail-accounts'
-import { useMail } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
-import { backendOf } from '@renderer/sync/mail'
-import { setMailAccountName, useMailAccountNames } from '@renderer/sync/mail-accounts'
 import { Toggle } from '../../common/Modal'
 import { Row } from './ui'
 
-// Settings for Mail's list: the names of your mail accounts (Mail → Account), and how the list shows mail
-// (Mail → Reading): sender pictures, how unread mail shows, and conversations unfolded in the list.
-
-/** A name for each of a server's mail accounts, shown instead of its address */
-export function MailAccountNames({ accountId }: { accountId: string }) {
-  const { t } = useTranslation('settings')
-  const shown = useMail((s) => s.accounts[accountId]?.accounts)
-  const [read, setRead] = useState<MailAccountInfo[] | null>(null)
-  const names = useMailAccountNames(accountId)
-  // Mail not opened yet: its accounts read for this
-  useEffect(() => {
-    if (shown) return
-    let current = true
-    void backendOf(accountId)
-      .accounts()
-      .then((list) => current && setRead(list))
-      .catch(() => undefined)
-    return () => {
-      current = false
-    }
-  }, [accountId, shown])
-  const accounts = shown ?? read ?? []
-  return (
-    <>
-      {accounts.map((a) => (
-        <Row
-          key={a.id}
-          title={
-            accounts.length > 1 ? t('mailList.name.titleFor', { address: a.email }) : t('mailList.name.title')
-          }
-          sub={t('mailList.name.sub')}
-        >
-          <NameInput
-            key={names?.[a.id] ?? ''}
-            initial={names?.[a.id] ?? ''}
-            address={a.email}
-            onSave={(name) => setMailAccountName(accountId, a.id, name)}
-          />
-        </Row>
-      ))}
-    </>
-  )
-}
+// Settings for Mail's list: the field for a mail account's name (Mail → Accounts and names, see
+// MailAccountList), and how the list shows mail (Mail → Reading): sender pictures, how unread mail shows,
+// and conversations unfolded in the list.
 
 /** Kept when Enter is pressed or the field is left */
-function NameInput({
+export function NameInput({
   initial,
   address,
   onSave
@@ -164,6 +120,58 @@ export function MailUnfold() {
       >
         <option value="list">{t('mailList.unfold.list')}</option>
         <option value="reader">{t('mailList.unfold.reader')}</option>
+      </select>
+    </Row>
+  )
+}
+
+const PREVIEWS = ['off', 'one', 'two'] as const
+
+/** Mail → Reading: the first words of each message under its subject: none, one line or two */
+export function MailPreviewLines() {
+  const { t } = useTranslation('settings')
+  const value = usePrefs((s) => s.mailPreview)
+  return (
+    <Row title={t('mailList.preview.title')} sub={t('mailList.preview.sub')}>
+      <select
+        className="setting-select"
+        aria-label={t('mailList.preview.title')}
+        value={value}
+        onChange={(e) =>
+          usePrefs.getState().set({ mailPreview: e.target.value as (typeof PREVIEWS)[number] })
+        }
+      >
+        {PREVIEWS.map((v) => (
+          <option key={v} value={v}>
+            {t(`mailList.preview.${v}`)}
+          </option>
+        ))}
+      </select>
+    </Row>
+  )
+}
+
+const LABELS_AT = ['subject', 'row', 'off'] as const
+
+/** Mail → Reading: labels in the list after the subject, on a row of their own, or not at all */
+export function MailLabelsInList() {
+  const { t } = useTranslation('settings')
+  const value = usePrefs((s) => s.mailLabelsInList)
+  return (
+    <Row title={t('mailList.labelsAt.title')} sub={t('mailList.labelsAt.sub')}>
+      <select
+        className="setting-select"
+        aria-label={t('mailList.labelsAt.title')}
+        value={value}
+        onChange={(e) =>
+          usePrefs.getState().set({ mailLabelsInList: e.target.value as (typeof LABELS_AT)[number] })
+        }
+      >
+        {LABELS_AT.map((v) => (
+          <option key={v} value={v}>
+            {t(`mailList.labelsAt.${v}`)}
+          </option>
+        ))}
       </select>
     </Row>
   )

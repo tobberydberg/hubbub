@@ -599,9 +599,9 @@
     "cc": "Kopia",
     "bcc": "Dold kopia",
     "subject": "Ämne",
-    "bold": "Fet",
-    "italic": "Kursiv",
-    "underline": "Understruken",
+    "bold": "Fet (⌘/Ctrl+B)",
+    "italic": "Kursiv (⌘/Ctrl+I)",
+    "underline": "Understruken (⌘/Ctrl+U)",
     "strikethrough": "Genomstruken",
     "bulleted": "Punktlista",
     "numbered": "Numrerad lista",
@@ -637,6 +637,64 @@
     "insertTemplate": "Infoga en mall",
     "saveAsTemplate": "Spara meddelandet som mall…"
   },
+  "format": {
+    "toolbar": "Formatering",
+    "undo": "Ångra (⌘/Ctrl+Z)",
+    "redo": "Gör om (⌘/Ctrl+Skift+Z)",
+    "block": "Styckeformat",
+    "blocks": {
+      "div": "Stycke",
+      "h1": "Rubrik 1",
+      "h2": "Rubrik 2",
+      "h3": "Rubrik 3",
+      "pre": "Kod"
+    },
+    "font": "Typsnitt",
+    "fonts": {
+      "sans": "Sans serif",
+      "serif": "Serif",
+      "mono": "Fast teckenbredd"
+    },
+    "size": "Storlek",
+    "colour": "Textfärg",
+    "highlight": "Färgmarkering",
+    "automatic": "Automatisk",
+    "moreColours": "Fler färger…",
+    "align": "Justering",
+    "alignLeft": "Vänsterjustera",
+    "alignCenter": "Centrera",
+    "alignRight": "Högerjustera",
+    "indent": "Öka indrag",
+    "outdent": "Minska indrag",
+    "link": "Länk (⌘/Ctrl+K)",
+    "table": "Tabell",
+    "tablePick": "Infoga en tabell: rader och kolumner",
+    "tableSize": "{{cols}} × {{rows}}",
+    "line": "Vågrät linje",
+    "code": "Kod",
+    "emoji": "Emoji",
+    "more": "Mer formatering",
+    "cell": {
+      "rowAbove": "Infoga rad ovanför",
+      "rowBelow": "Infoga rad nedanför",
+      "colLeft": "Infoga kolumn till vänster",
+      "colRight": "Infoga kolumn till höger",
+      "deleteRow": "Ta bort rad",
+      "deleteCol": "Ta bort kolumn",
+      "deleteTable": "Ta bort tabell"
+    }
+  },
+  "closeDraft": {
+    "title": "Spara utkastet?",
+    "reply": "Ditt svar till {{name}} är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "replyNoName": "Ditt svar är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "forward": "Det du vidarebefordrar till {{name}} är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "forwardNoName": "Det du vidarebefordrar är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "new": "Ditt meddelande till {{name}} är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "newNoName": "Ditt meddelande är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "discard": "Släng",
+    "save": "Spara utkast"
+  },
   "a11y": {
     "removeName": "Ta bort {{name}}"
   },
@@ -657,12 +715,7 @@
       "move": "Flytta (piltangenter; Home lägger tillbaka den i hörnet)",
       "dock": "Tillbaka till hörnet"
     },
-    "closeKeeps": "Stäng – sparas som utkast (Esc)",
     "discardTitle": "Släng utkastet",
-    "confirm": {
-      "title": "Slänga utkastet?",
-      "keep": "Fortsätt skriva"
-    },
     "headers": {
       "more": "+{{count}} till",
       "details": "Visa från vem och till vem",
@@ -683,6 +736,11 @@
       "addContact": "Lägg till i kontakter",
       "card": "Visa kort",
       "actions": "{{address}}: åtgärder"
+    },
+    "closeKeeps": "Stäng – sparas som utkast (Esc)",
+    "confirm": {
+      "title": "Slänga utkastet?",
+      "keep": "Fortsätt skriva"
     }
   },
   "mailFb": {
@@ -732,6 +790,37 @@
     "title": "Alla konton",
     "listName": "{{folder}} (alla konton)",
     "failed": "Kunde inte läsa {{account}}: {{error}}"
+  },
+  "labelUx": {
+    "more": "Fler etiketter: {{names}}",
+    "new": "Ny etikett",
+    "progress": "Ändrar etiketter: {{done}} av {{total}} meddelanden",
+    "working": "Ändrar etiketter…",
+    "show": "Visa e-post med den här etiketten",
+    "rename": "Byt namn…",
+    "color": "Färg",
+    "markRead": "Markera alla som lästa",
+    "delete": "Ta bort etiketten…",
+    "find": "Hitta eller skapa en etikett",
+    "create": "Skapa ”{{name}}”",
+    "manage": "Hantera etiketter…",
+    "none": "Ingen etikett matchar",
+    "colors": {
+      "red": "Röd",
+      "orange": "Orange",
+      "yellow": "Gul",
+      "green": "Grön",
+      "blue": "Blå",
+      "purple": "Lila",
+      "pink": "Rosa",
+      "grey": "Grå"
+    }
+  },
+  "quota": {
+    "open": "Postlådans storlek, i Inställningar",
+    "used": "Postlådan är {{percent}} % full",
+    "almostFull": "Postlådan är nästan full: {{percent}} %",
+    "of": "{{used}} av {{limit}}"
   },
   "block": {
     "address": "Blockera {{email}}",

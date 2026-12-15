@@ -8,6 +8,67 @@ in **Settings → Mail → Accounts and names**:
   your address. See [Accounts](accounts.md#mail-accounts).
 - A **Microsoft 365 or Outlook.com** account (see [Accounts](accounts.md#microsoft-365-and-outlookcom)).
 
+You can also add any number of other mail accounts (Gmail, iCloud, Yahoo or any address) besides; see
+[More mail accounts](#more-mail-accounts).
+
+## More mail accounts
+
+**Settings → Mail → Accounts and names** lists every mail account Hubbub shows, on one page: your servers'
+own (Nextcloud Mail's accounts, or your mail server), your Microsoft accounts and the ones you add. Each
+shows its name, address and kind; click one to open its options.
+
+**Add mail account** asks what kind:
+
+- **Google** (Gmail, and Google Workspace when your organisation allows it), **iCloud** and **Yahoo**: your
+  address and an **app password**. Hubbub knows their servers. See [App passwords](#app-passwords) below.
+- **Microsoft** (Outlook.com, Hotmail, work or school): starts the Microsoft sign-in Hubbub already has;
+  its mail shows with the server you choose. More choices are in **Settings → Microsoft**.
+- **Nextcloud Mail**: your server's own mail. Choose it for a server there; its accounts are set up in
+  Nextcloud Mail.
+- **Other**: any address and its password. Hubbub looks up the servers from the address (as **Find
+  settings** does for your own mail server) and shows what it found; **Change server settings…** lets you
+  enter or change them.
+
+Hubbub connects to the account (reading and sending) before it adds it, and says in words what went wrong
+when it can't. The password is kept in your system's keychain, like your own mail server's.
+
+An added account works like the others: its folders in Mail's sidebar with unread counts, reading, moving
+and deleting, sending from its own server with its own From address and signatures, drafts, sending later,
+snoozing, tags, searching, notifications of new mail, reading offline, and as a From choice when you write
+(also from an email link).
+
+Each account's options:
+
+- **Name in the list**: shown instead of its address in Mail's sidebar, the From list and All accounts.
+- **In All accounts**: whether its Inbox and the other folders chosen under **Reading** are in All
+  accounts at the top of Mail's sidebar.
+- **Shows in** (with more than one server): an added account shows in every server's Mail; choose
+  **Only in the Mail of** to pick servers.
+- **Change server settings…**: its servers, passwords and the addresses you send from.
+- **Move up** and **Move down** change the order of added accounts in the sidebar.
+- **Remove…** asks first, then removes the account from Hubbub: its password, what was kept on this
+  computer to read offline, and its messages waiting to be sent later. The mail itself stays on the server.
+
+Rules (Sieve), invitations from mail and suggested contacts use each server's own mail account only, not
+added ones.
+
+### App passwords
+
+Google, iCloud and Yahoo don't let mail apps sign in with your account's own password: you make an app
+password for Hubbub at the provider and paste it in. The link in each step opens the right page in your
+browser.
+
+- **Google**: turn on 2-Step Verification for your Google account, then make an app password at
+  myaccount.google.com/apppasswords. With Google Workspace, your organisation must allow it. Gmail keeps a
+  copy of what you send in Sent itself, so Hubbub doesn't add another.
+- **iCloud**: at account.apple.com, choose **Sign-In and Security → App-Specific Passwords**. Hubbub signs in
+  with your address, or with the part before the @ when iCloud asks for that.
+- **Yahoo**: in your Yahoo account's security settings (login.yahoo.com/account/security), choose **Generate
+  app password**.
+
+If Hubbub says the user name or password wasn't accepted, check that you pasted the app password, not your
+account's own password.
+
 ## Reading
 
 - **Folders** with unread counts; make, rename and delete folders, mark one read, and empty Trash and Junk.
@@ -76,6 +137,12 @@ in **Settings → Mail → Accounts and names**:
   its right edge: mark read or unread, star, and delete (with **Undo**). A starred row keeps its star.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
+- **Preview of the message**: under its subject, each row shows the first words of the message on one line.
+  **Settings → Mail → Reading → Preview of the message** shows two lines instead, or turns it off: rows are
+  then shorter and the sender's picture smaller, so many more messages fit.
+- **Labels in colour**: a message's labels show as chips in their colours after its subject, three at most
+  and then **+N** (point at it for the rest). **Settings → Mail → Reading → Labels in the list** puts them on
+  a row of their own under the preview, so the whole subject stays readable, or hides them.
 - **Safe by default**: messages are shown cleaned and sandboxed. Pictures from the internet are blocked
   until you show them (or always, for a sender or domain). Hubbub warns about senders your mail server
   couldn't confirm, names with another address in them, and links that go somewhere else than they say.
@@ -108,6 +175,46 @@ in **Settings → Mail → Accounts and names**:
   account which mail notifies in Settings → Notifications → What you're notified about (see
   [Notifications](notifications.md#what-youre-notified-about)). A [muted conversation](#muting-a-conversation)
   doesn't notify.
+
+## Labels
+
+Which labels a message has is kept on the mail server, so Thunderbird, Outlook and Nextcloud Mail on the web
+see them too: Nextcloud Mail's tags, Outlook's categories for a Microsoft account, and keywords on your own
+mail server (IMAP).
+
+- **Label a message** from the right-click menu's **Labels…**: type to find a label, or
+  to make a new one with **Create "…"**; tick or untick to add or remove it. **Manage labels…** opens
+  Settings.
+- **In the sidebar**, **Labels** lists them in their colours with how many messages have each (where the
+  server says cheaply: your own mail server and Microsoft, not Nextcloud Mail). Click one for its mail in
+  the folder shown; **+** makes a new label. Right-click a label to **Show mail with this label**,
+  **Rename…** it, change its **Colour**, **Mark all as read** or **Delete label…**.
+- **Settings → Mail → Labels** lists every label of your mail accounts, with its colour, its accounts and how
+  many messages have it, to rename, recolour or delete, and **+ New label**. A label with the same name on
+  several accounts is one label there: renaming or recolouring it changes it on all of them.
+- **Renaming** changes the messages too, on the server: on your own mail server every message with the label
+  is given the new one (in turns of a few hundred, with how far it is shown); Nextcloud Mail keeps the tag
+  and changes its name; for Outlook a new category is made, the messages moved over to it, and the old one
+  taken away.
+- **Deleting** a label takes it off every message that has it, on the server, after asking first and saying
+  how many messages lose it (Nextcloud Mail doesn't say how many, so it asks without a number).
+- **Colours** are kept where the server can keep them. Nextcloud Mail's tags and Outlook's categories have
+  their colours on the server, and Hubbub shows and changes them there (Outlook's colours as the nearest of
+  Hubbub's eight). Your own mail server keeps them when it can (IMAP METADATA, as Dovecot has): in a private
+  entry of yours, `/private/vendor/hubbub/labels`, which other mail programs leave alone. Otherwise they're
+  kept on this computer. A label without a colour gets one of its own by its name, the same everywhere.
+- **On a new computer** the list of labels fills itself from the server: for your own mail server, from the
+  labels used in its folders (and, with METADATA, those you made and haven't used yet).
+- **Microsoft accounts signed in before this** need to sign in again (**Settings → Microsoft 365**) for Hubbub
+  to read and change Outlook's category colours; until then their labels show with colours of Hubbub's own.
+
+## Mailbox size
+
+**Settings → Mail → Accounts and names → Mailbox size** shows how full each mailbox is ("4.3 GB of 5 GB
+used"), as the server says: your own mail server when it has quotas (IMAP QUOTA), and Nextcloud Mail when its
+mail server does. Microsoft doesn't say for a single mailbox, so it isn't available for Microsoft accounts.
+Once a mailbox is 80% full, a thin bar at the bottom of Mail's sidebar shows it; from 90% it warns that it's
+almost full. Click it for Settings.
 
 ## Filtering and sorting
 
@@ -151,7 +258,30 @@ Offline, the search looks through the mail kept on this computer, and says so.
 ## Writing
 
 - **Formatting** or **plain text** (Settings → Mail → Writing → Write in plain text), and pictures in the
-  text.
+  text. The toolbar over the text has:
+    - **Undo** and **redo** (<kbd>⌘</kbd>+<kbd>Z</kbd> and <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>;
+      <kbd>Ctrl</kbd> on Windows and Linux, where <kbd>Ctrl</kbd>+<kbd>Y</kbd> redoes too).
+    - The **paragraph style**: Paragraph, Heading 1–3 or Code. In a code block <kbd>Enter</kbd> starts a new
+      line in it; <kbd>Enter</kbd> on an empty last line goes on below it as text.
+    - The **font** (Sans serif, Serif, Monospace, Arial, Georgia, Verdana, Times New Roman, Courier New) and
+      the **size**.
+    - **Bold**, **italic**, **underline** (<kbd>⌘</kbd>+<kbd>B</kbd>, <kbd>I</kbd>, <kbd>U</kbd>),
+      strikethrough, **text colour** and **highlight** (twelve colours, Automatic for none, or More colours…).
+    - **Alignment** (left, centre, right), bulleted and numbered lists, **indent** and **outdent**, and quote.
+    - **Link** (<kbd>⌘</kbd>+<kbd>K</kbd>), picture, **table** (pick its rows and columns on the grid; a
+      right-click in a cell adds a row above or below or a column left or right, deletes the row or column,
+      or the whole table), a **horizontal line**, code, **emoji**, and remove formatting.
+
+    When the composer is narrow (its own window, or a narrow Hubbub window), the buttons used most stay and
+    the rest are under **⋯**. Pasting keeps the formatting of what's pasted; <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>
+    (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>) pastes the text only.
+
+    What's sent carries all of its formatting inside it (no style sheets or class names) and uses only fonts
+    every computer has, so it looks the same in Outlook, Gmail and Apple Mail: tables have their borders on
+    every cell, headings and code blocks their sizes and colours.
+- **Font for new messages**: **Settings → Mail → Writing → Font for new messages** chooses the font and size
+  new messages, replies and forwards are written in, and sent in (Sans serif 14 unless you change it). In a
+  reply or forward only your text gets it; the quoted message keeps its own.
 - **Signatures**: several for each address you send from, each with a name, in **Settings → Mail →
   Signatures**. Write them with bold, italic, underline, colour, size, links, pictures from your computer
   and alignment, or paste a ready-made signature in the **HTML** view. For each address choose the one
@@ -175,11 +305,18 @@ Offline, the search looks through the mail kept on this computer, and says so.
   window. Everything works there as in Mail: formatting, attachments (also dropped on the window), address
   suggestions, links, sending with <kbd>⌘</kbd>+<kbd>Enter</kbd> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) and
   taking a sent message back, which brings it back in its window. Closing the window keeps the message, as
-  a bar in Mail, saved as a draft; <kbd>Esc</kbd> or the X keeps it in Drafts; the button in its top bar
-  puts it back in Hubbub's window. To open every new message, reply and forward in a window of its own,
+  a bar in Mail, saved as a draft; <kbd>Esc</kbd> or the X keeps it in Drafts; either way it asks first
+  when something in it isn't saved yet (see **Closing a message** below). The button in its top bar puts it
+  back in Hubbub's window. To open every new message, reply and forward in a window of its own,
   turn on **Settings → Mail → Writing → Open new messages in their own window**. The window opens where you
   left the last one, as large.
 - **Drafts** are saved as you write. **Templates** save a message to start from.
+- **Closing a message** (its X, <kbd>Esc</kbd>, or closing its own window) with something written that isn't
+  saved yet asks **Save this draft?**: **Save draft** (<kbd>Enter</kbd>) keeps it in Drafts, **Discard**
+  throws it away (with Undo for a few seconds), and **Cancel** (<kbd>Esc</kbd>) goes back to writing. An
+  empty message, or one not changed since it was last saved, closes without asking. The bin button discards
+  at once, with Undo; making the message smaller never asks, and quitting Hubbub never asks: what you were
+  writing is kept and saved as a draft.
 - **Attachments** from your computer or your Nextcloud files. A large file (over 10 MB, or what your mail
   server takes) can go as a link instead: it's uploaded to "Mail attachments" in your Nextcloud files and
   shared by a link that ends after 30 days, optionally with a password. Settings → Mail → Writing → Large
@@ -274,7 +411,9 @@ address), or **Block everyone at example.com** for everyone at the sender's doma
 moves to Junk (with **Undo**), and their new mail goes to Junk from now on:
 
 - On **your mail server** or through **Nextcloud Mail's filter server**: by a rule named "Blocked senders" in
-  your Sieve script (see [Rules](#rules)), so it works when Hubbub is closed and in other mail apps too.
+  your Sieve script (see [Rules](#rules)), so it works when Hubbub is closed and in other mail apps too. A
+  mail account you added in Mail gets the rule on its own mail server, when that has a filter server
+  (ManageSieve).
 - For a **Microsoft 365 or Outlook.com** account: by an inbox rule in Outlook. Outlook only lets Hubbub
   make one when the account has given Hubbub the permission for mailbox settings
   (`MailboxSettings.ReadWrite`); otherwise Hubbub does it as below.

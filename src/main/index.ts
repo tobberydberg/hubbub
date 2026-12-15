@@ -32,6 +32,7 @@ import {
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { incomingLinkIn, isHubbubLink, isMailtoLink } from '@shared/deep-link'
+import { isAddedMail } from '@shared/mail'
 import type {
   CalendarSourceInput,
   DesktopSettings,
@@ -186,6 +187,7 @@ import {
   imapSecrets,
   imapSenders,
   removeImapSettings,
+  addedMailKeys,
   setImapSettings,
   testImap
 } from './imap'
@@ -395,7 +397,7 @@ function createWindow(): void {
     else if (frameName === REMINDERS_WINDOW) showRemindersWindow(child)
     else if (frameName === INCOMING_CALL_WINDOW) showIncomingCallWindow(child)
     else if (isComposeWindow(frameName)) {
-      trackComposeWindow(child)
+      trackComposeWindow(child, () => quitting)
       // Spelling suggestions, cut, copy and paste, as in the main window
       installContextMenu(child, isSafeExternalUrl)
     } else if (isMessageWindow(frameName)) {
@@ -578,7 +580,8 @@ function registerIpc(): void {
   handle(
     'imap:set',
     (accountId: string, settings: ImapSettings, password?: string, smtpPassword?: string) => {
-      if (!getAccount(accountId)) throw new Error('Unknown account')
+      // A server's own mail server, or a mail account added in Hubbub (kept under its own id)
+      if (!getAccount(accountId) && !isAddedMail(accountId)) throw new Error('Unknown account')
       return setImapSettings(accountId, settings, password, smtpPassword)
     }
   )
@@ -837,6 +840,10 @@ function registerIpc(): void {
   // Copying for a window that hasn't the focus (the call's own window shares the main window's page,
   // whose clipboard Chromium refuses while that window has it)
   handle('app:copyText', (text: string) => clipboard.writeText(String(text)))
+  // ⌘⇧V in a message being written (in Hubbub's window or a message's own): the text only
+  handle('app:pastePlain', () =>
+    (BrowserWindow.getFocusedWindow() ?? mainWindow)?.webContents.pasteAndMatchStyle()
+  )
   handle('app:openExternal', (url: string) => {
     if (isHubbubLink(url)) return receiveLink(url)
     if (isSafeExternalUrl(url)) return shell.openExternal(url)
@@ -926,7 +933,8 @@ app.whenReady().then(async () => {
   if (app.hasSingleInstanceLock()) clearOpenedAttachments()
   // What was kept offline for servers no longer added goes (not when the list couldn't be read)
   const added = listAccounts().map((a) => a.id)
-  if (added.length) offlineClearOthers(added)
+  // (an added mail account's Outbox is kept under its own id)
+  if (added.length) offlineClearOthers([...added, ...addedMailKeys()])
   handleMediaProtocol()
   handleAppProtocol(rendererFolder(__dirname))
   registerIpc()

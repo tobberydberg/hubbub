@@ -13,6 +13,7 @@ import { useApp } from '@renderer/store/app'
 import { useMail } from '@renderer/store/mail'
 import { usePrefs } from '@renderer/store/prefs'
 import { loadMail } from '@renderer/sync/mail'
+import { onceHere } from '@renderer/sync/mail-added'
 import {
   changeSignatures,
   ensureSignatures,
@@ -53,10 +54,13 @@ function ServerSignatures({ accountId, label }: { accountId: string; label?: str
   useEffect(() => {
     if (!accounts && !failed) void loadMail(accountId)
   }, [accountId, accounts, failed])
+  // An added account shown with more servers is listed with the first
   const owners: SignatureOwner[] = (accounts ?? NONE).flatMap((account: MailAccountInfo) =>
-    account.identities
-      .filter((identity: MailIdentity) => identity.email)
-      .map((identity: MailIdentity) => ({ accountId, account, identity }))
+    !onceHere(accountId, account.id)
+      ? []
+      : account.identities
+          .filter((identity: MailIdentity) => identity.email)
+          .map((identity: MailIdentity) => ({ accountId, account, identity }))
   )
   // The same address in two accounts has one list of signatures
   const seen = new Set<string>()
