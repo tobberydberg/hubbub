@@ -391,7 +391,7 @@ function createWindow(): void {
     else if (frameName === REMINDERS_WINDOW) showRemindersWindow(child)
     else if (frameName === INCOMING_CALL_WINDOW) showIncomingCallWindow(child)
     else if (isComposeWindow(frameName)) {
-      trackComposeWindow(child)
+      trackComposeWindow(child, () => quitting)
       // Spelling suggestions, cut, copy and paste, as in the main window
       installContextMenu(child, isSafeExternalUrl)
     } else child.close()
@@ -830,6 +830,10 @@ function registerIpc(): void {
   // Copying for a window that hasn't the focus (the call's own window shares the main window's page,
   // whose clipboard Chromium refuses while that window has it)
   handle('app:copyText', (text: string) => clipboard.writeText(String(text)))
+  // ⌘⇧V in a message being written (in Hubbub's window or a message's own): the text only
+  handle('app:pastePlain', () =>
+    (BrowserWindow.getFocusedWindow() ?? mainWindow)?.webContents.pasteAndMatchStyle()
+  )
   handle('app:openExternal', (url: string) => {
     if (isHubbubLink(url)) return receiveLink(url)
     if (isSafeExternalUrl(url)) return shell.openExternal(url)

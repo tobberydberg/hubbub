@@ -471,6 +471,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('mail', 'reading', 'mailList.unfold.title', ['index.mailUnfold'], ['mailUnfold']),
   e('mail', 'reading', 'mailList.pictures.title', ['index.mailSenderPictures'], ['mailSenderPictures']),
   e('mail', 'writing', 'mailPrefs.plainText.title', ['index.mailPlainText'], ['mailPlainText']),
+  e('mail', 'writing', 'mailPrefs.font.title', ['index.mailFont'], ['mailFont', 'mailFontSize']),
   e('mail', 'writing', 'mailRead.window.title', ['mailRead.window.index'], ['mailComposeWindow']),
   e(
     'mail',

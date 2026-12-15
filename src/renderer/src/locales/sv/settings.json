@@ -534,6 +534,12 @@
       "title": "Skriv i oformaterad text",
       "sub": "Nya meddelanden börjar utan formatering."
     },
+    "font": {
+      "title": "Typsnitt för nya meddelanden",
+      "sub": "Nya meddelanden, svar och vidarebefordringar skrivs med det här typsnittet och den här storleken. Ett citerat meddelande behåller sitt eget.",
+      "font": "Typsnitt",
+      "size": "Storlek"
+    },
     "undoSend": {
       "title": "Tid att ångra ett skickat meddelande",
       "sub": "Så här länge väntar skickandet, med Ångra, innan meddelandet går iväg.",
@@ -1064,6 +1070,7 @@
     "mailConversations": "trådar konversationer gruppera",
     "mailTrustedImages": "bilder externt innehåll betrodda avsändare spårning",
     "mailPlainText": "html formatering ren text oformaterad",
+    "mailFont": "typsnitt teckensnitt font storlek textstorlek standard arial georgia verdana times courier",
     "mailUndoSend": "ångra skicka fördröjning ta tillbaka",
     "mailTemplates": "mallar standardsvar färdiga svar",
     "mailReceiptDefault": "mdn läskvitto kvitto",
