@@ -1116,7 +1116,8 @@
     "mailSenderPictures": "avatar photo picture face profile image initials",
     "mailUnreadStyle": "unread dot bar bold marker new mail indicator",
     "mailUnfold": "unfold expand thread conversation tree lines thunderbird",
-    "mailBlocked": "block blocked sender spam junk domain unblock"
+    "mailBlocked": "block blocked sender spam junk domain unblock",
+    "mailReaderPlace": "reading pane preview layout below right off window double-click split"
   },
   "callsUx": {
     "selfView": {
@@ -1394,6 +1395,15 @@
       "sieve": "By a rule on the mail server",
       "graph": "By a rule in Outlook",
       "hubbub": "By Hubbub on this computer, while it runs"
+    }
+  },
+  "mailLayout": {
+    "place": {
+      "title": "Where the message shows",
+      "sub": "Next to the list, below it, or off: the list only, and a message opens in a window of its own. Double-click a message to open it in its own window in any of them.",
+      "right": "Right of the list",
+      "below": "Below the list",
+      "off": "Off (in its own window)"
     }
   }
 }

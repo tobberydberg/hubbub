@@ -745,5 +745,12 @@
     "askOwn": "{{domain}} är din egen domän: e-post från dina kollegor där skulle också hamna i Skräppost.",
     "askFree": "{{domain}} är en stor e-posttjänst med väldigt många användare: e-post från dem alla skulle hamna i Skräppost. Oftast räcker det att blockera bara adressen.",
     "askConfirm": "Blockera alla"
+  },
+  "layout": {
+    "title": "Visa meddelandet",
+    "right": "Till höger om listan",
+    "below": "Under listan",
+    "off": "I ett eget fönster",
+    "dragHeight": "Dra för att ändra höjden"
   }
 }

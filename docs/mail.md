@@ -34,6 +34,18 @@ in **Settings → Mail → Accounts and names**:
       that can't be read is named above the list, and the others show.
     - With **All accounts → Inbox** on, <kbd>G</kbd> then <kbd>I</kbd> goes there (and likewise for Sent,
       Drafts, Archive and Trash).
+- **Where the message shows**: to the right of the list (the default), **below the list**, or **off**. Choose
+  in the list's **…** menu or in **Settings → Mail → Reading → Where the message shows**.
+    - **Below**: drag the line between the list and the message to make the list taller or shorter; Hubbub
+      remembers it. In a narrow window both still show, one above the other.
+    - **Off**: the list fills Mail. Click a message (or choose it with <kbd>J</kbd>/<kbd>K</kbd> and press
+      <kbd>Enter</kbd>) and it opens in a window of its own.
+- **A message in its own window**: double-click a message, in any layout, to read it in a window of its own,
+  named after its subject; several can be open at once, and the same message again brings its window to the
+  front. Everything in the reader works there: reply, reply all, forward, star, archive, delete and the **…**
+  menu (<kbd>R</kbd>, <kbd>A</kbd> and <kbd>F</kbd> too). A reply or forward from it opens in a window of its
+  own. Archiving or deleting it closes the window; <kbd>Esc</kbd> closes it too. It's marked read as in Mail,
+  counting while its window is in front. The window opens where you left the last one, as large.
 - **Marked read** after 3 seconds of reading by default: the seconds count only while the message is open
   and Hubbub's window is in front. Right away, after 10 seconds or only by hand (<kbd>U</kbd>) in
   Settings → Mail.

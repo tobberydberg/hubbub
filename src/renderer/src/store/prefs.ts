@@ -369,6 +369,10 @@ export interface PrefsState {
   mailLabels: Record<string, string[]>
   /** Mail: the width of the message list */
   mailListWidth: number | null
+  /** Mail: where the message read shows: right of the list, below it, or not (it opens in a window of its own) */
+  mailReaderPlace: 'right' | 'below' | 'off'
+  /** Mail: the height of the message list, with the message below it */
+  mailListHeight: number | null
   /** Mail: signing and encrypting new messages by default, per sender address (lower case) */
   mailSecurityDefaults: Record<string, SecurityRequest>
   /** Mail: new messages without a choice for their address: nothing, signed, or also encrypted when they can be */
@@ -531,6 +535,8 @@ export const usePrefs = create<PrefsState>()(
       mailSavedSearches: {},
       mailLabels: {},
       mailListWidth: null,
+      mailReaderPlace: 'right',
+      mailListHeight: null,
       mailSecurityDefaults: {},
       mailSecurityAuto: 'sign',
       mailSmimeWhere: {},

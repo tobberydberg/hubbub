@@ -11319,6 +11319,42 @@ button.cv-more:hover {
   flex-direction: column;
   min-height: 0;
 }
+/* The message below the list (Settings → Mail → Reading → Where the message shows), or not shown at all */
+.mail-view.reader-below {
+  flex-direction: column;
+}
+.mail-view.reader-below .mail-list-pane {
+  width: auto;
+  flex: 0 0 var(--mail-list-height, 42%);
+  min-height: 120px;
+  max-height: calc(100% - 160px);
+}
+.mail-view.reader-below .mail-resizer {
+  width: auto;
+  height: 5px;
+  margin: -2px 0;
+  border-left: 0;
+  border-top: 1px solid var(--cc-12);
+  cursor: row-resize;
+}
+.mail-view.reader-below .mail-resizer:hover {
+  border-top-color: var(--button-bg);
+}
+.mail-view.reader-below .mail-reader-pane {
+  min-width: 0;
+  min-height: 160px;
+}
+.mail-view.reader-off .mail-list-pane {
+  width: auto;
+  flex: 1;
+}
+/* A message read in a window of its own */
+.message-window {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
 .mail-list-head {
   padding: 10px 12px 8px;
   border-bottom: 1px solid var(--cc-12);
@@ -11830,6 +11866,24 @@ button.cv-more:hover {
   }
   .mail-view.reading .mail-reader-back {
     display: grid;
+  }
+}
+/* Below the list there's room for both, also when narrow */
+@container mailview (max-width: 640px) {
+  .mail-view.reader-below .mail-list-pane,
+  .mail-view.reader-below.reading .mail-list-pane {
+    display: flex;
+    width: auto;
+  }
+  .mail-view.reader-below .mail-resizer {
+    display: block;
+  }
+  .mail-view.reader-below .mail-reader-pane {
+    display: flex;
+    min-width: 0;
+  }
+  .mail-view.reader-below.reading .mail-reader-back {
+    display: none;
   }
 }
 .mail-reader-sep {

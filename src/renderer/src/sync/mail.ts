@@ -1371,6 +1371,12 @@ async function ensureLoaded(accountId: string): Promise<boolean> {
   return !!mailOf(accountId)?.accounts?.length
 }
 
+/** When the next message started opens in a window of its own (a reply or forward from a message's window) */
+let nextInWindow = 0
+export function composeNextInWindow(): void {
+  nextInWindow = Date.now()
+}
+
 /** Starts writing a message */
 export async function newMessage(
   accountId: string,
@@ -1383,7 +1389,8 @@ export async function newMessage(
   }
   // In a window of its own (Settings → Mail → Writing), or in the composer: the message being written
   // there (if any) is put aside first: kept, saved as a draft, and shown as a bar to take up
-  const ownWindow = usePrefs.getState().mailComposeWindow
+  const ownWindow = usePrefs.getState().mailComposeWindow || Date.now() - nextInWindow < 15_000
+  nextInWindow = 0
   if (!ownWindow) setAside()
   const place = mailOf(accountId)?.place
   const acc = account(accountId, init.account ?? (place?.kind === 'folder' ? place.account : undefined))

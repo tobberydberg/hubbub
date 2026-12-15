@@ -100,7 +100,8 @@
     "exportDiagnostics": "Exportera diagnostik",
     "textFiles": "Text",
     "callWindow": "Hubbub-samtal",
-    "composeWindow": "Nytt meddelande"
+    "composeWindow": "Nytt meddelande",
+    "messageWindow": "Meddelande"
   },
   "polish2": {
     "common": {

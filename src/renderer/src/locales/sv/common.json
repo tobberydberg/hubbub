@@ -104,7 +104,8 @@
     "profileCard": "Profilkortet",
     "callWindow": "Samtalsfönstret",
     "composeWindows": "Meddelanden i egna fönster",
-    "callPickers": "Samtalets väljare"
+    "callPickers": "Samtalets väljare",
+    "messageWindows": "Meddelanden som läses i egna fönster"
   },
   "errorBoundary": {
     "buttonTitle": "{{part}} kunde inte visas. Läs in den här delen igen",

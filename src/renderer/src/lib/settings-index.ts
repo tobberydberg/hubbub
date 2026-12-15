@@ -461,6 +461,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ),
   e('mail', 'account', 'mailPrefs.identities.title', ['index.senders'], ['mailIdentities']),
   e('mail', 'account', 'mailList.name.title', ['index.mailAccountNames'], ['mailAccountNames']),
+  e(
+    'mail',
+    'reading',
+    'mailLayout.place.title',
+    ['index.mailReaderPlace'],
+    ['mailReaderPlace', 'mailListHeight']
+  ),
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'openwith.quoted.title', ['openwith.quoted.index'], ['mailQuotedText']),
   e('mail', 'reading', 'mailRead.order.title', ['mailRead.order.index'], ['mailConversationOrder']),

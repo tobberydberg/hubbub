@@ -1116,7 +1116,8 @@
     "mailSenderPictures": "avatar foto bild ansikte profilbild initialer",
     "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden",
     "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird",
-    "mailBlocked": "blockera blockerad avsändare skräppost spam domän"
+    "mailBlocked": "blockera blockerad avsändare skräppost spam domän",
+    "mailReaderPlace": "läsruta förhandsvisning layout under höger av fönster dubbelklick delning"
   },
   "callsUx": {
     "selfView": {
@@ -1394,6 +1395,15 @@
       "sieve": "Med en regel på e-postservern",
       "graph": "Med en regel i Outlook",
       "hubbub": "Av Hubbub på den här datorn, medan appen är igång"
+    }
+  },
+  "mailLayout": {
+    "place": {
+      "title": "Var meddelandet visas",
+      "sub": "Bredvid listan, under den, eller av: bara listan, och ett meddelande öppnas i ett eget fönster. Dubbelklicka på ett meddelande för att öppna det i ett eget fönster, oavsett val.",
+      "right": "Till höger om listan",
+      "below": "Under listan",
+      "off": "Av (i ett eget fönster)"
     }
   }
 }

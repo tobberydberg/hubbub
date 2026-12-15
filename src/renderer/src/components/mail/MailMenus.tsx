@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import {
   FileText,
   Archive,
@@ -45,6 +45,7 @@ import { sendMessage } from '@renderer/sync/actions'
 import {
   archive,
   backendOf,
+  composeNextInWindow,
   copyMessages,
   deleteMessages,
   folderOfMessage,
@@ -63,6 +64,8 @@ import { addTask } from '@renderer/sync/tasks'
 import { useFeatureOn, useHasTalk } from '@renderer/sync/features'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
 import { blockOf, blockSender, unblockSender } from '@renderer/sync/mail-block'
+import { windowDropped } from '@renderer/sync/mail-window'
+import { ReaderOpsContext } from './reader-ops'
 import { domainOf } from '@renderer/lib/mail-block'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
 import { dateLocale } from '@renderer/lib/locale'
@@ -423,6 +426,8 @@ export function MessageMenu({
   const tasksOn = useFeatureOn('calendar')
   const followUpOn = useFeatureOn('followup')
   const backend = useMail((s) => s.accounts[accountId]?.backend)
+  // In a message's own window: what's moved away leaves it
+  const win = useContext(ReaderOpsContext)?.win
   const first = messages[0]
   if (!first) return null
   const one = messages.length === 1
@@ -442,6 +447,10 @@ export function MessageMenu({
     onClose()
     fn()
   }
+  // From a message's own window, replies and forwards open in windows of their own too
+  const write = (fn: () => void) => run(() => (win && composeNextInWindow(), fn()))
+  const away = (fn: () => Promise<void>) =>
+    run(() => void fn().then(() => win && windowDropped(win, messages)))
   const openPicker = (kind: NonNullable<Picker>['kind']) => () => setPicker({ kind, anchor })
 
   if (picker?.kind === 'move' || picker?.kind === 'copy')
@@ -479,27 +488,27 @@ export function MessageMenu({
             icon={<Reply size={18} />}
             label={t('menu.reply')}
             hint="R"
-            onClick={run(() => void reply(accountId, first, 'reply'))}
+            onClick={write(() => void reply(accountId, first, 'reply'))}
           />
           <MenuItem
             icon={<ReplyAll size={18} />}
             label={t('menu.replyAll')}
             hint="A"
-            onClick={run(() => void reply(accountId, first, 'all'))}
+            onClick={write(() => void reply(accountId, first, 'all'))}
           />
           {listAddress && (
             <MenuItem
               icon={<MessagesSquare size={18} />}
               label={t('menu.replyList')}
               hint="L"
-              onClick={run(() => void reply(accountId, first, 'list'))}
+              onClick={write(() => void reply(accountId, first, 'list'))}
             />
           )}
           <MenuItem
             icon={<Forward size={18} />}
             label={t('menu.forward')}
             hint="F"
-            onClick={run(() => void forward(accountId, messages))}
+            onClick={write(() => void forward(accountId, messages))}
           />
         </>
       )}
@@ -508,7 +517,7 @@ export function MessageMenu({
         label={
           one ? t('menu.forwardAsAttachment') : t('menu.forwardAsAttachments', { count: messages.length })
         }
-        onClick={run(() => void forward(accountId, messages, true))}
+        onClick={write(() => void forward(accountId, messages, true))}
       />
       <MenuSeparator />
       <MenuItem
@@ -547,21 +556,21 @@ export function MessageMenu({
           icon={<Archive size={18} />}
           label={t('menu.archive')}
           hint="E"
-          onClick={run(() => void archive(accountId, messages))}
+          onClick={away(() => archive(accountId, messages))}
         />
       )}
       {folder?.role === 'junk' ? (
         <MenuItem
           icon={<ShieldCheck size={18} />}
           label={t('menu.notJunk')}
-          onClick={run(() => void setJunk(accountId, messages, false))}
+          onClick={away(() => setJunk(accountId, messages, false))}
         />
       ) : (
         <MenuItem
           icon={<ShieldAlert size={18} />}
           label={t('menu.reportJunk')}
           hint="!"
-          onClick={run(() => void setJunk(accountId, messages, true))}
+          onClick={away(() => setJunk(accountId, messages, true))}
         />
       )}
       {fromSender &&
@@ -675,7 +684,7 @@ export function MessageMenu({
         danger
         label={folder?.role === 'trash' ? t('menu.deleteForGood') : t('menu.delete')}
         hint="#"
-        onClick={run(() => void deleteMessages(accountId, messages))}
+        onClick={away(() => deleteMessages(accountId, messages))}
       />
     </Menu>
   )

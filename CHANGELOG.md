@@ -8,6 +8,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Where the message shows**: right of the list (as before), **below** it with a split you drag (its height
+  is remembered), or **off**, where the list fills Mail and a message opens in a window of its own (click or
+  <kbd>Enter</kbd>; <kbd>J</kbd>/<kbd>K</kbd> only move). Choose it in the list's **…** menu or **Settings →
+  Mail → Reading → Where the message shows**.
+- **Read a message in its own window**: double-click a message in any layout. Reply, forward and the **…**
+  menu work there, and a reply or forward opens in a window of its own; <kbd>R</kbd>, <kbd>A</kbd>,
+  <kbd>F</kbd> and <kbd>Esc</kbd> work too. Several can be open at once.
 - **Block a sender**: right-click a message (or use **…** in the reader) and choose **Block anna@example.com** or
   **Block everyone at example.com**, next to **Report as junk**. Their mail in the folder moves to Junk, and so
   does their new mail: by a rule on your mail server (Sieve, also through Nextcloud Mail's filter server) or

@@ -33,7 +33,10 @@ import {
   Star,
   Tag,
   Trash2,
-  X
+  X,
+  PanelRight,
+  PanelBottom,
+  PanelTopClose
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { MailFolderRole, MailSummary } from '@shared/mail'
@@ -78,6 +81,7 @@ import {
   moveMessages
 } from '@renderer/sync/mail'
 import { useMailAccountNames } from '@renderer/sync/mail-accounts'
+import { openMessageWindow, openSelected, selectOnly, stepSelect } from '@renderer/sync/mail-window'
 import { sourceOf } from '@renderer/sync/mail-invitations'
 import { copyText } from '@renderer/sync/actions'
 import { useFeature } from '@renderer/sync/features'
@@ -118,6 +122,13 @@ const typing = (el: EventTarget | null): boolean => {
   )
 }
 
+/** Where the message can show, with the icon the list's menu gives each */
+const READER_PLACES = [
+  ['right', PanelRight],
+  ['below', PanelBottom],
+  ['off', PanelTopClose]
+] as const
+
 const GO: Record<string, MailFolderRole> = { i: 'inbox', s: 'sent', d: 'drafts', a: 'archive', t: 'trash' }
 
 export function MailView({ accountId }: { accountId: string }) {
@@ -128,7 +139,24 @@ export function MailView({ accountId }: { accountId: string }) {
   const shown = useFeature(accountId, 'mail')
   const kind = usePrefs((s) => s.mailInvitationSource[accountId] ?? 'nextcloud')
   const listWidth = usePrefs((s) => s.mailListWidth)
+  const listHeight = usePrefs((s) => s.mailListHeight)
+  // Where the message shows: right of the list, below it, or in a window of its own
+  const readerPlace = usePrefs((s) => s.mailReaderPlace)
   const [help, setHelp] = useState(false)
+
+  // The reader off: a conversation opened another way (a notification, a search, a link) opens in a window
+  const opened = state?.open
+  useEffect(() => {
+    if (readerPlace !== 'off' || !opened) return
+    openMessageWindow(accountId, {
+      key: opened.key,
+      messages: opened.messages,
+      unread: 0,
+      flagged: false,
+      hasAttachments: false
+    })
+    selectOnly(accountId, opened.key)
+  }, [accountId, readerPlace, opened])
 
   useEffect(() => {
     if (!state || state.backend !== kind) void loadMail(accountId)
@@ -169,15 +197,26 @@ export function MailView({ accountId }: { accountId: string }) {
         return
       }
       const handled = (): void => e.preventDefault()
+      // The reader off: J and K choose a row, Enter opens it in its window
+      const off = usePrefs.getState().mailReaderPlace === 'off'
       switch (e.key) {
         case 'j':
         case 'ArrowDown':
           handled()
+          if (off && !e.shiftKey) return stepSelect(accountId, 1)
           return step(accountId, 1, e.shiftKey)
         case 'k':
         case 'ArrowUp':
           handled()
+          if (off && !e.shiftKey) return stepSelect(accountId, -1)
           return step(accountId, -1, e.shiftKey)
+        case 'Enter': {
+          // On the list (not on a button): the row chosen opens in its window
+          const on = e.target as Element | null
+          if (!off || (on !== document.body && !on?.classList?.contains('mail-list'))) return
+          handled()
+          return openSelected(accountId)
+        }
         case 'J':
           handled()
           return step(accountId, 1, true)
@@ -267,14 +306,19 @@ export function MailView({ accountId }: { accountId: string }) {
 
   const setup = state?.accounts && !state.accounts.length
   return (
-    <main className={`center mail-view${state?.open ? ' reading' : ''}`}>
+    <main className={`center mail-view reader-${readerPlace}${state?.open ? ' reading' : ''}`}>
       {setup || (!shown && !state?.accounts) ? (
         <MailSetup accountId={accountId} error={state?.error} />
       ) : (
         <>
           <div
             className="mail-list-pane"
-            style={listWidth ? ({ '--mail-list-width': `${listWidth}px` } as CSSProperties) : undefined}
+            style={
+              {
+                ...(listWidth ? { '--mail-list-width': `${listWidth}px` } : {}),
+                ...(listHeight ? { '--mail-list-height': `${listHeight}px` } : {})
+              } as CSSProperties
+            }
           >
             {state?.place?.kind === 'scheduled' ? (
               <ScheduledList accountId={accountId} />
@@ -284,14 +328,18 @@ export function MailView({ accountId }: { accountId: string }) {
               <MailList accountId={accountId} />
             )}
           </div>
-          <ListResizer />
-          <div className="mail-reader-pane">
-            {state?.place?.kind === 'outbox' ? (
-              <OutboxReader accountId={accountId} />
-            ) : (
-              <MailReader accountId={accountId} />
-            )}
-          </div>
+          {readerPlace !== 'off' && (
+            <>
+              {readerPlace === 'below' ? <ListHeightResizer /> : <ListResizer />}
+              <div className="mail-reader-pane">
+                {state?.place?.kind === 'outbox' ? (
+                  <OutboxReader accountId={accountId} />
+                ) : (
+                  <MailReader accountId={accountId} />
+                )}
+              </div>
+            </>
+          )}
         </>
       )}
       {compose?.accountId === accountId && <MailComposer key={compose.id} />}
@@ -359,6 +407,30 @@ function ListResizer() {
   return <div className="mail-resizer" onMouseDown={start} title={t('view.dragWidth')} />
 }
 
+/** Dragging the edge between the list and the message below it */
+function ListHeightResizer() {
+  const { t } = useTranslation('mail')
+  const start = (e: MouseEvent): void => {
+    e.preventDefault()
+    const pane = (e.currentTarget as HTMLElement).previousElementSibling as HTMLElement | null
+    const view = pane?.parentElement
+    if (!pane || !view) return
+    const top = pane.getBoundingClientRect().top
+    const most = (): number => Math.max(120, view.getBoundingClientRect().height - 160)
+    const height = (y: number): number => Math.round(Math.max(120, Math.min(most(), y - top)))
+    const move = (ev: globalThis.MouseEvent): void =>
+      pane.style.setProperty('--mail-list-height', `${height(ev.clientY)}px`)
+    const up = (ev: globalThis.MouseEvent): void => {
+      document.removeEventListener('mousemove', move)
+      document.removeEventListener('mouseup', up)
+      usePrefs.getState().set({ mailListHeight: height(ev.clientY) })
+    }
+    document.addEventListener('mousemove', move)
+    document.addEventListener('mouseup', up)
+  }
+  return <div className="mail-resizer mail-resizer-row" onMouseDown={start} title={t('layout.dragHeight')} />
+}
+
 function MailSetup({ accountId, error }: { accountId: string; error?: string }) {
   const { t } = useTranslation(['mail', 'common'])
   const kind = sourceOf(accountId)
@@ -404,6 +476,7 @@ function MailList({ accountId }: { accountId: string }) {
   const [picker, setPicker] = useState<{ kind: 'move' | 'label' | 'snooze'; anchor: Anchor } | null>(null)
   const moreMenu = useMenuState()
   const filterMenu = useMenuState()
+  const readerPlace = usePrefs((s) => s.mailReaderPlace)
   const order = usePrefs((s) => s.mailListOrder)
   // Kept per folder, also across restarts
   const filterKey = placeKey(state?.place ?? null, '')
@@ -460,9 +533,17 @@ function MailList({ accountId }: { accountId: string }) {
   // At the top, keep scrolling up: Mail looks for new mail
   const pull = usePullToRefresh(listEl, () => refreshMail(accountId))
 
+  const readerOff = usePrefs((s) => s.mailReaderPlace === 'off')
   const click = (e: MouseEvent, c: Conversation): void => {
+    // The second click of a double-click (which opens it in a window) changes nothing here
+    if (e.detail > 1) return
     if (e.shiftKey) selectRow(accountId, c.key, 'range')
     else if (e.metaKey || e.ctrlKey) selectRow(accountId, c.key, 'toggle')
+    // The reader off: it opens in a window of its own
+    else if (readerOff) {
+      selectOnly(accountId, c.key)
+      openMessageWindow(accountId, c)
+    }
     // The open conversation again: its lines fold away (or unfold)
     else if (state?.open?.key === c.key && usePrefs.getState().mailUnfold) toggleUnfolded(accountId)
     else selectRow(accountId, c.key, 'open')
@@ -719,6 +800,10 @@ function MailList({ accountId }: { accountId: string }) {
                 }
                 onClick={(e) => click(e, c)}
                 onContextMenu={(e) => contextMenu(e, c)}
+                onDoubleClick={(e) => {
+                  if (e.shiftKey || e.metaKey || e.ctrlKey) return
+                  openMessageWindow(accountId, c)
+                }}
               />
               {state?.open?.key === c.key && state.open.unfolded && (
                 <ConversationLines accountId={accountId} />
@@ -824,6 +909,20 @@ function MailList({ accountId }: { accountId: string }) {
               selectAll(accountId)
             }}
           />
+          <MenuSeparator />
+          <MenuTitle>{t('layout.title')}</MenuTitle>
+          {READER_PLACES.map(([place, Icon]) => (
+            <MenuItem
+              key={place}
+              icon={<Icon size={18} />}
+              label={t(`layout.${place}`)}
+              checked={readerPlace === place}
+              onClick={() => {
+                moreMenu.close()
+                usePrefs.getState().set({ mailReaderPlace: place })
+              }}
+            />
+          ))}
           {!!state?.query && (
             <MenuItem
               icon={<BookmarkPlus size={18} />}

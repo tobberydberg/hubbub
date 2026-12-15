@@ -134,7 +134,8 @@ export function ConversationRow({
   snoozedUntil,
   account,
   onClick,
-  onContextMenu
+  onContextMenu,
+  onDoubleClick
 }: {
   accountId: string
   c: Conversation
@@ -147,6 +148,8 @@ export function ConversationRow({
   account?: { label: string; email: string }
   onClick: (e: MouseEvent) => void
   onContextMenu: (e: MouseEvent) => void
+  /** Opens it in a window of its own */
+  onDoubleClick?: (e: MouseEvent) => void
 }) {
   const { t } = useTranslation(['mail', 'common'])
   const top = c.messages[0]
@@ -166,6 +169,7 @@ export function ConversationRow({
       className={`mail-row${c.unread ? ' unread' : ''}${selected ? ' selected' : ''}${open ? ' open' : ''}`}
       onClick={onClick}
       onContextMenu={onContextMenu}
+      onDoubleClick={onDoubleClick}
       draggable
       onDragStart={(e) => {
         if (!selected) selectRow(accountId, c.key, 'open')

@@ -96,6 +96,8 @@ A few things to know:
 | Next conversation | <kbd>J</kbd> or <kbd>↓</kbd> | <kbd>J</kbd> or <kbd>↓</kbd> |
 | Previous conversation | <kbd>K</kbd> or <kbd>↑</kbd> | <kbd>K</kbd> or <kbd>↑</kbd> |
 | Choose more conversations | <kbd>⇧</kbd><kbd>↓</kbd> or <kbd>⇧</kbd><kbd>↑</kbd> or <kbd>⇧</kbd><kbd>J</kbd> or <kbd>⇧</kbd><kbd>K</kbd> | <kbd>Shift</kbd><kbd>↓</kbd> or <kbd>Shift</kbd><kbd>↑</kbd> or <kbd>Shift</kbd><kbd>J</kbd> or <kbd>Shift</kbd><kbd>K</kbd> |
+| Open the chosen conversation in its own window <br>_With the message shown **off**_ | <kbd>Enter</kbd> | <kbd>Enter</kbd> |
+| Close a message's own window | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
 | Choose the open conversation, or not | <kbd>X</kbd> | <kbd>X</kbd> |
 | Choose all that are loaded | <kbd>⌘</kbd><kbd>A</kbd> | <kbd>Ctrl</kbd><kbd>A</kbd> |
 | Choose none | <kbd>Esc</kbd> | <kbd>Esc</kbd> |
