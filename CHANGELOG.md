@@ -6,6 +6,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Ready for versions signed by Apple** (macOS): Hubbub now also installs updates signed with its Apple
+  Developer ID, as coming versions will be. Those open without the security warning, as Apple has checked
+  them. Keep Hubbub updated to get them automatically; nothing else changes in this version.
+
 ## [0.18.0] - 2026-12-15
 
 ### Added

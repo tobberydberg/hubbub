@@ -10,11 +10,32 @@ import { mt } from './i18n'
 // Updates for macOS builds without a Developer ID. macOS's own update mechanism (Squirrel.Mac) only
 // accepts apps signed with one, so Hubbub replaces its app bundle itself: it downloads the release's
 // zip, checks it against the checksum in the release's update manifest, checks that it is a validly
-// signed Hubbub app (signed with the same certificate as the running one, when that has one), and
-// swaps it in once Hubbub has quit.
+// signed Hubbub app (signed with the same certificate as the running one, when that has one, or with
+// Hubbub's Developer ID), and swaps it in once Hubbub has quit.
+//
+// Hubbub's builds were signed with its own certificate until it got a Developer ID: accepting updates signed
+// with that too is what lets a copy signed with Hubbub's certificate update to the first one signed with the
+// Developer ID. From then on macOS's own updater takes over (see updater.ts), and it only accepts updates
+// signed like the running app.
 
 const exec = promisify(execFile)
 const BUNDLE_ID = 'io.github.tobberydberg.hubbub'
+/** The Apple Developer team whose Developer ID signs Hubbub */
+export const DEVELOPER_ID_TEAM = 'VGBA77JB93'
+
+/**
+ * What Hubbub signed with its Developer ID satisfies: Apple's designated requirement for a "Developer ID
+ * Application" certificate (a leaf with Apple's Developer ID Application field, 1.2.840.113635.100.6.1.13,
+ * issued by Apple's Developer ID intermediate, 1.2.840.113635.100.6.2.6) of Hubbub's team, as codesign
+ * writes it into an app it signs with one (see Apple's TN3127, "Inside Code Signing: Requirements").
+ */
+export const DEVELOPER_ID_REQUIREMENT = [
+  `identifier "${BUNDLE_ID}"`,
+  'anchor apple generic',
+  'certificate 1[field.1.2.840.113635.100.6.2.6] exists',
+  'certificate leaf[field.1.2.840.113635.100.6.1.13] exists',
+  `certificate leaf[subject.OU] = "${DEVELOPER_ID_TEAM}"`
+].join(' and ')
 
 export interface UpdateFile {
   url: string
@@ -28,17 +49,44 @@ export function currentBundle(): string {
 }
 
 /**
- * The running app's designated requirement when it is signed with a certificate, e.g.
+ * An app's designated requirement when it is signed with a certificate, e.g.
  * `identifier "io.github.tobberydberg.hubbub" and certificate root = H"…"`; null when signed ad hoc.
  */
-async function certificateRequirement(): Promise<string | null> {
+async function certificateRequirement(bundle: string): Promise<string | null> {
   try {
-    const { stdout, stderr } = await exec('codesign', ['-d', '-r-', currentBundle()])
+    const { stdout, stderr } = await exec('codesign', ['-d', '-r-', bundle])
     const requirement = /designated => (.+)/.exec(`${stdout}\n${stderr}`)?.[1]?.trim()
     return requirement && /\bcertificate\b/.test(requirement) ? requirement : null
   } catch {
     return null
   }
+}
+
+/**
+ * The signatures an update may have, by the running app's designated requirement: signed like the running
+ * app (with Hubbub's own certificate, or its Developer ID), or with Hubbub's Developer ID. None when the
+ * running app has no certificate (signed ad hoc, a build of one's own): then any valid signature does.
+ */
+export function updateRequirements(running: string | null): string[] {
+  return running ? [running, DEVELOPER_ID_REQUIREMENT] : []
+}
+
+/**
+ * Throws unless the app at `appPath` is validly signed, and signed as an update of the running app must be,
+ * so that only whoever holds Hubbub's certificate or Developer ID can make one.
+ */
+export async function checkUpdateSignature(appPath: string, running = currentBundle()): Promise<void> {
+  await exec('codesign', ['--verify', '--deep', '--strict', appPath])
+  const requirements = updateRequirements(await certificateRequirement(running))
+  for (const requirement of requirements) {
+    try {
+      await exec('codesign', ['--verify', '--deep', '--strict', '-R', `=${requirement}`, appPath])
+      return
+    } catch {
+      // Not this one: the next
+    }
+  }
+  if (requirements.length) throw new Error(mt('polish2.update.notSigned'))
 }
 
 /** Why this copy of Hubbub can't replace itself, or null if it can. */
@@ -100,16 +148,7 @@ export async function downloadMacUpdate(
     await exec('ditto', ['-x', '-k', zip, dir])
     rmSync(zip)
     const appPath = join(dir, basename(currentBundle()))
-    await exec('codesign', ['--verify', '--deep', '--strict', appPath])
-    // Signed with our certificate: updates must be too, so only that certificate's owner can make one
-    const requirement = await certificateRequirement()
-    if (requirement) {
-      await exec('codesign', ['--verify', '--deep', '--strict', '-R', `=${requirement}`, appPath]).catch(
-        () => {
-          throw new Error(mt('polish2.update.notSigned'))
-        }
-      )
-    }
+    await checkUpdateSignature(appPath)
     const { stdout } = await exec('/usr/libexec/PlistBuddy', [
       '-c',
       'Print :CFBundleIdentifier',

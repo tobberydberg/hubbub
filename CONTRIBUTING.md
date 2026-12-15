@@ -204,20 +204,68 @@ first, then in the files.
    GitHub Release. Check the draft, add release notes, and publish it. Publishing is what makes
    auto-update pick it up.
 
-### Code signing (optional, recommended)
+### Code signing
 
-Without these repository secrets the installers are built unsigned:
+The release workflow signs with what these repository secrets hold:
 
-| Secret                                                  | Purpose                                                               |
-| ------------------------------------------------------- | --------------------------------------------------------------------- |
-| `MAC_CERTS`, `MAC_CERTS_PASSWORD`                       | Base64 "Developer ID Application" `.p12` certificate and its password |
-| `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` | App Store Connect API key for notarization                            |
-| `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`                  | Base64 Windows code-signing `.pfx` and its password                   |
+| Secret                                                     | Purpose                                                                                                                                                                    |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MAC_SELF_SIGNED_P12`, `MAC_SELF_SIGNED_PASSWORD`          | Hubbub's own self-signed "Hubbub Code Signing" certificate (base64 `.p12`) and its password: signs the macOS app when there is no Developer ID                             |
+| `MAC_CERTS`, `MAC_CERTS_PASSWORD`                          | Base64 "Developer ID Application" `.p12` (certificate and private key) and its password. When set, the macOS app is signed with it and notarized, instead of the one above |
+| `APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`    | App Store Connect API key for notarization: the contents of the `AuthKey_….p8` file, its key ID, and the issuer ID                                                         |
+| `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | Instead of the API key: an Apple ID, an app-specific password for it, and the team ID                                                                                      |
+| `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`                     | Base64 Windows code-signing `.pfx` and its password                                                                                                                        |
 
-Updates come from the release's `latest*.yml` manifests. Signed macOS builds use macOS's own updater; unsigned
-ones (signed ad hoc, so Apple Silicon opens them) download the release zip, check its SHA-512 and signature,
-and swap their app bundle when quitting (`src/main/mac-update.ts`). Windows, the Linux AppImage and deb/rpm use
-electron-updater. Updater activity is logged to stdout as `[updates] …`.
+With `MAC_CERTS` but neither set of notarization credentials, the macOS build stops before anything is
+uploaded. A Developer ID build is checked before it's uploaded: signed with Hubbub's Developer ID (team
+`VGBA77JB93`), accepted by Gatekeeper as notarized, and with the notarization ticket stapled to the app, to the
+app in the update zip, and to the disk image.
+
+Updates come from the release's `latest*.yml` manifests. On macOS, a copy signed with the Developer ID uses
+macOS's own updater (through electron-updater), which only installs updates signed with the same Developer ID.
+A copy signed with Hubbub's own certificate (or ad hoc, built yourself) downloads the release zip, checks its
+SHA-512 and its signature, and swaps its app bundle when quitting (`src/main/mac-update.ts`): it installs an
+update signed with the same certificate as itself or with Hubbub's Developer ID (`DEVELOPER_ID_REQUIREMENT`).
+Windows, the Linux AppImage and deb/rpm use electron-updater. Updater activity is logged to stdout as
+`[updates] …`.
+
+#### Moving the macOS app to the Developer ID
+
+Copies of Hubbub only install updates signed like themselves, so the move takes two releases:
+
+1. **The bridge release**, still signed with Hubbub's own certificate: the first version whose updater also
+   takes updates signed with the Developer ID ("Ready for versions signed by Apple" in `CHANGELOG.md`).
+   Release it as usual.
+2. **Wait** until most people run it, a few weeks. Copies older than it can't install a Developer ID build;
+   their users have to download Hubbub again from the README.
+3. **Add the secrets**, in this order (`MAC_CERTS` last, as it is what switches the build over):
+   1. Notarization. In [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api), under
+      **Users and Access → Integrations → App Store Connect API → Team Keys**, generate a key with
+      **Developer** access, download its `AuthKey_<key id>.p8` (it can only be downloaded once) and note the
+      key ID and the issuer ID. Then:
+      `gh secret set APPLE_API_KEY < AuthKey_<key id>.p8`, `gh secret set APPLE_API_KEY_ID` and
+      `gh secret set APPLE_API_ISSUER`. (Or, instead, `APPLE_ID`, an app-specific password from
+      [account.apple.com](https://account.apple.com) as `APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID`
+      `VGBA77JB93`.)
+   2. In Keychain Access, export the "Developer ID Application: TOBIAS CHRISTER RYDBERG (VGBA77JB93)"
+      certificate with its private key as a `.p12` with a strong password:
+      `gh secret set MAC_CERTS_PASSWORD`, then `base64 -i DeveloperID.p12 | gh secret set MAC_CERTS`. Delete
+      the `.p12` file afterwards.
+4. **Release the next version.** The macOS job signs with the Developer ID, notarizes the app and the disk
+   images (this adds several minutes), and checks them ("Check that the macOS app is signed with Hubbub's
+   Developer ID and notarized"). Check that step's log in the draft's run before publishing. The release
+   notes say what people see once (see below).
+5. **Afterwards**: update "Opening it the first time" in `README.md` and `docs/getting-started.md` (no more
+   **Open Anyway**). `MAC_SELF_SIGNED_P12` and `MAC_SELF_SIGNED_PASSWORD` are no longer used; keep the
+   certificate itself safe. Once a Developer ID build is published, don't go back to the self-signed
+   certificate: copies signed with the Developer ID won't install those updates.
+
+What people see after updating to the first Developer ID build, once: macOS asks for their login password so
+that Hubbub can use its "Hubbub Safe Storage" keychain item (choose **Always Allow**; with **Deny** Hubbub
+can't read its saved passwords and asks to sign in again), asks again for the camera and microphone at the
+next call, and Screen Recording has to be turned on again under System Settings → Privacy & Security (turn
+Hubbub off and on there if it still shows as on). Notifications, the mail app choice, Hubbub links and
+Open at login stay. Later updates keep all of these, as updates signed with the same certificate did.
 
 ## License
 
