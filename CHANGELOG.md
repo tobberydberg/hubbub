@@ -8,6 +8,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **More mail accounts**: add any number of mail accounts besides each server's own, in **Settings → Mail →
+  Accounts and names → Add mail account**: Google (Gmail and Workspace), iCloud and Yahoo with an app
+  password (a link opens the provider's page for it), Microsoft with the sign-in Hubbub has, Nextcloud Mail,
+  or any other address, whose servers Hubbub finds and you can change. Hubbub connects before it adds one.
+  An added account works like the others: its folders in the sidebar, All accounts, sending with its own
+  From address and signatures, drafts, sending later, notifications, search and reading offline. The same
+  page lists every mail account with its name, address and kind; each can be renamed, left out of All
+  accounts, shown in every server's Mail or chosen ones, moved up or down, and removed (its mail stays on
+  the server).
 - **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
   sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
   mail** chooses, in a dark theme, which one mail starts with.
