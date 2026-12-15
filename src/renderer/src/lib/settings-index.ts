@@ -140,6 +140,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     id: 'mail',
     label: 'nav.mail',
     sections: [
+      { id: 'mail-accounts', title: 'sections.mail.mail-accounts' },
       { id: 'account', title: 'settingsTidy.sections.account' },
       { id: 'reading', title: 'sections.mail.reading' },
       { id: 'writing', title: 'sections.mail.writing' },
@@ -152,7 +153,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'security', title: 'sections.mail.security' }
     ],
     subPages: [
-      { id: 'account', label: 'nav.sub.mail.account', sections: ['account'] },
+      { id: 'account', label: 'nav.sub.mail.account', sections: ['mail-accounts', 'account'] },
       { id: 'reading', label: 'nav.sub.mail.reading', sections: ['reading'] },
       { id: 'writing', label: 'nav.sub.mail.writing', sections: ['writing', 'large-files'] },
       { id: 'signatures', label: 'nav.sub.mail.signatures', sections: ['signatures'] },
@@ -459,7 +460,14 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['mailInvitationSource', 'imap:settings']
   ),
   e('mail', 'account', 'mailPrefs.identities.title', ['index.senders'], ['mailIdentities']),
-  e('mail', 'account', 'mailList.name.title', ['index.mailAccountNames'], ['mailAccountNames']),
+  e('mail', 'mail-accounts', 'mailList.name.title', ['index.mailAccountNames'], ['mailAccountNames']),
+  e(
+    'mail',
+    'mail-accounts',
+    'sections.mail.mail-accounts',
+    ['index.mailAdded'],
+    ['mailAdded', 'mailUnifiedSkip']
+  ),
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'openwith.quoted.title', ['openwith.quoted.index'], ['mailQuotedText']),
   e('mail', 'reading', 'mailRead.order.title', ['mailRead.order.index'], ['mailConversationOrder']),

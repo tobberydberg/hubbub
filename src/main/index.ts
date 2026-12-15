@@ -31,6 +31,7 @@ import {
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { incomingLinkIn, isHubbubLink, isMailtoLink } from '@shared/deep-link'
+import { isAddedMail } from '@shared/mail'
 import type {
   CalendarSourceInput,
   DesktopSettings,
@@ -185,6 +186,7 @@ import {
   imapSecrets,
   imapSenders,
   removeImapSettings,
+  addedMailKeys,
   setImapSettings,
   testImap
 } from './imap'
@@ -571,7 +573,8 @@ function registerIpc(): void {
   handle(
     'imap:set',
     (accountId: string, settings: ImapSettings, password?: string, smtpPassword?: string) => {
-      if (!getAccount(accountId)) throw new Error('Unknown account')
+      // A server's own mail server, or a mail account added in Hubbub (kept under its own id)
+      if (!getAccount(accountId) && !isAddedMail(accountId)) throw new Error('Unknown account')
       return setImapSettings(accountId, settings, password, smtpPassword)
     }
   )
@@ -919,7 +922,8 @@ app.whenReady().then(async () => {
   if (app.hasSingleInstanceLock()) clearOpenedAttachments()
   // What was kept offline for servers no longer added goes (not when the list couldn't be read)
   const added = listAccounts().map((a) => a.id)
-  if (added.length) offlineClearOthers(added)
+  // (an added mail account's Outbox is kept under its own id)
+  if (added.length) offlineClearOthers([...added, ...addedMailKeys()])
   handleMediaProtocol()
   handleAppProtocol(rendererFolder(__dirname))
   registerIpc()

@@ -43,6 +43,15 @@ export interface MailIdentity {
   ncSmimeCertificateId?: number
 }
 
+/**
+ * Mail accounts added in Hubbub besides each server's own (Gmail, iCloud, any mail server): each is kept
+ * like a server's own mail server (IMAP and SMTP, its password in the keychain) under an id of its own,
+ * "added-" and 12 hex digits, which is also its mail account's id in Mail.
+ */
+export const ADDED_MAIL = 'added-'
+export const isAddedMail = (id: string | undefined): boolean =>
+  typeof id === 'string' && /^added-[0-9a-f]{12}$/.test(id)
+
 export interface MailAccountInfo {
   id: string
   email: string
@@ -294,7 +303,8 @@ export interface MailKeysApi {
 
 /** Where a message is, to read it again */
 export type MailSource =
-  | { kind: 'imap'; folder: string; uid: number }
+  /** `account`: an added mail account's, when it's one (see ADDED_MAIL); else the server's mail server */
+  | { kind: 'imap'; folder: string; uid: number; account?: string }
   | { kind: 'nextcloud'; id: number }
   /** A Microsoft account's message (Graph): the account and the message's id */
   | { kind: 'graph'; ms: string; id: string }
@@ -328,8 +338,8 @@ export interface MailQuery {
 export type OutgoingAttachment =
   /** From this computer */
   | { kind: 'file'; name: string; type: string; data: Uint8Array }
-  /** From the user's Nextcloud files */
-  | { kind: 'nextcloud'; name: string; type: string; path: string; size?: number }
+  /** From the user's Nextcloud files (`accountId`: the server's, when sent from an added mail account) */
+  | { kind: 'nextcloud'; name: string; type: string; path: string; size?: number; accountId?: string }
   /** From a message read (forwarding, or a draft opened again) */
   | { kind: 'cached'; name: string; type: string; key: string; id: string; size?: number }
   /** A whole message, as .eml (forward as attachment) */
@@ -506,6 +516,16 @@ export interface MailApi {
   saveToNextcloud(accountId: string, key: string, id: string, folder: string): Promise<string>
   /** Finds the mail server settings for an address */
   discover(email: string): Promise<MailDiscovery | null>
+  /**
+   * Testing only (a development build with HUBBUB_MAIL_PRESET_SERVER): the local server to use instead of
+   * Google's, iCloud's and Yahoo's; null otherwise
+   */
+  presetServer(): Promise<Pick<MailDiscovery, 'imap' | 'smtp'> | null>
+  /**
+   * Forgets an added mail account: its settings and passwords, what's kept of it on this computer (its
+   * Outbox), and its messages to send later and snoozed. Its mail stays on its server.
+   */
+  forgetAdded(accountId: string): Promise<void>
   /** Tries sending settings (without sending anything) */
   testSmtp(
     accountId: string,

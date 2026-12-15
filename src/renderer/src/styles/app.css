@@ -7565,6 +7565,243 @@ body.cal-dragging * {
 .imap-debug-toggle {
   font-size: 12px;
 }
+/* Settings → Mail → Accounts and names: every mail account, each opening to its options */
+.mail-kind-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: #6b6f78;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.mail-kind-badge.big {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+.mail-kind-badge.kind-nextcloud {
+  background: #0082c9;
+}
+.mail-kind-badge.kind-microsoft {
+  background: #2563c9;
+}
+.mail-kind-badge.kind-google {
+  background: #d64545;
+}
+.mail-kind-badge.kind-icloud {
+  background: #3a3a3c;
+}
+.mail-kind-badge.kind-yahoo {
+  background: #6e2bd9;
+}
+.mail-acct-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0 12px;
+}
+.mail-acct {
+  border: 1px solid var(--cc-16);
+  border-radius: 8px;
+  background: var(--cc-04);
+}
+.mail-acct-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mail-acct-head > svg {
+  flex-shrink: 0;
+  color: var(--cc-64);
+}
+.mail-acct-name {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.mail-acct-name .sr-title,
+.mail-acct-name .sr-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-acct-options {
+  padding: 0 12px 12px 54px;
+}
+.mail-acct-servers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.mail-acct-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.mail-acct-server-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 24px;
+}
+.mail-acct-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.mail-acct-spacer {
+  flex: 1;
+}
+.mail-acct-actions .btn svg,
+.mail-acct-add svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+/* Settings → Mail → + Add mail account: the kinds, then the kind's step */
+.add-mail-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.add-mail-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.add-mail-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 112px;
+  padding: 14px;
+  border: 1px solid var(--cc-16);
+  border-radius: 10px;
+  background: var(--cc-04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.add-mail-tile:hover,
+.add-mail-tile:focus-visible {
+  border-color: var(--button-bg);
+  background: var(--button-bg-08);
+}
+.add-mail-tile-name {
+  margin-top: 2px;
+  font-weight: 600;
+}
+.add-mail-tile-sub {
+  margin-top: -4px;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.add-mail-choose > .imap-note {
+  margin-top: 14px;
+}
+.add-mail-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 420px;
+}
+.add-mail-explain {
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--button-bg-08);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.add-mail-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-72);
+}
+.add-mail-field .input {
+  height: 34px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.add-mail-hint {
+  font-weight: 400;
+  color: var(--cc-64);
+}
+.add-mail-found {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border-radius: 6px;
+  background: var(--cc-04);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.add-mail-found.ok {
+  background: color-mix(in srgb, var(--online-indicator) 16%, transparent);
+}
+.add-mail-found-head svg {
+  vertical-align: -2px;
+}
+.add-mail-found-servers {
+  color: var(--cc-64);
+}
+.add-mail-change {
+  align-self: flex-start;
+}
+.add-mail-servers {
+  margin: 0;
+}
+.add-mail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.add-mail-buttons {
+  display: flex;
+  gap: 8px;
+}
+.add-mail-actions .btn svg {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+.add-mail-server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--cc-08);
+}
+.add-mail-server-name {
+  flex: 1;
+  font-weight: 600;
+}
+.add-mail-server .imap-note {
+  margin: 0;
+}
 .mail-debug {
   flex-basis: 100%;
   margin-top: 4px;

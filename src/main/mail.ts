@@ -2,14 +2,21 @@ import { app } from 'electron'
 import { randomUUID } from 'node:crypto'
 import { promises as fs, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import type { MailBody, MailQuery, MailSource, OutgoingMail, SmtpSettings } from '@shared/mail'
+import {
+  isAddedMail,
+  type MailBody,
+  type MailQuery,
+  type MailSource,
+  type OutgoingMail,
+  type SmtpSettings
+} from '@shared/mail'
 import { getAccount, getCredentials } from './accounts'
 import { saveToDownloads } from './downloads'
 import { safeFileName } from './file-name'
 import { opensInApp } from './open-file'
 import { openIn } from './open-with'
 import { accountSession, authHeaders, buildUrl, davUpload, ocsRequest } from './http'
-import { discover } from './mail-discover'
+import { discover, parsePresetServer } from './mail-discover'
 import {
   imapCopy,
   imapCreateFolder,
@@ -25,7 +32,17 @@ import {
   imapSetFlags,
   imapThread
 } from './mail-imap'
-import { schedule, scheduledAction, scheduledOf, snooze, snoozedOf, unsnooze } from './mail-later'
+import {
+  forgetLaterOf,
+  schedule,
+  scheduledAction,
+  scheduledOf,
+  snooze,
+  snoozedOf,
+  unsnooze
+} from './mail-later'
+import { getImapSettings, removeImapSettings } from './imap'
+import { offlineClear } from './offline'
 import {
   autocryptOffer,
   exportPublic,
@@ -82,7 +99,13 @@ const flags = (list: unknown): string[] =>
 
 function source(v: unknown): MailSource {
   const s = v as MailSource
-  if (s?.kind === 'imap' && typeof s.folder === 'string' && Number.isInteger(s.uid)) return s
+  if (
+    s?.kind === 'imap' &&
+    typeof s.folder === 'string' &&
+    Number.isInteger(s.uid) &&
+    (s.account === undefined || isAddedMail(s.account))
+  )
+    return s
   if (s?.kind === 'nextcloud' && Number.isInteger(s.id)) return s
   if (s?.kind === 'graph' && typeof s.ms === 'string' && typeof s.id === 'string' && s.id.length < 512)
     return s
@@ -327,7 +350,9 @@ export function registerMailIpc(handle: Handle): void {
     restoreFiles(accountId, str(bodyKey, 'message'), Array.isArray(ids) ? ids.map(String) : [])
   )
   handle('mail:outboxKeep', (accountId: string, id: string, mail: OutgoingMail) => {
-    if (!getAccount(accountId)) throw new Error(mt('polish2.common.unknownAccount'))
+    // A server's, or an added mail account's (kept under its own id)
+    if (!getAccount(accountId) && !(isAddedMail(accountId) && getImapSettings(accountId)))
+      throw new Error(mt('polish2.common.unknownAccount'))
     return outboxKeep(accountId, str(id, 'message'), mail)
   })
   handle('mail:outboxSend', (accountId: string, id: string) => outboxSend(accountId, str(id, 'message')))
@@ -407,6 +432,16 @@ export function registerMailIpc(handle: Handle): void {
     saveToNextcloud(accountId, key, id, typeof folder === 'string' ? folder : '/')
   )
   handle('mail:discover', (email: string) => discover(String(email)))
+  // Only a development build tests against a local server (the app as shipped uses the providers' own)
+  handle('mail:presetServer', () =>
+    app.isPackaged ? null : parsePresetServer(process.env.HUBBUB_MAIL_PRESET_SERVER)
+  )
+  handle('mail:forgetAdded', (accountId: string) => {
+    if (!isAddedMail(accountId)) throw new Error(mt('polish2.common.unknownAccount'))
+    removeImapSettings(accountId)
+    forgetLaterOf(accountId)
+    offlineClear(accountId)
+  })
   handle('mail:smtpSize', (accountId: string) => smtpMaxSize(String(accountId)))
   handle('mailKeys:list', () => listKeys())
   handle(

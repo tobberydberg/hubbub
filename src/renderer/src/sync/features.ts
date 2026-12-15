@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { nextcloud } from '@renderer/api/nextcloud'
 import { setMissingApps } from '@renderer/api/talk'
 import { isOn, shownFromAnswer, type FeatureId, type ServerAnswer } from '@renderer/lib/features'
+import { addedFor } from '@renderer/lib/mail-added'
 import { modeOrder, type ModeId } from '@renderer/lib/rail'
 import {
   firstView,
@@ -66,11 +67,13 @@ const mails = new Map<string, Promise<boolean>>()
 
 /**
  * Whether the server has mail Hubbub can show: a mail server set up in Settings → Mail, or Nextcloud
- * Mail with an account (asked again when the choice changes), or a Microsoft account's mail
+ * Mail with an account (asked again when the choice changes), or a Microsoft account's mail, or a mail
+ * account added in Hubbub that shows with it
  */
 export function hasMail(accountId: string, again = false): Promise<boolean> {
   // A Microsoft account's mail kept with the server
   if (msAccountsOf(accountId, 'mail').length) return Promise.resolve(true)
+  if (addedFor(usePrefs.getState().mailAdded, accountId).length) return Promise.resolve(true)
   const source = sourceOf(accountId)
   const key = `${accountId}/${source}`
   let has = again ? undefined : mails.get(key)
@@ -102,7 +105,9 @@ function useServerHas(accountId: string | undefined, id: FeatureId): boolean {
   const talk = useHasTalk(accountId)
   const [asked, setAsked] = useState<ServerAnswer | null>(null)
   const mailSource = usePrefs((s) => (accountId ? (s.mailInvitationSource[accountId] ?? 'nextcloud') : ''))
-  const key = `${accountId}/${id}/${id === 'mail' ? mailSource : ''}`
+  // Mail accounts added in Hubbub show with it too
+  const added = usePrefs((s) => (accountId ? addedFor(s.mailAdded, accountId).length : 0))
+  const key = `${accountId}/${id}/${id === 'mail' ? `${mailSource}+${added}` : ''}`
   useEffect(() => {
     if (!accountId || (id !== 'whiteboard' && id !== 'assistant' && id !== 'mail')) return
     let current = true

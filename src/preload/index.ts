@@ -162,6 +162,8 @@ const api: HubbubApi = {
     saveToNextcloud: (accountId, key, id, folder) =>
       invoke('mail:saveToNextcloud', accountId, key, id, folder),
     discover: (email) => invoke('mail:discover', email),
+    presetServer: () => invoke('mail:presetServer'),
+    forgetAdded: (accountId) => invoke('mail:forgetAdded', accountId),
     testSmtp: (accountId, smtp, password, mailUsername) =>
       invoke('mail:testSmtp', accountId, smtp, password, mailUsername),
     onChanged: (cb) => {

@@ -1,6 +1,6 @@
 import { t } from '@renderer/i18n'
 import ICAL from 'ical.js'
-import type { MailSummary } from '@shared/mail'
+import { isAddedMail, type MailSummary } from '@shared/mail'
 import type { UnifiedSearchEntry } from '@shared/talk-types'
 import { parseQuery } from '@renderer/lib/mail-query'
 import { roomTitle } from '@renderer/lib/rooms'
@@ -16,6 +16,8 @@ import { openPlace as openFilesPlace, reloadFiles } from './file-browser'
 import { openInNextcloud } from './files'
 import { backendOf, showMail } from './mail'
 import { sourceOf } from './mail-invitations'
+import { onceHere } from './mail-added'
+import { addedShown } from '@renderer/api/mail-added'
 import { loadNotes, openNote } from './notes'
 import { openMailMessage } from './person'
 import { entryUrl, searchIn, searchProviders } from './search'
@@ -80,11 +82,18 @@ async function searchMessages(accountId: string, term: string, requestId: string
 }
 
 /** Mail from the mail server: its own search, in each account's inbox and Sent */
-async function searchImapMail(accountId: string, term: string): Promise<SearchHit[]> {
+async function searchImapMail(
+  accountId: string,
+  term: string,
+  only?: (account: string) => boolean
+): Promise<SearchHit[]> {
   const backend = backendOf(accountId)
   const query = parseQuery(term)
   const found: MailSummary[] = []
   for (const acc of await backend.accounts()) {
+    if (only && !only(acc.id)) continue
+    // An added account shown with more servers is searched in one
+    if (!onceHere(accountId, acc.id)) continue
     const folders = await backend.folders(acc.id)
     for (const role of ['inbox', 'sent'] as const) {
       const folder = folders.find((f) => f.role === role)
@@ -120,16 +129,36 @@ export async function searchPart(
     if (part === 'mail') {
       if (!(await hasMail(accountId))) return { hits: [] }
       if (sourceOf(accountId) === 'imap') return { hits: await searchImapMail(accountId, term) }
+      // Nextcloud's search knows Nextcloud Mail's accounts; the ones added in Hubbub are searched here
+      if (addedShown(accountId).length) {
+        const [ours, theirs] = await Promise.all([
+          providerHits(accountId, part, term, requestId).catch((err: unknown) => ({
+            hits: [] as SearchHit[],
+            error: errorText(err)
+          })),
+          searchImapMail(accountId, term, isAddedMail).catch(() => [] as SearchHit[])
+        ])
+        return { ...ours, hits: [...ours.hits, ...theirs] }
+      }
     }
-    const provider = part
-    // A part whose app the server doesn't have finds nothing
-    const providers = await searchProviders(accountId)
-    if (!providers.some((p) => p.id === provider)) return { hits: [] }
-    const { entries } = await searchIn(accountId, provider, { term, limit: PER_PART }, requestId)
-    return { hits: unifiedHits(accountId, provider, entries.slice(0, PER_PART)) }
+    return await providerHits(accountId, part, term, requestId)
   } catch (err) {
     return { hits: [], error: errorText(err) }
   }
+}
+
+/** What Nextcloud's own search finds in a part */
+async function providerHits(
+  accountId: string,
+  provider: SearchPart,
+  term: string,
+  requestId: string
+): Promise<PartResult> {
+  // A part whose app the server doesn't have finds nothing
+  const providers = await searchProviders(accountId)
+  if (!providers.some((p) => p.id === provider)) return { hits: [] }
+  const { entries } = await searchIn(accountId, provider, { term, limit: PER_PART }, requestId)
+  return { hits: unifiedHits(accountId, provider, entries.slice(0, PER_PART)) }
 }
 
 // Opening a result in its part
