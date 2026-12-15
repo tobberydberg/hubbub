@@ -62,9 +62,19 @@ All notable changes to Hubbub are documented here. The format follows
   itself, in fonts every computer has.
 - **Font for new messages**: **Settings → Mail → Writing → Font for new messages** sets the font and size new
   messages, replies and forwards are written and sent in. A quoted message keeps its own.
-- **Closing a draft asks what to do**: closing a message with something unsaved in it (its X, Esc, or its own
-  window's close button) asks **Save this draft?** with Cancel, Discard and Save draft (Enter saves, Esc
-  goes back to writing). An empty message, or one saved and not changed since, closes without asking.
+- **Closing a draft asks what to do**: closing a message with something unsaved in it (its X, Esc, its own
+  window's close button, or the X on its bar at the bottom of Mail) asks **Save this draft?** with Cancel,
+  Discard and Save draft (Enter saves, Esc goes back to writing). An empty message, or one saved and not
+  changed since, closes without asking.
+- **Label names with spaces**: your own mail server keeps a space in a label's name as `_` ("Project_Y");
+  Hubbub now shows it as "Project Y" in the list, the reader, the sidebar, the label menu and Settings.
+  **Settings → Mail → Labels → Show _ in label names as spaces** (on by default) turns it off. The label on
+  the server stays as it is, and `label:` in the search finds it written either way.
+- **Microsoft accounts signed in before this release are asked, once, to sign in again**: Mail shows a
+  notice explaining why (to show Outlook's label colours and to make blocked senders an Outlook rule), with
+  **Sign in again** and **Not now**, which is remembered for the account. Everything else keeps working
+  without it. The Labels page, **Blocked senders** and **Settings → Microsoft 365** keep a small line with
+  **Sign in again**.
 - **Labels in colour, kept on the server**: a message's labels show as coloured chips in Mail's list (three
   at most, then **+N**) and in the reader. Their colours are kept with your mail: Nextcloud Mail's tags and
   Outlook's categories have their own on the server, which Hubbub now shows and changes; your own mail server
@@ -147,14 +157,23 @@ All notable changes to Hubbub are documented here. The format follows
   users; **Names under the buttons** turns them on or off), the app you're in on a soft blue tile, and your
   servers as round avatars at the bottom with **+** to add one. What you rarely use goes under **More**,
   whose pin puts it back; with everything on the bar there's no More. **Dock under the sidebar** has no bar:
-  the server and its switcher (servers and Microsoft 365 hubs) sit at the top of the sidebar, and the apps in
-  a dock at its bottom, the first that fit at the sidebar's width in it and the rest under More; with the
+  the server and its switcher (servers and Microsoft 365 hubs) sit at the top of the sidebar in place of its
+  own header (Chat's **+** and each app's settings button sit beside the switcher, and the switcher's menu
+  has what the header's menu had: Chat settings, Talk in the browser, a new category, signing out), and the
+  apps in a dock at its bottom, the first that fit at the sidebar's width in it and the rest under More; with the
   sidebar hidden, the switcher and the dock move into the top bar. In both, right-click a button to move it
   under More or back, up or down, or to customise the bar, and the badges are one style: blue counts, red
   only for missed calls and mentions.
+- **Activity in the left bar**: Activity (the list of what happened on your server, in Chat's sidebar) is an
+  app of the left bar too. It starts under **More**, in both styles, so your bar stays as it was; move it to
+  the bar or into the dock like any app, from its right-click menu or **Settings → Appearance → Left bar and
+  list**. It opens the Activity of the server you're in.
 
 ### Changed
 
+- **Dark text you colour yourself stays readable while you write in a dark theme**: text you make black, or
+  another colour too dark for the theme, shows in a readable light colour in the composer, as the quoted
+  message does. The message is sent and saved with the colour you chose.
 - **Files open in the viewer**: a file or picture in a conversation, in **Shared items** or in Today's
   **Recent files** now opens in the file viewer instead of Nextcloud in the browser (office documents and
   whiteboards still open for editing), and clicking a mail's attachment previews it there (the open button
@@ -208,6 +227,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **The sidebar gives way in a narrow window**: a sidebar dragged wide stayed that wide however narrow the
+  window got. It now shows narrower when the window is, leaving what's beside it at least 480 px (never
+  narrower than its least), and goes back to the width you chose as the window grows. Dragging it in a
+  narrow window chooses a new width, as before. The dock's room follows the width it shows at.
 - **Adding a link with Enter keeps the linked text**: pressing Enter in the composer's link dialog no longer
   replaces the selected text with a new line.
 - **Showing mail with a label in Nextcloud Mail** now shows only that label's mail (the search for a tag

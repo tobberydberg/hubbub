@@ -37,6 +37,7 @@ import { ColorPicker } from '../common/ColorPicker'
 import { anchorFrom, Menu, MenuItem, Popover, type Anchor } from '../common/Menu'
 import { CALENDAR_COLORS } from '../calendar/CalendarSourceDialog'
 import { PartSettingsButton } from '../common/PartSettings'
+import { SidebarHead } from '../sidebar/SidebarHead'
 import { newTask } from '../sidebar/NewActions'
 
 // Tasks' sidebar: a new task, the views (All, Today, Upcoming, Important, Completed) and the task lists,
@@ -139,10 +140,9 @@ export function TasksSidebar({ accountId }: { accountId: string }) {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-header">
-        <span className="sidebar-header-title static">{label}</span>
+      <SidebarHead title={<span className="sidebar-header-title static">{label}</span>}>
         <PartSettingsButton part="tasks" />
-      </div>
+      </SidebarHead>
       <div className="sidebar-scroll cal-side ws-side">
         <button className="cal-new" onClick={newTask}>
           <Plus size={16} /> {t('sidebar.newTask')}

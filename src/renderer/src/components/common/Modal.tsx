@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -53,16 +53,19 @@ export function Modal({ title, onClose, children, footer, size }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Listened for once, calling the latest onClose: added again on every render, an Escape that makes what's
+  // behind it render first (Mail's own Escape) would find no listener at all
+  const close = useEffectEvent(onClose)
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const el = ref.current
       if (e.key !== 'Escape' || !el || open[open.length - 1] !== me) return
       e.stopPropagation()
-      onClose()
+      close()
     }
     doc.addEventListener('keydown', onKey)
     return () => doc.removeEventListener('keydown', onKey)
-  }, [onClose, me, doc])
+  }, [me, doc])
 
   return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

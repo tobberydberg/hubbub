@@ -255,6 +255,13 @@ describe('searching kept mail', () => {
     const found = { [mailKey(anna)]: ['lunch'] }
     expect(ids(searchKept([anna, bo], q({ text: ['lunch'] }), found))).toEqual(['2', '1'])
   })
+
+  it('finds a label by its keyword or by its name with spaces', () => {
+    const labelled = msg('3', 3, { labels: ['Project_Y'] })
+    expect(matchesKept(labelled, q({ label: 'Project_Y' }))).toBe(true)
+    expect(matchesKept(labelled, q({ label: 'project y' }))).toBe(true)
+    expect(matchesKept(labelled, q({ label: 'Project' }))).toBe(false)
+  })
 })
 
 describe('how much is kept', () => {

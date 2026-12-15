@@ -152,7 +152,9 @@ account's own password.
   readable. The sun button on a message shows it **as it was sent**, on white, and the moon button adapts
   it again; to always see mail as it was sent, choose **As it was sent** in **Settings → Mail → Reading →
   Colours of mail**. While you write a reply, the quoted message is shown in readable colours too; it's
-  sent with its own.
+  sent with its own. The same goes for text you colour yourself: black (or another colour too dark for the
+  theme) shows in a readable light colour while you write, and the message is sent, and saved as a draft,
+  with the colour you chose.
 - **Quoted text**: the earlier messages quoted at the end of a reply are folded away; **Show quoted text**
   shows them. Answers written between quoted lines, forwarded messages, and a message that is only a quote
   are shown in full. To always see them, choose **Shown** in **Settings → Mail → Reading → Quoted
@@ -203,10 +205,18 @@ mail server (IMAP).
   Hubbub's eight). Your own mail server keeps them when it can (IMAP METADATA, as Dovecot has): in a private
   entry of yours, `/private/vendor/hubbub/labels`, which other mail programs leave alone. Otherwise they're
   kept on this computer. A label without a colour gets one of its own by its name, the same everywhere.
+- **Spaces in names**: your own mail server can't keep a space in a label's keyword, so "Project Y" is kept
+  as `Project_Y`. Hubbub shows it as **Project Y** everywhere (the list, the reader, the sidebar, the
+  **Labels…** menu and Settings); turn off **Show _ in label names as spaces** in **Settings → Mail → Labels**
+  to see the keywords as they are. Only what's shown changes: the keyword on the server stays `Project_Y`, and
+  making or renaming a label "Project Y" still keeps it as `Project_Y`. Nextcloud Mail's tags and Outlook's
+  categories keep their names as they are.
 - **On a new computer** the list of labels fills itself from the server: for your own mail server, from the
   labels used in its folders (and, with METADATA, those you made and haven't used yet).
-- **Microsoft accounts signed in before this** need to sign in again (**Settings → Microsoft 365**) for Hubbub
-  to read and change Outlook's category colours; until then their labels show with colours of Hubbub's own.
+- **Microsoft accounts signed in before this** need to sign in again for Hubbub to read and change Outlook's
+  category colours; until then their labels show with colours of Hubbub's own. Mail says so once, over the
+  list, with **Sign in again** and **Not now** (remembered for the account, so it isn't asked again); the
+  Labels page keeps a small line with **Sign in again**, as does **Settings → Microsoft 365**.
 
 ## Mailbox size
 
@@ -250,7 +260,7 @@ search you use often:
 | `has:attachment` | mail with attachments |
 | `to:me` | mail to you |
 | `is:invitation` | mail with an invitation in it |
-| `label:work` | mail with a label |
+| `label:work` | mail with a label (`label:"Project Y"` and `label:Project_Y` find the same) |
 | `before:2026-11-01`, `after:2026-10-01` | mail before or after a day |
 
 Offline, the search looks through the mail kept on this computer, and says so.
@@ -311,8 +321,8 @@ Offline, the search looks through the mail kept on this computer, and says so.
   turn on **Settings → Mail → Writing → Open new messages in their own window**. The window opens where you
   left the last one, as large.
 - **Drafts** are saved as you write. **Templates** save a message to start from.
-- **Closing a message** (its X, <kbd>Esc</kbd>, or closing its own window) with something written that isn't
-  saved yet asks **Save this draft?**: **Save draft** (<kbd>Enter</kbd>) keeps it in Drafts, **Discard**
+- **Closing a message** (its X, <kbd>Esc</kbd>, closing its own window, or the X on its bar at the bottom of
+  Mail) with something written that isn't saved yet asks **Save this draft?**: **Save draft** (<kbd>Enter</kbd>) keeps it in Drafts, **Discard**
   throws it away (with Undo for a few seconds), and **Cancel** (<kbd>Esc</kbd>) goes back to writing. An
   empty message, or one not changed since it was last saved, closes without asking. The bin button discards
   at once, with Undo; making the message smaller never asks, and quitting Hubbub never asks: what you were
@@ -416,7 +426,8 @@ moves to Junk (with **Undo**), and their new mail goes to Junk from now on:
   (ManageSieve).
 - For a **Microsoft 365 or Outlook.com** account: by an inbox rule in Outlook. Outlook only lets Hubbub
   make one when the account has given Hubbub the permission for mailbox settings
-  (`MailboxSettings.ReadWrite`); otherwise Hubbub does it as below.
+  (`MailboxSettings.ReadWrite`); otherwise Hubbub does it as below. An account signed in before Hubbub asked
+  for it can **Sign in again** from Mail's notice, **Blocked senders** or **Settings → Microsoft 365**.
 - Otherwise (a server without Sieve, or another account): **Hubbub** moves their new mail to Junk itself,
   while it runs.
 

@@ -1,4 +1,4 @@
-import { useContext, useEffect } from 'react'
+import { useContext, useEffect, useEffectEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { closeKind } from '@renderer/lib/mail-close'
 import type { Compose } from '@renderer/store/mail'
@@ -24,6 +24,7 @@ export function SaveDraftDialog({
   const { kind, name } = closeKind(c)
 
   // Enter anywhere in it but on another button is Save draft
+  const save = useEffectEvent(onSave)
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Enter' || e.isComposing) return
@@ -31,11 +32,11 @@ export function SaveDraftDialog({
       if (on?.closest?.('button') && !on.closest('.save-draft-save')) return
       e.preventDefault()
       e.stopPropagation()
-      onSave()
+      save()
     }
     doc.addEventListener('keydown', onKey, true)
     return () => doc.removeEventListener('keydown', onKey, true)
-  }, [doc, onSave])
+  }, [doc])
 
   return (
     <Modal

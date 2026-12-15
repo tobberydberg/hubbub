@@ -303,6 +303,8 @@ export interface PrefsState {
   railStyle: RailStyle
   /** The bar style: the buttons put under More (parts and shortcuts, as in railOrder) */
   railMore: string[]
+  /** Parts that start under More (Activity) that you placed on the bar or in the dock (see MORE_AT_FIRST) */
+  railPlaced: string[]
   /** When the Calls view was last looked at, per server (unix time): missed calls since then are counted */
   callsSeen: Record<string, number>
   /** Your shortcuts in the left bar, per server */
@@ -371,6 +373,8 @@ export interface PrefsState {
    * its Application (client) ID and the tenant. Neither is a secret.
    */
   msRegistration: { clientId: string; tenant: string }
+  /** Microsoft accounts that answered "Not now" to signing in again for the mailbox's settings (by id) */
+  msSignInAgainNotNow: string[]
   /** Days a link to a large file works; 0 for no end */
   mailLinkDays: number
   /** Links to large files get a password */
@@ -388,6 +392,8 @@ export interface PrefsState {
   mailLabels: Record<string, string[]>
   /** Mail: label colours by keyword, per server, for a mail server that can't keep them (no METADATA) */
   mailLabelColors: Record<string, Record<string, string>>
+  /** Mail: "_" in a mail server's label names shown as spaces ("Project_Y" as "Project Y") */
+  mailLabelSpaces: boolean
   /** Mail: the first words of each message in the list: none, one line or two */
   mailPreview: 'off' | 'one' | 'two'
   /** Mail: labels in the list: after the subject, on a row of their own under the preview, or not shown */
@@ -557,6 +563,7 @@ export const usePrefs = create<PrefsState>()(
       mailLinkLimitMb: 10,
       mailOfflineKeep: 30,
       msRegistration: { clientId: '', tenant: 'common' },
+      msSignInAgainNotNow: [],
       mailLinkDays: 30,
       mailLinkPassword: false,
       mailNotify: true,
@@ -566,6 +573,7 @@ export const usePrefs = create<PrefsState>()(
       mailSavedSearches: {},
       mailLabels: {},
       mailLabelColors: {},
+      mailLabelSpaces: true,
       mailPreview: 'one',
       mailLabelsInList: 'subject',
       mailListWidth: null,
@@ -585,6 +593,7 @@ export const usePrefs = create<PrefsState>()(
       railSimple: false,
       railStyle: 'bar',
       railMore: [],
+      railPlaced: [],
       railShortcuts: {},
       callsSeen: {},
       lastAccountId: null,

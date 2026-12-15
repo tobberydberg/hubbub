@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { isAddedMail, type MailAccountInfo, type MailLabelSet, type MailSummary } from '@shared/mail'
 import { ncTagNames } from '@renderer/api/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
-import { labelName } from '@renderer/lib/mail-folders'
+import { labelName, spacedLabel } from '@renderer/lib/mail-folders'
 import {
   cleanColor,
   defaultLabelColor,
@@ -27,8 +27,26 @@ import { mailServerKey } from './mail-added'
 
 const errorText = (err: unknown): string => (err instanceof Error ? err.message : String(err))
 
-/** A label as shown: Nextcloud Mail's name for its tag, the shared labels' names, else its keyword */
-export const labelDisplay = (keyword: string): string => ncTagNames.get(keyword) ?? labelName(keyword)
+/**
+ * A label as shown: Nextcloud Mail's name for its tag, the shared labels' names, else its keyword. On the
+ * mail account `account` (not Outlook's, whose categories are named as they are), "_" in a keyword shows as
+ * spaces when chosen (Settings → Mail → Labels); without `account`, the keyword as it is.
+ */
+export const labelDisplay = (
+  keyword: string,
+  account?: string,
+  spaces = usePrefs.getState().mailLabelSpaces
+): string => {
+  const name = ncTagNames.get(keyword) ?? labelName(keyword)
+  if (name !== keyword || account === undefined || isMsMail(account)) return name
+  return spacedLabel(keyword, spaces)
+}
+
+/** labelDisplay, as the setting for "_" changes */
+export function useLabelDisplay(): (account: string, keyword: string) => string {
+  const spaces = usePrefs((s) => s.mailLabelSpaces)
+  return useCallback((account, keyword) => labelDisplay(keyword, account, spaces), [spaces])
+}
 
 /** A label's colour: the server's, else the one kept on this computer, else one of its own by its name */
 export function labelColor(
@@ -85,13 +103,14 @@ export function useLabelRows(
   const local = usePrefs((s) => s.mailLabelColors)
   const cached = usePrefs((s) => s.mailLabels)
   const shown = useMail((s) => s.accounts[accountId]?.accounts)
+  const spaces = usePrefs((s) => s.mailLabelSpaces)
   return useMemo(() => {
     const entries: LabelEntry[] = []
     const add = (account: string, keyword: string, count?: number, name?: string): void => {
       entries.push({
         account,
         keyword,
-        name: name ?? labelDisplay(keyword),
+        name: name ?? labelDisplay(keyword, account, spaces),
         color: labelColor(sets, local[mailServerKey(accountId, account)], account, keyword),
         ...(count !== undefined ? { count } : {})
       })
@@ -113,7 +132,7 @@ export function useLabelRows(
         add(m.account, k)
       }
     return labelRows(entries)
-  }, [sets, local, cached, accounts, shown, messages, accountId])
+  }, [sets, local, cached, accounts, shown, messages, accountId, spaces])
 }
 
 /** The keyword a row has in an account (the one shown first, else the first) */

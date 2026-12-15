@@ -101,6 +101,7 @@ import {
 import { LIST_FILTERS, cleanFilters, type MailListFilter } from '@renderer/lib/mail-list-view'
 import { MailComposer } from './MailComposer'
 import { ComposeBars } from './ComposeBars'
+import { MsSignInAgainBanner } from './MsSignInAgain'
 import { DiscussInChat } from './DiscussInChat'
 import { isVip, useVip } from '@renderer/sync/vip'
 import { KeyLookupDialog } from './KeyLookup'
@@ -761,6 +762,7 @@ function MailList({ accountId }: { accountId: string }) {
       )}
       <OfflineNotice accountId={accountId} part="mail" ownServer={sourceOf(accountId) === 'imap'} />
       {list?.kept && <KeptSearchNote />}
+      <MsSignInAgainBanner accountId={accountId} />
       <div
         ref={listEl}
         className={`mail-list unread-${unreadStyle}${many ? ' choosing' : ''}`}

@@ -846,5 +846,12 @@
     "mute": "Mute conversation",
     "unmute": "Unmute conversation",
     "mutedMark": "Muted: new messages are marked read and don’t notify, until one is to you directly"
+  },
+  "msAgain": {
+    "text": "Sign in to {{email}} again to show Outlook’s label colours and to make blocked senders an Outlook rule. Everything else works as it is.",
+    "signIn": "Sign in again",
+    "notNow": "Not now",
+    "colors": "Sign in to {{email}} again to show and change Outlook’s label colours.",
+    "rules": "Sign in to {{email}} again to make blocked senders an Outlook rule; until then Hubbub moves their mail while it runs."
   }
 }

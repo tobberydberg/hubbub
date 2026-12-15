@@ -12,6 +12,7 @@ import { useMsShown } from '@renderer/sync/microsoft'
 import { loadMsContacts, msBooks } from '@renderer/sync/ms-contacts'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { PartSettingsButton } from '../common/PartSettings'
+import { SidebarHead } from '../sidebar/SidebarHead'
 import { DirectoryItem } from './DirectoryItem'
 import { newContact } from '../sidebar/NewActions'
 
@@ -88,10 +89,9 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
 
   return (
     <aside className="sidebar">
-      <div className="sidebar-header">
-        <span className="sidebar-header-title static">{hubName ?? label}</span>
+      <SidebarHead title={<span className="sidebar-header-title static">{hubName ?? label}</span>}>
         <PartSettingsButton part="contacts" />
-      </div>
+      </SidebarHead>
       <div className="sidebar-scroll cal-side ws-side">
         <button
           className="cal-new"

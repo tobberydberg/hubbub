@@ -108,6 +108,7 @@ import { dropInConversation, dropInFollowUp } from '@renderer/sync/drops'
 import { useRovingList } from '../common/roving'
 import { openPartSettings } from '../common/PartSettings'
 import { ChatAddMenu } from './NewActions'
+import { SidebarHead } from './SidebarHead'
 
 const isMac = window.hubbub.platform === 'darwin'
 
@@ -165,14 +166,17 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar" role="navigation" aria-label={t('sidebar.label')}>
-      <div className="sidebar-header">
-        <button
-          className="sidebar-header-title"
-          onClick={(e) => headerMenu.open(anchorFrom(e.currentTarget), true)}
-        >
-          <span>{account.info.label}</span>
-          <ChevronDown size={16} />
-        </button>
+      <SidebarHead
+        title={
+          <button
+            className="sidebar-header-title"
+            onClick={(e) => headerMenu.open(anchorFrom(e.currentTarget), true)}
+          >
+            <span>{account.info.label}</span>
+            <ChevronDown size={16} />
+          </button>
+        }
+      >
         {talk && (
           <button
             className="round-btn"
@@ -182,7 +186,7 @@ export function Sidebar() {
             <Plus size={18} />
           </button>
         )}
-      </div>
+      </SidebarHead>
 
       {talk && (
         <button className="sidebar-find" onClick={() => setApp({ modal: { type: 'switcher' } })}>
@@ -281,45 +285,7 @@ export function Sidebar() {
               setApp({ modal: { type: 'server-settings', accountId } })
             }}
           />
-          {talk && (
-            <>
-              <MenuItem
-                icon={<SlidersHorizontal size={18} />}
-                label={t('settingsTidy.partSettings.chat')}
-                onClick={() => {
-                  headerMenu.close()
-                  openPartSettings('chat')
-                }}
-              />
-              <MenuItem
-                icon={<ExternalLink size={18} />}
-                label={t('sidebar.openTalkInBrowser')}
-                onClick={() => {
-                  headerMenu.close()
-                  void window.hubbub.app.openExternal(`${account.info.serverUrl}/index.php/apps/spreed/`)
-                }}
-              />
-              <MenuSeparator />
-              <MenuItem
-                icon={<FolderPlus size={18} />}
-                label={t('sidebar.createCategory')}
-                onClick={() => {
-                  headerMenu.close()
-                  setApp({ modal: { type: 'category-name', accountId } })
-                }}
-              />
-            </>
-          )}
-          <MenuSeparator />
-          <MenuItem
-            icon={<LogOut size={18} />}
-            danger
-            label={t('sidebar.signOut')}
-            onClick={() => {
-              headerMenu.close()
-              setApp({ modal: { type: 'server-settings', accountId } })
-            }}
-          />
+          <ServerMenuItems account={account} onDone={headerMenu.close} />
         </Menu>
       )}
 
@@ -327,6 +293,59 @@ export function Sidebar() {
         <ChatAddMenu accountId={accountId} anchor={plusMenu.state.anchor} onClose={plusMenu.close} />
       )}
     </aside>
+  )
+}
+
+/**
+ * What the server's menu offers besides its settings: Chat's settings, Talk in the browser and a new
+ * category (with Talk), and signing out. Chat's header menu, or the switcher's in the dock style.
+ */
+export function ServerMenuItems({ account, onDone }: { account: AccountState; onDone: () => void }) {
+  const { t } = useTranslation()
+  const accountId = account.info.id
+  const talk = useHasTalk(accountId)
+  return (
+    <>
+      {talk && (
+        <>
+          <MenuItem
+            icon={<SlidersHorizontal size={18} />}
+            label={t('settingsTidy.partSettings.chat')}
+            onClick={() => {
+              onDone()
+              openPartSettings('chat')
+            }}
+          />
+          <MenuItem
+            icon={<ExternalLink size={18} />}
+            label={t('sidebar.openTalkInBrowser')}
+            onClick={() => {
+              onDone()
+              void window.hubbub.app.openExternal(`${account.info.serverUrl}/index.php/apps/spreed/`)
+            }}
+          />
+          <MenuSeparator />
+          <MenuItem
+            icon={<FolderPlus size={18} />}
+            label={t('sidebar.createCategory')}
+            onClick={() => {
+              onDone()
+              setApp({ modal: { type: 'category-name', accountId } })
+            }}
+          />
+        </>
+      )}
+      <MenuSeparator />
+      <MenuItem
+        icon={<LogOut size={18} />}
+        danger
+        label={t('sidebar.signOut')}
+        onClick={() => {
+          onDone()
+          setApp({ modal: { type: 'server-settings', accountId } })
+        }}
+      />
+    </>
   )
 }
 

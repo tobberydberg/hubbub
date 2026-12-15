@@ -1,5 +1,6 @@
 import type { MailFolder, MailQuery, MailSummary } from '@shared/mail'
 import type { PendingChange } from './offline-queue'
+import { labelMatches } from './mail-labels'
 import { mailKey } from './mail-threads'
 
 // Mail kept on this computer to read offline: each folder's messages of the last 30 days (or as many as
@@ -304,7 +305,8 @@ export function matchesKept(m: MailSummary, q: MailQuery, inText: string[] = [])
   if (q.toAny?.length && !q.toAny.some((a) => `${people(m.to)} ${people(m.cc)}`.includes(low(a))))
     return false
   if (q.invitation && !m.invitation) return false
-  if (q.label && !m.labels.some((l) => low(l) === low(q.label))) return false
+  // (label:Project Y finds Project_Y too)
+  if (q.label && !m.labels.some((l) => labelMatches(l, q.label!))) return false
   if (q.before !== undefined && m.date >= q.before) return false
   if (q.after !== undefined && m.date < q.after) return false
   return true

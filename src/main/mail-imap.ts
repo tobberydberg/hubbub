@@ -240,7 +240,8 @@ export function searchFor(q: MailQuery | undefined): SearchObject {
   if (q.unread !== undefined) s.seen = !q.unread
   if (q.starred !== undefined) s.flagged = q.starred
   if (q.answered !== undefined) s.answered = q.answered
-  if (q.label) s.keyword = q.label
+  // A keyword has no spaces: label:"Project Y" is Project_Y (see labelKeyword)
+  if (q.label) s.keyword = q.label.trim().replace(/\s+/g, '_')
   if (q.before) s.before = new Date(q.before)
   if (q.after) s.since = new Date(q.after)
   if (q.hasAttachment) s.header = { 'content-type': 'multipart/mixed' }

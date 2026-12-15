@@ -27,6 +27,12 @@ export const DIRECTORY_SCOPES = ['User.ReadBasic.All', 'People.Read']
  */
 export const LATER_SCOPES = ['MailboxSettings.ReadWrite']
 
+/** Whether an account with mail was signed in before Hubbub asked for LATER_SCOPES (`scopes`: those agreed to) */
+export function lacksLater(parts: MsParts, scopes: string[]): boolean {
+  const have = new Set(scopes.map((s) => s.toLowerCase()))
+  return parts.mail && LATER_SCOPES.some((s) => !have.has(s.toLowerCase()))
+}
+
 /**
  * How it shows: as its own hub in the left bar (with its own Mail, Calendar and Contacts), or in the parts
  * of one of your servers (an extra mail account, its calendars, "Microsoft contacts")
@@ -54,6 +60,11 @@ export interface MsAccountInfo {
   needsSignIn?: boolean
   /** A part was turned on that wasn't agreed to at sign-in: sign in again to allow it */
   missingScopes?: boolean
+  /**
+   * Signed in before Hubbub asked for the mailbox's settings (LATER_SCOPES): Outlook's label colours and
+   * blocking by an Outlook rule wait for it to sign in again, which it may choose not to
+   */
+  lacksLater?: boolean
   /** Calendars whose busy time is copied into a Nextcloud calendar of its server, by Graph's calendar id */
   busy?: Record<string, BusyBlocking>
   /** Calendars that busy time from the server's calendars is copied into, by Graph's calendar id */

@@ -397,3 +397,46 @@ export function fixContrast(doc: Document, page: Rgb, limit = 4000): number {
   }
   return changed
 }
+
+// While writing: what the writer coloured themselves
+
+/** Where an element is under `root`, as a selector: `scope` (which selects root), then each step down */
+function placeOf(el: Element, root: Element, scope: string): string | null {
+  const steps: string[] = []
+  for (let at: Element | null = el; at !== root; at = at.parentElement) {
+    if (!at?.parentElement) return null
+    steps.unshift(`:nth-child(${[...at.parentElement.children].indexOf(at) + 1})`)
+  }
+  return [scope, ...steps].join(' > ')
+}
+
+/**
+ * Colours that only show while writing, for text in the editor `root` too faint against what's behind it
+ * (black chosen in a dark theme): a CSS rule for each such element, naming it by its place under `root`
+ * (`page`: the colour behind the editor; `scope`: a selector for root). Black and greys show in the
+ * editor's own text colour, other colours lighter in their hue. Nothing in the editor itself changes, so
+ * what's saved and sent keeps the colour chosen. Read with these rules off. What `skip` matches (the
+ * quoted original, which has a rule of its own) is left out.
+ */
+export function readableRules(root: Element, page: Rgb, scope: string, skip?: string, limit = 2000): string {
+  const win = root.ownerDocument.defaultView
+  if (!win) return ''
+  const own = win.getComputedStyle(root).color
+  const ownText = computed(own)?.[0] ?? parseColor(own)
+  const cache = new Map<Element, Rgb | null>()
+  const rules: string[] = []
+  let seen = 0
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    if (++seen > limit) break
+    if (!hasText(el) || (skip && el.closest(skip))) continue
+    const color = win.getComputedStyle(el).color
+    const text = computed(color)?.[0] ?? parseColor(color)
+    const behind = backgroundBehind(el, page, cache)
+    if (!text || !behind) continue
+    let fixed = fixedTextColor(text, behind)
+    if (fixed && ownText && toHsl(text)[1] < 0.15 && contrast(ownText, behind) >= READABLE) fixed = ownText
+    const place = fixed && placeOf(el, root, scope)
+    if (fixed && place) rules.push(`${place} { color: ${hex(fixed)} !important; }`)
+  }
+  return rules.join('\n')
+}

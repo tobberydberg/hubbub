@@ -117,6 +117,9 @@ You can add as many servers as you like: see [Accounts](accounts.md).
   in. Hide it for more room with the sidebar button at the left end of the top bar, or ⌘⇧D
   (Ctrl+Shift+D); each part remembers its own. While it's hidden, the part's New button (New message, New
   event, New task, …, Files' and the chat's New menus) shows in the top bar next to the sidebar button.
+  Drag its right edge to make it wider or narrower (double-click the edge for the usual width). In a narrow
+  window it gives way, leaving what's beside it at least 480 px, and the width you chose comes back as the
+  window grows.
 - **The middle** shows what you opened, and **the side panel** on the right shows threads, members, details
   and search results.
 - **The top bar** has the sidebar button at its left end, the search across Hubbub in the middle, and your
@@ -132,9 +135,14 @@ grid button): switch it off under **What's on the bar** in Settings, or right-cl
 under More**. More opens the apps and shortcuts put there; the pin on one puts it back on the bar. With
 everything on the bar there's no More button.
 
+**Activity** (what happened on your server, also in Chat's sidebar) is one of the apps too. It starts under
+More, in both styles; move it to the bar or into the dock like any other app.
+
 **Dock under the sidebar**: there's no bar at the far left. The server you're in sits at the top of the
-sidebar with its name and address; click it to switch to another server (or to a Microsoft 365 account
-shown as a hub of its own), to open the server's settings or to add one. The apps are a dock at the bottom
+sidebar with its name and address, in place of the sidebar's own header; click it to switch to another
+server (or to a Microsoft 365 account shown as a hub of its own), to open the server's settings, to add one,
+or for what the header's menu had (Chat settings, Talk in the browser, a new category, signing out). The
+header's buttons sit beside it: Chat's **+** for a new conversation, and each app's settings. The apps are a dock at the bottom
 of the sidebar, in your order: the first ones that fit at the sidebar's width are in the dock and the rest
 go under **More** (**⋯**), so a wider sidebar fits more. **What's in the dock** in Settings shows the order
 with a line where the dock ends at the sidebar's width now. With the sidebar hidden, the server's switcher

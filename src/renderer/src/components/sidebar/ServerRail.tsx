@@ -1,7 +1,7 @@
 import { useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, LayoutGrid, Plus, Settings } from 'lucide-react'
-import { barSplit, setUnderMore } from '@renderer/lib/rail'
+import { barSplit, placeMore, underMore as moreOf } from '@renderer/lib/rail'
 import { initials } from '@renderer/lib/messages'
 import { setApp, useApp, type AccountState } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
@@ -50,9 +50,10 @@ function Apps({ a, simple }: { a: AccountState; simple: boolean }) {
   const large = usePrefs((s) => s.railLarge)
   const labels = usePrefs((s) => s.railLabels)
   const railMore = usePrefs((s) => s.railMore)
+  const placed = usePrefs((s) => s.railPlaced)
   const hub = items.some((i) => i.fixed)
   const shown = items.map((i) => i.id)
-  const { bar, more } = hub ? { bar: shown, more: [] } : barSplit(shown, railMore)
+  const { bar, more } = hub ? { bar: shown, more: [] } : barSplit(shown, moreOf(railMore, placed))
   const split = { shown, on: bar, more }
   const root = useRef<HTMLDivElement | null>(null)
   const moves = useRailMoves(a.info.id, 'bar', split, () => root.current)
@@ -126,7 +127,7 @@ function Apps({ a, simple }: { a: AccountState; simple: boolean }) {
           onMenu={onMenu}
           onPin={(id) => {
             const prefs = usePrefs.getState()
-            prefs.set({ railMore: setUnderMore(prefs.railMore, id, false) })
+            prefs.set(placeMore(prefs.railMore, prefs.railPlaced, id, false))
             announce(t('rail.movedToBar'))
             if (underMore.length <= 1) setMoreAt(null)
           }}

@@ -154,6 +154,13 @@ export const labelName = (keyword: string): string => {
   return known ? t(`mail:labels.${known}`) : keyword
 }
 
+/**
+ * A mail server's label as shown: its keyword keeps spaces as "_" (see labelKeyword), shown as spaces when
+ * chosen (`spaces`). Only shown so: the keyword on the server stays as it is.
+ */
+export const spacedLabel = (keyword: string, spaces: boolean): string =>
+  spaces ? keyword.replace(/_+/g, ' ').trim() || keyword : keyword
+
 /** A label's keyword for a name: IMAP keywords are atoms, so spaces and specials become "_" */
 export function labelKeyword(name: string): string {
   // By its name in the language Hubbub speaks, or in English

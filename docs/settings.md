@@ -55,8 +55,8 @@ bar, Conversation list).
   [Getting started](getting-started.md#the-left-bars-two-styles)). For the bar: **Names under the buttons**,
   **Larger buttons**, **Simple bar for one server**, and **What's on the bar**, each app and shortcut on the
   bar or under More. For the dock: **What's in the dock**, the order, with a line where the dock ends at the
-  sidebar's width. Drag either list into order. Then your **shortcuts** in the left bar, and the usual order
-  of the buttons.
+  sidebar's width. Drag either list into order. Activity is in both lists, under More until you move it.
+  Then your **shortcuts** in the left bar, and the usual order of the buttons.
 - **Conversation list**: **Show archived conversations**.
 
 ## Notifications

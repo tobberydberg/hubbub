@@ -45,7 +45,7 @@ import { MeetingHub } from './components/calendar/MeetingHub'
 import { useCalendar } from './store/calendar'
 import { AssistantSidebar } from './components/assistant/AssistantSidebar'
 import { AssistantView } from './components/assistant/AssistantView'
-import { SidebarResizer, useSidebarWidth } from './components/sidebar/SidebarResizer'
+import { SidebarResizer, useShownSidebarWidth } from './components/sidebar/SidebarResizer'
 import { SidebarReveal, toggleSidebar, useSidebarHidden } from './components/sidebar/SidebarToggle'
 import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './components/Workspace'
 import { KeyboardShortcuts } from './components/keys/KeyboardShortcuts'
@@ -348,7 +348,8 @@ export function App() {
   const callPoppedOut = useCall((s) => !!s.active?.poppedOut)
   const screenPicker = useCall((s) => !!s.active?.screenPicker)
   const addPeople = useCall((s) => !!s.active?.addPeople)
-  const sidebarWidth = useSidebarWidth()
+  // The width chosen, narrower in a narrow window
+  const sidebarWidth = useShownSidebarWidth()
   const sidebarHidden = useSidebarHidden()
   // The left bar's style: the bar at the far left, or a dock under the sidebar (with the server's switcher
   // above it)

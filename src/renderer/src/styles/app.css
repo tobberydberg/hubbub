@@ -12609,6 +12609,24 @@ button.cv-more:hover {
   padding: 8px 8px 6px;
   border-bottom: 1px solid var(--sb-16);
 }
+/* The sidebar header's buttons (a part's settings, Chat's +), beside the switcher that replaces it */
+.side-switcher:has(.switcher-actions:not(:empty)) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.switcher-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.switcher-actions:not(:empty) {
+  padding-right: 4px;
+}
+.side-switcher .switcher-btn {
+  min-width: 0;
+}
 .switcher-btn {
   width: 100%;
   display: flex;

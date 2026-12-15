@@ -15,12 +15,12 @@ import {
 } from 'lucide-react'
 import {
   intoDock,
+  MORE_AT_FIRST,
   modeOrder,
   moveAmong,
   outOfDock,
   placeBy,
-  setUnderMore,
-  type ModeId,
+  placeMore,
   type RailStyle
 } from '@renderer/lib/rail'
 import { usePrefs } from '@renderer/store/prefs'
@@ -125,12 +125,15 @@ export function useRailMoves(
     canToggle: (id: string): boolean => style === 'bar' || under(id) || split.more.length > 0,
     toggleMore: (id: string): void => {
       const toMore = !under(id)
-      if (style === 'bar') {
-        const prefs = usePrefs.getState()
-        prefs.set({ railMore: setUnderMore(prefs.railMore, id, toMore) })
-      } else {
+      const prefs = usePrefs.getState()
+      if (style === 'bar') prefs.set(placeMore(prefs.railMore, prefs.railPlaced, id, toMore))
+      else {
         const next = toMore ? outOfDock(order(), id, split.more) : intoDock(order(), id, split.on)
-        if (next) usePrefs.getState().set({ railOrder: next })
+        // One that starts under More (Activity) is placed, or put back there
+        const placed = MORE_AT_FIRST.includes(id)
+          ? placeMore(prefs.railMore, prefs.railPlaced, id, toMore)
+          : {}
+        prefs.set({ ...(next ? { railOrder: next } : {}), ...placed })
       }
       announce(
         toMore ? t('rail.movedUnderMore') : t(style === 'bar' ? 'rail.movedToBar' : 'rail.movedToDock')
@@ -158,9 +161,16 @@ export function useRailMoves(
         if (!moved || moved === which) return
         // Dropped on a button: it goes in that one's place, the others move along
         const now = order()
-        usePrefs
-          .getState()
-          .set({ railOrder: placeBy(now, moved, which, now.indexOf(moved) < now.indexOf(which)) })
+        const prefs = usePrefs.getState()
+        // In the dock, one that starts under More (Activity) dropped among the dock's is placed there
+        const placed =
+          style === 'dock' && MORE_AT_FIRST.includes(moved) && split.on.includes(which)
+            ? placeMore(prefs.railMore, prefs.railPlaced, moved, false)
+            : {}
+        prefs.set({
+          railOrder: placeBy(now, moved, which, now.indexOf(moved) < now.indexOf(which)),
+          ...placed
+        })
       },
       onDragEnd: () => {
         setDragging(null)
@@ -325,8 +335,8 @@ export function RailMenu({
         <>
           <MenuItem
             icon={<Settings size={18} />}
-            label={partSettingsLabel(item.part as ModeId)}
-            onClick={run(() => openPartSettings(item.part as ModeId))}
+            label={partSettingsLabel(item.part)}
+            onClick={run(() => openPartSettings(item.part!))}
           />
           <MenuSeparator />
         </>

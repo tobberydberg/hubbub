@@ -180,3 +180,13 @@ export function batches<T>(list: T[], size: number): T[][] {
   for (let i = 0; i < list.length; i += Math.max(1, size)) out.push(list.slice(i, i + Math.max(1, size)))
   return out
 }
+
+/** Whether a label search (`label:Project Y` or `label:Project_Y`) finds a label's keyword */
+export function labelMatches(keyword: string, wanted: string): boolean {
+  const norm = (s: string): string =>
+    s
+      .trim()
+      .toLowerCase()
+      .replace(/[\s_]+/g, '_')
+  return norm(keyword) === norm(wanted)
+}

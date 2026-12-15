@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronDown, Ellipsis, Plus, Settings } from 'lucide-react'
-import { dockRoom, dockSplit, topDockRoom } from '@renderer/lib/rail'
+import { dockRoom, dockSplit, keptUnderMore, topDockRoom } from '@renderer/lib/rail'
 import { initials } from '@renderer/lib/messages'
 import { setApp, useApp, type AccountState } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
@@ -15,6 +15,9 @@ import { ErrorBoundary } from '../common/ErrorBoundary'
 import { DockMore, RailButton, RailMenu, useRailMoves, type RailMenuState } from './RailParts'
 import { countText, hubParts, openHubPart, ServerStatus, useHubs, useRailItems } from './rail-items'
 import { useSidebarHidden } from './SidebarToggle'
+import { useWindowWidth } from './SidebarResizer'
+import { SwitcherSlot } from './SidebarHead'
+import { ServerMenuItems } from './Sidebar'
 
 // The "Dock under the sidebar" style of the left bar: no bar at the far left. The server shown and its
 // switcher sit at the top of the sidebar, its apps in a dock at the bottom: the first that fit at the
@@ -28,18 +31,22 @@ const isMac = window.hubbub.platform === 'darwin'
 /** Whether the dock style is chosen */
 export const useDockStyle = (): boolean => usePrefs((s) => s.railStyle === 'dock')
 
-/** The sidebar in the dock style: the switcher above it, the dock under it */
+/**
+ * The sidebar in the dock style: the switcher above it (in place of the sidebar's own header, whose buttons
+ * go beside it), the dock under it
+ */
 export function SideColumn({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const hasAccount = useApp((s) => !!s.activeAccountId)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   return (
     <div className="side-column">
       {hasAccount && (
         <ErrorBoundary part="The server list" label={t('parts.serverList')} size="button">
-          <ServerSwitcher />
+          <ServerSwitcher slot={setSlot} />
         </ErrorBoundary>
       )}
-      {children}
+      <SwitcherSlot.Provider value={hasAccount ? slot : null}>{children}</SwitcherSlot.Provider>
       {hasAccount && (
         <ErrorBoundary part="The server list" label={t('parts.serverList')} size="button">
           <Dock variant="dock" />
@@ -81,7 +88,14 @@ function ServerAvatar({ color, name, size }: { color: string; name: string; size
  * The server shown, with its avatar, name and address; it opens the list of your servers (and the Microsoft
  * accounts shown as hubs) to switch to another. `compact`: only the avatar, in the top bar.
  */
-export function ServerSwitcher({ compact = false }: { compact?: boolean }) {
+export function ServerSwitcher({
+  compact = false,
+  slot
+}: {
+  compact?: boolean
+  /** Where the sidebar's header buttons go, beside it */
+  slot?: (el: HTMLElement | null) => void
+}) {
   const { t } = useTranslation()
   const order = useApp((s) => s.accountOrder)
   const accounts = useApp((s) => s.accounts)
@@ -127,6 +141,7 @@ export function ServerSwitcher({ compact = false }: { compact?: boolean }) {
         )}
         <ChevronDown size={14} className="switcher-chevron" />
       </button>
+      {slot && <div className="switcher-actions" ref={slot} />}
       {menu && (
         <Menu anchor={menu} onClose={() => setMenu(null)} className="switcher-menu">
           <MenuTitle>{t('rail.servers')}</MenuTitle>
@@ -188,6 +203,13 @@ export function ServerSwitcher({ compact = false }: { compact?: boolean }) {
               setApp({ modal: { type: 'add-server' } })
             }}
           />
+          {/* What the sidebar's own header menu offered, which this replaces */}
+          {!hub && (
+            <>
+              <MenuSeparator />
+              <ServerMenuItems account={active} onDone={() => setMenu(null)} />
+            </>
+          )}
         </Menu>
       )}
     </div>
@@ -215,17 +237,6 @@ function ServerLabel({ a }: { a: AccountState }) {
   )
 }
 
-/** The window's width, as it changes */
-function useWindowWidth(): number {
-  const [width, setWidth] = useState(window.innerWidth)
-  useEffect(() => {
-    const on = (): void => setWidth(window.innerWidth)
-    window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
-  }, [])
-  return width
-}
-
 /**
  * The dock: at the bottom of the sidebar (as many as its width has room for), or in the top bar while the
  * sidebar is hidden (a few, more in a wider window); More has the rest
@@ -234,6 +245,7 @@ function Dock({ variant }: { variant: 'dock' | 'top' }) {
   const { t } = useTranslation()
   const a = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId] : undefined))
   const items = useRailItems(a)
+  const placed = usePrefs((s) => s.railPlaced)
   const root = useRef<HTMLDivElement | null>(null)
   const [width, setWidth] = useState(0)
   const windowWidth = useWindowWidth()
@@ -255,7 +267,7 @@ function Dock({ variant }: { variant: 'dock' | 'top' }) {
   }, [variant])
   const shown = items.map((i) => i.id)
   const room = variant === 'top' ? topDockRoom(windowWidth) : dockRoom(width)
-  const { dock, more } = dockSplit(shown, room)
+  const { dock, more } = dockSplit(shown, room, keptUnderMore(placed))
   const split = { shown, on: dock, more }
   const moves = useRailMoves(a?.info.id ?? '', 'dock', split, () => root.current)
   if (!a) return null

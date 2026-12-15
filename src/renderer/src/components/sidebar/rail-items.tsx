@@ -18,6 +18,7 @@ import {
 import type { MsAccountInfo, MsPart } from '@shared/microsoft'
 import { toolTypes } from '@renderer/lib/ai-tasks'
 import { connectionProblem } from '@renderer/lib/connection'
+import type { PartWithSettings } from '@renderer/lib/part-settings'
 import { modeOrder, shortcutKey, type ModeId, type RailShortcut } from '@renderer/lib/rail'
 import { homeList } from '@renderer/lib/server-parts'
 import { setApp, useApp, type AccountState } from '@renderer/store/app'
@@ -76,7 +77,7 @@ export interface RailItem {
   status?: ReactNode
   shortcut?: RailShortcut
   /** A part with settings of its own (see PartSettings) */
-  part?: ModeId
+  part?: PartWithSettings
   /** A Microsoft account's part: always shown, not moved */
   fixed?: boolean
 }
@@ -159,6 +160,8 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
   const unreadMail = useMail((s) => s.unread[id] ?? 0)
   const aiTypes = useAiTaskTypes(id || undefined)
   const assistantOn = useFeatureOn('assistant')
+  // Activity as an app of its own: not where the chat's button opens it already (no Talk)
+  const activity = useFeatureOn('activity') && !(!talk && home === 'activity')
   // In a Microsoft account's hub none of the server's parts is the one shown
   const inHub = !!useMicrosoft((st) => st.hub)
   // A shortcut's being shown lives in Files' and Notes' state too
@@ -174,7 +177,7 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
     if (inHub) return false
     switch (m) {
       case 'chat':
-        return !WORKSPACE_VIEWS.includes(view)
+        return !WORKSPACE_VIEWS.includes(view) && !(activity && view === 'activity')
       case 'files':
         return view === 'files' || view === 'whiteboard' || view === 'office'
       default:
@@ -206,7 +209,7 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
     }
     const mode = m as ModeId
     const on = isOn(mode)
-    const base = { id: m, on, part: mode }
+    const base = { id: m, on, part: mode === 'activity' ? undefined : mode }
     switch (mode) {
       case 'chat': {
         const chatBadges = {
@@ -291,6 +294,17 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
             unreadMail > 0
               ? { n: unreadMail, alert: false, title: t('rail.unreadMail', { count: unreadMail }) }
               : undefined
+        })
+        break
+      case 'activity':
+        if (!activity) break
+        items.push({
+          ...base,
+          title: t('apps.activity'),
+          label: t('apps.activity'),
+          icon: (size) => <Activity size={size} strokeWidth={1.75} />,
+          size: 18,
+          open: () => showHomeList(id, 'activity')
         })
         break
       case 'assistant':

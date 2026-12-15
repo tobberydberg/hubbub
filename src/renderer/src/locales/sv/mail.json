@@ -846,5 +846,12 @@
     "mute": "Tysta konversationen",
     "unmute": "Sluta tysta konversationen",
     "mutedMark": "Tystad: nya meddelanden markeras som lästa och ger ingen notis, tills något skickas direkt till dig"
+  },
+  "msAgain": {
+    "text": "Logga in på {{email}} igen för att visa Outlooks etikettfärger och göra blockerade avsändare till en regel i Outlook. Allt annat fungerar som det är.",
+    "signIn": "Logga in igen",
+    "notNow": "Inte nu",
+    "colors": "Logga in på {{email}} igen för att se och ändra Outlooks etikettfärger.",
+    "rules": "Logga in på {{email}} igen för att göra blockerade avsändare till en regel i Outlook; tills dess flyttar Hubbub deras e-post medan det är igång."
   }
 }

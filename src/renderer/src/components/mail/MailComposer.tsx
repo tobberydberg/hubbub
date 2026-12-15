@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -100,6 +101,7 @@ import { useComposePanel } from './compose-panel'
 import { useSaveLabel } from './ComposeBars'
 import { FormatBar } from './FormatBar'
 import { SaveDraftDialog } from './SaveDraftDialog'
+import { useReadableText } from './readable-text'
 import { askBeforeClosing, askClose, endCloseAsk, useCloseAsk } from '@renderer/sync/mail-close'
 import { fontStack } from '@renderer/lib/mail-format'
 
@@ -140,15 +142,24 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
   // The editor going away (plain text chosen, the composer closing because another part is shown): what's
   // typed in it is kept in the message first, so it's there when the composer shows it again
   const id = c.id
+  // The editor shown now, for what follows it as it changes (readable dark text)
+  const [editorEl, setEditorEl] = useState<HTMLDivElement | null>(null)
   const editorRef = useCallback(
     (el: HTMLDivElement | null) => {
       if (!el && editor.current) keepEditorText(id)
       editor.current = el
+      setEditorEl(el)
     },
     [id]
   )
-  /** Asking whether to save the draft or throw it away, closing it (with ×, Esc, or by closing its window) */
-  const asking = useCloseAsk((s) => (s.id === id ? s.how : null))
+  // In a dark theme, dark text the writer coloured shows readably while writing (sent as chosen)
+  const editorKey = useId()
+  useReadableText(editorEl, `.mail-compose-editor[data-editor="${editorKey}"]`)
+  /**
+   * Asking whether to save the draft or throw it away, closing it (with ×, Esc, or by closing its window;
+   * asked from its bar at the bottom of Mail, the bar shows the question: see ComposeBars)
+   */
+  const asking = useCloseAsk((s) => (s.id === id && s.how !== 'bar' ? s.how : null))
   const defaultFont = usePrefs((s) => s.mailFont)
   const defaultSize = usePrefs((s) => s.mailFontSize)
   const saveLabel = useSaveLabel()
@@ -754,6 +765,7 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
           <div
             ref={editorRef}
             className="mail-compose-editor"
+            data-editor={editorKey}
             style={{ fontFamily: fontStack(defaultFont), fontSize: defaultSize }}
             contentEditable
             suppressContentEditableWarning

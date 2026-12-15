@@ -4,11 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { saveStatus } from '@renderer/lib/mail-draft'
 import { dateLocale } from '@renderer/lib/locale'
 import { useMail, type Compose } from '@renderer/store/mail'
-import { closeCompose, takeUpCompose } from '@renderer/sync/mail'
+import { takeUpCompose } from '@renderer/sync/mail'
+import { answerBar, closeFromBar, useCloseAsk } from '@renderer/sync/mail-close'
+import { SaveDraftDialog } from './SaveDraftDialog'
 
 // The messages being written that aren't shown in full: the one made smaller, and those put aside (a new
 // message started, a draft opened, Hubbub started again, its own window closed). A bar each at the bottom
-// of Mail: clicked, the message is taken up where it was left; its X keeps it in Drafts.
+// of Mail: clicked, the message is taken up where it was left; its X keeps it in Drafts, asking first when
+// something in it isn't saved yet (as the composer's X does).
 
 /** What the composer says about saving the draft: "Saving…", "Saved 12:03", "Couldn’t save — retrying" */
 export function useSaveLabel(): (c: Compose) => string {
@@ -42,6 +45,9 @@ export function ComposeBars({ accountId }: { accountId: string }) {
       ...(s.compose?.accountId === accountId && s.compose.minimized ? [s.compose] : [])
     ])
   )
+  // "Save this draft?" asked from one of these bars
+  const askedId = useCloseAsk((s) => (s.how === 'bar' ? s.id : null))
+  const asked = bars.find((c) => c.id === askedId)
   if (!bars.length) return null
   return (
     <div className="mail-compose-bars" role="toolbar" aria-label={t('mailUx.bars.label')}>
@@ -59,12 +65,20 @@ export function ComposeBars({ accountId }: { accountId: string }) {
           <button
             className="icon-btn small mail-compose-bar-close"
             title={t('mailUx.bars.close')}
-            onClick={() => void closeCompose('save', c.id)}
+            onClick={() => closeFromBar(c.id)}
           >
             <X size={14} />
           </button>
         </div>
       ))}
+      {asked && (
+        <SaveDraftDialog
+          c={asked}
+          onCancel={() => answerBar('cancel')}
+          onDiscard={() => answerBar('discard')}
+          onSave={() => answerBar('save')}
+        />
+      )}
     </div>
   )
 }

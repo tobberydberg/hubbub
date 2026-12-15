@@ -501,6 +501,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('mail', 'reading', 'mailList.preview.title', ['index.mailPreview'], ['mailPreview']),
   e('mail', 'reading', 'mailList.labelsAt.title', ['index.mailLabelsInList'], ['mailLabelsInList']),
   e('mail', 'labels', 'sections.mail.labels', ['index.mailLabels'], ['mailLabels', 'mailLabelColors']),
+  e('mail', 'labels', 'mailLabels.spaces.title', ['mailLabels.spaces.index'], ['mailLabelSpaces']),
   e('mail', 'writing', 'mailPrefs.plainText.title', ['index.mailPlainText'], ['mailPlainText']),
   e('mail', 'writing', 'mailPrefs.font.title', ['index.mailFont'], ['mailFont', 'mailFontSize']),
   e('mail', 'writing', 'mailRead.window.title', ['mailRead.window.index'], ['mailComposeWindow']),

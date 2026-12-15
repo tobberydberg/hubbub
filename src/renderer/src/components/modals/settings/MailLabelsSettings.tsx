@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useShallow } from 'zustand/react/shallow'
 import { Plus } from 'lucide-react'
 import { isAddedMail, type MailAccountInfo } from '@shared/mail'
 import { isMsMail } from '@renderer/api/mail-graph'
@@ -7,6 +8,7 @@ import { mailAccountLabel } from '@renderer/lib/mail-accounts'
 import type { LabelRow } from '@renderer/lib/mail-labels'
 import { useApp } from '@renderer/store/app'
 import { useMailLabels } from '@renderer/store/mail-labels'
+import { useMicrosoft } from '@renderer/store/microsoft'
 import { usePrefs } from '@renderer/store/prefs'
 import { useMailAccountNames } from '@renderer/sync/mail-accounts'
 import { sourceOf } from '@renderer/sync/mail-invitations'
@@ -24,18 +26,26 @@ import {
 } from '@renderer/sync/mail-labels'
 import { LabelColorPicker } from '../../mail/LabelColorPicker'
 import { LabelDot } from '../../mail/LabelChips'
+import { MsSignInAgainLine } from '../../mail/MsSignInAgain'
 import { Popover, type Anchor, anchorFrom } from '../../common/Menu'
+import { Toggle } from '../../common/Modal'
+import { Row } from './ui'
 
 // Settings → Mail → Labels: every label of your mail accounts, one row per name (a label with the same
 // name on several accounts is one label here), with its colour, accounts and how many messages have it;
-// rename, recolour, delete (asked first, saying how many messages lose it) and make new ones.
+// rename, recolour, delete (asked first, saying how many messages lose it) and make new ones. And whether
+// "_" in a mail server's label names shows as spaces.
 
 export function MailLabels() {
   const { t } = useTranslation('settings')
   const order = useApp((s) => s.accountOrder)
   const servers = useApp((s) => s.accounts)
+  const spaces = usePrefs((s) => s.mailLabelSpaces)
   return (
     <>
+      <Row title={t('mailLabels.spaces.title')} sub={t('mailLabels.spaces.sub')}>
+        <Toggle on={spaces} onChange={(v) => usePrefs.getState().set({ mailLabelSpaces: v })} />
+      </Row>
       {order.map((id) => (
         <ServerLabels
           key={id}
@@ -60,6 +70,10 @@ function ServerLabels({ accountId, server }: { accountId: string; server?: strin
   // Their colours are only kept here (a mail server without METADATA): said under the list
   const local = usePrefs((s) => Object.keys(s.mailLabelColors[accountId] ?? {}).length > 0)
   const [adding, setAdding] = useState(false)
+  // Signed in before Hubbub asked for Outlook's colours: a line with Sign in again; else the note
+  const msLacking = useMicrosoft(
+    useShallow((s) => s.accounts.filter((a) => a.lacksLater).map((a) => `ms:${a.id}`))
+  )
   useEffect(() => {
     if (accounts?.length) void loadLabels(accountId, true, accounts)
   }, [accountId, accounts])
@@ -75,7 +89,8 @@ function ServerLabels({ accountId, server }: { accountId: string; server?: strin
   const notCounted = accounts.some(
     (a) => kindOf(accountId, a) === 'nextcloud' && sets?.[a.id] && !sets[a.id].counted
   )
-  const noColors = accounts.filter((a) => sets?.[a.id]?.colors === 'none')
+  const noColors = accounts.filter((a) => sets?.[a.id]?.colors === 'none' && !msLacking.includes(a.id))
+  const msHere = accounts.filter((a) => isMsMail(a.id)).map((a) => a.id.slice('ms:'.length))
   const keptHere = accounts.some((a) => sets?.[a.id]?.colors === 'local') || local
   return (
     <div className="mail-labels-server">
@@ -115,6 +130,7 @@ function ServerLabels({ accountId, server }: { accountId: string; server?: strin
       )}
       {notCounted && <p className="imap-note">{t('mailLabels.noCounts')}</p>}
       {keptHere && kinds.has('imap') && <p className="imap-note">{t('mailLabels.keptHere')}</p>}
+      <MsSignInAgainLine ms={msHere} why="colors" />
       {noColors.length > 0 && (
         <p className="imap-note">
           {t('mailLabels.msNoColors', { accounts: noColors.map((a) => nameOf(a.id)).join(', ') })}

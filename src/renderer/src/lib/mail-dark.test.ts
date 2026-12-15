@@ -8,6 +8,7 @@ import {
   hasOwnDesign,
   parseColor,
   readableColor,
+  readableRules,
   themedMail,
   withoutDarkRules
 } from './mail-dark'
@@ -226,5 +227,52 @@ describe('fixContrast', () => {
   it('stops after the limit', () => {
     const d = doc('<p style="color: rgb(40, 40, 40)">a</p>'.repeat(10))
     expect(fixContrast(d, BG, 4)).toBe(3)
+  })
+})
+
+describe('readableRules', () => {
+  const SCOPE = '.ed[data-editor="c1"]'
+  /** An editor with what was written in it, on the dark page */
+  const editor = (html: string): { d: Document; ed: HTMLElement } => {
+    const d = doc(`<div class="ed" data-editor="c1" style="color: rgb(221, 221, 221)">${html}</div>`)
+    return { d, ed: d.querySelector<HTMLElement>('.ed')! }
+  }
+  const shown = (d: Document, id: string): string =>
+    d.defaultView!.getComputedStyle(d.getElementById(id)!).color
+
+  it('shows text coloured black in a dark theme readably, and keeps black in the HTML that is sent', () => {
+    const { d, ed } = editor(
+      '<div>Plain, then <span id="black" style="color: rgb(0, 0, 0);">black</span></div>' +
+        '<div><span id="dark" style="color: #1f1f3a;">dark blue</span> and <b>plain</b></div>'
+    )
+    const sent = ed.innerHTML
+    const rules = readableRules(ed, BG, SCOPE)
+    expect(rules.split('\n')).toHaveLength(2)
+    expect(rules).toContain(`${SCOPE} > :nth-child(1) > :nth-child(1) {`)
+    const style = d.createElement('style')
+    style.textContent = rules
+    d.head.appendChild(style)
+    // Shown light while writing: black in the editor's text colour, a colour lighter in its hue
+    expect(parseColor(shown(d, 'black'))).toEqual([221, 221, 221])
+    expect(contrast(parseColor(shown(d, 'dark'))!, BG)).toBeGreaterThanOrEqual(4.5)
+    expect(shown(d, 'dark')).not.toBe(shown(d, 'black'))
+    // ...and what's saved and sent is just as it was written
+    expect(ed.innerHTML).toBe(sent)
+    expect(sent).toContain('style="color: rgb(0, 0, 0);"')
+    expect(sent).toContain('style="color: #1f1f3a;"')
+  })
+
+  it('leaves colours that read well, text on a highlight of its own, and the quoted original', () => {
+    const { ed } = editor(
+      '<span style="color: rgb(255, 80, 80);">red</span>' +
+        '<span style="color: rgb(0, 0, 0); background-color: rgb(255, 255, 0);">black on yellow</span>' +
+        '<blockquote type="cite"><span style="color: rgb(0, 0, 0);">quoted</span></blockquote>'
+    )
+    expect(readableRules(ed, BG, SCOPE, 'blockquote[type="cite"]')).toBe('')
+  })
+
+  it('reads nothing past the limit', () => {
+    const { ed } = editor('<span style="color: rgb(0, 0, 0);">a</span>'.repeat(10))
+    expect(readableRules(ed, BG, SCOPE, undefined, 4).split('\n')).toHaveLength(3)
   })
 })

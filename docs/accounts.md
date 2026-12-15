@@ -100,6 +100,11 @@ remove it.
 The sign-in is kept encrypted on this computer. If Microsoft asks you to sign in again, the account shows
 **Sign in again**.
 
+An account with Mail signed in before Hubbub asked for the mailbox settings (`MailboxSettings.ReadWrite`)
+keeps working as it is, without Outlook's label colours and without blocking senders by an Outlook rule.
+Mail says so once, with **Sign in again** and **Not now**; **Not now** is remembered for the account. The
+account also shows **Sign in again** under **Signed-in accounts** here.
+
 ### Company directory
 
 A work or school account can also bring your organization's directory: everyone in it in Contacts, and the

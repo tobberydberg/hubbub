@@ -1,13 +1,22 @@
 import { Fragment, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Calendar, Ellipsis, FolderOpen, GripVertical, Mail, MessagesSquare, Phone } from 'lucide-react'
-import { barSplit, dockRoom, dockSplit, DOCK_INSET, setUnderMore, type RailStyle } from '@renderer/lib/rail'
+import {
+  barSplit,
+  dockRoom,
+  dockSplit,
+  DOCK_INSET,
+  keptUnderMore,
+  placeMore,
+  underMore,
+  type RailStyle
+} from '@renderer/lib/rail'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { Toggle } from '../../common/Modal'
 import { moveKey, useRailMoves } from '../../sidebar/RailParts'
 import { useServerItems } from '../../sidebar/rail-items'
-import { useSidebarWidth } from '../../sidebar/SidebarResizer'
+import { useShownSidebarWidth } from '../../sidebar/SidebarResizer'
 import { Row } from './ui'
 
 // Settings → Appearance → Left bar and list: the left bar's style (the bar with names at the far left, or a
@@ -120,15 +129,17 @@ function RailList({ style }: { style: RailStyle }) {
   const a = useApp((s) => (s.activeAccountId ? s.accounts[s.activeAccountId] : undefined))
   const items = useServerItems(a)
   const railMore = usePrefs((s) => s.railMore)
-  const width = useSidebarWidth()
+  const placed = usePrefs((s) => s.railPlaced)
+  // The dock's room at the width the sidebar shows at now
+  const width = useShownSidebarWidth()
   const root = useRef<HTMLDivElement | null>(null)
   const shown = items.map((i) => i.id)
   // Moved among all of them: More is a list of its own only on the bar itself
   const moves = useRailMoves(a?.info.id ?? '', 'dock', { shown, on: shown, more: [] }, () => root.current)
   if (!a || !items.length) return null
-  const { more } = barSplit(shown, railMore)
+  const { more } = barSplit(shown, underMore(railMore, placed))
   const room = dockRoom(width - DOCK_INSET)
-  const { dock } = dockSplit(shown, room)
+  const { dock } = dockSplit(shown, room, keptUnderMore(placed))
   const bar = style === 'bar'
   return (
     <div className="setting-row rail-list-row">
@@ -194,9 +205,7 @@ function RailList({ style }: { style: RailStyle }) {
                     <Toggle
                       on={!under}
                       label={t('appearance.railList.onBarName', { name })}
-                      onChange={(v) =>
-                        usePrefs.getState().set({ railMore: setUnderMore(railMore, i.id, !v) })
-                      }
+                      onChange={(v) => usePrefs.getState().set(placeMore(railMore, placed, i.id, !v))}
                     />
                   )}
                 </div>

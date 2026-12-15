@@ -2,7 +2,17 @@
 // order or as dragged into.
 
 export type ModeId =
-  'chat' | 'mail' | 'calls' | 'calendar' | 'contacts' | 'files' | 'notes' | 'tasks' | 'deck' | 'assistant'
+  | 'chat'
+  | 'mail'
+  | 'calls'
+  | 'calendar'
+  | 'contacts'
+  | 'files'
+  | 'notes'
+  | 'tasks'
+  | 'deck'
+  | 'assistant'
+  | 'activity'
 const DEFAULT_ORDER: ModeId[] = [
   'chat',
   'mail',
@@ -13,8 +23,38 @@ const DEFAULT_ORDER: ModeId[] = [
   'notes',
   'tasks',
   'deck',
-  'assistant'
+  'assistant',
+  'activity'
 ]
+
+/**
+ * Parts that start under More, on the bar and under the dock, until you place them elsewhere (`placed`):
+ * those added later, so a left bar set up before stays as it was
+ */
+export const MORE_AT_FIRST: readonly string[] = ['activity']
+
+/** Those of MORE_AT_FIRST still under More, not placed elsewhere */
+export const keptUnderMore = (placed: string[]): string[] => MORE_AT_FIRST.filter((m) => !placed.includes(m))
+
+/** The bar's buttons under More: those put there, and those that start there and haven't been placed */
+export const underMore = (railMore: string[], placed: string[]): string[] => [
+  ...railMore,
+  ...keptUnderMore(placed).filter((m) => !railMore.includes(m))
+]
+
+/** A button put under More (`under`) or taken out of it, on the bar or in the dock: the lists as they then are */
+export function placeMore(
+  railMore: string[],
+  placed: string[],
+  id: string,
+  under: boolean
+): { railMore: string[]; railPlaced: string[] } {
+  if (!MORE_AT_FIRST.includes(id)) return { railMore: setUnderMore(railMore, id, under), railPlaced: placed }
+  return {
+    railMore: railMore.filter((m) => m !== id),
+    railPlaced: under ? placed.filter((m) => m !== id) : [...new Set([...placed, id])]
+  }
+}
 
 /** A shortcut's place in the order */
 export const shortcutKey = (id: string): string => `sc:${id}`
@@ -69,12 +109,18 @@ export function dockRoom(width: number, slot = DOCK_SLOT, gap = DOCK_GAP): numbe
 
 /**
  * The dock: the first buttons that fit, and the rest under More. When they don't all fit, More takes the
- * last place.
+ * last place. Those `kept` under More (see MORE_AT_FIRST) are under it wherever they are in the order.
  */
-export function dockSplit(shown: string[], room: number): { dock: string[]; more: string[] } {
-  if (shown.length <= room) return { dock: shown, more: [] }
-  const n = Math.max(0, room - 1)
-  return { dock: shown.slice(0, n), more: shown.slice(n) }
+export function dockSplit(
+  shown: string[],
+  room: number,
+  kept: string[] = []
+): { dock: string[]; more: string[] } {
+  const rest = shown.filter((m) => !kept.includes(m))
+  const more = rest.length < shown.length
+  if (!more && rest.length <= room) return { dock: rest, more: [] }
+  const dock = rest.slice(0, more && rest.length < room ? rest.length : Math.max(0, room - 1))
+  return { dock, more: shown.filter((m) => !dock.includes(m)) }
 }
 
 /** With the sidebar hidden, the dock in the top bar: a few buttons in a narrow window, more in a wide one */
