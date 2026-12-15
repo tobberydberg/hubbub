@@ -144,6 +144,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'reading', title: 'sections.mail.reading' },
       { id: 'writing', title: 'sections.mail.writing' },
       { id: 'signatures', title: 'sections.mail.signatures' },
+      { id: 'labels', title: 'sections.mail.labels' },
       { id: 'large-files', title: 'sections.mail.large-files' },
       { id: 'invitations', title: 'sections.mail.invitations' },
       { id: 'rules', title: 'sections.mail.rules' },
@@ -156,6 +157,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'reading', label: 'nav.sub.mail.reading', sections: ['reading'] },
       { id: 'writing', label: 'nav.sub.mail.writing', sections: ['writing', 'large-files'] },
       { id: 'signatures', label: 'nav.sub.mail.signatures', sections: ['signatures'] },
+      { id: 'labels', label: 'nav.sub.mail.labels', sections: ['labels'] },
       {
         id: 'invitations',
         label: 'nav.sub.mail.invitations',
@@ -460,6 +462,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   ),
   e('mail', 'account', 'mailPrefs.identities.title', ['index.senders'], ['mailIdentities']),
   e('mail', 'account', 'mailList.name.title', ['index.mailAccountNames'], ['mailAccountNames']),
+  e('mail', 'account', 'mailQuota.title', ['index.mailQuota']),
   e('mail', 'reading', 'mailFb.markRead.title', ['index.mailMarkRead'], ['mailMarkRead']),
   e('mail', 'reading', 'openwith.quoted.title', ['openwith.quoted.index'], ['mailQuotedText']),
   e('mail', 'reading', 'mailRead.order.title', ['mailRead.order.index'], ['mailConversationOrder']),
@@ -470,6 +473,9 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('mail', 'reading', 'mailList.unread.title', ['index.mailUnreadStyle'], ['mailUnreadStyle']),
   e('mail', 'reading', 'mailList.unfold.title', ['index.mailUnfold'], ['mailUnfold']),
   e('mail', 'reading', 'mailList.pictures.title', ['index.mailSenderPictures'], ['mailSenderPictures']),
+  e('mail', 'reading', 'mailList.preview.title', ['index.mailPreview'], ['mailPreview']),
+  e('mail', 'reading', 'mailList.labelsAt.title', ['index.mailLabelsInList'], ['mailLabelsInList']),
+  e('mail', 'labels', 'sections.mail.labels', ['index.mailLabels'], ['mailLabels', 'mailLabelColors']),
   e('mail', 'writing', 'mailPrefs.plainText.title', ['index.mailPlainText'], ['mailPlainText']),
   e('mail', 'writing', 'mailRead.window.title', ['mailRead.window.index'], ['mailComposeWindow']),
   e(

@@ -9,6 +9,7 @@ import type {
   UpdateStatus,
   UploadProgress
 } from '@shared/ipc'
+import type { MailLabelProgress } from '@shared/mail'
 
 const invoke = ipcRenderer.invoke.bind(ipcRenderer)
 
@@ -174,7 +175,19 @@ const api: HubbubApi = {
       const listener = (_: unknown, p: { sent: number; total: number }): void => cb(p)
       ipcRenderer.on('mail:sendProgress', listener)
       return () => ipcRenderer.removeListener('mail:sendProgress', listener)
-    }
+    },
+    labels: (accountId) => invoke('mail:labels', accountId),
+    setLabelColors: (accountId, change) => invoke('mail:setLabelColors', accountId, change),
+    labelCount: (accountId, keyword) => invoke('mail:labelCount', accountId, keyword),
+    relabel: (accountId, from, to, job) => invoke('mail:relabel', accountId, from, to, job),
+    labelRead: (accountId, keyword) => invoke('mail:labelRead', accountId, keyword),
+    onLabelProgress: (cb) => {
+      const listener = (_: unknown, p: MailLabelProgress): void => cb(p)
+      ipcRenderer.on('mail:labelProgress', listener)
+      return () => ipcRenderer.removeListener('mail:labelProgress', listener)
+    },
+    quota: (accountId) => invoke('mail:quota', accountId),
+    ncTags: (accountId) => invoke('mail:ncTags', accountId)
   },
   mailKeys: {
     list: () => invoke('mailKeys:list'),

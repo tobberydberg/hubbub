@@ -4642,6 +4642,53 @@ textarea.input {
   white-space: nowrap;
 }
 .cal-item-note,
+/* Mail's sidebar: labels in their colours, + for a new one; how full the mailbox is at the bottom (from 80%) */
+.mail-labels-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mail-labels-add {
+  width: 22px;
+  height: 22px;
+  color: var(--sb-64);
+}
+.mail-side-label-dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  flex-shrink: 0;
+}
+.mail-side-quota {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 8px 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--sb-08, rgba(127, 127, 127, 0.08));
+  color: var(--sidebar-text);
+  font-size: 12px;
+  text-align: left;
+}
+.mail-side-quota.full {
+  box-shadow: inset 3px 0 0 var(--error-text, var(--dnd-indicator));
+}
+.mail-side-quota-text {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-side-quota-name,
+.mail-side-quota-size {
+  font-weight: 400;
+  color: var(--sb-64);
+}
+.mail-side-quota .mail-quota-bar {
+  height: 4px;
+  background: var(--sb-16, rgba(127, 127, 127, 0.2));
+}
 .cal-side-note {
   font-size: 11px;
   color: var(--sb-64);
@@ -7540,6 +7587,129 @@ body.cal-dragging * {
   width: 220px;
   height: 34px;
   flex-shrink: 0;
+}
+/* Settings → Mail → Accounts and names: how full a mailbox is */
+.mail-quota-bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--cc-12);
+  overflow: hidden;
+}
+.mail-quota-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--button-bg);
+}
+.mail-quota-bar.high > span {
+  background: #d9822b;
+}
+.mail-quota-bar.full > span {
+  background: var(--error-text, var(--dnd-indicator));
+}
+.mail-quota-row .mail-quota-bar {
+  width: 220px;
+  flex-shrink: 0;
+}
+.mail-quota-warn {
+  color: var(--error-text, var(--dnd-indicator));
+}
+/* Settings → Mail → Labels: a row per label, with its colour, accounts, count, Rename and Delete */
+.mail-labels-server + .mail-labels-server {
+  margin-top: 20px;
+}
+.mail-labels-server-name {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.mail-labels-progress {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  color: var(--cc-72);
+}
+.mail-labels-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--cc-08);
+}
+.mail-labels-color {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.mail-labels-color:hover,
+.mail-labels-color:focus-visible {
+  background: var(--cc-08);
+}
+.mail-labels-name {
+  flex: 1;
+  min-width: 80px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-labels-accounts {
+  width: 170px;
+  font-size: 12.5px;
+  color: var(--cc-64);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-labels-count {
+  width: 96px;
+  font-size: 12.5px;
+  color: var(--cc-64);
+}
+.mail-labels-row .btn-link {
+  font-size: 13px;
+}
+.mail-labels-row .btn-link.danger {
+  color: var(--error-text, var(--dnd-indicator));
+}
+.mail-labels-row .btn-link:disabled {
+  opacity: 0.5;
+}
+.mail-labels-confirm {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--cc-04);
+  font-size: 13px;
+}
+.mail-labels-confirm span {
+  flex: 1;
+  min-width: 200px;
+}
+.mail-labels-field {
+  flex: 1;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+.mail-labels-field .input {
+  flex: 1;
+  max-width: 300px;
+  height: 32px;
+}
+.mail-labels-new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
 }
 .imap-note.error {
   color: var(--error-text, var(--dnd-indicator));
@@ -11755,14 +11925,89 @@ button.cv-more:hover {
   background: var(--button-bg);
 }
 .mail-label {
+  --label-color: var(--button-bg);
   flex-shrink: 0;
-  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 0 6px;
+  padding: 0 7px 0 6px;
   line-height: 16px;
   border-radius: 8px;
-  background: var(--button-bg-16);
+  background: color-mix(in srgb, var(--label-color) 20%, transparent);
   color: var(--center-channel-color);
+  white-space: nowrap;
+}
+.mail-label-dot,
+.label-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--label-color);
+}
+.label-dot {
+  width: 9px;
+  height: 9px;
+}
+.mail-label.more {
+  padding: 0 6px;
+  background: var(--cc-08);
+  color: var(--cc-72);
+  cursor: default;
+}
+/* Settings → Mail → Reading: the subject keeps its room before the labels; two lines of the message, or none
+   (shorter rows, a smaller picture); labels on a row of their own */
+.mail-row-subject-text {
+  flex: 0 1 auto;
+  min-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The labels give way faster than the subject, whole chips at a time: those that don't fit go to a second
+   line, which isn't shown (all of them show on a row of their own) */
+.mail-row-chips {
+  flex: 0 3 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  height: 16px;
+  overflow: hidden;
+}
+.mail-row-preview.two {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.mail-row-labels {
+  display: flex;
+  gap: 4px;
+  margin-top: 3px;
+  overflow: hidden;
+}
+.mail-row.preview-off {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.mail-row.preview-off .mail-row-pic {
+  width: 26px;
+  height: 26px;
+  margin-top: 3px;
+}
+.mail-list.unread-dot .mail-row.preview-off .mail-row-dot {
+  height: 32px;
+}
+.mail-row.preview-off .mail-row-actions {
+  top: 2px;
+  bottom: 2px;
+}
+.mail-row.preview-off .mail-row-act {
+  height: 13px;
 }
 .mail-draft-tag {
   color: var(--error-text-color, var(--dnd-indicator));
@@ -12502,6 +12747,7 @@ button.cv-more:hover {
 }
 .mail-picker-filter {
   margin: 4px 8px 6px;
+  width: calc(100% - 16px);
   height: 30px;
   font-size: 13px;
 }
@@ -12523,6 +12769,59 @@ button.cv-more:hover {
 .mail-picker-new .input {
   height: 30px;
   font-size: 13px;
+}
+/* Labels: a box to tick, the label's colour, its name */
+.mail-picker-label {
+  gap: 9px;
+}
+.mail-picker-tick {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1.5px solid var(--cc-56);
+  color: #fff;
+}
+.mail-picker-tick.on {
+  border-color: var(--button-bg);
+  background: var(--button-bg);
+}
+/* The colours a label can have */
+.label-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 2px;
+}
+.label-color {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+}
+.label-color:hover,
+.label-color:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--center-channel-bg),
+    0 0 0 4px var(--cc-40);
+}
+.label-color.on {
+  box-shadow:
+    0 0 0 2px var(--center-channel-bg),
+    0 0 0 4px var(--center-channel-color);
+}
+.menu-colors {
+  padding: 2px 12px 6px;
+}
+.label-colors-popover {
+  padding: 10px 12px;
 }
 .mail-source {
   max-height: 65vh;

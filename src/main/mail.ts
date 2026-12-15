@@ -27,6 +27,15 @@ import {
 } from './mail-imap'
 import { schedule, scheduledAction, scheduledOf, snooze, snoozedOf, unsnooze } from './mail-later'
 import {
+  imapLabelCount,
+  imapLabelRead,
+  imapLabels,
+  imapQuota,
+  imapRelabel,
+  imapSetLabelColors,
+  ncMailTags
+} from './mail-labels'
+import {
   autocryptOffer,
   exportPublic,
   importKeys,
@@ -79,6 +88,12 @@ const flags = (list: unknown): string[] =>
     (f): f is string =>
       typeof f === 'string' && /^(\\(Seen|Flagged|Answered|Deleted|Draft)|\$?[\w.-]{1,64})$/.test(f)
   )
+
+/** A label's keyword from the window: an atom, as for flags (none of the server's own) */
+const keyword = (v: unknown): string => {
+  if (typeof v !== 'string' || !/^\$?[\w.-]{1,64}$/.test(v)) throw new Error('Not a label')
+  return v
+}
 
 function source(v: unknown): MailSource {
   const s = v as MailSource
@@ -408,6 +423,22 @@ export function registerMailIpc(handle: Handle): void {
   )
   handle('mail:discover', (email: string) => discover(String(email)))
   handle('mail:smtpSize', (accountId: string) => smtpMaxSize(String(accountId)))
+  handle('mail:labels', (accountId: string) => imapLabels(accountId))
+  handle(
+    'mail:setLabelColors',
+    (accountId: string, change: { set?: Record<string, string>; remove?: string[] }) =>
+      imapSetLabelColors(accountId, {
+        set: change?.set && typeof change.set === 'object' ? change.set : {},
+        remove: Array.isArray(change?.remove) ? change.remove.map(String) : []
+      })
+  )
+  handle('mail:labelCount', (accountId: string, label: string) => imapLabelCount(accountId, keyword(label)))
+  handle('mail:relabel', (accountId: string, from: string, to: string | null, job: string) =>
+    imapRelabel(accountId, keyword(from), to === null ? null : keyword(to), String(job))
+  )
+  handle('mail:labelRead', (accountId: string, label: string) => imapLabelRead(accountId, keyword(label)))
+  handle('mail:quota', (accountId: string) => imapQuota(accountId))
+  handle('mail:ncTags', (accountId: string) => ncMailTags(accountId))
   handle('mailKeys:list', () => listKeys())
   handle(
     'mailKeys:import',

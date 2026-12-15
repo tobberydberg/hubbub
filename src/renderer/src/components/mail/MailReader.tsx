@@ -32,13 +32,11 @@ import {
 import { Trans, useTranslation } from 'react-i18next'
 import { useHasTalk } from '@renderer/sync/features'
 import type { MailAttachment, MailBody, MailSummary } from '@shared/mail'
-import { ncTagNames } from '@renderer/api/mail'
 import { calendarItems, eventWhen, type MailCalendarItem } from '@renderer/lib/mail-calendar'
 import type { Answer } from '@renderer/lib/caldav'
 import { invitationGlance, trashesInvitation } from '@renderer/lib/invitations'
 import { startDrag } from '@renderer/lib/drag'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
-import { labelName } from '@renderer/lib/mail-folders'
 import { mailKey } from '@renderer/lib/mail-threads'
 import { collapsesOnClick } from '@renderer/lib/mail-reader'
 import { markQuoted } from '@renderer/lib/mail-quoted'
@@ -78,6 +76,7 @@ import {
   unsubscribeByMail,
   writeTo
 } from '@renderer/sync/mail'
+import { LabelChips } from './LabelChips'
 import { SenderAvatar } from './SenderAvatar'
 import { openContactCard, openProfileCard } from '../common/ProfileCard'
 import { userOf } from '@renderer/sync/person'
@@ -136,7 +135,11 @@ export function MailReader({ accountId }: { accountId: string }) {
   const latestBody = open.read[mailKey(latest)]?.body
   const list = listPostAddress(latestBody?.headers.listPost)
   const starred = messages.some((m) => m.flagged)
-  const labels = [...new Set(messages.flatMap((m) => m.labels))]
+  const labels = [
+    ...new Map(
+      messages.flatMap((m) => m.labels.map((keyword) => [keyword, { account: m.account, keyword }]))
+    ).values()
+  ]
 
   return (
     <div className="mail-reader">
@@ -150,11 +153,7 @@ export function MailReader({ accountId }: { accountId: string }) {
         </button>
         <div className="mail-reader-subject">
           <h2>{latest.subject || t('message.noSubject')}</h2>
-          {labels.map((l) => (
-            <span key={l} className="mail-label">
-              {ncTagNames.get(l) ?? labelName(l)}
-            </span>
-          ))}
+          <LabelChips accountId={accountId} labels={labels} max={8} />
         </div>
         <div className="mail-reader-actions">
           <button

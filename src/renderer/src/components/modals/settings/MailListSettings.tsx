@@ -168,3 +168,55 @@ export function MailUnfold() {
     </Row>
   )
 }
+
+const PREVIEWS = ['off', 'one', 'two'] as const
+
+/** Mail → Reading: the first words of each message under its subject: none, one line or two */
+export function MailPreviewLines() {
+  const { t } = useTranslation('settings')
+  const value = usePrefs((s) => s.mailPreview)
+  return (
+    <Row title={t('mailList.preview.title')} sub={t('mailList.preview.sub')}>
+      <select
+        className="setting-select"
+        aria-label={t('mailList.preview.title')}
+        value={value}
+        onChange={(e) =>
+          usePrefs.getState().set({ mailPreview: e.target.value as (typeof PREVIEWS)[number] })
+        }
+      >
+        {PREVIEWS.map((v) => (
+          <option key={v} value={v}>
+            {t(`mailList.preview.${v}`)}
+          </option>
+        ))}
+      </select>
+    </Row>
+  )
+}
+
+const LABELS_AT = ['subject', 'row', 'off'] as const
+
+/** Mail → Reading: labels in the list after the subject, on a row of their own, or not at all */
+export function MailLabelsInList() {
+  const { t } = useTranslation('settings')
+  const value = usePrefs((s) => s.mailLabelsInList)
+  return (
+    <Row title={t('mailList.labelsAt.title')} sub={t('mailList.labelsAt.sub')}>
+      <select
+        className="setting-select"
+        aria-label={t('mailList.labelsAt.title')}
+        value={value}
+        onChange={(e) =>
+          usePrefs.getState().set({ mailLabelsInList: e.target.value as (typeof LABELS_AT)[number] })
+        }
+      >
+        {LABELS_AT.map((v) => (
+          <option key={v} value={v}>
+            {t(`mailList.labelsAt.${v}`)}
+          </option>
+        ))}
+      </select>
+    </Row>
+  )
+}

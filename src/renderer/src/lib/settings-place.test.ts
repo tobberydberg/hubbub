@@ -94,7 +94,15 @@ describe('The list of pages', () => {
 
 describe('What shows', () => {
   it('shows every sub-page with everything on', () => {
-    expect(ids('mail')).toEqual(['account', 'reading', 'writing', 'signatures', 'invitations', 'offline'])
+    expect(ids('mail')).toEqual([
+      'account',
+      'reading',
+      'writing',
+      'signatures',
+      'labels',
+      'invitations',
+      'offline'
+    ])
     expect(ids('calendar')).toEqual(['calendars', 'view', 'meetings'])
     expect(ids('notifications')).toEqual(['general', 'kinds', 'focus', 'away'])
     expect(ids('accounts')).toEqual([])

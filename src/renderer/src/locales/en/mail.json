@@ -732,5 +732,36 @@
     "title": "All accounts",
     "listName": "{{folder}} (all accounts)",
     "failed": "Couldn’t read {{account}}: {{error}}"
+  },
+  "labelUx": {
+    "more": "More labels: {{names}}",
+    "new": "New label",
+    "progress": "Changing labels: {{done}} of {{total}} messages",
+    "working": "Changing labels…",
+    "show": "Show mail with this label",
+    "rename": "Rename…",
+    "color": "Colour",
+    "markRead": "Mark all as read",
+    "delete": "Delete label…",
+    "find": "Find or create a label",
+    "create": "Create “{{name}}”",
+    "manage": "Manage labels…",
+    "none": "No label matches",
+    "colors": {
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple",
+      "pink": "Pink",
+      "grey": "Grey"
+    }
+  },
+  "quota": {
+    "open": "Mailbox size, in Settings",
+    "used": "Mailbox {{percent}}% full",
+    "almostFull": "Mailbox almost full: {{percent}}%",
+    "of": "{{used}} of {{limit}}"
   }
 }
