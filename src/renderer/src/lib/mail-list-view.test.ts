@@ -3,10 +3,13 @@ import type { MailSummary } from '@shared/mail'
 import {
   cleanFilters,
   inOrder,
+  keptFilters,
   oldestFirst,
   readUntil,
   viewKey,
   withFilters,
+  withPlaceFilters,
+  type PlaceFilters,
   type ReadThrough
 } from './mail-list-view'
 
@@ -50,6 +53,50 @@ describe('filters', () => {
       from: 'ann',
       unread: true
     })
+  })
+
+  it('cleans filters kept from before, whatever they were', () => {
+    expect(cleanFilters('unread')).toEqual([])
+    expect(cleanFilters({ unread: true })).toEqual([])
+    expect(cleanFilters(null)).toEqual([])
+  })
+
+  it('keeps a place’s filters, and none on leaves nothing behind', () => {
+    const one = withPlaceFilters(undefined, '1::INBOX|', ['starred', 'unread'])
+    expect(one).toEqual({ '1::INBOX|': ['unread', 'starred'] })
+    const two = withPlaceFilters(one, '1::Sent|', ['files'])
+    expect(two).toEqual({ '1::INBOX|': ['unread', 'starred'], '1::Sent|': ['files'] })
+    expect(withPlaceFilters(two, '1::INBOX|', [])).toEqual({ '1::Sent|': ['files'] })
+    expect(withPlaceFilters(two, '1::Sent|', ['nope'])).toEqual({ '1::INBOX|': ['unread', 'starred'] })
+    expect(one).toEqual({ '1::INBOX|': ['unread', 'starred'] })
+  })
+
+  it('forgets the filters of folders that are gone', () => {
+    const kept: PlaceFilters = {
+      '1::INBOX|': ['unread'],
+      '1::Old|': ['starred'],
+      '2::INBOX|': ['files'],
+      'ms:x::inbox|': ['toMe'],
+      'ms:y::inbox|': ['toMe'],
+      'unified:inbox|': ['unread']
+    }
+    const gone = (account: string): boolean => account === 'ms:y'
+    expect(keptFilters(kept, { '1': ['1::INBOX|', '1::Sent|'] }, gone)).toEqual({
+      '1::INBOX|': ['unread'],
+      // Not read now (it may not have answered): kept until it's removed
+      '2::INBOX|': ['files'],
+      'ms:x::inbox|': ['toMe'],
+      'unified:inbox|': ['unread']
+    })
+    // An account read without folders keeps none
+    expect(keptFilters({ '2::INBOX|': ['files'] }, { '2': [] }, () => false)).toEqual({})
+  })
+
+  it('drops what can’t be read, and hands back the same filters when nothing went', () => {
+    const kept = { '1::INBOX|': ['unread'], 'unified:inbox|': ['starred'] } as PlaceFilters
+    expect(keptFilters(kept, { '1': ['1::INBOX|'] }, () => false)).toBe(kept)
+    const odd = { '1::INBOX|': 'unread', '1::Sent|': [] } as unknown as PlaceFilters
+    expect(keptFilters(odd, { '1': ['1::INBOX|', '1::Sent|'] }, () => false)).toEqual({})
   })
 
   it('tells lists apart by their filters and order', () => {

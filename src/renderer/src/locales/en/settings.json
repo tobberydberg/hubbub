@@ -1231,7 +1231,12 @@
       "html": "HTML",
       "htmlTitle": "Show the HTML, to paste a ready-made signature",
       "htmlHint": "Paste or write the signature’s HTML. Scripts and style sheets are left out.",
-      "webPictures": "Pictures linked from the web aren’t shown here and are sent as links. Add pictures with the picture button to send them inside the mail.",
+      "webPictures": "Pictures linked from the web aren’t shown here and are sent as links. Paste the signature again, or add its pictures with the picture button, to send them inside the mail.",
+      "keepingPictures": "Keeping the pictures from the web inside the signature…",
+      "notKeptInside_one": "A picture couldn’t be kept inside the signature and will load from the web.",
+      "notKeptInside_other": "{{count}} pictures couldn’t be kept inside the signature and will load from the web.",
+      "notFetchedHttp_one": "A picture couldn’t be fetched and was left out (only pictures on https:// addresses can stay as links).",
+      "notFetchedHttp_other": "{{count}} pictures couldn’t be fetched and were left out (only pictures on https:// addresses can stay as links).",
       "editorLabel": "Signature {{name}}",
       "index": "signature signatures sign-off footer picture logo name new messages replies forwards html"
     }

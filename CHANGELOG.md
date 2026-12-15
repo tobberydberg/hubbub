@@ -23,6 +23,12 @@ All notable changes to Hubbub are documented here. The format follows
   message, and changing the From address takes that address's. Pictures go inside the mail, so they show
   even when the receiver blocks pictures from the web. Your signature from before is kept as the first
   one; with Nextcloud Mail, the one for new messages is saved there too.
+- **Pictures from the web stay inside a pasted signature**: when a ready-made signature is pasted into
+  **Settings → Mail → Signatures** (in the editor or its **HTML** view), Hubbub fetches its pictures from the
+  web and keeps them inside the signature, as it does with pictures from your computer, so they're sent
+  inside the mail and show even where pictures from the web are blocked. PNG, JPEG, GIF and WebP up to 1 MB
+  each, made at most 600 pixels wide like pictures from your computer; a picture that can't be fetched stays
+  a link, and the editor says so.
 - **Name a mail account**: right-click an account in Mail's sidebar and choose **Rename…** to call it "Work"
   or "Personal" instead of its address, in the sidebar, the From list and All accounts (hovering still shows
   the address). The same menu marks the account's inbox read, makes a new folder and opens its settings;
@@ -43,6 +49,7 @@ All notable changes to Hubbub are documented here. The format follows
 - **Filter and sort Mail's list**, like Outlook: the filter button at the top of the list shows only
   **Unread**, **Starred**, **To me**, **Has files** or **Invitations** (several at once if you like), looking
   through the whole folder, with a chip for each filter on; and puts the **newest** or the **oldest** on top.
+  Each folder remembers its filters, also when Hubbub restarts, and the chips and the button show they're on.
   **Group as conversations** moved there from the … menu. The search box knows `to:me` and `is:invitation`
   too.
 - **Pull to check for new mail**: at the top of Mail's list, keep scrolling up with the trackpad or wheel

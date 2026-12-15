@@ -39,10 +39,12 @@ import {
 import { parseQuery, withAddresses } from '@renderer/lib/mail-query'
 import {
   cleanFilters,
+  keptFilters,
   rankOf,
   readUntil,
   viewKey,
   withFilters,
+  withPlaceFilters,
   type MailListFilter,
   type MailListOrder
 } from '@renderer/lib/mail-list-view'
@@ -215,6 +217,8 @@ export async function loadMail(accountId: string): Promise<void> {
     )
     // Each address's signatures, the first time from the one it had
     seedAccountSignatures(accounts)
+    // Filters remembered for folders that are no more
+    forgetGoneFilters(accountId, folders)
     updateMail(accountId, (m) => {
       m.accounts = accounts
       m.folders = folders
@@ -312,19 +316,41 @@ export async function openPlace(accountId: string, place: MailPlace): Promise<vo
   else if (place.kind === 'folder' || place.kind === 'unified') await loadList(accountId)
 }
 
-/** The list's filters on for a place (kept per folder while Hubbub runs) */
+/** The list's filters on for a place (kept per folder, also across restarts) */
 export function listFilters(accountId: string, place = mailOf(accountId)?.place): MailListFilter[] {
-  return cleanFilters(mailOf(accountId)?.filters?.[placeKey(place ?? null, '')])
+  return cleanFilters(usePrefs.getState().mailListFilters[accountId]?.[placeKey(place ?? null, '')])
 }
 
 /** Shows only what the filters let through, in the folder shown: the whole folder is searched */
 export async function setListFilters(accountId: string, filters: MailListFilter[]): Promise<void> {
+  const prefs = usePrefs.getState()
+  const key = placeKey(mailOf(accountId)?.place ?? null, '')
+  prefs.set({
+    mailListFilters: {
+      ...prefs.mailListFilters,
+      [accountId]: withPlaceFilters(prefs.mailListFilters[accountId], key, filters)
+    }
+  })
   updateMail(accountId, (m) => {
-    m.filters = { ...m.filters, [placeKey(m.place, '')]: cleanFilters(filters) }
     m.selected = m.open ? [m.open.key] : []
     m.anchor = undefined
   })
   await loadList(accountId)
+}
+
+/** The filters kept for folders that are gone forgotten, once the folders have been read */
+function forgetGoneFilters(accountId: string, folders: Record<string, MailFolder[]>): void {
+  const prefs = usePrefs.getState()
+  const kept = prefs.mailListFilters[accountId]
+  if (!kept) return
+  const keys = Object.fromEntries(
+    Object.entries(folders).map(([account, list]) => [
+      account,
+      list.map((f) => placeKey({ kind: 'folder', account, folder: f.id }, ''))
+    ])
+  )
+  const left = keptFilters(kept, keys, msMailGone)
+  if (left !== kept) prefs.set({ mailListFilters: { ...prefs.mailListFilters, [accountId]: left } })
 }
 
 /** Newest or oldest on top, for every folder (kept) */

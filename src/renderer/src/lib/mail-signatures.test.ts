@@ -2,8 +2,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   cleanSignature,
+  fitSize,
   freeName,
   hasWebPictures,
+  keepPicturesInside,
+  webPictureSources,
+  withPicturesInside,
   plainSignature,
   seedSignatures,
   signatureBlock,
@@ -74,6 +78,86 @@ describe('cleanSignature', () => {
   it('tells pictures from the web', () => {
     expect(hasWebPictures('<img src="https://example.com/logo.png">')).toBe(true)
     expect(hasWebPictures(`<img src="${PNG}">`)).toBe(false)
+  })
+})
+
+describe('pictures from the web kept inside', () => {
+  const pasted =
+    '<html><body><!--StartFragment--><p><b>Alice Test</b><br><img src="https://example.com/logo.png" width="120" alt="Logo"> <img src="http://example.com/a.gif"><img src="https://example.com/logo.png"><img src="data:image/png;base64,AAAA"><img src="/rel.png"></p><!--EndFragment--></body></html>'
+
+  it('finds each picture from the web once, http or https', () => {
+    expect(webPictureSources(pasted)).toEqual(['https://example.com/logo.png', 'http://example.com/a.gif'])
+    expect(webPictureSources('<p>no pictures</p>')).toEqual([])
+  })
+
+  const logo = { src: PNG, width: 160, height: 48 }
+
+  it('puts the pictures fetched in place, keeping their size and text', () => {
+    const out = withPicturesInside(pasted, { 'https://example.com/logo.png': logo })
+    expect(out).toContain(`<img src="${PNG}" width="120" alt="Logo">`)
+    // One that said no size gets the size a picture from the computer gets
+    expect(out).toContain(`<img src="${PNG}" width="160">`)
+    expect(out).toContain('<img src="http://example.com/a.gif">')
+    expect(withPicturesInside(pasted, {})).toBe(pasted)
+  })
+
+  it('shows a large picture made smaller at most as large as it now is, in its shape', () => {
+    const big = { src: PNG, width: 600, height: 300, scaled: true }
+    const html = (attrs: string): string =>
+      withPicturesInside(`<img src="https://x.example/big.png"${attrs}>`, {
+        'https://x.example/big.png': big
+      })
+    expect(html('')).toBe(`<img src="${PNG}" width="300">`)
+    expect(html(' width="1200" height="600"')).toBe(`<img src="${PNG}" width="600" height="300">`)
+    expect(html(' width="400" height="200"')).toBe(`<img src="${PNG}" width="400" height="200">`)
+    expect(html(' width="1200px"')).toBe(`<img src="${PNG}" width="600">`)
+    expect(html(' height="900"')).toBe(`<img src="${PNG}" height="300">`)
+    expect(html(' width="100%"')).toBe(`<img src="${PNG}" width="100%">`)
+  })
+
+  it('leaves the size said alone for a picture not made smaller', () => {
+    expect(fitSize({ width: '200', height: null }, { width: 160, height: 48 })).toEqual({
+      width: '200',
+      height: null
+    })
+    expect(fitSize({ width: null, height: null }, { width: 500, height: 100 })).toEqual({
+      width: '300',
+      height: null
+    })
+  })
+
+  it('fetches each once, keeps what came and tells what didn’t', async () => {
+    const asked: string[] = []
+    const r = await keepPicturesInside(pasted, async (url) => {
+      asked.push(url)
+      return url.startsWith('https:') ? logo : null
+    })
+    expect(asked).toEqual(['https://example.com/logo.png', 'http://example.com/a.gif'])
+    expect(r.missed).toEqual(['http://example.com/a.gif'])
+    // Cleaned as kept: the picture fetched stays, the http one that couldn't be is left out
+    expect(cleanSignature(r.html)).toBe(
+      `<p><b>Alice Test</b><br><img src="${PNG}" width="120" alt="Logo"> <img src="${PNG}" width="160"><img src="data:image/png;base64,AAAA"></p>`
+    )
+  })
+
+  it('doesn’t ask again for what failed before, and takes only pictures back', async () => {
+    const asked: string[] = []
+    const r = await keepPicturesInside(
+      '<img src="https://a.example/1.png"><img src="https://a.example/2.png"><img src="https://a.example/3.png">',
+      async (url) => {
+        asked.push(url)
+        if (url.endsWith('2.png')) throw new Error('offline')
+        return url.endsWith('3.png') ? { ...logo, src: 'data:text/html;base64,PHA+' } : logo
+      },
+      new Set(['https://a.example/1.png'])
+    )
+    expect(asked).toEqual(['https://a.example/2.png', 'https://a.example/3.png'])
+    expect(r.missed).toEqual([
+      'https://a.example/1.png',
+      'https://a.example/2.png',
+      'https://a.example/3.png'
+    ])
+    expect(webPictureSources(r.html)).toHaveLength(3)
   })
 })
 

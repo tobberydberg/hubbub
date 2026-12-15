@@ -100,7 +100,9 @@ The filter button at the top of the list (the lines) shows only some of a folder
   at once (mail that is all of them). A filter looks through the whole folder on the server, not only what
   has been read in so far, and works together with a search. While one is on it shows as a chip beside the
   folder's name (**Unread ×** shows everything again), and the button has a dot.
-    - The filters are kept for each folder while Hubbub runs, and are off again after a restart.
+    - The filters are kept for each folder, also when Hubbub restarts: a folder opens with its filters still
+      on, so look for the chips and the button's dot if mail seems to be missing. Removing the server from
+      Hubbub forgets them.
     - Invitations can't be asked of the servers, so Hubbub looks at the messages as it reads the folder,
       page after page, until the list is full.
     - **To me** is mail with your address in To (a mail server account also looks in Cc, and for each of
@@ -141,6 +143,13 @@ Offline, the search looks through the mail kept on this computer, and says so.
   are blocked; a plain text message gets the signature's text. The signature you had before became the
   first one, named "Signature". With Nextcloud Mail, the one for new messages is saved there too, so its
   web app writes with it; a mail server account's address that Nextcloud Mail also has can do the same.
+    - **Pictures from the web in a pasted signature** (pasted into the editor, or into or written in the
+      **HTML** view) are fetched and kept inside the signature, like pictures from your computer, and made
+      at most 600 pixels wide the same way. Only PNG, JPEG, GIF and WebP pictures up to 1 MB each are taken
+      (not SVG), from http:// or https:// addresses; Hubbub waits at most 10 seconds for each and sends no
+      cookies or passwords. While they're fetched the editor says so and the signature can't be changed. A picture that can't be fetched stays a link and
+      loads from the web, and a line under the editor says so; one on an http:// address is left out
+      instead, since only https:// pictures stay as links.
 - **Addresses** are suggested from your contacts and from everyone you've mailed with.
 - **In its own window**: the pop-out button in the composer's top bar (next to the one that makes it
   smaller) moves the message into a window of its own, named after its subject. Hubbub's main window is

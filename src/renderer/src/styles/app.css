@@ -17461,6 +17461,11 @@ button.mail-message-to[aria-expanded='true'] {
 .mail-sig-editor > .imap-status {
   margin: 6px 10px;
 }
+.mail-sig-busy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .mail-sig-foot {
   margin-top: 6px;
 }

@@ -45,6 +45,7 @@ import { keepAttachments, keptAttachment, parseMessage, safeHtml } from './mail-
 import { keepFiles, outboxDrop, outboxKeep, outboxOpen, outboxSend, restoreFiles } from './mail-offline'
 import { inspectSecure, senderOf } from './mail-protect'
 import { lookupKey } from './mail-lookup'
+import { fetchSignaturePicture } from './signature-pictures'
 import { headerValue, parseHeaders, secureKindOf, splitMessage } from './mail-secure-mime'
 import { convert } from 'html-to-text'
 import {
@@ -396,6 +397,7 @@ export function registerMailIpc(handle: Handle): void {
     sendReceipt(accountId, source(src), from)
   )
   handle('mail:unsubscribe', (url: string) => unsubscribe(str(url, 'address')))
+  handle('mail:signaturePicture', (url: string) => fetchSignaturePicture(str(url, 'address')))
   handle(
     'mail:ncUpload',
     (accountId: string, file: { name: string; type: string; data?: Uint8Array; key?: string; id?: string }) =>

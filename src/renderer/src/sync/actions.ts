@@ -242,7 +242,8 @@ export async function removeAccount(accountId: string): Promise<void> {
   const prefs = usePrefs.getState()
   const { [accountId]: _a, ...lastRooms } = prefs.lastRooms
   const { [accountId]: _b, ...localCategories } = prefs.localCategories
-  prefs.set({ lastRooms, localCategories })
+  const { [accountId]: _c, ...mailListFilters } = prefs.mailListFilters
+  prefs.set({ lastRooms, localCategories, mailListFilters })
 }
 
 export async function updateAccountInfo(

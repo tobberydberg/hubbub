@@ -405,9 +405,9 @@ function MailList({ accountId }: { accountId: string }) {
   const moreMenu = useMenuState()
   const filterMenu = useMenuState()
   const order = usePrefs((s) => s.mailListOrder)
-  // Kept per folder while Hubbub runs
+  // Kept per folder, also across restarts
   const filterKey = placeKey(state?.place ?? null, '')
-  const storedFilters = useMail((s) => s.accounts[accountId]?.filters?.[filterKey])
+  const storedFilters = usePrefs((s) => s.mailListFilters[accountId]?.[filterKey])
   const filters = useMemo(() => cleanFilters(storedFilters), [storedFilters])
   const toggleFilter = (f: MailListFilter): void =>
     void setListFilters(accountId, filters.includes(f) ? filters.filter((x) => x !== f) : [...filters, f])
