@@ -96,6 +96,10 @@ Calendars from elsewhere**. Hubbub reads them on your computer, so private calen
 Nextcloud. They're read-only. Optionally, the busy times from such a calendar are copied into a Nextcloud
 calendar of your choice (see below).
 
+Meetings in a calendar from elsewhere don't start [focus time](notifications.md#which-calendars-start-focus-time)
+unless you turn on **Focus time in its meetings** in its settings; neither do subscriptions. Your own
+Nextcloud calendars and Microsoft calendars do, unless you turn it off in theirs.
+
 A Microsoft 365 account's calendars show here too (see [Accounts](accounts.md#microsoft-365-and-outlookcom)).
 
 ## Busy time in Nextcloud

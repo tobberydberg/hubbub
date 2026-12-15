@@ -9,12 +9,15 @@ import { msErrorText } from '@renderer/sync/microsoft'
 import { setMsBusy } from '@renderer/sync/ms-busy'
 import { setMsBusyInto } from '@renderer/sync/ms-busy-into'
 import { msBusyIntoId } from '@renderer/lib/ms-busy-into'
+import { setFocusCounts, useFocusCounts } from '@renderer/sync/focus-calendars'
 import { Modal } from '../common/Modal'
 import { BusySetting, busyDraft, busyOf, useBusyTarget } from './BusySetting'
 import { MsBusyIntoSetting, busyIntoDraft, busyIntoOf } from './MsBusyIntoSetting'
+import { FocusSetting } from './FocusSetting'
 
 // A Microsoft calendar's settings in the calendar's sidebar: its busy time copied into one of the server's
-// Nextcloud calendars, as for a calendar from elsewhere; and busy time from those copied into it.
+// Nextcloud calendars, as for a calendar from elsewhere; busy time from those copied into it; and whether
+// its meetings start focus time.
 
 export function MsBusyDialog({
   accountId,
@@ -37,6 +40,8 @@ export function MsBusyDialog({
   const statusInto = useMicrosoft((s) => s.busy[msBusyIntoId(ms, calendarId)])
   const [into, setInto] = useState(() => busyIntoDraft(savedInto))
   const { target } = useBusyTarget(accountId, draft.calendarHref)
+  const focusNow = useFocusCounts(accountId, calendar.href)
+  const [focus, setFocus] = useState<boolean | null>(null)
   const [working, setWorking] = useState(false)
   const [error, setError] = useState('')
 
@@ -53,6 +58,7 @@ export function MsBusyDialog({
         const { busyLeft } = await setMsBusyInto(ms, calendarId, busyInto)
         if (busyLeft) showToast(t('source.busyLeftMs'), 'error')
       }
+      if (focus !== null && focus !== focusNow) setFocusCounts(accountId, calendar.href, focus)
       onClose()
     } catch (err) {
       setError(msErrorText(err))
@@ -97,6 +103,12 @@ export function MsBusyDialog({
             : t('source.busyCountMs', { count: statusInto.count })}
         </p>
       )}
+      <FocusSetting
+        calendars={[calendar]}
+        on={{ [calendar.href]: focus ?? focusNow }}
+        onChange={(_, on) => setFocus(on)}
+        onLeave={onClose}
+      />
       {error && <p className="error-text">{error}</p>}
     </Modal>
   )

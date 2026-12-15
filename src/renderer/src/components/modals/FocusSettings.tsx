@@ -3,8 +3,10 @@ import { Trans, useTranslation } from 'react-i18next'
 import { usePrefs } from '@renderer/store/prefs'
 import { useFocus } from '@renderer/sync/focus'
 import { Toggle } from '../common/Modal'
+import { FocusCalendars } from './settings/FocusCalendars'
 
-// Settings → Notifications → Focus time: when it is, and what still gets through.
+// Settings → Notifications → Focus time: when it is (and which calendars' meetings count), and what still
+// gets through.
 
 function Row({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
@@ -31,6 +33,7 @@ export function FocusSettings() {
       <Row title={t('focus.busy.title')} sub={t('focus.busy.sub')}>
         <Toggle on={p.focusBusy} onChange={(v) => p.set({ focusBusy: v })} />
       </Row>
+      <FocusCalendars />
       <Row title={t('focus.calls')}>
         <Toggle on={p.focusCalls} onChange={(v) => p.set({ focusCalls: v })} />
       </Row>

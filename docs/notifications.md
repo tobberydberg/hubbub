@@ -131,6 +131,24 @@ settings.
 Set it up in **Settings → Notifications → Focus time**: in meetings, in calls, with Do not disturb, quiet
 hours (from 18:00 to 08:00 unless you change them), whether mentions get through, and the summary.
 
+### Which calendars start focus time
+
+**In meetings** counts a meeting going on now that blocks the time: not all-day events, events marked as
+free, cancelled ones or invitations you declined. Which calendars it looks in:
+
+- **Your own Nextcloud calendars** and **Microsoft calendars**: yes, unless you turn one off.
+- **Calendars shared with you**: only with **Reminders from calendars shared with you** on (Settings →
+  Calendar), unless you turn one on or off yourself.
+- **Calendars added from elsewhere** (a calendar link such as Google's secret address, iCloud, another
+  CalDAV server) and **subscriptions** in Nextcloud Calendar: no, unless you turn one on. A private calendar
+  you added to see your evenings doesn't silence your notifications.
+
+Change it under **Calendars that start focus time**, right below **In meetings**: each server's calendars
+with a switch each, and what kind of calendar each one is. The same switch, **Focus time in its meetings**,
+is in each calendar's own settings (the gear next to it in the calendar's sidebar). With **In meetings**
+off, no calendar starts focus time: the switches show, but can't be changed until you turn it on again. A
+calendar hidden in the calendar's sidebar doesn't count while it's hidden.
+
 **VIPs**: mark people with the crown on their profile card, in the person view or on their contact. VIPs
 get a crown next to their name in the chat and in Mail.
 

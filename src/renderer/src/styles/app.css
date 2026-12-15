@@ -9368,6 +9368,35 @@ button.cv-more:hover {
   font-size: 12px;
   color: var(--cc-56);
 }
+/* Whether a calendar's meetings start focus time (FocusSetting), in its settings */
+.src-busy.cal-focus {
+  margin-top: 12px;
+}
+.cal-settings .src-busy.cal-focus {
+  margin-top: 0;
+}
+.cal-focus .src-busy-head > div {
+  flex: 1;
+}
+.cal-focus-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+.cal-focus-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.cal-focus-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .src-status {
   margin-top: 12px;
 }
@@ -16243,6 +16272,39 @@ button.cv-more:hover {
 }
 .focus-hours .input {
   width: 96px;
+}
+/* Settings → Notifications → Focus time: the calendars that start it, under In meetings */
+.focus-calendars {
+  margin: 0 0 8px 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--cc-12);
+}
+.focus-calendars .setting-row {
+  padding: 8px 0;
+  gap: 10px;
+}
+.focus-calendars.off .setting-row {
+  opacity: 0.6;
+}
+.focus-calendars-server {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cc-64);
+}
+.focus-calendar-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.focus-calendar .sr-label {
+  min-width: 0;
+}
+.focus-calendar .sr-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Dragging between parts: where it can go */

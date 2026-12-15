@@ -435,6 +435,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('notifications', 'desktop', 'notifications.test.title', ['index.testNotification']),
   e('notifications', 'focus', 'sections.notifications.focus', ['index.focusTime'], []),
   e('notifications', 'focus', 'focus.busy.title', ['index.focusBusy'], ['focusBusy']),
+  e('notifications', 'focus', 'focus.calendars.title', ['index.focusCalendars'], ['focusCalendars']),
   e('notifications', 'focus', 'focus.calls', ['index.focusCalls'], ['focusCalls']),
   e('notifications', 'focus', 'focus.dnd.title', ['index.focusDnd'], ['focusDnd']),
   e(

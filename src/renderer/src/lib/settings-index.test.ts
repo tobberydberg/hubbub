@@ -135,6 +135,8 @@ const REACHABLE_BEFORE = [
   'mailPreview',
   'mailLabelsInList',
   'mailLabelColors',
+  // Which calendars start focus time (added after the regrouping)
+  'focusCalendars',
   // Advanced
   'sendOnCtrlEnter',
   'convertEmoticons',
@@ -154,7 +156,8 @@ const NEEDLE: Record<string, string> = {
   'desktop:spellcheck': 'change({ spellcheck',
   'certs:trusted': 'window.hubbub.certificates.remove(',
   'server:accounts': "type: 'server-settings'",
-  'deck:calendar': 'setDeckCalendar('
+  'deck:calendar': 'setDeckCalendar(',
+  focusCalendars: 'setFocusCounts('
 }
 
 const here = dirname(fileURLToPath(import.meta.url))

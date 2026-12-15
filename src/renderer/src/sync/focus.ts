@@ -4,7 +4,9 @@ import { focusReason, hold, missedOf, missedSummary, type Held } from '@renderer
 import { useApp } from '@renderer/store/app'
 import { useCall } from '@renderer/store/call'
 import { usePrefs } from '@renderer/store/prefs'
-import { upcomingEvents } from './calendar'
+import { busyEventIn } from '@renderer/lib/focus-calendars'
+import { upcomingByCalendar } from './calendar'
+import { focusCounts } from './focus-calendars'
 import { desktopNotify, kindLabel } from './desktop-notify'
 import { isVip } from './vip'
 
@@ -24,18 +26,13 @@ export const useFocus = create<{
   held: []
 }))
 
-/** A meeting going on now that blocks your time, in any server's calendar */
-function busyEvent(now: number): string | undefined {
+/**
+ * A meeting going on now that blocks your time, in any server's calendars that turn on focus time (shown
+ * ones: those hidden in Calendar don't)
+ */
+export function busyEvent(now: number): string | undefined {
   for (const id of useApp.getState().accountOrder) {
-    const e = upcomingEvents(id).find(
-      (x) =>
-        x.start <= now &&
-        now < x.end &&
-        !x.allDay &&
-        !x.free &&
-        x.status !== 'CANCELLED' &&
-        x.myAnswer !== 'DECLINED'
-    )
+    const e = busyEventIn(upcomingByCalendar(id), now, (href) => focusCounts(id, href))
     if (e) return e.title
   }
   return undefined
