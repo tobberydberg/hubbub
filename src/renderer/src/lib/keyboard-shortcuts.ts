@@ -41,7 +41,7 @@ export const SHORTCUT_AREAS: { id: ShortcutArea; name: string }[] = [
   { id: 'notes', name: 'Notes' },
   { id: 'note-editor', name: 'Writing a note' },
   { id: 'files', name: 'Files' },
-  { id: 'viewer', name: 'Pictures' },
+  { id: 'viewer', name: 'The file viewer' },
   { id: 'lists', name: 'Lists and menus' }
 ]
 
@@ -493,7 +493,14 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['Mod+Up', 'Mod+Down'],
     description: 'Move without choosing'
   },
-  { id: 'files.toggle', area: 'files', keys: ['Space'], description: 'Choose the file, or not' },
+  {
+    id: 'files.preview',
+    area: 'files',
+    keys: ['Space'],
+    description: 'Show the file in the viewer, as Quick Look does',
+    when: 'Any kind of file, whatever Open does for it'
+  },
+  { id: 'files.toggle', area: 'files', keys: ['Ctrl+Space'], description: 'Choose the file, or not' },
   { id: 'files.rename', area: 'files', keys: ['F2'], description: 'Rename the file' },
   {
     id: 'files.clear-search',
@@ -503,7 +510,37 @@ export const SHORTCUTS: Shortcut[] = [
     when: 'In the search'
   },
 
-  // The picture viewer (Modals.tsx)
+  // The file viewer (components/preview, lib/preview.ts)
+  { id: 'viewer.step', area: 'viewer', keys: ['Left', 'Right'], description: 'Previous or next file' },
+  { id: 'viewer.ends', area: 'viewer', keys: ['Home', 'End'], description: 'First or last file' },
+  {
+    id: 'viewer.scroll',
+    area: 'viewer',
+    keys: ['Up', 'Down', 'PageUp', 'PageDown'],
+    description: 'Scroll the file'
+  },
+  {
+    id: 'viewer.play',
+    area: 'viewer',
+    keys: ['Space'],
+    description: 'Play or pause',
+    when: 'A video or a sound; on anything else Space closes the viewer'
+  },
+  {
+    id: 'viewer.seek',
+    area: 'viewer',
+    keys: ['Shift+Left', 'Shift+Right'],
+    description: 'Back or forward 10 seconds',
+    when: 'A video or a sound'
+  },
+  {
+    id: 'viewer.find',
+    area: 'viewer',
+    keys: ['Mod+F'],
+    description: 'Search in the file',
+    when: 'PDFs, text, tables'
+  },
+  { id: 'viewer.details', area: 'viewer', keys: ['I'], description: 'Details: size, changed, shared with' },
   { id: 'viewer.zoom-in', area: 'viewer', keys: ['+'], description: 'Zoom in' },
   { id: 'viewer.zoom-out', area: 'viewer', keys: ['-'], description: 'Zoom out' },
   { id: 'viewer.zoom-wheel', area: 'viewer', keys: ['Mod+Scroll'], description: 'Zoom in or out' },
@@ -515,7 +552,7 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['Double-click'],
     description: 'Switch between fitted and actual size'
   },
-  { id: 'viewer.close', area: 'viewer', keys: ['Esc'], description: 'Close the picture' },
+  { id: 'viewer.close', area: 'viewer', keys: ['Esc'], description: 'Close the viewer' },
 
   // Lists walked with the keys (components/common/roving.ts) and the menus of their rows
   {

@@ -19,7 +19,7 @@
     "notes": "Anteckningar",
     "note-editor": "Skriva en anteckning",
     "files": "Filer",
-    "viewer": "Bilder",
+    "viewer": "Filvisaren",
     "lists": "Listor och menyer"
   },
   "items": {
@@ -453,6 +453,10 @@
       "move-focus": {
         "description": "Flytta utan att välja"
       },
+      "preview": {
+        "description": "Visa filen i visaren, som Snabbtitt gör",
+        "when": "Alla sorters filer, vad Öppna än gör med dem"
+      },
       "toggle": {
         "description": "Välj filen, eller inte"
       },
@@ -461,6 +465,30 @@
       }
     },
     "viewer": {
+      "step": {
+        "description": "Föregående eller nästa fil"
+      },
+      "ends": {
+        "description": "Första eller sista filen"
+      },
+      "scroll": {
+        "description": "Rulla i filen"
+      },
+      "play": {
+        "description": "Spela upp eller pausa",
+        "when": "En video eller ett ljud; på allt annat stänger Mellanslag visaren"
+      },
+      "seek": {
+        "description": "Bakåt eller framåt 10 sekunder",
+        "when": "En video eller ett ljud"
+      },
+      "find": {
+        "description": "Sök i filen",
+        "when": "PDF:er, text, tabeller"
+      },
+      "details": {
+        "description": "Detaljer: storlek, ändrad, delad med"
+      },
       "zoom-in": {
         "description": "Zooma in"
       },
@@ -480,7 +508,7 @@
         "description": "Växla mellan anpassad och verklig storlek"
       },
       "close": {
-        "description": "Stäng bilden"
+        "description": "Stäng visaren"
       }
     },
     "lists": {
