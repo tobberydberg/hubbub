@@ -40,6 +40,11 @@ All notable changes to Hubbub are documented here. The format follows
   the window, clicking into it or coming back checks at once. A ringing call stops ringing within seconds
   of the caller hanging up.
 
+### Fixed
+
+- **Plain-text mail in a dark theme** was drawn as light text on a white card, close to unreadable. It now
+  follows the theme.
+
 ## [0.17.0] - 2026-12-15
 
 ### Added

@@ -30,14 +30,23 @@ const HIDE_QUOTED = 'hubbub-hide-quoted'
 
 /**
  * `themed`: the dark theme's colours an HTML message follows (see lib/mail-dark.ts); `mode` tells a mail
- * adapted to a dark theme from the same shown as sent (so the frame draws it again)
+ * adapted to a dark theme from the same shown as sent (so the frame draws it again). Plain text is drawn
+ * in the theme's colours on no background of its own, so it declares the theme's colour scheme
+ * (`dark`): a frame whose scheme differs from Hubbub's gets an opaque page of its own, white for light,
+ * and the theme's light text would be drawn on it.
  */
-function frameDoc(html: string, plain: boolean, themed: MailColors | null, mode: string): string {
+export function frameDoc(
+  html: string,
+  plain: boolean,
+  themed: MailColors | null,
+  mode: string,
+  dark = false
+): string {
   const css = themed
     ? `:root{color-scheme:dark}body{font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${themed.text};background:transparent;}
 a{color:${themed.link}}`
     : plain
-      ? `body{font:14px/1.55 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif);color:${color('--center-channel-color', '#3f4350')};background:transparent;}
+      ? `:root{color-scheme:${dark ? 'dark' : 'light'}}body{font:14px/1.55 var(--font,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif);color:${color('--center-channel-color', '#3f4350')};background:transparent;}
 a{color:${color('--link-color', '#386fe5')}}`
       : `:root{color-scheme:light}body{font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#222;background:#fff;}`
   return `<!doctype html><html class="${HIDE_QUOTED}" data-mode="${mode}"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${POLICY}">
@@ -166,9 +175,16 @@ export function MailFrame({
       className={`mail-frame${plain ? ' plain' : themed ? ' themed' : ''}`}
       title={t('frame.title')}
       sandbox="allow-same-origin"
-      srcDoc={frameDoc(themed?.html ?? html, plain, themed?.colors ?? null, adapt ? 'adapted' : 'sent')}
-      // The page's colour scheme (prefers-color-scheme) in the frame: light for mail shown on white
-      style={{ height, colorScheme: plain ? undefined : themed ? 'dark' : 'light' }}
+      srcDoc={frameDoc(
+        themed?.html ?? html,
+        plain,
+        themed?.colors ?? null,
+        adapt ? 'adapted' : 'sent',
+        theme.dark
+      )}
+      // The page's colour scheme (prefers-color-scheme) in the frame: light for mail shown on white, the
+      // theme's for plain text (which follows the theme)
+      style={{ height, colorScheme: plain ? (theme.dark ? 'dark' : 'light') : themed ? 'dark' : 'light' }}
     />
   )
 }
