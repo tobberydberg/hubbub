@@ -147,8 +147,11 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
     },
     [id]
   )
-  /** Asking whether to save the draft or throw it away, closing it (with ×, Esc, or by closing its window) */
-  const asking = useCloseAsk((s) => (s.id === id ? s.how : null))
+  /**
+   * Asking whether to save the draft or throw it away, closing it (with ×, Esc, or by closing its window;
+   * asked from its bar at the bottom of Mail, the bar shows the question: see ComposeBars)
+   */
+  const asking = useCloseAsk((s) => (s.id === id && s.how !== 'bar' ? s.how : null))
   const defaultFont = usePrefs((s) => s.mailFont)
   const defaultSize = usePrefs((s) => s.mailFontSize)
   const saveLabel = useSaveLabel()

@@ -17,7 +17,8 @@ import {
 // so when the editor goes away (the composer made smaller, another part of Hubbub shown, another message
 // taken up) it's kept in the message first. Several messages can be written at once: those not shown are
 // put aside, saved as drafts. Everything being written is kept on this computer too, and comes back when
-// Hubbub starts again. Closing keeps the draft without asking; throwing one away can be undone.
+// Hubbub starts again. Closing keeps the draft (asking first when something isn't saved yet); throwing one
+// away can be undone.
 
 const h = vi.hoisted(() => ({
   toasts: [] as { text: string; kind?: string; action?: { label: string; run: () => void } }[],
@@ -260,6 +261,43 @@ describe('writing several messages', () => {
     expect(nc.calls).toEqual(['saveDraft Minutes'])
     expect(shelf()).toEqual([])
     expect(toastTexts()).toContain('Saved in Drafts')
+  })
+
+  it('asks before closing one put aside from its bar with something unsaved, as the composer does', async () => {
+    const ask = await import('./mail-close')
+    ms.useMail.setState((s) => void (s.shelf = [html({ id: 'c1', minimized: true, saved: 'changed' })]))
+    ask.closeFromBar('c1')
+    expect(ask.useCloseAsk.getState()).toEqual({ id: 'c1', how: 'bar' })
+    expect(nc.calls).toEqual([])
+    // Cancel: the bar stays as it was
+    ask.answerBar('cancel')
+    expect(ask.useCloseAsk.getState().id).toBeNull()
+    expect(shelf()).toHaveLength(1)
+    // Save draft
+    ask.closeFromBar('c1')
+    ask.answerBar('save')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(nc.calls).toEqual(['saveDraft Minutes'])
+    expect(shelf()).toEqual([])
+  })
+
+  it('throws one put aside away when Discard is chosen from its bar', async () => {
+    const ask = await import('./mail-close')
+    ms.useMail.setState((s) => void (s.shelf = [html({ id: 'c1', minimized: true, saved: 'changed' })]))
+    ask.closeFromBar('c1')
+    ask.answerBar('discard')
+    expect(shelf()).toEqual([])
+    expect(toastTexts()).toContain('Draft discarded')
+  })
+
+  it('closes one already saved from its bar without asking', async () => {
+    const ask = await import('./mail-close')
+    const c = html({ id: 'c1', minimized: true, saved: 'saved', draft: { kind: 'nextcloud', id: 7 } })
+    ms.useMail.setState((s) => void (s.shelf = [c]))
+    ask.closeFromBar('c1')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(ask.useCloseAsk.getState().id).toBeNull()
+    expect(shelf()).toEqual([])
   })
 
   it('keeps what’s being written when Mail’s settings change, to be saved anew', async () => {

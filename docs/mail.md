@@ -311,8 +311,8 @@ Offline, the search looks through the mail kept on this computer, and says so.
   turn on **Settings → Mail → Writing → Open new messages in their own window**. The window opens where you
   left the last one, as large.
 - **Drafts** are saved as you write. **Templates** save a message to start from.
-- **Closing a message** (its X, <kbd>Esc</kbd>, or closing its own window) with something written that isn't
-  saved yet asks **Save this draft?**: **Save draft** (<kbd>Enter</kbd>) keeps it in Drafts, **Discard**
+- **Closing a message** (its X, <kbd>Esc</kbd>, closing its own window, or the X on its bar at the bottom of
+  Mail) with something written that isn't saved yet asks **Save this draft?**: **Save draft** (<kbd>Enter</kbd>) keeps it in Drafts, **Discard**
   throws it away (with Undo for a few seconds), and **Cancel** (<kbd>Esc</kbd>) goes back to writing. An
   empty message, or one not changed since it was last saved, closes without asking. The bin button discards
   at once, with Undo; making the message smaller never asks, and quitting Hubbub never asks: what you were

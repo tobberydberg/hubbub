@@ -51,9 +51,10 @@ All notable changes to Hubbub are documented here. The format follows
   itself, in fonts every computer has.
 - **Font for new messages**: **Settings → Mail → Writing → Font for new messages** sets the font and size new
   messages, replies and forwards are written and sent in. A quoted message keeps its own.
-- **Closing a draft asks what to do**: closing a message with something unsaved in it (its X, Esc, or its own
-  window's close button) asks **Save this draft?** with Cancel, Discard and Save draft (Enter saves, Esc
-  goes back to writing). An empty message, or one saved and not changed since, closes without asking.
+- **Closing a draft asks what to do**: closing a message with something unsaved in it (its X, Esc, its own
+  window's close button, or the X on its bar at the bottom of Mail) asks **Save this draft?** with Cancel,
+  Discard and Save draft (Enter saves, Esc goes back to writing). An empty message, or one saved and not
+  changed since, closes without asking.
 - **Labels in colour, kept on the server**: a message's labels show as coloured chips in Mail's list (three
   at most, then **+N**) and in the reader. Their colours are kept with your mail: Nextcloud Mail's tags and
   Outlook's categories have their own on the server, which Hubbub now shows and changes; your own mail server
