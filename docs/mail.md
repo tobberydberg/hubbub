@@ -183,11 +183,18 @@ Offline, the search looks through the mail kept on this computer, and says so.
   window. Everything works there as in Mail: formatting, attachments (also dropped on the window), address
   suggestions, links, sending with <kbd>⌘</kbd>+<kbd>Enter</kbd> (<kbd>Ctrl</kbd>+<kbd>Enter</kbd>) and
   taking a sent message back, which brings it back in its window. Closing the window keeps the message, as
-  a bar in Mail, saved as a draft; <kbd>Esc</kbd> or the X keeps it in Drafts; the button in its top bar
-  puts it back in Hubbub's window. To open every new message, reply and forward in a window of its own,
+  a bar in Mail, saved as a draft; <kbd>Esc</kbd> or the X keeps it in Drafts; either way it asks first
+  when something in it isn't saved yet (see **Closing a message** below). The button in its top bar puts it
+  back in Hubbub's window. To open every new message, reply and forward in a window of its own,
   turn on **Settings → Mail → Writing → Open new messages in their own window**. The window opens where you
   left the last one, as large.
 - **Drafts** are saved as you write. **Templates** save a message to start from.
+- **Closing a message** (its X, <kbd>Esc</kbd>, or closing its own window) with something written that isn't
+  saved yet asks **Save this draft?**: **Save draft** (<kbd>Enter</kbd>) keeps it in Drafts, **Discard**
+  throws it away (with Undo for a few seconds), and **Cancel** (<kbd>Esc</kbd>) goes back to writing. An
+  empty message, or one not changed since it was last saved, closes without asking. The bin button discards
+  at once, with Undo; making the message smaller never asks, and quitting Hubbub never asks: what you were
+  writing is kept and saved as a draft.
 - **Attachments** from your computer or your Nextcloud files. A large file (over 10 MB, or what your mail
   server takes) can go as a link instead: it's uploaded to "Mail attachments" in your Nextcloud files and
   shared by a link that ends after 30 days, optionally with a password. Settings → Mail → Writing → Large

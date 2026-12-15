@@ -12530,6 +12530,10 @@ button.cv-more:hover {
   display: flex;
   gap: 6px;
 }
+/* "Save this draft?": Discard reads as the one that loses something */
+.save-draft-discard {
+  color: var(--error-text-color, var(--dnd-indicator));
+}
 .mail-compose-editor,
 .mail-compose-text {
   flex: 1;

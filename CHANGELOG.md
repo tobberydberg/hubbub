@@ -19,6 +19,9 @@ All notable changes to Hubbub are documented here. The format follows
   itself, in fonts every computer has.
 - **Font for new messages**: **Settings → Mail → Writing → Font for new messages** sets the font and size new
   messages, replies and forwards are written and sent in. A quoted message keeps its own.
+- **Closing a draft asks what to do**: closing a message with something unsaved in it (its X, Esc, or its own
+  window's close button) asks **Save this draft?** with Cancel, Discard and Save draft (Enter saves, Esc
+  goes back to writing). An empty message, or one saved and not changed since, closes without asking.
 - **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
   sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
   mail** chooses, in a dark theme, which one mail starts with.
@@ -82,6 +85,7 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **The bin button in the composer discards at once**, with Undo for a few seconds, instead of asking first.
 - **Settings** lists its pages under the headings Accounts, General, Apps and System, and the larger pages
   (Appearance, Notifications, Chat and calls, Mail and Calendar) are split into sub-pages, listed under the
   page while it's open, such as **Mail → Reading** or **Notifications → Focus time**. Each sub-page shows

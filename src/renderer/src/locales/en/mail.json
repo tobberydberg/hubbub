@@ -684,6 +684,17 @@
       "deleteTable": "Delete table"
     }
   },
+  "closeDraft": {
+    "title": "Save this draft?",
+    "reply": "Your reply to {{name}} isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "replyNoName": "Your reply isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "forward": "Your forward to {{name}} isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "forwardNoName": "Your forward isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "new": "Your message to {{name}} isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "newNoName": "Your message isn’t sent. Save it in Drafts to finish it later, or discard it.",
+    "discard": "Discard",
+    "save": "Save draft"
+  },
   "a11y": {
     "removeName": "Remove {{name}}"
   },
@@ -704,12 +715,7 @@
       "move": "Move (arrow keys; Home puts it back in the corner)",
       "dock": "Back to the corner"
     },
-    "closeKeeps": "Close — kept as a draft (Esc)",
     "discardTitle": "Discard draft",
-    "confirm": {
-      "title": "Discard this draft?",
-      "keep": "Keep editing"
-    },
     "headers": {
       "more": "+{{count}} more",
       "details": "Show who it’s from and to",

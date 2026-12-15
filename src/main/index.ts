@@ -391,7 +391,7 @@ function createWindow(): void {
     else if (frameName === REMINDERS_WINDOW) showRemindersWindow(child)
     else if (frameName === INCOMING_CALL_WINDOW) showIncomingCallWindow(child)
     else if (isComposeWindow(frameName)) {
-      trackComposeWindow(child)
+      trackComposeWindow(child, () => quitting)
       // Spelling suggestions, cut, copy and paste, as in the main window
       installContextMenu(child, isSafeExternalUrl)
     } else child.close()

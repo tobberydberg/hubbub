@@ -73,7 +73,7 @@ import {
   backendOf,
   changeCompose,
   closeCompose,
-  composeWorthKeeping,
+  composeWindowClosed,
   discardCompose,
   keepEditorText,
   minimizeCompose,
@@ -98,6 +98,8 @@ import { LargeFiles, LinkChips, type BigFile } from './LargeFiles'
 import { useComposePanel } from './compose-panel'
 import { useSaveLabel } from './ComposeBars'
 import { FormatBar } from './FormatBar'
+import { SaveDraftDialog } from './SaveDraftDialog'
+import { askBeforeClosing, askClose, endCloseAsk, useCloseAsk } from '@renderer/sync/mail-close'
 import { fontStack } from '@renderer/lib/mail-format'
 
 // Writing a message: who it goes to (with suggestions from your contacts and the people you wrote to),
@@ -144,8 +146,8 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
     },
     [id]
   )
-  /** Asking whether to throw the draft away */
-  const [confirm, setConfirm] = useState(false)
+  /** Asking whether to save the draft or throw it away, closing it (with ×, Esc, or by closing its window) */
+  const asking = useCloseAsk((s) => (s.id === id ? s.how : null))
   const defaultFont = usePrefs((s) => s.mailFont)
   const defaultSize = usePrefs((s) => s.mailFontSize)
   const saveLabel = useSaveLabel()
@@ -513,13 +515,27 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
     )
   }
 
-  /** Close (and Escape): kept in Drafts without asking (a message with nothing in it just goes) */
-  const close = (): void => void closeCompose('save', id)
+  /**
+   * Close (and Escape): with something unsaved in it, asks whether to save it in Drafts or discard it;
+   * otherwise it closes (kept in Drafts when it was saved; a message with nothing in it just goes)
+   */
+  const close = (): void => {
+    if (askBeforeClosing(id)) askClose(id, 'close')
+    else void closeCompose('save', id)
+  }
 
-  /** Discard: asks first only when something would be lost; it can be undone for a few seconds after */
-  const discard = (): void => {
-    if (composeWorthKeeping(id)) setConfirm(true)
-    else discardCompose(id)
+  /** Discard (the bin): at once, and it can be undone for a few seconds after */
+  const discard = (): void => discardCompose(id)
+
+  /** The answer to "Save this draft?" */
+  const answered = (how: 'cancel' | 'discard' | 'save'): void => {
+    const by = asking
+    endCloseAsk()
+    if (how === 'cancel') editor.current?.focus()
+    else if (how === 'discard') discardCompose(id)
+    // Its own window closed: kept as a bar in Mail, as it always was (and saved)
+    else if (by === 'window') composeWindowClosed(id)
+    else void closeCompose('save', id)
   }
 
   const insertTemplate = (id: string): void => {
@@ -567,8 +583,8 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
     } else if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
-      // Asking whether to discard: Escape is "keep editing"
-      if (confirm) setConfirm(false)
+      // Asking already: Escape is Cancel, back to writing
+      if (asking) answered('cancel')
       else close()
     }
   }
@@ -648,7 +664,7 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
               </button>
             </>
           )}
-          <button className="icon-btn small" title={t('mailUx.closeKeeps')} onClick={close}>
+          <button className="icon-btn small" title={t('compose.close')} onClick={close}>
             <X size={16} />
           </button>
         </header>
@@ -792,22 +808,13 @@ function Composer({ c, inWindow }: { c: Compose; inWindow?: string }) {
           </div>
         )}
         {c.error && <div className="mail-compose-error">{c.error}</div>}
-        {confirm && (
-          <div className="mail-compose-closing" role="alertdialog" aria-label={t('mailUx.confirm.title')}>
-            <span>{t('mailUx.confirm.title')}</span>
-            <button
-              className="btn btn-tertiary small danger"
-              onClick={() => {
-                setConfirm(false)
-                discardCompose(id)
-              }}
-            >
-              {t('compose.discard')}
-            </button>
-            <button className="btn btn-primary small" autoFocus onClick={() => setConfirm(false)}>
-              {t('mailUx.confirm.keep')}
-            </button>
-          </div>
+        {asking && (
+          <SaveDraftDialog
+            c={c}
+            onCancel={() => answered('cancel')}
+            onDiscard={() => answered('discard')}
+            onSave={() => answered('save')}
+          />
         )}
         <footer className="mail-compose-foot">
           <div className="mail-send">

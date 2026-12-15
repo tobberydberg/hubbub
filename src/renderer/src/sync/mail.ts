@@ -50,6 +50,7 @@ import {
 } from '@renderer/lib/mail-list-view'
 import { saveTracker, type SaveTracker } from '@renderer/lib/save-tracker'
 import { retryDelay, worthKeeping, writtenPrint } from '@renderer/lib/mail-draft'
+import { draftPrint } from '@renderer/lib/mail-close'
 import { mailHtml } from '@renderer/lib/mail-format'
 import { quoteSafe } from '@renderer/lib/mail-quote'
 import { parseMailto } from '@renderer/lib/mailto'
@@ -1754,6 +1755,8 @@ async function saveComposeNow(id: string): Promise<boolean> {
   if (!c || c.sending) return false
   const mail = sending(c, true)
   if (!mail) return false
+  const content = contentOf(c)
+  const print = draftPrint({ ...c, startHtml: content.html, text: c.plain ? c.text : content.text })
   // What's read from the editor now is what this save holds: more may be typed while it runs
   // Written from a Microsoft account that has been removed since: there's nowhere to save it, and trying
   // again won't change that. It stays on this computer until another From is chosen.
@@ -1778,6 +1781,7 @@ async function saveComposeNow(id: string): Promise<boolean> {
       if (ref) x.draft = ref
       x.replaces = undefined
       x.savedAt = Date.now()
+      x.savedPrint = print
       // The draft's own error is over; one from sending stays until it's sent again
       if (failedBefore && x.error?.startsWith(draftErrorPrefix())) x.error = undefined
       // Written on while saving: that isn't in the draft yet, so it's saved again in a moment

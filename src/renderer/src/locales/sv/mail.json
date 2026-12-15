@@ -684,6 +684,17 @@
       "deleteTable": "Ta bort tabell"
     }
   },
+  "closeDraft": {
+    "title": "Spara utkastet?",
+    "reply": "Ditt svar till {{name}} är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "replyNoName": "Ditt svar är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "forward": "Det du vidarebefordrar till {{name}} är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "forwardNoName": "Det du vidarebefordrar är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "new": "Ditt meddelande till {{name}} är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "newNoName": "Ditt meddelande är inte skickat. Spara det i Utkast och skriv klart senare, eller släng det.",
+    "discard": "Släng",
+    "save": "Spara utkast"
+  },
   "a11y": {
     "removeName": "Ta bort {{name}}"
   },
@@ -704,12 +715,7 @@
       "move": "Flytta (piltangenter; Home lägger tillbaka den i hörnet)",
       "dock": "Tillbaka till hörnet"
     },
-    "closeKeeps": "Stäng – sparas som utkast (Esc)",
     "discardTitle": "Släng utkastet",
-    "confirm": {
-      "title": "Slänga utkastet?",
-      "keep": "Fortsätt skriva"
-    },
     "headers": {
       "more": "+{{count}} till",
       "details": "Visa från vem och till vem",
