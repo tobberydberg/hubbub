@@ -99,10 +99,18 @@ export interface UploadRequest {
   accountId: string
   /** Path inside the user's files, e.g. /Talk/image.png */
   remotePath: string
-  data: ArrayBuffer
+  /** What to upload; or (`copy`) the copy of a file kept for a chat message written offline */
+  data?: ArrayBuffer
+  copy?: OutboxCopy
   contentType?: string
   /** Given to follow the upload (onUploadProgress) and to cancel it */
   uploadId?: string
+}
+
+/** A copy of a file kept on this computer for a chat message written offline: its folder and name */
+export interface OutboxCopy {
+  id: string
+  name: string
 }
 
 /** How far an upload is: bytes sent of all */
@@ -497,6 +505,24 @@ export interface HubbubApi {
   abortRequest(requestId: string): Promise<void>
   /** Uploads without overwriting: on a name clash a suffix like " (1)" is added. Returns the final path. */
   upload(req: UploadRequest): Promise<UploadResult>
+  /**
+   * Copies of the files for chat messages written offline, kept until they're sent (chat-outbox/<server>/
+   * <id>/<name> in the user data folder)
+   */
+  chatOutbox: {
+    /** Keeps a copy; gives the name it's kept under (a safe one) and its size */
+    keep(
+      accountId: string,
+      id: string,
+      name: string,
+      data: ArrayBuffer
+    ): Promise<{ name: string; size: number }>
+    /** A copy's content (for a picture's thumbnail); null when it's gone */
+    read(accountId: string, id: string, name: string): Promise<Uint8Array | null>
+    drop(accountId: string, id: string): Promise<void>
+    /** Takes away a server's copies but these; how many went */
+    keepOnly(accountId: string, ids: string[]): Promise<number>
+  }
   /** How far uploads given an uploadId are, a few times a second */
   onUploadProgress(cb: (p: UploadProgress) => void): () => void
   cancelUpload(uploadId: string): Promise<void>

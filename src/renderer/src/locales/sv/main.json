@@ -376,5 +376,8 @@
   },
   "noTalk": {
     "notNextcloud": "Det här ser inte ut som en Nextcloud-server: den berättade inte vad den har."
+  },
+  "chatOutbox": {
+    "copyGone": "Kopian som sparades på den här datorn finns inte längre"
   }
 }

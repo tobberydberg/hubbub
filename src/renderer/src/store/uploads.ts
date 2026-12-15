@@ -47,7 +47,7 @@ export async function trackedUpload(
       target,
       name,
       sent: 0,
-      total: req.data.byteLength,
+      total: req.data?.byteLength ?? 0,
       state: 'progress'
     }
   })

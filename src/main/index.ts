@@ -211,6 +211,7 @@ import {
   offlineSetLimits,
   offlineUsage
 } from './offline'
+import { clearCopies, clearOtherCopies, dropCopy, keepCopy, keepOnlyCopies, readCopy } from './chat-outbox'
 import { containCrashes } from './crash'
 import { profileOverride } from './dev-env'
 import { installPermissionHandlers, ownPage } from './permissions'
@@ -488,6 +489,7 @@ function registerIpc(): void {
   })
   handle('accounts:remove', (id: string) => {
     offlineClear(id)
+    clearCopies(id)
     stopPush(id)
     closeNextcloudWindows(id)
     removeImapSettings(id)
@@ -800,6 +802,15 @@ function registerIpc(): void {
     const dot = name.lastIndexOf('.')
     const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
 
+    // A file kept for a chat message written offline is read here, not sent over from the page
+    let data = req.data
+    if (!data && req.copy) {
+      const kept = readCopy(req.accountId, String(req.copy.id), String(req.copy.name))
+      if (!kept) return { ok: false, status: 404, path: req.remotePath, error: mt('chatOutbox.copyGone') }
+      data = kept.buffer.slice(kept.byteOffset, kept.byteOffset + kept.byteLength) as ArrayBuffer
+    }
+    if (!data) return { ok: false, status: 400, path: req.remotePath, error: 'Nothing to upload' }
+
     const id = typeof req.uploadId === 'string' ? req.uploadId : null
     const controller = new AbortController()
     if (id) uploads.set(id, controller)
@@ -811,7 +822,7 @@ function registerIpc(): void {
       let createdDir = false
       for (let attempt = 0; attempt < 50; attempt++) {
         const path = `${dir}/${attempt === 0 ? name : `${stem} (${attempt})${ext}`}`
-        const res = await davUpload(creds, account.userId, path, req.data, req.contentType, {
+        const res = await davUpload(creds, account.userId, path, data, req.contentType, {
           onProgress: progress,
           signal: controller.signal
         })
@@ -837,6 +848,19 @@ function registerIpc(): void {
     }
   })
   handle('upload:cancel', (id: string) => uploads.get(String(id))?.abort())
+  handle('chatOutbox:keep', (accountId: string, id: string, name: string, data: ArrayBuffer) => {
+    if (!getAccount(String(accountId))) throw new Error('Unknown account')
+    if (!(data instanceof ArrayBuffer) && !ArrayBuffer.isView(data)) throw new Error('Nothing to keep')
+    return keepCopy(String(accountId), String(id), String(name), data as ArrayBuffer | Uint8Array)
+  })
+  handle('chatOutbox:read', (accountId: string, id: string, name: string) => {
+    const kept = readCopy(String(accountId), String(id), String(name))
+    return kept ? new Uint8Array(kept.buffer, kept.byteOffset, kept.byteLength) : null
+  })
+  handle('chatOutbox:drop', (accountId: string, id: string) => dropCopy(String(accountId), String(id)))
+  handle('chatOutbox:keepOnly', (accountId: string, ids: string[]) =>
+    keepOnlyCopies(String(accountId), Array.isArray(ids) ? ids.map(String) : [])
+  )
 
   handle('app:version', () => app.getVersion())
   // Copying for a window that hasn't the focus (the call's own window shares the main window's page,
@@ -937,6 +961,8 @@ app.whenReady().then(async () => {
   const added = listAccounts().map((a) => a.id)
   // (an added mail account's Outbox is kept under its own id)
   if (added.length) offlineClearOthers([...added, ...addedMailKeys()])
+  // … and the copies of files for chat messages written offline
+  if (added.length) clearOtherCopies(added)
   handleMediaProtocol()
   handleAppProtocol(rendererFolder(__dirname))
   registerIpc()
