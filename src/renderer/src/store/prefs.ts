@@ -16,6 +16,7 @@ import type { OpenGroup } from '@renderer/lib/open-outside'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
 import type { SignatureSet } from '@renderer/lib/mail-signatures'
+import type { BlockedSender } from '@renderer/lib/mail-block'
 import { NOTIFY_DEFAULTS } from '@renderer/lib/notify-kinds'
 import type { MailFolderRole, MailIdentity, SecurityRequest } from '@shared/mail'
 
@@ -300,6 +301,8 @@ export interface PrefsState {
   railShortcuts: Record<string, RailShortcut[]>
   /** Where each server's mail rules are kept: through Nextcloud Mail, on the mail server, or whichever works */
   mailRulesVia: Record<string, 'auto' | 'nextcloud' | 'imap'>
+  /** Mail: blocked senders (addresses, and "@domain"), per server, with where each block is kept */
+  mailBlocked: Record<string, BlockedSender[]>
   /** Mail: the addresses you send from a mail server account (the account's own first), with signatures */
   mailIdentities: Record<string, MailIdentity[]>
   /** Mail: your signatures, by sender address (lower case), with the ones new messages and replies get */
@@ -495,6 +498,7 @@ export const usePrefs = create<PrefsState>()(
       dismissedSuggestions: {},
       sieveServers: {},
       mailRulesVia: {},
+      mailBlocked: {},
       mailIdentities: {},
       mailSignatures: {},
       mailTrustedImages: [],

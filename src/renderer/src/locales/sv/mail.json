@@ -732,5 +732,18 @@
     "title": "Alla konton",
     "listName": "{{folder}} (alla konton)",
     "failed": "Kunde inte läsa {{account}}: {{error}}"
+  },
+  "block": {
+    "address": "Blockera {{email}}",
+    "domain": "Blockera alla på {{domain}}",
+    "unblock": "Sluta blockera {{email}}",
+    "unblockDomain": "Sluta blockera alla på {{domain}}",
+    "everyoneAt": "alla på {{domain}}",
+    "ruleName": "Blockerade avsändare",
+    "graphRuleName": "Hubbub: blockera {{value}}",
+    "askTitle": "Blockera alla på {{domain}}?",
+    "askOwn": "{{domain}} är din egen domän: e-post från dina kollegor där skulle också hamna i Skräppost.",
+    "askFree": "{{domain}} är en stor e-posttjänst med väldigt många användare: e-post från dem alla skulle hamna i Skräppost. Oftast räcker det att blockera bara adressen.",
+    "askConfirm": "Blockera alla"
   }
 }

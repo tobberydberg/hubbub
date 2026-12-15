@@ -91,7 +91,8 @@
       "rules": "Rules",
       "suggestions": "Suggested contacts",
       "offline": "Offline",
-      "security": "Signing and encryption"
+      "security": "Signing and encryption",
+      "blocked": "Blocked senders"
     },
     "calendar": {
       "access": "What Hubbub may do",
@@ -1114,7 +1115,8 @@
     "mailAccountNames": "account name label rename nickname",
     "mailSenderPictures": "avatar photo picture face profile image initials",
     "mailUnreadStyle": "unread dot bar bold marker new mail indicator",
-    "mailUnfold": "unfold expand thread conversation tree lines thunderbird"
+    "mailUnfold": "unfold expand thread conversation tree lines thunderbird",
+    "mailBlocked": "block blocked sender spam junk domain unblock"
   },
   "callsUx": {
     "selfView": {
@@ -1382,5 +1384,16 @@
   },
   "noTalk": {
     "withoutTalk": "Chat, calls and threads aren’t on {{servers}}: the server doesn’t have Talk. Everything else it has shows as usual."
+  },
+  "mailBlock": {
+    "intro": "Mail from these senders goes straight to Junk. Block a sender from a message’s menu (right-click it, or … in the reader).",
+    "none": "No one blocked. Block a sender from a message’s menu (right-click it, or … in the reader).",
+    "everyoneAt": "Everyone at {{domain}}",
+    "unblock": "Unblock",
+    "where": {
+      "sieve": "By a rule on the mail server",
+      "graph": "By a rule in Outlook",
+      "hubbub": "By Hubbub on this computer, while it runs"
+    }
   }
 }

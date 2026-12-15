@@ -91,6 +91,7 @@ import {
   replayMail
 } from './mail-offline'
 import { putInOutbox } from './mail-outbox'
+import { setAsideBlocked } from './mail-block'
 import { newMessageId, sendOutcome, checkSent } from '@renderer/lib/mail-outbox'
 import { onRestart } from '@renderer/lib/mail-unsent'
 import { dropUnsent, keepUnsent, leftUnsent, markUnsent, type Unsent } from './mail-unsent'
@@ -1135,6 +1136,19 @@ export async function setJunk(accountId: string, ms: MailSummary[], junk: boolea
   await moveToRole(accountId, ms, junk ? 'junk' : 'inbox', (count) =>
     t(junk ? 'notices:mail.reportedJunk' : 'notices:mail.movedToInbox', { count })
   )
+}
+
+/** Moves messages to Junk (marked as junk too), said in words of the caller's, with Undo (blocking) */
+export async function moveToJunk(
+  accountId: string,
+  ms: MailSummary[],
+  say: (count: number) => string
+): Promise<void> {
+  if (!ms.length) return
+  await backendOf(accountId)
+    .setFlags(ms, { junk: true })
+    .catch(() => undefined)
+  await moveToRole(accountId, ms, 'junk', say)
 }
 
 export async function snoozeMessages(accountId: string, ms: MailSummary[], until: number): Promise<void> {
@@ -2549,7 +2563,9 @@ async function checkNewMail(accountId: string): Promise<void> {
     try {
       await backend.refresh(inbox).catch(() => undefined)
       const r = await backend.list(inbox, undefined, parseQuery('is:unread'))
-      const fresh = r.messages.filter((x) => !x.seen && x.date > started - 10 * 60_000)
+      // Mail from blocked senders that Hubbub moves itself goes to Junk, untold
+      const unblocked = setAsideBlocked(accountId, r.messages)
+      const fresh = unblocked.filter((x) => !x.seen && x.date > started - 10 * 60_000)
       if (!known) {
         // The first look only learns what's there
         notified.set(seenKey, new Set(r.messages.map(mailKey)))

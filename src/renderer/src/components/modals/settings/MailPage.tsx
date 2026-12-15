@@ -15,6 +15,7 @@ import {
 } from '../MailPreferences'
 import { OfflineMailSettings } from '../OfflineMailSettings'
 import { MailAccounts } from './MailAccountSettings'
+import { MailBlocked } from './MailBlocked'
 import { MailSenderPictures, MailUnfold, MailUnreadStyle } from './MailListSettings'
 import { MailInvitations } from './MailInvitations'
 import { MailSignatures } from './MailSignatures'
@@ -78,6 +79,11 @@ export function MailPage() {
       <Section page="mail" id="rules" intro={t('mail.rulesIntro')}>
         <MailRules />
       </Section>
+      {mailOn && (
+        <Section page="mail" id="blocked" intro={t('mailBlock.intro')}>
+          <MailBlocked />
+        </Section>
+      )}
       {contactsOn && (
         <Section page="mail" id="suggestions">
           <Suggestions />

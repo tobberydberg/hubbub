@@ -11,6 +11,7 @@
 //   MOCK_MS_CONSENT=refuse   asking for User.ReadBasic.All is refused (needs an administrator's consent)
 //   MOCK_MS_THROTTLE=n   every n-th directory request answers 429 with Retry-After: 1
 //   MOCK_MS_MAIL=1       a few messages in the inbox (some replied to or forwarded); else it's empty
+//   MOCK_MS_RULES=allow  inbox rules (messageRules) may be made without MailboxSettings.ReadWrite (as if given)
 
 import { randomBytes } from 'node:crypto'
 import { deflateSync } from 'node:zlib'
@@ -23,8 +24,11 @@ const options = {
   personal: process.env.MOCK_MS_PERSONAL === '1',
   consent: process.env.MOCK_MS_CONSENT || 'allow',
   throttle: Number(process.env.MOCK_MS_THROTTLE || 0),
-  mail: process.env.MOCK_MS_MAIL === '1'
+  mail: process.env.MOCK_MS_MAIL === '1',
+  rules: process.env.MOCK_MS_RULES || 'scope'
 }
+/** Inbox rules made (blocked senders) */
+const messageRules = []
 /** What the stand-in was asked, for tests to look at (GET /ms/mock/log) */
 const log = []
 let directoryRequests = 0
@@ -396,6 +400,7 @@ export async function microsoft(req, res, url) {
     if (q.has('consent')) options.consent = q.get('consent')
     if (q.has('throttle')) options.throttle = Number(q.get('throttle'))
     if (q.has('mail')) options.mail = q.get('mail') === '1'
+    if (q.has('rules')) options.rules = q.get('rules')
     return (json(res, options), true)
   }
   if (p === '/ms/mock/log') return (json(res, log), true)
@@ -589,6 +594,12 @@ export async function microsoft(req, res, url) {
         if (p.id?.toLowerCase() === LAST_VERB.toLowerCase()) msg.verb = Number(p.value)
       return (json(res, messageOut(msg, new URLSearchParams())), true)
     }
+    // Moved to another folder (Junk Email, say)
+    if (m === 'POST' && part === 'move') {
+      const body = JSON.parse((await bodyOf(req)) || '{}')
+      msg.parentFolderId = String(body.destinationId ?? msg.parentFolderId)
+      return (json(res, messageOut(msg, new URLSearchParams()), 201), true)
+    }
     if (m === 'GET' && part === '$value') {
       res.writeHead(200, { 'Content-Type': 'text/plain' })
       res.end(
@@ -600,6 +611,36 @@ export async function microsoft(req, res, url) {
     }
     if (m === 'GET' && !part) return (json(res, messageOut(msg, q)), true)
     return (graphError(res, 400, 'ErrorInvalidRequest', 'Not in the stand-in'), true)
+  }
+
+  // Inbox rules: made and taken away (Outlook needs MailboxSettings.ReadWrite for them)
+  const rule = /^\/me\/mailFolders\/inbox\/messageRules(?:\/([^/]+))?$/.exec(path)
+  if (rule) {
+    if (!may('MailboxSettings.ReadWrite') && options.rules !== 'allow')
+      return (
+        graphError(res, 403, 'ErrorAccessDenied', 'Access is denied. Check credentials and try again.'),
+        true
+      )
+    if (m === 'GET' && !rule[1]) return (json(res, { value: messageRules }), true)
+    if (m === 'POST' && !rule[1]) {
+      const made = {
+        id: `rule-${randomBytes(4).toString('hex')}`,
+        ...JSON.parse((await bodyOf(req)) || '{}')
+      }
+      messageRules.push(made)
+      return (json(res, made, 201), true)
+    }
+    const at = messageRules.findIndex((x) => x.id === decodeURIComponent(rule[1] ?? ''))
+    if (m === 'DELETE' && at >= 0) {
+      messageRules.splice(at, 1)
+      res.writeHead(204)
+      res.end()
+      return true
+    }
+    return (
+      graphError(res, 404, 'ErrorItemNotFound', 'The specified object was not found in the store.'),
+      true
+    )
   }
 
   // An empty mailbox, so Mail can be turned on (to write mail and see suggestions); with MOCK_MS_MAIL, a few
@@ -618,7 +659,12 @@ export async function microsoft(req, res, url) {
     if (path === '/me/mailFolders')
       return (
         json(res, {
-          value: [folder('inbox', 'Inbox'), folder('sentitems', 'Sent Items'), folder('drafts', 'Drafts')]
+          value: [
+            folder('inbox', 'Inbox'),
+            folder('sentitems', 'Sent Items'),
+            folder('drafts', 'Drafts'),
+            folder('junkemail', 'Junk Email')
+          ]
         }),
         true
       )

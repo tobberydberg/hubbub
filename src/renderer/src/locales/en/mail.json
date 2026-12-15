@@ -732,5 +732,18 @@
     "title": "All accounts",
     "listName": "{{folder}} (all accounts)",
     "failed": "Couldn’t read {{account}}: {{error}}"
+  },
+  "block": {
+    "address": "Block {{email}}",
+    "domain": "Block everyone at {{domain}}",
+    "unblock": "Unblock {{email}}",
+    "unblockDomain": "Unblock everyone at {{domain}}",
+    "everyoneAt": "everyone at {{domain}}",
+    "ruleName": "Blocked senders",
+    "graphRuleName": "Hubbub: block {{value}}",
+    "askTitle": "Block everyone at {{domain}}?",
+    "askOwn": "{{domain}} is your own domain: mail from your colleagues there would go to Junk too.",
+    "askFree": "{{domain}} is a big mail service with a great many people on it: mail from all of them would go to Junk. Blocking only the address is usually enough.",
+    "askConfirm": "Block everyone"
   }
 }

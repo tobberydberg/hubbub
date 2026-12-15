@@ -8,6 +8,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Block a sender**: right-click a message (or use **…** in the reader) and choose **Block anna@example.com** or
+  **Block everyone at example.com**, next to **Report as junk**. Their mail in the folder moves to Junk, and so
+  does their new mail: by a rule on your mail server (Sieve, also through Nextcloud Mail's filter server) or
+  in Outlook where it can, so other apps see it too, otherwise by Hubbub while it runs. Hubbub asks before
+  blocking your own domain or a big mail service such as gmail.com, and never blocks your own address.
+  **Settings → Mail → Invitations and rules → Blocked senders** lists them, with **Unblock**.
 - **Show a mail as it was sent** in a dark theme: the sun button on a message shows it on white, as the
   sender saw it, and the moon button adapts its colours again. **Settings → Mail → Reading → Colours of
   mail** chooses, in a dark theme, which one mail starts with.

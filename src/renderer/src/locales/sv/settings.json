@@ -91,7 +91,8 @@
       "rules": "Regler",
       "suggestions": "Föreslagna kontakter",
       "offline": "Offline",
-      "security": "Signering och kryptering"
+      "security": "Signering och kryptering",
+      "blocked": "Blockerade avsändare"
     },
     "calendar": {
       "access": "Vad Hubbub får göra",
@@ -1114,7 +1115,8 @@
     "mailAccountNames": "kontonamn namn etikett byt namn smeknamn",
     "mailSenderPictures": "avatar foto bild ansikte profilbild initialer",
     "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden",
-    "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird"
+    "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird",
+    "mailBlocked": "blockera blockerad avsändare skräppost spam domän"
   },
   "callsUx": {
     "selfView": {
@@ -1382,5 +1384,16 @@
   },
   "noTalk": {
     "withoutTalk": "Chatt, samtal och trådar finns inte på {{servers}}: servern har inte Talk. Allt annat som den har visas som vanligt."
+  },
+  "mailBlock": {
+    "intro": "E-post från de här avsändarna hamnar direkt i Skräppost. Blockera en avsändare från ett meddelandes meny (högerklicka på det, eller … i läsrutan).",
+    "none": "Ingen är blockerad. Blockera en avsändare från ett meddelandes meny (högerklicka på det, eller … i läsrutan).",
+    "everyoneAt": "Alla på {{domain}}",
+    "unblock": "Sluta blockera",
+    "where": {
+      "sieve": "Med en regel på e-postservern",
+      "graph": "Med en regel i Outlook",
+      "hubbub": "Av Hubbub på den här datorn, medan appen är igång"
+    }
   }
 }

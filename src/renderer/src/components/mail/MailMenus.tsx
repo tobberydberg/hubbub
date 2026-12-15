@@ -27,7 +27,8 @@ import {
   AlarmClockOff,
   Plus,
   Check,
-  Filter
+  Filter,
+  Ban
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { MailFolder, MailSummary } from '@shared/mail'
@@ -61,6 +62,8 @@ import { pickTime } from '@renderer/sync/messaging'
 import { addTask } from '@renderer/sync/tasks'
 import { useFeatureOn, useHasTalk } from '@renderer/sync/features'
 import { ruleSenders, sendersToRule } from '@renderer/sync/mail-rules'
+import { blockOf, blockSender, unblockSender } from '@renderer/sync/mail-block'
+import { domainOf } from '@renderer/lib/mail-block'
 import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
@@ -429,6 +432,12 @@ export function MessageMenu({
   const sameAccount = messages.every((m) => m.account === first.account)
   // Who sent them (not you), for a mail rule
   const senders = ruleSenders(accountId, messages)
+  // One sender (not you): to block, or unblock
+  const fromSender =
+    senders.length === 1 && sameAccount
+      ? messages.find((m) => m.from[0]?.email.trim().toLowerCase() === senders[0])
+      : undefined
+  const blocked = fromSender && blockOf(accountId, fromSender)
   const run = (fn: () => void) => () => {
     onClose()
     fn()
@@ -555,6 +564,31 @@ export function MessageMenu({
           onClick={run(() => void setJunk(accountId, messages, true))}
         />
       )}
+      {fromSender &&
+        (blocked ? (
+          <MenuItem
+            icon={<Ban size={18} />}
+            label={
+              blocked.value.startsWith('@')
+                ? t('block.unblockDomain', { domain: blocked.value.slice(1) })
+                : t('block.unblock', { email: blocked.value })
+            }
+            onClick={run(() => void unblockSender(accountId, blocked))}
+          />
+        ) : (
+          <>
+            <MenuItem
+              icon={<Ban size={18} />}
+              label={t('block.address', { email: senders[0] })}
+              onClick={run(() => blockSender(accountId, fromSender, false))}
+            />
+            <MenuItem
+              icon={<Ban size={18} />}
+              label={t('block.domain', { domain: domainOf(senders[0]) })}
+              onClick={run(() => blockSender(accountId, fromSender, true))}
+            />
+          </>
+        ))}
       {senders.length > 0 && (
         <MenuItem
           icon={<Filter size={18} />}

@@ -182,6 +182,7 @@ Offline, the search looks through the mail kept on this computer, and says so.
   day you pick.
 - View the source, print, or save as `.eml`.
 - **Add sender to a mail rule…** (see [Rules](#rules)).
+- **Block anna@example.com** or **Block everyone at example.com** (see [Blocking senders](#blocking-senders)).
 
 ## Keys
 
@@ -238,6 +239,27 @@ script (written by hand, in Roundcube or in Nextcloud Mail) are shown as Hubbub 
 them; the rest of the script is kept as written.
 
 You can add senders to a rule from a mail's menu (**Add sender to a mail rule…**) and from Contacts.
+
+## Blocking senders
+
+Right-click a message (or use **…** in the reader) and choose **Block anna@example.com** (the sender's
+address), or **Block everyone at example.com** for everyone at the sender's domain. Their mail in that folder
+moves to Junk (with **Undo**), and their new mail goes to Junk from now on:
+
+- On **your mail server** or through **Nextcloud Mail's filter server**: by a rule named "Blocked senders" in
+  your Sieve script (see [Rules](#rules)), so it works when Hubbub is closed and in other mail apps too.
+- For a **Microsoft 365 or Outlook.com** account: by an inbox rule in Outlook. Outlook only lets Hubbub
+  make one when the account has given Hubbub the permission for mailbox settings
+  (`MailboxSettings.ReadWrite`); otherwise Hubbub does it as below.
+- Otherwise (a server without Sieve, or another account): **Hubbub** moves their new mail to Junk itself,
+  while it runs.
+
+Hubbub asks before it blocks everyone at your own domain or at a big mail service such as gmail.com or
+outlook.com, and never blocks your own address. A message from someone you blocked offers **Unblock** in
+the same menu.
+
+**Settings → Mail → Invitations and rules → Blocked senders** lists who is blocked, and how. **Unblock**
+takes the rule away; mail already in Junk stays there.
 
 ## Hubbub as your mail app
 

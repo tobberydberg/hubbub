@@ -15,6 +15,8 @@ import { t } from '@renderer/i18n'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { updateMailRules, useMailRules } from '@renderer/store/mail-rules'
 import { usePrefs } from '@renderer/store/prefs'
+import { useMail } from '@renderer/store/mail'
+import { isMsMail } from '@renderer/api/mail-graph'
 import { ownAddresses } from './mail'
 
 // Mail rules (Sieve) in Hubbub: the active Sieve script read through Nextcloud Mail (its Sieve script
@@ -83,6 +85,26 @@ async function place(
   if (account) return { via: 'nextcloud', account }
   if (choice === 'auto' && (await window.hubbub.imap.get(accountId))) return { via: 'imap' }
   throw new Error(t('notices:mailRules.noSieve'))
+}
+
+/**
+ * Which of the server's mail accounts (in Mail) the Sieve script is for, by the address it's kept for;
+ * null when there's no script, or it's for none of them (blocking falls back to Hubbub then)
+ */
+export async function rulesMailAccount(accountId: string): Promise<string | null> {
+  try {
+    const p = await place(accountId)
+    const imap = await window.hubbub.imap.get(accountId)
+    const email = (
+      p.via === 'nextcloud' ? p.account.emailAddress : imap?.email || imap?.username || ''
+    ).toLowerCase()
+    const shown = (useMail.getState().accounts[accountId]?.accounts ?? []).filter((a) => !isMsMail(a.id))
+    // Nextcloud Mail's account itself, when Mail reads through it
+    if (p.via === 'nextcloud' && shown.some((a) => a.id === String(p.account.id))) return String(p.account.id)
+    return shown.find((a) => a.email.toLowerCase() === email)?.id ?? null
+  } catch {
+    return null
+  }
 }
 
 async function readScript(accountId: string): Promise<{
