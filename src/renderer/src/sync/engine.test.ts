@@ -1203,6 +1203,11 @@ describe('how often the servers are asked', () => {
     await boot()
     h.visibility = 'hidden'
     fire('visibilitychange')
+    // Without the push server the conversations are still read every 30 s, so calls ring
+    expect(await during(10 * MIN)).toEqual({ notifications: 2, rooms: 20, other: 20 })
+    setPush('acc', true)
+    setPush('other', true)
+    await during(MIN)
     expect(await during(10 * MIN)).toEqual({ notifications: 2, rooms: 2, other: 2 })
     h.notifications.mockClear()
     h.rooms.mockClear()
@@ -1211,14 +1216,16 @@ describe('how often the servers are asked', () => {
     await flush()
     expect(count(h.notifications)).toBe(1)
     expect(count(h.rooms)).toBe(1)
-    expect(await during(MIN)).toEqual({ notifications: 2, rooms: 4, other: 2 })
+    // With the push server, notifications come by push
+    expect(await during(MIN)).toEqual({ notifications: 0, rooms: 4, other: 2 })
   })
 
   it('every 5 minutes while the computer isn’t used, with or without the push server, and at once when it is again', async () => {
     await boot()
     setPush('acc', true)
     pace.setComputerIdle(true)
-    expect(await during(10 * MIN)).toEqual({ notifications: 2, rooms: 2, other: 2 })
+    // The other server has no push server: its conversations are read every 30 s, so calls ring
+    expect(await during(10 * MIN)).toEqual({ notifications: 2, rooms: 2, other: 20 })
     h.notifications.mockClear()
     h.rooms.mockClear()
     // A push still checks at once
@@ -1297,14 +1304,17 @@ describe('how often the servers are asked', () => {
     const ringing = await during(MIN)
     expect(ringing.rooms).toBeGreaterThanOrEqual(12)
     expect(ringing.rooms).toBeLessThanOrEqual(13)
-    expect(ringing.other).toBe(0)
+    // The other server, without the push server, every 30 s
+    expect(ringing.other).toBe(2)
     call.setState({ incoming: [] })
-    expect((await during(5 * MIN)).rooms).toBe(1)
+    // Back to every 30 s while hidden without the push server
+    expect((await during(5 * MIN)).rooms).toBe(10)
   })
 
   it('stays within the budget over an hour with nothing new, with the push server', async () => {
     await boot()
     setPush('acc', true)
+    setPush('other', true)
     // In use, the window in front
     const used = await during(60 * MIN)
     expect(used.notifications).toBeLessThanOrEqual(15)

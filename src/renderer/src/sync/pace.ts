@@ -4,7 +4,9 @@ import { useCall } from '@renderer/store/call'
 // (notify_push) connected, the server says when there is a new notification, so notifications are only
 // checked now and then to be safe; the conversation list is still read, as Talk doesn't push new messages.
 // While nobody looks (the window hidden or minimised, or the computer not used for 5 minutes), everything
-// slows down to once every 5 minutes; a push, showing the window or coming back checks at once.
+// slows down to once every 5 minutes; a push, showing the window or coming back checks at once. Without
+// the push server the conversation lists are still read every 30 seconds then: an incoming call is only
+// found there, and it should ring within half a minute.
 
 /** In ms */
 export const PACE = {
@@ -22,6 +24,8 @@ export const PACE = {
   roomsOther: 30_000,
   /** Everything, while the window is hidden or the computer isn't used */
   away: 5 * 60_000,
+  /** The conversation lists without the push server, while nobody looks: incoming calls still ring soon */
+  roomsAwayUnpushed: 30_000,
   /** A server's conversation list while one of its calls rings, so the ringing stops soon after the call ends */
   ringing: 5_000,
   /** A check that finished this recently isn't repeated when the window is shown or gets the focus */
@@ -40,7 +44,7 @@ export function notificationsInterval(push: boolean, attention: Attention): numb
 
 /** How long until a server's conversation list is read again; `onScreen` for the server on screen */
 export function roomsInterval(push: boolean, attention: Attention, onScreen: boolean): number {
-  if (attention === 'away') return PACE.away
+  if (attention === 'away') return push ? PACE.away : PACE.roomsAwayUnpushed
   if (!onScreen) return PACE.roomsOther
   return push || attention === 'focused' ? PACE.roomsOnScreen : PACE.roomsVisible
 }

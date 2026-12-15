@@ -35,7 +35,8 @@ All notable changes to Hubbub are documented here. The format follows
   notifications only every 5 minutes to be safe (it was every 4 seconds); without it, every 30 seconds, or
   every minute while another app is in use. The conversation list of the server on screen is read every 15
   seconds (it was 10). While the window is hidden or minimised, or the computer hasn't been used for 5
-  minutes, Hubbub asks only every 5 minutes, and calendars, statuses, Deck and polls slow down too; showing
+  minutes, Hubbub asks only every 5 minutes (the conversation list every 30 seconds on a server without
+  notify_push, so calls still ring), and calendars, statuses, Deck and polls slow down too; showing
   the window, clicking into it or coming back checks at once. A ringing call stops ringing within seconds
   of the caller hanging up.
 

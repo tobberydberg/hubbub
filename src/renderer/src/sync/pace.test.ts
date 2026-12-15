@@ -49,7 +49,7 @@ describe('the intervals', () => {
     [true, 'away', 5 * MIN, 5 * MIN, 5 * MIN],
     [false, 'focused', 30_000, 15_000, 30_000],
     [false, 'visible', 60_000, 30_000, 30_000],
-    [false, 'away', 5 * MIN, 5 * MIN, 5 * MIN]
+    [false, 'away', 5 * MIN, 30_000, 30_000]
   ] as const)('push %s, window %s: notifications %i ms, rooms %i ms on screen, %i ms not', (...row) => {
     const [push, attention, notifications, onScreen, other] = row
     expect(pace.notificationsInterval(push, attention)).toBe(notifications)

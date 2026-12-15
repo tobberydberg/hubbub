@@ -72,7 +72,7 @@ How often Hubbub asks the server:
 | Without notify_push, Hubbub in use | every 30 seconds | every 15 seconds for the server on screen |
 | Without notify_push, another app in use | every minute | every 30 seconds |
 | Servers not on screen | as above | every 30 seconds |
-| Window hidden or minimised, or the computer not used for 5 minutes | every 5 minutes (a push still checks at once) | every 5 minutes |
+| Window hidden or minimised, or the computer not used for 5 minutes | every 5 minutes (a push still checks at once) | every 5 minutes; every 30 seconds without notify_push, so calls still ring |
 
 Showing the window, clicking into it, waking the computer and getting back online check at once. While a
 call rings, its server's conversation list is read every 5 seconds, so the ringing stops soon after the
