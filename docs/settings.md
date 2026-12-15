@@ -51,8 +51,12 @@ bar, Conversation list).
   for light and dark with your computer.
 - **Conversations**: **Message layout** (**Standard**, like Teams, with your own messages on the right, or
   **Newsgroup**, like Mattermost, with everyone on the left), **Boxes around messages** with their colours, **Collapsed reply threads**, and **Show link previews**.
-- **Left bar**: **Larger buttons**, **Names under the buttons**, **Simple bar for one server**, your
-  **shortcuts** in the left bar, and the usual order of the buttons.
+- **Left bar**: **Style**, **Bar with names** or **Dock under the sidebar** (see
+  [Getting started](getting-started.md#the-left-bars-two-styles)). For the bar: **Names under the buttons**,
+  **Larger buttons**, **Simple bar for one server**, and **What's on the bar**, each app and shortcut on the
+  bar or under More. For the dock: **What's in the dock**, the order, with a line where the dock ends at the
+  sidebar's width. Drag either list into order. Then your **shortcuts** in the left bar, and the usual order
+  of the buttons.
 - **Conversation list**: **Show archived conversations**.
 
 ## Notifications

@@ -230,5 +230,7 @@ A few things to know:
 | Open the row | <kbd>↩</kbd> | <kbd>Enter</kbd> |
 | Close or open a category <br>_On a category in the sidebar_ | <kbd>←</kbd> or <kbd>→</kbd> | <kbd>←</kbd> or <kbd>→</kbd> |
 | Move it up or down, as dragging does <br>_On a server or a button in the left bar, or on a task sorted in your own order_ | <kbd>⌥</kbd><kbd>↑</kbd> or <kbd>⌥</kbd><kbd>↓</kbd> | <kbd>Alt</kbd><kbd>↑</kbd> or <kbd>Alt</kbd><kbd>↓</kbd> |
+| Go to the button before or after <br>_In the dock under the sidebar_ | <kbd>←</kbd> or <kbd>→</kbd> | <kbd>←</kbd> or <kbd>→</kbd> |
+| Move it left or right, as dragging does <br>_On a button in the dock under the sidebar_ | <kbd>⌥</kbd><kbd>←</kbd> or <kbd>⌥</kbd><kbd>→</kbd> | <kbd>Alt</kbd><kbd>←</kbd> or <kbd>Alt</kbd><kbd>→</kbd> |
 
 <!-- shortcuts:end -->
