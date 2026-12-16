@@ -63,7 +63,10 @@ Hubbub the first time. That's expected.
 === "Linux"
 
     - **AppImage**: make the file executable (`chmod +x Hubbub-linux-*.AppImage`, or tick "Allow executing
-      file as program" in its properties) and open it.
+      file as program" in its properties) and open it. It needs nothing else installed: no libfuse2, which
+      older versions of Hubbub needed. It opens itself with FUSE, which desktop distributions set up (the
+      fuse3 or fuse package). Where FUSE can't be used, such as in a container, it says so: start it with
+      `--appimage-extract-and-run` there.
     - **.deb / .rpm**: install it with your package manager, for example
       `sudo apt install ./Hubbub-linux-amd64.deb`.
 

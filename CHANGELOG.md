@@ -14,6 +14,14 @@ All notable changes to Hubbub are documented here. The format follows
   with a link to its release page. The update bar mentions it when an update brings several versions, with
   **What's new**, and **Check for Updates** in the menu names the versions it includes.
 
+### Fixed
+
+- **The Linux AppImage starts on current distributions without installing libfuse2**: it needed libfuse2,
+  which Ubuntu 22.04 and later, Fedora and others no longer install. It now starts with AppImage's static
+  runtime, which needs no libfuse2, and the ARM AppImage no longer needs zlib's development package either.
+  Where FUSE can't be used at all, such as in a container, start it with `--appimage-extract-and-run`. The
+  AppImage is also a little smaller; the first update to this version downloads all of it once.
+
 ## [0.18.1] - 2026-12-15
 
 ### Changed
