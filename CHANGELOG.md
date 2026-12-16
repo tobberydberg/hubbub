@@ -16,6 +16,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **The count on Threads stays while Threads has the focus**: it disappeared while the row was selected
+  from the keyboard or pointed at, by a rule meant to make room for a conversation's ⋯ button. Rows without
+  one (Threads, Unread, Drafts, Follow up) keep their counts.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

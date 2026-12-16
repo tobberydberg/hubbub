@@ -643,7 +643,9 @@ a:hover {
 .sidebar-item .item-menu-btn.open {
   display: grid;
 }
-.sidebar-item:hover .sidebar-badge {
+/* A conversation's count makes room for its ⋯ button; the rows without one (Threads, Unread, Drafts, Follow
+   up) keep theirs */
+.sidebar-item:has(> .item-menu-btn):hover .sidebar-badge {
   display: none;
 }
 .sidebar-item-static {
@@ -18723,7 +18725,7 @@ main:focus-visible,
 .sidebar-item:focus-within .item-menu-btn {
   display: grid;
 }
-.sidebar-item:focus-within .sidebar-badge {
+.sidebar-item:has(> .item-menu-btn):focus-within .sidebar-badge {
   display: none;
 }
 .category-header:focus-within .category-actions {
