@@ -4844,6 +4844,80 @@ textarea.input {
   background: var(--button-bg);
   transition: width 0.3s;
 }
+/* Settings → About: what's new in each version an update brings */
+.update-notes {
+  margin: 0 0 12px;
+}
+.update-notes-head {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.update-note {
+  border: 1px solid var(--cc-16);
+  border-radius: 8px;
+  background: var(--cc-04);
+}
+.update-note + .update-note {
+  margin-top: 6px;
+}
+.update-note-head {
+  margin: 0;
+  font: inherit;
+}
+.update-note-head button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.update-note-head svg {
+  flex-shrink: 0;
+  color: var(--cc-64);
+}
+.update-note-body {
+  padding: 0 12px 10px 30px;
+  font-size: 12px;
+}
+.update-note-text {
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  color: var(--cc-72);
+}
+.update-note-text p {
+  margin: 0 0 6px;
+}
+.update-note-text h6 {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--center-channel-color);
+}
+.update-note-text h6:first-child {
+  margin-top: 0;
+}
+.update-note-item {
+  display: flex;
+  gap: 6px;
+}
+.update-note-item > span:first-child {
+  flex-shrink: 0;
+  min-width: 0.8em;
+}
+.update-note-body .help {
+  margin: 0 0 6px;
+}
 .update-banner .update-dismiss {
   display: inline-grid;
   place-items: center;

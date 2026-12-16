@@ -110,5 +110,7 @@ and a `http://localhost` redirect, and asks for these delegated Microsoft Graph 
 
 ## Updates
 
-Hubbub updates itself from the project's [GitHub releases](https://github.com/tobberydberg/hubbub/releases).
+Hubbub updates itself from the project's [GitHub releases](https://github.com/tobberydberg/hubbub/releases),
+always straight to the newest release, and shows the release notes of each version in between (from the
+releases' public feed, as plain text).
 Linux .deb and .rpm installs ask for the administrator password to install an update.

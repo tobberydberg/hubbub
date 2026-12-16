@@ -64,9 +64,14 @@
     },
     "update": {
       "available": "Hubbub {{version}} is available.",
+      "availableSince_one": "Hubbub {{version}} is available (from {{from}}, {{count}} version of news).",
+      "availableSince_other": "Hubbub {{version}} is available (from {{from}}, {{count}} versions of news).",
       "download": "Download",
       "notNow": "Not now",
       "ready": "Hubbub {{version}} is ready to install.",
+      "readySince_one": "Hubbub {{version}} is ready to install (from {{from}}, {{count}} version of news).",
+      "readySince_other": "Hubbub {{version}} is ready to install (from {{from}}, {{count}} versions of news).",
+      "whatsNew": "What’s new",
       "restartNow": "Restart now",
       "later": "Later (installs when you quit)"
     }

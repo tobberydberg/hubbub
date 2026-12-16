@@ -76,6 +76,12 @@ Hubbub looks for a new version when it starts and every few hours (or when you c
 Check for updates**). It downloads it in the background and installs it when you click **Restart now** or
 quit Hubbub.
 
+Hubbub always goes straight to the newest version, however many versions behind you are: from 0.14.0 an
+update takes you to the newest in one step, not through each version in between. **Settings → About** says
+which version you have and which the update takes you to, and lists what's new since your version, one
+version at a time (the newest open; click a version to open or close it). When an update brings several
+versions, the update bar at the top of the window says so, and **What's new** opens that list.
+
 - **macOS**: keep Hubbub in your Applications folder. Run from the disk image or from Downloads, it can
   only tell you that a new version is out.
 - **Windows** and the **Linux AppImage**: fully automatic.

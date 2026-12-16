@@ -175,6 +175,8 @@ accounts** with how each shows and which parts it brings. See
 
 ## About
 
-- Hubbub's version, **Check for updates**, and **Restart now** when an update is ready.
+- Hubbub's version, **Check for updates**, and **Restart now** when an update is ready. With an update
+  found, which version you have and which it takes you to, and **What's new since** your version: the notes
+  of each version it brings, newest first, each with a link to its page on GitHub.
 - **Export diagnostics…** and **Open log folder**: see [Troubleshooting](troubleshooting.md#sending-diagnostics).
 - A link to the source code.

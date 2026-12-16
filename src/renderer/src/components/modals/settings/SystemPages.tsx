@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { DesktopSettings, TrustedCertificate } from '@shared/ipc'
+import { ChevronDown, ChevronRight } from 'lucide-react'
+import type { DesktopSettings, TrustedCertificate, UpdateOffer } from '@shared/ipc'
 import { isOn } from '@renderer/lib/features'
+import { noteLines } from '@renderer/lib/update-notes'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { usePush } from '@renderer/sync/push'
@@ -222,15 +224,21 @@ function AboutVersion({ version }: { version: string }) {
   )
 }
 
+const releaseUrl = (version: string): string => `${REPO_URL}/releases/tag/v${version}`
+
 function UpdateSection({ version }: { version: string }) {
   const { t } = useTranslation('settings')
   const update = useApp((s) => s.update)
   const open = (url: string): void => void window.hubbub.app.openExternal(url)
   const whatsNew = (v: string): React.ReactNode => (
-    <button className="btn-link" onClick={() => open(`${REPO_URL}/releases/tag/v${v}`)}>
+    <button className="btn-link" onClick={() => open(releaseUrl(v))}>
       {t('about.update.whatsNew', { version: v })}
     </button>
   )
+  // "You have 0.14.0. This update takes you to 0.18.1."
+  const fromTo = (o: UpdateOffer): string => t('about.update.fromTo', { from: o.from, version: o.version })
+  // The link to its notes, when there are none here to show
+  const notesLink = (o: UpdateOffer): React.ReactNode => !o.notes.length && <> {whatsNew(o.version)}</>
 
   let text: React.ReactNode = null
   let action: React.ReactNode = (
@@ -254,8 +262,8 @@ function UpdateSection({ version }: { version: string }) {
       if (update.downloadUrl) {
         text = (
           <>
-            {t('about.update.available', { version: update.version })} {update.note}{' '}
-            {whatsNew(update.version)}
+            {fromTo(update)} {update.note}
+            {notesLink(update)}
           </>
         )
         action = (
@@ -266,7 +274,8 @@ function UpdateSection({ version }: { version: string }) {
       } else {
         text = (
           <>
-            {t('about.update.downloadingVersion', { version: update.version })} {whatsNew(update.version)}
+            {fromTo(update)} {t('about.update.downloadingNow')}
+            {notesLink(update)}
           </>
         )
         action = null
@@ -274,16 +283,21 @@ function UpdateSection({ version }: { version: string }) {
       break
     case 'downloading':
       text = (
-        <span className="update-progress">
-          <span style={{ width: `${update.percent}%` }} />
-        </span>
+        <>
+          {fromTo(update)}
+          {notesLink(update)}
+          <span className="update-progress">
+            <span style={{ width: `${update.percent}%` }} />
+          </span>
+        </>
       )
       action = <span className="help">{update.percent}%</span>
       break
     case 'downloaded':
       text = (
         <>
-          {t('about.update.ready', { version: update.version })} {update.note} {whatsNew(update.version)}
+          {fromTo(update)} {t('about.update.readyNow')} {update.note}
+          {notesLink(update)}
         </>
       )
       action = (
@@ -300,12 +314,82 @@ function UpdateSection({ version }: { version: string }) {
       action = null
       break
   }
+  const offer = 'notes' in update && update.notes.length ? update : null
   return (
     <>
       <Row title={t('about.name')} sub={t('about.version', { version })}>
         {action}
       </Row>
       {text && <div className="update-text">{text}</div>}
+      {offer && <UpdateNotes key={`${offer.from}-${offer.version}`} offer={offer} />}
     </>
+  )
+}
+
+/** Unfolded at first: all of a few versions' notes, else only the newest's */
+const FEW_NOTES = 2
+
+/** What's new in each version an update brings, newest first, each folding on its own */
+function UpdateNotes({ offer }: { offer: UpdateOffer }) {
+  const { t } = useTranslation('settings')
+  const id = useId()
+  const [unfolded, setUnfolded] = useState(
+    () => new Set(offer.notes.slice(0, offer.notes.length > FEW_NOTES ? 1 : FEW_NOTES).map((n) => n.version))
+  )
+  const toggle = (version: string): void =>
+    setUnfolded((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(version)) next.add(version)
+      return next
+    })
+  return (
+    <section className="update-notes" aria-labelledby={`${id}-head`}>
+      <h4 id={`${id}-head`} className="update-notes-head">
+        {t('about.update.notesSince', { version: offer.from })}
+      </h4>
+      {offer.notes.map((n) => {
+        const isOpen = unfolded.has(n.version)
+        const body = `${id}-${n.version}`
+        return (
+          <div key={n.version} className={`update-note${isOpen ? ' open' : ''}`}>
+            <h5 className="update-note-head">
+              <button aria-expanded={isOpen} aria-controls={body} onClick={() => toggle(n.version)}>
+                {isOpen ? <ChevronDown size={14} aria-hidden /> : <ChevronRight size={14} aria-hidden />}
+                {t('about.version', { version: n.version })}
+              </button>
+            </h5>
+            <div id={body} className="update-note-body" hidden={!isOpen}>
+              {n.text ? <NoteText text={n.text} /> : <p className="help">{t('about.update.noNotes')}</p>}
+              <button
+                className="btn-link"
+                onClick={() => void window.hubbub.app.openExternal(releaseUrl(n.version))}
+              >
+                {n.more ? t('about.update.readMore') : t('about.update.whatsNew', { version: n.version })}
+              </button>
+            </div>
+          </div>
+        )
+      })}
+    </section>
+  )
+}
+
+/** A version's notes: headings, bullets that wrap under their own text, and paragraphs */
+function NoteText({ text }: { text: string }) {
+  return (
+    <div className="update-note-text">
+      {noteLines(text).map((line, i) =>
+        line.heading ? (
+          <h6 key={i}>{line.text}</h6>
+        ) : line.marker ? (
+          <div key={i} className="update-note-item" style={{ marginLeft: `${line.depth * 16}px` }}>
+            <span aria-hidden>{line.marker}</span>
+            <span>{line.text}</span>
+          </div>
+        ) : line.text ? (
+          <p key={i}>{line.text}</p>
+        ) : null
+      )}
+    </div>
   )
 }

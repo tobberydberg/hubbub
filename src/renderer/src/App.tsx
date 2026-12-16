@@ -306,11 +306,22 @@ function UpdateBanner() {
   const { t } = useTranslation()
   const update = useApp((s) => s.update)
   const [dismissed, setDismissed] = useState<string | null>(null)
-  if (update.state === 'available' && update.downloadUrl && dismissed !== update.version) {
-    const url = update.downloadUrl
+  if (update.state !== 'available' && update.state !== 'downloaded') return null
+  if (dismissed === update.version || (update.state === 'available' && !update.downloadUrl)) return null
+  // An update that brings more than one version says so, with a way to its notes in Settings → About
+  const span = update.notes.length > 1
+  const vars = { version: update.version, from: update.from, count: update.notes.length }
+  const whatsNew = span && (
+    <button onClick={() => setApp({ modal: { type: 'settings', tab: 'about', section: 'version' } })}>
+      {t('app.update.whatsNew')}
+    </button>
+  )
+  if (update.state === 'available') {
+    const url = update.downloadUrl!
     return (
       <div className="update-banner">
-        {t('app.update.available', { version: update.version })}
+        {span ? t('app.update.availableSince', vars) : t('app.update.available', vars)}
+        {whatsNew}
         <button onClick={() => void window.hubbub.app.openExternal(url)}>{t('app.update.download')}</button>
         <button
           className="update-dismiss"
@@ -322,10 +333,10 @@ function UpdateBanner() {
       </div>
     )
   }
-  if (update.state !== 'downloaded' || dismissed === update.version) return null
   return (
     <div className="update-banner">
-      {t('app.update.ready', { version: update.version })}
+      {span ? t('app.update.readySince', vars) : t('app.update.ready', vars)}
+      {whatsNew}
       <button onClick={() => void window.hubbub.updates.install()}>{t('app.update.restartNow')}</button>
       <button
         className="update-dismiss"
