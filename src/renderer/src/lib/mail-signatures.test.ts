@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import {
+  changesForNextcloud,
   cleanSignature,
   fitSize,
   freeName,
@@ -15,6 +16,7 @@ import {
   signatureText,
   swapPlainSignature,
   withoutSignature,
+  withTakenSignature,
   type SignatureSet
 } from './mail-signatures'
 
@@ -61,6 +63,69 @@ describe('choosing', () => {
   it('names a new one so it can be told apart', () => {
     expect(freeName(set.list, 'Signature')).toBe('Signature')
     expect(freeName([...set.list, { id: 'c', name: 'Signature', html: '' }], 'Signature')).toBe('Signature 2')
+  })
+})
+
+describe('what goes to Nextcloud Mail', () => {
+  const set: SignatureSet = {
+    list: [
+      { id: 'a', name: 'Work', html: 'Alice Test, Design' },
+      { id: 'b', name: 'Short', html: 'Alice' }
+    ],
+    forNew: 'a',
+    forReplies: 'b',
+    alsoNextcloud: true
+  }
+  const edit = (id: string, html: string): SignatureSet => ({
+    ...set,
+    list: set.list.map((s) => (s.id === id ? { ...s, html } : s))
+  })
+  it('the one for new messages: its text changed, another one chosen, or none', () => {
+    expect(changesForNextcloud(set, edit('a', 'Alice Test, Design team'))).toBe(true)
+    expect(changesForNextcloud(set, { ...set, forNew: 'b' })).toBe(true)
+    expect(changesForNextcloud(set, { ...set, forNew: null })).toBe(true)
+    expect(changesForNextcloud(set, withoutSignature(set, 'a'))).toBe(true)
+  })
+  it('and when keeping it there is turned on', () => {
+    expect(changesForNextcloud({ ...set, alsoNextcloud: false }, set)).toBe(true)
+  })
+  it('not a new name, the one for replies, or one chosen that reads the same', () => {
+    expect(
+      changesForNextcloud(set, { ...set, list: set.list.map((s) => ({ ...s, name: `${s.name}!` })) })
+    ).toBe(false)
+    expect(changesForNextcloud(set, edit('b', 'Alice T.'))).toBe(false)
+    expect(changesForNextcloud(set, { ...set, forReplies: 'a' })).toBe(false)
+    expect(
+      changesForNextcloud(edit('b', 'Alice Test, Design'), {
+        ...edit('b', 'Alice Test, Design'),
+        forNew: 'b'
+      })
+    ).toBe(false)
+    expect(changesForNextcloud(set, { ...set, alsoNextcloud: false })).toBe(false)
+  })
+})
+
+describe('a signature taken from Nextcloud Mail', () => {
+  it('is for new messages, and replies when none was chosen for them', () => {
+    const empty: SignatureSet = { list: [], forNew: null, forReplies: null, alsoNextcloud: true }
+    expect(withTakenSignature(empty, '<b>Alice</b>', 'From Nextcloud Mail', 'n')).toEqual({
+      list: [{ id: 'n', name: 'From Nextcloud Mail', html: '<b>Alice</b>' }],
+      forNew: 'n',
+      forReplies: 'n',
+      alsoNextcloud: true
+    })
+  })
+  it('keeps the others, and the one for replies; its name told apart', () => {
+    const set: SignatureSet = {
+      list: [{ id: 'b', name: 'From Nextcloud Mail', html: '' }],
+      forNew: null,
+      forReplies: 'b'
+    }
+    expect(withTakenSignature(set, 'Alice', 'From Nextcloud Mail', 'n')).toMatchObject({
+      list: [{ id: 'b' }, { id: 'n', name: 'From Nextcloud Mail 2' }],
+      forNew: 'n',
+      forReplies: 'b'
+    })
   })
 })
 

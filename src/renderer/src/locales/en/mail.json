@@ -782,7 +782,9 @@
       "choose": "Choose the signature",
       "none": "No signature",
       "menuTitle": "Signatures for {{email}}",
-      "edit": "Edit signatures…"
+      "edit": "Edit signatures…",
+      "fromNextcloud": "From Nextcloud Mail",
+      "ncFailed": "The signature for {{email}} wasn’t saved in Nextcloud Mail: {{error}}"
     }
   },
   "openwith": {

@@ -57,6 +57,34 @@ export function freeName(list: MailSignature[], base: string): string {
   for (let n = 2; ; n++) if (!taken.has(`${base} ${n}`.toLowerCase())) return `${base} ${n}`
 }
 
+/**
+ * Whether a change to an address's signatures goes to Nextcloud Mail, which keeps one per address (the one
+ * for new messages, without its name): when the one for new messages is another one, or its text changed,
+ * or keeping it there was just turned on. A new name, or a change to the others, stays in Hubbub.
+ */
+export function changesForNextcloud(before: SignatureSet, after: SignatureSet): boolean {
+  const html = (s: SignatureSet): string => signatureFor(s, 'new')?.html ?? ''
+  return html(before) !== html(after) || (!before.alsoNextcloud && !!after.alsoNextcloud)
+}
+
+/**
+ * An address's signatures with one taken from elsewhere (Nextcloud Mail's) added: for new messages, and for
+ * replies and forwards too when none was chosen for them
+ */
+export function withTakenSignature(
+  set: SignatureSet,
+  html: string,
+  name: string,
+  id = newSignatureId()
+): SignatureSet {
+  return {
+    ...set,
+    list: [...set.list, { id, name: freeName(set.list, name), html }],
+    forNew: id,
+    forReplies: set.forReplies ?? id
+  }
+}
+
 /** An address's signatures without one; what it was used for gets none */
 export function withoutSignature(set: SignatureSet, id: string): SignatureSet {
   return {

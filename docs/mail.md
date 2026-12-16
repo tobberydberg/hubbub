@@ -313,7 +313,14 @@ Offline, the search looks through the mail kept on this computer, and says so.
   takes that address's. Pictures are sent inside the mail, so they show even where pictures from the web
   are blocked; a plain text message gets the signature's text. The signature you had before became the
   first one, named "Signature". With Nextcloud Mail, the one for new messages is saved there too, so its
-  web app writes with it; a mail server account's address that Nextcloud Mail also has can do the same.
+  web app writes with it; a mail server account's address that Nextcloud Mail also has can do the same
+  (tick **Also save the one for new messages in Nextcloud Mail** under the address).
+    - **What goes to Nextcloud Mail**: it keeps one signature per address, without a name. Hubbub saves the
+      one for new messages there, a moment after you change it, choose another one for new messages, or
+      turn saving there on. The others, and the names, stay in Hubbub on this computer; nothing else keeps
+      them on the server. If Hubbub has no signature for new messages when you turn it on, and Nextcloud
+      Mail has one for that address, Hubbub takes that one in (named "From Nextcloud Mail") instead of
+      wiping it out. If saving there fails, a notice says so, also when Settings is closed by then.
     - **Pictures from the web in a pasted signature** (pasted into the editor, or into or written in the
       **HTML** view) are fetched and kept inside the signature, like pictures from your computer, and made
       at most 600 pixels wide the same way. Only PNG, JPEG, GIF and WebP pictures up to 1 MB each are taken

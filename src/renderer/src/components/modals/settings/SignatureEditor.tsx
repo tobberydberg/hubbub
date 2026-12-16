@@ -115,9 +115,38 @@ export function SignatureEditor({
   /** Where the cursor was in the signature, for the colour, size and link chosen outside it */
   const range = useRef<Range | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** A change made a moment ago, waiting to be kept (with the signature it's for) */
+  const pending = useRef<(() => void) | null>(null)
   const latest = useRef(onChange)
   latest.current = onChange
+  /** Keeps a change a moment later (typing on doesn't keep each letter) */
+  const later = (fn: () => void, ms: number): void => {
+    if (timer.current) clearTimeout(timer.current)
+    pending.current = fn
+    timer.current = setTimeout(() => {
+      timer.current = null
+      pending.current = null
+      fn()
+    }, ms)
+  }
+  /** What waits is kept now: Settings is closing, or another signature shows */
+  const flush = (): void => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+    const fn = pending.current
+    pending.current = null
+    fn?.()
+  }
+  /** What waits is dropped: it's kept another way */
+  const drop = (): void => {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+    pending.current = null
+  }
 
+  // A change typed just before another signature shows, or Settings closes, is kept (for the one it was
+  // made in), not lost
+  useEffect(() => () => flush(), [id])
   // Another signature, or back from the HTML: the editor starts with it
   useEffect(() => {
     if (editor.current && source === null) editor.current.innerHTML = cleanSignature(html)
@@ -133,7 +162,6 @@ export function SignatureEditor({
   useEffect(
     () => () => {
       live.current = null
-      if (timer.current) clearTimeout(timer.current)
     },
     []
   )
@@ -145,7 +173,7 @@ export function SignatureEditor({
    */
   const keepInside = async (from: string): Promise<string | null> => {
     const forId = id
-    if (timer.current) clearTimeout(timer.current)
+    drop()
     setBusy(true)
     setError(null)
     if (editor.current) editor.current.contentEditable = 'false'
@@ -175,11 +203,13 @@ export function SignatureEditor({
   }
 
   const changed = (): void => {
-    if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => {
-      const next = cleanSignature(editor.current?.innerHTML ?? '')
+    // As it is now, for the signature it is now (kept even if the editor is gone by then)
+    const html = editor.current?.innerHTML ?? ''
+    const keep = latest.current
+    later(() => {
+      const next = cleanSignature(html)
       setCurrent(next)
-      latest.current(next)
+      keep(next)
     }, 400)
   }
 
@@ -311,7 +341,7 @@ export function SignatureEditor({
           disabled={busy}
           onClick={() => {
             if (source === null) {
-              if (timer.current) clearTimeout(timer.current)
+              drop()
               const now = cleanSignature(editor.current?.innerHTML ?? '')
               setCurrent(now)
               latest.current(now)
@@ -403,11 +433,11 @@ export function SignatureEditor({
             onChange={(e) => {
               const value = e.target.value
               setSource(value)
-              if (timer.current) clearTimeout(timer.current)
-              timer.current = setTimeout(() => {
+              const keep = latest.current
+              later(() => {
                 const next = cleanSignature(value)
                 setCurrent(next)
-                latest.current(next)
+                keep(next)
               }, 600)
             }}
           />

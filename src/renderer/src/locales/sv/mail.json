@@ -782,7 +782,9 @@
       "choose": "Välj signatur",
       "none": "Ingen signatur",
       "menuTitle": "Signaturer för {{email}}",
-      "edit": "Redigera signaturer…"
+      "edit": "Redigera signaturer…",
+      "fromNextcloud": "Från Nextcloud Mail",
+      "ncFailed": "Signaturen för {{email}} sparades inte i Nextcloud Mail: {{error}}"
     }
   },
   "openwith": {

@@ -1439,8 +1439,12 @@
       "delete": "Ta bort signaturen",
       "empty": "Inga signaturer än.",
       "alsoNextcloud": "Spara även den för nya meddelanden i Nextcloud Mail",
-      "inNextcloud": "Den för nya meddelanden sparas även i Nextcloud Mail, så att webbappen skriver med den.",
+      "alsoNextcloudHint": "Nextcloud Mail har en signatur per adress, utan namn: den för nya meddelanden sparas där och följer med när du ändrar den. De andra finns bara i Hubbub.",
+      "ncHasOne": "Nextcloud Mail har redan en för den här adressen: slår du på det här hämtar Hubbub den i stället för att skriva över den.",
+      "notInNc": "Nextcloud Mail på den här servern har inte den här adressen, så signaturerna finns bara i Hubbub.",
+      "inNextcloud": "Nextcloud Mail har en signatur per adress, utan namn. Den för nya meddelanden sparas där, så att webbappen skriver med den; de andra finns bara i Hubbub.",
       "savedNc": "Sparad i Nextcloud Mail.",
+      "tookNc": "Hämtade signaturen som Nextcloud Mail hade för den här adressen, för nya meddelanden.",
       "failedNc": "Sparades inte i Nextcloud Mail: {{error}}",
       "bold": "Fet",
       "italic": "Kursiv",
@@ -1469,7 +1473,7 @@
       "notFetchedHttp_one": "En bild kunde inte hämtas och togs bort (bara bilder på https://-adresser kan ligga kvar som länkar).",
       "notFetchedHttp_other": "{{count}} bilder kunde inte hämtas och togs bort (bara bilder på https://-adresser kan ligga kvar som länkar).",
       "editorLabel": "Signaturen {{name}}",
-      "index": "signatur signaturer avslutning sidfot bild logotyp namn nya meddelanden svar vidarebefordringar html signature"
+      "index": "signatur signaturer avslutning sidfot bild logotyp namn nya meddelanden svar vidarebefordringar html signature nextcloud mail webb"
     }
   },
   "settingsTidy": {

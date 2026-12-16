@@ -33,6 +33,12 @@ All notable changes to Hubbub are documented here. The format follows
   mail, with the reader's button and <kbd>U</kbd>; it marked the whole conversation. The conversation's own
   button in the list still marks all of it. A mail you mark unread while reading is no longer marked read
   again a moment later.
+- **Signatures reach Nextcloud Mail for a mail server account it also has**: turning on **Also save the one
+  for new messages in Nextcloud Mail** while Hubbub had no signature for that address wiped out the one
+  Nextcloud Mail had; Hubbub now takes that one in instead. What you typed just before closing Settings or
+  choosing another signature is kept (it was lost), and if saving in Nextcloud Mail fails, a notice says
+  so even when Settings is closed. Settings says what goes there: one signature per address, the one for new
+  messages, without its name.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

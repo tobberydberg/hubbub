@@ -1439,8 +1439,12 @@
       "delete": "Delete signature",
       "empty": "No signatures yet.",
       "alsoNextcloud": "Also save the one for new messages in Nextcloud Mail",
-      "inNextcloud": "The one for new messages is saved in Nextcloud Mail too, so its web app writes with it.",
+      "alsoNextcloudHint": "Nextcloud Mail keeps one signature per address, without a name: the one for new messages goes there, and follows when you change it. The others stay in Hubbub.",
+      "ncHasOne": "Nextcloud Mail already has one for this address: turned on, Hubbub takes it in instead of wiping it out.",
+      "notInNc": "Nextcloud Mail on this server doesn’t have this address, so its signatures stay in Hubbub.",
+      "inNextcloud": "Nextcloud Mail keeps one signature per address, without a name. The one for new messages is saved there, so its web app writes with it; the others stay in Hubbub.",
       "savedNc": "Saved in Nextcloud Mail.",
+      "tookNc": "Took in the signature Nextcloud Mail had for this address, for new messages.",
       "failedNc": "Not saved in Nextcloud Mail: {{error}}",
       "bold": "Bold",
       "italic": "Italic",
@@ -1469,7 +1473,7 @@
       "notFetchedHttp_one": "A picture couldn’t be fetched and was left out (only pictures on https:// addresses can stay as links).",
       "notFetchedHttp_other": "{{count}} pictures couldn’t be fetched and were left out (only pictures on https:// addresses can stay as links).",
       "editorLabel": "Signature {{name}}",
-      "index": "signature signatures sign-off footer picture logo name new messages replies forwards html"
+      "index": "signature signatures sign-off footer picture logo name new messages replies forwards html nextcloud mail web"
     }
   },
   "settingsTidy": {
