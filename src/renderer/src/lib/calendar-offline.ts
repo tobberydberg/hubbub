@@ -89,7 +89,9 @@ export function fromDraft(base: CalendarEvent, draft: EventDraft): CalendarEvent
         }
       )
     }),
-    reminders: draft.reminder === null ? [] : [draft.reminder]
+    reminders: draft.reminder === null ? [] : [draft.reminder],
+    privacy: draft.privacy ? (draft.privacy === 'public' ? undefined : draft.privacy) : base.privacy,
+    geo: draft.geo !== undefined ? (draft.geo ?? undefined) : base.geo
   }
 }
 

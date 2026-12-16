@@ -1,6 +1,6 @@
 import type { MailAddress, MailFolder, MailFolderRole, MailQuery, MailSummary } from '@shared/mail'
 import type { Answer, CalendarEvent, CalendarInfo, EventPerson } from './caldav'
-import { onlineMeetingIn } from './caldav'
+import { geoOf, onlineMeetingIn } from './caldav'
 import { draftName, formatAddress, type AddressParts, type Contact, type ContactDraft } from './contacts'
 import type { EventDraft } from './ical-edit'
 import { localTimeZone } from './ical-edit'
@@ -299,7 +299,10 @@ export interface GraphEvent {
   isCancelled?: boolean
   isOrganizer?: boolean
   showAs?: string
-  location?: { displayName?: string | null } | null
+  location?: {
+    displayName?: string | null
+    coordinates?: { latitude?: number | null; longitude?: number | null } | null
+  } | null
   body?: { contentType?: string; content?: string } | null
   bodyPreview?: string
   organizer?: GraphAddress | null
@@ -316,6 +319,8 @@ export interface GraphEvent {
   recurrence?: GraphRecurrence | null
   transactionId?: string | null
   singleValueExtendedProperties?: { id: string; value?: string | null }[]
+  /** normal, personal, private or confidential (Outlook's Private is private) */
+  sensitivity?: string
 }
 
 const RESPONSES: Record<string, Answer> = {
@@ -368,6 +373,7 @@ export function graphEvent(e: GraphEvent, calendarHref: string, myEmails: string
     e.type === 'occurrence' || e.type === 'exception' ? (e.originalStart ?? e.start.dateTime) : undefined
   const description = (e.body?.content ?? '').replace(/\r\n/g, '\n').trim() || undefined
   const location = e.location?.displayName?.trim() || undefined
+  const geo = geoOf([e.location?.coordinates?.latitude, e.location?.coordinates?.longitude])
   const joinUrl = e.onlineMeeting?.joinUrl
   const answered = RESPONSES[e.responseStatus?.response ?? 'none']
   return {
@@ -389,6 +395,9 @@ export function graphEvent(e: GraphEvent, calendarHref: string, myEmails: string
     reminders:
       e.isReminderOn && e.reminderMinutesBeforeStart !== undefined ? [e.reminderMinutesBeforeStart] : [],
     ...(e.showAs === 'free' ? { free: true } : {}),
+    // Outlook's Private: who the calendar is shared with sees the time, not the details
+    ...(e.sensitivity === 'private' || e.sensitivity === 'confidential' ? { privacy: 'busy' as const } : {}),
+    ...(geo ? { geo } : {}),
     ...(joinUrl
       ? { onlineMeeting: { url: joinUrl, service: 'Microsoft Teams' } }
       : (() => {
@@ -571,7 +580,11 @@ export function graphEventBody(draft: EventDraft, isNew: boolean): Record<string
     start: toGraphTime(draft.start, draft.allDay),
     end: toGraphTime(draft.end, draft.allDay),
     isAllDay: draft.allDay,
-    location: { displayName: draft.location },
+    location: {
+      displayName: draft.location,
+      // Where it is on the map, when it was looked up (a new place without one leaves none behind)
+      ...(draft.geo ? { coordinates: { latitude: draft.geo.lat, longitude: draft.geo.lon } } : {})
+    },
     body: { contentType: 'text', content: draft.description },
     isReminderOn: draft.reminder !== null,
     ...(draft.reminder !== null ? { reminderMinutesBeforeStart: draft.reminder } : {}),
@@ -580,6 +593,8 @@ export function graphEventBody(draft: EventDraft, isNew: boolean): Record<string
       type: a.room ? 'resource' : 'required'
     })),
     ...(draft.proposals !== undefined ? { allowNewTimeProposals: draft.proposals } : {}),
+    // Busy only and hidden are both Outlook's Private
+    ...(draft.privacy ? { sensitivity: draft.privacy === 'public' ? 'normal' : 'private' } : {}),
     ...(draft.repeat === 'keep'
       ? {}
       : draft.repeat

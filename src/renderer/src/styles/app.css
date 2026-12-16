@@ -5985,6 +5985,19 @@ textarea.input {
   right: 4px;
   color: var(--c);
 }
+/* An event's place in its panel, with Open in map after it */
+.event-map-link {
+  margin-left: 8px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+/* Kept from people the calendar is shared with (busy only or hidden): a small lock before the title */
+.cal-event-private {
+  display: inline-block;
+  margin-right: 3px;
+  vertical-align: -1px;
+  color: var(--cc-64);
+}
 .cal-event.narrow {
   padding: 2px 3px 2px 4px;
 }
@@ -6774,16 +6787,108 @@ body.cal-dragging * {
   margin: 4px 0;
   background: var(--cc-08);
 }
-.ev-talk-text {
+/* Place, then Talk and its guest password on the same row; what doesn't fit wraps under the place */
+.ev-place-body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
+}
+/* The search button inside the place field (when OpenStreetMap is on) */
+.ev-place-field {
+  position: relative;
+  display: flex;
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.ev-place-field > .ev-place-input {
+  flex: 1;
+}
+.ev-place-field:has(.ev-place-search) > .ev-place-input {
+  padding-right: 38px;
+}
+.ev-place-search {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+}
+/* OpenStreetMap's answers under the place: name or street, then the rest, and the attribution */
+.place-results {
+  width: 420px;
+  max-width: calc(100vw - 32px);
+}
+.place-results .menu-item {
+  align-items: flex-start;
+}
+.place-results .menu-item > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--cc-64);
+}
+.place-result {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.place-result-detail {
+  font-size: 12px;
+  color: var(--cc-64);
+  white-space: normal;
+}
+.place-results-note {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--cc-72);
+}
+.place-attribution {
+  padding: 6px 14px 4px;
+  border-top: 1px solid var(--cc-08);
+  font-size: 11.5px;
+  color: var(--cc-64);
+}
+.place-attribution .link-btn {
+  font-size: inherit;
+}
+.ev-talk-switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ev-talk-switch > svg {
+  color: var(--cc-64);
+}
+/* When shared: Show all / Busy only / Hidden, with what the choice means under it */
+.ev-privacy > .ev-line-icon {
+  margin-top: 6px;
+}
+.ev-privacy-body {
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
-.ev-talk-title {
-  font-weight: 600;
+.ev-privacy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 13px;
 }
-.ev-talk-text .help {
+.ev-privacy-choice {
+  margin-bottom: 0;
+}
+.ev-privacy-body .help {
   margin: 0;
   font-size: 12.5px;
 }
@@ -10450,8 +10555,121 @@ button.cv-more:hover {
   margin-top: 6px;
   color: var(--cc-64);
 }
-.room-picker select {
+.room-picker > .room-picker-open {
+  color: var(--center-channel-color);
+}
+/* The rooms to book, by office: filters on top, then each office's rooms (busy ones faded) */
+.room-list {
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  max-height: min(460px, calc(100vh - 32px));
+  padding: 8px 0 4px;
+}
+.room-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 8px;
+  border-bottom: 1px solid var(--cc-08);
+}
+.room-find {
+  flex: 1 1 100%;
+  height: 32px;
+}
+.room-size {
+  width: auto;
+  height: 28px;
+  padding: 0 6px;
+  font-size: 12.5px;
+}
+.room-feature {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--cc-16);
+  border-radius: 14px;
+  font-size: 12.5px;
+  color: var(--cc-72);
+}
+.room-feature[aria-pressed='true'] {
+  border-color: var(--button-bg);
+  background: var(--button-bg-08);
+  color: var(--button-bg);
+  font-weight: 600;
+}
+.room-groups {
+  overflow-y: auto;
+  padding: 2px 4px;
+}
+.room-none {
+  margin: 0;
+  padding: 10px;
+  font-size: 13px;
+  color: var(--cc-64);
+}
+.room-group-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+  padding: 10px 8px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cc-64);
+}
+.room-group-title > svg {
+  align-self: center;
+}
+.room-group-address {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.room-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  text-align: left;
+}
+.room-row:hover:not(:disabled),
+.room-row:focus-visible {
+  background: var(--cc-08);
+}
+.room-row:disabled {
+  cursor: default;
+}
+.room-row:disabled .room-row-text {
+  opacity: 0.55;
+}
+.room-row-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.room-row-name {
+  font-size: 13.5px;
+}
+.room-row-detail {
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.room-row-state {
+  flex: none;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.room-row-state.busy {
+  color: var(--error-text, var(--dnd-indicator));
 }
 .setting-row.column {
   flex-direction: column;

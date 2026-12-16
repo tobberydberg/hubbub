@@ -36,14 +36,35 @@ View and tasks).
   **All day** at its end; three small buttons for how it **repeats**, the **calendar** (with its colour)
   and the **reminder**, each with its menu. **Custom…** in the repeat menu shows the full rule below: every
   few days, weeks, months or years, on chosen days, ending never, after a number of times or on a date.
-- **Talk conversation** makes the meeting's conversation; it's on to start with when your server has Talk
-  (**Settings → Calendar → Meetings → Add a Talk conversation to new events**), and you can switch it off per
-  event. **Password for guests** next to it shows a [password](calls.md#meeting-passwords-and-guests), made up
-  for you, which × takes away again; where your server asks for one it's always there.
+- Then one row with the **place**, the **Talk** switch and **Guest password** (in a narrow window they wrap
+  under the place). **Talk** makes the meeting's conversation; it's on to start with when your server has
+  Talk (**Settings → Calendar → Meetings → Add a Talk conversation to new events**), and you can switch it off
+  per event. With a place, the conversation's link goes into the description. **Guest password** shows a
+  [password](calls.md#meeting-passwords-and-guests), made up for you, which × takes away again; where your
+  server asks for one it's always there.
+- **Book a room**, right under that row when your server has rooms (set up by an administrator with
+  Nextcloud's Calendar Resource Management), lists the rooms by office, with each office's address and each
+  room's size, number, floor and equipment. Narrow them down by size, by what they have (video, screen,
+  projector, whiteboard, phone, wheelchair access) or by name. Rooms busy at that time are marked
+  **Busy**. The room is invited like a person, and Nextcloud accepts or declines for it, so it can't be
+  double-booked.
 - **Invite** people of your server or anyone by email address (or drop a person on the field); Nextcloud
   sends the invitations, updates and cancellations. **Find a time** shows when everyone is busy, with a
-  button for the next time all are free. Then the place (**Book a room** when your server has rooms), the
-  description and files, and with people invited whether they may forward it or propose a new time.
+  button for the next time all are free. Then the description and files, and with people invited whether
+  they may forward it or propose a new time.
+- **When shared** says what people you share the calendar with see of the event: **Show all**; **Busy
+  only**, where people who may only view the calendar (and its public link) see the time as busy, with no
+  title, place or notes, while people who may edit it see everything (that's Nextcloud's rule); or
+  **Hidden**, where they don't see it at all, though people booking a meeting with you still see the time
+  as busy. You always see your own events in full. Such events have a small lock in the calendar. In a
+  Microsoft 365 calendar the choice is Outlook's **Private**.
+- **Addresses from OpenStreetMap**: turn on **Settings → Calendar → Places → Look up addresses with
+  OpenStreetMap**, then type an address in the place and press <kbd>Enter</kbd> (or the search button in the
+  field). Pick one of the addresses found: the place gets the address, and the event keeps where it is on the
+  map. Hubbub searches only when you ask (never as you type), and what you typed in the place is all that's
+  sent, to openstreetmap.org. Typing in the place again forgets the position.
+- **Open in map**, in an event's panel and its right-click menu, shows its place on a map in your browser:
+  OpenStreetMap unless you choose Google Maps or Apple Maps in **Settings → Calendar → Places**.
 - **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
 - **Save** closes the form at once: the event shows in the calendar straight away, striped with a small
   spinner, while Hubbub shares the files, makes the Talk conversation, saves it and sends the invitations

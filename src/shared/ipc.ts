@@ -196,6 +196,18 @@ export interface UploadResult {
 }
 
 /** What's new in one version an update brings, as plain text */
+/** A place found by its address with OpenStreetMap's search (Nominatim) */
+export interface FoundPlace {
+  /** Its name, or its street and number */
+  title: string
+  /** The rest of its address: postcode, town, country */
+  detail: string
+  /** The whole address, as it goes into an event's place */
+  address: string
+  lat: number
+  lon: number
+}
+
 export interface UpdateNote {
   version: string
   text: string
@@ -694,6 +706,11 @@ export interface HubbubApi {
   ): Promise<string>
   /** Rooms that can be booked (empty when the server has none); raw WebDAV */
   calendarRooms(accountId: string): Promise<string>
+  /**
+   * Places matching an address, from OpenStreetMap (only when the user turned it on: what's typed goes to
+   * openstreetmap.org); at most five, in the language given
+   */
+  searchPlaces(query: string, language: string): Promise<FoundPlace[]>
   /** The user's most recently changed files (the last 60 days), newest first; raw WebDAV */
   recentFiles(accountId: string, limit: number): Promise<string>
   /** Files in Hubbub: a folder of yours with its entries (the folder first); raw WebDAV */

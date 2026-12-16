@@ -11,6 +11,7 @@ import {
   MapPin,
   Paperclip,
   Repeat as RepeatIcon,
+  Search,
   UserPlus,
   Video,
   X
@@ -26,7 +27,7 @@ import {
   type Repeat
 } from '@renderer/lib/ical-edit'
 import { hasFeature, setApp, useApp, type ModalState } from '@renderer/store/app'
-import { attachmentsOf, type EventAttachment } from '@renderer/lib/caldav'
+import { attachmentsOf, placeOf, type EventAttachment, type Geo, type Privacy } from '@renderer/lib/caldav'
 import { useDropTarget } from '../common/drop'
 import { emailsOf } from '@renderer/sync/person'
 import { useCalendar } from '@renderer/store/calendar'
@@ -43,6 +44,8 @@ import { useMsSuggestions } from '@renderer/sync/ms-directory'
 import { Avatar } from '../common/Avatar'
 import { Modal, Toggle } from '../common/Modal'
 import { anchorFrom, Menu, MenuItem, type Anchor } from '../common/Menu'
+import type { FoundPlace } from '@shared/ipc'
+import { errorText } from '@renderer/lib/connection'
 import { isCustom, repeatLabel, RepeatEditor, RepeatMenu } from './RepeatEditor'
 import { FindATime } from './FindATime'
 import { RoomPicker } from './RoomPicker'
@@ -81,7 +84,7 @@ function defaultTimes(): { start: number; end: number } {
 }
 
 export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'event-edit' }> }) {
-  const { t } = useTranslation(['calendar', 'common'])
+  const { t, i18n } = useTranslation(['calendar', 'common'])
   const { accountId } = modal
   const existing = modal.eventId ? findEvent(accountId, modal.eventId) : undefined
   // A Microsoft event isn't stored as iCalendar: there's nothing to read, and Graph keeps what isn't sent
@@ -140,9 +143,19 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const [calendarHref, setCalendarHref] = useState(
     restored?.calendarHref ?? existing?.calendarHref ?? template?.calendarHref ?? ''
   )
+  // The place as typed: an event whose location is only its call's link has none here (and keeps the link)
   const [location, setLocation] = useState(
-    restored?.location ?? (existing?.talkToken ? '' : (existing?.location ?? template?.location ?? ''))
+    restored?.location ?? (existing ? (placeOf(existing) ?? '') : (template?.location ?? ''))
   )
+  // Where the place is on the map, once picked from OpenStreetMap's search; typing in the place forgets it
+  const [geo, setGeo] = useState<Geo | null>(restored ? restored.geo : (existing?.geo ?? null))
+  const placeLookup = usePrefs((s) => s.placeLookup)
+  const [found, setFound] = useState<{
+    anchor: Anchor
+    query: string
+    places?: FoundPlace[]
+    error?: string
+  } | null>(null)
   const [description, setDescription] = useState(
     restored?.description ?? existing?.description ?? template?.description ?? ''
   )
@@ -183,6 +196,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
     restored ? restored.attachments : existing && !ms365 ? null : []
   )
   const [shareFiles, setShareFiles] = useState(restored?.shareFiles ?? true)
+  // Who sees it when the calendar is shared: written only when it changes (a new event's when not Show all)
+  const [privacy, setPrivacy] = useState<Privacy>(restored?.privacy ?? existing?.privacy ?? 'public')
   // A person dragged here from the chat, a mail or Contacts: invited
   const personDrop = useDropTarget(['person'], (item) => {
     if (item.kind !== 'person') return
@@ -268,14 +283,16 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       start,
       end,
       allDay,
-      location: existing?.talkToken && !location ? (existing.location ?? '') : location,
+      location: existing?.location && !location.trim() && !placeOf(existing) ? existing.location : location,
       description,
       reminder,
       repeat,
       attendees: guests.map(({ name, email, room }) => ({ name, email, ...(room ? { room } : {}) })),
       forwarding,
       proposals,
-      attachments: attachments ?? undefined
+      attachments: attachments ?? undefined,
+      privacy: privacy !== (existing?.privacy ?? 'public') ? privacy : undefined,
+      geo
     }
     const draft = unread ? keepUnread(whole) : whole
     const form: EventForm = {
@@ -298,7 +315,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       proposals,
       attachments,
       shareFiles,
-      unread
+      unread,
+      privacy,
+      geo
     }
     const started = saveInBackground(
       accountId,
@@ -336,6 +355,18 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
   const openMenu = (kind: 'repeat' | 'calendar' | 'reminder') => (e: React.MouseEvent<HTMLElement>) =>
     setMenu({ kind, anchor: anchorFrom(e.currentTarget) })
+
+  // The place's address looked up with OpenStreetMap, when asked (Enter or the button; never as you type)
+  const searchPlace = (field: HTMLElement | null): void => {
+    const query = location.trim()
+    if (!placeLookup || !field || query.length < 3) return
+    const anchor = anchorFrom(field)
+    setFound({ anchor, query })
+    window.hubbub
+      .searchPlaces(query, i18n.resolvedLanguage ?? 'en')
+      .then((places) => setFound((f) => (f?.query === query ? { ...f, places } : f)))
+      .catch((err: unknown) => setFound((f) => (f?.query === query ? { ...f, error: errorText(err) } : f)))
+  }
 
   return (
     <Modal
@@ -473,27 +504,73 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
         <div className="ev-divider" role="separator" />
 
-        {talkOffered && (
-          <div className="ev-line ev-talk">
-            <Video size={16} className="ev-line-icon" aria-hidden />
-            <div className="ev-talk-text">
-              <span className="ev-talk-title">{t('dialog.talkTitle')}</span>
-              <span className="help">{t('dialog.talkHelp')}</span>
-            </div>
+        {/* Place first, then the Talk conversation and its password for guests: one row, wrapping when narrow */}
+        <div className="ev-line ev-place">
+          <MapPin size={16} className="ev-line-icon" aria-hidden />
+          <div className="ev-place-body">
+            <span className="ev-place-field">
+              <input
+                className="input ev-place-input"
+                aria-label={t('dialog.place')}
+                placeholder={t('dialog.placePlaceholder')}
+                value={location}
+                onChange={(e) => {
+                  setLocation(e.target.value)
+                  setGeo(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter' || !placeLookup || e.nativeEvent.isComposing) return
+                  e.preventDefault()
+                  searchPlace(e.currentTarget)
+                }}
+              />
+              {placeLookup && (
+                <button
+                  type="button"
+                  className="icon-btn ev-place-search"
+                  title={t('dialog.placeSearch')}
+                  aria-label={t('dialog.placeSearch')}
+                  disabled={location.trim().length < 3}
+                  onClick={(e) => searchPlace(e.currentTarget.previousElementSibling as HTMLElement)}
+                >
+                  <Search size={15} />
+                </button>
+              )}
+            </span>
+            {talkOffered && (
+              <label className="ev-talk-switch">
+                <Video size={16} aria-hidden />
+                {t('dialog.talkShort')}
+                <Toggle on={withTalk} onChange={setWithTalk} label={t('dialog.talkTitle')} />
+              </label>
+            )}
             {makingTalk && !passwordShown && (
               <button
                 type="button"
                 className="ev-chip"
+                title={t('dialog.guestPassword')}
                 onClick={() => {
                   setPasswordOpen(true)
                   if (!talkPassword) makePassword()
                 }}
               >
-                <Lock size={13} aria-hidden /> {t('dialog.guestPassword')}
+                <Lock size={13} aria-hidden /> {t('dialog.guestPasswordShort')}
               </button>
             )}
-            <Toggle on={withTalk} onChange={setWithTalk} label={t('dialog.talkTitle')} />
           </div>
+        </div>
+        {timesValid && !allDay && (
+          <RoomPicker
+            accountId={accountId}
+            organizer={organizer?.email}
+            start={start}
+            end={end}
+            booked={guests.map((g) => g.email.toLowerCase())}
+            onBook={(room) => {
+              setGuests([...guests, { name: room.name, email: room.email, room: true }])
+              if (!location.trim()) setLocation(room.name)
+            }}
+          />
         )}
         {passwordShown && (
           <div className="event-form-password ev-indent">
@@ -580,29 +657,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           </div>
         )}
 
-        <div className="ev-line">
-          <MapPin size={16} className="ev-line-icon" aria-hidden />
-          <input
-            className="input"
-            aria-label={t('dialog.place')}
-            placeholder={t('dialog.placePlaceholder')}
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-          />
-        </div>
-        {timesValid && !allDay && (
-          <RoomPicker
-            accountId={accountId}
-            organizer={organizer?.email}
-            start={start}
-            end={end}
-            booked={guests.map((g) => g.email.toLowerCase())}
-            onBook={(room) => {
-              setGuests([...guests, { name: room.name, email: room.email, room: true }])
-              if (!location.trim()) setLocation(room.name)
-            }}
-          />
-        )}
+        <PrivacyChoice value={privacy} onChange={setPrivacy} microsoft={isMsHref(calendarHref)} />
 
         <div className="ev-line ev-top">
           <AlignLeft size={16} className="ev-line-icon" aria-hidden />
@@ -667,6 +722,46 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           onClose={() => setMenu(null)}
         />
       )}
+      {found && (
+        <Menu anchor={found.anchor} onClose={() => setFound(null)} className="place-results">
+          {!found.places && !found.error && (
+            <p className="place-results-note">{t('dialog.placeSearching')}</p>
+          )}
+          {found.error && (
+            <p className="place-results-note">{t('dialog.placeFailed', { error: found.error })}</p>
+          )}
+          {found.places?.length === 0 && (
+            <p className="place-results-note">{t('dialog.placeNone', { query: found.query })}</p>
+          )}
+          {found.places?.map((p) => (
+            <MenuItem
+              key={`${p.lat},${p.lon},${p.address}`}
+              icon={<MapPin size={15} />}
+              label={
+                <span className="place-result">
+                  <span>{p.title}</span>
+                  {p.detail && <span className="place-result-detail">{p.detail}</span>}
+                </span>
+              }
+              onClick={() => {
+                setLocation(p.address)
+                setGeo({ lat: p.lat, lon: p.lon })
+                setFound(null)
+              }}
+            />
+          ))}
+          <div className="place-attribution">
+            {t('dialog.placeBy')}{' '}
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => void window.hubbub.app.openExternal('https://www.openstreetmap.org/copyright')}
+            >
+              {t('dialog.placeCopyright')}
+            </button>
+          </div>
+        </Menu>
+      )}
       {menu?.kind === 'calendar' && (
         <Menu anchor={menu.anchor} onClose={() => setMenu(null)}>
           {choices.map((c) => (
@@ -700,6 +795,53 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
         </Menu>
       )}
     </Modal>
+  )
+}
+
+/**
+ * Who sees the event when its calendar is shared: everything, the time as busy, or nothing (Nextcloud's
+ * rule, as its web calendar has it). A Microsoft calendar has Outlook's Private, one choice for both.
+ */
+function PrivacyChoice({
+  value,
+  onChange,
+  microsoft
+}: {
+  value: Privacy
+  onChange: (value: Privacy) => void
+  microsoft: boolean
+}) {
+  const { t } = useTranslation('calendar')
+  const choices: Privacy[] = microsoft ? ['public', 'busy'] : ['public', 'busy', 'hidden']
+  const shown: Privacy = microsoft && value === 'hidden' ? 'busy' : value
+  const label = (p: Privacy): string => (microsoft && p === 'busy' ? t('privacy.private') : t(`privacy.${p}`))
+  return (
+    <div className="ev-line ev-top ev-privacy">
+      <Lock size={16} className="ev-line-icon" aria-hidden />
+      <div className="ev-privacy-body">
+        <div className="ev-privacy-row">
+          <span id="ev-privacy-label">{t('privacy.label')}</span>
+          <div className="event-scope ev-privacy-choice" role="radiogroup" aria-labelledby="ev-privacy-label">
+            {choices.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="radio"
+                aria-checked={shown === p}
+                onClick={() => onChange(p)}
+              >
+                {label(p)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="help">
+          {microsoft
+            ? t(shown === 'public' ? 'privacy.msHelp.public' : 'privacy.msHelp.busy')
+            : t(`privacy.help.${shown}`)}
+        </p>
+      </div>
+    </div>
   )
 }
 

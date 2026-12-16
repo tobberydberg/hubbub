@@ -3,6 +3,7 @@ import {
   onlineMeetingIn,
   parseCalendarList,
   parseEvents,
+  placeOf,
   sharePrincipal,
   talkTokenIn,
   utcStamp
@@ -355,6 +356,20 @@ describe('helpers', () => {
       'https://meet.google.com/abc-defg-hij'
     )
     expect(onlineMeetingIn('Room 3', 'https://example.com')).toBeUndefined()
+  })
+
+  it('gives the place, but not a link to the event’s own call', () => {
+    const talk = 'https://cloud.example.com/index.php/call/abc123'
+    expect(placeOf({ location: talk, talkToken: 'abc123' })).toBeUndefined()
+    expect(placeOf({ location: ' Room 4.12 ', talkToken: 'abc123' })).toBe('Room 4.12')
+    expect(placeOf({ location: '' })).toBeUndefined()
+    const teams = { url: 'https://teams.microsoft.com/l/meetup-join/x', service: 'Microsoft Teams' }
+    expect(placeOf({ location: teams.url, onlineMeeting: teams })).toBeUndefined()
+    // Another link, or a link in a sentence, is the place as written
+    expect(placeOf({ location: 'https://example.com/venue', talkToken: 'abc123' })).toBe(
+      'https://example.com/venue'
+    )
+    expect(placeOf({ location: `Room 2 or ${talk}`, talkToken: 'abc123' })).toBe(`Room 2 or ${talk}`)
   })
 
   it('writes CalDAV time stamps', () => {

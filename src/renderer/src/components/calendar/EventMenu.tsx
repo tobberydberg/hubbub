@@ -16,6 +16,7 @@ import {
   Info,
   Link,
   Mail,
+  Map as MapIcon,
   MessageSquare,
   MessagesSquare,
   Pencil,
@@ -48,6 +49,8 @@ import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sy
 import type { PersonRef } from '@renderer/sync/actions'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 import { dateLocale } from '@renderer/lib/locale'
+import { eventMapLink } from '@renderer/lib/places'
+import { usePrefs } from '@renderer/store/prefs'
 
 // The calendar's right-click menus: on an event, what can be done with it (answer, open, move to
 // another calendar, cut, copy, duplicate, forward the invitation, reach the invited people, delete);
@@ -78,6 +81,7 @@ export function EventMenu({
   const { event, anchor } = state
   const [sub, setSub] = useState<'calendar' | 'delete' | null>(null)
   const rights = eventRights(accountId, event)
+  const mapUrl = eventMapLink(usePrefs.getState().mapService, event)
   const emails = participantEmails(accountId, event)
   const hasOthers = event.attendees.some((p) => !p.isMe) || (!!event.organizer && !event.organizer.isMe)
   // Who of them has an account here, to message (looked up while the menu is open)
@@ -301,6 +305,13 @@ export function EventMenu({
         label={event.talkToken || event.onlineMeeting ? t('menu.copyMeetingDetails') : t('menu.copyDetails')}
         onClick={act(() => copyMeetingInfo(eventMeetingInfo(accountId, event)))}
       />
+      {mapUrl && (
+        <MenuItem
+          icon={<MapIcon size={18} />}
+          label={t('menu.openInMap')}
+          onClick={act(() => void window.hubbub.app.openExternal(mapUrl))}
+        />
+      )}
       {!rights.calendar?.source && (
         <MenuItem
           icon={<ExternalLink size={18} />}

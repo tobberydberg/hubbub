@@ -13,7 +13,8 @@ import {
   RotateCcw,
   Video
 } from 'lucide-react'
-import type { CalendarEvent, CalendarInfo } from '@renderer/lib/caldav'
+import { placeOf, type CalendarEvent, type CalendarInfo } from '@renderer/lib/caldav'
+import { isMsHref } from '@renderer/lib/graph-map'
 import {
   DAY_MS,
   addDays,
@@ -326,12 +327,37 @@ const readOnlyShare = (
   return c?.sharedBy && !c.writable ? c : undefined
 }
 
+/** What people the calendar is shared with see of the event, when not everything */
+const privacyText = (e: CalendarEvent, calendars?: Record<string, CalendarInfo>): string =>
+  !e.privacy
+    ? ''
+    : calendars?.[e.calendarHref]?.source || isMsHref(e.calendarHref)
+      ? tr('calendar:privacy.eventPrivate')
+      : e.privacy === 'busy'
+        ? tr('calendar:privacy.eventBusy')
+        : tr('calendar:privacy.eventHidden')
+
+/** A small lock before the title of an event kept from those the calendar is shared with */
+function PrivacyMark({
+  event,
+  calendars
+}: {
+  event: CalendarEvent
+  calendars: Record<string, CalendarInfo>
+}) {
+  if (!event.privacy) return null
+  return (
+    <Lock size={11} className="cal-event-private" role="img" aria-label={privacyText(event, calendars)} />
+  )
+}
+
 const eventTitle = (e: CalendarEvent, calendars?: Record<string, CalendarInfo>, drag?: EventDrag): string => {
   const shared = calendars && readOnlyShare(calendars, e)
   return [
     e.title,
     formatEventTime(e),
     e.location,
+    privacyText(e, calendars),
     e.myAnswer === 'NEEDS-ACTION' ? tr('calendar:view.notAnsweredYet') : '',
     shared ? tr('calendar:calendar.shared.eventReadOnly', { owner: shared.sharedBy }) : '',
     jobOf(e)?.state === 'running'
@@ -463,6 +489,7 @@ function TimeGrid({
                   onClick={() => openItem(accountId, e)}
                   onContextMenu={(ev) => onEventMenu(ev, e)}
                 >
+                  <PrivacyMark event={e} calendars={calendars} />
                   {e.title}
                   <EndGrip drag={drag} event={e} day={d} />
                 </button>
@@ -522,7 +549,10 @@ function TimeGrid({
                   title={eventTitle(p.event, calendars, drag)}
                   onClick={() => openItem(accountId, p.event)}
                 >
-                  <b>{p.event.title}</b>
+                  <b>
+                    <PrivacyMark event={p.event} calendars={calendars} />
+                    {p.event.title}
+                  </b>
                   {/* Not saved: Retry and Edit take the time's place */}
                   {p.height >= 40 && jobOf(p.event)?.state !== 'failed' && (
                     <span className="cal-event-time">{formatEventTime(p.event)}</span>
@@ -834,6 +864,7 @@ function MonthGrid({
                     onContextMenu={(ev) => onEventMenu(ev, e)}
                   >
                     {!e.allDay && <span className="cal-chip-time">{formatTime(Math.max(e.start, d))}</span>}
+                    <PrivacyMark event={e} calendars={calendars} />
                     {e.title}
                     <EndGrip drag={drag} event={e} day={d} />
                   </button>
@@ -924,13 +955,16 @@ function Agenda({
                 <span className="cal-agenda-time">{formatEventTime(e)}</span>
                 <span className="cal-dot" style={{ background: colorOf(calendars, e) }} />
                 <span className="cal-agenda-title">
-                  <b className={e.myAnswer === 'DECLINED' ? 'declined' : ''}>{e.title}</b>
+                  <b className={e.myAnswer === 'DECLINED' ? 'declined' : ''}>
+                    <PrivacyMark event={e} calendars={calendars} />
+                    {e.title}
+                  </b>
                   {e.myAnswer === 'NEEDS-ACTION' && (
                     <span className="cal-badge">{t('view.notAnswered')}</span>
                   )}
-                  {e.location && !e.talkToken && (
+                  {placeOf(e) && (
                     <span className="sub">
-                      <Linkified text={e.location} />
+                      <Linkified text={placeOf(e)!} />
                     </span>
                   )}
                 </span>

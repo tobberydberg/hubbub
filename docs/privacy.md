@@ -7,6 +7,8 @@ Hubbub talks only to:
 - the Nextcloud servers you add;
 - the mail servers, calendars and Microsoft accounts you set up yourself;
 - GitHub, to check for updates;
+- OpenStreetMap (openstreetmap.org), only if you turn on **Settings → Calendar → Places → Look up addresses
+  with OpenStreetMap**, and then only the address you typed in an event's place, when you search for it;
 - on Linux, Google, for spelling dictionaries the first time they're needed (turn off **Settings → Desktop →
   Check spelling** to avoid that).
 

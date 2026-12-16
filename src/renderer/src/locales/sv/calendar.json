@@ -363,7 +363,6 @@
     "endBeforeStart": "Händelsen måste sluta efter att den börjar.",
     "wholeSeries": "Ändringar gäller hela serien. Flyttar du den här händelsen flyttas alla.",
     "talkTitle": "Talk-konversation",
-    "talkHelp": "För chatten och samtalet. De du bjuder in från den här servern läggs till.",
     "guestPassword": "Lösenord för gäster",
     "noGuestPassword": "Inget lösenord",
     "passwordForced": "Din server kräver ett. Gäster utan konto går med via länken med det här lösenordet.",
@@ -389,7 +388,15 @@
     "dontInvite": "Bjud inte in {{name}}",
     "guestPlaceholder": "Namn eller e-postadress",
     "inviteEmail": "Bjud in {{email}}",
-    "byEmail": "via e-post"
+    "byEmail": "via e-post",
+    "talkShort": "Talk",
+    "guestPasswordShort": "Gästlösenord",
+    "placeSearch": "Sök efter adressen i OpenStreetMap",
+    "placeSearching": "Söker i OpenStreetMap…",
+    "placeFailed": "Kunde inte söka: {{error}}",
+    "placeNone": "Ingen adress hittades för ”{{query}}”.",
+    "placeBy": "Sökning av OpenStreetMap ·",
+    "placeCopyright": "© OpenStreetMap-bidragsgivare"
   },
   "menu": {
     "deleteOccurrence": "Ta bort den här förekomsten?",
@@ -427,7 +434,8 @@
     "openNextcloud": "Öppna i Nextcloud Kalender",
     "delete": "Ta bort…",
     "moveHere": "Flytta ”{{title}}” hit",
-    "pasteHere": "Klistra in ”{{title}}” hit"
+    "pasteHere": "Klistra in ”{{title}}” hit",
+    "openInMap": "Öppna i karta"
   },
   "rsvp": {
     "yes": "Ja",
@@ -459,7 +467,8 @@
     "deleteWhich": "Ta bort bara den här, eller hela serien?",
     "deleteTold": "Ta bort händelsen? De inbjudna meddelas.",
     "thisOne": "Den här",
-    "allOfThem": "Alla"
+    "allOfThem": "Alla",
+    "openInMap": "Öppna i karta"
   },
   "findTime": {
     "youBusy": "du är upptagen då",
@@ -498,7 +507,23 @@
     "allAdded": "Alla rum är tillagda",
     "seats_one": "{{count}} plats",
     "seats_other": "{{count}} platser",
-    "busy": "upptaget då"
+    "busyLabel": "Upptaget",
+    "added": "Tillagt",
+    "find": "Hitta ett rum",
+    "size": "Storlek",
+    "anySize": "Alla storlekar",
+    "atLeast_one": "{{count}}+ person",
+    "atLeast_other": "{{count}}+ personer",
+    "noMatch": "Inget rum passar.",
+    "other": "Övriga rum",
+    "features": {
+      "video": "Video",
+      "tv": "Skärm",
+      "projector": "Projektor",
+      "whiteboard": "Whiteboard",
+      "phone": "Telefon",
+      "wheelchair": "Rullstolsanpassat"
+    }
   },
   "hub": {
     "hoursMinutes": "{{h}} h {{m}} min",
@@ -717,5 +742,24 @@
       "declined": "Du har avböjt {{name}}",
       "answerFailed": "Kunde inte svara på delningen:"
     }
+  },
+  "privacy": {
+    "label": "När den delas",
+    "public": "Visa allt",
+    "busy": "Bara upptagen",
+    "hidden": "Dold",
+    "private": "Privat",
+    "help": {
+      "public": "De du delar kalendern med ser allt.",
+      "busy": "De som bara får se kalendern, och dess publika länk, ser tiden som upptagen, utan titel, plats eller anteckningar. De som får redigera den ser allt, precis som du alltid gör.",
+      "hidden": "De du delar kalendern med ser den inte alls; den som bokar ett möte med dig ser ändå tiden som upptagen. Du ser den alltid."
+    },
+    "msHelp": {
+      "public": "De du delar kalendern med ser allt.",
+      "busy": "Outlooks Privat: de du delar kalendern med ser tiden som upptagen, utan detaljerna."
+    },
+    "eventBusy": "Bara upptagen när den delas",
+    "eventHidden": "Dold när den delas",
+    "eventPrivate": "Privat"
   }
 }

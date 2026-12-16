@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 import type { BubbleTheme, ChatLayout } from '@renderer/lib/chat-style'
 import type { FeatureId } from '@renderer/lib/features'
 import type { InviteTrash } from '@renderer/lib/invitations'
+import type { MapService } from '@renderer/lib/places'
 import type { LanguagePref } from '@renderer/lib/locale'
 import { foldCalls, type RailShortcut, type RailStyle } from '@renderer/lib/rail'
 import type { ActivityPlace } from '@renderer/lib/server-parts'
@@ -164,6 +165,10 @@ export interface PrefsState {
   defaultCalendars: Record<string, string>
   /** New events start with a Talk conversation (where the server has Talk); each event can turn it off */
   eventTalk: boolean
+  /** Look up places by their address with OpenStreetMap (what's typed then goes to openstreetmap.org) */
+  placeLookup: boolean
+  /** Where "Open in map" shows an event's place */
+  mapService: MapService
   /** A strip in the chat sidebar for the next meeting with a call, from 10 minutes before */
   meetingStrip: boolean
   /**
@@ -484,6 +489,8 @@ export const usePrefs = create<PrefsState>()(
       hiddenCalendars: {},
       defaultCalendars: {},
       eventTalk: true,
+      placeLookup: false,
+      mapService: 'osm',
       mailInvitations: {},
       mailInvitesSeen: {},
       mailInvitationSource: {},

@@ -15,6 +15,25 @@ All notable changes to Hubbub are documented here. The format follows
   Chat and calls → Sidebar → Unread conversations** can also gather the unread ones in a folding group at the
   top of the sidebar, as on the iPhone. Drafts get a date from now on; those written before show without
   one, last.
+- **Private meetings: "When shared"** in the event form, as in Nextcloud's web calendar: **Show all**, **Busy
+  only** (people who may only view your calendar, and its public link, see the time as busy, without title,
+  place or notes; people who may edit it see everything) or **Hidden** (people you share the calendar with
+  don't see it at all, while those booking a meeting with you still see the time as busy). You always see
+  everything. Such events have a small lock in the calendar and say so in their panel. A Microsoft 365
+  calendar offers Outlook's **Private** instead. Editing an event keeps what's stored unless you change it.
+- **Look up an event's address with OpenStreetMap** (off unless you turn it on, in **Settings → Calendar →
+  Places**): press Enter in the place, or its search button, and pick one of up to five addresses. The
+  place gets the address, and the event keeps its position on the map (iCalendar's GEO, or the location's
+  coordinates in Microsoft 365). Only what you typed in the place goes to openstreetmap.org, and only when you
+  search; Hubbub keeps to OpenStreetMap's rules (one search a second at most, answers kept for a day) and
+  names it in the results.
+- **Open in map**: an event's panel and its right-click menu open its place on a map in your browser, at its
+  position when it was looked up. **Settings → Calendar → Places → Open places in** chooses OpenStreetMap
+  (the default), Google Maps or Apple Maps.
+- **Meeting rooms by office**: **Book a room** lists your server's rooms under the office they're in (with
+  its address), each with its size, room number, floor and what it has. Narrow them down by size ("6+ people")
+  and by video, screen, projector, whiteboard, phone or wheelchair access, or find one by name; rooms busy
+  at that time are marked and can't be picked. Rooms come from Nextcloud's Calendar Resource Management.
 
 ### Changed
 
@@ -46,6 +65,10 @@ All notable changes to Hubbub are documented here. The format follows
   → About** lists what's new since your version, one foldable block per version with the newest open, each
   with a link to its release page. The update bar mentions it when an update brings several versions, with
   **What's new**, and **Check for Updates** in the menu names the versions it includes.
+- **Place, Talk and the guest password on one row** in the event form: the place comes first, then the
+  **Talk** switch and **Guest password**, so the form is a row shorter; in a narrow window they wrap under the
+  place. **Book a room** stays right under it. Editing an event that has both a place and a Talk conversation
+  now shows its place (it was hidden), and the event's panel and the agenda show it too.
 
 ### Fixed
 

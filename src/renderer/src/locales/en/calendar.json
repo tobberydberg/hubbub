@@ -377,7 +377,6 @@
     "endBeforeStart": "The event has to end after it starts.",
     "wholeSeries": "Changes apply to the whole series; moving this event moves all of them.",
     "talkTitle": "Talk conversation",
-    "talkHelp": "For the chat and the call. People you invite from this server are added.",
     "guestPassword": "Password for guests",
     "noGuestPassword": "No password",
     "passwordForced": "Your server asks for one. Guests without an account join by the link with this password.",
@@ -403,7 +402,15 @@
     "dontInvite": "Don’t invite {{name}}",
     "guestPlaceholder": "Name or email address",
     "inviteEmail": "Invite {{email}}",
-    "byEmail": "by email"
+    "byEmail": "by email",
+    "talkShort": "Talk",
+    "guestPasswordShort": "Guest password",
+    "placeSearch": "Search OpenStreetMap for this address",
+    "placeSearching": "Searching OpenStreetMap…",
+    "placeFailed": "Couldn’t search: {{error}}",
+    "placeNone": "No address found for “{{query}}”.",
+    "placeBy": "Search by OpenStreetMap ·",
+    "placeCopyright": "© OpenStreetMap contributors"
   },
   "menu": {
     "deleteOccurrence": "Delete this occurrence?",
@@ -441,7 +448,8 @@
     "openNextcloud": "Open in Nextcloud Calendar",
     "delete": "Delete…",
     "moveHere": "Move “{{title}}” here",
-    "pasteHere": "Paste “{{title}}” here"
+    "pasteHere": "Paste “{{title}}” here",
+    "openInMap": "Open in map"
   },
   "rsvp": {
     "yes": "Yes",
@@ -473,7 +481,8 @@
     "deleteWhich": "Delete only this one, or the whole series?",
     "deleteTold": "Delete the event? The invited people are told.",
     "thisOne": "This one",
-    "allOfThem": "All of them"
+    "allOfThem": "All of them",
+    "openInMap": "Open in map"
   },
   "findTime": {
     "youBusy": "you are busy then",
@@ -512,7 +521,23 @@
     "allAdded": "All rooms are added",
     "seats_one": "{{count}} seat",
     "seats_other": "{{count}} seats",
-    "busy": "busy then"
+    "busyLabel": "Busy",
+    "added": "Added",
+    "find": "Find a room",
+    "size": "Size",
+    "anySize": "Any size",
+    "atLeast_one": "{{count}}+ person",
+    "atLeast_other": "{{count}}+ people",
+    "noMatch": "No room matches.",
+    "other": "Other rooms",
+    "features": {
+      "video": "Video",
+      "tv": "Screen",
+      "projector": "Projector",
+      "whiteboard": "Whiteboard",
+      "phone": "Phone",
+      "wheelchair": "Wheelchair access"
+    }
   },
   "hub": {
     "hoursMinutes": "{{h}} h {{m}} min",
@@ -731,5 +756,24 @@
       "declined": "You declined {{name}}",
       "answerFailed": "Couldn’t answer the share:"
     }
+  },
+  "privacy": {
+    "label": "When shared",
+    "public": "Show all",
+    "busy": "Busy only",
+    "hidden": "Hidden",
+    "private": "Private",
+    "help": {
+      "public": "People you share the calendar with see everything.",
+      "busy": "People who may only view the calendar, and its public link, see the time as busy, without title, place or notes. People who may edit it see everything, as you always do.",
+      "hidden": "People you share the calendar with don’t see it at all; people booking a meeting with you still see the time as busy. You always see it."
+    },
+    "msHelp": {
+      "public": "People you share the calendar with see everything.",
+      "busy": "Outlook’s Private: people you share the calendar with see the time as busy, without the details."
+    },
+    "eventBusy": "Busy only when shared",
+    "eventHidden": "Hidden when shared",
+    "eventPrivate": "Private"
   }
 }

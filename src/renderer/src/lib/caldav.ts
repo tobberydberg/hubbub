@@ -48,6 +48,37 @@ export interface EventPerson {
   resource?: boolean
 }
 
+/**
+ * Who sees an event when its calendar is shared (iCalendar's CLASS, as Nextcloud applies it): everything
+ * (PUBLIC, or no CLASS), only that the time is busy (CONFIDENTIAL), or nothing (PRIVATE)
+ */
+export type Privacy = 'public' | 'busy' | 'hidden'
+
+/** An event's CLASS as a privacy; one Nextcloud doesn't know counts as PRIVATE, as there */
+export function privacyOfClass(value: unknown): Privacy {
+  const c = String(value ?? '')
+    .trim()
+    .toUpperCase()
+  if (!c || c === 'PUBLIC') return 'public'
+  return c === 'CONFIDENTIAL' ? 'busy' : 'hidden'
+}
+
+/** A point on the map (iCalendar's GEO): latitude and longitude in degrees */
+export interface Geo {
+  lat: number
+  lon: number
+}
+
+/** A GEO value as read (ical.js gives [lat, lon]), when it's a real place on Earth */
+export function geoOf(value: unknown): Geo | undefined {
+  if (!Array.isArray(value) || value.length < 2) return undefined
+  if (value.slice(0, 2).some((v) => v === null || v === undefined || v === '')) return undefined
+  const [lat, lon] = value.map(Number)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return undefined
+  return { lat, lon }
+}
+
 export interface CalendarEvent {
   /** Unique per occurrence: object path and recurrence id */
   id: string
@@ -83,6 +114,10 @@ export interface CalendarEvent {
   attachments?: EventAttachment[]
   /** Meeting notes kept for it, per user and occurrence (X-HUBBUB-NOTES) */
   noteLinks?: MeetingNoteLink[]
+  /** Kept from people the calendar is shared with (see Privacy); none when they see everything */
+  privacy?: Exclude<Privacy, 'public'>
+  /** Where the place is on the map (GEO), when it was looked up */
+  geo?: Geo
 }
 
 /**
@@ -148,6 +183,22 @@ export function onlineMeetingIn(...texts: (string | undefined)[]): OnlineMeeting
     }
   }
   return undefined
+}
+
+/**
+ * Where an event takes place, as a person reads it: its location, unless that's only the link to its own
+ * Talk conversation or online meeting (which show as the call instead)
+ */
+export function placeOf(
+  e: Pick<CalendarEvent, 'location' | 'talkToken' | 'onlineMeeting'>
+): string | undefined {
+  const place = e.location?.trim()
+  if (!place) return undefined
+  if (/^https?:\/\/\S+$/i.test(place)) {
+    if (e.talkToken && place.includes(`/call/${e.talkToken}`)) return undefined
+    if (e.onlineMeeting && place.startsWith(e.onlineMeeting.url)) return undefined
+  }
+  return place
 }
 
 /** Calendars that hold events, in the order the user arranged them in Nextcloud. */
@@ -360,6 +411,8 @@ export function eventFrom(
   const transparent = vevent.getFirstPropertyValue('transp')?.toString().toUpperCase() === 'TRANSPARENT'
   const noForward =
     vevent.getFirstPropertyValue('x-microsoft-donotforwardmeeting')?.toString().toUpperCase() === 'TRUE'
+  const privacy = privacyOfClass(vevent.getFirstPropertyValue('class'))
+  const geo = geoOf(vevent.getFirstProperty('geo')?.getFirstValue())
   return {
     id: `${href}#${recurrenceId ?? ''}`,
     href,
@@ -379,6 +432,8 @@ export function eventFrom(
     reminders: reminders.filter((m) => m >= 0).sort((a, b) => a - b),
     ...(transparent ? { free: true } : {}),
     ...(noForward ? { noForward: true } : {}),
+    ...(privacy !== 'public' ? { privacy } : {}),
+    ...(geo ? { geo } : {}),
     talkToken:
       ctx.talk === false
         ? undefined

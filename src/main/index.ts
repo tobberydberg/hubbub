@@ -1,6 +1,7 @@
 import { startPush, stopPush } from './push'
 import { clearOpenedAttachments, registerMailIpc } from './mail'
 import { registerPreviewIpc } from './file-preview'
+import { registerPlacesIpc } from './places'
 import { microsoftSecrets, removeMicrosoftOf } from './microsoft'
 import { registerMicrosoftIpc } from './microsoft-ipc'
 import {
@@ -607,6 +608,7 @@ function registerIpc(): void {
   )
   registerMailIpc(handle)
   registerPreviewIpc(handle)
+  registerPlacesIpc(handle)
   registerMicrosoftIpc(handle, () => mainWindow)
   registerMeetingPasswordIpc(handle)
   handle('mailto:get', () => mailtoState())

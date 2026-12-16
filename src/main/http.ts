@@ -654,7 +654,8 @@ export async function davRooms(creds: Credentials): Promise<string> {
       body: `<?xml version="1.0"?>
 <d:propfind xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:nc="http://nextcloud.com/ns">
   <d:prop><d:displayname/><c:calendar-user-address-set/><c:calendar-user-type/><nc:room-type/>
-  <nc:room-seating-capacity/><nc:room-building-name/><nc:room-number/><nc:room-features/></d:prop>
+  <nc:room-seating-capacity/><nc:room-building-name/><nc:room-number/><nc:room-features/>
+  <nc:room-building-address/><nc:room-building-story/><nc:room-building-room-number/></d:prop>
 </d:propfind>`
     }
   )
