@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { BellOff, Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
+import { BellOff, Check, Forward, Lock, Mail, MailOpen, Paperclip, Reply, Star, Trash2 } from 'lucide-react'
 import type { MailSummary } from '@shared/mail'
 import { useTranslation } from 'react-i18next'
 import { shortName } from '@renderer/lib/mail-compose'
@@ -60,10 +60,17 @@ export function ReplyMarks({ m }: { m: MailSummary }) {
 }
 
 /**
- * The open conversation unfolded under its row, Thunderbird style: a line per message (newest first) on a
- * dotted line, with who it's from, unread, replied or forwarded, and when. A click shows it in the reader.
+ * The open conversation unfolded under its row: a line per message (newest first), each a dot on a dotted
+ * line (filled when unread), with who it's from, its first words, replied or forwarded, and when. A click
+ * shows it in the reader; a right-click gives the menu for that one message.
  */
-export function ConversationLines({ accountId }: { accountId: string }) {
+export function ConversationLines({
+  accountId,
+  onContextMenu
+}: {
+  accountId: string
+  onContextMenu?: (e: MouseEvent, m: MailSummary) => void
+}) {
   const { t } = useTranslation('mail')
   const open = useMail((s) => s.accounts[accountId]?.open)
   if (!open || open.messages.length < 2) return null
@@ -107,13 +114,23 @@ export function ConversationLines({ accountId }: { accountId: string }) {
                 e.stopPropagation()
                 show(m)
               }}
+              onContextMenu={(e) => {
+                e.stopPropagation()
+                onContextMenu?.(e, m)
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') show(m)
               }}
             >
-              <span className="mail-row-dot" />
-              <SenderAvatar accountId={accountId} address={from} name={shortName(from) || '?'} size={22} />
+              {/* Its dot on the conversation's line: filled when unread */}
+              <span
+                className="mail-subrow-dot"
+                aria-label={m.seen ? undefined : t('listUx.thread.unread')}
+                role={m.seen ? undefined : 'img'}
+              />
+              <SenderAvatar accountId={accountId} address={from} name={shortName(from) || '?'} size={20} />
               <span className="mail-subrow-from">{name}</span>
+              {m.preview && <span className="mail-subrow-preview">{m.preview}</span>}
               <ReplyMarks m={m} />
               <span className="mail-row-date" title={new Date(m.date).toLocaleString(dateLocale())}>
                 {listWhen(m.date)}
@@ -200,9 +217,9 @@ export function ConversationRow({
         e.dataTransfer.setData(MAIL_DRAG, c.key)
       }}
     >
-      {/* Unread, when it shows as a dot (Settings → Mail → Reading) */}
+      {/* Unread, when it shows as a dot (Settings → Mail → Reading): beside who it's from */}
       <span className="mail-row-dot" />
-      {/* The picture, which gives way to a box to tick under the mouse and while several are chosen */}
+      {/* The picture; while several are chosen, a tick on those chosen (the row's colour shows it too) */}
       <span className="mail-row-pic">
         <SenderAvatar
           accountId={accountId}
@@ -210,20 +227,11 @@ export function ConversationRow({
           name={shortName(who) || '?'}
           size={preview === 'off' ? 26 : 36}
         />
-        <input
-          type="checkbox"
-          className="mail-row-check"
-          checked={selected}
-          onClick={(e) => e.stopPropagation()}
-          onChange={(e) =>
-            selectRow(
-              accountId,
-              c.key,
-              (e.nativeEvent as globalThis.MouseEvent).shiftKey ? 'range' : 'toggle'
-            )
-          }
-          title={t('list.select')}
-        />
+        {selected && (
+          <span className="mail-row-tick" aria-hidden>
+            <Check size={10} strokeWidth={3.5} />
+          </span>
+        )}
       </span>
       <div className="mail-row-main">
         <div className="mail-row-top">

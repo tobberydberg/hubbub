@@ -345,7 +345,6 @@
     "clearSelection": "Clear the selection (Esc)",
     "noMatch": "Nothing matches the search",
     "empty": "No messages here",
-    "select": "Select",
     "draft": "Draft",
     "encrypted": "Encrypted",
     "back": "Back {{when}}",
@@ -371,7 +370,8 @@
     "thread": {
       "label_one": "{{count}} message in the conversation",
       "label_other": "{{count}} messages in the conversation",
-      "you": "You"
+      "you": "You",
+      "unread": "Unread"
     },
     "filter": {
       "button": "Filter and sort",

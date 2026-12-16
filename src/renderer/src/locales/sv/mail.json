@@ -345,7 +345,6 @@
     "clearSelection": "Avmarkera (Esc)",
     "noMatch": "Inget matchar sökningen",
     "empty": "Inga meddelanden här",
-    "select": "Markera",
     "draft": "Utkast",
     "encrypted": "Krypterat",
     "back": "Tillbaka {{when}}",
@@ -371,7 +370,8 @@
     "thread": {
       "label_one": "{{count}} meddelande i konversationen",
       "label_other": "{{count}} meddelanden i konversationen",
-      "you": "Du"
+      "you": "Du",
+      "unread": "Oläst"
     },
     "filter": {
       "button": "Filtrera och sortera",

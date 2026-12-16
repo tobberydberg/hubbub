@@ -120,17 +120,18 @@ account's own password.
   line to open that message in the reader and scroll to it; click the conversation again (or open another)
   to fold it. To see conversations only in the reader, choose **Only in the reader** in **Settings → Mail →
   Reading → Opening a conversation**.
-- **Unread mail** has a blue dot left of the sender, and its sender and subject are bold. **Settings →
-  Mail → Reading → How unread mail shows** can put a bar at the row's left edge instead, or show it in bold
-  only.
+- **Unread mail** has a blue dot left of the sender's picture, at the height of the sender's name, and its
+  sender and subject are bold. **Settings → Mail → Reading → How unread mail shows** can put a bar at the
+  row's left edge instead, or show it in bold only.
 - **Sender pictures** in the list and above each message: your contact's photo, or the picture of the
   Nextcloud user with that address, then a colleague's picture from your organisation's Microsoft 365
   directory (when a Microsoft account with the directory is connected; only for addresses at its own domain).
   Everyone else gets their initials. Hubbub never asks an outside service such as Gravatar, which would tell
   it who mails you. Turn them off, or choose where they come from, in **Settings → Mail → Reading → Sender
   pictures**.
-- **Choose several**: ⌘-click (Ctrl-click) and Shift-click (or tick the box that shows over a sender's
-  picture), then act on all of them from the bar above.
+- **Choose several**: ⌘-click (Ctrl-click) and Shift-click (or <kbd>X</kbd>, <kbd>Shift</kbd>+<kbd>J</kbd> and
+  <kbd>Shift</kbd>+<kbd>K</kbd>, or ⌘A for all), then act on all of them from the bar above. The rows chosen
+  are coloured, and while several are chosen their pictures get a small tick.
 - **Replied and forwarded**: ↩ by a message's date means you replied to it, ↪ that you forwarded it (also
   for Microsoft 365 mail, as Outlook marks it: there only the last of the two shows).
 - **Quick buttons on a row**: under the mouse (or when you Tab to them), a row shows three small buttons at
