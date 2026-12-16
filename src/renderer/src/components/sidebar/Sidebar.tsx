@@ -1,8 +1,6 @@
 import { useMemo, useState, type DragEvent, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
-  Activity,
-  ListChecks,
   PanelLeft,
   ArrowDownAZ,
   CalendarClock,
@@ -24,7 +22,6 @@ import {
   LogOut,
   Megaphone,
   MessagesSquare,
-  Sun,
   MoreVertical,
   NotebookPen,
   Pencil,
@@ -74,10 +71,7 @@ import {
   setImportant,
   setMuted,
   setSensitive,
-  showActivityView,
-  showFollowUpView,
   showThreadsView,
-  showTodayView,
   sidebarCategories,
   toggleFavorite,
   setArchived
@@ -105,10 +99,9 @@ import { isGroupMessage, roomTitle } from '@renderer/lib/rooms'
 import { calendarAccess, mayChange } from '@renderer/sync/calendar-access'
 import { keepConversation } from '@renderer/sync/moderation'
 import { canKeep } from '../channel/KeepBar'
-import { useFollowUpDue } from '@renderer/sync/followup'
 import { VipBadge } from '../common/VipStar'
 import { useDropTarget } from '../common/drop'
-import { dropInConversation, dropInFollowUp } from '@renderer/sync/drops'
+import { dropInConversation } from '@renderer/sync/drops'
 import { useRovingList } from '../common/roving'
 import { openPartSettings } from '../common/PartSettings'
 import { ChatAddMenu } from './NewActions'
@@ -132,16 +125,9 @@ export function Sidebar() {
   const headerMenu = useMenuState()
   const plusMenu = useMenuState()
   const unreadThreads = useThreads(account).filter((x) => x.following && x.unread).length
-  const todayOn = useFeatureOn('today')
   const threadsOn = useFeatureOn('threads')
-  const activityOn = useFeatureOn('activity')
-  const followUpOn = useFeatureOn('followup')
-  const followUpDue = useFollowUpDue(account?.info.id)
-  // A server without Talk has only the lists here that don't need it: Today, Activity, Follow up
+  // A server without Talk has no conversations: its parts are in the left bar
   const talk = useHasTalk(account?.info.id)
-  const followDrop = useDropTarget(['mail', 'message', 'file', 'person'], (item) => {
-    if (account) void dropInFollowUp(account.info.id, item)
-  })
   // One Tab stop for the list: ↑ ↓ Home End, typing a name, Enter opens; ← → close and open a category
   const roving = useRovingList({
     item: '.sidebar-item, .category-header',
@@ -207,17 +193,6 @@ export function Sidebar() {
       />
 
       <div className="sidebar-scroll" {...roving}>
-        {todayOn && (
-          <div
-            className={`sidebar-item sidebar-item-static${account.view === 'today' ? ' active' : ''}`}
-            onClick={() => showTodayView(accountId)}
-          >
-            <span className="sidebar-item-icon">
-              <Sun size={18} />
-            </span>
-            <span className="sidebar-item-name">{t('apps.today')}</span>
-          </div>
-        )}
         {threads && (
           <div
             className={`sidebar-item sidebar-item-static${account.view === 'threads' ? ' active' : ''}${
@@ -232,34 +207,6 @@ export function Sidebar() {
             {unreadThreads > 0 && (
               <span className="sidebar-badge" title={t('sidebar.unreadThreads', { count: unreadThreads })}>
                 {unreadThreads > 99 ? '99+' : unreadThreads}
-              </span>
-            )}
-          </div>
-        )}
-        {activityOn && (
-          <div
-            className={`sidebar-item sidebar-item-static${account.view === 'activity' ? ' active' : ''}`}
-            onClick={() => showActivityView(accountId)}
-          >
-            <span className="sidebar-item-icon">
-              <Activity size={18} />
-            </span>
-            <span className="sidebar-item-name">{t('apps.activity')}</span>
-          </div>
-        )}
-        {followUpOn && (
-          <div
-            className={`sidebar-item sidebar-item-static${account.view === 'followup' ? ' active' : ''}${followDrop.over ? ' drop-target' : ''}`}
-            onClick={() => showFollowUpView(accountId)}
-            {...followDrop.props}
-          >
-            <span className="sidebar-item-icon">
-              <ListChecks size={18} />
-            </span>
-            <span className="sidebar-item-name">{t('sidebar.followUp')}</span>
-            {followUpDue > 0 && (
-              <span className="sidebar-badge" title={t('sidebar.followUpDue', { count: followUpDue })}>
-                {followUpDue > 99 ? '99+' : followUpDue}
               </span>
             )}
           </div>

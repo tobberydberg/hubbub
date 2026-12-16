@@ -8,6 +8,7 @@ import { WhiteboardView } from './whiteboard/WhiteboardView'
 import { OfficeView } from './files/OfficeView'
 import { PageView } from './sidebar/PageView'
 import { CallsView } from './calls/CallsView'
+import { ActivitySidebar } from './activity/ActivitySidebar'
 import { Sidebar } from './sidebar/Sidebar'
 import { MailSidebar } from './mail/MailSidebar'
 import { MailView } from './mail/MailView'
@@ -29,8 +30,9 @@ export function WorkspaceSidebar({ accountId, view }: { accountId: string; view:
     case 'office':
       return <FilesSidebar accountId={accountId} />
     case 'page':
-    case 'calls':
       return <Sidebar />
+    case 'calls':
+      return <ActivitySidebar accountId={accountId} />
     case 'contacts':
       return <ContactsSidebar accountId={accountId} />
     case 'notes':

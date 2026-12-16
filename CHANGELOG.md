@@ -8,7 +8,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
-- **Every count on the left bar is red**: unread mail, calendar invitations and the dot for something
+- **Today and Activity have buttons of their own on the left bar**: Today comes first, before Chat, and
+  leaves the top of the chat's sidebar. Activity gathers the activity feed, **Follow up**, **Calls** and a way
+  to your **Whiteboards** (still in Files too) in a sidebar of its own, and opens where you were last. Its
+  red count adds up the calls you missed and what's due in Follow up. Calls leaves the bar, and Activity and
+  Follow up leave the chat's sidebar. If you had moved Calls on the bar or under More, Activity takes its
+  place; if you had placed Activity yourself, it stays there. A server without Talk shows Today and Activity
+  (without Calls) on the bar, as its other parts.- **Every count on the left bar is red**: unread mail, calendar invitations and the dot for something
   unread were blue; now they're red like mentions and missed calls, on the bar and in the dock. The counts in
   the sidebars are as they were.
 - **The reaction buttons sit at the right end of others' messages too** (Standard layout): pointing at

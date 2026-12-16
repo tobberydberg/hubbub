@@ -1,13 +1,13 @@
 import type { AccountView } from '@renderer/store/app'
 
 // The left sidebar (the list next to the left bar) can be hidden, for each part on its own: the chat's
-// conversations, Mail's folders, the calendars, … A part's views share its sidebar: Threads, Today and
-// Activity are the chat's, a whiteboard is in Files.
+// conversations, Mail's folders, the calendars, … A part's views share its sidebar: Threads and Today are
+// the chat's, Follow up and Calls are Activity's, a whiteboard is in Files.
 
 export type SidebarPart =
   | 'chat'
   | 'mail'
-  | 'calls'
+  | 'activity'
   | 'calendar'
   | 'contacts'
   | 'files'
@@ -20,7 +20,6 @@ export type SidebarPart =
 export function sidebarPart(view: AccountView): SidebarPart {
   switch (view) {
     case 'mail':
-    case 'calls':
     case 'calendar':
     case 'contacts':
     case 'files':
@@ -30,6 +29,10 @@ export function sidebarPart(view: AccountView): SidebarPart {
     case 'assistant':
     case 'page':
       return view
+    case 'activity':
+    case 'followup':
+    case 'calls':
+      return 'activity'
     case 'whiteboard':
       return 'files'
     default:
@@ -42,8 +45,9 @@ export type NewSection =
   'chat' | 'mail' | 'calendar' | 'tasks' | 'notes' | 'deck' | 'contacts' | 'files' | 'assistant'
 
 /**
- * Whose New button a view has: that of the sidebar shown with it (App.tsx and Workspace.tsx), which is the
- * chat's for the calls list and a page of the server, and Files' for a whiteboard or a document
+ * Whose New button a view has: that of the sidebar shown with it (App.tsx and Workspace.tsx), the chat's
+ * for Today, Activity's places (which have none of their own) and a page of the server, and Files' for a
+ * whiteboard or a document
  */
 export function newSection(view: AccountView): NewSection {
   switch (view) {

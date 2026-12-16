@@ -76,7 +76,8 @@ vi.mock('./actions', () => ({
   jumpToMessage: (...a: unknown[]) => h.actions.jumpToMessage(...a),
   openRoom: (...a: unknown[]) => h.actions.openRoom(...a),
   openThread: (...a: unknown[]) => h.actions.openThread(...a),
-  selectAccount: (...a: unknown[]) => h.actions.selectAccount(...a)
+  selectAccount: (...a: unknown[]) => h.actions.selectAccount(...a),
+  startActivityMemory: noop
 }))
 vi.mock('./desktop-notify', () => ({
   desktopNotify: (o: Record<string, unknown>, onClick?: () => void) => h.notify(o, onClick),

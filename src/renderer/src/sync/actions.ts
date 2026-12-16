@@ -14,7 +14,7 @@ import { isMeeting } from '@renderer/lib/events'
 import { newReferenceId, reactions, rootOf } from '@renderer/lib/messages'
 import { batchReferenceIds } from '@renderer/lib/file-batches'
 import { isChatPanel, rhsForRoom, rhsGone } from '@renderer/lib/rhs'
-import type { HomeList } from '@renderer/lib/server-parts'
+import { activityPlace, isActivityPlace, serverHasTalk } from '@renderer/lib/server-parts'
 import {
   chatKey,
   chatRooms,
@@ -136,8 +136,8 @@ export function showTodayView(accountId: string): void {
   })
 }
 
-/** One of the lists in the chat's place that a server without Talk has too: Today, Activity, Follow up */
-export function showHomeList(accountId: string, list: HomeList): void {
+/** Today, or the activity feed or Follow up: the views a server without Talk has besides its other parts */
+export function showHomeList(accountId: string, list: 'today' | 'activity' | 'followup'): void {
   updateCall((c) => void (c.expanded = false))
   setApp((s) => {
     const a = s.accounts[accountId]
@@ -146,6 +146,29 @@ export function showHomeList(accountId: string, list: HomeList): void {
     a.view = list
     placeRhsIn(s)
     if (s.rhs?.type === 'event') s.rhs = null
+  })
+}
+
+/** Activity, at the place it was last for this server (the feed, Follow up or Calls) or its first one shown */
+export function showActivity(accountId: string): void {
+  const a = account(accountId)
+  if (!a) return
+  const prefs = usePrefs.getState()
+  const place = activityPlace(prefs.features, serverHasTalk(a), prefs.activityPlace[accountId])
+  if (place === 'calls') showView(accountId, 'calls')
+  else if (place) showHomeList(accountId, place)
+}
+
+/** Remembers where Activity was for each server, for its button in the left bar to open there next */
+export function startActivityMemory(): void {
+  useApp.subscribe((s, prev) => {
+    if (s.accounts === prev.accounts) return
+    for (const [id, a] of Object.entries(s.accounts)) {
+      if (a.view === prev.accounts[id]?.view || !isActivityPlace(a.view)) continue
+      const prefs = usePrefs.getState()
+      if (prefs.activityPlace[id] !== a.view)
+        prefs.set({ activityPlace: { ...prefs.activityPlace, [id]: a.view } })
+    }
   })
 }
 

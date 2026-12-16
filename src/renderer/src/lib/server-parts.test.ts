@@ -3,8 +3,10 @@ import type { AccountInfo } from '@shared/ipc'
 import type { TalkCapabilities } from '@shared/talk-types'
 import { modeOrder } from './rail'
 import {
+  activityPlace,
+  activityPlaces,
   firstView,
-  homeList,
+  isActivityPlace,
   needsTalk,
   serverHasTalk,
   serverHasUserStatus,
@@ -70,12 +72,23 @@ describe('what needs Talk', () => {
   })
 })
 
-describe('homeList', () => {
-  it('Today, else Activity, else Follow up; none when all are off', () => {
-    expect(homeList({})).toBe('today')
-    expect(homeList({ today: false })).toBe('activity')
-    expect(homeList({ today: false, activity: false })).toBe('followup')
-    expect(homeList({ today: false, activity: false, followup: false })).toBeNull()
+describe('Activity’s places', () => {
+  it('the feed, Follow up and Calls, those switched on, Calls only with Talk', () => {
+    expect(activityPlaces({}, true)).toEqual(['activity', 'followup', 'calls'])
+    expect(activityPlaces({}, false)).toEqual(['activity', 'followup'])
+    expect(activityPlaces({ activity: false, calls: false }, true)).toEqual(['followup'])
+    expect(activityPlaces({ activity: false, followup: false }, false)).toEqual([])
+  })
+  it('opens where it was last while that shows, else at its first place', () => {
+    expect(activityPlace({}, true)).toBe('activity')
+    expect(activityPlace({}, true, 'calls')).toBe('calls')
+    expect(activityPlace({}, false, 'calls')).toBe('activity')
+    expect(activityPlace({ activity: false }, true, 'activity')).toBe('followup')
+    expect(activityPlace({ activity: false, followup: false, calls: false }, true)).toBeNull()
+  })
+  it('knows its views', () => {
+    for (const v of ['activity', 'followup', 'calls']) expect(isActivityPlace(v)).toBe(true)
+    for (const v of ['today', 'room', 'files']) expect(isActivityPlace(v)).toBe(false)
   })
 })
 
@@ -84,13 +97,21 @@ describe('firstView', () => {
   it('a server with Talk opens on its conversations', () => {
     expect(firstView({ talk: true, features: {}, order: modeOrder([]), shows: all })).toBe('room')
   })
-  it('without Talk, the first button opens Today', () => {
+  it('without Talk, it opens on Today, the first button', () => {
     expect(firstView({ talk: false, features: {}, order: modeOrder([]), shows: all })).toBe('today')
+  })
+  it('without Talk and Today, on the first part in the order, Activity at its first place', () => {
+    const features = { today: false }
+    expect(firstView({ talk: false, features, order: ['activity', 'mail'], shows: all })).toBe('activity')
+    expect(
+      firstView({ talk: false, features: { today: false, activity: false }, order: ['activity'], shows: all })
+    ).toBe('followup')
+    expect(firstView({ talk: false, features, order: modeOrder([]), shows: all })).toBe('mail')
   })
   it('without Talk and without Today, the first part shown in the order of the bar', () => {
     const features = { today: false, activity: false, followup: false }
     expect(firstView({ talk: false, features, order: modeOrder([]), shows: all })).toBe('mail')
-    // Mail and Calls aren't shown: Calendar is next in the usual order
+    // Mail isn't shown: Calendar is next in the usual order
     expect(
       firstView({
         talk: false,
@@ -104,9 +125,9 @@ describe('firstView', () => {
       firstView({ talk: false, features, order: modeOrder(['files', 'chat', 'mail']), shows: all })
     ).toBe('files')
   })
-  it('never Calls, and never a shortcut', () => {
+  it('never the chat, and never a shortcut', () => {
     const features = { today: false, activity: false, followup: false }
-    const order = ['calls', 'sc:x', 'deck']
+    const order = ['chat', 'sc:x', 'deck']
     expect(firstView({ talk: false, features, order, shows: all })).toBe('deck')
   })
   it('none when the server shows nothing', () => {

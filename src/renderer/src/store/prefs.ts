@@ -4,7 +4,8 @@ import type { BubbleTheme, ChatLayout } from '@renderer/lib/chat-style'
 import type { FeatureId } from '@renderer/lib/features'
 import type { InviteTrash } from '@renderer/lib/invitations'
 import type { LanguagePref } from '@renderer/lib/locale'
-import type { RailShortcut, RailStyle } from '@renderer/lib/rail'
+import { foldCalls, type RailShortcut, type RailStyle } from '@renderer/lib/rail'
+import type { ActivityPlace } from '@renderer/lib/server-parts'
 import type { SearchPart } from '@renderer/lib/search-parts'
 import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
@@ -308,8 +309,10 @@ export interface PrefsState {
   railStyle: RailStyle
   /** The bar style: the buttons put under More (parts and shortcuts, as in railOrder) */
   railMore: string[]
-  /** Parts that start under More (Activity) that you placed on the bar or in the dock (see MORE_AT_FIRST) */
+  /** Parts that start under More that you placed on the bar or in the dock (see MORE_AT_FIRST) */
   railPlaced: string[]
+  /** Where Activity was last, per server: the feed, Follow up or Calls, where its button opens next */
+  activityPlace: Record<string, ActivityPlace>
   /** When the Calls view was last looked at, per server (unix time): missed calls since then are counted */
   callsSeen: Record<string, number>
   /** Your shortcuts in the left bar, per server */
@@ -600,6 +603,7 @@ export const usePrefs = create<PrefsState>()(
       railStyle: 'bar',
       railMore: [],
       railPlaced: [],
+      activityPlace: {},
       railShortcuts: {},
       callsSeen: {},
       lastAccountId: null,
@@ -652,3 +656,9 @@ export const usePrefs = create<PrefsState>()(
     }
   )
 )
+
+// The left bar's Calls folded into Activity: an arrangement kept from before keeps its places (see foldCalls)
+{
+  const folded = foldCalls(usePrefs.getState())
+  if (folded) usePrefs.getState().set(folded)
+}

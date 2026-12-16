@@ -48,6 +48,7 @@ import { AssistantView } from './components/assistant/AssistantView'
 import { SidebarResizer, useShownSidebarWidth } from './components/sidebar/SidebarResizer'
 import { SidebarReveal, toggleSidebar, useSidebarHidden } from './components/sidebar/SidebarToggle'
 import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './components/Workspace'
+import { ActivitySidebar } from './components/activity/ActivitySidebar'
 import { KeyboardShortcuts } from './components/keys/KeyboardShortcuts'
 import { EditedCopiesHost } from './components/files/EditedCopies'
 
@@ -378,6 +379,11 @@ export function App() {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
     return a?.view === 'assistant' ? a.info.id : undefined
   })
+  // … or the activity feed or Follow up, with Activity's sidebar (Calls, its third place, is a workspace)
+  const activity = useApp((s) => {
+    const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
+    return a?.view === 'activity' || a?.view === 'followup' ? a.info.id : undefined
+  })
   // … or Files (with a whiteboard open in the middle), Contacts or Notes
   const workspaceKey = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
@@ -450,6 +456,8 @@ export function App() {
                     <AssistantSidebar accountId={assistant} />
                   ) : workspace ? (
                     <WorkspaceSidebar accountId={workspace.id} view={workspace.view} />
+                  ) : activity ? (
+                    <ActivitySidebar accountId={activity} />
                   ) : (
                     <Sidebar />
                   )}

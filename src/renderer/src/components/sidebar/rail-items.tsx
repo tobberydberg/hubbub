@@ -5,12 +5,10 @@ import {
   BookUser,
   Calendar,
   FolderOpen,
-  ListChecks,
   ListTodo,
   Mail,
   MessagesSquare,
   NotebookPen,
-  Phone,
   Sparkles,
   SquareKanban,
   Sun
@@ -20,7 +18,7 @@ import { toolTypes } from '@renderer/lib/ai-tasks'
 import { connectionProblem } from '@renderer/lib/connection'
 import type { PartWithSettings } from '@renderer/lib/part-settings'
 import { modeOrder, shortcutKey, type ModeId, type RailShortcut } from '@renderer/lib/rail'
-import { homeList } from '@renderer/lib/server-parts'
+import { activityPlaces, isActivityPlace } from '@renderer/lib/server-parts'
 import { setApp, useApp, type AccountState } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { updateContacts } from '@renderer/store/contacts'
@@ -30,7 +28,7 @@ import { useMicrosoft } from '@renderer/store/microsoft'
 import { useNotes } from '@renderer/store/notes'
 import { usePrefs } from '@renderer/store/prefs'
 import { useThreadPrefs } from '@renderer/store/threads'
-import { showHomeList, showView } from '@renderer/sync/actions'
+import { showActivity, showHomeList, showView } from '@renderer/sync/actions'
 import { useAiTaskTypes } from '@renderer/sync/ai'
 import { showAssistant } from '@renderer/sync/assistant'
 import { openInvitations, showCalendar } from '@renderer/sync/calendar'
@@ -38,19 +36,21 @@ import { useCalendarAccess } from '@renderer/sync/calendar-access'
 import { useMissedCalls } from '@renderer/sync/call-log'
 import { accountTotals } from '@renderer/sync/engine'
 import { useFeature, useFeatureOn, useHasTalk } from '@renderer/sync/features'
+import { useFollowUpDue } from '@renderer/sync/followup'
 import { loadMail, showMail } from '@renderer/sync/mail'
 import { enterHub } from '@renderer/sync/microsoft'
 import { openShortcut, shortcutShown } from '@renderer/sync/shortcuts'
 import { ShortcutIcon } from './ShortcutIcons'
 
 // The buttons of the left bar (and of the dock under the sidebar), as one list both styles draw: the server's
-// parts (Chat, Mail, Calendar, …) and your shortcuts in the order chosen, only those the server has and that
+// parts (Today, Chat, Mail, Calendar, Activity, …) and your shortcuts in the order chosen, only those the server has and that
 // are switched on, each with what it opens and its badge. With a Microsoft account's hub shown, its Mail,
 // Calendar and Contacts instead.
 
-/** A count on a button: blue, or red for what needs you (missed calls, mentions) */
+/** A count on a button (all are red) */
 export interface RailBadge {
   n: number
+  /** What needs you (missed calls, mentions, follow-ups due): also shown on More when it's under it */
   alert: boolean
   title: string
 }
@@ -73,7 +73,8 @@ export interface RailItem {
   dot?: boolean
   /** Today's date on the calendar's icon */
   date?: boolean
-  /** Whether the server is connected, on Chat in the simple bar (without the server's own button) */
+  /** Whether the server is connected, on Chat (or Today without Talk) in the simple bar (without the server's
+   *  own button) */
   status?: ReactNode
   shortcut?: RailShortcut
   /** A part with settings of its own (see PartSettings) */
@@ -103,8 +104,6 @@ export function ServerStatus({ a }: { a: AccountState }) {
 /** A badge's count as shown */
 export const countText = (n: number): string => (n > 99 ? '99+' : String(n))
 
-const HOME_ICONS = { today: Sun, activity: Activity, followup: ListChecks }
-
 const VIEWS = {
   contacts: { icon: BookUser },
   files: { icon: FolderOpen },
@@ -113,21 +112,8 @@ const VIEWS = {
   deck: { icon: SquareKanban }
 }
 
-/** The views each part is on */
-const WORKSPACE_VIEWS = [
-  'calendar',
-  'assistant',
-  'files',
-  'whiteboard',
-  'office',
-  'contacts',
-  'notes',
-  'tasks',
-  'deck',
-  'page',
-  'calls',
-  'mail'
-]
+/** The chat's views: a conversation, and its lists at the top of its sidebar */
+const CHAT_VIEWS: string[] = ['room', 'threads']
 
 /** The same empty list each time: a selector returning a new one makes React render forever */
 const NO_SHORTCUTS: RailShortcut[] = []
@@ -141,11 +127,14 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
   const id = a?.info.id ?? ''
   const railOrder = usePrefs((s) => s.railOrder)
   const shortcuts = usePrefs((s) => (id ? (s.railShortcuts[id] ?? NO_SHORTCUTS) : NO_SHORTCUTS))
-  const home = usePrefs((s) => homeList(s.features))
+  const features = usePrefs((s) => s.features)
   const invitationBadge = usePrefs((s) => s.invitationBadge)
   const talk = useHasTalk(id || undefined)
-  const calls = useFeature(id, 'calls')
+  const todayOn = useFeatureOn('today')
+  const callsOn = useFeature(id, 'calls')
   const missed = useMissedCalls(id)
+  const followUpOn = useFeatureOn('followup')
+  const followUpDue = useFollowUpDue(id || undefined)
   const calendarAccess = useCalendarAccess(id)
   // The invitations waiting for an answer change with the calendar's
   useCalendar((s) => s.accounts[id]?.invitations)
@@ -160,8 +149,8 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
   const unreadMail = useMail((s) => s.unread[id] ?? 0)
   const aiTypes = useAiTaskTypes(id || undefined)
   const assistantOn = useFeatureOn('assistant')
-  // Activity as an app of its own: not where the chat's button opens it already (no Talk)
-  const activity = useFeatureOn('activity') && !(!talk && home === 'activity')
+  // Activity gathers the activity feed, Follow up and the calls: shown while any of them is
+  const activity = activityPlaces(features, talk).length > 0
   // In a Microsoft account's hub none of the server's parts is the one shown
   const inHub = !!useMicrosoft((st) => st.hub)
   // A shortcut's being shown lives in Files' and Notes' state too
@@ -177,7 +166,9 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
     if (inHub) return false
     switch (m) {
       case 'chat':
-        return !WORKSPACE_VIEWS.includes(view) && !(activity && view === 'activity')
+        return CHAT_VIEWS.includes(view)
+      case 'activity':
+        return isActivityPlace(view)
       case 'files':
         return view === 'files' || view === 'whiteboard' || view === 'office'
       default:
@@ -209,61 +200,68 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
     }
     const mode = m as ModeId
     const on = isOn(mode)
-    const base = { id: m, on, part: mode === 'activity' ? undefined : mode }
+    const base = { id: m, on, part: mode === 'activity' || mode === 'today' ? undefined : mode }
     switch (mode) {
-      case 'chat': {
-        const chatBadges = {
+      case 'today':
+        if (!todayOn) break
+        items.push({
+          ...base,
+          part: undefined,
+          title: t('apps.today'),
+          label: t('apps.today'),
+          icon: (size) => <Sun size={size} strokeWidth={1.75} />,
+          size: 18,
+          open: () => showHomeList(id, 'today'),
+          // Without Talk there's no Chat to say whether the server is connected
+          status: simple && !talk ? <ServerStatus a={a} /> : undefined
+        })
+        break
+      case 'chat':
+        if (!talk) break
+        items.push({
+          ...base,
+          title: t('apps.chat'),
+          label: t('apps.chat'),
+          icon: (size) => <MessagesSquare size={size} />,
+          size: 17,
+          open: () => showCalendar(id, false),
           badge:
             mentions > 0
               ? { n: mentions, alert: true, title: t('rail.mentions', { count: mentions }) }
               : undefined,
           dot: unread && !mentions,
           status: simple ? <ServerStatus a={a} /> : undefined
-        }
-        if (talk) {
-          items.push({
-            ...base,
-            title: t('apps.chat'),
-            label: t('apps.chat'),
-            icon: (size) => <MessagesSquare size={size} />,
-            size: 17,
-            open: () => showCalendar(id, false),
-            ...chatBadges
-          })
-        } else if (home) {
-          // A server without Talk: in the chat's place, its Today (or Activity, or Follow up when Today is
-          // off), with the others in the sidebar beside it
-          const Icon = HOME_ICONS[home]
-          const title = home === 'followup' ? t('sidebar.followUp') : t(`apps.${home}`)
-          items.push({
-            ...base,
-            // Its settings are the chat's, which it hasn't
-            part: undefined,
-            title,
-            label: title,
-            icon: (size) => <Icon size={size} strokeWidth={1.75} />,
-            size: 18,
-            open: () => showHomeList(id, home),
-            ...chatBadges
-          })
-        }
-        break
-      }
-      case 'calls':
-        if (!calls) break
-        items.push({
-          ...base,
-          title: t('apps.calls'),
-          label: t('apps.calls'),
-          icon: (size) => <Phone size={size} strokeWidth={1.75} />,
-          size: 17,
-          open: () => showView(id, 'calls'),
-          badge:
-            missed > 0 && !on
-              ? { n: missed, alert: true, title: t('rail.missedCalls', { count: missed }) }
-              : undefined
         })
         break
+      case 'activity': {
+        if (!activity) break
+        // Missed calls since the calls were last looked at, and what's due in Follow up
+        const missedNow = callsOn ? missed : 0
+        const due = followUpOn ? followUpDue : 0
+        const count = missedNow + due
+        items.push({
+          ...base,
+          part: undefined,
+          title: t('apps.activity'),
+          label: t('apps.activity'),
+          icon: (size) => <Activity size={size} strokeWidth={1.75} />,
+          size: 18,
+          open: () => showActivity(id),
+          badge: count
+            ? {
+                n: count,
+                alert: true,
+                title: [
+                  missedNow && t('rail.missedCalls', { count: missedNow }),
+                  due && t('sidebar.followUpDue', { count: due })
+                ]
+                  .filter(Boolean)
+                  .join(', ')
+              }
+            : undefined
+        })
+        break
+      }
       case 'calendar': {
         if (calendarAccess === 'off') break
         const invitations = invitationBadge ? openInvitations(id).length : 0
@@ -294,17 +292,6 @@ export function useServerItems(a: AccountState | undefined, simple = false): Rai
             unreadMail > 0
               ? { n: unreadMail, alert: false, title: t('rail.unreadMail', { count: unreadMail }) }
               : undefined
-        })
-        break
-      case 'activity':
-        if (!activity) break
-        items.push({
-          ...base,
-          title: t('apps.activity'),
-          label: t('apps.activity'),
-          icon: (size) => <Activity size={size} strokeWidth={1.75} />,
-          size: 18,
-          open: () => showHomeList(id, 'activity')
         })
         break
       case 'assistant':
