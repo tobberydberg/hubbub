@@ -26,7 +26,7 @@ import {
   type Repeat
 } from '@renderer/lib/ical-edit'
 import { hasFeature, setApp, useApp, type ModalState } from '@renderer/store/app'
-import { attachmentsOf, placeOf, type EventAttachment } from '@renderer/lib/caldav'
+import { attachmentsOf, placeOf, type EventAttachment, type Privacy } from '@renderer/lib/caldav'
 import { useDropTarget } from '../common/drop'
 import { emailsOf } from '@renderer/sync/person'
 import { useCalendar } from '@renderer/store/calendar'
@@ -184,6 +184,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
     restored ? restored.attachments : existing && !ms365 ? null : []
   )
   const [shareFiles, setShareFiles] = useState(restored?.shareFiles ?? true)
+  // Who sees it when the calendar is shared: written only when it changes (a new event's when not Show all)
+  const [privacy, setPrivacy] = useState<Privacy>(restored?.privacy ?? existing?.privacy ?? 'public')
   // A person dragged here from the chat, a mail or Contacts: invited
   const personDrop = useDropTarget(['person'], (item) => {
     if (item.kind !== 'person') return
@@ -276,7 +278,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       attendees: guests.map(({ name, email, room }) => ({ name, email, ...(room ? { room } : {}) })),
       forwarding,
       proposals,
-      attachments: attachments ?? undefined
+      attachments: attachments ?? undefined,
+      privacy: privacy !== (existing?.privacy ?? 'public') ? privacy : undefined
     }
     const draft = unread ? keepUnread(whole) : whole
     const form: EventForm = {
@@ -299,7 +302,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       proposals,
       attachments,
       shareFiles,
-      unread
+      unread,
+      privacy
     }
     const started = saveInBackground(
       accountId,
@@ -605,6 +609,8 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
           </div>
         )}
 
+        <PrivacyChoice value={privacy} onChange={setPrivacy} microsoft={isMsHref(calendarHref)} />
+
         <div className="ev-line ev-top">
           <AlignLeft size={16} className="ev-line-icon" aria-hidden />
           <textarea
@@ -701,6 +707,53 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
         </Menu>
       )}
     </Modal>
+  )
+}
+
+/**
+ * Who sees the event when its calendar is shared: everything, the time as busy, or nothing (Nextcloud's
+ * rule, as its web calendar has it). A Microsoft calendar has Outlook's Private, one choice for both.
+ */
+function PrivacyChoice({
+  value,
+  onChange,
+  microsoft
+}: {
+  value: Privacy
+  onChange: (value: Privacy) => void
+  microsoft: boolean
+}) {
+  const { t } = useTranslation('calendar')
+  const choices: Privacy[] = microsoft ? ['public', 'busy'] : ['public', 'busy', 'hidden']
+  const shown: Privacy = microsoft && value === 'hidden' ? 'busy' : value
+  const label = (p: Privacy): string => (microsoft && p === 'busy' ? t('privacy.private') : t(`privacy.${p}`))
+  return (
+    <div className="ev-line ev-top ev-privacy">
+      <Lock size={16} className="ev-line-icon" aria-hidden />
+      <div className="ev-privacy-body">
+        <div className="ev-privacy-row">
+          <span id="ev-privacy-label">{t('privacy.label')}</span>
+          <div className="event-scope ev-privacy-choice" role="radiogroup" aria-labelledby="ev-privacy-label">
+            {choices.map((p) => (
+              <button
+                key={p}
+                type="button"
+                role="radio"
+                aria-checked={shown === p}
+                onClick={() => onChange(p)}
+              >
+                {label(p)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="help">
+          {microsoft
+            ? t(shown === 'public' ? 'privacy.msHelp.public' : 'privacy.msHelp.busy')
+            : t(`privacy.help.${shown}`)}
+        </p>
+      </div>
+    </div>
   )
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from './caldav'
-import { etagsIn, withPendingEvents, type EventSaveData } from './calendar-offline'
+import { etagsIn, fromDraft, withPendingEvents, type EventSaveData } from './calendar-offline'
 import type { EventDraft } from './ical-edit'
 import type { PendingChange } from './offline-queue'
 
@@ -133,5 +133,14 @@ describe('etagsIn', () => {
     const etags = etagsIn(xml)
     expect(etags.get(`${CAL}a.ics`)).toBe('"abc"')
     expect(etags.get(`${CAL}b.ics`)).toBe('"def"')
+  })
+})
+
+describe('fromDraft', () => {
+  it('shows who sees the event when shared as the draft says, or as it was', () => {
+    const before = event('kept', 0, { privacy: 'busy' })
+    expect(fromDraft(before, draft('kept', 0)).privacy).toBe('busy')
+    expect(fromDraft(before, { ...draft('kept', 0), privacy: 'hidden' }).privacy).toBe('hidden')
+    expect(fromDraft(before, { ...draft('kept', 0), privacy: 'public' }).privacy).toBeUndefined()
   })
 })

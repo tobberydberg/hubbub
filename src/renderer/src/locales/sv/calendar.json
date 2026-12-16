@@ -718,5 +718,24 @@
       "declined": "Du har avböjt {{name}}",
       "answerFailed": "Kunde inte svara på delningen:"
     }
+  },
+  "privacy": {
+    "label": "När den delas",
+    "public": "Visa allt",
+    "busy": "Bara upptagen",
+    "hidden": "Dold",
+    "private": "Privat",
+    "help": {
+      "public": "De du delar kalendern med ser allt.",
+      "busy": "De som bara får se kalendern, och dess publika länk, ser tiden som upptagen, utan titel, plats eller anteckningar. De som får redigera den ser allt, precis som du alltid gör.",
+      "hidden": "De du delar kalendern med ser den inte alls; den som bokar ett möte med dig ser ändå tiden som upptagen. Du ser den alltid."
+    },
+    "msHelp": {
+      "public": "De du delar kalendern med ser allt.",
+      "busy": "Outlooks Privat: de du delar kalendern med ser tiden som upptagen, utan detaljerna."
+    },
+    "eventBusy": "Bara upptagen när den delas",
+    "eventHidden": "Dold när den delas",
+    "eventPrivate": "Privat"
   }
 }

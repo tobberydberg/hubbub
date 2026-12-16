@@ -33,7 +33,7 @@ import { forgetFocusChoices } from './focus-calendars'
 // calendars from elsewhere; events are made, changed, answered and deleted through Graph.
 
 const EVENT_FIELDS =
-  'id,iCalUId,subject,start,end,isAllDay,isCancelled,isOrganizer,showAs,location,body,organizer,attendees,responseStatus,isReminderOn,reminderMinutesBeforeStart,type,seriesMasterId,originalStart,onlineMeeting,allowNewTimeProposals'
+  'id,iCalUId,subject,start,end,isAllDay,isCancelled,isOrganizer,showAs,location,body,organizer,attendees,responseStatus,isReminderOn,reminderMinutesBeforeStart,type,seriesMasterId,originalStart,onlineMeeting,allowNewTimeProposals,sensitivity'
 const HEADERS = { Prefer: 'outlook.timezone="UTC", outlook.body-content-type="text"' }
 /** Read again after this long */
 const MAX_AGE = 5 * 60_000

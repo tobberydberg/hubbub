@@ -5880,6 +5880,13 @@ textarea.input {
   right: 4px;
   color: var(--c);
 }
+/* Kept from people the calendar is shared with (busy only or hidden): a small lock before the title */
+.cal-event-private {
+  display: inline-block;
+  margin-right: 3px;
+  vertical-align: -1px;
+  color: var(--cc-64);
+}
 .cal-event.narrow {
   padding: 2px 3px 2px 4px;
 }
@@ -6693,6 +6700,32 @@ body.cal-dragging * {
 }
 .ev-talk-switch > svg {
   color: var(--cc-64);
+}
+/* When shared: Show all / Busy only / Hidden, with what the choice means under it */
+.ev-privacy > .ev-line-icon {
+  margin-top: 6px;
+}
+.ev-privacy-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.ev-privacy-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 13px;
+}
+.ev-privacy-choice {
+  margin-bottom: 0;
+}
+.ev-privacy-body .help {
+  margin: 0;
+  font-size: 12.5px;
 }
 .ev-password-row {
   display: flex;

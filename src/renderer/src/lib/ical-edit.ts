@@ -1,5 +1,5 @@
 import ICAL from 'ical.js'
-import type { Answer, EventAttachment } from './caldav'
+import { privacyOfClass, type Answer, type EventAttachment, type Privacy } from './caldav'
 import { fromRRule, toRRule, type RepeatRule } from './repeat'
 
 // Writing events: new ones, changes to existing ones, answers to invitations and removing one
@@ -42,6 +42,8 @@ export interface EventDraft {
   proposals?: boolean
   /** Files attached (as links); undefined keeps what's stored */
   attachments?: EventAttachment[]
+  /** Who sees it when the calendar is shared; undefined keeps what's stored */
+  privacy?: Privacy
 }
 
 /**
@@ -66,7 +68,8 @@ export const foldDrafts = (earlier: EventDraft, later: EventDraft): EventDraft =
   repeat: later.repeat === 'keep' ? earlier.repeat : later.repeat,
   forwarding: later.forwarding ?? earlier.forwarding,
   proposals: later.proposals ?? earlier.proposals,
-  attachments: later.attachments ?? earlier.attachments
+  attachments: later.attachments ?? earlier.attachments,
+  privacy: later.privacy ?? earlier.privacy
 })
 
 // Outlook's meeting options, as Exchange writes them into invitations (MS-OXCICAL)
@@ -516,6 +519,17 @@ function setAttachments(vevent: ICAL.Component, list: EventAttachment[] | undefi
   }
 }
 
+/**
+ * Who sees the event when its calendar is shared, as CLASS: none for everyone (only a CLASS already stored
+ * that means the same is kept, to the letter), CONFIDENTIAL for busy only, PRIVATE for hidden
+ */
+function setPrivacy(vevent: ICAL.Component, privacy: Privacy | undefined): void {
+  if (!privacy || privacyOfClass(vevent.getFirstPropertyValue('class')) === privacy) return
+  vevent.removeAllProperties('class')
+  if (privacy !== 'public')
+    vevent.addPropertyWithValue('class', privacy === 'busy' ? 'CONFIDENTIAL' : 'PRIVATE')
+}
+
 /** Everything a draft says of an event but its times (see setTime for a new event, newTimes for a stored one) */
 function apply(vevent: ICAL.Component, draft: EventDraft, organizer: Organizer | null): void {
   setText(vevent, 'summary', draft.title || 'Untitled event')
@@ -527,6 +541,7 @@ function apply(vevent: ICAL.Component, draft: EventDraft, organizer: Organizer |
   setOption(vevent, NO_FORWARD, draft.forwarding)
   setOption(vevent, NO_COUNTER, draft.proposals)
   setAttachments(vevent, draft.attachments)
+  setPrivacy(vevent, draft.privacy)
   vevent.updatePropertyWithValue('dtstamp', utcNow())
   vevent.updatePropertyWithValue('last-modified', utcNow())
 }
@@ -594,6 +609,8 @@ export function updateEventIcs(
   const series = master.hasProperty('rrule')
   const times = newTimes(calendar, stored, draft, series ? occurrenceStart : undefined)
   apply(master, draft, organizer)
+  // Occurrences changed on their own are as private as the series
+  for (const v of parseStoredEvents(calendar)) if (v !== master) setPrivacy(v, draft.privacy)
   if (times.changed) writeTimes(master, times)
   if (series && stored && (times.startWall !== stored.startWall || !sameForm(times.form, stored.form)))
     shiftExceptions(calendar, master, stored, times)

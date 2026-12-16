@@ -316,6 +316,8 @@ export interface GraphEvent {
   recurrence?: GraphRecurrence | null
   transactionId?: string | null
   singleValueExtendedProperties?: { id: string; value?: string | null }[]
+  /** normal, personal, private or confidential (Outlook's Private is private) */
+  sensitivity?: string
 }
 
 const RESPONSES: Record<string, Answer> = {
@@ -389,6 +391,8 @@ export function graphEvent(e: GraphEvent, calendarHref: string, myEmails: string
     reminders:
       e.isReminderOn && e.reminderMinutesBeforeStart !== undefined ? [e.reminderMinutesBeforeStart] : [],
     ...(e.showAs === 'free' ? { free: true } : {}),
+    // Outlook's Private: who the calendar is shared with sees the time, not the details
+    ...(e.sensitivity === 'private' || e.sensitivity === 'confidential' ? { privacy: 'busy' as const } : {}),
     ...(joinUrl
       ? { onlineMeeting: { url: joinUrl, service: 'Microsoft Teams' } }
       : (() => {
@@ -580,6 +584,8 @@ export function graphEventBody(draft: EventDraft, isNew: boolean): Record<string
       type: a.room ? 'resource' : 'required'
     })),
     ...(draft.proposals !== undefined ? { allowNewTimeProposals: draft.proposals } : {}),
+    // Busy only and hidden are both Outlook's Private
+    ...(draft.privacy ? { sensitivity: draft.privacy === 'public' ? 'normal' : 'private' } : {}),
     ...(draft.repeat === 'keep'
       ? {}
       : draft.repeat

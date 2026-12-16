@@ -8,6 +8,7 @@ import {
   Copy,
   ExternalLink,
   LayoutDashboard,
+  Lock,
   MapPin,
   MessageSquare,
   Pencil,
@@ -16,6 +17,7 @@ import {
   Video
 } from 'lucide-react'
 import { placeOf, type Answer, type EventPerson } from '@renderer/lib/caldav'
+import { isMsHref } from '@renderer/lib/graph-map'
 import { formatDate, formatEventTime, reminderText } from '@renderer/lib/calendar-time'
 import { fold, type Person } from '@renderer/lib/people'
 import { setApp, useApp } from '@renderer/store/app'
@@ -210,6 +212,18 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
                 )}
               </span>
             )}
+          </div>
+        )}
+        {event.privacy && (
+          <div className="event-privacy">
+            <Lock size={16} />
+            <span>
+              {calendar?.source || isMsHref(event.calendarHref)
+                ? t('privacy.eventPrivate')
+                : event.privacy === 'busy'
+                  ? t('privacy.eventBusy')
+                  : t('privacy.eventHidden')}
+            </span>
           </div>
         )}
         {place && (

@@ -732,5 +732,24 @@
       "declined": "You declined {{name}}",
       "answerFailed": "Couldn’t answer the share:"
     }
+  },
+  "privacy": {
+    "label": "When shared",
+    "public": "Show all",
+    "busy": "Busy only",
+    "hidden": "Hidden",
+    "private": "Private",
+    "help": {
+      "public": "People you share the calendar with see everything.",
+      "busy": "People who may only view the calendar, and its public link, see the time as busy, without title, place or notes. People who may edit it see everything, as you always do.",
+      "hidden": "People you share the calendar with don’t see it at all; people booking a meeting with you still see the time as busy. You always see it."
+    },
+    "msHelp": {
+      "public": "People you share the calendar with see everything.",
+      "busy": "Outlook’s Private: people you share the calendar with see the time as busy, without the details."
+    },
+    "eventBusy": "Busy only when shared",
+    "eventHidden": "Hidden when shared",
+    "eventPrivate": "Private"
   }
 }

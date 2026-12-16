@@ -6,6 +6,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Private meetings: "When shared"** in the event form, as in Nextcloud's web calendar: **Show all**, **Busy
+  only** (people who may only view your calendar, and its public link, see the time as busy, without title,
+  place or notes; people who may edit it see everything) or **Hidden** (people you share the calendar with
+  don't see it at all, while those booking a meeting with you still see the time as busy). You always see
+  everything. Such events have a small lock in the calendar and say so in their panel. A Microsoft 365
+  calendar offers Outlook's **Private** instead. Editing an event keeps what's stored unless you change it.
+
 ### Changed
 
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,

@@ -48,6 +48,21 @@ export interface EventPerson {
   resource?: boolean
 }
 
+/**
+ * Who sees an event when its calendar is shared (iCalendar's CLASS, as Nextcloud applies it): everything
+ * (PUBLIC, or no CLASS), only that the time is busy (CONFIDENTIAL), or nothing (PRIVATE)
+ */
+export type Privacy = 'public' | 'busy' | 'hidden'
+
+/** An event's CLASS as a privacy; one Nextcloud doesn't know counts as PRIVATE, as there */
+export function privacyOfClass(value: unknown): Privacy {
+  const c = String(value ?? '')
+    .trim()
+    .toUpperCase()
+  if (!c || c === 'PUBLIC') return 'public'
+  return c === 'CONFIDENTIAL' ? 'busy' : 'hidden'
+}
+
 export interface CalendarEvent {
   /** Unique per occurrence: object path and recurrence id */
   id: string
@@ -83,6 +98,8 @@ export interface CalendarEvent {
   attachments?: EventAttachment[]
   /** Meeting notes kept for it, per user and occurrence (X-HUBBUB-NOTES) */
   noteLinks?: MeetingNoteLink[]
+  /** Kept from people the calendar is shared with (see Privacy); none when they see everything */
+  privacy?: Exclude<Privacy, 'public'>
 }
 
 /**
@@ -376,6 +393,7 @@ export function eventFrom(
   const transparent = vevent.getFirstPropertyValue('transp')?.toString().toUpperCase() === 'TRANSPARENT'
   const noForward =
     vevent.getFirstPropertyValue('x-microsoft-donotforwardmeeting')?.toString().toUpperCase() === 'TRUE'
+  const privacy = privacyOfClass(vevent.getFirstPropertyValue('class'))
   return {
     id: `${href}#${recurrenceId ?? ''}`,
     href,
@@ -395,6 +413,7 @@ export function eventFrom(
     reminders: reminders.filter((m) => m >= 0).sort((a, b) => a - b),
     ...(transparent ? { free: true } : {}),
     ...(noForward ? { noForward: true } : {}),
+    ...(privacy !== 'public' ? { privacy } : {}),
     talkToken:
       ctx.talk === false
         ? undefined

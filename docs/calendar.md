@@ -46,6 +46,12 @@ View and tasks).
   sends the invitations, updates and cancellations. **Find a time** shows when everyone is busy, with a
   button for the next time all are free. Then the description and files, and with people invited whether
   they may forward it or propose a new time.
+- **When shared** says what people you share the calendar with see of the event: **Show all**; **Busy
+  only**, where people who may only view the calendar (and its public link) see the time as busy, with no
+  title, place or notes, while people who may edit it see everything (that's Nextcloud's rule); or
+  **Hidden**, where they don't see it at all, though people booking a meeting with you still see the time
+  as busy. You always see your own events in full. Such events have a small lock in the calendar. In a
+  Microsoft 365 calendar the choice is Outlook's **Private**.
 - **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
 - **Save** closes the form at once: the event shows in the calendar straight away, striped with a small
   spinner, while Hubbub shares the files, makes the Talk conversation, saves it and sends the invitations

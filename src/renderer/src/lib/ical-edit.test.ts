@@ -139,6 +139,49 @@ describe('invitation options', () => {
   })
 })
 
+describe('when shared (CLASS)', () => {
+  it('writes CLASS only when people the calendar is shared with don’t see everything', () => {
+    expect(newEventIcs(draft({ privacy: 'public' }), 'uid-p1', null)).not.toContain('CLASS')
+    expect(newEventIcs(draft(), 'uid-p2', null)).not.toContain('CLASS')
+    const busy = newEventIcs(draft({ privacy: 'busy' }), 'uid-p3', null)
+    expect(busy).toContain('CLASS:CONFIDENTIAL')
+    expect(read(busy)[0].privacy).toBe('busy')
+    const hidden = newEventIcs(draft({ privacy: 'hidden' }), 'uid-p4', null)
+    expect(hidden).toContain('CLASS:PRIVATE')
+    expect(read(hidden)[0].privacy).toBe('hidden')
+    expect(read(newEventIcs(draft(), 'uid-p5', null))[0].privacy).toBeUndefined()
+  })
+
+  it('keeps the stored CLASS unless the choice changes', () => {
+    const busy = newEventIcs(draft({ privacy: 'busy' }), 'uid-p6', null)
+    expect(updateEventIcs(busy, draft({ title: 'Renamed' }), null)).toContain('CLASS:CONFIDENTIAL')
+    expect(updateEventIcs(busy, draft({ privacy: 'busy' }), null)).toContain('CLASS:CONFIDENTIAL')
+    expect(updateEventIcs(busy, draft({ privacy: 'hidden' }), null)).toContain('CLASS:PRIVATE')
+    expect(updateEventIcs(busy, draft({ privacy: 'public' }), null)).not.toContain('CLASS')
+    // Written by another app: PUBLIC stays as it is, and an unknown class is private, as Nextcloud has it
+    const other = newEventIcs(draft(), 'uid-p7', null).replace('END:VEVENT', 'CLASS:PUBLIC\r\nEND:VEVENT')
+    expect(updateEventIcs(other, draft({ privacy: 'public' }), null)).toContain('CLASS:PUBLIC')
+    const odd = newEventIcs(draft(), 'uid-p8', null).replace('END:VEVENT', 'CLASS:X-SECRET\r\nEND:VEVENT')
+    expect(read(odd)[0].privacy).toBe('hidden')
+    expect(updateEventIcs(odd, draft({ privacy: 'hidden' }), null)).toContain('CLASS:X-SECRET')
+  })
+
+  it('makes occurrences changed on their own as private as the series', () => {
+    const series = newEventIcs(draft({ repeat: presetRule('weekly', at(26, 14)) }), 'uid-p9', null)
+    const moved = series.replace(
+      'END:VCALENDAR',
+      'BEGIN:VEVENT\r\nUID:uid-p9\r\nRECURRENCE-ID:20261203T130000Z\r\nDTSTART:20261203T150000Z\r\nDTEND:20261203T160000Z\r\nSUMMARY:Moved\r\nEND:VEVENT\r\nEND:VCALENDAR'
+    )
+    const out = updateEventIcs(moved, draft({ repeat: 'keep', privacy: 'hidden' }), null, at(26, 14))
+    expect(out.match(/CLASS:PRIVATE/g)).toHaveLength(2)
+  })
+
+  it('folds a later choice over an earlier one waiting to be sent', () => {
+    expect(foldDrafts(draft({ privacy: 'busy' }), draft()).privacy).toBe('busy')
+    expect(foldDrafts(draft({ privacy: 'busy' }), draft({ privacy: 'public' })).privacy).toBe('public')
+  })
+})
+
 describe('updateEventIcs', () => {
   it('keeps the answers of people already invited and bumps the sequence', () => {
     const bob = { name: 'Bob Test', email: 'bob@example.test' }
