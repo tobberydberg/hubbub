@@ -125,6 +125,7 @@ const {
   davRooms,
   davShareCalendar,
   davTasks,
+  CONTACTS_TIMEOUT,
   davUpload,
   uploadedFileId,
   installRequestTimeouts,
@@ -700,6 +701,8 @@ describe('contacts', () => {
     expect(last().url).toBe(`${home}contacts/`)
     expect(last().init.method).toBe('REPORT')
     expect(last().init.body).not.toContain('card:filter')
+    // A whole book may take the server a while to make: longer than the usual limit to start
+    expect((last().init as { timeoutMs?: number }).timeoutMs).toBe(CONTACTS_TIMEOUT)
   })
 
   it('looks for one card by UID, escaped in the query', async () => {
@@ -709,6 +712,7 @@ describe('contacts', () => {
     expect(last().init.body).toContain(
       '<card:text-match match-type="equals">a&#34;b&#60;c&#62;&#38;&#39;</card:text-match>'
     )
+    expect((last().init as { timeoutMs?: number }).timeoutMs).toBeUndefined()
   })
 
   it('refuses an address book that isn’t the user’s, before anything is sent', async () => {

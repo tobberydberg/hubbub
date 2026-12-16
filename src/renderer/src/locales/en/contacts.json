@@ -22,7 +22,11 @@
     "noneYet": "No contacts here yet",
     "alsoSearchingServer": "Also searching the server…",
     "loadingMore": "Loading more…",
-    "emptyText": "Choose someone on the left, or add a new contact."
+    "emptyText": "Choose someone on the left, or add a new contact.",
+    "noName": "No name",
+    "recent": "Recently contacted: in Nextcloud’s address book of people you wrote to or shared with",
+    "unreadable_one": "{{count}} card in {{book}} couldn’t be read, so it isn’t shown. It may have been written by another app in a form Hubbub doesn’t understand; open it in Nextcloud Contacts to see it.",
+    "unreadable_other": "{{count}} cards in {{book}} couldn’t be read, so they aren’t shown. They may have been written by another app in a form Hubbub doesn’t understand; open them in Nextcloud Contacts to see them."
   },
   "card": {
     "message": "Message",

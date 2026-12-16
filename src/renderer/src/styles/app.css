@@ -11309,6 +11309,29 @@ button.cv-more:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.contacts-row-recent {
+  flex: none;
+  margin-left: auto;
+  display: grid;
+  color: var(--cc-56);
+}
+/* Cards of an address book that couldn't be read: said above the list */
+.contacts-unreadable {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 4px 4px 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--away-indicator, #f5a623) 14%, transparent);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.contacts-unreadable svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--away-indicator, #f5a623);
+}
 .contacts-none {
   padding: 16px 8px;
   color: var(--cc-64);

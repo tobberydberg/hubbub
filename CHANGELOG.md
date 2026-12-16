@@ -25,6 +25,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Contacts shows every card in your address books**: a card with a field Hubbub couldn't read (such as a
+  birthday written as text, "circa 1960", which other apps and Nextcloud accept) made its whole address
+  book fail, so only the people on your server were left; now just that field is left out. Cards with no
+  name are listed by their nickname, company, email address or phone number instead of being skipped, a
+  card with a line Hubbub can't read shows what can be read, and one that can't be read at all is counted:
+  the list says how many cards in which address book couldn't be read. **All contacts** also lists
+  Nextcloud's **Recently contacted** that are no one else there (marked with a small clock), groups made
+  in Apple Contacts show as groups with their members instead of as people, and search finds phone numbers
+  however they're written. A large address book may take the server up to two minutes to start sending.
 - **A contact's buttons fit**: Message, Call, Email, Meeting, Mail rule… and Everything with them were
   squeezed into one row, and the longer labels spilled out of their buttons. Each now keeps the width of its
   label and the row wraps instead, on a contact's card, a person's panel and profile cards.

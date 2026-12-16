@@ -6,6 +6,7 @@ import {
   Cake,
   CalendarPlus,
   Globe,
+  History,
   Mail,
   MapPin,
   MessageSquare,
@@ -20,6 +21,7 @@ import {
   StickyNote,
   Tag,
   Trash2,
+  TriangleAlert,
   UserPlus,
   Video,
   X,
@@ -29,6 +31,7 @@ import { media } from '@shared/ipc'
 import {
   draftName,
   draftOf,
+  inGroup,
   searchContacts,
   type Contact,
   type ContactDraft,
@@ -86,7 +89,7 @@ function shown(
   // Your contacts in a book or a group, as they show in everyone
   const merged = new Map(everyone.all.map((c) => [contactKey(c), c]))
   return [...(state?.saved ?? []), ...Object.values(state?.ms ?? {}).flat()]
-    .filter((c) => (f.kind === 'book' ? c.book === f.href : f.kind === 'group' && c.groups.includes(f.name)))
+    .filter((c) => (f.kind === 'book' ? c.book === f.href : f.kind === 'group' && inGroup(c, f.name)))
     .map((c) => merged.get(contactKey(c)) ?? c)
 }
 
@@ -112,6 +115,11 @@ export function ContactsView({ accountId }: { accountId: string }) {
     everyone.server.find((c) => contactKey(c) === state?.open) ??
     state?.contacts.find((c) => contactKey(c) === state.open)
   const editing = state?.editing
+  // Cards that couldn't be read, in the books shown: said, not left out silently
+  const f = state?.filter ?? { kind: 'all' }
+  const unreadable = Object.entries(state?.unreadable ?? {})
+    .filter(([href]) => (f.kind === 'book' ? f.href === href : f.kind === 'all'))
+    .map(([href, count]) => [state?.books?.find((b) => b.href === href)?.name ?? href, count] as const)
   const filterKey = JSON.stringify(state?.filter ?? null)
   const searchesServer =
     !state?.peopleState?.complete && (state?.filter.kind === 'all' || state?.filter.kind === 'server')
@@ -158,6 +166,12 @@ export function ContactsView({ accountId }: { accountId: string }) {
           )}
         </label>
         <div className="contacts-scroll" {...roving}>
+          {unreadable.map(([book, count]) => (
+            <p key={book} className="contacts-unreadable">
+              <TriangleAlert size={15} />
+              <span>{t('list.unreadable', { count, book })}</span>
+            </p>
+          ))}
           {!state?.books && !hubContacts ? (
             <div className="empty-state">
               <div className="spinner" />
@@ -189,9 +203,20 @@ export function ContactsView({ accountId }: { accountId: string }) {
                   <span className="contacts-row-text">
                     <span className="contacts-row-name">{c.name}</span>
                     <span className="contacts-row-sub">
-                      {c.emails[0]?.value ?? c.organization ?? c.phones[0]?.value ?? ''}
+                      {[
+                        c.emails[0]?.value,
+                        c.nameFrom !== 'organization' && c.organization,
+                        c.phones[0]?.value
+                      ]
+                        .filter((x) => x && x !== c.name)
+                        .at(0) ?? ''}
                     </span>
                   </span>
+                  {c.recent && state?.filter.kind !== 'book' && (
+                    <span className="contacts-row-recent" title={t('list.recent')}>
+                      <History size={14} />
+                    </span>
+                  )}
                 </button>
               </div>
             ))
@@ -247,7 +272,16 @@ function ContactAvatar({ accountId, contact, size }: { accountId: string; contac
     (contact.userId && !failed ? media.userAvatar(accountId, contact.userId, size * 2) : undefined)
   return (
     <span className="contacts-avatar" style={{ width: size, height: size, fontSize: size * 0.38 }}>
-      {src ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} /> : initials(contact.name)}
+      {src ? (
+        <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+      ) : /\p{L}/u.test(contact.name) ? (
+        initials(contact.name)
+      ) : contact.nameFrom === 'phone' ? (
+        // A card known only by its number: a phone, not the number's first digits
+        <Phone size={size * 0.45} />
+      ) : (
+        <UserRound size={size * 0.45} />
+      )}
     </span>
   )
 }
@@ -379,10 +413,10 @@ function ContactCard({ accountId, contact }: { accountId: string; contact: Conta
         )}
         {contact.organization && <Field icon={<Briefcase size={16} />}>{contact.organization}</Field>}
         {contact.birthday && <Field icon={<Cake size={16} />}>{formatBirthday(contact.birthday)}</Field>}
-        {contact.groups.length > 0 && (
+        {contact.groups.length + (contact.memberOf?.length ?? 0) > 0 && (
           <Field icon={<Tag size={16} />}>
             <span className="contact-groups">
-              {contact.groups.map((g) => (
+              {[...new Set([...contact.groups, ...(contact.memberOf ?? [])])].map((g) => (
                 <span key={g} className="contact-group">
                   {g}
                 </span>

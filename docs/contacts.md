@@ -3,10 +3,17 @@
 Contacts shows your Nextcloud address books and the people on your server, grouped A to Z, with search and
 your contact groups.
 
-- **All contacts** lists everyone together: the people on your server and the contacts in your address
-  books. Someone who is both shows once.
+- **All contacts** lists everyone together: the people on your server, the contacts in your address
+  books, and those in Nextcloud's **Recently contacted** that are neither (marked with a small clock).
+  Someone who is in more than one shows once.
 - The sidebar keeps each part apart: the people on your server, each address book, **Recently contacted**
-  and your groups.
+  and your groups. Groups made in Apple Contacts (on a Mac or an iPhone syncing with Nextcloud) are groups
+  here too, with their members; they're shown, not changed.
+- Every card in your address books is listed. One without a name shows by its nickname, company, email
+  address or phone number. A card Hubbub can't read at all is never left out silently: the list says how
+  many cards in which address book couldn't be read, so you can look at them in Nextcloud Contacts.
+- Search finds people by name, email, company, and phone number however it's written (`070 111 22`
+  finds `+46 70 111 22 33`).
 - **Message**, **call**, **email** or **invite** someone to a meeting from their card.
 - **Add, edit and delete** contacts. Hubbub keeps everything in a card it doesn't show (pictures and other
   fields), and a contact changed elsewhere meanwhile is shown as it is now instead of being overwritten.

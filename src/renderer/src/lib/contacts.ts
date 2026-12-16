@@ -1,4 +1,5 @@
 import ICAL from 'ical.js'
+import { t } from '@renderer/i18n'
 import { decode, element, text } from './calendars'
 
 // Your Nextcloud address books (CardDAV): the people you keep in Nextcloud Contacts, including
@@ -44,10 +45,19 @@ export interface Contact {
   birthday?: string
   /** The contact's groups (CATEGORIES) */
   groups: string[]
+  /**
+   * Groups the contact is in as Apple Contacts keeps them (a group card listing its members), read only:
+   * shown and filtered by like `groups`, never written back as CATEGORIES
+   */
+  memberOf?: string[]
+  /** Where the name shown comes from, when the card has no name of its own: a nickname, the company, … */
+  nameFrom?: 'nickname' | 'organization' | 'email' | 'phone' | 'none'
   /** One of the server's users (in its Accounts book): their user id */
   userId?: string
   /** A card of yours about one of the server's users (X-HUBBUB-USERID), as a VIP card says who */
   linkedUser?: string
+  /** Their Federated Cloud ID ("bob@cloud.example"), as Nextcloud's recently contacted cards have it */
+  cloudId?: string
 }
 
 export interface AddressParts {
@@ -105,7 +115,10 @@ function photoOf(card: ICAL.Component): string | undefined {
   // vCard 3: PHOTO;ENCODING=b;TYPE=JPEG:<base64>
   const encoding = String(p.getParameter('encoding') ?? '').toLowerCase()
   if (encoding === 'b' || encoding === 'base64') {
-    const type = String(p.getParameter('type') ?? 'jpeg').toLowerCase()
+    // TYPE=JPEG, or (as Nextcloud's web app writes it) TYPE=image/jpeg
+    const type = String(p.getParameter('type') ?? 'jpeg')
+      .toLowerCase()
+      .replace(/^image\//, '')
     return `data:image/${type};base64,${v.replace(/\s+/g, '')}`
   }
   return undefined
@@ -134,65 +147,209 @@ export function formatAddress(a: AddressParts | undefined): string | undefined {
 const listOf = (v: unknown): string[] =>
   (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]).map((x) => String(x))
 
+/** What one address book's cards gave: the contacts, and the cards that aren't (groups, unreadable ones) */
+export interface AddressBookRead {
+  contacts: Contact[]
+  /** Cards that couldn't be read at all (shown as a count, never dropped silently) */
+  unreadable: number
+  /** Apple Contacts' group cards: not people, their names given to their members (memberOf) */
+  groups: number
+}
+
+/**
+ * A value read from a card, or `fallback` when it can't be: ical.js reads a value's type when it's
+ * asked for, and a card with one it can't read (BDAY;VALUE=text:circa 1960) loses that field, not the card
+ */
+function safe<T>(read: () => T, fallback: T): T {
+  try {
+    return read()
+  } catch {
+    return fallback
+  }
+}
+
+const stringOf = (card: ICAL.Component, name: string): string =>
+  safe(() => String(card.getFirstPropertyValue(name) ?? '').trim(), '')
+
+/** A group card of Apple Contacts (X-ADDRESSBOOKSERVER-KIND) or vCard 4 (KIND:group) */
+const isGroupCard = (card: ICAL.Component): boolean =>
+  [stringOf(card, 'x-addressbookserver-kind'), stringOf(card, 'kind')].some(
+    (k) => k.toLowerCase() === 'group'
+  )
+
+/** A card's UID as a group's members name it ("urn:uuid:…" or the UID itself) */
+const memberKey = (uid: string): string =>
+  uid
+    .trim()
+    .replace(/^urn:uuid:/i, '')
+    .toLowerCase()
+
+/** A line that says who a card is about, with a value */
+const WHO = /^(?:[\w-]+\.)?(?:FN|N|NICKNAME|ORG|EMAIL|TEL)(?:;[^:]*)?:.*[^;\s]/i
+
+/** One line of a card on its own, as ical.js reads it (to find the lines it can't) */
+const lineReads = (line: string): boolean => {
+  try {
+    ICAL.parse(`BEGIN:VCARD\r\nVERSION:3.0\r\n${line}\r\nEND:VCARD`)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * A card read, or what can be read of it: Nextcloud keeps cards other apps wrote as they were written, and
+ * a line ical.js can't read (an unclosed quote, an empty parameter) is left out rather than the whole card
+ */
+function cardOf(data: string): ICAL.Component | null {
+  try {
+    return new ICAL.Component(ICAL.parse(data))
+  } catch {
+    const lines = data
+      .replace(/\r?\n[ \t]/g, '')
+      .split(/\r?\n/)
+      .filter((l) => l.trim())
+    const body = lines.filter((l) => !/^(BEGIN|END):VCARD$/i.test(l.trim()))
+    const kept = body.filter(lineReads)
+    // Nothing left out, or nothing left that says who it is: not a card that can be shown
+    if (kept.length === body.length || !kept.some((l) => WHO.test(l))) return null
+    try {
+      return new ICAL.Component(ICAL.parse(['BEGIN:VCARD', ...kept, 'END:VCARD'].join('\r\n')))
+    } catch {
+      return null
+    }
+  }
+}
+
 /** The contacts of an address book from a CardDAV REPORT */
 export function parseContacts(xml: string, book: AddressBook): Contact[] {
+  return readAddressBook(xml, book).contacts
+}
+
+/**
+ * The contacts of an address book from a CardDAV REPORT, every card accounted for: a card without a name
+ * is named by its nickname, company, email or phone; an Apple group card names a group of its members;
+ * one that can't be read is counted
+ */
+export function readAddressBook(xml: string, book: AddressBook): AddressBookRead {
   const contacts: Contact[] = []
+  const groups: { name: string; members: string[] }[] = []
+  let unreadable = 0
   for (const response of element('response', xml)) {
     const data = decode(text('address-data', response))
     if (!data.includes('BEGIN:VCARD')) continue
-    let card: ICAL.Component
-    try {
-      card = new ICAL.Component(ICAL.parse(data))
-    } catch {
+    const card = cardOf(data)
+    if (!card) {
+      unreadable++
       continue
     }
-    const org = card.getFirstPropertyValue('org') as unknown
-    const n = card.getFirstPropertyValue('n') as unknown
-    const nParts = Array.isArray(n) ? n.map((x) => (Array.isArray(x) ? x.join(' ') : String(x ?? ''))) : []
-    const fromN = [nParts[1], nParts[0]].filter(Boolean).join(' ')
-    const parts = addressPartsOf(card)
-    const bday = card.getFirstPropertyValue('bday') as unknown
-    const uid = String(card.getFirstPropertyValue('uid') ?? '')
-    const emails = values(card, 'email')
-    const name = String(card.getFirstPropertyValue('fn') ?? '').trim() || fromN || emails[0]?.value
-    if (!name) continue
-    contacts.push({
-      uid: uid || `${book.href}#${contacts.length}`,
-      name,
-      emails,
-      phones: values(card, 'tel'),
-      organization:
-        (Array.isArray(org)
-          ? org.filter(Boolean).join(', ')
-          : String(org ?? '')
-              .split(';')
-              .filter(Boolean)
-              .join(', ')) || undefined,
-      title: String(card.getFirstPropertyValue('title') ?? '') || undefined,
-      address: formatAddress(parts),
-      addressParts: parts,
-      website: String(card.getFirstPropertyValue('url') ?? '') || undefined,
-      note: String(card.getFirstPropertyValue('note') ?? '') || undefined,
-      photo: photoOf(card),
-      book: book.href,
-      recent: book.generated === 'recent',
-      href: decode(text('href', response)) || undefined,
-      etag: decode(text('getetag', response)) || undefined,
-      vcard: data,
-      firstName: nParts[1] || undefined,
-      lastName: nParts[0] || undefined,
-      birthday: bday ? dateOnly(String(bday)) : undefined,
-      groups: card
-        .getAllProperties('categories')
-        .flatMap((p) => p.getValues().flatMap(listOf))
-        .map((g) => g.trim())
-        .filter(Boolean),
-      userId: book.generated === 'system' && uid ? uid : undefined,
-      linkedUser: String(card.getFirstPropertyValue('x-hubbub-userid') ?? '') || undefined
-    })
+    if (isGroupCard(card)) {
+      groups.push({
+        name: stringOf(card, 'fn') || stringOf(card, 'n').replace(/;+/g, ' ').trim(),
+        members: safe(
+          () =>
+            card
+              .getAllProperties('x-addressbookserver-member')
+              .concat(card.getAllProperties('member'))
+              .map((p) => memberKey(String(p.getFirstValue() ?? ''))),
+          []
+        )
+      })
+      continue
+    }
+    try {
+      contacts.push(contactOf(card, data, response, book, contacts.length))
+    } catch {
+      unreadable++
+    }
   }
-  return contacts
+  // Apple's groups: each member gets the group's name
+  for (const g of groups) {
+    if (!g.name) continue
+    const members = new Set(g.members)
+    for (const c of contacts)
+      if (members.has(memberKey(c.uid))) c.memberOf = [...new Set([...(c.memberOf ?? []), g.name])]
+  }
+  return { contacts, unreadable, groups: groups.length }
 }
+
+function contactOf(
+  card: ICAL.Component,
+  data: string,
+  response: string,
+  book: AddressBook,
+  index: number
+): Contact {
+  const org = safe(() => card.getFirstPropertyValue('org') as unknown, undefined)
+  const n = safe(() => card.getFirstPropertyValue('n') as unknown, undefined)
+  // family, given, additional, prefixes, suffixes
+  const nParts = Array.isArray(n)
+    ? n.map((x) => (Array.isArray(x) ? x.join(' ') : String(x ?? '')).trim())
+    : typeof n === 'string'
+      ? n.split(';').map((x) => x.trim())
+      : []
+  const fromN = [nParts[3], nParts[1], nParts[2], nParts[0], nParts[4]].filter(Boolean).join(' ')
+  const parts = safe(() => addressPartsOf(card), undefined)
+  const bday = safe(() => card.getFirstPropertyValue('bday') as unknown, undefined)
+  const uid = stringOf(card, 'uid')
+  const emails = safe(() => values(card, 'email'), [])
+  const phones = safe(() => values(card, 'tel'), [])
+  const organization =
+    (Array.isArray(org)
+      ? org.filter(Boolean).join(', ')
+      : String(org ?? '')
+          .split(';')
+          .filter(Boolean)
+          .join(', ')) || undefined
+  const nickname = stringOf(card, 'nickname').split(',')[0]?.trim()
+  // The card's name, else what it has: a nickname, the company, an address, a number
+  const named: [Contact['nameFrom'], string | undefined][] = [
+    [undefined, stringOf(card, 'fn') || fromN],
+    ['nickname', nickname],
+    ['organization', organization],
+    ['email', emails[0]?.value],
+    ['phone', phones[0]?.value]
+  ]
+  const [nameFrom, name] = named.find(([, v]) => v) ?? ['none', t('contacts:list.noName')]
+  return {
+    uid: uid || `${book.href}#${index}`,
+    name: name!,
+    ...(nameFrom ? { nameFrom } : {}),
+    emails,
+    phones,
+    organization,
+    title: stringOf(card, 'title') || undefined,
+    address: formatAddress(parts),
+    addressParts: parts,
+    website: stringOf(card, 'url') || undefined,
+    note: stringOf(card, 'note') || undefined,
+    photo: safe(() => photoOf(card), undefined),
+    book: book.href,
+    recent: book.generated === 'recent',
+    href: decode(text('href', response)) || undefined,
+    etag: decode(text('getetag', response)) || undefined,
+    vcard: data,
+    firstName: nParts[1] || undefined,
+    lastName: nParts[0] || undefined,
+    birthday: bday ? dateOnly(String(bday)) : undefined,
+    groups: safe(
+      () =>
+        card
+          .getAllProperties('categories')
+          .flatMap((p) => p.getValues().flatMap(listOf))
+          .map((g) => g.trim())
+          .filter(Boolean),
+      []
+    ),
+    userId: book.generated === 'system' && uid ? uid : undefined,
+    linkedUser: stringOf(card, 'x-hubbub-userid') || undefined,
+    cloudId: stringOf(card, 'cloud') || undefined
+  }
+}
+
+/** In a group: one of the card's own (CATEGORIES), or an Apple Contacts group it's a member of */
+export const inGroup = (c: Contact, name: string): boolean =>
+  c.groups.includes(name) || !!c.memberOf?.includes(name)
 
 /** A birthday as YYYY-MM-DD (or --MM-DD), from vCard's forms (19850412, 1985-04-12T00:00:00, --0412) */
 function dateOnly(v: string): string | undefined {
@@ -204,6 +361,9 @@ function dateOnly(v: string): string | undefined {
 export function searchContacts(contacts: Contact[], query: string, limit = 8): Contact[] {
   const q = query.trim().toLowerCase()
   if (!q) return []
+  // A number is found however it's spaced or written: 070-111 22 finds +46 70 111 22 33 (the leading 0
+  // is the one dialled at home instead of the country's code)
+  const digits = /^[\d\s+()./-]{3,}$/.test(q) ? q.replace(/\D/g, '').replace(/^0(?=\d{3})/, '') : ''
   const scored: [number, Contact][] = []
   for (const c of contacts) {
     const name = c.name.toLowerCase()
@@ -214,7 +374,8 @@ export function searchContacts(contacts: Contact[], query: string, limit = 8): C
     else if (
       name.includes(q) ||
       c.emails.some((e) => e.value.toLowerCase().includes(q)) ||
-      c.organization?.toLowerCase().includes(q)
+      c.organization?.toLowerCase().includes(q) ||
+      (digits.length >= 3 && c.phones.some((p) => p.value.replace(/\D/g, '').includes(digits)))
     )
       score = 1
     if (score) scored.push([score - (c.recent ? 0.5 : 0), c])
@@ -243,10 +404,11 @@ const byContactName = (a: Contact, b: Contact): number =>
   a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
 
 /**
- * Everyone, as one list: your own contacts (not the recently contacted) and the server's users. Someone
- * who is both is one entry: your contact, with their user id for messages and calls. A card is matched
- * to the user it is about (X-HUBBUB-USERID), else by an email address. `server` is the server's users
- * alone, with the same entries for those you keep a contact for.
+ * Everyone, as one list: your own contacts, the server's users, and the recently contacted that are
+ * neither (by their addresses; marked `recent`). Someone who is both a contact and a user is one entry:
+ * your contact, with their user id for messages and calls. A card is matched to the user it is about
+ * (X-HUBBUB-USERID), else by an email address. `server` is the server's users alone, with the same entries
+ * for those you keep a contact for.
  */
 export function mergeEveryone(saved: Contact[], people: Contact[]): { all: Contact[]; server: Contact[] } {
   const byUser = new Map<string, Contact>()
@@ -259,8 +421,13 @@ export function mergeEveryone(saved: Contact[], people: Contact[]): { all: Conta
   /** The merged entry for each user that has one */
   const merged = new Map<string, Contact>()
   const own: Contact[] = []
+  const recent: Contact[] = []
   for (const c of saved) {
-    if (c.recent || c.userId) continue
+    if (c.userId) continue
+    if (c.recent) {
+      recent.push(c)
+      continue
+    }
     const person =
       (c.linkedUser && byUser.get(c.linkedUser)) ||
       c.emails.map((e) => byEmail.get(e.value.toLowerCase())).find(Boolean)
@@ -274,6 +441,16 @@ export function mergeEveryone(saved: Contact[], people: Contact[]): { all: Conta
   }
   const server = people.filter((p) => p.userId).map((p) => merged.get(p.userId!) ?? p)
   const all = [...own, ...people.filter((p) => p.userId && !merged.has(p.userId))]
+  // The recently contacted that aren't someone already listed (nor each other, by address). One of the
+  // server's users has their Cloud ID there ("bob@cloud.example"), often with no address
+  const known = new Set(all.flatMap((c) => c.emails.map((e) => e.value.toLowerCase())))
+  for (const c of recent) {
+    const keys = c.emails.map((e) => e.value.toLowerCase())
+    const cloudUser = c.cloudId?.slice(0, c.cloudId.lastIndexOf('@'))
+    if (keys.some((k) => known.has(k)) || (cloudUser && byUser.has(cloudUser))) continue
+    for (const k of keys) known.add(k)
+    all.push(c)
+  }
   return { all: all.sort(byContactName), server: server.sort(byContactName) }
 }
 
@@ -296,7 +473,8 @@ export const emptyAddress = (): AddressParts => ({ street: '', city: '', region:
 
 export function draftOf(c: Contact | undefined): ContactDraft {
   return {
-    firstName: c?.firstName ?? (c && !c.lastName ? c.name : ''),
+    // A card without a name of its own is shown by its company or number: that isn't a first name
+    firstName: c?.firstName ?? (c && !c.lastName && !c.nameFrom ? c.name : ''),
     lastName: c?.lastName ?? '',
     organization: c?.organization ?? '',
     title: c?.title ?? '',

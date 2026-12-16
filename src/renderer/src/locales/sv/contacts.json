@@ -22,7 +22,11 @@
     "noneYet": "Inga kontakter här än",
     "alsoSearchingServer": "Söker även på servern…",
     "loadingMore": "Läser in fler…",
-    "emptyText": "Välj någon till vänster, eller lägg till en ny kontakt."
+    "emptyText": "Välj någon till vänster, eller lägg till en ny kontakt.",
+    "noName": "Utan namn",
+    "recent": "Nyligen kontaktad: i Nextclouds adressbok över personer du har skrivit till eller delat med",
+    "unreadable_one": "{{count}} kort i {{book}} kunde inte läsas och visas inte. Det kan ha skrivits av en annan app på ett sätt som Hubbub inte förstår; öppna det i Kontakter i Nextcloud för att se det.",
+    "unreadable_other": "{{count}} kort i {{book}} kunde inte läsas och visas inte. De kan ha skrivits av en annan app på ett sätt som Hubbub inte förstår; öppna dem i Kontakter i Nextcloud för att se dem."
   },
   "card": {
     "message": "Meddelande",

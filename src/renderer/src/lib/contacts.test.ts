@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  draftOf,
+  inGroup,
   mergeEveryone,
   parseAddressBooks,
   parseContacts,
+  readAddressBook,
   searchContacts,
   serverPerson,
   type AddressBook,
@@ -78,6 +81,113 @@ describe('parseContacts', () => {
   })
 })
 
+describe('readAddressBook', () => {
+  it('names a card without a name by its nickname, company, email or phone', () => {
+    const { contacts } = readAddressBook(
+      report([
+        vcard(['UID:n', 'N:;;;;', 'FN:', 'NICKNAME:Buddy,Pal']),
+        vcard(['UID:o', 'N:;;;;', 'FN:', 'ORG:Acme AB;', 'X-ABShowAs:COMPANY', 'TEL:+46 31 1']),
+        vcard(['UID:t', 'N:;;;;', 'FN:', 'TEL;TYPE=CELL:+46 76 001 12 34']),
+        vcard(['UID:x', 'FN:', 'NOTE:nothing else'])
+      ]),
+      book
+    )
+    expect(contacts.map((c) => [c.name, c.nameFrom])).toEqual([
+      ['Buddy', 'nickname'],
+      ['Acme AB', 'organization'],
+      ['+46 76 001 12 34', 'phone'],
+      ['No name', 'none']
+    ])
+    // Editing one of them doesn't take the company or number for a first name
+    expect(draftOf(contacts[1]).firstName).toBe('')
+  })
+
+  it('names by all of N, in reading order', () => {
+    const [c] = parseContacts(report([vcard(['UID:a', 'N:Berg;Anna;Maria;Dr;PhD'])]), book)
+    expect(c.name).toBe('Dr Anna Maria Berg PhD')
+  })
+
+  it('keeps a card whose field can’t be read, without that field', () => {
+    const { contacts, unreadable } = readAddressBook(
+      report([
+        vcard(['UID:b', 'FN:Old Friend', 'BDAY;VALUE=text:circa 1960', 'EMAIL:old@example.org']),
+        vcard(['UID:r', 'FN:Rev Odd', 'REV:20261203T00025Z'])
+      ]),
+      book
+    )
+    expect(unreadable).toBe(0)
+    expect(contacts.map((c) => [c.name, c.birthday, c.emails[0]?.value])).toEqual([
+      ['Old Friend', undefined, 'old@example.org'],
+      ['Rev Odd', undefined, undefined]
+    ])
+  })
+
+  it('reads what it can of a card with a line it can’t read', () => {
+    const { contacts, unreadable } = readAddressBook(
+      report([
+        vcard(['UID:q', 'FN:Quote Card', 'EMAIL;TYPE="work:a@b.example', 'TEL:+46 70 1']),
+        vcard(['UID:e', 'FN:Empty Param', 'X-FOO;:v', 'EMAIL:e@b.example'])
+      ]),
+      book
+    )
+    expect(unreadable).toBe(0)
+    expect(contacts.map((c) => [c.name, c.emails.map((e) => e.value), c.phones.length])).toEqual([
+      ['Quote Card', [], 1],
+      ['Empty Param', ['e@b.example'], 0]
+    ])
+  })
+
+  it('counts the cards it can’t read instead of leaving them out silently', () => {
+    const { contacts, unreadable } = readAddressBook(
+      report([
+        vcard(['UID:ok', 'FN:Fine']),
+        'BEGIN:VCARD&#13;\nVERSION:3.0&#13;\nbroken line&#13;\nEND:VCARD'
+      ]),
+      book
+    )
+    expect(contacts.map((c) => c.name)).toEqual(['Fine'])
+    expect(unreadable).toBe(1)
+  })
+
+  it('reads Apple groups as groups of their members, not as people', () => {
+    const { contacts, groups } = readAddressBook(
+      report([
+        vcard([
+          'UID:A1',
+          'FN:Anna Berg',
+          'item1.EMAIL;type=INTERNET;type=pref:anna@example.org',
+          'item1.X-ABLabel:_$!<Other>!$_'
+        ]),
+        vcard(['UID:B2', 'FN:Bo Ek']),
+        vcard([
+          'UID:G1',
+          'N:Family',
+          'FN:Family',
+          'X-ADDRESSBOOKSERVER-KIND:group',
+          'X-ADDRESSBOOKSERVER-MEMBER:urn:uuid:a1'
+        ])
+      ]),
+      book
+    )
+    expect(groups).toBe(1)
+    expect(contacts.map((c) => [c.name, c.memberOf])).toEqual([
+      ['Anna Berg', ['Family']],
+      ['Bo Ek', undefined]
+    ])
+    expect(contacts[0].emails).toEqual([{ value: 'anna@example.org', type: undefined }])
+    expect(inGroup(contacts[0], 'Family')).toBe(true)
+    expect(inGroup(contacts[1], 'Family')).toBe(false)
+  })
+
+  it('reads a picture whose type is written as a media type', () => {
+    const [c] = parseContacts(
+      report([vcard(['UID:p', 'FN:P', 'PHOTO;ENCODING=b;TYPE=image/png:iVBORw0K'])]),
+      book
+    )
+    expect(c.photo).toBe('data:image/png;base64,iVBORw0K')
+  })
+})
+
 describe('searchContacts', () => {
   const list = parseContacts(
     report([
@@ -92,6 +202,12 @@ describe('searchContacts', () => {
     expect(searchContacts(list, 'customer ab').map((c) => c.name)).toEqual(['Maria Customer'])
     expect(searchContacts(list, 'erik@').map((c) => c.name)).toEqual(['Erik Partner'])
     expect(searchContacts(list, ' ')).toEqual([])
+  })
+
+  it('finds a number however it’s spaced', () => {
+    const phones = parseContacts(report([vcard(['UID:t', 'FN:', 'TEL:+46 70 111 22 33'])]), book)
+    expect(searchContacts(phones, '0701112').map((c) => c.name)).toEqual(['+46 70 111 22 33'])
+    expect(searchContacts(phones, '111 22').length).toBe(1)
   })
 })
 
@@ -136,10 +252,23 @@ describe('mergeEveryone', () => {
     expect(all[0]).toMatchObject({ name: 'Carl C', userId: 'carl' })
   })
 
-  it('leaves out the recently contacted, and server users read from the address book', () => {
+  it('adds the recently contacted that are no one already listed, and leaves out server users’ cards', () => {
     const recent = card('Recent', ['r@example.org'], { recent: true })
-    const { all } = mergeEveryone([recent, { ...anna }], [ben])
-    expect(all.map((c) => c.name)).toEqual(['Ben Okafor'])
+    const again = card('Again', ['R@example.org'], { recent: true })
+    const ownToo = card('Zoe (recent)', ['zoe@example.org'], { recent: true })
+    const userToo = card('Ben (recent)', ['ben@example.com'], { recent: true })
+    // Nextcloud keeps a user you shared with by their Cloud ID, without an address
+    const cloud = card('Anna (recent)', [], { recent: true, cloudId: 'anna@https://cloud.example' })
+    const { all } = mergeEveryone(
+      [recent, again, ownToo, userToo, cloud, card('Zoe', ['zoe@example.org']), { ...anna }],
+      [ben, anna]
+    )
+    expect(all.map((c) => [c.name, c.recent])).toEqual([
+      ['Anna Berg', false],
+      ['Ben Okafor', false],
+      ['Recent', true],
+      ['Zoe', false]
+    ])
   })
 
   it('shows two of your cards for one user both with the user', () => {
