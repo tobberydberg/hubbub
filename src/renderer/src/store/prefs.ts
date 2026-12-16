@@ -10,6 +10,7 @@ import type { SidebarPart } from '@renderer/lib/sidebar'
 import type { TaskSort } from '@renderer/lib/tasks'
 import type { Corner } from '@renderer/calls/selfview'
 import type { PeoplePlacement } from '@renderer/calls/people-placement'
+import type { CallControls } from '@renderer/calls/controls'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { PlaceFilters } from '@renderer/lib/mail-list-view'
 import type { OpenGroup } from '@renderer/lib/open-outside'
@@ -270,6 +271,13 @@ export interface PrefsState {
   callSpeakerCorner: Corner
   /** Your own video is shown mirrored to you, like a mirror (others always see it the right way round) */
   callMirrorSelf: boolean
+  /**
+   * Where a call's controls show while you're elsewhere in Hubbub: at the bottom of the sidebar, on the left
+   * bar above your servers (the sidebar with the dock style), or nowhere
+   */
+  callControls: CallControls
+  /** The call at the bottom of the sidebar: everything (people, devices, sharing), or a compact one */
+  callSidebarStyle: 'full' | 'compact'
   /** A small window with the call, on top of other apps, while Hubbub's window with the call isn't in front */
   callMiniWindow: boolean
   /** Where you last put that window on the screen; null puts it in the bottom right corner */
@@ -517,6 +525,8 @@ export const usePrefs = create<PrefsState>()(
       callSelfInGrid: 'last',
       callSpeakerCorner: 'top-right',
       callMirrorSelf: true,
+      callControls: 'sidebar',
+      callSidebarStyle: 'compact',
       callMiniWindow: true,
       callMiniPos: null,
       incomingCallStyle: 'window',

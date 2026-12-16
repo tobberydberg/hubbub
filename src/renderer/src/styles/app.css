@@ -3943,6 +3943,139 @@ textarea.input {
   background: var(--dnd-indicator);
 }
 
+/* The compact call in the sidebar: the conversation and the time on one line, then the main buttons */
+.call-widget.compact {
+  gap: 8px;
+  padding: 8px 10px;
+}
+.call-widget.compact .cw-head {
+  gap: 6px;
+  flex: none;
+}
+.call-widget.compact .cw-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+}
+.cw-time {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--sb-72);
+  font-variant-numeric: tabular-nums;
+}
+.call-widget.compact .cw-btn {
+  width: 34px;
+}
+.call-widget.compact .cw-btn.leave {
+  margin-left: 0;
+}
+.cw-back {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 8px;
+  border-radius: var(--radius);
+  background: var(--button-bg);
+  color: var(--button-color);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.cw-back span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cw-back:hover {
+  filter: brightness(1.08);
+}
+
+/* The call on the left bar, above the servers: stacked buttons in a green frame */
+.rail-call {
+  flex-shrink: 0;
+  margin-top: auto;
+  width: 54px;
+  padding: 7px 0;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: color-mix(in srgb, var(--online-indicator) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--online-indicator) 50%, transparent);
+  color: var(--sidebar-text);
+}
+/* The servers follow right under it */
+.rail-call + .rail-servers {
+  margin-top: 0;
+}
+.rail-call-time {
+  max-width: 100%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 3px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--online-indicator) 55%, var(--sidebar-text));
+}
+.rail-call-time span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-call-time .cw-dot {
+  width: 6px;
+  height: 6px;
+}
+.rail-call-time:hover {
+  background: var(--sb-16);
+}
+.rail-btn {
+  width: 42px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--sb-16);
+  color: var(--sidebar-text);
+}
+.rail-btn:hover:not(:disabled) {
+  background: var(--sb-24);
+}
+.rail-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.rail-btn.off {
+  background: color-mix(in srgb, var(--dnd-indicator) 24%, transparent);
+}
+.rail-btn.leave {
+  background: var(--dnd-indicator);
+  color: #fff;
+}
+.rail-btn.back {
+  background: var(--button-bg);
+  color: var(--button-color);
+}
+.rail-btn.leave:hover,
+.rail-btn.back:hover {
+  filter: brightness(1.08);
+}
+@media (forced-colors: active) {
+  .rail-call,
+  .rail-btn,
+  .cw-back {
+    border: 1px solid ButtonText;
+  }
+}
+
 .incoming-calls {
   position: fixed;
   top: 56px;

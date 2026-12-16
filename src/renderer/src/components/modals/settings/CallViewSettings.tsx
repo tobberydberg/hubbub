@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next'
+import { callControlsAt, type CallControls } from '@renderer/calls/controls'
 import type { Corner } from '@renderer/calls/selfview'
 import { usePrefs } from '@renderer/store/prefs'
 import { Toggle } from '../../common/Modal'
 import { Row } from './ui'
 
-// Settings → Chat and calls → Calls: how the call shows you, and the mini call window.
+// Settings → Chat and calls → Calls: how the call shows you (The call view), and where the call is while you're
+// elsewhere in Hubbub or in another app (During a call).
 
 const CORNERS: Corner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
 
@@ -96,12 +98,42 @@ function CornerPicker({
   )
 }
 
-export function MiniWindowSetting() {
+/** Where the call is while you're elsewhere in Hubbub, and the mini call window while you're in another app */
+export function CallControlSettings() {
   const { t } = useTranslation('settings')
-  const on = usePrefs((s) => s.callMiniWindow)
+  const prefs = usePrefs()
+  const dock = prefs.railStyle === 'dock'
+  const inSidebar = callControlsAt(prefs.callControls, prefs.railStyle) === 'sidebar'
   return (
-    <Row title={t('callsUx.mini.title')} sub={t('callsUx.mini.sub')}>
-      <Toggle on={on} onChange={(v) => usePrefs.getState().set({ callMiniWindow: v })} />
-    </Row>
+    <>
+      <Row
+        title={t('callsUx.controls.title')}
+        sub={dock ? `${t('callsUx.controls.sub')} ${t('callsUx.controls.dock')}` : t('callsUx.controls.sub')}
+      >
+        <select
+          className="setting-select"
+          value={prefs.callControls}
+          onChange={(e) => prefs.set({ callControls: e.target.value as CallControls })}
+        >
+          <option value="sidebar">{t('callsUx.controls.sidebar')}</option>
+          <option value="rail">{t('callsUx.controls.rail')}</option>
+          <option value="off">{t('callsUx.controls.off')}</option>
+        </select>
+      </Row>
+      <Row title={t('callsUx.sidebarStyle.title')} sub={t('callsUx.sidebarStyle.sub')}>
+        <select
+          className="setting-select"
+          value={prefs.callSidebarStyle}
+          disabled={!inSidebar}
+          onChange={(e) => prefs.set({ callSidebarStyle: e.target.value as typeof prefs.callSidebarStyle })}
+        >
+          <option value="compact">{t('callsUx.sidebarStyle.compact')}</option>
+          <option value="full">{t('callsUx.sidebarStyle.full')}</option>
+        </select>
+      </Row>
+      <Row title={t('callsUx.mini.title')} sub={t('callsUx.mini.sub')}>
+        <Toggle on={prefs.callMiniWindow} onChange={(v) => prefs.set({ callMiniWindow: v })} />
+      </Row>
+    </>
   )
 }

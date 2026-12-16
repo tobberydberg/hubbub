@@ -14,7 +14,7 @@ import { ChatLayoutSettings } from '../ChatLayoutSettings'
 import { FocusSettings } from '../FocusSettings'
 import { LanguageSection } from './LanguageSection'
 import { RailSettings } from './RailSettings'
-import { CallViewSettings, MiniWindowSetting } from './CallViewSettings'
+import { CallControlSettings, CallViewSettings } from './CallViewSettings'
 import { NotificationKinds } from './NotificationKinds'
 import { More, Row, Section } from './ui'
 
@@ -278,7 +278,6 @@ export function ChatPage() {
             <option value="popout">{t('chat.callStartView.popout')}</option>
           </select>
         </Row>
-        <MiniWindowSetting />
         <More>
           <Row title={t('chat.shareRecordings.title')} sub={t('chat.shareRecordings.sub')}>
             <Toggle on={prefs.shareRecordings} onChange={(v) => prefs.set({ shareRecordings: v })} />
@@ -287,6 +286,9 @@ export function ChatPage() {
       </Section>
       <Section page="chat" id="call-view">
         <CallViewSettings />
+      </Section>
+      <Section page="chat" id="during-call">
+        <CallControlSettings />
       </Section>
       <Section page="chat" id="devices" intro={devices.unnamed ? t('chat.devicesUnnamed') : undefined}>
         <Row title={t('chat.microphone')}>

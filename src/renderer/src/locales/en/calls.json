@@ -300,6 +300,11 @@
       "alone": "Only you so far",
       "back": "Back to the call",
       "hide": "Hide — you stay in the call"
+    },
+    "compact": {
+      "back": "Back to call",
+      "devicesAudio": "Right-click to choose the microphone or speaker",
+      "devicesVideo": "Right-click to choose the camera"
     }
   }
 }

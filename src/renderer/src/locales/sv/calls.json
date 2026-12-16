@@ -300,6 +300,11 @@
       "alone": "Bara du än så länge",
       "back": "Tillbaka till samtalet",
       "hide": "Dölj – du är kvar i samtalet"
+    },
+    "compact": {
+      "back": "Till samtalet",
+      "devicesAudio": "Högerklicka för att välja mikrofon eller högtalare",
+      "devicesVideo": "Högerklicka för att välja kamera"
     }
   }
 }

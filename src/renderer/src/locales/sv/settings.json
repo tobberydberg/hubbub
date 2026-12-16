@@ -82,7 +82,8 @@
       "writing": "Skriva meddelanden",
       "calls": "Samtal",
       "devices": "Ljud och video",
-      "call-view": "Samtalsvyn"
+      "call-view": "Samtalsvyn",
+      "during-call": "Under ett samtal"
     },
     "mail": {
       "mail-accounts": "E-postkonton",
@@ -1330,7 +1331,9 @@
       "mirror": "spegel spegelvänd vänd kamera",
       "mini": "litet fönster kompakt svävande alltid överst bild i bild samtal",
       "selfInGrid": "egen video själv rutnät ordning först sist plats ruta",
-      "corner": "hörn egen video liten ruta plats svävande nere uppe höger vänster"
+      "corner": "hörn egen video liten ruta plats svävande nere uppe höger vänster",
+      "controls": "samtalskontroller samtal sidofält vänsterfält av under ett samtal lägg på mikrofon",
+      "sidebarStyle": "kompakt fullständig samtal sidofält"
     },
     "selfInGrid": {
       "title": "Din egen video i rutnätet",
@@ -1345,6 +1348,20 @@
       "top-right": "Uppe till höger",
       "bottom-left": "Nere till vänster",
       "bottom-right": "Nere till höger"
+    },
+    "controls": {
+      "title": "Samtalskontroller",
+      "sub": "Var de visas när du är någon annanstans i Hubbub.",
+      "dock": "Med dockan under sidofältet finns inget vänsterfält, så då visas de i sidofältet.",
+      "sidebar": "I sidofältet",
+      "rail": "I vänsterfältet",
+      "off": "Av"
+    },
+    "sidebarStyle": {
+      "title": "I sidofältet",
+      "sub": "Kompakt: konversationen, tiden, mikrofon, kamera, lägg på och Tillbaka till samtalet. Fullständig visar även personerna, skärmdelning med mera.",
+      "compact": "Kompakt",
+      "full": "Fullständig"
     }
   },
   "filesOpen": {

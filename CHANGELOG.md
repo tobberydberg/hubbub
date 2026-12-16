@@ -6,6 +6,15 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **The call on the left bar, or compact in the sidebar**: while you're elsewhere in Hubbub, the call at the
+  bottom of the sidebar is now compact: the conversation, the time, mute, camera, hang up and **Back to
+  call** (right-click mute or the camera to pick the device). **Settings → Chat and calls → Calls → During a
+  call** brings back the full one, puts the call on the left bar instead (a small card in a green frame
+  just above your servers, with the same buttons), or leaves it out. The mini call window's switch has
+  moved there too.
+
 ### Changed
 
 - **Your own video comes last in a call's grid**, after the others, and your small floating tile starts in

@@ -82,7 +82,8 @@
       "writing": "Writing messages",
       "calls": "Calls",
       "devices": "Audio and video",
-      "call-view": "The call view"
+      "call-view": "The call view",
+      "during-call": "During a call"
     },
     "mail": {
       "mail-accounts": "Mail accounts",
@@ -1330,7 +1331,9 @@
       "mirror": "mirror flip camera self view",
       "mini": "mini window compact floating always on top picture in picture call",
       "selfInGrid": "own video self grid order first last position tile",
-      "corner": "corner self view small tile position floating bottom right left top"
+      "corner": "corner self view small tile position floating bottom right left top",
+      "controls": "call controls widget sidebar left bar rail off during a call hang up mute",
+      "sidebarStyle": "compact full call widget sidebar"
     },
     "selfInGrid": {
       "title": "Your own video in the grid",
@@ -1345,6 +1348,20 @@
       "top-right": "Top right",
       "bottom-left": "Bottom left",
       "bottom-right": "Bottom right"
+    },
+    "controls": {
+      "title": "Call controls",
+      "sub": "Where they show while you're elsewhere in Hubbub.",
+      "dock": "With the dock under the sidebar there's no left bar, so they show in the sidebar then.",
+      "sidebar": "In the sidebar",
+      "rail": "On the left bar",
+      "off": "Off"
+    },
+    "sidebarStyle": {
+      "title": "In the sidebar",
+      "sub": "Compact: the conversation, the time, mute, camera, hang up and Back to call. Full adds the people, sharing and more.",
+      "compact": "Compact",
+      "full": "Full"
     }
   },
   "filesOpen": {

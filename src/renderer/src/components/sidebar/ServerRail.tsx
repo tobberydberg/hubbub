@@ -13,6 +13,7 @@ import { Menu, MenuItem, MenuSeparator, type Anchor } from '../common/Menu'
 import { announce } from '../common/a11y'
 import { useRovingList } from '../common/roving'
 import { MicrosoftRail } from './MicrosoftRail'
+import { RailCall } from '../calls/RailCall'
 import { BarMore, moveKey, RailButton, RailMenu, useRailMoves, type RailMenuState } from './RailParts'
 import { countText, ServerStatus, useRailItems } from './rail-items'
 
@@ -203,6 +204,8 @@ export function ServerRail() {
           <Apps a={active} simple={simple} />
         </div>
       )}
+      {/* The call, when its controls go on the left bar (Settings → Chat and calls → During a call) */}
+      <RailCall />
       <div className="rail-servers">
         {!simple &&
           order.map((id, i) => {

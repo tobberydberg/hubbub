@@ -53,6 +53,13 @@ time you share your screen.
   line saying who's speaking. The small box shows whoever talks, and waits a moment before it turns to
   someone else, so a short "mm" doesn't move it. Drag it to any corner. Hubbub remembers your choice for
   the next calls.
+- **While you're elsewhere in Hubbub** (in Mail, the calendar, another conversation), the call stays at hand
+  at the bottom of the sidebar: compactly, with the conversation, the time, mute, camera, hang up and **Back
+  to call**. Right-click mute or the camera for the microphone, speaker or camera to use. **Settings → Chat and
+  calls → Calls → During a call** chooses: **Call controls** in the sidebar, **on the left bar** (a small
+  card in a green frame just above your servers; point at it for the conversation's name), or off; and **In
+  the sidebar**, **Compact** or **Full** (also the people, sharing and adding people). With the dock under
+  the sidebar there's no left bar, so they show in the sidebar.
 - **Pop the call out** into its own window and keep chatting in the main one. Closing that window puts the
   call back in the sidebar; it doesn't hang up.
 - **The mini call window**: whenever you're in a call and neither Hubbub's window nor the popped-out call has
