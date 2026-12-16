@@ -48,7 +48,8 @@
       "calendar": {
         "calendars": "Kalendrar",
         "view": "Visning och uppgifter",
-        "meetings": "Möten"
+        "meetings": "Möten",
+        "places": "Platser"
       }
     },
     "pages": "Inställningssidor",
@@ -100,7 +101,8 @@
     "calendar": {
       "access": "Vad Hubbub får göra",
       "view": "Visning",
-      "meetings": "Möten"
+      "meetings": "Möten",
+      "places": "Platser"
     },
     "search": {
       "find-channel": "Hitta kanal",
@@ -1096,6 +1098,17 @@
     "meetingNotesEditable": {
       "title": "Låt alla inbjudna redigera anteckningarna",
       "sub": "Nya anteckningar för möten du organiserar delas med varje inbjuden person som finns på din server, för redigering i Hubbub eller Nextcloud. Personer inbjudna via e-post får en länk med bara läsrätt när du delar anteckningarna. Varje mötes hubb kan stänga av det."
+    },
+    "placeLookup": {
+      "title": "Slå upp adresser med OpenStreetMap",
+      "sub": "Tryck Enter eller på sökknappen i en händelses plats för att hitta adressen och dess position på kartan. Det du skrev i platsen skickas då till openstreetmap.org, och inget annat. Av: inget skickas."
+    },
+    "mapService": {
+      "title": "Öppna platser i",
+      "sub": "Var Öppna i karta visar en händelses plats, i webbläsaren.",
+      "osm": "OpenStreetMap",
+      "google": "Google Maps",
+      "apple": "Apple Kartor"
     }
   },
   "searchPage": {
@@ -1306,7 +1319,9 @@
     "mailLabels": "etiketter taggar kategorier färger byt namn ta bort ny hantera nyckelord",
     "mailQuota": "kvot postlåda storlek lagring utrymme full användning största",
     "mailBlocked": "blockera blockerad avsändare skräppost spam domän",
-    "mailReaderPlace": "läsruta förhandsvisning layout under höger av fönster dubbelklick delning"
+    "mailReaderPlace": "läsruta förhandsvisning layout under höger av fönster dubbelklick delning",
+    "placeLookup": "openstreetmap nominatim adress plats sök karta position geo",
+    "mapService": "öppna i karta plats adress google apple kartor openstreetmap"
   },
   "callsUx": {
     "selfView": {

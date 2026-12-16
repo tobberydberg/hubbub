@@ -404,7 +404,13 @@
     "inviteEmail": "Invite {{email}}",
     "byEmail": "by email",
     "talkShort": "Talk",
-    "guestPasswordShort": "Guest password"
+    "guestPasswordShort": "Guest password",
+    "placeSearch": "Search OpenStreetMap for this address",
+    "placeSearching": "Searching OpenStreetMap…",
+    "placeFailed": "Couldn’t search: {{error}}",
+    "placeNone": "No address found for “{{query}}”.",
+    "placeBy": "Search by OpenStreetMap ·",
+    "placeCopyright": "© OpenStreetMap contributors"
   },
   "menu": {
     "deleteOccurrence": "Delete this occurrence?",
@@ -442,7 +448,8 @@
     "openNextcloud": "Open in Nextcloud Calendar",
     "delete": "Delete…",
     "moveHere": "Move “{{title}}” here",
-    "pasteHere": "Paste “{{title}}” here"
+    "pasteHere": "Paste “{{title}}” here",
+    "openInMap": "Open in map"
   },
   "rsvp": {
     "yes": "Yes",
@@ -474,7 +481,8 @@
     "deleteWhich": "Delete only this one, or the whole series?",
     "deleteTold": "Delete the event? The invited people are told.",
     "thisOne": "This one",
-    "allOfThem": "All of them"
+    "allOfThem": "All of them",
+    "openInMap": "Open in map"
   },
   "findTime": {
     "youBusy": "you are busy then",

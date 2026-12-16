@@ -103,7 +103,7 @@ describe('What shows', () => {
       'invitations',
       'offline'
     ])
-    expect(ids('calendar')).toEqual(['calendars', 'view', 'meetings'])
+    expect(ids('calendar')).toEqual(['calendars', 'view', 'meetings', 'places'])
     expect(ids('notifications')).toEqual(['general', 'kinds', 'focus', 'away'])
     expect(ids('accounts')).toEqual([])
   })

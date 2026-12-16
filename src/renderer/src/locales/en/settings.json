@@ -48,7 +48,8 @@
       "calendar": {
         "calendars": "Calendars",
         "view": "View and tasks",
-        "meetings": "Meetings"
+        "meetings": "Meetings",
+        "places": "Places"
       }
     },
     "pages": "Settings pages",
@@ -100,7 +101,8 @@
     "calendar": {
       "access": "What Hubbub may do",
       "view": "View",
-      "meetings": "Meetings"
+      "meetings": "Meetings",
+      "places": "Places"
     },
     "search": {
       "find-channel": "Find channel",
@@ -1096,6 +1098,17 @@
     "meetingNotesEditable": {
       "title": "Let everyone invited edit the notes",
       "sub": "New notes of meetings you organize are shared with each person invited who is on your server, to edit in Hubbub or Nextcloud. People invited by mail get a view-only link when you share the notes. Each meeting’s hub can turn it off."
+    },
+    "placeLookup": {
+      "title": "Look up addresses with OpenStreetMap",
+      "sub": "In an event’s place, press Enter or the search button to find the address and its position on the map. What you typed in the place is then sent to openstreetmap.org, and nothing else. Off: nothing is sent."
+    },
+    "mapService": {
+      "title": "Open places in",
+      "sub": "Where Open in map shows an event’s place, in your browser.",
+      "osm": "OpenStreetMap",
+      "google": "Google Maps",
+      "apple": "Apple Maps"
     }
   },
   "searchPage": {
@@ -1306,7 +1319,9 @@
     "mailLabels": "labels tags categories colours colors rename delete new manage keywords",
     "mailQuota": "quota mailbox size storage space full usage biggest",
     "mailBlocked": "block blocked sender spam junk domain unblock",
-    "mailReaderPlace": "reading pane preview layout below right off window double-click split"
+    "mailReaderPlace": "reading pane preview layout below right off window double-click split",
+    "placeLookup": "openstreetmap nominatim address place location search map position geo",
+    "mapService": "open in map place location address google apple maps openstreetmap"
   },
   "callsUx": {
     "selfView": {

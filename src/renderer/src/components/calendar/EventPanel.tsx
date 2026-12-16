@@ -18,6 +18,8 @@ import {
 } from 'lucide-react'
 import { placeOf, type Answer, type EventPerson } from '@renderer/lib/caldav'
 import { isMsHref } from '@renderer/lib/graph-map'
+import { eventMapLink } from '@renderer/lib/places'
+import { usePrefs } from '@renderer/store/prefs'
 import { formatDate, formatEventTime, reminderText } from '@renderer/lib/calendar-time'
 import { fold, type Person } from '@renderer/lib/people'
 import { setApp, useApp } from '@renderer/store/app'
@@ -91,6 +93,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   const [onlyThis, setOnlyThis] = useState(false)
   const [moving, setMoving] = useState(false)
   const access = useCalendarAccess(accountId)
+  const mapService = usePrefs((s) => s.mapService)
 
   useEffect(() => {
     void loadDirectory(accountId)
@@ -119,6 +122,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   }
 
   const place = placeOf(event)
+  const mapUrl = eventMapLink(mapService, event)
   const now = Date.now()
   const live = event.start - 10 * 60_000 <= now && now < event.end
   const invited = dedupe([...(event.organizer ? [event.organizer] : []), ...event.attendees])
@@ -226,11 +230,21 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
             </span>
           </div>
         )}
-        {place && (
-          <div>
+        {(place || mapUrl) && (
+          <div className="event-place">
             <MapPin size={16} />
             <span>
-              <Linkified text={place} />
+              {place && <Linkified text={place} />}
+              {mapUrl && (
+                <button
+                  type="button"
+                  className="link-btn event-map-link"
+                  title={mapUrl}
+                  onClick={() => void window.hubbub.app.openExternal(mapUrl)}
+                >
+                  {t('panel.openInMap')}
+                </button>
+              )}
             </span>
           </div>
         )}

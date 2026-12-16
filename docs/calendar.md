@@ -52,6 +52,13 @@ View and tasks).
   **Hidden**, where they don't see it at all, though people booking a meeting with you still see the time
   as busy. You always see your own events in full. Such events have a small lock in the calendar. In a
   Microsoft 365 calendar the choice is Outlook's **Private**.
+- **Addresses from OpenStreetMap**: turn on **Settings → Calendar → Places → Look up addresses with
+  OpenStreetMap**, then type an address in the place and press <kbd>Enter</kbd> (or the search button in the
+  field). Pick one of the addresses found: the place gets the address, and the event keeps where it is on the
+  map. Hubbub searches only when you ask (never as you type), and what you typed in the place is all that's
+  sent, to openstreetmap.org. Typing in the place again forgets the position.
+- **Open in map**, in an event's panel and its right-click menu, shows its place on a map in your browser:
+  OpenStreetMap unless you choose Google Maps or Apple Maps in **Settings → Calendar → Places**.
 - **Attach files** from your computer or your Nextcloud; people invited get a view-only link.
 - **Save** closes the form at once: the event shows in the calendar straight away, striped with a small
   spinner, while Hubbub shares the files, makes the Talk conversation, saves it and sends the invitations

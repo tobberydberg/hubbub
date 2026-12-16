@@ -272,6 +272,30 @@ describe('events', () => {
     expect(graphEventBody(d, false)).not.toHaveProperty('sensitivity')
   })
 
+  it('reads and writes the place’s position on the map', () => {
+    const at = { displayName: 'Kungsgatan 12', coordinates: { latitude: 57.7, longitude: 11.9 } }
+    expect(graphEvent({ ...base, location: at }, cal, []).geo).toEqual({ lat: 57.7, lon: 11.9 })
+    expect(
+      graphEvent({ ...base, location: { displayName: 'x', coordinates: {} } }, cal, []).geo
+    ).toBeUndefined()
+    const d = {
+      title: 'Plan',
+      start: 0,
+      end: 1,
+      allDay: false,
+      location: 'Kungsgatan 12',
+      description: '',
+      reminder: null,
+      repeat: null,
+      attendees: []
+    }
+    expect(graphEventBody({ ...d, geo: { lat: 57.7, lon: 11.9 } }, true).location).toEqual({
+      displayName: 'Kungsgatan 12',
+      coordinates: { latitude: 57.7, longitude: 11.9 }
+    })
+    expect(graphEventBody(d, true).location).toEqual({ displayName: 'Kungsgatan 12' })
+  })
+
   it('maps repeat rules', () => {
     const rule: RepeatRule = {
       freq: 'MONTHLY',

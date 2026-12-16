@@ -14,6 +14,15 @@ All notable changes to Hubbub are documented here. The format follows
   don't see it at all, while those booking a meeting with you still see the time as busy). You always see
   everything. Such events have a small lock in the calendar and say so in their panel. A Microsoft 365
   calendar offers Outlook's **Private** instead. Editing an event keeps what's stored unless you change it.
+- **Look up an event's address with OpenStreetMap** (off unless you turn it on, in **Settings → Calendar →
+  Places**): press Enter in the place, or its search button, and pick one of up to five addresses. The
+  place gets the address, and the event keeps its position on the map (iCalendar's GEO, or the location's
+  coordinates in Microsoft 365). Only what you typed in the place goes to openstreetmap.org, and only when you
+  search; Hubbub keeps to OpenStreetMap's rules (one search a second at most, answers kept for a day) and
+  names it in the results.
+- **Open in map**: an event's panel and its right-click menu open its place on a map in your browser, at its
+  position when it was looked up. **Settings → Calendar → Places → Open places in** chooses OpenStreetMap
+  (the default), Google Maps or Apple Maps.
 
 ### Changed
 

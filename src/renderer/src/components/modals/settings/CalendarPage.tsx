@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { isOn } from '@renderer/lib/features'
+import { MAP_SERVICES, type MapService } from '@renderer/lib/places'
 import { useApp } from '@renderer/store/app'
 import { useCalendar } from '@renderer/store/calendar'
 import { usePrefs, type CalendarAccess } from '@renderer/store/prefs'
@@ -85,6 +86,24 @@ export function CalendarPage() {
         </Row>
         <Row title={t('calendar.meetingNotesEditable.title')} sub={t('calendar.meetingNotesEditable.sub')}>
           <Toggle on={prefs.meetingNotesEditable} onChange={(v) => prefs.set({ meetingNotesEditable: v })} />
+        </Row>
+      </Section>
+      <Section page="calendar" id="places">
+        <Row title={t('calendar.placeLookup.title')} sub={t('calendar.placeLookup.sub')}>
+          <Toggle on={prefs.placeLookup} onChange={(v) => prefs.set({ placeLookup: v })} />
+        </Row>
+        <Row title={t('calendar.mapService.title')} sub={t('calendar.mapService.sub')}>
+          <select
+            className="setting-select"
+            value={prefs.mapService}
+            onChange={(e) => prefs.set({ mapService: e.target.value as MapService })}
+          >
+            {MAP_SERVICES.map((m) => (
+              <option key={m} value={m}>
+                {t(`calendar.mapService.${m}`)}
+              </option>
+            ))}
+          </select>
         </Row>
       </Section>
       <Section page="calendar" id="addresses" intro={t('accounts.addresses.intro')}>

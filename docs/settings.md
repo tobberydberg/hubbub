@@ -120,7 +120,7 @@ security** (Offline, Signing and encryption). With Mail off in Features, only **
 ## Calendar
 
 Sub-pages: **Calendars** (What Hubbub may do, Calendars from elsewhere, Your email addresses), **View and
-tasks**, and **Meetings**.
+tasks**, **Meetings** and **Places**.
 
 - **What Hubbub may do** (*per server*): view and change, view and answer invitations, view only, or off;
   and the **Default calendar for new events**. Invitations that come by mail are set up in
@@ -133,6 +133,9 @@ tasks**, and **Meetings**.
 - **Meetings**: **Add a Talk conversation to new events** (on unless you turn it off; each event can still
   do without), **Next meeting in the chat sidebar**, **Create meeting notes automatically**, and **Let
   everyone invited edit the notes**.
+- **Places**: **Look up addresses with OpenStreetMap** (off unless you turn it on: what you typed in an
+  event's place goes to openstreetmap.org when you search), and **Open places in** OpenStreetMap, Google Maps
+  or Apple Maps, for **Open in map**. See [Calendar](calendar.md#events).
 - **Your email addresses** (*per server*): the addresses whose invitations are yours.
 
 ## Files

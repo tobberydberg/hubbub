@@ -390,7 +390,13 @@
     "inviteEmail": "Bjud in {{email}}",
     "byEmail": "via e-post",
     "talkShort": "Talk",
-    "guestPasswordShort": "Gästlösenord"
+    "guestPasswordShort": "Gästlösenord",
+    "placeSearch": "Sök efter adressen i OpenStreetMap",
+    "placeSearching": "Söker i OpenStreetMap…",
+    "placeFailed": "Kunde inte söka: {{error}}",
+    "placeNone": "Ingen adress hittades för ”{{query}}”.",
+    "placeBy": "Sökning av OpenStreetMap ·",
+    "placeCopyright": "© OpenStreetMap-bidragsgivare"
   },
   "menu": {
     "deleteOccurrence": "Ta bort den här förekomsten?",
@@ -428,7 +434,8 @@
     "openNextcloud": "Öppna i Nextcloud Kalender",
     "delete": "Ta bort…",
     "moveHere": "Flytta ”{{title}}” hit",
-    "pasteHere": "Klistra in ”{{title}}” hit"
+    "pasteHere": "Klistra in ”{{title}}” hit",
+    "openInMap": "Öppna i karta"
   },
   "rsvp": {
     "yes": "Ja",
@@ -460,7 +467,8 @@
     "deleteWhich": "Ta bort bara den här, eller hela serien?",
     "deleteTold": "Ta bort händelsen? De inbjudna meddelas.",
     "thisOne": "Den här",
-    "allOfThem": "Alla"
+    "allOfThem": "Alla",
+    "openInMap": "Öppna i karta"
   },
   "findTime": {
     "youBusy": "du är upptagen då",

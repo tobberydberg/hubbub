@@ -63,6 +63,22 @@ export function privacyOfClass(value: unknown): Privacy {
   return c === 'CONFIDENTIAL' ? 'busy' : 'hidden'
 }
 
+/** A point on the map (iCalendar's GEO): latitude and longitude in degrees */
+export interface Geo {
+  lat: number
+  lon: number
+}
+
+/** A GEO value as read (ical.js gives [lat, lon]), when it's a real place on Earth */
+export function geoOf(value: unknown): Geo | undefined {
+  if (!Array.isArray(value) || value.length < 2) return undefined
+  if (value.slice(0, 2).some((v) => v === null || v === undefined || v === '')) return undefined
+  const [lat, lon] = value.map(Number)
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180)
+    return undefined
+  return { lat, lon }
+}
+
 export interface CalendarEvent {
   /** Unique per occurrence: object path and recurrence id */
   id: string
@@ -100,6 +116,8 @@ export interface CalendarEvent {
   noteLinks?: MeetingNoteLink[]
   /** Kept from people the calendar is shared with (see Privacy); none when they see everything */
   privacy?: Exclude<Privacy, 'public'>
+  /** Where the place is on the map (GEO), when it was looked up */
+  geo?: Geo
 }
 
 /**
@@ -394,6 +412,7 @@ export function eventFrom(
   const noForward =
     vevent.getFirstPropertyValue('x-microsoft-donotforwardmeeting')?.toString().toUpperCase() === 'TRUE'
   const privacy = privacyOfClass(vevent.getFirstPropertyValue('class'))
+  const geo = geoOf(vevent.getFirstProperty('geo')?.getFirstValue())
   return {
     id: `${href}#${recurrenceId ?? ''}`,
     href,
@@ -414,6 +433,7 @@ export function eventFrom(
     ...(transparent ? { free: true } : {}),
     ...(noForward ? { noForward: true } : {}),
     ...(privacy !== 'public' ? { privacy } : {}),
+    ...(geo ? { geo } : {}),
     talkToken:
       ctx.talk === false
         ? undefined

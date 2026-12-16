@@ -1,4 +1,4 @@
-import type { CalendarEvent, EventAttachment, Privacy } from './caldav'
+import type { CalendarEvent, EventAttachment, Geo, Privacy } from './caldav'
 import { fromDraft } from './calendar-offline'
 import type { EventDraft, Invitee, Organizer, Repeat } from './ical-edit'
 
@@ -61,6 +61,8 @@ export interface EventForm {
   shareFiles: boolean
   unread: boolean
   privacy: Privacy
+  /** Where the place is on the map, when it was picked from a search */
+  geo: Geo | null
 }
 
 /** A new or changed event as the form made it, as the calendar shows it while it's saved */

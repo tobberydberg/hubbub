@@ -177,6 +177,7 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'view', title: 'sections.calendar.view' },
       { id: 'tasks', title: 'settingsTidy.sections.tasks' },
       { id: 'meetings', title: 'sections.calendar.meetings' },
+      { id: 'places', title: 'sections.calendar.places' },
       { id: 'addresses', title: 'settingsTidy.sections.addresses' }
     ],
     subPages: [
@@ -186,7 +187,8 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
         sections: ['access', 'other-calendars', 'addresses']
       },
       { id: 'view', label: 'nav.sub.calendar.view', sections: ['view', 'tasks'] },
-      { id: 'meetings', label: 'nav.sub.calendar.meetings', sections: ['meetings'] }
+      { id: 'meetings', label: 'nav.sub.calendar.meetings', sections: ['meetings'] },
+      { id: 'places', label: 'nav.sub.calendar.places', sections: ['places'] }
     ]
   },
   {
@@ -596,6 +598,8 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['index.meetingNotesEditable'],
     ['meetingNotesEditable']
   ),
+  e('calendar', 'places', 'calendar.placeLookup.title', ['index.placeLookup'], ['placeLookup']),
+  e('calendar', 'places', 'calendar.mapService.title', ['index.mapService'], ['mapService']),
   e('calendar', 'addresses', 'settingsTidy.sections.addresses', ['index.addresses']),
 
   // Files

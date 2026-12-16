@@ -242,6 +242,7 @@ const api: HubbubApi = {
   shareCalendar: (accountId, href, change) => invoke('dav:shareCalendar', accountId, href, change),
   publishCalendar: (accountId, href, publish) => invoke('dav:publishCalendar', accountId, href, publish),
   calendarRooms: (accountId) => invoke('dav:rooms', accountId),
+  searchPlaces: (query, language) => invoke('places:search', query, language),
   makeTaskList: (accountId, name, color) => invoke('dav:makeTaskList', accountId, name, color),
   makeCalendar: (accountId, name, color) => invoke('dav:makeCalendar', accountId, name, color),
   recentFiles: (accountId, limit) => invoke('dav:recent', accountId, limit),

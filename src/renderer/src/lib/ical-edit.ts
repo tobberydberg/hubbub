@@ -1,5 +1,5 @@
 import ICAL from 'ical.js'
-import { privacyOfClass, type Answer, type EventAttachment, type Privacy } from './caldav'
+import { privacyOfClass, type Answer, type EventAttachment, type Geo, type Privacy } from './caldav'
 import { fromRRule, toRRule, type RepeatRule } from './repeat'
 
 // Writing events: new ones, changes to existing ones, answers to invitations and removing one
@@ -44,6 +44,8 @@ export interface EventDraft {
   attachments?: EventAttachment[]
   /** Who sees it when the calendar is shared; undefined keeps what's stored */
   privacy?: Privacy
+  /** Where the place is on the map; null for nowhere, undefined keeps what's stored */
+  geo?: Geo | null
 }
 
 /**
@@ -69,7 +71,8 @@ export const foldDrafts = (earlier: EventDraft, later: EventDraft): EventDraft =
   forwarding: later.forwarding ?? earlier.forwarding,
   proposals: later.proposals ?? earlier.proposals,
   attachments: later.attachments ?? earlier.attachments,
-  privacy: later.privacy ?? earlier.privacy
+  privacy: later.privacy ?? earlier.privacy,
+  geo: later.geo !== undefined ? later.geo : earlier.geo
 })
 
 // Outlook's meeting options, as Exchange writes them into invitations (MS-OXCICAL)
@@ -530,6 +533,14 @@ function setPrivacy(vevent: ICAL.Component, privacy: Privacy | undefined): void 
     vevent.addPropertyWithValue('class', privacy === 'busy' ? 'CONFIDENTIAL' : 'PRIVATE')
 }
 
+/** The place's position on the map, to six decimals (about 10 cm) */
+function setGeo(vevent: ICAL.Component, geo: Geo | null | undefined): void {
+  if (geo === undefined) return
+  vevent.removeAllProperties('geo')
+  const round = (n: number): number => Math.round(n * 1e6) / 1e6
+  if (geo) vevent.addPropertyWithValue('geo', [round(geo.lat), round(geo.lon)])
+}
+
 /** Everything a draft says of an event but its times (see setTime for a new event, newTimes for a stored one) */
 function apply(vevent: ICAL.Component, draft: EventDraft, organizer: Organizer | null): void {
   setText(vevent, 'summary', draft.title || 'Untitled event')
@@ -542,6 +553,7 @@ function apply(vevent: ICAL.Component, draft: EventDraft, organizer: Organizer |
   setOption(vevent, NO_COUNTER, draft.proposals)
   setAttachments(vevent, draft.attachments)
   setPrivacy(vevent, draft.privacy)
+  setGeo(vevent, draft.geo)
   vevent.updatePropertyWithValue('dtstamp', utcNow())
   vevent.updatePropertyWithValue('last-modified', utcNow())
 }

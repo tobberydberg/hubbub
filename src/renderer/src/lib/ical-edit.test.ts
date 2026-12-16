@@ -182,6 +182,26 @@ describe('when shared (CLASS)', () => {
   })
 })
 
+describe('the place on the map (GEO)', () => {
+  it('writes the position picked, reads it back, and keeps or removes it as the draft says', () => {
+    const ics = newEventIcs(
+      draft({ location: 'Kungsgatan 12', geo: { lat: 57.70551234567, lon: 11.9668 } }),
+      'uid-g1',
+      null
+    )
+    expect(ics).toContain('GEO:57.705512;11.9668')
+    expect(read(ics)[0].geo).toEqual({ lat: 57.705512, lon: 11.9668 })
+    expect(updateEventIcs(ics, draft({ title: 'Renamed' }), null)).toContain('GEO:57.705512;11.9668')
+    expect(updateEventIcs(ics, draft({ location: 'Elsewhere', geo: null }), null)).not.toContain('GEO')
+    expect(read(newEventIcs(draft(), 'uid-g2', null))[0].geo).toBeUndefined()
+  })
+
+  it('leaves out a position that isn’t one', () => {
+    const odd = newEventIcs(draft(), 'uid-g3', null).replace('END:VEVENT', 'GEO:123;456\r\nEND:VEVENT')
+    expect(read(odd)[0].geo).toBeUndefined()
+  })
+})
+
 describe('updateEventIcs', () => {
   it('keeps the answers of people already invited and bumps the sequence', () => {
     const bob = { name: 'Bob Test', email: 'bob@example.test' }
