@@ -195,14 +195,32 @@ export interface UploadResult {
   error?: string
 }
 
+/** What's new in one version an update brings, as plain text */
+export interface UpdateNote {
+  version: string
+  text: string
+  /** Cut short (or left out, past the total that's shown): the rest is on the release's page */
+  more?: boolean
+}
+
+/**
+ * The update offered: the version it takes you to, from the one running, and the notes of each version
+ * in between and of that one, newest first
+ */
+export interface UpdateOffer {
+  version: string
+  from: string
+  notes: UpdateNote[]
+}
+
 export type UpdateStatus =
   | { state: 'idle' }
   | { state: 'checking' }
   /** downloadUrl is set when the update must be downloaded by hand; note says why */
-  | { state: 'available'; version: string; downloadUrl?: string; note?: string }
+  | ({ state: 'available'; downloadUrl?: string; note?: string } & UpdateOffer)
   | { state: 'not-available' }
-  | { state: 'downloading'; percent: number }
-  | { state: 'downloaded'; version: string; note?: string }
+  | ({ state: 'downloading'; percent: number } & UpdateOffer)
+  | ({ state: 'downloaded'; note?: string } & UpdateOffer)
   | { state: 'error'; message: string }
   | { state: 'unsupported'; reason: string }
 

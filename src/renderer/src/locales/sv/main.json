@@ -83,6 +83,8 @@
     "newest": "Hubbub {{version}} är den senaste versionen.",
     "available": "Hubbub {{version}} finns",
     "youHave": "Du har {{version}}.",
+    "takesYou": "Du har {{from}}. Uppdateringen tar dig till {{version}}, som också innehåller {{versions}}.",
+    "notesInSettings": "Se nyheterna i varje version under Inställningar → Om.",
     "download": "Ladda ner",
     "later": "Senare",
     "downloadingNow": "Den laddas ner nu, och Hubbub erbjuder sig att starta om när den är klar.",

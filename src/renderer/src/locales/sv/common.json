@@ -64,9 +64,14 @@
     },
     "update": {
       "available": "Hubbub {{version}} finns.",
+      "availableSince_one": "Hubbub {{version}} finns (från {{from}}, nyheter från {{count}} version).",
+      "availableSince_other": "Hubbub {{version}} finns (från {{from}}, nyheter från {{count}} versioner).",
       "download": "Ladda ner",
       "notNow": "Inte nu",
       "ready": "Hubbub {{version}} är redo att installeras.",
+      "readySince_one": "Hubbub {{version}} är redo att installeras (från {{from}}, nyheter från {{count}} version).",
+      "readySince_other": "Hubbub {{version}} är redo att installeras (från {{from}}, nyheter från {{count}} versioner).",
+      "whatsNew": "Nyheter",
       "restartNow": "Starta om nu",
       "later": "Senare (installeras när du avslutar)"
     }

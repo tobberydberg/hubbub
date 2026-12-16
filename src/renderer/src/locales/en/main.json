@@ -83,6 +83,8 @@
     "newest": "Hubbub {{version}} is the newest version.",
     "available": "Hubbub {{version}} is available",
     "youHave": "You have {{version}}.",
+    "takesYou": "You have {{from}}. This update takes you to {{version}}, which includes {{versions}}.",
+    "notesInSettings": "See what’s new in each under Settings → About.",
     "download": "Download",
     "later": "Later",
     "downloadingNow": "It is downloading now, and Hubbub will offer to restart once it is ready.",

@@ -6,6 +6,14 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
+  however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
+  → About** lists what's new since your version, one foldable block per version with the newest open, each
+  with a link to its release page. The update bar mentions it when an update brings several versions, with
+  **What's new**, and **Check for Updates** in the menu names the versions it includes.
+
 ## [0.18.1] - 2026-12-15
 
 ### Changed

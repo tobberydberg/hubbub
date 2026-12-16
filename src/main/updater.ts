@@ -3,7 +3,8 @@ import electronUpdater, { type UpdateInfo } from 'electron-updater'
 import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import type { UpdateStatus } from '@shared/ipc'
+import type { UpdateOffer, UpdateStatus } from '@shared/ipc'
+import { testUpdateFeed } from './dev-env'
 import {
   cleanUpAfterUpdate,
   downloadMacUpdate,
@@ -12,9 +13,11 @@ import {
   selfUpdateBlocked
 } from './mac-update'
 import { mt } from './i18n'
+import { includedVersions, releaseNotes } from './release-notes'
 
 // Updates from GitHub Releases. Each release has update manifests (latest*.yml) listing its files
-// with checksums; electron-updater reads them from the GitHub release.
+// with checksums; electron-updater reads them from the GitHub release. It offers the newest release at once,
+// however many versions behind Hubbub is, with the notes of each version in between (see release-notes.ts).
 
 const { autoUpdater } = electronUpdater
 const RELEASES_URL = 'https://github.com/tobberydberg/hubbub/releases'
@@ -28,7 +31,11 @@ const CHECK_EVERY = 6 * 60 * 60_000
  * - manual: Hubbub only says that a new version is out, and links to it
  */
 type Mode =
-  { kind: 'auto' | 'replace' } | { kind: 'manual'; note: string } | { kind: 'unsupported'; reason: string }
+  | { kind: 'auto' | 'replace' }
+  | { kind: 'manual'; note: string }
+  | { kind: 'unsupported'; reason: string }
+  /** A build that isn't installed, trying the messages with a local feed: says it downloads, installs nothing */
+  | { kind: 'pretend' }
 
 let getWindow: () => BrowserWindow | null = () => null
 let lastStatus: UpdateStatus = { state: 'idle' }
@@ -38,9 +45,23 @@ let answerInDialog = false
 /** Unsigned macOS: the downloaded app, swapped in when Hubbub quits */
 let pendingMacApp: string | null = null
 let macDownload: Promise<void> | null = null
+/** The update offered, with what's new since the version running */
+let offer: UpdateOffer | null = null
+/** HUBBUB_TEST_UPDATE_FEED (see dev-env.ts) */
+const testFeed = testUpdateFeed(process.env, app.isPackaged)
+
+function offerOf(info: UpdateInfo): UpdateOffer {
+  if (offer?.version === info.version) return offer
+  const from = app.getVersion()
+  return (offer = { version: info.version, from, notes: releaseNotes(info.releaseNotes, from, info.version) })
+}
 
 function send(status: UpdateStatus): void {
-  if (status.state !== 'downloading') console.log('[updates]', JSON.stringify(status))
+  if (status.state !== 'downloading') {
+    // The notes' versions, not their text
+    const logged = 'notes' in status ? { ...status, notes: status.notes.map((n) => n.version) } : status
+    console.log('[updates]', JSON.stringify(logged))
+  }
   lastStatus = status
   getWindow()?.webContents.send('updates:status', status)
   if (answerInDialog && status.state !== 'checking' && status.state !== 'idle') {
@@ -51,6 +72,10 @@ function send(status: UpdateStatus): void {
 
 async function showAnswer(status: UpdateStatus): Promise<void> {
   const current = app.getVersion()
+  // When it brings more than one version, which, and where their notes are
+  const span = 'notes' in status ? includedVersions(status) : ''
+  const withSpan = (detail: string): string =>
+    span ? `${span} ${detail}`.trim() + `\n\n${mt('updates.notesInSettings')}` : detail
   let options: MessageBoxOptions
   switch (status.state) {
     case 'not-available':
@@ -60,26 +85,30 @@ async function showAnswer(status: UpdateStatus): Promise<void> {
       options = status.downloadUrl
         ? {
             message: mt('updates.available', { version: status.version }),
-            detail: `${mt('updates.youHave', { version: current })} ${status.note ?? ''}`.trim(),
+            detail: withSpan(
+              span
+                ? (status.note ?? '')
+                : `${mt('updates.youHave', { version: current })} ${status.note ?? ''}`.trim()
+            ),
             buttons: [mt('updates.download'), mt('updates.later')],
             defaultId: 0,
             cancelId: 1
           }
         : {
             message: mt('updates.available', { version: status.version }),
-            detail: mt('updates.downloadingNow')
+            detail: withSpan(mt('updates.downloadingNow'))
           }
       break
     case 'downloading':
       options = {
         message: mt('updates.downloading'),
-        detail: mt('updates.offerRestart')
+        detail: withSpan(mt('updates.offerRestart'))
       }
       break
     case 'downloaded':
       options = {
         message: mt('updates.ready', { version: status.version }),
-        detail: status.note ?? mt('updates.restartToUse'),
+        detail: withSpan(status.note ?? mt('updates.restartToUse')),
         buttons: [mt('updates.restartNow'), mt('updates.later')],
         defaultId: 0,
         cancelId: 1
@@ -120,7 +149,10 @@ function isDeveloperIdSigned(): boolean {
 }
 
 function detectMode(): Mode {
-  if (!app.isPackaged) return { kind: 'unsupported', reason: mt('polish2.update.devBuild') }
+  if (!app.isPackaged) {
+    if (testFeed) return testFeed.download ? { kind: 'pretend' } : { kind: 'manual', note: '' }
+    return { kind: 'unsupported', reason: mt('polish2.update.devBuild') }
+  }
   if (process.platform === 'linux') {
     const pkg = linuxPackage()
     if (process.env.APPIMAGE || pkg === 'deb' || pkg === 'rpm') return { kind: 'auto' }
@@ -144,28 +176,34 @@ export function initUpdater(windowGetter: () => BrowserWindow | null): void {
     return
   }
 
+  // With fullChangelog, info.releaseNotes holds the notes of every version newer than this one
+  autoUpdater.fullChangelog = true
+  if (testFeed) {
+    autoUpdater.forceDevUpdateConfig = true
+    autoUpdater.setFeedURL({ provider: 'generic', url: testFeed.url })
+  }
+
   // deb and rpm ask for the administrator password, so they install on "Restart now", not silently on quit
   const passwordToInstall = process.platform === 'linux' && !process.env.APPIMAGE
   autoUpdater.autoDownload = mode.kind === 'auto'
   autoUpdater.autoInstallOnAppQuit = mode.kind === 'auto' && !passwordToInstall
   autoUpdater.on('checking-for-update', () => send({ state: 'checking' }))
   autoUpdater.on('update-available', (info) => {
+    const o = offerOf(info)
     if (mode.kind === 'replace') void downloadForMac(info)
+    else if (mode.kind === 'pretend') pretendDownload(o)
     else if (mode.kind === 'manual') {
-      send({
-        state: 'available',
-        version: info.version,
-        downloadUrl: notesUrl(info.version),
-        note: mode.note
-      })
-    } else send({ state: 'available', version: info.version })
+      send({ state: 'available', ...o, downloadUrl: notesUrl(info.version), note: mode.note || undefined })
+    } else send({ state: 'available', ...o })
   })
   autoUpdater.on('update-not-available', () => send({ state: 'not-available' }))
-  autoUpdater.on('download-progress', (p) => send({ state: 'downloading', percent: Math.round(p.percent) }))
+  autoUpdater.on('download-progress', (p) => {
+    if (offer) send({ state: 'downloading', ...offer, percent: Math.round(p.percent) })
+  })
   autoUpdater.on('update-downloaded', (info) =>
     send({
       state: 'downloaded',
-      version: info.version,
+      ...offerOf(info),
       note: passwordToInstall ? 'You will be asked for your password to install it.' : undefined
     })
   )
@@ -182,19 +220,26 @@ export function initUpdater(windowGetter: () => BrowserWindow | null): void {
   setInterval(() => checkForUpdates(), CHECK_EVERY)
 }
 
+/** Mode 'pretend': the update is "downloaded" at once, for trying the messages */
+function pretendDownload(o: UpdateOffer): void {
+  send({ state: 'downloading', ...o, percent: 50 })
+  setTimeout(() => send({ state: 'downloaded', ...o }), 1000)
+}
+
 function downloadForMac(info: UpdateInfo): Promise<void> {
   if (pendingMacApp && lastStatus.state === 'downloaded' && lastStatus.version === info.version) {
     return Promise.resolve()
   }
+  const o = offerOf(info)
   macDownload ??= (async () => {
     let lastPercent = -1
     try {
-      send({ state: 'downloading', percent: 0 })
+      send({ state: 'downloading', ...o, percent: 0 })
       pendingMacApp = await downloadMacUpdate(info.files, releaseBaseUrl(info.version, RELEASES_URL), (f) => {
         const percent = Math.floor(f * 100)
-        if (percent !== lastPercent) send({ state: 'downloading', percent: (lastPercent = percent) })
+        if (percent !== lastPercent) send({ state: 'downloading', ...o, percent: (lastPercent = percent) })
       })
-      send({ state: 'downloaded', version: info.version })
+      send({ state: 'downloaded', ...o })
     } catch (err) {
       send({ state: 'error', message: err instanceof Error ? err.message : String(err) })
     } finally {
@@ -222,6 +267,10 @@ export function checkForUpdates(fromMenu = false): void {
 /** "Restart now": installs the downloaded update and starts the new version. */
 export function installUpdate(): void {
   if (lastStatus.state !== 'downloaded') return
+  if (mode.kind === 'pretend') {
+    console.log('[updates] would install', lastStatus.version, '(a test feed: nothing to install)')
+    return
+  }
   if (mode.kind === 'replace' && pendingMacApp) {
     installMacUpdate(pendingMacApp, true)
     pendingMacApp = null
