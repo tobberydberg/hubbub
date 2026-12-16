@@ -271,6 +271,14 @@ describe('mergeEveryone', () => {
     ])
   })
 
+  it('leaves you out of the recently contacted, by address or Cloud ID', () => {
+    const byMail = card('Me (recent)', ['Me@example.org'], { recent: true })
+    const byCloud = card('Me (cloud)', [], { recent: true, cloudId: 'me@https://cloud.example' })
+    const other = card('Recent', ['r@example.org'], { recent: true })
+    const { all } = mergeEveryone([byMail, byCloud, other], [], { userId: 'me', emails: ['me@example.org'] })
+    expect(all.map((c) => c.name)).toEqual(['Recent'])
+  })
+
   it('shows two of your cards for one user both with the user', () => {
     const { all, server } = mergeEveryone(
       [card('Ben work', ['ben@example.com']), card('Ben home', ['x@example.org', 'ben@example.com'])],

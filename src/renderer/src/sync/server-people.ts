@@ -148,11 +148,14 @@ export function useEveryone(accountId: string): { all: Contact[]; server: Contac
   const people = useContacts((s) => s.accounts[accountId]?.people) ?? NO_CONTACTS
   const ms = useContacts((s) => s.accounts[accountId]?.ms) ?? NO_MS
   const shown = useMsShown(accountId, 'contacts')
+  const userId = useApp((s) => s.accounts[accountId]?.user?.id)
+  const email = useApp((s) => s.accounts[accountId]?.user?.email)
   const key = `${shown.onlyMs}|${shown.accounts.join(',')}`
   return useMemo(() => {
     const list = shown.accounts.flatMap((id) => ms[id] ?? [])
-    return shown.onlyMs ? mergeEveryone(list, []) : mergeEveryone([...saved, ...list], people)
+    const me = { userId, emails: email ? [email] : [] }
+    return shown.onlyMs ? mergeEveryone(list, [], me) : mergeEveryone([...saved, ...list], people, me)
     // `key` stands for what's shown
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [saved, people, ms, key])
+  }, [saved, people, ms, key, userId, email])
 }

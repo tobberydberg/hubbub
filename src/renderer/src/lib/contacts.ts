@@ -408,9 +408,13 @@ const byContactName = (a: Contact, b: Contact): number =>
  * neither (by their addresses; marked `recent`). Someone who is both a contact and a user is one entry:
  * your contact, with their user id for messages and calls. A card is matched to the user it is about
  * (X-HUBBUB-USERID), else by an email address. `server` is the server's users alone, with the same entries
- * for those you keep a contact for.
+ * for those you keep a contact for. You (`me`) are never among the recently contacted.
  */
-export function mergeEveryone(saved: Contact[], people: Contact[]): { all: Contact[]; server: Contact[] } {
+export function mergeEveryone(
+  saved: Contact[],
+  people: Contact[],
+  me?: { userId?: string; emails: string[] }
+): { all: Contact[]; server: Contact[] } {
   const byUser = new Map<string, Contact>()
   const byEmail = new Map<string, Contact>()
   for (const p of people) {
@@ -444,10 +448,12 @@ export function mergeEveryone(saved: Contact[], people: Contact[]): { all: Conta
   // The recently contacted that aren't someone already listed (nor each other, by address). One of the
   // server's users has their Cloud ID there ("bob@cloud.example"), often with no address
   const known = new Set(all.flatMap((c) => c.emails.map((e) => e.value.toLowerCase())))
+  const mine = new Set(me?.emails.map((e) => e.toLowerCase()))
   for (const c of recent) {
     const keys = c.emails.map((e) => e.value.toLowerCase())
     const cloudUser = c.cloudId?.slice(0, c.cloudId.lastIndexOf('@'))
-    if (keys.some((k) => known.has(k)) || (cloudUser && byUser.has(cloudUser))) continue
+    if (keys.some((k) => known.has(k) || mine.has(k))) continue
+    if (cloudUser && (byUser.has(cloudUser) || cloudUser === me?.userId)) continue
     for (const k of keys) known.add(k)
     all.push(c)
   }

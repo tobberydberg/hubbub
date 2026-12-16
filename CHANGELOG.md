@@ -130,7 +130,7 @@ All notable changes to Hubbub are documented here. The format follows
   name are listed by their nickname, company, email address or phone number instead of being skipped, a
   card with a line Hubbub can't read shows what can be read, and one that can't be read at all is counted:
   the list says how many cards in which address book couldn't be read. **All contacts** also lists
-  Nextcloud's **Recently contacted** that are no one else there (marked with a small clock), groups made
+  Nextcloud's **Recently contacted** that are no one else there, and not you (marked with a small clock), groups made
   in Apple Contacts show as groups with their members instead of as people, and search finds phone numbers
   however they're written. A large address book may take the server up to two minutes to start sending.
 - **A contact's buttons fit**: Message, Call, Email, Meeting, Mail rule… and Everything with them were
