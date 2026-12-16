@@ -15,7 +15,7 @@ import {
   Trash2,
   Video
 } from 'lucide-react'
-import type { Answer, EventPerson } from '@renderer/lib/caldav'
+import { placeOf, type Answer, type EventPerson } from '@renderer/lib/caldav'
 import { formatDate, formatEventTime, reminderText } from '@renderer/lib/calendar-time'
 import { fold, type Person } from '@renderer/lib/people'
 import { setApp, useApp } from '@renderer/store/app'
@@ -116,6 +116,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
     return people.find((u) => (email && u.subline?.toLowerCase() === email) || fold(u.name) === name)?.id
   }
 
+  const place = placeOf(event)
   const now = Date.now()
   const live = event.start - 10 * 60_000 <= now && now < event.end
   const invited = dedupe([...(event.organizer ? [event.organizer] : []), ...event.attendees])
@@ -211,11 +212,11 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
             )}
           </div>
         )}
-        {event.location && !event.talkToken && (
+        {place && (
           <div>
             <MapPin size={16} />
             <span>
-              <Linkified text={event.location} />
+              <Linkified text={place} />
             </span>
           </div>
         )}

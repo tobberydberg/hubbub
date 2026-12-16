@@ -13,7 +13,7 @@ import {
   RotateCcw,
   Video
 } from 'lucide-react'
-import type { CalendarEvent, CalendarInfo } from '@renderer/lib/caldav'
+import { placeOf, type CalendarEvent, type CalendarInfo } from '@renderer/lib/caldav'
 import {
   DAY_MS,
   addDays,
@@ -928,9 +928,9 @@ function Agenda({
                   {e.myAnswer === 'NEEDS-ACTION' && (
                     <span className="cal-badge">{t('view.notAnswered')}</span>
                   )}
-                  {e.location && !e.talkToken && (
+                  {placeOf(e) && (
                     <span className="sub">
-                      <Linkified text={e.location} />
+                      <Linkified text={placeOf(e)!} />
                     </span>
                   )}
                 </span>

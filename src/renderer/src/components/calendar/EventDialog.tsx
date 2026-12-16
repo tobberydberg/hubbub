@@ -26,7 +26,7 @@ import {
   type Repeat
 } from '@renderer/lib/ical-edit'
 import { hasFeature, setApp, useApp, type ModalState } from '@renderer/store/app'
-import { attachmentsOf, type EventAttachment } from '@renderer/lib/caldav'
+import { attachmentsOf, placeOf, type EventAttachment } from '@renderer/lib/caldav'
 import { useDropTarget } from '../common/drop'
 import { emailsOf } from '@renderer/sync/person'
 import { useCalendar } from '@renderer/store/calendar'
@@ -140,8 +140,9 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
   const [calendarHref, setCalendarHref] = useState(
     restored?.calendarHref ?? existing?.calendarHref ?? template?.calendarHref ?? ''
   )
+  // The place as typed: an event whose location is only its call's link has none here (and keeps the link)
   const [location, setLocation] = useState(
-    restored?.location ?? (existing?.talkToken ? '' : (existing?.location ?? template?.location ?? ''))
+    restored?.location ?? (existing ? (placeOf(existing) ?? '') : (template?.location ?? ''))
   )
   const [description, setDescription] = useState(
     restored?.description ?? existing?.description ?? template?.description ?? ''
@@ -268,7 +269,7 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
       start,
       end,
       allDay,
-      location: existing?.talkToken && !location ? (existing.location ?? '') : location,
+      location: existing?.location && !location.trim() && !placeOf(existing) ? existing.location : location,
       description,
       reminder,
       repeat,
@@ -473,27 +474,51 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
 
         <div className="ev-divider" role="separator" />
 
-        {talkOffered && (
-          <div className="ev-line ev-talk">
-            <Video size={16} className="ev-line-icon" aria-hidden />
-            <div className="ev-talk-text">
-              <span className="ev-talk-title">{t('dialog.talkTitle')}</span>
-              <span className="help">{t('dialog.talkHelp')}</span>
-            </div>
+        {/* Place first, then the Talk conversation and its password for guests: one row, wrapping when narrow */}
+        <div className="ev-line ev-place">
+          <MapPin size={16} className="ev-line-icon" aria-hidden />
+          <div className="ev-place-body">
+            <input
+              className="input ev-place-input"
+              aria-label={t('dialog.place')}
+              placeholder={t('dialog.placePlaceholder')}
+              value={location}
+              onChange={(e) => setLocation(e.target.value)}
+            />
+            {talkOffered && (
+              <label className="ev-talk-switch">
+                <Video size={16} aria-hidden />
+                {t('dialog.talkShort')}
+                <Toggle on={withTalk} onChange={setWithTalk} label={t('dialog.talkTitle')} />
+              </label>
+            )}
             {makingTalk && !passwordShown && (
               <button
                 type="button"
                 className="ev-chip"
+                title={t('dialog.guestPassword')}
                 onClick={() => {
                   setPasswordOpen(true)
                   if (!talkPassword) makePassword()
                 }}
               >
-                <Lock size={13} aria-hidden /> {t('dialog.guestPassword')}
+                <Lock size={13} aria-hidden /> {t('dialog.guestPasswordShort')}
               </button>
             )}
-            <Toggle on={withTalk} onChange={setWithTalk} label={t('dialog.talkTitle')} />
           </div>
+        </div>
+        {timesValid && !allDay && (
+          <RoomPicker
+            accountId={accountId}
+            organizer={organizer?.email}
+            start={start}
+            end={end}
+            booked={guests.map((g) => g.email.toLowerCase())}
+            onBook={(room) => {
+              setGuests([...guests, { name: room.name, email: room.email, room: true }])
+              if (!location.trim()) setLocation(room.name)
+            }}
+          />
         )}
         {passwordShown && (
           <div className="event-form-password ev-indent">
@@ -578,30 +603,6 @@ export function EventDialog({ modal }: { modal: Extract<ModalState, { type: 'eve
               onPick={(at) => moveStart(dateInput(at), timeInput(at))}
             />
           </div>
-        )}
-
-        <div className="ev-line">
-          <MapPin size={16} className="ev-line-icon" aria-hidden />
-          <input
-            className="input"
-            aria-label={t('dialog.place')}
-            placeholder={t('dialog.placePlaceholder')}
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-          />
-        </div>
-        {timesValid && !allDay && (
-          <RoomPicker
-            accountId={accountId}
-            organizer={organizer?.email}
-            start={start}
-            end={end}
-            booked={guests.map((g) => g.email.toLowerCase())}
-            onBook={(room) => {
-              setGuests([...guests, { name: room.name, email: room.email, room: true }])
-              if (!location.trim()) setLocation(room.name)
-            }}
-          />
         )}
 
         <div className="ev-line ev-top">

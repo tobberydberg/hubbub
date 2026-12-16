@@ -363,7 +363,6 @@
     "endBeforeStart": "Händelsen måste sluta efter att den börjar.",
     "wholeSeries": "Ändringar gäller hela serien. Flyttar du den här händelsen flyttas alla.",
     "talkTitle": "Talk-konversation",
-    "talkHelp": "För chatten och samtalet. De du bjuder in från den här servern läggs till.",
     "guestPassword": "Lösenord för gäster",
     "noGuestPassword": "Inget lösenord",
     "passwordForced": "Din server kräver ett. Gäster utan konto går med via länken med det här lösenordet.",
@@ -389,7 +388,9 @@
     "dontInvite": "Bjud inte in {{name}}",
     "guestPlaceholder": "Namn eller e-postadress",
     "inviteEmail": "Bjud in {{email}}",
-    "byEmail": "via e-post"
+    "byEmail": "via e-post",
+    "talkShort": "Talk",
+    "guestPasswordShort": "Gästlösenord"
   },
   "menu": {
     "deleteOccurrence": "Ta bort den här förekomsten?",

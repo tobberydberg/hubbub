@@ -6669,18 +6669,30 @@ body.cal-dragging * {
   margin: 4px 0;
   background: var(--cc-08);
 }
-.ev-talk-text {
+/* Place, then Talk and its guest password on the same row; what doesn't fit wraps under the place */
+.ev-place-body {
   display: flex;
   flex: 1;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
   min-width: 0;
 }
-.ev-talk-title {
-  font-weight: 600;
+.ev-place-input {
+  flex: 1 1 240px;
+  min-width: 0;
 }
-.ev-talk-text .help {
-  margin: 0;
-  font-size: 12.5px;
+.ev-talk-switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ev-talk-switch > svg {
+  color: var(--cc-64);
 }
 .ev-password-row {
   display: flex;

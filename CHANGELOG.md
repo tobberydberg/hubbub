@@ -13,6 +13,10 @@ All notable changes to Hubbub are documented here. The format follows
   → About** lists what's new since your version, one foldable block per version with the newest open, each
   with a link to its release page. The update bar mentions it when an update brings several versions, with
   **What's new**, and **Check for Updates** in the menu names the versions it includes.
+- **Place, Talk and the guest password on one row** in the event form: the place comes first, then the
+  **Talk** switch and **Guest password**, so the form is a row shorter; in a narrow window they wrap under the
+  place. **Book a room** stays right under it. Editing an event that has both a place and a Talk conversation
+  now shows its place (it was hidden), and the event's panel and the agenda show it too.
 
 ### Fixed
 

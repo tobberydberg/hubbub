@@ -377,7 +377,6 @@
     "endBeforeStart": "The event has to end after it starts.",
     "wholeSeries": "Changes apply to the whole series; moving this event moves all of them.",
     "talkTitle": "Talk conversation",
-    "talkHelp": "For the chat and the call. People you invite from this server are added.",
     "guestPassword": "Password for guests",
     "noGuestPassword": "No password",
     "passwordForced": "Your server asks for one. Guests without an account join by the link with this password.",
@@ -403,7 +402,9 @@
     "dontInvite": "Don’t invite {{name}}",
     "guestPlaceholder": "Name or email address",
     "inviteEmail": "Invite {{email}}",
-    "byEmail": "by email"
+    "byEmail": "by email",
+    "talkShort": "Talk",
+    "guestPasswordShort": "Guest password"
   },
   "menu": {
     "deleteOccurrence": "Delete this occurrence?",

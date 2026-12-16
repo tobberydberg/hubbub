@@ -150,6 +150,22 @@ export function onlineMeetingIn(...texts: (string | undefined)[]): OnlineMeeting
   return undefined
 }
 
+/**
+ * Where an event takes place, as a person reads it: its location, unless that's only the link to its own
+ * Talk conversation or online meeting (which show as the call instead)
+ */
+export function placeOf(
+  e: Pick<CalendarEvent, 'location' | 'talkToken' | 'onlineMeeting'>
+): string | undefined {
+  const place = e.location?.trim()
+  if (!place) return undefined
+  if (/^https?:\/\/\S+$/i.test(place)) {
+    if (e.talkToken && place.includes(`/call/${e.talkToken}`)) return undefined
+    if (e.onlineMeeting && place.startsWith(e.onlineMeeting.url)) return undefined
+  }
+  return place
+}
+
 /** Calendars that hold events, in the order the user arranged them in Nextcloud. */
 export function parseCalendarList(xml: string, userId: string, component = 'VEVENT'): CalendarInfo[] {
   const calendars: CalendarInfo[] = []
