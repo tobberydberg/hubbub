@@ -12429,9 +12429,10 @@ button.cv-more:hover {
 
 /* ---- lane left-bar: the left bar's two styles, the bar with names and the dock under the sidebar ---- */
 
-/* One badge style: blue counts, red only for missed calls and mentions; ringed in what's behind them */
+/* One badge style: every count and unread dot on the left bar (and the dock) is red, ringed in what's behind
+   it. The sidebars' own counts keep their style. */
 :root {
-  --rail-count: #2b6de0;
+  --rail-count: var(--dnd-indicator, #d24b4e);
 }
 .rail-badge {
   position: absolute;

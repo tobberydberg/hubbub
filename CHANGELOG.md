@@ -8,6 +8,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **Every count on the left bar is red**: unread mail, calendar invitations and the dot for something
+  unread were blue; now they're red like mentions and missed calls, on the bar and in the dock. The counts in
+  the sidebars are as they were.
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
   → About** lists what's new since your version, one foldable block per version with the newest open, each
