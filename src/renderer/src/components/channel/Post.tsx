@@ -48,6 +48,7 @@ import {
 } from '@renderer/lib/messages'
 import { chatKey, hasFeature, setApp, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
+import { actionsLeft } from '@renderer/lib/chat-style'
 import { markThreadUnreadFrom, setThreadFollow, type ThreadEntry } from '@renderer/sync/threads'
 import {
   confirmDeleteMessage,
@@ -106,6 +107,26 @@ export interface PostProps {
 const isMac = window.hubbub.platform === 'darwin'
 const EDIT_WINDOW = 24 * 3600
 const DELETE_WINDOW = 6 * 3600
+
+/**
+ * Teams style: places the actions on someone else's message (`post`) at its right end, clear of the sender's
+ * name on a short message (see actionsLeft). Measured as they show, before they're drawn.
+ */
+function placeActions(post: HTMLElement): void {
+  requestAnimationFrame(() => {
+    const content = post.querySelector<HTMLElement>(':scope > .post-content')
+    const actions = content?.querySelector<HTMLElement>(':scope > .post-menu')
+    if (!content || !actions?.offsetWidth) return
+    const left = content.getBoundingClientRect().left
+    // Where the name, the sender's status and the time end
+    let nameEnd = 0
+    for (const el of content.querySelectorAll<HTMLElement>(':scope > .post-header > *'))
+      if (el.offsetWidth) nameEnd = Math.max(nameEnd, el.getBoundingClientRect().right - left)
+    const at = actionsLeft(content.clientWidth, actions.offsetWidth, Math.ceil(nameEnd))
+    actions.style.setProperty('--actions-left', `${at}px`)
+    actions.style.setProperty('--actions-right', 'auto')
+  })
+}
 
 const PIN_DURATIONS = [
   { labelKey: 'post.pinFor24Hours', seconds: 24 * 3600 },
@@ -356,6 +377,8 @@ export const Post = memo(function Post(props: PostProps) {
         .filter(Boolean)
         .join(' ')}
       data-message-id={msg.id}
+      onMouseEnter={teams && !isOwn ? (e) => placeActions(e.currentTarget) : undefined}
+      onFocus={teams && !isOwn ? (e) => placeActions(e.currentTarget) : undefined}
       onClick={(e) => {
         if (chosen !== undefined && !isSystem) {
           e.preventDefault()

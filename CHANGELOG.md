@@ -11,6 +11,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **Every count on the left bar is red**: unread mail, calendar invitations and the dot for something
   unread were blue; now they're red like mentions and missed calls, on the bar and in the dock. The counts in
   the sidebars are as they were.
+- **The reaction buttons sit at the right end of others' messages too** (Standard layout): pointing at
+  someone else's message shows the quick reactions, Reply and ⋯ at its right end, as on your own, instead of
+  over the sender's name. On a short message they reach past its end, never over the name.
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
   → About** lists what's new since your version, one foldable block per version with the newest open, each

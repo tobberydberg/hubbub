@@ -113,6 +113,9 @@ start with `//` to send a message that begins with `/`.
   many. The thread opens on the right, and stays open when you switch conversations. You follow threads
   you start, reply to or are mentioned in; follow or unfollow any other. Turn collapsed threads off in
   **Settings → Appearance**.
+- **Pointing at a message** shows its quick reactions, **Add reaction**, **Reply** and **⋯** (the message's
+  menu). In the Standard layout they sit at the message's right end, also on others' messages, clear of
+  the sender's name.
 - **Reactions**, quote replies, **Reply privately** (a direct message with the author), **Forward** to
   another conversation, **Save to Note to self**, **Save as a note**, **Add as a task** and **Follow up on
   this…** are in a message's menu.

@@ -17126,12 +17126,14 @@ button.cv-more:hover {
 .chat-teams .post.own .thread-footer {
   justify-content: flex-end;
 }
-/* The actions sit on the message's top corner and reach toward the middle of the list: from the left corner
-   for others, from the right one for your own, so a short message doesn't push them past the list's edge */
+/* The actions sit on the message's top right corner, as in Teams. On someone else's message too short for
+   them they're clamped (placeActions in Post.tsx sets where): never over the sender's name or past the
+   message's left edge, reaching past its end instead; on your own they reach toward the middle */
 .chat-teams .post-content > .post-menu {
   top: -24px;
-  right: auto;
-  left: 0;
+  right: var(--actions-right, 0);
+  left: var(--actions-left, auto);
+  white-space: nowrap;
 }
 .chat-teams .post.continuation .post-content > .post-menu {
   top: -20px;
