@@ -5,7 +5,6 @@ import {
   CalendarOff,
   CalendarPlus,
   FileText,
-  Folder,
   Mail,
   MessageSquare,
   Phone,
@@ -14,6 +13,7 @@ import {
   PhoneOutgoing,
   Video
 } from 'lucide-react'
+import { FolderIcon } from '../common/FolderIcon'
 import type { MailSummary } from '@shared/mail'
 import type { CurrentAbsence } from '@renderer/api/talk'
 import type { CalendarEvent } from '@renderer/lib/caldav'
@@ -327,7 +327,11 @@ export function PersonPanel({ accountId, person }: { accountId: string; person: 
                   })
                 }
               >
-                {share.item_type === 'folder' ? <Folder size={14} /> : <FileText size={14} />}
+                {share.item_type === 'folder' ? (
+                  <FolderIcon size={16} badge="shared" />
+                ) : (
+                  <FileText size={14} />
+                )}
                 <span className="person-row-main">
                   <span className="person-row-title">{fileName}</span>
                   <span className="person-row-sub">

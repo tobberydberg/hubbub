@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crumbs, parseEntries, parseFolder } from './files'
+import { crumbs, folderBadge, parseEntries, parseFolder } from './files'
 
 // Shaped like Nextcloud's answer to a PROPFIND of /Documents
 const xml = `<?xml version="1.0"?>
@@ -62,5 +62,16 @@ describe('crumbs', () => {
   it('starts at home', () => {
     expect(crumbs('/')).toEqual([{ name: 'Home', path: '/' }])
     expect(crumbs('/Documents/Archive').map((c) => c.path)).toEqual(['/', '/Documents', '/Documents/Archive'])
+  })
+})
+
+describe('folderBadge', () => {
+  it('marks a public link before people, and folders shared with you', () => {
+    expect(folderBadge({ shareTypes: [0, 3] })).toBe('link')
+    expect(folderBadge({ shareTypes: [0] })).toBe('shared')
+    expect(folderBadge({ shareTypes: [10] })).toBe('shared')
+    expect(folderBadge({ shareTypes: [], owner: { id: 'bob', name: 'Bob' } })).toBe('shared')
+    expect(folderBadge({ shareTypes: [] })).toBeUndefined()
+    expect(folderBadge({})).toBeUndefined()
   })
 })

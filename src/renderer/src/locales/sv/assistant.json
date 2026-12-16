@@ -80,7 +80,8 @@
     "choose": "Välj",
     "chooseCount": "Välj {{n}}",
     "folder": "Mapp",
-    "nothingFits": "Inget som passar här."
+    "nothingFits": "Inget som passar här.",
+    "viewFull": "Visa i full storlek"
   },
   "history": {
     "title": "Tidigare resultat",

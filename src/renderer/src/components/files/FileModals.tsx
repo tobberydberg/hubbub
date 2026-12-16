@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Folder } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
+import { FolderIcon } from '../common/FolderIcon'
 import { useTranslation } from 'react-i18next'
-import { crumbs, parseFolder, type DavFile } from '@renderer/lib/files'
+import { crumbs, folderBadge, parseFolder, type DavFile } from '@renderer/lib/files'
 import { setApp, useApp, type ModalState } from '@renderer/store/app'
 import { Modal } from '../common/Modal'
 
@@ -129,7 +130,7 @@ export function PickFolderModal({ modal }: { modal: Extract<ModalState, { type: 
         {folders?.length === 0 && <div className="files-empty">{t('picker.noFolders')}</div>}
         {folders?.map((f) => (
           <button key={f.path} className="files-picker-item" onClick={() => setPath(f.path)}>
-            <Folder size={16} />
+            <FolderIcon size={18} badge={folderBadge(f)} />
             <span>{f.name}</span>
           </button>
         ))}

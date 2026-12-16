@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ArrowDown, ArrowUp, Filter, Pencil, Plus, Trash2 } from 'lucide-react'
 import { describeRule, missingExtensions, newRuleId, type MailRule } from '@renderer/lib/sieve-rules'
 import { hasOwnRules } from '@renderer/lib/sieve'
-import { useMailRules } from '@renderer/store/mail-rules'
+import { updateMailRules, useMailRules } from '@renderer/store/mail-rules'
 import { usePrefs } from '@renderer/store/prefs'
 import { loadMailRules, rulesVia, saveMailRules, setRulesVia } from '@renderer/sync/mail-rules'
 import { RuleEditor } from '../mail/RuleEditor'
@@ -34,6 +34,28 @@ export function MailFilters({
     if (open) void loadMailRules(accountId)
   }, [accountId, source, open])
 
+  // A rule asked for from elsewhere (a contact's card): shown, and opened for editing once read. Rules
+  // from the script get new ids each time it's read, so it's found by its name then
+  const focus = state?.focus
+  useEffect(() => {
+    if (!focus) return
+    if (!open) return setOpen(true)
+    // As it is now: opening has just started reading them again
+    const now = useMailRules.getState().accounts[accountId]
+    if (now?.status !== 'ready') return
+    const rule = now.rules.find((r) => r.id === focus.id) ?? now.rules.find((r) => r.name === focus.name)
+    updateMailRules(accountId, (r) => {
+      r.focus = undefined
+    })
+    if (!rule) return
+    setEditing(rule)
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-rules-account="${CSS.escape(accountId)}"] .rule-editor`)
+        ?.scrollIntoView({ block: 'center' })
+    )
+  }, [accountId, focus, open, state?.status, state?.rules])
+
   const via = usePrefs((s) => s.mailRulesVia[accountId] ?? rulesVia(accountId))
   const rules = state?.rules ?? []
   const busy = !!state?.saving
@@ -46,7 +68,7 @@ export function MailFilters({
   }
 
   return (
-    <div className="mail-filters">
+    <div className="mail-filters" data-rules-account={accountId}>
       <div className="setting-row">
         <div className="sr-label">
           <div className="sr-title">

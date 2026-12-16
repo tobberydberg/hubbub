@@ -82,7 +82,8 @@
     "choose": "Choose",
     "chooseCount": "Choose {{n}}",
     "folder": "Folder",
-    "nothingFits": "Nothing that fits here."
+    "nothingFits": "Nothing that fits here.",
+    "viewFull": "See it full size"
   },
   "history": {
     "title": "Earlier results",

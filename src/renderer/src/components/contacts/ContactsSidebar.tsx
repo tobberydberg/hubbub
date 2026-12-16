@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BookUser, Building2, Cloud, ExternalLink, History, MailPlus, Plus, Tag, Users } from 'lucide-react'
+import { inGroup } from '@renderer/lib/contacts'
 import { useApp } from '@renderer/store/app'
 import { useContacts, updateContacts, type ContactsFilter } from '@renderer/store/contacts'
 import { loadAddressBooks, writableBooks } from '@renderer/sync/contact-book'
@@ -52,9 +53,11 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
   const people = state?.peopleState
   const filter = state?.filter ?? { kind: 'all' }
   // Groups of your own contacts (Nextcloud files the recently contacted under a group of their own)
-  const groups = [...new Set((state?.saved ?? []).filter((c) => !c.recent).flatMap((c) => c.groups))].sort(
-    (a, b) => a.localeCompare(b)
-  )
+  const groups = [
+    ...new Set(
+      (state?.saved ?? []).filter((c) => !c.recent).flatMap((c) => [...c.groups, ...(c.memberOf ?? [])])
+    )
+  ].sort((a, b) => a.localeCompare(b))
   const count = (f: ContactsFilter): number =>
     f.kind === 'suggested'
       ? (state?.suggestions?.list?.length ?? 0)
@@ -63,7 +66,7 @@ export function ContactsSidebar({ accountId }: { accountId: string }) {
         : f.kind === 'server'
           ? everyone.server.length
           : saved.filter((c) =>
-              f.kind === 'book' ? c.book === f.href : f.kind === 'group' && c.groups.includes(f.name)
+              f.kind === 'book' ? c.book === f.href : f.kind === 'group' && inGroup(c, f.name)
             ).length
   const show = (f: ContactsFilter) => () => {
     updateContacts(accountId, (c) => {

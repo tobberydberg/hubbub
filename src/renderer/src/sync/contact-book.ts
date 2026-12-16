@@ -1,7 +1,7 @@
 import { t } from '@renderer/i18n'
 import {
   parseAddressBooks,
-  parseContacts,
+  readAddressBook,
   writeVcard,
   type Contact,
   type ContactDraft
@@ -38,17 +38,21 @@ export async function loadAddressBooks(accountId: string): Promise<void> {
     const books = parseAddressBooks(await window.hubbub.addressBooks(accountId))
     const all: Contact[] = []
     const failed: string[] = []
+    const unreadable: Record<string, number> = {}
     // The server's own address book of its users can hold thousands, with their pictures: they're read
     // as people instead, a page at a time
     for (const book of books.filter((b) => b.generated !== 'system')) {
       try {
-        all.push(...parseContacts(await window.hubbub.contacts(accountId, book.href), book))
+        const read = readAddressBook(await window.hubbub.contacts(accountId, book.href), book)
+        all.push(...read.contacts)
+        if (read.unreadable) unreadable[book.href] = read.unreadable
       } catch {
         failed.push(book.name)
       }
     }
     updateContacts(accountId, (c) => {
       c.books = books
+      c.unreadable = unreadable
       setContactLists(c, { saved: all })
       c.error = failed.length ? t('notices:contacts.booksUnread', { names: failed.join(', ') }) : undefined
       if (c.open && !c.contacts.some((x) => contactKey(x) === c.open)) {

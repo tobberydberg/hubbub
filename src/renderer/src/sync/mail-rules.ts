@@ -1,4 +1,5 @@
 import { talk, TalkError, type MailAccount } from '@renderer/api/talk'
+import { withoutSenders } from '@renderer/lib/contact-rules'
 import { readRules } from '@renderer/lib/sieve-parse'
 import {
   addSenders,
@@ -260,6 +261,46 @@ export async function addSendersToRule(
   )
   return saveMailRules(accountId, [...rules, rule], {
     message: t('notices:mailRules.ruleMade', { name: rule.name })
+  })
+}
+
+/** Opens Settings → Mail → Rules with this rule being edited */
+export function editRuleInSettings(accountId: string, rule: MailRule): void {
+  updateMailRules(accountId, (r) => {
+    r.focus = { id: rule.id, name: rule.name }
+  })
+  setApp({ modal: { type: 'settings', tab: 'mail', section: 'rules' } })
+}
+
+/**
+ * Takes a contact's addresses out of a rule's senders. When none would be left (the rule would then
+ * catch other mail), asks to delete the rule instead. Whether it changed
+ */
+export function takeOutOfRule(accountId: string, rule: MailRule, addresses: string[], name: string): void {
+  const rules = useMailRules.getState().accounts[accountId]?.rules ?? []
+  const changed = withoutSenders(rule, addresses)
+  if (changed) {
+    void saveMailRules(
+      accountId,
+      rules.map((r) => (r.id === rule.id ? changed : r)),
+      { message: t('notices:mailRules.takenOut', { name, rule: rule.name }) }
+    )
+    return
+  }
+  setApp({
+    modal: {
+      type: 'confirm',
+      title: t('notices:mailRules.deleteRuleTitle', { rule: rule.name }),
+      body: t('notices:mailRules.deleteRuleBody', { name }),
+      confirmLabel: t('notices:mailRules.deleteRule'),
+      danger: true,
+      onConfirm: () =>
+        void saveMailRules(
+          accountId,
+          (useMailRules.getState().accounts[accountId]?.rules ?? rules).filter((r) => r.id !== rule.id),
+          { message: t('notices:mailRules.ruleDeletedNamed', { rule: rule.name }) }
+        )
+    }
   })
 }
 

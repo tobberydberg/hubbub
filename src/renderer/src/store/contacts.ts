@@ -29,6 +29,8 @@ export interface ContactsAccount {
   /** Reading the server's users: all of them read (else searching asks the server), or still reading */
   peopleState?: { complete: boolean; loading: boolean; error?: string }
   error?: string
+  /** Cards that couldn't be read, by address book (its href), to say so */
+  unreadable?: Record<string, number>
   filter: ContactsFilter
   /** The contact open: its key (see contactKey) */
   open: string | null

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, Folder, Search } from 'lucide-react'
+import { ChevronRight, Search } from 'lucide-react'
+import { FolderIcon } from '../common/FolderIcon'
 import { media } from '@shared/ipc'
 import { talk } from '@renderer/api/talk'
-import { crumbs, parseFolder, type DavFile } from '@renderer/lib/files'
+import { crumbs, folderBadge, parseFolder, type DavFile } from '@renderer/lib/files'
 import { formatBytes, newReferenceId } from '@renderer/lib/messages'
 import { setApp, showToast, useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
@@ -184,7 +185,7 @@ export function FilesPickerModal({
             f.folder ? (
               <button key={f.path} className="fp-row" onClick={() => open(f.path)}>
                 <span className="fp-thumb folder">
-                  <Folder size={20} />
+                  <FolderIcon size={28} badge={folderBadge(f)} />
                 </span>
                 <span className="fp-name">{f.name}</span>
                 <span className="fp-meta">{modified(f)}</span>

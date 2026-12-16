@@ -12,6 +12,7 @@ import {
   StickyNote,
   type LucideIcon
 } from 'lucide-react'
+import { FolderIcon } from './common/FolderIcon'
 import { media } from '@shared/ipc'
 import { SEARCH_PARTS, searchedParts, type SearchPart } from '@renderer/lib/search-parts'
 import type { AccountState } from '@renderer/store/app'
@@ -212,6 +213,10 @@ export function GlobalSearch({ account }: { account: AccountState }) {
                             src={media.serverImage(accountId, hit.thumbnail)}
                             alt=""
                           />
+                        ) : hit.folder ? (
+                          <span className="gsearch-icon folder">
+                            <FolderIcon size={22} />
+                          </span>
                         ) : (
                           <span className="gsearch-icon">
                             <Icon size={16} />

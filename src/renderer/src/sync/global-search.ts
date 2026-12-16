@@ -40,6 +40,8 @@ export interface SearchHit {
   sub?: string
   /** A picture for it (an avatar, a file's preview), by its address on the server */
   thumbnail?: string
+  /** A folder in your files (drawn as one) */
+  folder?: boolean
   open: () => void
 }
 
@@ -58,6 +60,7 @@ function unifiedHits(accountId: string, provider: string, entries: UnifiedSearch
       sub: e.subline?.replace(/\s+/g, ' ').trim() || undefined,
       // Message authors' pictures (other apps' thumbnails aren't all pictures)
       thumbnail: provider === 'talk-message' && e.thumbnailUrl ? e.thumbnailUrl : undefined,
+      folder: provider === 'files' && e.icon === 'icon-folder',
       open: () => void openTarget(accountId, target, entryUrl(accountId, e))
     }
   })

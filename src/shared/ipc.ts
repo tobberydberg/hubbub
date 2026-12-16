@@ -192,6 +192,8 @@ export interface UploadResult {
   /** Stopped with cancelUpload */
   cancelled?: boolean
   path: string
+  /** The uploaded file's id (from the server's OC-FileId), when it said */
+  fileId?: string
   error?: string
 }
 

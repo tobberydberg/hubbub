@@ -60,6 +60,22 @@ All notable changes to Hubbub are documented here. The format follows
   Mark as read or unread, Star, Labels, Snooze, Move to, Archive, Delete), and the rest is grouped in **Share
   and create ›**, **Junk and blocking ›** and **More ›**, which open beside it. Any menu in Hubbub that is
   taller than the window now scrolls instead of running off the screen.
+- **A contact's mail rules**: a contact's card lists **Mail rules for** them, the rules that name one of
+  their addresses as the sender ("Mail from anna@example.com and 2 others"). **Edit** opens the rule in
+  **Settings → Mail → Rules**, ready to change; **Remove** takes them out of the rule. When they're the only
+  sender in it, the rule would act on other mail without them, so Hubbub asks before deleting it instead.
+
+### Changed
+
+- **Large icons in Files show the whole picture**: a wide slide or photo no longer fills its square and gets
+  cut at the sides. It fits inside, by its width or its height as Finder does, and Hubbub asks the server for
+  a preview twice as large, so it's sharp on a Retina screen.
+- **Folders look like folders**: a light blue folder with a darker back tab, as in Finder, wherever Hubbub
+  lists folders: Files (large icons and the list), the file pickers, event and Deck attachments, a folder
+  shared in a conversation, and search. A folder you share with people, or that's shared with you, has a
+  small white badge with a person; one with a public link, a badge with a link. Readable in the dark theme
+  and with high-contrast colours too.
+
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
   → About** lists what's new since your version, one foldable block per version with the newest open, each
@@ -88,6 +104,23 @@ All notable changes to Hubbub are documented here. The format follows
   choosing another signature is kept (it was lost), and if saving in Nextcloud Mail fails, a notice says
   so even when Settings is closed. Settings says what goes there: one signature per address, the one for new
   messages, without its name.
+- **Contacts shows every card in your address books**: a card with a field Hubbub couldn't read (such as a
+  birthday written as text, "circa 1960", which other apps and Nextcloud accept) made its whole address
+  book fail, so only the people on your server were left; now just that field is left out. Cards with no
+  name are listed by their nickname, company, email address or phone number instead of being skipped, a
+  card with a line Hubbub can't read shows what can be read, and one that can't be read at all is counted:
+  the list says how many cards in which address book couldn't be read. **All contacts** also lists
+  Nextcloud's **Recently contacted** that are no one else there (marked with a small clock), groups made
+  in Apple Contacts show as groups with their members instead of as people, and search finds phone numbers
+  however they're written. A large address book may take the server up to two minutes to start sending.
+- **A contact's buttons fit**: Message, Call, Email, Meeting, Mail rule… and Everything with them were
+  squeezed into one row, and the longer labels spilled out of their buttons. Each now keeps the width of its
+  label and the row wraps instead, on a contact's card, a person's panel and profile cards.
+- **The Assistant takes pictures with å, ä or ö in their name**: a picture from a Mac named, say,
+  "Skärmavbild höst.png" was uploaded, and then reported as not found, because macOS writes "ö" as an "o"
+  with two dots while Nextcloud keeps it as one letter. Hubbub now uses the id the server gives the new
+  file, and sends every name it uploads (in chat, mail, Files and the Assistant) in the form Nextcloud keeps.
+  A picture chosen for a tool also shows large, whole, with its name and size; click it to see it full size.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

@@ -278,6 +278,9 @@ a:hover {
   background: var(--button-bg-08);
   color: var(--button-bg);
 }
+.gsearch-icon.folder {
+  background: none;
+}
 .gsearch-thumb {
   border-radius: 50%;
   object-fit: cover;
@@ -7575,11 +7578,14 @@ body.cal-dragging * {
 }
 .pc-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
+/* Each button at least as wide as its label (never squeezed into the next), the row wrapping instead */
 .pc-actions .ev-btn {
-  flex: 1;
+  flex: 1 0 auto;
   justify-content: center;
+  white-space: nowrap;
 }
 
 /* Names and pictures that open the profile card */
@@ -7934,8 +7940,7 @@ body.cal-dragging * {
   color: var(--cc-64);
 }
 .fp-thumb.folder {
-  background: var(--button-bg-08);
-  color: var(--button-bg);
+  background: none;
 }
 .fp-thumb img {
   width: 100%;
@@ -10165,11 +10170,54 @@ button.cv-more:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.ai-file-chip img {
-  width: 22px;
-  height: 22px;
-  object-fit: cover;
-  border-radius: 3px;
+/* A picture for a task, shown large (the whole of it), opening full size in the file viewer */
+.ai-file-picture {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 400px;
+  max-width: 100%;
+  margin: 0;
+}
+.ai-file-picture-view {
+  display: block;
+  width: 100%;
+  height: 220px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--cc-08);
+  cursor: zoom-in;
+}
+.ai-file-picture-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.ai-file-picture-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 6px;
+}
+.ai-file-picture-tools .icon-btn {
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+}
+.ai-file-picture-tools .icon-btn:hover {
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+}
+.ai-file-picture figcaption {
+  font-size: 12.5px;
+  color: var(--cc-64);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ai-pick-crumbs {
   margin-bottom: 8px;
@@ -11211,9 +11259,57 @@ button.cv-more:hover {
   height: 32px;
   object-fit: cover;
 }
-.files-folder-icon {
-  color: var(--button-bg);
-  fill: color-mix(in srgb, var(--button-bg) 20%, transparent);
+/* A folder wherever folders are listed (FolderIcon): Finder's light blue, the same in both themes */
+.folder-icon {
+  flex-shrink: 0;
+  display: block;
+}
+.folder-icon-back {
+  fill: #5aa4ec;
+}
+.folder-icon-body {
+  fill: #8cc4f7;
+}
+.folder-icon-line {
+  fill: none;
+  stroke: #a9d3fa;
+  stroke-width: 1.5;
+}
+.folder-icon-badge {
+  fill: #fff;
+}
+.folder-icon-glyph {
+  fill: #3f4a5c;
+}
+.folder-icon-link {
+  fill: none;
+  stroke: #3f4a5c;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@media (forced-colors: active) {
+  /* Outlined in the system's colours, the badge as a solid dot with its sign cut out */
+  .folder-icon {
+    forced-color-adjust: none;
+  }
+  .folder-icon-back,
+  .folder-icon-body {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 2.5;
+  }
+  .folder-icon-line {
+    stroke: none;
+  }
+  .folder-icon-badge {
+    fill: CanvasText;
+  }
+  .folder-icon-glyph {
+    fill: Canvas;
+  }
+  .folder-icon-link {
+    stroke: Canvas;
+  }
 }
 .files-board-icon {
   color: var(--online-indicator);
@@ -11287,6 +11383,7 @@ button.cv-more:hover {
   background: var(--cc-04, var(--cc-08));
 }
 .files-tile-thumb {
+  position: relative;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -11296,9 +11393,14 @@ button.cv-more:hover {
   color: var(--cc-56);
 }
 .files-tile-thumb img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* The whole picture, fitted inside the square by its longer side (as Finder does): nothing cut */
+  object-fit: contain;
+  padding: 6px;
+  box-sizing: border-box;
 }
 .files-kind-big svg {
   width: 44px;
@@ -11530,6 +11632,29 @@ button.cv-more:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.contacts-row-recent {
+  flex: none;
+  margin-left: auto;
+  display: grid;
+  color: var(--cc-56);
+}
+/* Cards of an address book that couldn't be read: said above the list */
+.contacts-unreadable {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 4px 4px 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--away-indicator, #f5a623) 14%, transparent);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.contacts-unreadable svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--away-indicator, #f5a623);
+}
 .contacts-none {
   padding: 16px 8px;
   color: var(--cc-64);
@@ -11594,6 +11719,9 @@ button.cv-more:hover {
   justify-content: flex-start;
   flex-wrap: wrap;
 }
+.contact-actions .ev-btn {
+  flex: 0 0 auto;
+}
 .contact-fields {
   display: flex;
   flex-direction: column;
@@ -11642,6 +11770,54 @@ button.cv-more:hover {
 }
 .contact-note {
   white-space: pre-wrap;
+}
+/* The mail rules naming the contact as a sender */
+.contact-rules {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--cc-12);
+  padding-top: 12px;
+}
+.contact-rules h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.contact-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--cc-08);
+}
+.contact-rule.off .contact-rule-text {
+  opacity: 0.6;
+}
+.contact-rule-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.contact-rule-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.contact-rule-who {
+  font-size: 12px;
+  color: var(--cc-64);
+  overflow-wrap: anywhere;
+}
+.contact-rule .link-btn.danger {
+  color: var(--error-text-color);
+}
+.contact-rules-note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--cc-64);
 }
 .contact-form {
   gap: 14px;

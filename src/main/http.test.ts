@@ -125,7 +125,9 @@ const {
   davRooms,
   davShareCalendar,
   davTasks,
+  CONTACTS_TIMEOUT,
   davUpload,
+  uploadedFileId,
   installRequestTimeouts,
   mailInvitationAttachment,
   ocsRequest,
@@ -514,6 +516,23 @@ describe('uploading a file', () => {
     expect((await refused).etag).toBeUndefined()
   })
 
+  it('sends names in the form the server keeps them in, and tells the new file’s id', async () => {
+    // "Skärmavbild höst.png" as macOS names it: each å, ä, ö a letter and its dots (NFD)
+    const done = davUpload(creds, 'anna', '/Assistant/Ska\u0308rmavbild ho\u0308st.png', data)
+    expect(uploads[0].opts.url).toBe(
+      `${SERVER}/remote.php/dav/files/anna/Assistant/Sk%C3%A4rmavbild%20h%C3%B6st.png`
+    )
+    uploads[0].answer(201, { 'oc-fileid': '00001326oc0patkrxj9m', 'oc-etag': '"v1"' })
+    expect(await done).toEqual({ ok: true, status: 201, error: undefined, etag: '"v1"', fileId: '1326' })
+  })
+
+  it('reads the file id only from Nextcloud’s own form of it', () => {
+    expect(uploadedFileId('00000042ocabc')).toBe('42')
+    expect(uploadedFileId(' 1326ocX ')).toBe('1326')
+    expect(uploadedFileId('abc')).toBeUndefined()
+    expect(uploadedFileId(undefined)).toBeUndefined()
+  })
+
   it('reports the server’s refusal with its status', async () => {
     const done = davUpload(creds, 'anna', 'taken.txt', data)
     uploads[0].answer(412)
@@ -682,6 +701,8 @@ describe('contacts', () => {
     expect(last().url).toBe(`${home}contacts/`)
     expect(last().init.method).toBe('REPORT')
     expect(last().init.body).not.toContain('card:filter')
+    // A whole book may take the server a while to make: longer than the usual limit to start
+    expect((last().init as { timeoutMs?: number }).timeoutMs).toBe(CONTACTS_TIMEOUT)
   })
 
   it('looks for one card by UID, escaped in the query', async () => {
@@ -691,6 +712,7 @@ describe('contacts', () => {
     expect(last().init.body).toContain(
       '<card:text-match match-type="equals">a&#34;b&#60;c&#62;&#38;&#39;</card:text-match>'
     )
+    expect((last().init as { timeoutMs?: number }).timeoutMs).toBeUndefined()
   })
 
   it('refuses an address book that isn’t the user’s, before anything is sent', async () => {

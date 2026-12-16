@@ -85,6 +85,19 @@ export function parseEntries(xml: string, userId: string): DavFile[] {
   return files
 }
 
+/** A share that's a public link (Nextcloud's share type 3) */
+const LINK_SHARE = 3
+
+/**
+ * The badge a folder is drawn with: a public link, else shared (with people, groups or conversations, by
+ * you, or someone else's shared with you), else none
+ */
+export function folderBadge(f: { shareTypes?: number[]; owner?: unknown }): 'link' | 'shared' | undefined {
+  if (f.shareTypes?.includes(LINK_SHARE)) return 'link'
+  if (f.shareTypes?.length || f.owner) return 'shared'
+  return undefined
+}
+
 /** The folders on the way to a path: [{ name: 'Home', path: '/' }, { name: 'Documents', path: '/Documents' }] */
 export function crumbs(path: string): { name: string; path: string }[] {
   const parts = path.split('/').filter(Boolean)
