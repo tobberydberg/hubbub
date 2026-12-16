@@ -270,3 +270,47 @@ describe('category order', () => {
     expect(moveCategory(cats, 'favorites', 9)).toEqual(['channels', 'dms', 'favorites'])
   })
 })
+
+describe('unread at the top', () => {
+  const rooms = [
+    room('fav', { isFavorite: true, unreadMessages: 2, lastActivity: 10 }),
+    room('chan', { unreadMessages: 4, lastActivity: 30 }),
+    room('quiet'),
+    room('dm', { type: RoomType.OneToOne, unreadMessages: 1, lastActivity: 20 }),
+    room('old', { isArchived: true, unreadMessages: 3, lastActivity: 40 })
+  ]
+
+  it('gathers the unread in a group at the top, newest first, out of their categories', () => {
+    const cats = buildCategories({ ...base, rooms, unreadFirst: true })
+    expect(cats[0]).toMatchObject({ id: 'unread', kind: 'unread' })
+    expect(cats[0].rooms.map((r) => r.token)).toEqual(['chan', 'dm', 'fav'])
+    expect(cats.slice(1).flatMap((c) => c.rooms.map((r) => r.token))).toEqual(['quiet'])
+  })
+
+  it('keeps the one opened from there while it is open, and stays first in any order', () => {
+    const read = rooms.map((r) => (r.token === 'chan' ? { ...r, unreadMessages: 0 } : r))
+    const cats = buildCategories({
+      ...base,
+      rooms: read,
+      unreadFirst: true,
+      keepUnread: 'chan',
+      order: ['dms', 'channels', 'unread']
+    })
+    // Favorites has none left
+    expect(cats.map((c) => c.id)).toEqual(['unread', 'dms', 'channels'])
+    expect(cats[0].rooms.map((r) => r.token)).toEqual(['chan', 'dm', 'fav'])
+  })
+
+  it('has no group without the choice, or with nothing unread', () => {
+    expect(buildCategories({ ...base, rooms }).some((c) => c.kind === 'unread')).toBe(false)
+    expect(
+      buildCategories({ ...base, rooms: [room('quiet')], unreadFirst: true }).some((c) => c.kind === 'unread')
+    ).toBe(false)
+  })
+
+  it('folded, shows only the conversation open', () => {
+    const [unread] = buildCategories({ ...base, rooms, unreadFirst: true, collapsed: { unread: true } })
+    expect(visibleRooms(unread, 'dm').map((r) => r.token)).toEqual(['dm'])
+    expect(visibleRooms(unread, null)).toEqual([])
+  })
+})

@@ -78,10 +78,12 @@ you're away** (out of office).
 
 ## Chat and calls
 
-Sub-pages: **Writing messages**, **Calls**, and **Audio and video**.
+Sub-pages: **Writing messages**, **Sidebar**, **Calls**, and **Audio and video**.
 
 - **Writing messages**: **Send messages on Ctrl/⌘+Enter** (Enter then makes a new line), and **Turn
   emoticons into emoji**.
+- **Sidebar**: **Unread conversations**, in their **Own list** (Unread, at the top of the sidebar) or **Also
+  at the top**, gathered in a group above the others.
 - **Calls**: **Show call options before a call**, **Show calls** (in the sidebar, in the window, or in its
   own window), and **Share recordings in the chat**.
 - **Audio and video**: **Microphone**, **Camera** and **Speaker** (with a test sound), **Blur my

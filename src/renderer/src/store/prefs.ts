@@ -106,6 +106,8 @@ export interface PrefsState {
   notificationsEnabled: boolean
   notifySound: boolean
   showArchived: boolean
+  /** Unread conversations: in their own list (Unread, under Threads), or also gathered at the top of the sidebar */
+  unreadConversations: 'list' | 'top'
   sendOnCtrlEnter: boolean
   /** Mattermost's "collapsed reply threads": replies are shown only in the thread panel */
   collapsedThreads: boolean
@@ -449,6 +451,7 @@ export const usePrefs = create<PrefsState>()(
       notificationsEnabled: true,
       notifySound: true,
       showArchived: false,
+      unreadConversations: 'list',
       sendOnCtrlEnter: false,
       collapsedThreads: true,
       hidePastMeetingsDays: 30,

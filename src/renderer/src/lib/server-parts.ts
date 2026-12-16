@@ -27,8 +27,8 @@ export const serverHasUserStatus = (a: { caps?: TalkCapabilities } | undefined):
 /** The parts besides the chat that are Talk's */
 export const TALK_FEATURES: readonly FeatureId[] = ['threads', 'calls']
 
-/** The views that are Talk's: a conversation, Threads and the list of calls */
-export const TALK_VIEWS: readonly AccountView[] = ['room', 'threads', 'calls']
+/** The views that are Talk's: a conversation, the chat's lists (Threads, Unread, Drafts) and the calls */
+export const TALK_VIEWS: readonly AccountView[] = ['room', 'threads', 'unread', 'drafts', 'calls']
 
 /** Whether a part needs Talk */
 export const needsTalk = (id: FeatureId): boolean => TALK_FEATURES.includes(id)

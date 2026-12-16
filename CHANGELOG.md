@@ -6,6 +6,16 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Unread and Drafts in the chat's sidebar**, under Threads: **Unread** lists every conversation with
+  something new, newest first, with a line of its last message, how many are unread and **Mark all as
+  read**. **Drafts** lists the messages you started and didn't send, newest first, also those in a thread,
+  to go on writing or delete. Threads, Unread and Drafts are in bold while they hold something. **Settings →
+  Chat and calls → Sidebar → Unread conversations** can also gather the unread ones in a folding group at the
+  top of the sidebar, as on the iPhone. Drafts get a date from now on; those written before show without
+  one, last.
+
 ### Changed
 
 - **Today and Activity have buttons of their own on the left bar**: Today comes first, before Chat, and
@@ -14,7 +24,8 @@ All notable changes to Hubbub are documented here. The format follows
   red count adds up the calls you missed and what's due in Follow up. Calls leaves the bar, and Activity and
   Follow up leave the chat's sidebar. If you had moved Calls on the bar or under More, Activity takes its
   place; if you had placed Activity yourself, it stays there. A server without Talk shows Today and Activity
-  (without Calls) on the bar, as its other parts.- **Every count on the left bar is red**: unread mail, calendar invitations and the dot for something
+  (without Calls) on the bar, as its other parts.
+- **Every count on the left bar is red**: unread mail, calendar invitations and the dot for something
   unread were blue; now they're red like mentions and missed calls, on the bar and in the dock. The counts in
   the sidebars are as they were.
 - **The reaction buttons sit at the right end of others' messages too** (Standard layout): pointing at

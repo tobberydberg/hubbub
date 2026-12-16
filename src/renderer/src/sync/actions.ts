@@ -85,10 +85,15 @@ export function openRoom(accountId: string, token: string): void {
 }
 
 export function showThreadsView(accountId: string): void {
+  showChatList(accountId, 'threads')
+}
+
+/** One of the lists at the top of the chat's sidebar: Threads, Unread or Drafts */
+export function showChatList(accountId: string, list: 'threads' | 'unread' | 'drafts'): void {
   updateCall((c) => void (c.expanded = false))
   setApp((s) => {
     const a = s.accounts[accountId]
-    if (a) a.view = 'threads'
+    if (a) a.view = list
   })
 }
 
@@ -198,8 +203,16 @@ function comingEvents(accountId: string) {
     .flatMap(([, events]) => events)
 }
 
+/** Per server, the conversation kept among the unread at the top of the sidebar while it's open */
+const keptUnread: Record<string, string> = {}
+
 export function sidebarCategories(a: AccountState): SidebarCategory[] {
   const prefs = usePrefs.getState()
+  const unreadFirst = prefs.unreadConversations === 'top'
+  // The conversation opened from Unread stays there, read, until another one is opened (as in Mattermost)
+  const open = a.activeToken && a.view === 'room' ? a.activeToken : null
+  if (open && (a.rooms[open]?.unreadMessages ?? 0) > 0) keptUnread[a.info.id] = open
+  else if (keptUnread[a.info.id] !== open) delete keptUnread[a.info.id]
   return buildCategories({
     rooms: chatRooms(a),
     tags: a.tags,
@@ -213,9 +226,15 @@ export function sidebarCategories(a: AccountState): SidebarCategory[] {
     activeToken: a.activeToken,
     meetingOverrides: prefs.meetingOverrides[a.info.id],
     meetingTimes: meetingTimesFrom(comingEvents(a.info.id)),
-    order: prefs.categoryOrder[a.info.id]
+    order: prefs.categoryOrder[a.info.id],
+    unreadFirst,
+    keepUnread: unreadFirst ? keptUnread[a.info.id] : null
   })
 }
+
+/** The sidebar's categories that can be moved (all but Unread at the top), in their order */
+export const movableCategories = (a: AccountState): SidebarCategory[] =>
+  sidebarCategories(a).filter((c) => c.kind !== 'unread')
 
 /** Moves a sidebar category to `index` among the shown ones; null puts them all back in the usual order */
 export function moveCategoryTo(accountId: string, id: string | null, index = 0): void {
@@ -224,7 +243,8 @@ export function moveCategoryTo(accountId: string, id: string | null, index = 0):
   const prefs = usePrefs.getState()
   const next = { ...prefs.categoryOrder }
   if (id === null) delete next[accountId]
-  else next[accountId] = moveCategory(sidebarCategories(a), id, index)
+  // Among those that move: Unread stays at the top
+  else next[accountId] = moveCategory(movableCategories(a), id, index)
   prefs.set({ categoryOrder: next })
 }
 

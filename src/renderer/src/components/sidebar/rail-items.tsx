@@ -113,7 +113,7 @@ const VIEWS = {
 }
 
 /** The chat's views: a conversation, and its lists at the top of its sidebar */
-const CHAT_VIEWS: string[] = ['room', 'threads']
+const CHAT_VIEWS: string[] = ['room', 'threads', 'unread', 'drafts']
 
 /** The same empty list each time: a selector returning a new one makes React render forever */
 const NO_SHORTCUTS: RailShortcut[] = []

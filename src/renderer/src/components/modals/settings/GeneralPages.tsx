@@ -263,6 +263,20 @@ export function ChatPage() {
           <Toggle on={prefs.convertEmoticons} onChange={(v) => prefs.set({ convertEmoticons: v })} />
         </Row>
       </Section>
+      <Section page="chat" id="sidebar">
+        <Row title={t('chat.unreadConversations.title')} sub={t('chat.unreadConversations.sub')}>
+          <select
+            className="setting-select"
+            value={prefs.unreadConversations}
+            onChange={(e) =>
+              prefs.set({ unreadConversations: e.target.value as typeof prefs.unreadConversations })
+            }
+          >
+            <option value="list">{t('chat.unreadConversations.list')}</option>
+            <option value="top">{t('chat.unreadConversations.top')}</option>
+          </select>
+        </Row>
+      </Section>
       <Section page="chat" id="calls">
         <Row title={t('chat.callSetup.title')} sub={t('chat.callSetup.sub')}>
           <Toggle on={prefs.callSetup} onChange={(v) => prefs.set({ callSetup: v })} />

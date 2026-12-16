@@ -49,6 +49,7 @@ import { SidebarResizer, useShownSidebarWidth } from './components/sidebar/Sideb
 import { SidebarReveal, toggleSidebar, useSidebarHidden } from './components/sidebar/SidebarToggle'
 import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './components/Workspace'
 import { ActivitySidebar } from './components/activity/ActivitySidebar'
+import { DraftsView, UnreadView } from './components/channel/ChatLists'
 import { KeyboardShortcuts } from './components/keys/KeyboardShortcuts'
 import { EditedCopiesHost } from './components/files/EditedCopies'
 
@@ -174,6 +175,8 @@ const WORKSPACE_NAMES: Record<WorkspaceKind, [string, PartKey]> = {
 /** … and the lists in the chat's own place */
 const CHAT_NAMES: Record<string, [string, PartKey]> = {
   threads: ['Threads', 'threads'],
+  unread: ['Unread', 'unread'],
+  drafts: ['Drafts', 'drafts'],
   today: ['Today', 'today'],
   activity: ['Activity', 'activity'],
   followup: ['Follow up', 'followup']
@@ -212,6 +215,8 @@ function Center() {
   })
   if (!account) return <main className="center" />
   if (account.view === 'threads') return <ThreadsView account={account} />
+  if (account.view === 'unread') return <UnreadView account={account} />
+  if (account.view === 'drafts') return <DraftsView account={account} />
   if (account.view === 'today') return <TodayView account={account} />
   if (account.view === 'activity') return <ActivityView account={account} />
   if (account.view === 'followup') return <FollowUpView account={account} />

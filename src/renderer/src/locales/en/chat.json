@@ -160,6 +160,25 @@
     "hide": "Hide the translation",
     "translating": "Translating…"
   },
+  "chatLists": {
+    "direct": "Direct message",
+    "unread": {
+      "title": "Unread",
+      "subtitle": "Every conversation with something new, newest first",
+      "markAllTitle": "Mark every conversation here as read",
+      "none": "Nothing unread",
+      "new_one": "{{count}} new",
+      "new_other": "{{count}} new"
+    },
+    "drafts": {
+      "title": "Drafts",
+      "subtitle": "Messages you started and didn’t send, newest first",
+      "none": "No drafts",
+      "noneHelp": "What you write and don’t send is kept here, also after a restart.",
+      "inThread": "in a thread",
+      "delete": "Delete the draft"
+    }
+  },
   "threads": {
     "title": "Followed threads",
     "subtitle": "Threads you started, replied to, were mentioned in or follow",

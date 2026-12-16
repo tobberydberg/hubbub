@@ -651,6 +651,15 @@ a:hover {
 .sidebar-item-static {
   margin-top: 8px;
 }
+/* The lists at the top (Threads, Unread, Drafts; Activity's places) sit together */
+.sidebar-item-static + .sidebar-item-static {
+  margin-top: 0;
+}
+/* A count that isn't something unread (the drafts) */
+.sidebar-badge.quiet {
+  background: var(--sb-16);
+  color: var(--sidebar-text);
+}
 .sidebar-empty {
   padding: 4px 22px;
   font-size: 12px;
@@ -1942,6 +1951,87 @@ a:hover {
 .thread-item.unread .ti-text {
   font-weight: 600;
   color: var(--center-channel-color);
+}
+
+/* Unread and Drafts, the chat's lists under Threads: a conversation per row, newest first */
+.chat-list-actions {
+  display: flex;
+  gap: 8px;
+}
+.chat-list-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--cc-08);
+  cursor: pointer;
+}
+.chat-list-row:hover {
+  background: var(--cc-04);
+}
+.chat-list-row:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: -2px;
+}
+.chat-list-icon {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--cc-64);
+}
+.chat-list-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-list-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.chat-list-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-list-note,
+.chat-list-time {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--cc-64);
+}
+.chat-list-time {
+  margin-left: auto;
+}
+.chat-list-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--cc-72);
+}
+.chat-list-row.unread .chat-list-text {
+  color: var(--center-channel-color);
+}
+/* Red, the colour of unread counts; the sidebar's own badge colours don't suit the middle of the window */
+.chat-list-count {
+  flex-shrink: 0;
+  background: var(--dnd-indicator);
+  color: #fff;
+}
+.chat-list-delete {
+  flex-shrink: 0;
+  opacity: 0;
+}
+.chat-list-row:hover .chat-list-delete,
+.chat-list-row:focus-within .chat-list-delete {
+  opacity: 1;
 }
 .thread-item .ti-time {
   margin-left: auto;

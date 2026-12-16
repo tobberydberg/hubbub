@@ -160,6 +160,25 @@
     "hide": "Dölj översättningen",
     "translating": "Översätter…"
   },
+  "chatLists": {
+    "direct": "Direktmeddelande",
+    "unread": {
+      "title": "Olästa",
+      "subtitle": "Alla konversationer med något nytt, nyaste först",
+      "markAllTitle": "Markera alla konversationer här som lästa",
+      "none": "Inget oläst",
+      "new_one": "{{count}} ny",
+      "new_other": "{{count}} nya"
+    },
+    "drafts": {
+      "title": "Utkast",
+      "subtitle": "Meddelanden du har börjat på men inte skickat, nyaste först",
+      "none": "Inga utkast",
+      "noneHelp": "Det du skriver men inte skickar sparas här, även efter en omstart.",
+      "inThread": "i en tråd",
+      "delete": "Ta bort utkastet"
+    }
+  },
   "threads": {
     "title": "Följda trådar",
     "subtitle": "Trådar du har startat, svarat i, nämnts i eller följer",

@@ -34,7 +34,8 @@
       "chat": {
         "writing": "Skriva meddelanden",
         "calls": "Samtal",
-        "devices": "Ljud och video"
+        "devices": "Ljud och video",
+        "sidebar": "Sidofält"
       },
       "mail": {
         "account": "Konton och namn",
@@ -81,7 +82,8 @@
     "chat": {
       "writing": "Skriva meddelanden",
       "calls": "Samtal",
-      "devices": "Ljud och video"
+      "devices": "Ljud och video",
+      "sidebar": "Sidofält"
     },
     "mail": {
       "mail-accounts": "E-postkonton",
@@ -506,6 +508,12 @@
     }
   },
   "chat": {
+    "unreadConversations": {
+      "title": "Olästa konversationer",
+      "sub": "I en egen lista, under Olästa överst i sidofältet, eller också samlade i en grupp överst i sidofältet (som på iPhone)",
+      "list": "Egen lista",
+      "top": "Också överst"
+    },
     "sendOnCtrlEnter": {
       "title": "Skicka meddelanden med Ctrl/⌘+Enter",
       "sub": "När det är på ger Enter en ny rad och Ctrl/⌘+Enter skickar"
@@ -1234,6 +1242,7 @@
     "focusMentions": "fokus vip omnämnanden",
     "focusSummary": "fokus sammanfattning summering",
     "sendOnCtrlEnter": "enter ny rad skicka cmd retur",
+    "unreadConversations": "oläst olästa grupp överst sidofält samla lista",
     "convertEmoticons": "smilisar smileys emoji emojier :-)",
     "callSetup": "förhandsvisning enheter kontroll samtal",
     "callStartView": "sidofält fönster eget fönster lossa",

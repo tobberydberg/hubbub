@@ -22,6 +22,8 @@ import {
   LogOut,
   Megaphone,
   MessagesSquare,
+  Inbox,
+  PencilLine,
   MoreVertical,
   NotebookPen,
   Pencil,
@@ -52,7 +54,8 @@ import { toHubbubLink } from '@shared/deep-link'
 import { NotificationLevel, RoomType, type Room } from '@shared/talk-types'
 import { isDirect, visibleRooms, type SidebarCategory } from '@renderer/lib/categories'
 import { formatEventRange, formatEventTime, isMeeting, isOngoing } from '@renderer/lib/events'
-import { hasFeature, setApp, useActiveAccount, type AccountState } from '@renderer/store/app'
+import { hasFeature, setApp, useActiveAccount, useApp, type AccountState } from '@renderer/store/app'
+import { draftsOf, unreadCount, unreadRooms } from '@renderer/lib/chat-lists'
 import { usePrefs } from '@renderer/store/prefs'
 import { useCalendar } from '@renderer/store/calendar'
 import { chatOutboxOf } from '@renderer/lib/chat-outbox'
@@ -71,6 +74,8 @@ import {
   setImportant,
   setMuted,
   setSensitive,
+  movableCategories,
+  showChatList,
   showThreadsView,
   sidebarCategories,
   toggleFavorite,
@@ -128,6 +133,8 @@ export function Sidebar() {
   const threadsOn = useFeatureOn('threads')
   // A server without Talk has no conversations: its parts are in the left bar
   const talk = useHasTalk(account?.info.id)
+  const drafts = useApp((s) => s.drafts)
+  const draftTimes = useApp((s) => s.draftTimes)
   // One Tab stop for the list: ↑ ↓ Home End, typing a name, Enter opens; ← → close and open a category
   const roving = useRovingList({
     item: '.sidebar-item, .category-header',
@@ -153,6 +160,12 @@ export function Sidebar() {
     )
   const accountId = account.info.id
   const threads = talk && threadsOn && hasFeature(account, 'threads')
+  // Unread and Drafts, under Threads: bold while they hold something
+  const unreadList = unreadRooms(Object.values(account.rooms), prefs.showArchived)
+  const unreadMessages = unreadCount(unreadList)
+  const draftCount = draftsOf(accountId, drafts, draftTimes).filter((d) => account.rooms[d.token]).length
+  // Unread at the top of the list doesn't move with the others
+  const movable = categories.filter((c) => c.kind !== 'unread')
 
   return (
     <aside className="sidebar" role="navigation" aria-label={t('sidebar.label')}>
@@ -211,9 +224,53 @@ export function Sidebar() {
             )}
           </div>
         )}
+        {talk && (
+          <div
+            className={`sidebar-item sidebar-item-static${account.view === 'unread' ? ' active' : ''}${
+              unreadList.length ? ' unread' : ''
+            }`}
+            aria-current={account.view === 'unread' ? 'page' : undefined}
+            onClick={() => showChatList(accountId, 'unread')}
+          >
+            <span className="sidebar-item-icon">
+              <Inbox size={18} />
+            </span>
+            <span className="sidebar-item-name">{t('sidebar.unread')}</span>
+            {unreadMessages > 0 && (
+              <span className="sidebar-badge" title={t('sidebar.unreadIn', { count: unreadMessages })}>
+                {unreadMessages > 99 ? '99+' : unreadMessages}
+              </span>
+            )}
+          </div>
+        )}
+        {talk && (
+          <div
+            className={`sidebar-item sidebar-item-static${account.view === 'drafts' ? ' active' : ''}${
+              draftCount ? ' unread' : ''
+            }`}
+            aria-current={account.view === 'drafts' ? 'page' : undefined}
+            onClick={() => showChatList(accountId, 'drafts')}
+          >
+            <span className="sidebar-item-icon">
+              <PencilLine size={18} />
+            </span>
+            <span className="sidebar-item-name">{t('sidebar.drafts')}</span>
+            {draftCount > 0 && (
+              <span className="sidebar-badge quiet" title={t('sidebar.draftCount', { count: draftCount })}>
+                {draftCount > 99 ? '99+' : draftCount}
+              </span>
+            )}
+          </div>
+        )}
         {talk &&
-          categories.map((cat, i) => (
-            <Category key={cat.id} account={account} cat={cat} index={i} count={categories.length} />
+          categories.map((cat) => (
+            <Category
+              key={cat.id}
+              account={account}
+              cat={cat}
+              index={movable.indexOf(cat)}
+              count={movable.length}
+            />
           ))}
         {talk && account.roomsLoaded && Object.keys(account.rooms).length === 0 && (
           <div className="sidebar-empty">{t('sidebar.noConversations')}</div>
@@ -329,7 +386,7 @@ function Category({
 }: {
   account: AccountState
   cat: SidebarCategory
-  /** Where it is among the shown categories, for moving it */
+  /** Where it is among the shown categories that move (-1 for Unread at the top), for moving it */
   index: number
   count: number
 }) {
@@ -343,7 +400,10 @@ function Category({
   const setSort = usePrefs((s) => s.setSortMode)
   const hidePastDays = usePrefs((s) => s.hidePastMeetingsDays)
 
+  // Unread at the top: gathered there, so nothing is moved into it or above it, and it stays first
+  const gathered = cat.kind === 'unread'
   const onDragOver = (e: DragEvent): void => {
+    if (gathered) return
     // A dragged category goes above this one
     if (e.dataTransfer.types.includes(CATEGORY_DRAG_TYPE)) {
       e.preventDefault()
@@ -359,7 +419,7 @@ function Category({
     const moved = e.dataTransfer.getData(CATEGORY_DRAG_TYPE)
     if (moved) {
       if (moved !== cat.id) {
-        const from = sidebarCategories(account).findIndex((c) => c.id === moved)
+        const from = movableCategories(account).findIndex((c) => c.id === moved)
         moveCategoryTo(accountId, moved, from < index ? index - 1 : index)
       }
       return
@@ -385,9 +445,9 @@ function Category({
         onContextMenu={(e) => {
           if (e.target !== e.currentTarget && (e.target as Element).closest('button')) return
           e.preventDefault()
-          menu.open({ x: e.clientX, y: e.clientY }, true)
+          if (!gathered) menu.open({ x: e.clientX, y: e.clientY }, true)
         }}
-        draggable
+        draggable={!gathered}
         onDragStart={(e) => {
           e.dataTransfer.setData(CATEGORY_DRAG_TYPE, cat.id)
           e.dataTransfer.effectAllowed = 'move'
@@ -396,16 +456,30 @@ function Category({
         <ChevronDown size={14} className="chev" />
         <span className="category-name">{cat.name}</span>
         <span className={`category-actions${menu.state ? ' open' : ''}`}>
-          <button
-            className="mini-btn"
-            title={t('sidebar.categoryOptions')}
-            onClick={(e) => {
-              e.stopPropagation()
-              menu.open(anchorFrom(e.currentTarget), true)
-            }}
-          >
-            <MoreVertical size={14} />
-          </button>
+          {gathered && (
+            <button
+              className="mini-btn"
+              title={t('sidebar.markAllRead')}
+              onClick={(e) => {
+                e.stopPropagation()
+                for (const r of cat.rooms) if (r.unreadMessages > 0) void markRoomRead(accountId, r.token)
+              }}
+            >
+              <CheckCheck size={14} />
+            </button>
+          )}
+          {!gathered && (
+            <button
+              className="mini-btn"
+              title={t('sidebar.categoryOptions')}
+              onClick={(e) => {
+                e.stopPropagation()
+                menu.open(anchorFrom(e.currentTarget), true)
+              }}
+            >
+              <MoreVertical size={14} />
+            </button>
+          )}
           {cat.kind === 'dms' && (
             <button
               className="mini-btn"
