@@ -383,7 +383,7 @@ export function FilesView({ accountId }: { accountId: string }) {
                 title={f.name}
               >
                 <div className="files-tile-thumb">
-                  <Thumb accountId={accountId} f={f} size={256} />
+                  <Thumb accountId={accountId} f={f} size={512} />
                 </div>
                 <div className="files-tile-name">
                   {f.favorite && <Star size={12} className="files-star" />}

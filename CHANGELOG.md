@@ -8,6 +8,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **Large icons in Files show the whole picture**: a wide slide or photo no longer fills its square and gets
+  cut at the sides. It fits inside, by its width or its height as Finder does, and Hubbub asks the server for
+  a preview twice as large, so it's sharp on a Retina screen.
+
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
   → About** lists what's new since your version, one foldable block per version with the newest open, each

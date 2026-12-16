@@ -10964,6 +10964,7 @@ button.cv-more:hover {
   background: var(--cc-04, var(--cc-08));
 }
 .files-tile-thumb {
+  position: relative;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -10973,9 +10974,14 @@ button.cv-more:hover {
   color: var(--cc-56);
 }
 .files-tile-thumb img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  /* The whole picture, fitted inside the square by its longer side (as Finder does): nothing cut */
+  object-fit: contain;
+  padding: 6px;
+  box-sizing: border-box;
 }
 .files-kind-big svg {
   width: 44px;
