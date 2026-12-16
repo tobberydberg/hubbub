@@ -32,10 +32,12 @@ spec:
     - to:
         - {{- toYaml .Values.networkPolicy.dns | nindent 10 }}
       ports:
-        - port: 53
+        {{- range .Values.networkPolicy.dnsPorts }}
+        - port: {{ . }}
           protocol: UDP
-        - port: 53
+        - port: {{ . }}
           protocol: TCP
+        {{- end }}
     # APNs (443; 2197 is Apple's alternative port) and FCM / Google OAuth (443)
     - to:
         {{- range .Values.networkPolicy.pushServices }}

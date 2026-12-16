@@ -212,6 +212,7 @@
         "ingressFrom": { "type": "array" },
         "metricsFrom": { "type": "array" },
         "dns": { "type": "object" },
+        "dnsPorts": { "type": "array", "minItems": 1, "items": { "type": "integer" } },
         "pushServices": {
           "type": "array",
           "minItems": 1,

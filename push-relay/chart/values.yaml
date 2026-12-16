@@ -173,6 +173,9 @@ networkPolicy:
     podSelector:
       matchLabels:
         k8s-app: kube-dns
+  # The ports the DNS pods listen on. A NetworkPolicy sees the pod's port, not the Service's: Gardener's
+  # CoreDNS, for one, listens on 8053 behind port 53
+  dnsPorts: [53, 8053]
   # HTTPS to APNs and FCM. A NetworkPolicy can't name hosts, so this is by network: the internet
   # without private ranges by default. APNs alone: [17.0.0.0/8] (Apple's documented range).
   pushServices:
