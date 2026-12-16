@@ -23,6 +23,10 @@ All notable changes to Hubbub are documented here. The format follows
 - **Open in map**: an event's panel and its right-click menu open its place on a map in your browser, at its
   position when it was looked up. **Settings → Calendar → Places → Open places in** chooses OpenStreetMap
   (the default), Google Maps or Apple Maps.
+- **Meeting rooms by office**: **Book a room** lists your server's rooms under the office they're in (with
+  its address), each with its size, room number, floor and what it has. Narrow them down by size ("6+ people")
+  and by video, screen, projector, whiteboard, phone or wheelchair access, or find one by name; rooms busy
+  at that time are marked and can't be picked. Rooms come from Nextcloud's Calendar Resource Management.
 
 ### Changed
 

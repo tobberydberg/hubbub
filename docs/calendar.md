@@ -41,7 +41,13 @@ View and tasks).
   Talk (**Settings → Calendar → Meetings → Add a Talk conversation to new events**), and you can switch it off
   per event. With a place, the conversation's link goes into the description. **Guest password** shows a
   [password](calls.md#meeting-passwords-and-guests), made up for you, which × takes away again; where your
-  server asks for one it's always there. **Book a room** is right under the row when your server has rooms.
+  server asks for one it's always there.
+- **Book a room**, right under that row when your server has rooms (set up by an administrator with
+  Nextcloud's Calendar Resource Management), lists the rooms by office, with each office's address and each
+  room's size, number, floor and equipment. Narrow them down by size, by what they have (video, screen,
+  projector, whiteboard, phone, wheelchair access) or by name. Rooms busy at that time are marked
+  **Busy**. The room is invited like a person, and Nextcloud accepts or declines for it, so it can't be
+  double-booked.
 - **Invite** people of your server or anyone by email address (or drop a person on the field); Nextcloud
   sends the invitations, updates and cancellations. **Find a time** shows when everyone is busy, with a
   button for the next time all are free. Then the description and files, and with people invited whether

@@ -521,7 +521,23 @@
     "allAdded": "All rooms are added",
     "seats_one": "{{count}} seat",
     "seats_other": "{{count}} seats",
-    "busy": "busy then"
+    "busyLabel": "Busy",
+    "added": "Added",
+    "find": "Find a room",
+    "size": "Size",
+    "anySize": "Any size",
+    "atLeast_one": "{{count}}+ person",
+    "atLeast_other": "{{count}}+ people",
+    "noMatch": "No room matches.",
+    "other": "Other rooms",
+    "features": {
+      "video": "Video",
+      "tv": "Screen",
+      "projector": "Projector",
+      "whiteboard": "Whiteboard",
+      "phone": "Phone",
+      "wheelchair": "Wheelchair access"
+    }
   },
   "hub": {
     "hoursMinutes": "{{h}} h {{m}} min",

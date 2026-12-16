@@ -507,7 +507,23 @@
     "allAdded": "Alla rum är tillagda",
     "seats_one": "{{count}} plats",
     "seats_other": "{{count}} platser",
-    "busy": "upptaget då"
+    "busyLabel": "Upptaget",
+    "added": "Tillagt",
+    "find": "Hitta ett rum",
+    "size": "Storlek",
+    "anySize": "Alla storlekar",
+    "atLeast_one": "{{count}}+ person",
+    "atLeast_other": "{{count}}+ personer",
+    "noMatch": "Inget rum passar.",
+    "other": "Övriga rum",
+    "features": {
+      "video": "Video",
+      "tv": "Skärm",
+      "projector": "Projektor",
+      "whiteboard": "Whiteboard",
+      "phone": "Telefon",
+      "wheelchair": "Rullstolsanpassat"
+    }
   },
   "hub": {
     "hoursMinutes": "{{h}} h {{m}} min",
