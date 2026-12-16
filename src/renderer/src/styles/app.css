@@ -7368,11 +7368,14 @@ body.cal-dragging * {
 }
 .pc-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
+/* Each button at least as wide as its label (never squeezed into the next), the row wrapping instead */
 .pc-actions .ev-btn {
-  flex: 1;
+  flex: 1 0 auto;
   justify-content: center;
+  white-space: nowrap;
 }
 
 /* Names and pictures that open the profile card */
@@ -11369,6 +11372,9 @@ button.cv-more:hover {
 .contact-actions {
   justify-content: flex-start;
   flex-wrap: wrap;
+}
+.contact-actions .ev-btn {
+  flex: 0 0 auto;
 }
 .contact-fields {
   display: flex;

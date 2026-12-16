@@ -25,6 +25,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **A contact's buttons fit**: Message, Call, Email, Meeting, Mail rule… and Everything with them were
+  squeezed into one row, and the longer labels spilled out of their buttons. Each now keeps the width of its
+  label and the row wraps instead, on a contact's card, a person's panel and profile cards.
 - **The Assistant takes pictures with å, ä or ö in their name**: a picture from a Mac named, say,
   "Skärmavbild höst.png" was uploaded, and then reported as not found, because macOS writes "ö" as an "o"
   with two dots while Nextcloud keeps it as one letter. Hubbub now uses the id the server gives the new
