@@ -27,10 +27,11 @@ import {
   Users,
   X
 } from 'lucide-react'
+import { FolderIcon } from '../common/FolderIcon'
 import { useTranslation } from 'react-i18next'
 import { useHasTalk } from '@renderer/sync/features'
 import { media } from '@shared/ipc'
-import { crumbs } from '@renderer/lib/files'
+import { crumbs, folderBadge } from '@renderer/lib/files'
 import { startDrag } from '@renderer/lib/drag'
 import { formatBytes } from '@renderer/lib/messages'
 import { usePrefs } from '@renderer/store/prefs'
@@ -536,7 +537,7 @@ export function FilesView({ accountId }: { accountId: string }) {
 /** A picture of the file when Nextcloud has one, else its kind */
 function Thumb({ accountId, f, size }: { accountId: string; f: FileRow; size: number }) {
   const [failed, setFailed] = useState(false)
-  if (f.folder) return <Folder size={size > 100 ? 48 : 20} className="files-folder-icon" />
+  if (f.folder) return <FolderIcon size={size > 100 ? 88 : 24} badge={folderBadge(f)} />
   if (isWhiteboard(f)) return <Presentation size={size > 100 ? 44 : 20} className="files-board-icon" />
   if (f.hasPreview && f.fileId && !failed)
     return (

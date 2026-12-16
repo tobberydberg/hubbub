@@ -11,6 +11,11 @@ All notable changes to Hubbub are documented here. The format follows
 - **Large icons in Files show the whole picture**: a wide slide or photo no longer fills its square and gets
   cut at the sides. It fits inside, by its width or its height as Finder does, and Hubbub asks the server for
   a preview twice as large, so it's sharp on a Retina screen.
+- **Folders look like folders**: a light blue folder with a darker back tab, as in Finder, wherever Hubbub
+  lists folders: Files (large icons and the list), the file pickers, event and Deck attachments, a folder
+  shared in a conversation, and search. A folder you share with people, or that's shared with you, has a
+  small white badge with a person; one with a public link, a badge with a link. Readable in the dark theme
+  and with high-contrast colours too.
 
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings

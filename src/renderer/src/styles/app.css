@@ -278,6 +278,9 @@ a:hover {
   background: var(--button-bg-08);
   color: var(--button-bg);
 }
+.gsearch-icon.folder {
+  background: none;
+}
 .gsearch-thumb {
   border-radius: 50%;
   object-fit: cover;
@@ -7724,8 +7727,7 @@ body.cal-dragging * {
   color: var(--cc-64);
 }
 .fp-thumb.folder {
-  background: var(--button-bg-08);
-  color: var(--button-bg);
+  background: none;
 }
 .fp-thumb img {
   width: 100%;
@@ -10888,9 +10890,57 @@ button.cv-more:hover {
   height: 32px;
   object-fit: cover;
 }
-.files-folder-icon {
-  color: var(--button-bg);
-  fill: color-mix(in srgb, var(--button-bg) 20%, transparent);
+/* A folder wherever folders are listed (FolderIcon): Finder's light blue, the same in both themes */
+.folder-icon {
+  flex-shrink: 0;
+  display: block;
+}
+.folder-icon-back {
+  fill: #5aa4ec;
+}
+.folder-icon-body {
+  fill: #8cc4f7;
+}
+.folder-icon-line {
+  fill: none;
+  stroke: #a9d3fa;
+  stroke-width: 1.5;
+}
+.folder-icon-badge {
+  fill: #fff;
+}
+.folder-icon-glyph {
+  fill: #3f4a5c;
+}
+.folder-icon-link {
+  fill: none;
+  stroke: #3f4a5c;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@media (forced-colors: active) {
+  /* Outlined in the system's colours, the badge as a solid dot with its sign cut out */
+  .folder-icon {
+    forced-color-adjust: none;
+  }
+  .folder-icon-back,
+  .folder-icon-body {
+    fill: Canvas;
+    stroke: CanvasText;
+    stroke-width: 2.5;
+  }
+  .folder-icon-line {
+    stroke: none;
+  }
+  .folder-icon-badge {
+    fill: CanvasText;
+  }
+  .folder-icon-glyph {
+    fill: Canvas;
+  }
+  .folder-icon-link {
+    stroke: Canvas;
+  }
 }
 .files-board-icon {
   color: var(--online-indicator);

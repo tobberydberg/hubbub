@@ -5,6 +5,12 @@
 Files shows your Nextcloud files: browse your folders, **Recent**, **Favorites**, **Shared with you** and
 **Shared by you**, as a list or as a grid of pictures, and search by name.
 
+In the grid, each picture shows whole, fitted inside its square by its longer side as Finder does, so a
+wide slide or photo isn't cut at the sides; Hubbub asks the server for a preview sharp enough for a Retina
+screen. Folders look the same wherever Hubbub lists them (Files, the file pickers, attachments, search): a
+light blue folder, with a small white badge on one shared with people (yours or someone else's) or with a
+public link.
+
 - **Upload** by dropping files from your computer, or **New → Upload files**. A panel shows how far each
   upload is, with a way to cancel it.
 - **Make folders**, rename, move, copy, add to favorites, download, and delete (to Nextcloud's trash).

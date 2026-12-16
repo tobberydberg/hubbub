@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronRight, Folder, FolderOpen, Paperclip, Upload, X } from 'lucide-react'
+import { ChevronRight, FolderOpen, Paperclip, Upload, X } from 'lucide-react'
+import { FolderIcon } from '../common/FolderIcon'
 import type { EventAttachment } from '@renderer/lib/caldav'
-import { crumbs, parseFolder, type DavFile } from '@renderer/lib/files'
+import { crumbs, folderBadge, parseFolder, type DavFile } from '@renderer/lib/files'
 import { showToast, useApp } from '@renderer/store/app'
 import { trackedUpload } from '@renderer/store/uploads'
 import { openInNextcloud } from '@renderer/sync/files'
@@ -220,7 +221,7 @@ function FilePicker({
               f.folder ? t('attachments.open', { name: f.name }) : t('attachments.attach', { name: f.name })
             }
           >
-            {f.folder ? <Folder size={16} /> : <Paperclip size={16} />}
+            {f.folder ? <FolderIcon size={18} badge={folderBadge(f)} /> : <Paperclip size={16} />}
             <span>{f.name}</span>
           </button>
         ))}

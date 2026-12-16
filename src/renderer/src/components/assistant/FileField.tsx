@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Folder, Upload, X } from 'lucide-react'
+import { FolderIcon } from '../common/FolderIcon'
 import { useTranslation } from 'react-i18next'
 import { media } from '@shared/ipc'
 import { assistant } from '@renderer/api/assistant'
 import { isListShape, type Shape } from '@renderer/lib/ai-tasks'
-import { crumbs, parseFolder, type DavFile } from '@renderer/lib/files'
+import { crumbs, folderBadge, parseFolder, type DavFile } from '@renderer/lib/files'
 import { showToast, useApp } from '@renderer/store/app'
 import { useAssistant } from '@renderer/store/assistant'
 import { aiErrorText } from '@renderer/sync/ai'
@@ -226,7 +227,7 @@ function PickFromNextcloud({
                 }}
               >
                 {f.folder ? (
-                  <Folder size={18} />
+                  <FolderIcon size={20} badge={folderBadge(f)} />
                 ) : f.hasPreview && f.fileId ? (
                   <img src={media.preview(accountId, f.fileId, 64)} alt="" />
                 ) : (

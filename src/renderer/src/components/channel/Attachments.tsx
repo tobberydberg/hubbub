@@ -14,6 +14,7 @@ import {
   Globe,
   MoreHorizontal
 } from 'lucide-react'
+import { FolderIcon } from '../common/FolderIcon'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Menu, MenuItem, MenuSeparator, anchorFrom, type Anchor } from '../common/Menu'
@@ -28,6 +29,7 @@ import { isWhiteboard } from '@renderer/sync/whiteboard'
 
 export function FileTypeIcon({ mime }: { mime?: string }) {
   const m = mime ?? ''
+  if (m === 'httpd/unix-directory') return <FolderIcon size={22} />
   if (m.startsWith('image/')) return <FileImage size={20} />
   if (m.startsWith('video/')) return <FileVideo size={20} />
   if (m.startsWith('audio/')) return <FileAudio size={20} />

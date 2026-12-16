@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next'
 import {
   CalendarPlus,
   ChevronRight,
-  Folder,
   FolderDown,
   MapPin,
   Paperclip,
@@ -11,6 +10,7 @@ import {
   UserPlus,
   Users
 } from 'lucide-react'
+import { FolderIcon } from '../common/FolderIcon'
 import type { MailFilePreview } from '@shared/ipc'
 import type { MailAddress } from '@shared/mail'
 import { formatBytes } from '@renderer/lib/messages'
@@ -234,7 +234,7 @@ function ZipRow({ node, depth }: { node: ZipNode; depth: number }) {
         {node.folder ? (
           <>
             <ChevronRight size={14} className={`fv-zip-caret${open ? ' open' : ''}`} />
-            <Folder size={16} />
+            <FolderIcon size={16} />
           </>
         ) : (
           <>
