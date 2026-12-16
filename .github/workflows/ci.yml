@@ -29,6 +29,24 @@ jobs:
       - run: npm run coverage
       - run: npm run build
 
+  # The release builds run the tests on each system before packaging: a test that only fails on Windows or
+  # macOS (paths, line endings) shows up here, before a version is tagged, not in the release
+  test:
+    name: Test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
   e2e:
     name: End-to-end smoke test (${{ matrix.os }})
     needs: check
