@@ -8,6 +8,10 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **A shorter right-click menu in Mail**: the everyday actions stay at the top (Reply, Reply all, Forward,
+  Mark as read or unread, Star, Labels, Snooze, Move to, Archive, Delete), and the rest is grouped in **Share
+  and create ›**, **Junk and blocking ›** and **More ›**, which open beside it. Any menu in Hubbub that is
+  taller than the window now scrolls instead of running off the screen.
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
   → About** lists what's new since your version, one foldable block per version with the newest open, each

@@ -30,7 +30,9 @@ import {
   Filter,
   Ban,
   Bell,
-  BellOff
+  BellOff,
+  MoreHorizontal,
+  Share2
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { isAddedMail, type MailFolder, type MailSummary } from '@shared/mail'
@@ -74,7 +76,7 @@ import { windowDropped } from '@renderer/sync/mail-window'
 import { isMuted, muteConversations } from '@renderer/sync/mail-mute'
 import { ReaderOpsContext } from './reader-ops'
 import { domainOf } from '@renderer/lib/mail-block'
-import { Menu, MenuItem, MenuSeparator, Popover, type Anchor } from '../common/Menu'
+import { Menu, MenuItem, MenuSeparator, MenuSub, Popover, type Anchor } from '../common/Menu'
 import { LabelDot } from './LabelChips'
 import { dateLocale } from '@renderer/lib/locale'
 import { t } from '@renderer/i18n'
@@ -450,11 +452,16 @@ export async function printMessage(accountId: string, m: MailSummary): Promise<v
 
 type Picker = { kind: 'move' | 'copy' | 'label' | 'snooze'; anchor: Anchor } | null
 
-/** The menu for messages: on a row (for the selection) or the reader's "More" */
+/**
+ * The menu for messages: on a row (for the selection, or a mail in an unfolded conversation) or the
+ * reader's "More". The everyday actions at the top; the rest in three submenus (Share and create, Junk and
+ * blocking, More).
+ */
 export function MessageMenu({
   accountId,
   anchor,
   messages,
+  single,
   listAddress,
   conversation,
   onClose
@@ -462,7 +469,12 @@ export function MessageMenu({
   accountId: string
   anchor: Anchor
   messages: MailSummary[]
-  /** The whole conversation, when the menu is for its newest message (the reader's) */
+  /**
+   * The message what's done with one message (reply, forward, a task…) is done with, when `messages` are a
+   * whole conversation: its newest. Without it, only when `messages` is one.
+   */
+  single?: MailSummary
+  /** The whole conversation, when the menu is for one of its messages (the reader's, a line in the list) */
   conversation?: MailSummary[]
   /** The mailing list's address, when known (Reply to list) */
   listAddress?: string
@@ -479,6 +491,8 @@ export function MessageMenu({
   const first = messages[0]
   if (!first) return null
   const one = messages.length === 1
+  // The message the actions for one message are for
+  const target = single ?? (one ? first : undefined)
   const folder = folderOfMessage(accountId, first)
   const unread = messages.some((m) => !m.seen)
   const starred = messages.every((m) => m.flagged)
@@ -531,46 +545,42 @@ export function MessageMenu({
       />
     )
 
+  // Share and create: with the one message, and forwarding them all as attachments
+  const createOn = !!target && (tasksOn || followUpOn)
+  const shareOn = !!target && talk
   return (
     <Menu anchor={anchor} onClose={onClose}>
-      {one && (
+      {target && (
         <>
           <MenuItem
             icon={<Reply size={18} />}
             label={t('menu.reply')}
             hint="R"
-            onClick={write(() => void reply(accountId, first, 'reply'))}
+            onClick={write(() => void reply(accountId, target, 'reply'))}
           />
           <MenuItem
             icon={<ReplyAll size={18} />}
             label={t('menu.replyAll')}
             hint="A"
-            onClick={write(() => void reply(accountId, first, 'all'))}
+            onClick={write(() => void reply(accountId, target, 'all'))}
           />
           {listAddress && (
             <MenuItem
               icon={<MessagesSquare size={18} />}
               label={t('menu.replyList')}
               hint="L"
-              onClick={write(() => void reply(accountId, first, 'list'))}
+              onClick={write(() => void reply(accountId, target, 'list'))}
             />
           )}
           <MenuItem
             icon={<Forward size={18} />}
             label={t('menu.forward')}
             hint="F"
-            onClick={write(() => void forward(accountId, messages))}
+            onClick={write(() => void forward(accountId, [target]))}
           />
+          <MenuSeparator />
         </>
       )}
-      <MenuItem
-        icon={<Paperclip size={18} />}
-        label={
-          one ? t('menu.forwardAsAttachment') : t('menu.forwardAsAttachments', { count: messages.length })
-        }
-        onClick={write(() => void forward(accountId, messages, true))}
-      />
-      <MenuSeparator />
       <MenuItem
         icon={unread ? <MailOpen size={18} /> : <Mail size={18} />}
         label={unread ? t('menu.markRead') : t('menu.markUnread')}
@@ -584,14 +594,7 @@ export function MessageMenu({
         onClick={run(() => void setStarred(accountId, messages, !starred))}
       />
       {sameAccount && (
-        <MenuItem icon={<Tag size={18} />} label={t('list.labels')} onClick={openPicker('label')} />
-      )}
-      {sameAccount && (
-        <MenuItem
-          icon={mutedNow ? <Bell size={18} /> : <BellOff size={18} />}
-          label={mutedNow ? t('mute.unmute') : t('mute.mute')}
-          onClick={run(() => muteConversations(accountId, thread, !mutedNow))}
-        />
+        <MenuItem icon={<Tag size={18} />} label={t('menu.labels')} more onClick={openPicker('label')} />
       )}
       {folder?.role === 'snoozed' ? (
         <MenuItem
@@ -600,14 +603,15 @@ export function MessageMenu({
           onClick={run(() => void unsnoozeMessages(accountId, messages))}
         />
       ) : (
-        <MenuItem icon={<Clock size={18} />} label={t('list.snooze')} onClick={openPicker('snooze')} />
+        <MenuItem icon={<Clock size={18} />} label={t('menu.snooze')} more onClick={openPicker('snooze')} />
       )}
-      <MenuSeparator />
       {sameAccount && (
-        <MenuItem icon={<FolderInput size={18} />} label={t('list.moveTo')} onClick={openPicker('move')} />
-      )}
-      {sameAccount && backend === 'imap' && (
-        <MenuItem icon={<Copy size={18} />} label={t('menu.copyTo')} onClick={openPicker('copy')} />
+        <MenuItem
+          icon={<FolderInput size={18} />}
+          label={t('menu.moveTo')}
+          more
+          onClick={openPicker('move')}
+        />
       )}
       {folder?.role !== 'archive' && (
         <MenuItem
@@ -617,124 +621,150 @@ export function MessageMenu({
           onClick={away(() => archive(accountId, messages))}
         />
       )}
-      {folder?.role === 'junk' ? (
-        <MenuItem
-          icon={<ShieldCheck size={18} />}
-          label={t('menu.notJunk')}
-          onClick={away(() => setJunk(accountId, messages, false))}
-        />
-      ) : (
-        <MenuItem
-          icon={<ShieldAlert size={18} />}
-          label={t('menu.reportJunk')}
-          hint="!"
-          onClick={away(() => setJunk(accountId, messages, true))}
-        />
-      )}
-      {fromSender &&
-        (blocked ? (
+      <MenuSeparator />
+      <MenuSub icon={<Share2 size={18} />} label={t('menu.shareAndCreate')}>
+        {target && tasksOn && (
           <MenuItem
-            icon={<Ban size={18} />}
-            label={
-              blocked.value.startsWith('@')
-                ? t('block.unblockDomain', { domain: blocked.value.slice(1) })
-                : t('block.unblock', { email: blocked.value })
-            }
-            onClick={run(() => void unblockSender(accountId, blocked))}
+            icon={<ListTodo size={18} />}
+            label={t('menu.createTask')}
+            onClick={run(() => void createTask(accountId, target))}
+          />
+        )}
+        {target && tasksOn && (
+          <MenuItem
+            icon={<CalendarPlus size={18} />}
+            label={t('menu.createEvent')}
+            onClick={run(() => void createEvent(accountId, target))}
+          />
+        )}
+        {target && followUpOn && (
+          <MenuItem
+            icon={<ListChecks size={18} />}
+            label={t('menu.followUp')}
+            onClick={run(() =>
+              pickTime(
+                t('menu.followUpTitle'),
+                t('menu.followUpAdd'),
+                laterChoices()[3].at,
+                (at) => void followUpOnMail(accountId, target, at * 1000)
+              )
+            )}
+          />
+        )}
+        {createOn && <MenuSeparator />}
+        {shareOn && (
+          <MenuItem
+            icon={<MessagesSquare size={18} />}
+            label={t('menu.shareToConversation')}
+            onClick={run(() => shareToTalk(accountId, target))}
+          />
+        )}
+        {shareOn && (
+          <MenuItem
+            icon={<MessagesSquare size={18} />}
+            label={t('menu.discuss')}
+            onClick={run(() => {
+              // The whole conversation when it's the one open (or the menu's for one of its messages)
+              const open = useMail.getState().accounts[accountId]?.open?.messages
+              const whole =
+                conversation ?? (open?.some((m) => mailKey(m) === mailKey(target)) ? open : [target])
+              useMail.setState((s) => void (s.discuss = { accountId, messages: whole }))
+            })}
+          />
+        )}
+        <MenuItem
+          icon={<Paperclip size={18} />}
+          label={
+            one ? t('menu.forwardAsAttachment') : t('menu.forwardAsAttachments', { count: messages.length })
+          }
+          onClick={write(() => void forward(accountId, messages, true))}
+        />
+      </MenuSub>
+      <MenuSub icon={<ShieldAlert size={18} />} label={t('menu.junkAndBlocking')}>
+        {folder?.role === 'junk' ? (
+          <MenuItem
+            icon={<ShieldCheck size={18} />}
+            label={t('menu.notJunk')}
+            onClick={away(() => setJunk(accountId, messages, false))}
           />
         ) : (
-          <>
+          <MenuItem
+            icon={<ShieldAlert size={18} />}
+            label={t('menu.reportJunk')}
+            hint="!"
+            onClick={away(() => setJunk(accountId, messages, true))}
+          />
+        )}
+        {fromSender &&
+          (blocked ? (
             <MenuItem
               icon={<Ban size={18} />}
-              label={t('block.address', { email: senders[0] })}
-              onClick={run(() => blockSender(accountId, fromSender, false))}
+              label={
+                blocked.value.startsWith('@')
+                  ? t('block.unblockDomain', { domain: blocked.value.slice(1) })
+                  : t('block.unblock', { email: blocked.value })
+              }
+              onClick={run(() => void unblockSender(accountId, blocked))}
             />
-            <MenuItem
-              icon={<Ban size={18} />}
-              label={t('block.domain', { domain: domainOf(senders[0]) })}
-              onClick={run(() => blockSender(accountId, fromSender, true))}
-            />
-          </>
-        ))}
-      {senders.length > 0 && (
-        <MenuItem
-          icon={<Filter size={18} />}
-          label={senders.length === 1 ? t('menu.senderToRule') : t('list.sendersToRule')}
-          onClick={run(() => sendersToRule(accountId, messages))}
-        />
-      )}
-      {one && (
-        <>
-          <MenuSeparator />
-          {tasksOn && (
-            <MenuItem
-              icon={<ListTodo size={18} />}
-              label={t('menu.createTask')}
-              onClick={run(() => void createTask(accountId, first))}
-            />
-          )}
-          {tasksOn && (
-            <MenuItem
-              icon={<CalendarPlus size={18} />}
-              label={t('menu.createEvent')}
-              onClick={run(() => void createEvent(accountId, first))}
-            />
-          )}
-          {talk && (
-            <MenuItem
-              icon={<MessagesSquare size={18} />}
-              label={t('menu.shareToConversation')}
-              onClick={run(() => shareToTalk(accountId, first))}
-            />
-          )}
-          {followUpOn && (
-            <MenuItem
-              icon={<ListChecks size={18} />}
-              label={t('menu.followUp')}
-              onClick={run(() =>
-                pickTime(
-                  t('menu.followUpTitle'),
-                  t('menu.followUpAdd'),
-                  laterChoices()[3].at,
-                  (at) => void followUpOnMail(accountId, first, at * 1000)
-                )
-              )}
-            />
-          )}
-          {talk && (
-            <MenuItem
-              icon={<MessagesSquare size={18} />}
-              label={t('menu.discuss')}
-              onClick={run(() => {
-                // The whole conversation when it's the one open
-                const open = useMail.getState().accounts[accountId]?.open?.messages
-                const thread = open?.some((m) => mailKey(m) === mailKey(first)) ? open : [first]
-                useMail.setState((s) => void (s.discuss = { accountId, messages: thread }))
-              })}
-            />
-          )}
-          <MenuSeparator />
+          ) : (
+            <>
+              <MenuItem
+                icon={<Ban size={18} />}
+                label={t('block.address', { email: senders[0] })}
+                onClick={run(() => blockSender(accountId, fromSender, false))}
+              />
+              <MenuItem
+                icon={<Ban size={18} />}
+                label={t('block.domain', { domain: domainOf(senders[0]) })}
+                onClick={run(() => blockSender(accountId, fromSender, true))}
+              />
+            </>
+          ))}
+        {senders.length > 0 && (
           <MenuItem
-            icon={<FileText size={18} />}
-            label={t('mailUx.headers.showAll')}
-            onClick={run(() => void showHeaders(accountId, first))}
+            icon={<Filter size={18} />}
+            label={senders.length === 1 ? t('menu.senderToRule') : t('list.sendersToRule')}
+            onClick={run(() => sendersToRule(accountId, messages))}
           />
-          <MenuItem
-            icon={<Code size={18} />}
-            label={t('menu.viewSource')}
-            onClick={run(() => void viewSource(accountId, first))}
-          />
-          <MenuItem
-            icon={<Download size={18} />}
-            label={t('menu.downloadEml')}
-            onClick={run(() => void saveEml(accountId, first))}
-          />
-          <MenuItem
-            icon={<Printer size={18} />}
-            label={t('menu.print')}
-            onClick={run(() => void printMessage(accountId, first))}
-          />
-        </>
+        )}
+      </MenuSub>
+      {(sameAccount || target) && (
+        <MenuSub icon={<MoreHorizontal size={18} />} label={t('menu.more')}>
+          {sameAccount && (
+            <MenuItem
+              icon={mutedNow ? <Bell size={18} /> : <BellOff size={18} />}
+              label={mutedNow ? t('mute.unmute') : t('mute.mute')}
+              onClick={run(() => muteConversations(accountId, thread, !mutedNow))}
+            />
+          )}
+          {sameAccount && backend === 'imap' && (
+            <MenuItem icon={<Copy size={18} />} label={t('menu.copyTo')} more onClick={openPicker('copy')} />
+          )}
+          {target && (
+            <>
+              <MenuItem
+                icon={<FileText size={18} />}
+                label={t('mailUx.headers.showAll')}
+                onClick={run(() => void showHeaders(accountId, target))}
+              />
+              <MenuItem
+                icon={<Code size={18} />}
+                label={t('menu.viewSource')}
+                onClick={run(() => void viewSource(accountId, target))}
+              />
+              <MenuItem
+                icon={<Download size={18} />}
+                label={t('menu.downloadEml')}
+                onClick={run(() => void saveEml(accountId, target))}
+              />
+              <MenuItem
+                icon={<Printer size={18} />}
+                label={t('menu.print')}
+                onClick={run(() => void printMessage(accountId, target))}
+              />
+            </>
+          )}
+        </MenuSub>
       )}
       <MenuSeparator />
       <MenuItem

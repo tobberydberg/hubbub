@@ -459,8 +459,11 @@
     "forwardAsAttachments_other": "Forward {{count}} as attachments",
     "markRead": "Mark as read",
     "markUnread": "Mark as unread",
+    "labels": "Labels",
+    "snooze": "Snooze",
+    "moveTo": "Move to",
     "unsnooze": "Unsnooze",
-    "copyTo": "Copy to…",
+    "copyTo": "Copy to",
     "archive": "Archive",
     "notJunk": "Not junk",
     "reportJunk": "Report as junk",
@@ -476,7 +479,10 @@
     "downloadEml": "Download .eml",
     "print": "Print…",
     "deleteForGood": "Delete for good…",
-    "delete": "Delete"
+    "delete": "Delete",
+    "shareAndCreate": "Share and create",
+    "junkAndBlocking": "Junk and blocking",
+    "more": "More"
   },
   "print": {
     "from": "From",

@@ -3,12 +3,13 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode
 } from 'react'
 import { createPortal } from 'react-dom'
-import { Check } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { useRestoreFocus } from './focus'
 
 export interface Anchor {
@@ -43,7 +44,10 @@ interface PopoverProps {
 const ITEMS = '.menu-item:not(:disabled), [role^="menuitem"]:not([aria-disabled="true"]):not(:disabled)'
 const itemsOf = (root: HTMLElement): HTMLElement[] =>
   [...new Set(root.querySelectorAll<HTMLElement>(ITEMS))].filter(
-    (el) => typeof el.checkVisibility !== 'function' || el.checkVisibility()
+    (el) =>
+      // Its own, not those of a submenu open inside it
+      (!root.matches('[role="menu"]') || el.closest('[role="menu"]') === root) &&
+      (typeof el.checkVisibility !== 'function' || el.checkVisibility())
   )
 /** Where typing goes: not a key for walking the menu */
 const isField = (el: Element | null): boolean =>
@@ -112,6 +116,16 @@ export function menuKey(
 /** The document popovers open in: the main window's, or the popped-out call window's */
 export const PortalDocument = createContext<Document | null>(null)
 
+/** What a menu's submenus need of it: to close the whole menu, and the one submenu open in it */
+interface MenuTree {
+  close: () => void
+  /** Closes the submenu open, if any */
+  sub: { current: (() => void) | null }
+  /** Keeps the submenu open: the mouse got to it (past another item on the way) */
+  keep: () => void
+}
+const MenuTreeContext = createContext<MenuTree | null>(null)
+
 /** Fixed-position layer that stays within the viewport and closes on outside click or Escape. */
 export function Popover({ anchor, onClose, children, className = 'popover', role }: PopoverProps) {
   const ref = useRef<HTMLDivElement>(null)
@@ -121,6 +135,23 @@ export function Popover({ anchor, onClose, children, className = 'popover', role
   const [typed] = useState(() => ({ text: '', at: 0 }))
   // Closed, the focus goes back to what opened it
   useRestoreFocus(ref, doc)
+  // A submenu open in it (MenuSub), and the moment it closes once the mouse is on another item
+  const sub = useRef<(() => void) | null>(null)
+  const leaving = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const closing = useRef(onClose)
+  closing.current = onClose
+  const tree = useMemo<MenuTree>(
+    () => ({
+      close: () => closing.current(),
+      sub,
+      keep: () => {
+        if (leaving.current) clearTimeout(leaving.current)
+        leaving.current = null
+      }
+    }),
+    []
+  )
+  useEffect(() => () => void (leaving.current && clearTimeout(leaving.current)), [])
 
   // Once it's placed (hidden until then, and what's hidden can't take the focus)
   const placed = pos !== null
@@ -162,7 +193,9 @@ export function Popover({ anchor, onClose, children, className = 'popover', role
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
         e.stopPropagation()
-        onClose()
+        // A submenu open closes first
+        if (sub.current) sub.current()
+        else onClose()
       }
     }
     const t = setTimeout(() => doc.addEventListener('mousedown', onDown), 0)
@@ -186,6 +219,17 @@ export function Popover({ anchor, onClose, children, className = 'popover', role
         if (role === 'menu' && ref.current?.contains(e.target as Node))
           menuKey(e, ref.current, onClose, typed)
       }}
+      onMouseOver={(e) => {
+        // Another of its items under the mouse: the submenu open closes, a moment later (the mouse may
+        // only be passing on its way to it)
+        const item = (e.target as Element).closest?.('.menu-item')
+        if (!sub.current || !item || item.closest('[role="menu"]') !== ref.current) return
+        if (item.getAttribute('aria-expanded') === 'true' || leaving.current) return
+        leaving.current = setTimeout(() => {
+          leaving.current = null
+          sub.current?.()
+        }, 250)
+      }}
       style={{
         left: pos?.left ?? anchor.x,
         top: pos?.top ?? anchor.y,
@@ -193,7 +237,7 @@ export function Popover({ anchor, onClose, children, className = 'popover', role
       }}
       onClick={(e) => e.stopPropagation()}
     >
-      {children}
+      <MenuTreeContext.Provider value={tree}>{children}</MenuTreeContext.Provider>
     </div>,
     doc.body
   )
@@ -211,14 +255,17 @@ interface ItemProps {
   checked?: boolean
   hint?: string
   disabled?: boolean
+  /** It opens a list to choose from in the menu's place (›) */
+  more?: boolean
 }
 
-export function MenuItem({ icon, label, onClick, danger, checked, hint, disabled }: ItemProps) {
+export function MenuItem({ icon, label, onClick, danger, checked, hint, disabled, more }: ItemProps) {
   return (
     <button
       className={`menu-item${danger ? ' danger' : ''}`}
       role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
       aria-checked={checked}
+      aria-haspopup={more ? 'menu' : undefined}
       tabIndex={-1}
       onClick={onClick}
       disabled={disabled}
@@ -227,7 +274,137 @@ export function MenuItem({ icon, label, onClick, danger, checked, hint, disabled
       <span>{label}</span>
       {checked && <Check size={16} className="menu-check" />}
       {hint && <span className="menu-hint">{hint}</span>}
+      {more && <ChevronRight size={16} className="menu-sub-chevron" aria-hidden />}
     </button>
+  )
+}
+
+/**
+ * An item that opens a submenu beside it (›): under the mouse after a moment, or by clicking it, Enter or →
+ * (which go to its first item); ← and Escape go back. Its items close the whole menu as any item does.
+ */
+export function MenuSub({
+  icon,
+  label,
+  children
+}: {
+  icon?: ReactNode
+  label: ReactNode
+  children: ReactNode
+}) {
+  const tree = useContext(MenuTreeContext)
+  const doc = useContext(PortalDocument) ?? document
+  const win = doc.defaultView ?? window
+  const opener = useRef<HTMLButtonElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  /** Its first item takes the focus once it shows (opened from the keyboard or a click) */
+  const [focusFirst, setFocusFirst] = useState(false)
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  const hover = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [typed] = useState(() => ({ text: '', at: 0 }))
+
+  // The menu holds one way to close it (the same each time), which reaches the latest state
+  const closeNow = useRef<() => void>(() => undefined)
+  closeNow.current = () => {
+    // The focus in it goes back to its item
+    if (panel.current?.contains(doc.activeElement)) opener.current?.focus({ preventScroll: true })
+    setOpen(false)
+    setPos(null)
+  }
+  const [close] = useState<() => void>(() => () => {
+    if (tree?.sub.current === close) tree.sub.current = null
+    closeNow.current()
+  })
+  const show = (focus: boolean): void => {
+    if (hover.current) clearTimeout(hover.current)
+    tree?.keep()
+    // Another submenu open in the menu closes
+    if (tree?.sub.current && tree.sub.current !== close) tree.sub.current()
+    if (tree) tree.sub.current = close
+    setFocusFirst(focus)
+    setOpen(true)
+  }
+  useEffect(
+    () => () => {
+      if (hover.current) clearTimeout(hover.current)
+      if (tree?.sub.current === close) tree.sub.current = null
+    },
+    [tree, close]
+  )
+
+  // Beside its item, on the side there's room, within the window
+  useLayoutEffect(() => {
+    const el = panel.current
+    const at = opener.current?.getBoundingClientRect()
+    if (!open || !el || !at) return
+    const { width, height } = el.getBoundingClientRect()
+    let left = at.right - 4
+    if (left + width > win.innerWidth - 8) left = Math.max(8, at.left - width + 4)
+    const top = Math.max(8, Math.min(at.top - 9, win.innerHeight - height - 8))
+    setPos({ left, top })
+  }, [open, win])
+  useEffect(() => {
+    if (pos && focusFirst && panel.current) itemsOf(panel.current)[0]?.focus({ preventScroll: true })
+  }, [pos, focusFirst])
+
+  return (
+    <>
+      <button
+        ref={opener}
+        className={`menu-item menu-sub-item${open ? ' open' : ''}`}
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        tabIndex={-1}
+        onClick={() => show(true)}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowRight') return
+          e.preventDefault()
+          show(true)
+        }}
+        onMouseEnter={() => {
+          if (open) return tree?.keep()
+          if (hover.current) clearTimeout(hover.current)
+          hover.current = setTimeout(() => show(false), 120)
+        }}
+        onMouseLeave={() => {
+          if (hover.current) clearTimeout(hover.current)
+        }}
+      >
+        {icon}
+        <span>{label}</span>
+        <ChevronRight size={16} className="menu-sub-chevron" aria-hidden />
+      </button>
+      {open && (
+        <div
+          ref={panel}
+          className="menu menu-sub-panel"
+          role="menu"
+          tabIndex={-1}
+          style={{
+            left: pos?.left ?? 0,
+            top: pos?.top ?? 0,
+            visibility: pos ? 'visible' : 'hidden'
+          }}
+          onMouseEnter={() => tree?.keep()}
+          onKeyDown={(e) => {
+            if (!panel.current) return
+            // Its own keys only: the menu it's in doesn't walk them too
+            e.stopPropagation()
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault()
+              close()
+              opener.current?.focus()
+              return
+            }
+            menuKey(e, panel.current, tree?.close ?? close, typed)
+          }}
+        >
+          {children}
+        </div>
+      )}
+    </>
   )
 }
 

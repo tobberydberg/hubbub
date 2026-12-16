@@ -2,7 +2,7 @@
 import { act, createElement as h, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Menu, MenuItem, MenuSeparator } from './Menu'
+import { Menu, MenuItem, MenuSeparator, MenuSub } from './Menu'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -126,5 +126,60 @@ describe('Menu', () => {
     expect(key('Tab').defaultPrevented).toBe(true)
     expect(document.querySelector('[role=menu]')).toBeNull()
     expect(document.activeElement?.getAttribute('data-t')).toBe('opener')
+  })
+
+  it('opens a submenu beside its item, which walks its own items; ← and Escape go back to it', () => {
+    const onPick = vi.fn()
+    function WithSub() {
+      const [open, setOpen] = useState(true)
+      const item = (label: string) =>
+        h(MenuItem, { key: label, label, onClick: () => (onPick(label), setOpen(false)) })
+      return open
+        ? h(Menu, {
+            anchor: { x: 0, y: 0 },
+            onClose: () => setOpen(false),
+            children: [
+              item('Reply'),
+              h(MenuSub, { key: 'sub', label: 'Share', children: [item('Task'), item('Event')] }),
+              item('Delete')
+            ]
+          })
+        : null
+    }
+    act(() => root.render(h(WithSub)))
+    expect(focused()).toBe('Reply')
+    key('ArrowDown')
+    expect(focused()).toBe('Share')
+    expect(document.querySelectorAll('[role=menu]')).toHaveLength(1)
+    // → opens it at its first item; the arrows stay in it
+    key('ArrowRight')
+    const menus = document.querySelectorAll('[role=menu]')
+    expect(menus).toHaveLength(2)
+    expect(menus[1].parentElement?.closest('[role=menu]')).toBe(menus[0])
+    expect(focused()).toBe('Task')
+    key('ArrowDown')
+    expect(focused()).toBe('Event')
+    key('ArrowDown')
+    expect(focused()).toBe('Task')
+    key('ArrowLeft')
+    expect(document.querySelectorAll('[role=menu]')).toHaveLength(1)
+    expect(focused()).toBe('Share')
+    // The menu's own arrows don't go into it
+    key('ArrowDown')
+    expect(focused()).toBe('Delete')
+    key('ArrowUp')
+    // Clicked open, Escape closes only it
+    act(() => (document.activeElement as HTMLElement).click())
+    expect(focused()).toBe('Task')
+    expect(document.activeElement?.closest('[role=menu]')?.parentElement).not.toBeNull()
+    key('Escape')
+    expect(document.querySelectorAll('[role=menu]')).toHaveLength(1)
+    expect(focused()).toBe('Share')
+    expect(document.querySelector('[aria-haspopup=menu]')?.getAttribute('aria-expanded')).toBe('false')
+    // Its items close the whole menu
+    act(() => (document.activeElement as HTMLElement).click())
+    act(() => (document.activeElement as HTMLElement).click())
+    expect(onPick).toHaveBeenCalledWith('Task')
+    expect(document.querySelector('[role=menu]')).toBeNull()
   })
 })

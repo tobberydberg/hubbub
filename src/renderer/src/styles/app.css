@@ -2084,6 +2084,19 @@ a:hover {
   text-transform: none;
   letter-spacing: normal;
 }
+/* A menu taller than the window scrolls (its submenus, fixed beside it, aren't cut off) */
+.menu {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* An item with a submenu (›), and the submenu beside it */
+.menu-item .menu-sub-chevron {
+  margin-left: auto;
+}
+.menu-item.menu-sub-item.open {
+  background: var(--cc-08);
+}
 /* A menu opened from a dialog shows above it */
 .modal-backdrop ~ .menu {
   z-index: 250;
