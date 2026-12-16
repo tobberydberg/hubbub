@@ -83,6 +83,15 @@ linux:
     - target: rpm
       arch: [x64]
 
+# The AppImage starts with AppImage's static runtime (type2-runtime 20251108), which needs no libfuse2 and
+# not the system's C library: the old default (0.0.0) needed libfuse2, which current distributions no longer
+# install. 1.0.3, not 1.0.2: 1.0.2's tools carry an old libm that breaks them on build machines with a newer
+# glibc (electron-builder #9598). With it the AppImage is compressed with zstd instead of gzip, and the
+# .desktop file in it no longer passes --no-sandbox: its AppRun adds that only where Chromium's sandbox can't
+# use user namespaces
+toolsets:
+  appimage: 1.0.3
+
 publish:
   provider: github
   owner: tobberydberg
