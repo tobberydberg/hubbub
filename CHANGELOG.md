@@ -31,6 +31,16 @@ All notable changes to Hubbub are documented here. The format follows
 - **The reaction buttons sit at the right end of others' messages too** (Standard layout): pointing at
   someone else's message shows the quick reactions, Reply and ⋯ at its right end, as on your own, instead of
   over the sender's name. On a short message they reach past its end, never over the name.
+- **Mail's list is calmer**: pointing at a mail no longer swaps the sender's picture for a box to tick; the
+  row just lights up, and the rows you choose are coloured (⌘-click or Ctrl-click, Shift-click, <kbd>X</kbd>,
+  <kbd>Shift</kbd>+<kbd>J</kbd>/<kbd>K</kbd> and select all still choose several, and their pictures get a
+  small tick while several are chosen). The unread dot sits beside the sender's name at the top of the row,
+  as in Outlook. In an unfolded conversation each mail is a dot on the conversation's line, filled blue when
+  unread, with the first words of the mail after the sender instead of dotted lines into each one.
+- **A shorter right-click menu in Mail**: the everyday actions stay at the top (Reply, Reply all, Forward,
+  Mark as read or unread, Star, Labels, Snooze, Move to, Archive, Delete), and the rest is grouped in **Share
+  and create ›**, **Junk and blocking ›** and **More ›**, which open beside it. Any menu in Hubbub that is
+  taller than the window now scrolls instead of running off the screen.
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
   → About** lists what's new since your version, one foldable block per version with the newest open, each
@@ -42,6 +52,19 @@ All notable changes to Hubbub are documented here. The format follows
 - **The count on Threads stays while Threads has the focus**: it disappeared while the row was selected
   from the keyboard or pointed at, by a rule meant to make room for a conversation's ⋯ button. Rows without
   one (Threads, Unread, Drafts, Follow up) keep their counts.
+- **Right-click on a mail in an unfolded conversation** gives the menu for that one mail; it did nothing.
+  Right-click on a conversation's row offers Reply, Reply all, Forward and the other actions for one
+  message again, for its newest mail, as the reader does.
+- **Mark as unread on one mail of a conversation** (picked from the lines under its row) marks only that
+  mail, with the reader's button and <kbd>U</kbd>; it marked the whole conversation. The conversation's own
+  button in the list still marks all of it. A mail you mark unread while reading is no longer marked read
+  again a moment later.
+- **Signatures reach Nextcloud Mail for a mail server account it also has**: turning on **Also save the one
+  for new messages in Nextcloud Mail** while Hubbub had no signature for that address wiped out the one
+  Nextcloud Mail had; Hubbub now takes that one in instead. What you typed just before closing Settings or
+  choosing another signature is kept (it was lost), and if saving in Nextcloud Mail fails, a notice says
+  so even when Settings is closed. Settings says what goes there: one signature per address, the one for new
+  messages, without its name.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

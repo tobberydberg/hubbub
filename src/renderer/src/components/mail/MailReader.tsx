@@ -37,7 +37,7 @@ import type { Answer } from '@renderer/lib/caldav'
 import { invitationGlance, trashesInvitation } from '@renderer/lib/invitations'
 import { startDrag } from '@renderer/lib/drag'
 import { listPostAddress, parseAddresses, shortName } from '@renderer/lib/mail-compose'
-import { mailKey } from '@renderer/lib/mail-threads'
+import { mailKey, pickedOr } from '@renderer/lib/mail-threads'
 import { previewMailAttachment } from '@renderer/sync/preview'
 import { collapsesOnClick } from '@renderer/lib/mail-reader'
 import { markQuoted } from '@renderer/lib/mail-quoted'
@@ -219,7 +219,8 @@ export function MailReader({ accountId, win }: { accountId: string; win?: string
           <button
             className="icon-btn"
             title={t('reader.markUnreadKey')}
-            onClick={() => void setSeen(accountId, here(messages), false)}
+            // The one mail picked from the conversation's lines in the list, else the conversation
+            onClick={() => void setSeen(accountId, pickedOr(open, here(messages)), false)}
           >
             <MailOpen size={18} />
           </button>
@@ -269,7 +270,7 @@ export function MailReader({ accountId, win }: { accountId: string; win?: string
         <MessageMenu
           accountId={accountId}
           anchor={menu.state.anchor}
-          messages={[latest]}
+          messages={pickedOr(open, [latest])}
           conversation={messages}
           listAddress={list}
           onClose={menu.close}

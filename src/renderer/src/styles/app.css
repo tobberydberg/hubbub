@@ -2176,6 +2176,19 @@ a:hover {
   text-transform: none;
   letter-spacing: normal;
 }
+/* A menu taller than the window scrolls (its submenus, fixed beside it, aren't cut off) */
+.menu {
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* An item with a submenu (›), and the submenu beside it */
+.menu-item .menu-sub-chevron {
+  margin-left: auto;
+}
+.menu-item.menu-sub-item.open {
+  background: var(--cc-08);
+}
 /* A menu opened from a dialog shows above it */
 .modal-backdrop ~ .menu {
   z-index: 250;
@@ -13660,7 +13673,8 @@ button.cv-more:hover {
 .mail-list.unread-bar .mail-row.unread {
   border-left-color: var(--button-bg);
 }
-/* Unread as a dot left of the picture (the default); bold sender and subject either way */
+/* Unread as a dot left of the picture (the default), beside who it's from; bold sender and subject either
+   way */
 .mail-row-dot {
   display: none;
 }
@@ -13669,7 +13683,7 @@ button.cv-more:hover {
   place-items: center;
   flex-shrink: 0;
   width: 8px;
-  height: 38px;
+  height: 18px;
   margin-right: -4px;
 }
 .mail-list.unread-dot .mail-row.unread .mail-row-dot::before {
@@ -13679,7 +13693,7 @@ button.cv-more:hover {
   border-radius: 50%;
   background: var(--button-bg);
 }
-/* The sender's picture, which gives way to a box to tick under the mouse and while several are chosen */
+/* The sender's picture; while several are chosen, a small tick on those chosen */
 .mail-row-pic {
   position: relative;
   flex-shrink: 0;
@@ -13691,23 +13705,21 @@ button.cv-more:hover {
   position: absolute;
   inset: 0;
 }
-.mail-row-check {
+.mail-row-tick {
+  display: none;
+}
+.mail-list.choosing .mail-row-tick {
   position: absolute;
-  inset: 0;
-  margin: auto;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
   width: 16px;
   height: 16px;
-  opacity: 0;
-}
-.mail-row:hover .mail-row-check,
-.mail-row-pic:focus-within .mail-row-check,
-.mail-list.choosing .mail-row-check {
-  opacity: 1;
-}
-.mail-row:hover .mail-row-pic .avatar,
-.mail-row-pic:focus-within .avatar,
-.mail-list.choosing .mail-row-pic .avatar {
-  opacity: 0;
+  border-radius: 50%;
+  background: var(--button-bg);
+  color: var(--button-color);
+  box-shadow: 0 0 0 2px var(--center-channel-bg);
 }
 .mail-row-main {
   flex: 1;
@@ -13850,7 +13862,8 @@ button.cv-more:hover {
 .mail-row-star.on svg {
   fill: var(--away-indicator);
 }
-/* The open conversation unfolded in the list: a line per message on a dotted line, Thunderbird style */
+/* The open conversation unfolded in the list: a line per message, each a dot on a dotted line (filled when
+   unread), with who it's from and its first words */
 .mail-thread {
   padding: 0 0 4px 41px;
   border-bottom: 1px solid var(--cc-08);
@@ -13861,31 +13874,47 @@ button.cv-more:hover {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 34px;
   margin-right: 4px;
-  padding: 5px 34px 5px 18px;
+  padding: 4px 34px 4px 16px;
   border-radius: 6px;
   font-size: 13px;
   cursor: default;
   user-select: none;
 }
-.mail-subrow::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 50%;
-  width: 14px;
-  border-top: 2px dotted var(--cc-32);
-}
+/* The line, above and below the dot (the last one's ends at it) */
+.mail-subrow::before,
 .mail-subrow::after {
   content: '';
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
   border-left: 2px dotted var(--cc-32);
 }
+.mail-subrow::before {
+  top: 0;
+  height: calc(50% - 7px);
+}
+.mail-subrow::after {
+  top: calc(50% + 7px);
+  bottom: 0;
+}
 .mail-subrow:last-child::after {
-  bottom: 50%;
+  display: none;
+}
+.mail-subrow-dot {
+  position: absolute;
+  left: -4.5px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  box-sizing: border-box;
+  border: 2px solid var(--cc-56);
+  border-radius: 50%;
+}
+.mail-subrow.unread .mail-subrow-dot {
+  border-color: var(--button-bg);
+  background: var(--button-bg);
 }
 .mail-subrow:hover {
   background: var(--cc-04);
@@ -13894,8 +13923,8 @@ button.cv-more:hover {
   background: var(--button-bg-16);
 }
 .mail-subrow-from {
-  flex: 1;
-  min-width: 0;
+  flex-shrink: 0;
+  max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -13903,16 +13932,18 @@ button.cv-more:hover {
 .mail-subrow.unread .mail-subrow-from {
   font-weight: 700;
 }
-.mail-list.unread-dot .mail-subrow .mail-row-dot {
-  height: 22px;
-  margin-right: -2px;
+.mail-subrow-preview {
+  flex: 1;
+  min-width: 0;
+  color: var(--cc-64);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.mail-list.unread-dot .mail-subrow.unread .mail-row-dot::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--button-bg);
+/* Without words to show, the marks and the date keep to the right */
+.mail-subrow-from + .mail-row-marks,
+.mail-subrow-from + .mail-row-date {
+  margin-left: auto;
 }
 .mail-label {
   --label-color: var(--button-bg);
@@ -13990,7 +14021,7 @@ button.cv-more:hover {
   margin-top: 3px;
 }
 .mail-list.unread-dot .mail-row.preview-off .mail-row-dot {
-  height: 32px;
+  height: 18px;
 }
 .mail-row.preview-off .mail-row-actions {
   top: 2px;
@@ -18456,9 +18487,19 @@ main:focus-visible,
 /* Windows high contrast (forced colours): backgrounds are taken away, so what showed only by its
    background gets a border, and what is chosen shows in the system's highlight colours */
 @media (forced-colors: active) {
-  /* Mail's unread dot keeps a colour of its own */
-  .mail-list.unread-dot .mail-row.unread .mail-row-dot::before {
+  /* Mail's unread dot keeps a colour of its own (also those on an unfolded conversation's line), and the
+     tick on those chosen */
+  .mail-list.unread-dot .mail-row.unread .mail-row-dot::before,
+  .mail-subrow.unread .mail-subrow-dot,
+  .mail-list.choosing .mail-row-tick {
     background: Highlight;
+    color: HighlightText;
+  }
+  .mail-subrow-dot {
+    border-color: CanvasText;
+  }
+  .mail-subrow.unread .mail-subrow-dot {
+    border-color: Highlight;
   }
   :where(:focus-visible),
   .post-list:focus-visible,

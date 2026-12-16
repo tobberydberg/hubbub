@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MailSummary } from '@shared/mail'
-import { baseSubject, conversations } from './mail-threads'
+import { baseSubject, conversations, mailKey, newestOf, pickedOr } from './mail-threads'
 
 const msg = (id: string, date: number, extra: Partial<MailSummary> = {}): MailSummary => ({
   id,
@@ -66,5 +66,24 @@ describe('conversations', () => {
       ['work/b', 'work/a'],
       ['home/a']
     ])
+  })
+})
+
+describe('newestOf', () => {
+  it('is the latest by date, whatever the order', () => {
+    expect(newestOf([msg('a', 10), msg('c', 30), msg('b', 20)])?.id).toBe('c')
+    expect(newestOf([])).toBeUndefined()
+  })
+})
+
+describe('pickedOr', () => {
+  const all = [msg('a', 10), msg('b', 20), msg('c', 30)]
+  it('is the one mail picked from the conversation’s lines', () => {
+    expect(pickedOr({ messages: all, shown: mailKey(all[1]) }, all).map((m) => m.id)).toEqual(['b'])
+  })
+  it('is the whole conversation when none was picked, or the one picked is gone', () => {
+    expect(pickedOr({ messages: all }, all)).toBe(all)
+    expect(pickedOr({ messages: all, shown: 'a::INBOX::gone' }, all)).toBe(all)
+    expect(pickedOr(null, all)).toBe(all)
   })
 })

@@ -2,15 +2,25 @@ import { isAddedMail, type MailAccountInfo, type MailIdentity } from '@shared/ma
 import { isMsMail } from '@renderer/api/mail-graph'
 import { ncSenderAddresses, saveNcSignature } from '@renderer/api/mail-signatures'
 import { t } from '@renderer/i18n'
-import { matchNcAddress, type NcSenderAddress } from '@renderer/lib/mail-signature'
-import { seedSignatures, signatureFor, signatureKey, type SignatureSet } from '@renderer/lib/mail-signatures'
+import { matchNcAddress, signatureHtml, type NcSenderAddress } from '@renderer/lib/mail-signature'
+import {
+  changesForNextcloud,
+  cleanSignature,
+  seedSignatures,
+  signatureFor,
+  signatureKey,
+  withTakenSignature,
+  type SignatureSet
+} from '@renderer/lib/mail-signatures'
+import { showToast } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 import { sourceOf } from './mail-invitations'
 
 // Your signatures, kept in Hubbub's settings per sender address (see lib/mail-signatures.ts). The first
 // time Mail reads an address, the signature it had becomes its first one. With Nextcloud Mail, the one for
 // new messages is saved there too, so Nextcloud Mail's web app writes with it (and a mail server account's
-// address can do the same when Nextcloud Mail has it too).
+// address can do the same when Nextcloud Mail has it too). Nextcloud Mail keeps one signature per address,
+// without a name: the others, and the names, stay in Hubbub. Nothing else keeps them on the server.
 
 /** An address's signatures, if it has any kept */
 export const signaturesOf = (email: string): SignatureSet | undefined =>
@@ -73,40 +83,66 @@ async function ncAddressOf(owner: SignatureOwner): Promise<NcSenderAddress | und
 }
 
 const pending = new Map<string, ReturnType<typeof setTimeout>>()
+/** Addresses whose keeping in Nextcloud Mail was just turned on, until that's been done */
+const turningOn = new Set<string>()
+
+/** How saving in Nextcloud Mail went: saved, the signature Nextcloud Mail had taken in instead, or why not */
+export type NcSaved = { ok: true; took?: boolean } | { ok: false; error: string }
 
 /**
  * Changes an address's signatures. When the one for new messages changed (another one, or its text) and
- * it's kept in Nextcloud Mail too, it's saved there a moment later; `done` hears how that went (null:
- * saved, else why not)
+ * it's kept in Nextcloud Mail too, it's saved there a moment later; `done` hears how that went. Turned on
+ * while Hubbub has none for new messages, the one Nextcloud Mail has is taken in instead of being wiped out.
+ * When it fails, a notice says so too (Settings may be closed by then).
  */
 export function changeSignatures(
   owner: SignatureOwner,
   fn: (set: SignatureSet) => SignatureSet,
-  done?: (error: string | null) => void
+  done?: (saved: NcSaved) => void
 ): void {
   const key = signatureKey(owner.identity.email)
   const prefs = usePrefs.getState()
   const before = prefs.mailSignatures[key] ?? ensureSignatures(owner.identity)
   const after = fn(before)
-  usePrefs.getState().set({ mailSignatures: { ...usePrefs.getState().mailSignatures, [key]: after } })
-  const html = (s: SignatureSet): string => signatureFor(s, 'new')?.html ?? ''
-  const turnedOn = !before.alsoNextcloud && after.alsoNextcloud
-  if ((html(before) === html(after) && !turnedOn) || keptInNextcloud(owner, after) === 'no') return
+  store(key, after)
+  if (!changesForNextcloud(before, after) || keptInNextcloud(owner, after) === 'no') return
+  if (!before.alsoNextcloud && after.alsoNextcloud) turningOn.add(key)
   clearTimeout(pending.get(key))
   pending.set(
     key,
     setTimeout(() => {
       pending.delete(key)
       void (async () => {
+        const turned = turningOn.delete(key)
         try {
           const at = await ncAddressOf(owner)
           if (!at) throw new Error(t('mail:mailRead.signatures.notInNextcloud'))
-          await saveNcSignature(owner.accountId, at, html(signaturesOf(owner.identity.email) ?? after))
-          done?.(null)
+          const now = signaturesOf(owner.identity.email) ?? after
+          const html = signatureFor(now, 'new')?.html ?? ''
+          if (turned && !html.trim() && at.signature.trim()) {
+            store(
+              key,
+              withTakenSignature(
+                now,
+                cleanSignature(signatureHtml(at.signature)),
+                t('mail:mailRead.signatures.fromNextcloud')
+              )
+            )
+            done?.({ ok: true, took: true })
+            return
+          }
+          await saveNcSignature(owner.accountId, at, html)
+          done?.({ ok: true })
         } catch (err) {
-          done?.(err instanceof Error ? err.message : String(err))
+          const error = err instanceof Error ? err.message : String(err)
+          showToast(t('mail:mailRead.signatures.ncFailed', { email: owner.identity.email, error }), 'error')
+          done?.({ ok: false, error })
         }
       })()
     }, 1500)
   )
+}
+
+function store(key: string, set: SignatureSet): void {
+  usePrefs.getState().set({ mailSignatures: { ...usePrefs.getState().mailSignatures, [key]: set } })
 }

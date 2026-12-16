@@ -345,7 +345,6 @@
     "clearSelection": "Avmarkera (Esc)",
     "noMatch": "Inget matchar sökningen",
     "empty": "Inga meddelanden här",
-    "select": "Markera",
     "draft": "Utkast",
     "encrypted": "Krypterat",
     "back": "Tillbaka {{when}}",
@@ -371,7 +370,8 @@
     "thread": {
       "label_one": "{{count}} meddelande i konversationen",
       "label_other": "{{count}} meddelanden i konversationen",
-      "you": "Du"
+      "you": "Du",
+      "unread": "Oläst"
     },
     "filter": {
       "button": "Filtrera och sortera",
@@ -459,8 +459,11 @@
     "forwardAsAttachments_other": "Vidarebefordra {{count}} som bilagor",
     "markRead": "Markera som läst",
     "markUnread": "Markera som oläst",
+    "labels": "Etiketter",
+    "snooze": "Skjut upp",
+    "moveTo": "Flytta till",
     "unsnooze": "Sluta skjuta upp",
-    "copyTo": "Kopiera till…",
+    "copyTo": "Kopiera till",
     "archive": "Arkivera",
     "notJunk": "Inte skräppost",
     "reportJunk": "Rapportera som skräppost",
@@ -476,7 +479,10 @@
     "downloadEml": "Ladda ner .eml",
     "print": "Skriv ut…",
     "deleteForGood": "Radera permanent…",
-    "delete": "Ta bort"
+    "delete": "Ta bort",
+    "shareAndCreate": "Dela och skapa",
+    "junkAndBlocking": "Skräppost och blockering",
+    "more": "Mer"
   },
   "print": {
     "from": "Från",
@@ -776,7 +782,9 @@
       "choose": "Välj signatur",
       "none": "Ingen signatur",
       "menuTitle": "Signaturer för {{email}}",
-      "edit": "Redigera signaturer…"
+      "edit": "Redigera signaturer…",
+      "fromNextcloud": "Från Nextcloud Mail",
+      "ncFailed": "Signaturen för {{email}} sparades inte i Nextcloud Mail: {{error}}"
     }
   },
   "openwith": {

@@ -43,7 +43,7 @@ import type { MailFolderRole, MailSummary } from '@shared/mail'
 import { mailAccountLabel } from '@renderer/lib/mail-accounts'
 import { shortName } from '@renderer/lib/mail-compose'
 import { folderName, roleName } from '@renderer/lib/mail-folders'
-import type { Conversation } from '@renderer/lib/mail-threads'
+import { mailKey, newestOf, pickedOr, type Conversation } from '@renderer/lib/mail-threads'
 import { mutedThreadOf } from '@renderer/lib/mail-mute'
 import { setApp, useApp } from '@renderer/store/app'
 import { placeKey, useMail } from '@renderer/store/mail'
@@ -72,6 +72,7 @@ import {
   setJunk,
   setSeen,
   setStarred,
+  showInConversation,
   shownRole,
   unifiedShown,
   newMessage,
@@ -273,7 +274,10 @@ export function MailView({ accountId }: { accountId: string }) {
         }
         case 'u': {
           handled()
-          const ms = sel()
+          // The open conversation chosen: the one mail picked from its lines, when one was
+          const st = useMail.getState().accounts[accountId]
+          const only = st?.open && st.selected.length === 1 && st.selected[0] === st.open.key
+          const ms = only ? pickedOr(st.open, sel()) : sel()
           return void setSeen(
             accountId,
             ms,
@@ -477,7 +481,13 @@ function MailList({ accountId }: { accountId: string }) {
   const grouped = usePrefs((s) => s.mailConversations)
   const unreadStyle = usePrefs((s) => s.mailUnreadStyle)
   const [query, setQuery] = useState(state?.query ?? '')
-  const rowMenu = useMenuState<MailSummary[]>()
+  // The messages the menu's for; the one what's done with one message uses (a conversation's newest); and
+  // the conversation, for a mail of an unfolded one
+  const rowMenu = useMenuState<{
+    messages: MailSummary[]
+    single?: MailSummary
+    conversation?: MailSummary[]
+  }>()
   const [picker, setPicker] = useState<{ kind: 'move' | 'label' | 'snooze'; anchor: Anchor } | null>(null)
   const moreMenu = useMenuState()
   const filterMenu = useMenuState()
@@ -558,7 +568,20 @@ function MailList({ accountId }: { accountId: string }) {
   const contextMenu = (e: MouseEvent, c: Conversation): void => {
     e.preventDefault()
     if (!selected.has(c.key)) selectRow(accountId, c.key, 'open')
-    rowMenu.open({ x: e.clientX, y: e.clientY }, selectedMessages(accountId))
+    const messages = selectedMessages(accountId)
+    // One conversation: replying, forwarding and the like use its newest message, as the reader does
+    const one = useMail.getState().accounts[accountId]?.selected.length === 1
+    rowMenu.open(
+      { x: e.clientX, y: e.clientY },
+      { messages, ...(one ? { single: newestOf(messages), conversation: messages } : {}) }
+    )
+  }
+  // A mail in the unfolded conversation: the menu for that mail alone
+  const lineMenu = (e: MouseEvent, m: MailSummary): void => {
+    e.preventDefault()
+    const open = useMail.getState().accounts[accountId]?.open
+    if (open?.shown !== mailKey(m)) showInConversation(accountId, m)
+    rowMenu.open({ x: e.clientX, y: e.clientY }, { messages: [m], conversation: open?.messages })
   }
 
   const saveSearch = (): void => {
@@ -814,7 +837,7 @@ function MailList({ accountId }: { accountId: string }) {
                 }}
               />
               {state?.open?.key === c.key && state.open.unfolded && (
-                <ConversationLines accountId={accountId} />
+                <ConversationLines accountId={accountId} onContextMenu={lineMenu} />
               )}
             </Fragment>
           ))
@@ -829,7 +852,9 @@ function MailList({ accountId }: { accountId: string }) {
         <MessageMenu
           accountId={accountId}
           anchor={rowMenu.state.anchor}
-          messages={rowMenu.state.data}
+          messages={rowMenu.state.data.messages}
+          single={rowMenu.state.data.single}
+          conversation={rowMenu.state.data.conversation}
           onClose={rowMenu.close}
         />
       )}

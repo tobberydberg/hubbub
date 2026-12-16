@@ -5,6 +5,7 @@ import type { MailAccountInfo, MailIdentity } from '@shared/mail'
 import {
   freeName,
   newSignatureId,
+  signatureFor,
   signatureKey,
   withoutSignature,
   type SignatureSet
@@ -26,7 +27,7 @@ import { SignatureEditor } from './SignatureEditor'
 
 // Settings → Mail → Signatures: each address you send from, with its signatures. One is chosen (written
 // on) at a time: its name, what it's used for (new messages, replies and forwards) and its text. With
-// Nextcloud Mail, the one for new messages is saved there too.
+// Nextcloud Mail, the one for new messages is saved there too (it keeps one per address, without a name).
 
 const NONE: never[] = []
 
@@ -101,11 +102,13 @@ function AddressSignatures({ owner }: { owner: SignatureOwner }) {
   const nextcloud = keptInNextcloud(owner, set)
 
   const change = (fn: (s: SignatureSet) => SignatureSet): void =>
-    changeSignatures(owner, fn, (error) =>
+    changeSignatures(owner, fn, (saved) =>
       setStatus(
-        error
-          ? { ok: false, text: t('mailRead.signatures.failedNc', { error }) }
-          : { ok: true, text: t('mailRead.signatures.savedNc') }
+        !saved.ok
+          ? { ok: false, text: t('mailRead.signatures.failedNc', { error: saved.error }) }
+          : saved.took
+            ? { ok: true, text: t('mailRead.signatures.tookNc') }
+            : { ok: true, text: t('mailRead.signatures.savedNc') }
       )
     )
 
@@ -238,13 +241,23 @@ function NextcloudChoice({
   const { t } = useTranslation('settings')
   // Only for an address Nextcloud Mail has too
   const [nc] = useNcSenderAddresses(owner.accountId)
+  const none = !usePrefs((s) => signatureFor(s.mailSignatures[signatureKey(owner.identity.email)], 'new'))
   if (keptInNextcloud(owner, { list: [], forNew: null, forReplies: null, alsoNextcloud: true }) === 'no')
     return null
-  if (!nc || !matchNcAddress(nc, owner.identity.email)) return null
+  if (!nc) return null
+  const there = matchNcAddress(nc, owner.identity.email)
+  // Nextcloud Mail is there, without this address: say why its signatures stay here
+  if (!there) return nc.length ? <p className="imap-note">{t('mailRead.signatures.notInNc')}</p> : null
   return (
-    <label className="mail-identity-also">
-      <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
-      <span>{t('mailRead.signatures.alsoNextcloud')}</span>
-    </label>
+    <>
+      <label className="mail-identity-also">
+        <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
+        <span>{t('mailRead.signatures.alsoNextcloud')}</span>
+      </label>
+      <p className="imap-note mail-sig-nc-note">
+        {t('mailRead.signatures.alsoNextcloudHint')}
+        {!on && none && there.signature.trim() && ` ${t('mailRead.signatures.ncHasOne')}`}
+      </p>
+    </>
   )
 }

@@ -115,28 +115,41 @@ account's own password.
   click an open message's header bar (or its date, from the keyboard) to collapse it again. The newest
   message is on top; choose **Oldest on top** in **Settings → Mail → Reading → Order in a conversation** to
   read it from the start.
-- **Unfolded in the list**: opening a conversation also unfolds it under its row, Thunderbird style, a line per
-  message on a dotted line, newest first, with who it's from, unread, replied or forwarded, and when. Click a
-  line to open that message in the reader and scroll to it; click the conversation again (or open another)
-  to fold it. To see conversations only in the reader, choose **Only in the reader** in **Settings → Mail →
-  Reading → Opening a conversation**.
-- **Unread mail** has a blue dot left of the sender, and its sender and subject are bold. **Settings →
-  Mail → Reading → How unread mail shows** can put a bar at the row's left edge instead, or show it in bold
-  only.
+- **Unfolded in the list**: opening a conversation also unfolds it under its row, a line per message, newest
+  first. Each message is a dot on the conversation's dotted line (filled blue when it's unread, hollow when
+  read), with who it's from, the first words of the message, replied or forwarded, and when. Click a line to
+  open that message in the reader and scroll to it; right-click it for the menu of that one message. While a
+  message picked from these lines is shown, **Mark as unread** (and <kbd>U</kbd>) marks only that message,
+  not the whole conversation. Click the conversation again (or open another) to fold it. To see
+  conversations only in the reader, choose **Only in the reader** in **Settings → Mail → Reading → Opening
+  a conversation**.
+- **Unread mail** has a blue dot left of the sender's picture, at the height of the sender's name, and its
+  sender and subject are bold. **Settings → Mail → Reading → How unread mail shows** can put a bar at the
+  row's left edge instead, or show it in bold only.
 - **Sender pictures** in the list and above each message: your contact's photo, or the picture of the
   Nextcloud user with that address, then a colleague's picture from your organisation's Microsoft 365
   directory (when a Microsoft account with the directory is connected; only for addresses at its own domain).
   Everyone else gets their initials. Hubbub never asks an outside service such as Gravatar, which would tell
   it who mails you. Turn them off, or choose where they come from, in **Settings → Mail → Reading → Sender
   pictures**.
-- **Choose several**: ⌘-click (Ctrl-click) and Shift-click (or tick the box that shows over a sender's
-  picture), then act on all of them from the bar above.
+- **Choose several**: ⌘-click (Ctrl-click) and Shift-click (or <kbd>X</kbd>, <kbd>Shift</kbd>+<kbd>J</kbd> and
+  <kbd>Shift</kbd>+<kbd>K</kbd>, or ⌘A for all), then act on all of them from the bar above. The rows chosen
+  are coloured, and while several are chosen their pictures get a small tick.
 - **Replied and forwarded**: ↩ by a message's date means you replied to it, ↪ that you forwarded it (also
   for Microsoft 365 mail, as Outlook marks it: there only the last of the two shows).
 - **Quick buttons on a row**: under the mouse (or when you Tab to them), a row shows three small buttons at
   its right edge: mark read or unread, star, and delete (with **Undo**). A starred row keeps its star.
 - **Star, label, snooze, archive, report as junk, move or copy**, by the buttons, the right-click menu,
   dragging to a folder, or a key. **Undo** takes back a move, archive or delete.
+- **The right-click menu** (also **…** in the reader) has the everyday actions at the top: **Reply**,
+  **Reply all**, **Forward**, **Mark as read** or **unread**, **Star**, **Labels ›**, **Snooze ›**,
+  **Move to ›** and **Archive**, then **Delete** at the bottom. The rest is in three groups that open beside
+  it: **Share and create ›** (a task, an event, Follow up, share to a conversation, discuss in chat, forward
+  as attachment), **Junk and blocking ›** (report as junk, block the address or the domain, add the sender
+  to a mail rule) and **More ›** (mute the conversation, copy to a folder, show all headers, view source,
+  download as .eml, print). On a conversation's row, replying, forwarding and the like use its newest
+  message, as the reader does, and the rest act on the whole conversation. A menu taller than the window
+  scrolls.
 - **Preview of the message**: under its subject, each row shows the first words of the message on one line.
   **Settings → Mail → Reading → Preview of the message** shows two lines instead, or turns it off: rows are
   then shorter and the sender's picture smaller, so many more messages fit.
@@ -184,7 +197,7 @@ Which labels a message has is kept on the mail server, so Thunderbird, Outlook a
 see them too: Nextcloud Mail's tags, Outlook's categories for a Microsoft account, and keywords on your own
 mail server (IMAP).
 
-- **Label a message** from the right-click menu's **Labels…**: type to find a label, or
+- **Label a message** from the right-click menu's **Labels ›**: type to find a label, or
   to make a new one with **Create "…"**; tick or untick to add or remove it. **Manage labels…** opens
   Settings.
 - **In the sidebar**, **Labels** lists them in their colours with how many messages have each (where the
@@ -300,7 +313,14 @@ Offline, the search looks through the mail kept on this computer, and says so.
   takes that address's. Pictures are sent inside the mail, so they show even where pictures from the web
   are blocked; a plain text message gets the signature's text. The signature you had before became the
   first one, named "Signature". With Nextcloud Mail, the one for new messages is saved there too, so its
-  web app writes with it; a mail server account's address that Nextcloud Mail also has can do the same.
+  web app writes with it; a mail server account's address that Nextcloud Mail also has can do the same
+  (tick **Also save the one for new messages in Nextcloud Mail** under the address).
+    - **What goes to Nextcloud Mail**: it keeps one signature per address, without a name. Hubbub saves the
+      one for new messages there, a moment after you change it, choose another one for new messages, or
+      turn saving there on. The others, and the names, stay in Hubbub on this computer; nothing else keeps
+      them on the server. If Hubbub has no signature for new messages when you turn it on, and Nextcloud
+      Mail has one for that address, Hubbub takes that one in (named "From Nextcloud Mail") instead of
+      wiping it out. If saving there fails, a notice says so, also when Settings is closed by then.
     - **Pictures from the web in a pasted signature** (pasted into the editor, or into or written in the
       **HTML** view) are fetched and kept inside the signature, like pictures from your computer, and made
       at most 600 pixels wide the same way. Only PNG, JPEG, GIF and WebP pictures up to 1 MB each are taken
@@ -337,6 +357,9 @@ Offline, the search looks through the mail kept on this computer, and says so.
 - Reply, reply all, **reply to list**, forward (with attachments) and forward as an attachment.
 
 ## Doing more with a mail
+
+In the right-click menu (and **…** in the reader), these are under **Share and create ›**, **Junk and
+blocking ›** and **More ›**.
 
 - **Discuss in chat**: take a mail thread to a new conversation with everyone in it (people outside your
   server are invited as guests).
@@ -401,13 +424,14 @@ filter server or straight on the mail server (ManageSieve), whichever works. Rul
 script (written by hand, in Roundcube or in Nextcloud Mail) are shown as Hubbub rules where Hubbub can say
 them; the rest of the script is kept as written.
 
-You can add senders to a rule from a mail's menu (**Add sender to a mail rule…**) and from Contacts.
+You can add senders to a rule from a mail's menu (**Junk and blocking › Add sender to a mail rule…**) and from
+Contacts.
 
 ## Muting a conversation
 
 A busy thread you don't need to follow: right-click it in the list (or use **…** in the reader) and choose
-**Mute conversation**. Its row gets a small crossed-out bell. New messages in it are marked read as they
-arrive and don't notify you, until one is written to you directly (your address in **To**, not only in Cc
+**More › Mute conversation**. Its row gets a small crossed-out bell. New messages in it are marked read as
+they arrive and don't notify you, until one is written to you directly (your address in **To**, not only in Cc
 or to a mailing list): that one notifies you as usual and unmutes the conversation. **Unmute conversation**
 in the same menu does it by hand.
 
@@ -416,9 +440,9 @@ first). Only new mail in the inbox is looked at.
 
 ## Blocking senders
 
-Right-click a message (or use **…** in the reader) and choose **Block anna@example.com** (the sender's
-address), or **Block everyone at example.com** for everyone at the sender's domain. Their mail in that folder
-moves to Junk (with **Undo**), and their new mail goes to Junk from now on:
+Right-click a message (or use **…** in the reader) and choose **Junk and blocking › Block anna@example.com**
+(the sender's address), or **Block everyone at example.com** for everyone at the sender's domain. Their mail
+in that folder moves to Junk (with **Undo**), and their new mail goes to Junk from now on:
 
 - On **your mail server** or through **Nextcloud Mail's filter server**: by a rule named "Blocked senders" in
   your Sieve script (see [Rules](#rules)), so it works when Hubbub is closed and in other mail apps too. A

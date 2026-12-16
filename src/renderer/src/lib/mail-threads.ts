@@ -88,3 +88,19 @@ export const singles = (messages: MailSummary[]): Conversation[] =>
     flagged: m.flagged,
     hasAttachments: m.hasAttachments
   }))
+
+/** The newest of some messages: the one a conversation's row replies to and forwards */
+export const newestOf = (messages: MailSummary[]): MailSummary | undefined =>
+  messages.reduce<MailSummary | undefined>((a, m) => (!a || m.date > a.date ? m : a), undefined)
+
+/**
+ * What the reader's buttons and keys act on: the one message picked from the conversation's lines in the
+ * list (`shown`), when one was and it's still there; else `all`
+ */
+export function pickedOr(
+  open: { messages: MailSummary[]; shown?: string } | null | undefined,
+  all: MailSummary[]
+): MailSummary[] {
+  const picked = open?.shown ? open.messages.find((m) => mailKey(m) === open.shown) : undefined
+  return picked ? [picked] : all
+}

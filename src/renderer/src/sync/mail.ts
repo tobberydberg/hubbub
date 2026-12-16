@@ -875,6 +875,12 @@ export async function setSeen(
 ): Promise<void> {
   const changing = ms.filter((m) => m.seen !== seen)
   if (!changing.length) return
+  // A message of the conversation being read marked unread by hand isn't marked read again a moment later
+  const open = mailOf(accountId)?.open
+  if (!seen && open && changing.some((m) => open.messages.some((x) => mailKey(x) === mailKey(m)))) {
+    stopReading?.()
+    stopReading = null
+  }
   patch(accountId, changing, (m) => void (m.seen = seen))
   countUnread(accountId, changing, seen ? -1 : 1)
   try {
