@@ -15,6 +15,7 @@ import {
 import { BoardPage, BoardThemeButton } from './WhiteboardView'
 import { Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
 import { BetaBadge } from '../common/BetaBadge'
+import { PinnedTag } from '../calls/ParticipantMenu'
 
 // Whiteboards in a call: one of the conversation's whiteboards (or a new one, shared there) on the stage,
 // with the people in a row below, as a shared screen is. Putting it there puts it on everyone's stage who
@@ -105,12 +106,15 @@ export function WhiteboardButton({ call }: { call: ActiveCall }) {
 export function WhiteboardStage({
   call,
   board,
-  screen
+  screen,
+  pinned = false
 }: {
   call: ActiveCall
   board: Whiteboard
   /** Who shares a screen meanwhile, to switch to it */
   screen: string | null
+  /** You pinned it to your stage */
+  pinned?: boolean
 }) {
   const { t } = useTranslation('files')
   return (
@@ -126,6 +130,7 @@ export function WhiteboardStage({
           />
         </span>
         <BetaBadge />
+        {pinned && <PinnedTag />}
         {screen && (
           <button className="cv-board-switch" onClick={() => showOnStage('screen')}>
             <MonitorUp size={14} /> {t('whiteboard.screenShared', { name: screen })}

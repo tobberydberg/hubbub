@@ -43,20 +43,38 @@ time you share your screen.
 - **Share your screen**: the whole screen or a single window, picked with live previews.
 - **Raise your hand** and send **reactions**.
 - **Grid or speaker view**, or go **full screen** (double-click a shared screen; <kbd>Esc</kbd> leaves it).
+  Your own video is the last tile in the grid; **Settings → Chat and calls → Calls → Your own video in the
+  grid** puts it first.
+- **Your video in a small tile** floats in the bottom right corner of the call (while you share your screen,
+  unless Settings says never or always). Drag it to another corner, or pick the corner in Settings.
+- **Pin to the stage**: right-click a person, a shared screen or the whiteboard (its tile, or what's on the
+  stage) and choose **Pin to the stage** to keep it large instead of following whoever speaks; only you see
+  it so. A **Pinned** tag on the stage, or **Unpin** in the same menu, lets go; so does the grid button.
+  **Full screen** in the menu pins it and fills the screen with the call. When several people share their
+  screens at once, the newest is on the stage and the others are tiles among the people, each of which you
+  can pin (or click **Show large**). Moderators also find **Mute** in that menu.
 - **Where the people go** while a screen, a whiteboard or the speaker is shown large: the people button in
   the top bar puts them **below the screen**, **beside the screen** (a column on the right, so the screen
   keeps its full height), **only who's speaking** in a small box, or **hidden** for the largest view, with a
   line saying who's speaking. The small box shows whoever talks, and waits a moment before it turns to
   someone else, so a short "mm" doesn't move it. Drag it to any corner. Hubbub remembers your choice for
   the next calls.
+- **While you're elsewhere in Hubbub** (in Mail, the calendar, another conversation), the call stays at hand
+  at the bottom of the sidebar: compactly, with the conversation, the time, mute, camera, hang up and **Back
+  to call**. Right-click mute or the camera for the microphone, speaker or camera to use. **Settings → Chat and
+  calls → Calls → During a call** chooses: **Call controls** in the sidebar, **on the left bar** (a small
+  card in a green frame just above your servers; point at it for the conversation's name), or off; and **In
+  the sidebar**, **Compact** or **Full** (also the people, sharing and adding people). With the dock under
+  the sidebar there's no left bar, so they show in the sidebar.
 - **Pop the call out** into its own window and keep chatting in the main one. Closing that window puts the
   call back in the sidebar; it doesn't hang up.
 - **The mini call window**: whenever you're in a call and neither Hubbub's window nor the popped-out call has
   the focus (you're working in another app, also when the call is still partly on screen behind it or on
   another screen), a small window floats on top with whoever is talking and the main buttons: mute, camera,
-  stop sharing, raise your hand, back to the call and leave. Its **×** (shown when you point at it) hides it
-  without leaving the call; it shows again the next time you leave Hubbub after coming back to the main window
-  or the popped-out call. **Settings → Chat and calls → Calls → Mini call window** switches it off.
+  stop sharing, raise your hand, back to the call and leave. Its **×** (always in the top right corner, faint
+  until you point at the window) hides it without leaving the call; it shows again the next time you leave
+  Hubbub after coming back to the main window or the popped-out call for a moment. **Settings → Chat and
+  calls → Calls → Mini call window** switches it off.
 - **The side panel** shows who is in the call (raised hands first) and the conversation's chat.
 - **The People panel** also lists who was invited but isn't there yet, with their answers, so you can ring
   them. Add people to a running call, or ring members who aren't in it.
@@ -67,8 +85,8 @@ time you share your screen.
 - **Recording** (moderators, with a recording server on Nextcloud) and **live captions** (with Nextcloud's
   live transcription), when your server has them. When a recording is ready, Hubbub tells you and offers to
   share it in the chat.
-- **Moderators** can mute someone (right-click their tile or their name in the People panel). Others can
-  ask to become a moderator from the People panel.
+- **Moderators** can mute someone (right-click their tile or their name in the People panel, then
+  **Mute**). Others can ask to become a moderator from the People panel.
 
 If your network drops for a moment, the call reconnects by itself. If you unplug your microphone or
 camera, the call goes on with another one when there is one, and says so.

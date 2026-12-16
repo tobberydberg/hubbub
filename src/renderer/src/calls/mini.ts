@@ -16,7 +16,7 @@ export interface Surfaces {
   popoutFocused: boolean
   /**
    * Hidden by hand (its × or Cmd/Ctrl+W): away until one of Hubbub's windows, the main one or the
-   * popped-out call, has had the focus again
+   * popped-out call, has had the focus for a moment (see dismissalAfter)
    */
   dismissed: boolean
 }
@@ -34,9 +34,43 @@ export function miniWanted(s: Surfaces): boolean {
   return s.poppedOut && !s.popoutShown
 }
 
-/** Whether hiding the mini window by hand is over: one of Hubbub's windows has had the focus since */
-export function miniDismissalOver(s: Pick<Surfaces, 'mainFocused' | 'popoutFocused'>): boolean {
-  return s.mainFocused || s.popoutFocused
+/**
+ * Hiding the mini window by hand (its × or Cmd/Ctrl+W) lasts until you've really come back to Hubbub: one of
+ * its windows with the call (the main one, the popped-out call) has had the focus for a moment. Closing the
+ * mini window hands the focus to Hubbub for an instant (macOS), which isn't coming back, so the focus right
+ * after hiding it doesn't count, and a glance at Hubbub on the way to another app doesn't either.
+ */
+export interface Dismissal {
+  /** When it was hidden, in ms */
+  at: number
+  /** Since when one of Hubbub's windows has had the focus without a break, once that counts; null: not now */
+  focusedSince: number | null
+}
+
+/** How long after hiding it the focus is ignored */
+export const DISMISS_SETTLE = 1000
+/** How long Hubbub must have had the focus to count as coming back */
+export const RETURN_HOLD = 1200
+
+export function dismissMini(now: number): Dismissal {
+  return { at: now, focusedSince: null }
+}
+
+/**
+ * The dismissal after a look at the windows' focus at `now`: null once it's over (you came back), else as it
+ * is now
+ */
+export function dismissalAfter(
+  d: Dismissal,
+  s: Pick<Surfaces, 'mainFocused' | 'popoutFocused'>,
+  now: number
+): Dismissal | null {
+  const focused = s.mainFocused || s.popoutFocused
+  if (!focused || now - d.at < DISMISS_SETTLE)
+    return d.focusedSince === null ? d : { ...d, focusedSince: null }
+  const since = d.focusedSince ?? now
+  if (now - since >= RETURN_HOLD) return null
+  return since === d.focusedSince ? d : { ...d, focusedSince: since }
 }
 
 /**

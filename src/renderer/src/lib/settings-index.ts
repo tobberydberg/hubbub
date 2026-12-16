@@ -129,12 +129,14 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
       { id: 'writing', title: 'sections.chat.writing' },
       { id: 'sidebar', title: 'sections.chat.sidebar' },
       { id: 'calls', title: 'sections.chat.calls' },
+      { id: 'call-view', title: 'sections.chat.call-view' },
+      { id: 'during-call', title: 'sections.chat.during-call' },
       { id: 'devices', title: 'sections.chat.devices' }
     ],
     subPages: [
       { id: 'writing', label: 'nav.sub.chat.writing', sections: ['writing'] },
       { id: 'sidebar', label: 'nav.sub.chat.sidebar', sections: ['sidebar'] },
-      { id: 'calls', label: 'nav.sub.chat.calls', sections: ['calls'] },
+      { id: 'calls', label: 'nav.sub.chat.calls', sections: ['calls', 'call-view', 'during-call'] },
       { id: 'devices', label: 'nav.sub.chat.devices', sections: ['devices'] }
     ]
   },
@@ -465,9 +467,19 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   e('chat', 'calls', 'chat.callSetup.title', ['index.callSetup'], ['callSetup']),
   e('chat', 'calls', 'chat.callStartView.title', ['index.callStartView'], ['callStartView']),
   e('chat', 'calls', 'chat.shareRecordings.title', ['index.shareRecordings'], ['shareRecordings']),
-  e('chat', 'calls', 'callsUx.selfView.title', ['callsUx.index.selfView'], ['callSelfView']),
-  e('chat', 'calls', 'callsUx.mirror.title', ['callsUx.index.mirror'], ['callMirrorSelf']),
-  e('chat', 'calls', 'callsUx.mini.title', ['callsUx.index.mini'], ['callMiniWindow']),
+  e('chat', 'call-view', 'callsUx.selfInGrid.title', ['callsUx.index.selfInGrid'], ['callSelfInGrid']),
+  e('chat', 'call-view', 'callsUx.selfView.title', ['callsUx.index.selfView'], ['callSelfView']),
+  e('chat', 'call-view', 'callsUx.corner.title', ['callsUx.index.corner'], ['callSelfViewCorner']),
+  e('chat', 'call-view', 'callsUx.mirror.title', ['callsUx.index.mirror'], ['callMirrorSelf']),
+  e('chat', 'during-call', 'callsUx.controls.title', ['callsUx.index.controls'], ['callControls']),
+  e(
+    'chat',
+    'during-call',
+    'callsUx.sidebarStyle.title',
+    ['callsUx.index.sidebarStyle'],
+    ['callSidebarStyle']
+  ),
+  e('chat', 'during-call', 'callsUx.mini.title', ['callsUx.index.mini'], ['callMiniWindow']),
   e('chat', 'devices', 'chat.microphone', ['index.microphone'], ['microphoneId']),
   e('chat', 'devices', 'chat.camera', ['index.camera'], ['cameraId']),
   e('chat', 'devices', 'chat.speaker', ['index.speaker'], ['speakerId']),

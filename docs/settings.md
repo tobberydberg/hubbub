@@ -85,7 +85,12 @@ Sub-pages: **Writing messages**, **Sidebar**, **Calls**, and **Audio and video**
 - **Sidebar**: **Unread conversations**, in their **Own list** (Unread, at the top of the sidebar) or **Also
   at the top**, gathered in a group above the others.
 - **Calls**: **Show call options before a call**, **Show calls** (in the sidebar, in the window, or in its
-  own window), and **Share recordings in the chat**.
+  own window), and **Share recordings in the chat**. Under **The call view**: **Your own
+  video in the grid** (first or last; last unless you change it), **Your video in a small tile** (never,
+  while you share your screen, or always), the corner **Your small tile starts in** (bottom right unless you
+  change it; dragging it during a call moves it too), and **Mirror your video**. Under **During a call**:
+  **Call controls** (in the sidebar, on the left bar, or off), **In the sidebar** (Compact or Full), and
+  **Mini call window**.
 - **Audio and video**: **Microphone**, **Camera** and **Speaker** (with a test sound), **Blur my
   background**, **Noise suppression** and **Push to talk** (hold Space while muted).
 

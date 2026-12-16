@@ -75,6 +75,26 @@ All notable changes to Hubbub are documented here. The format follows
   shared in a conversation, and search. A folder you share with people, or that's shared with you, has a
   small white badge with a person; one with a public link, a badge with a link. Readable in the dark theme
   and with high-contrast colours too.
+- **Pin to the stage**: right-click a person, a shared screen or the whiteboard in a call and choose **Pin to
+  the stage** to keep it large, only for you, instead of following whoever speaks. A **Pinned** tag on the
+  stage lets go of it again. **Full screen** in the same menu pins it and fills the screen. When several
+  people share their screens at once, you now see all of them: the newest on the stage and the others as
+  tiles among the people, each of which can be pinned.
+
+- **The call on the left bar, or compact in the sidebar**: while you're elsewhere in Hubbub, the call at the
+  bottom of the sidebar is now compact: the conversation, the time, mute, camera, hang up and **Back to
+  call** (right-click mute or the camera to pick the device). **Settings → Chat and calls → Calls → During a
+  call** brings back the full one, puts the call on the left bar instead (a small card in a green frame
+  just above your servers, with the same buttons), or leaves it out. The mini call window's switch has
+  moved there too.
+
+### Changed
+
+- **Your own video comes last in a call's grid**, after the others, and your small floating tile starts in
+  the bottom right corner (it started bottom left; if you had moved it to another corner, it stays there).
+  **Settings → Chat and calls → Calls → The call view** has both: **Your own video in the grid** (first or
+  last) and the corner **Your small tile starts in**. Dragging the tile during a call still moves it and is
+  remembered.
 
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
@@ -121,6 +141,16 @@ All notable changes to Hubbub are documented here. The format follows
   with two dots while Nextcloud keeps it as one letter. Hubbub now uses the id the server gives the new
   file, and sends every name it uploads (in chat, mail, Files and the Assistant) in the form Nextcloud keeps.
   A picture chosen for a tool also shows large, whole, with its name and size; click it to see it full size.
+- **"Show the call window" brings the popped-out call forward again**: from the sidebar, the call button and
+  the conversation's header it did nothing when that window was minimised, behind Hubbub's main window or
+  behind another app. It now restores it and brings it to the front, as **Back to the call** in the mini call
+  window already did.
+- **The mini call window's × is always there**: it only showed when you pointed at the window's buttons, as
+  the video part (which you drag the window by) never let the pointer through. It now shows faintly at all
+  times, and fully when you point at the window.
+- **The mini call window stays hidden after its ×**: closing it handed the focus to Hubbub for an instant,
+  which counted as coming back, so it could open again right away. It now shows again only once you've been
+  back in Hubbub's window, or the popped-out call, for a moment and then leave.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

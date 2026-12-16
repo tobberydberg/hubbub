@@ -84,7 +84,9 @@
       "writing": "Skriva meddelanden",
       "calls": "Samtal",
       "devices": "Ljud och video",
-      "sidebar": "Sidofält"
+      "sidebar": "Sidofält",
+      "call-view": "Samtalsvyn",
+      "during-call": "Under ett samtal"
     },
     "mail": {
       "mail-accounts": "E-postkonton",
@@ -1351,7 +1353,39 @@
     "index": {
       "selfView": "egen video bild i bild ruta svävande dela skärm",
       "mirror": "spegel spegelvänd vänd kamera",
-      "mini": "litet fönster kompakt svävande alltid överst bild i bild samtal"
+      "mini": "litet fönster kompakt svävande alltid överst bild i bild samtal",
+      "selfInGrid": "egen video själv rutnät ordning först sist plats ruta",
+      "corner": "hörn egen video liten ruta plats svävande nere uppe höger vänster",
+      "controls": "samtalskontroller samtal sidofält vänsterfält av under ett samtal lägg på mikrofon",
+      "sidebarStyle": "kompakt fullständig samtal sidofält"
+    },
+    "selfInGrid": {
+      "title": "Din egen video i rutnätet",
+      "sub": "Först (uppe till vänster) eller sist (nere till höger), bland de andra.",
+      "first": "Först",
+      "last": "Sist"
+    },
+    "corner": {
+      "title": "Din lilla ruta börjar i",
+      "sub": "Hörnet av samtalet. Du kan fortfarande dra den under ett samtal; Hubbub minns var du lämnar den.",
+      "top-left": "Uppe till vänster",
+      "top-right": "Uppe till höger",
+      "bottom-left": "Nere till vänster",
+      "bottom-right": "Nere till höger"
+    },
+    "controls": {
+      "title": "Samtalskontroller",
+      "sub": "Var de visas när du är någon annanstans i Hubbub.",
+      "dock": "Med dockan under sidofältet finns inget vänsterfält, så då visas de i sidofältet.",
+      "sidebar": "I sidofältet",
+      "rail": "I vänsterfältet",
+      "off": "Av"
+    },
+    "sidebarStyle": {
+      "title": "I sidofältet",
+      "sub": "Kompakt: konversationen, tiden, mikrofon, kamera, lägg på och Tillbaka till samtalet. Fullständig visar även personerna, skärmdelning med mera.",
+      "compact": "Kompakt",
+      "full": "Fullständig"
     }
   },
   "filesOpen": {

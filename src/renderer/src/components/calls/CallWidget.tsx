@@ -29,16 +29,141 @@ import { Avatar } from '../common/Avatar'
 import { focusCallPopout } from './CallPopout'
 import { useElapsed } from './useElapsed'
 import { roomTitle } from '@renderer/lib/rooms'
-import { DeviceMenu } from './DeviceMenu'
+import { DeviceMenu, useDeviceContextMenu } from './DeviceMenu'
+import { callControlsAt } from '@renderer/calls/controls'
+import { usePrefs } from '@renderer/store/prefs'
 
-// Mattermost-style call widget, docked at the bottom of the sidebar while in a call.
+// Mattermost-style call widget, docked at the bottom of the sidebar while in a call: everything (Full), or
+// only the conversation, the time and the main buttons (Compact). Settings → Chat and calls → During a call
+// can put the call on the left bar instead (RailCall), or nowhere.
 
 const MAX_AVATARS = 6
 
 export function CallWidget() {
   const call = useCall((s) => s.active)
-  if (!call || call.expanded) return null
-  return <Widget call={call} />
+  const at = usePrefs((s) => callControlsAt(s.callControls, s.railStyle))
+  const compact = usePrefs((s) => s.callSidebarStyle === 'compact')
+  if (!call || call.expanded || at !== 'sidebar') return null
+  return compact ? <CompactWidget call={call} /> : <Widget call={call} />
+}
+
+/** Back to the call: its window, or the call view in the main window */
+export function showCall(call: ActiveCall): void {
+  if (call.poppedOut) focusCallPopout()
+  else setCallExpanded(true)
+}
+
+/** The conversation's name, and how long the call has gone on (or that it's connecting) */
+export function useCallSummary(call: ActiveCall): { title: string; status: string } {
+  const { t } = useTranslation('calls')
+  const account = useApp((s) => s.accounts[call.accountId])
+  const room = account?.rooms[call.token]
+  const elapsed = useElapsed(call.joinedAt)
+  return {
+    title: room ? roomTitle(room, account?.user?.displayname) : t('call'),
+    status:
+      call.status === 'connecting'
+        ? t('controls.connecting')
+        : call.status === 'reconnecting'
+          ? t('controls.reconnecting')
+          : elapsed
+  }
+}
+
+/** A tooltip of a few lines */
+export const lines = (...parts: string[]): string => parts.join('\n')
+
+/** The microphone and camera buttons of the compact controls: a right-click picks the device */
+export function CompactMicCamera({ call, variant }: { call: ActiveCall; variant: 'cw' | 'rail' }) {
+  const { t } = useTranslation('calls')
+  const side = variant === 'rail' ? 'right' : 'above'
+  const audio = useDeviceContextMenu('audio', side)
+  const video = useDeviceContextMenu('video', side)
+  const muted = call.muted || call.listenOnly
+  return (
+    <>
+      <button
+        className={`${variant}-btn${muted ? ' off' : ''}`}
+        disabled={call.listenOnly}
+        title={
+          call.listenOnly
+            ? t('controls.noMicrophone')
+            : lines(call.muted ? t('controls.unmute') : t('controls.mute'), t('callsUx.compact.devicesAudio'))
+        }
+        aria-label={
+          call.listenOnly
+            ? t('controls.noMicrophone')
+            : call.muted
+              ? t('controls.unmute')
+              : t('controls.mute')
+        }
+        onClick={() => setMuted(!call.muted)}
+        onContextMenu={audio.onContextMenu}
+      >
+        {muted ? <MicOff size={18} /> : <Mic size={18} />}
+      </button>
+      {audio.menu}
+      <button
+        className={`${variant}-btn${call.videoOn ? '' : ' off'}`}
+        disabled={!call.cameraAvailable}
+        title={
+          !call.cameraAvailable
+            ? t('controls.noCamera')
+            : lines(
+                call.videoOn ? t('controls.cameraOff') : t('controls.cameraOn'),
+                t('callsUx.compact.devicesVideo')
+              )
+        }
+        aria-label={
+          !call.cameraAvailable
+            ? t('controls.noCamera')
+            : call.videoOn
+              ? t('controls.cameraOff')
+              : t('controls.cameraOn')
+        }
+        onClick={() => void setVideo(!call.videoOn)}
+        onContextMenu={video.onContextMenu}
+      >
+        {call.videoOn ? <Video size={18} /> : <VideoOff size={18} />}
+      </button>
+      {video.menu}
+    </>
+  )
+}
+
+/** The compact call in the sidebar: the conversation, the time, mute, camera, hang up and Back to call */
+function CompactWidget({ call }: { call: ActiveCall }) {
+  const { t } = useTranslation('calls')
+  const room = useApp((s) => s.accounts[call.accountId]?.rooms[call.token])
+  const { title, status } = useCallSummary(call)
+  return (
+    <div className="call-widget compact" role="group" aria-label={t('callsUx.mini.label', { title })}>
+      {!call.poppedOut && <ModeratorRequestsBar call={call} compact />}
+      <button
+        className="cw-head"
+        title={t('widget.goToConversation')}
+        onClick={() => {
+          selectAccount(call.accountId)
+          openRoom(call.accountId, call.token)
+        }}
+      >
+        <span className={`cw-dot ${call.status}`} />
+        <span className="cw-title">{title}</span>
+        {room?.callRecording ? <RecordingBadge state={room.callRecording} /> : null}
+        <span className="cw-time">{status}</span>
+      </button>
+      <div className="cw-actions">
+        <CompactMicCamera call={call} variant="cw" />
+        <button className="cw-btn leave" title={t('controls.leaveCall')} onClick={() => void leaveCall()}>
+          <PhoneOff size={18} />
+        </button>
+        <button className="cw-back" title={t('callsUx.mini.back')} onClick={() => showCall(call)}>
+          <Maximize2 size={16} />
+          <span>{t('callsUx.compact.back')}</span>
+        </button>
+      </div>
+    </div>
+  )
 }
 
 function Widget({ call }: { call: ActiveCall }) {
@@ -59,7 +184,6 @@ function Widget({ call }: { call: ActiveCall }) {
   const shown = others.slice(0, MAX_AVATARS - 1)
   const hidden = others.length - shown.length
   const sharer = others.filter((p) => p.screen).sort((a, b) => b.screenSince - a.screenSince)[0]
-  const showCall = (): void => (call.poppedOut ? focusCallPopout() : setCallExpanded(true))
 
   return (
     <div className="call-widget">
@@ -110,7 +234,7 @@ function Widget({ call }: { call: ActiveCall }) {
       </div>
 
       {sharer && (
-        <button className="cw-sharing" onClick={showCall}>
+        <button className="cw-sharing" onClick={() => showCall(call)}>
           <MonitorUp size={14} />
           <span>{t('controls.isSharing', { name: sharer.name })}</span>
         </button>

@@ -126,9 +126,12 @@ export function showWhiteboardInCall(board: Whiteboard | null): void {
   if (board && !call.poppedOut) updateCall((c) => void (c.expanded = true))
 }
 
-/** With a whiteboard and a shared screen both in the call: which of them your stage shows */
+/** With a whiteboard and a shared screen both in the call: which of them your stage shows (letting go of a pin) */
 export function showOnStage(which: 'board' | 'screen'): void {
-  updateCall((c) => void (c.stageShows = which))
+  updateCall((c) => {
+    c.stageShows = which
+    c.pinned = null
+  })
 }
 
 /**

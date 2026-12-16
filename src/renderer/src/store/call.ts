@@ -72,6 +72,11 @@ export interface ActiveCall {
    * as one tile among the people; a new one takes the stage again
    */
   stageInGrid: string | null
+  /**
+   * What you pinned to the stage, only for you: a person (their session), a screen (its stream key) or the
+   * whiteboard ('board'); see calls/stage.ts
+   */
+  pinned: string | null
   /** Your own video as a small floating tile: shown or hidden by hand in this call, null follows Settings */
   selfView: boolean | null
   /**
