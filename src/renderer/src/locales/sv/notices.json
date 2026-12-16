@@ -206,7 +206,12 @@
     "senderAdded": "{{email}} har lagts till i ”{{name}}”",
     "sendersAdded_one": "{{count}} avsändare har lagts till i ”{{name}}”",
     "sendersAdded_other": "{{count}} avsändare har lagts till i ”{{name}}”",
-    "ruleMade": "Regeln ”{{name}}” har skapats"
+    "ruleMade": "Regeln ”{{name}}” har skapats",
+    "takenOut": "{{name}} togs bort ur ”{{rule}}”",
+    "deleteRuleTitle": "Ta bort regeln ”{{rule}}”?",
+    "deleteRuleBody": "{{name}} är den enda avsändaren i regeln. Utan avsändare skulle regeln gälla annan e-post också, så den kan bara tas bort.",
+    "deleteRule": "Ta bort regeln",
+    "ruleDeletedNamed": "Regeln ”{{rule}}” togs bort"
   },
   "mailLinks": {
     "uploadFailed": "Uppladdningen gick inte igenom (HTTP {{status}})",

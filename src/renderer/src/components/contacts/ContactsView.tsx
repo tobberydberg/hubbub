@@ -57,6 +57,9 @@ import {
   loadSuggestions
 } from '@renderer/sync/contact-suggestions'
 import { setApp, showToast } from '@renderer/store/app'
+import { useMailRules } from '@renderer/store/mail-rules'
+import { rulesFor, sendersOf } from '@renderer/lib/contact-rules'
+import { editRuleInSettings, mailRules, takeOutOfRule } from '@renderer/sync/mail-rules'
 import {
   findServerPerson,
   loadPersonCard,
@@ -430,7 +433,53 @@ function ContactCard({ accountId, contact }: { accountId: string; contact: Conta
           </Field>
         )}
       </div>
+      {mailOn && contact.emails.length > 0 && <ContactRules accountId={accountId} contact={contact} />}
     </div>
+  )
+}
+
+/** The mail rules that name the contact as a sender: to edit in Settings, or to take them out of */
+function ContactRules({ accountId, contact }: { accountId: string; contact: Contact }) {
+  const { t } = useTranslation(['contacts', 'common'])
+  const state = useMailRules((s) => s.accounts[accountId])
+  const addresses = contact.emails.map((e) => e.value)
+  // Read once (a server without rules just shows none)
+  useEffect(() => {
+    if (!useMailRules.getState().accounts[accountId]) void mailRules(accountId).catch(() => undefined)
+  }, [accountId])
+  const rules = state?.status === 'ready' ? rulesFor(state.rules, addresses) : []
+  if (!rules.length) return null
+  return (
+    <section className="contact-rules" aria-label={t('rules.title', { name: contact.name })}>
+      <h3>{t('rules.title', { name: contact.name })}</h3>
+      {rules.map((r) => {
+        const { theirs, others } = sendersOf(r, addresses)
+        return (
+          <div key={r.id} className={`contact-rule${r.enabled ? '' : ' off'}`}>
+            <span className="contact-rule-text">
+              <span className="contact-rule-name">{r.name}</span>
+              <span className="contact-rule-who">
+                {others
+                  ? t('rules.fromAndOthers', { email: theirs.join(', '), count: others })
+                  : t('rules.fromOnly', { email: theirs.join(', ') })}
+              </span>
+            </span>
+            <button className="link-btn" onClick={() => editRuleInSettings(accountId, r)}>
+              {t('common:actions.edit')}
+            </button>
+            <button
+              className="link-btn danger"
+              disabled={state?.saving}
+              title={t('rules.removeTitle', { name: contact.name })}
+              onClick={() => takeOutOfRule(accountId, r, addresses, contact.name)}
+            >
+              {t('common:actions.remove')}
+            </button>
+          </div>
+        )
+      })}
+      <p className="contact-rules-note">{t('rules.note', { name: contact.name })}</p>
+    </section>
   )
 }
 

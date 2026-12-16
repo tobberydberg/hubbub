@@ -15,6 +15,10 @@ your contact groups.
 - Search finds people by name, email, company, and phone number however it's written (`070 111 22`
   finds `+46 70 111 22 33`).
 - **Message**, **call**, **email** or **invite** someone to a meeting from their card.
+- **Mail rules for** someone: their card lists the [mail rules](mail.md#rules) that name one of their
+  addresses as the sender. **Edit** opens the rule in **Settings → Mail → Invitations and rules → Rules**;
+  **Remove** takes them out of it. When they're the only sender in a rule, it would act on other mail
+  without them, so Hubbub asks to delete the rule instead.
 - **Add, edit and delete** contacts. Hubbub keeps everything in a card it doesn't show (pictures and other
   fields), and a contact changed elsewhere meanwhile is shown as it is now instead of being overwritten.
 - **VIPs**: the crown on a contact (or a profile card) marks a VIP. It's kept as the group "VIP" in your

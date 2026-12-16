@@ -206,7 +206,12 @@
     "senderAdded": "{{email}} added to “{{name}}”",
     "sendersAdded_one": "{{count}} senders added to “{{name}}”",
     "sendersAdded_other": "{{count}} senders added to “{{name}}”",
-    "ruleMade": "Rule “{{name}}” made"
+    "ruleMade": "Rule “{{name}}” made",
+    "takenOut": "{{name}} taken out of “{{rule}}”",
+    "deleteRuleTitle": "Delete the rule “{{rule}}”?",
+    "deleteRuleBody": "{{name}} is the only sender in this rule. Without a sender it would act on other mail too, so it can only be deleted.",
+    "deleteRule": "Delete the rule",
+    "ruleDeletedNamed": "Rule “{{rule}}” deleted"
   },
   "mailLinks": {
     "uploadFailed": "The upload didn’t go through (HTTP {{status}})",

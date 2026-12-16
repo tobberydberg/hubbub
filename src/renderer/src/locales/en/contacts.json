@@ -38,6 +38,14 @@
     "everythingTitle": "Mail, messages, calls, files and meetings with them",
     "everything": "Everything with them"
   },
+  "rules": {
+    "title": "Mail rules for {{name}}",
+    "fromOnly": "Mail from {{email}} only",
+    "fromAndOthers_one": "Mail from {{email}} and {{count}} other",
+    "fromAndOthers_other": "Mail from {{email}} and {{count}} others",
+    "removeTitle": "Take {{name}} out of this rule",
+    "note": "Remove takes {{name}} out of the rule. If nobody else is left in it, Hubbub asks before deleting the rule."
+  },
   "types": {
     "work": "work",
     "home": "home",

@@ -20,6 +20,8 @@ export interface MailRulesAccount {
   extensions: string[] | null
   folders: string[]
   saving: boolean
+  /** A rule to open in Settings → Mail → Rules once they're shown (from a contact's card) */
+  focus?: { id: string; name: string }
 }
 
 export const useMailRules = create<{ accounts: Record<string, MailRulesAccount> }>()(

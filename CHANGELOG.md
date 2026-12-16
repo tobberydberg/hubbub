@@ -6,6 +6,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **A contact's mail rules**: a contact's card lists **Mail rules for** them, the rules that name one of
+  their addresses as the sender ("Mail from anna@example.com and 2 others"). **Edit** opens the rule in
+  **Settings → Mail → Rules**, ready to change; **Remove** takes them out of the rule. When they're the only
+  sender in it, the rule would act on other mail without them, so Hubbub asks before deleting it instead.
+
 ### Changed
 
 - **Large icons in Files show the whole picture**: a wide slide or photo no longer fills its square and gets

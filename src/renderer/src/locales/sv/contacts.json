@@ -38,6 +38,14 @@
     "everythingTitle": "E-post, meddelanden, samtal, filer och möten med personen",
     "everything": "Allt med personen"
   },
+  "rules": {
+    "title": "E-postregler för {{name}}",
+    "fromOnly": "E-post bara från {{email}}",
+    "fromAndOthers_one": "E-post från {{email}} och {{count}} till",
+    "fromAndOthers_other": "E-post från {{email}} och {{count}} till",
+    "removeTitle": "Ta bort {{name}} ur regeln",
+    "note": "Ta bort tar bort {{name}} ur regeln. Om ingen annan finns kvar i den frågar Hubbub innan regeln tas bort."
+  },
   "types": {
     "work": "arbete",
     "home": "hem",
