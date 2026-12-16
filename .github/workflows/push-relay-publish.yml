@@ -44,8 +44,9 @@ jobs:
         id: version
         run: |
           version="$(node -p "require('./package.json').version")"
-          app="$(sed -n 's/^appVersion: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' chart/Chart.yaml)"
-          chart="$(sed -n 's/^version: *//p' chart/Chart.yaml)"
+          # Chart.yaml may quote the versions with ' or " (Prettier writes ')
+          app="$(sed -n "s/^appVersion: *[\"']\{0,1\}\([^\"']*\)[\"']\{0,1\} *\$/\1/p" chart/Chart.yaml)"
+          chart="$(sed -n "s/^version: *[\"']\{0,1\}\([^\"']*\)[\"']\{0,1\} *\$/\1/p" chart/Chart.yaml)"
           if [ "$version" != "$app" ]; then
             echo "::error::package.json version $version does not match the chart's appVersion $app"
             exit 1
