@@ -28,9 +28,9 @@ server's avatar and the add button (in the bar style).
 You can add any Nextcloud server, also one without the Talk app: Hubbub shows what that server has, and
 leaves out what it doesn't.
 
-- **The left bar** shows only that server's parts. Its first button, where Chat would be, opens **Today**,
-  with **Activity** and **Follow up** beside it in the sidebar. The server opens on Today, or on the first
-  of its parts when Today is switched off.
+- **The left bar** shows only that server's parts: **Today** first, without Chat, and **Activity** with
+  the activity feed and **Follow up** (no Calls). The server opens on Today, or on the first of its parts
+  when Today is switched off.
 - **The chat, calls and Threads** don't show for it, and nor do the things that need them: **Message** and
   **Call** on people, **Share in conversation** in Files, **Discuss in chat** and **Share to conversation**
   in Mail, **Message participants** and Talk meetings in the calendar. Today has no chat card, the search

@@ -115,10 +115,13 @@ You can add as many servers as you like: see [Accounts](accounts.md).
 
 ## Finding your way around
 
-- **The left bar** has a button for each part of Hubbub: Chat, Mail, Calendar, Tasks, Notes, Files,
-  Contacts, Calls, the Assistant and more, each with its name and what's unread or waiting on it (blue
-  counts; red for missed calls and mentions). Drag them into the order you like. Your servers are round
-  avatars at the bottom of the bar, with **+** to add one; switch with ⌘1…9 (Ctrl+1…9).
+- **The left bar** has a button for each part of Hubbub: Today, Chat, Mail, Calendar, Activity, Tasks,
+  Notes, Files, Contacts, the Assistant and more, each with its name and a red count of what's unread or
+  waiting on it. Drag them into the order you like. Your servers are round avatars at the bottom of the
+  bar, with **+** to add one; switch with ⌘1…9 (Ctrl+1…9).
+- **Activity** gathers what happened on your server (the activity feed), **Follow up**, **Calls** (the calls
+  you made, took and missed) and a way to your **Whiteboards** (they're in Files too), in a sidebar of its
+  own. It opens where you were last, and its count adds up the calls you missed and what's due in Follow up.
 - **Two styles**: in **Settings → Appearance → Left bar and list → Style**, choose **Bar with names** (the
   bar at the far left, the usual) or **Dock under the sidebar**: no bar, the server and its switcher at the
   top of the sidebar and the apps in a dock at its bottom. See [The left bar's two styles](#the-left-bars-two-styles).
@@ -143,9 +146,6 @@ buttons** off for icons only, or on **Larger buttons**). Anything you rarely use
 grid button): switch it off under **What's on the bar** in Settings, or right-click it and choose **Move
 under More**. More opens the apps and shortcuts put there; the pin on one puts it back on the bar. With
 everything on the bar there's no More button.
-
-**Activity** (what happened on your server, also in Chat's sidebar) is one of the apps too. It starts under
-More, in both styles; move it to the bar or into the dock like any other app.
 
 **Dock under the sidebar**: there's no bar at the far left. The server you're in sits at the top of the
 sidebar with its name and address, in place of the sidebar's own header; click it to switch to another

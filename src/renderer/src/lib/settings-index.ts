@@ -127,11 +127,13 @@ export const SETTINGS_PAGES: SettingsPageInfo[] = [
     label: 'nav.chat',
     sections: [
       { id: 'writing', title: 'sections.chat.writing' },
+      { id: 'sidebar', title: 'sections.chat.sidebar' },
       { id: 'calls', title: 'sections.chat.calls' },
       { id: 'devices', title: 'sections.chat.devices' }
     ],
     subPages: [
       { id: 'writing', label: 'nav.sub.chat.writing', sections: ['writing'] },
+      { id: 'sidebar', label: 'nav.sub.chat.sidebar', sections: ['sidebar'] },
       { id: 'calls', label: 'nav.sub.chat.calls', sections: ['calls'] },
       { id: 'devices', label: 'nav.sub.chat.devices', sections: ['devices'] }
     ]
@@ -451,6 +453,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
   // Chat and calls
   e('chat', 'writing', 'chat.sendOnCtrlEnter.title', ['index.sendOnCtrlEnter'], ['sendOnCtrlEnter']),
   e('chat', 'writing', 'chat.convertEmoticons.title', ['index.convertEmoticons'], ['convertEmoticons']),
+  e(
+    'chat',
+    'sidebar',
+    'chat.unreadConversations.title',
+    ['index.unreadConversations'],
+    ['unreadConversations']
+  ),
   e('chat', 'calls', 'chat.callSetup.title', ['index.callSetup'], ['callSetup']),
   e('chat', 'calls', 'chat.callStartView.title', ['index.callStartView'], ['callStartView']),
   e('chat', 'calls', 'chat.shareRecordings.title', ['index.shareRecordings'], ['shareRecordings']),

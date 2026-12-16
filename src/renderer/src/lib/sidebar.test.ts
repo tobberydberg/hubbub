@@ -3,8 +3,10 @@ import { newSection, sidebarKey, sidebarPart } from './sidebar'
 
 describe('sidebarPart', () => {
   it('gives the chat views the chat’s sidebar', () => {
-    for (const v of ['room', 'threads', 'today', 'activity', 'followup'] as const)
-      expect(sidebarPart(v)).toBe('chat')
+    for (const v of ['room', 'threads', 'today'] as const) expect(sidebarPart(v)).toBe('chat')
+  })
+  it('gives the activity feed, Follow up and Calls Activity’s sidebar', () => {
+    for (const v of ['activity', 'followup', 'calls'] as const) expect(sidebarPart(v)).toBe('activity')
   })
   it('keeps the other parts apart, a whiteboard with Files', () => {
     expect(sidebarPart('mail')).toBe('mail')

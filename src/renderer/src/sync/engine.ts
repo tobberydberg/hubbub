@@ -32,7 +32,14 @@ import { usePrefs } from '@renderer/store/prefs'
 import { isGroupMessage } from '@renderer/lib/rooms'
 import { useCall } from '@renderer/store/call'
 import { callWindowFocused } from '@renderer/calls/popout-window'
-import { closeGoneRhs, jumpToMessage, openRoom, openThread, selectAccount } from './actions'
+import {
+  closeGoneRhs,
+  jumpToMessage,
+  openRoom,
+  openThread,
+  selectAccount,
+  startActivityMemory
+} from './actions'
 import { catchUp, ChatPoller, loadForPolling, loadInitial, loadThread } from './chat'
 import { PollLoop } from './poll-loop'
 import { retryDelay, watchWake } from './backoff'
@@ -596,6 +603,7 @@ export async function bootstrap(): Promise<void> {
   void cleanCopies()
   startFeatureWatch()
   startTalkWatch()
+  startActivityMemory()
   startDownloads()
   startStatuses()
   startCallLog()

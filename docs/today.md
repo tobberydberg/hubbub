@@ -4,7 +4,7 @@
 
 ## Today
 
-Today is your day at a glance, at the top of the sidebar:
+Today is your day at a glance, the first button on the left bar:
 
 - **Next up**: your next meeting, larger, with who's coming, its notes, files and new messages in its chat,
   and **Join call** and **Open meeting hub**;
@@ -26,8 +26,13 @@ Nextcloud too, so it's gone on your other devices.
 
 ## Activity
 
-**Activity** in the sidebar shows what happened to your files, shares, calendars, tasks and comments, by
-day, with the server's filters (By others, By you, Files, Calendar, …), as in Nextcloud's Activity app.
+**Activity** on the left bar has a sidebar of its own with **Activity** (the feed), **Follow up**, **Calls**
+(see [Calls and meetings](calls.md#the-calls-list)) and **Whiteboards**, which opens them in Files. The
+button opens the one you were in last, and its red count adds up the calls you missed and what's due in
+Follow up.
+
+The feed shows what happened to your files, shares, calendars, tasks and comments, by day, with the server's
+filters (By others, By you, Files, Calendar, …), as in Nextcloud's Activity app.
 
 ## Follow up
 
@@ -41,6 +46,7 @@ day, with the server's filters (By others, By you, Files, Calendar, …), as in 
 
 They're grouped as Overdue, Today, This week, Later and No date. Each can be marked done, moved to later,
 or opened where it is, and the box at the top adds a task. **Follow up on this…** in a chat message's or a
-mail's menu adds one for a day you pick. The sidebar counts what's due today or overdue.
+mail's menu adds one for a day you pick, and so does dropping a mail, a message, a file or a person on
+**Follow up** in Activity's sidebar. The sidebar counts what's due today or overdue.
 
 Each of these parts can be switched off in **Settings → Features**.

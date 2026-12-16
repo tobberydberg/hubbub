@@ -6,8 +6,31 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Unread and Drafts in the chat's sidebar**, under Threads: **Unread** lists every conversation with
+  something new, newest first, with a line of its last message, how many are unread and **Mark all as
+  read**. **Drafts** lists the messages you started and didn't send, newest first, also those in a thread,
+  to go on writing or delete. Threads, Unread and Drafts are in bold while they hold something. **Settings →
+  Chat and calls → Sidebar → Unread conversations** can also gather the unread ones in a folding group at the
+  top of the sidebar, as on the iPhone. Drafts get a date from now on; those written before show without
+  one, last.
+
 ### Changed
 
+- **Today and Activity have buttons of their own on the left bar**: Today comes first, before Chat, and
+  leaves the top of the chat's sidebar. Activity gathers the activity feed, **Follow up**, **Calls** and a way
+  to your **Whiteboards** (still in Files too) in a sidebar of its own, and opens where you were last. Its
+  red count adds up the calls you missed and what's due in Follow up. Calls leaves the bar, and Activity and
+  Follow up leave the chat's sidebar. If you had moved Calls on the bar or under More, Activity takes its
+  place; if you had placed Activity yourself, it stays there. A server without Talk shows Today and Activity
+  (without Calls) on the bar, as its other parts.
+- **Every count on the left bar is red**: unread mail, calendar invitations and the dot for something
+  unread were blue; now they're red like mentions and missed calls, on the bar and in the dock. The counts in
+  the sidebars are as they were.
+- **The reaction buttons sit at the right end of others' messages too** (Standard layout): pointing at
+  someone else's message shows the quick reactions, Reply and ⋯ at its right end, as on your own, instead of
+  over the sender's name. On a short message they reach past its end, never over the name.
 - **An update says what it brings, version by version**: Hubbub has always gone straight to the newest version,
   however far behind it is, and now it says so: "You have 0.14.0. This update takes you to 0.18.1." **Settings
   → About** lists what's new since your version, one foldable block per version with the newest open, each
@@ -16,6 +39,9 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **The count on Threads stays while Threads has the focus**: it disappeared while the row was selected
+  from the keyboard or pointed at, by a rule meant to make room for a conversation's ⋯ button. Rows without
+  one (Threads, Unread, Drafts, Follow up) keep their counts.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

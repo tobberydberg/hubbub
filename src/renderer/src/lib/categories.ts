@@ -4,7 +4,7 @@ import type { LocalCategory, SortMode } from '@renderer/store/prefs'
 import { eventTime, isMeeting, isSoon, meetingEnd, OBJECT_TYPE_EVENT, sortMeetings } from './events'
 import { t } from '@renderer/i18n'
 
-export type CategoryKind = 'favorites' | 'custom' | 'channels' | 'meetings' | 'dms' | 'archived'
+export type CategoryKind = 'unread' | 'favorites' | 'custom' | 'channels' | 'meetings' | 'dms' | 'archived'
 
 export interface SidebarCategory {
   id: string
@@ -34,6 +34,10 @@ export interface CategoryInput {
   meetingTimes?: MeetingTimes
   /** The user's own order of the categories, by id; categories not in it keep their place after their usual neighbour */
   order?: string[]
+  /** Unread conversations gathered in a group of their own at the top, out of their usual categories */
+  unreadFirst?: boolean
+  /** A conversation that stays in that group although read (the one open since it was unread) */
+  keepUnread?: string | null
   now?: number
 }
 
@@ -90,7 +94,12 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
   const now = input.now ?? Date.now() / 1000
   // Breakout rooms show under their conversation, not in the sidebar
   const listed = rooms.filter((r) => r.objectType !== 'room')
-  const active = listed.filter((r) => !r.isArchived)
+  const unread = input.unreadFirst
+    ? listed
+        .filter((r) => !r.isArchived && (r.unreadMessages > 0 || r.token === input.keepUnread))
+        .sort((a, b) => b.lastActivity - a.lastActivity)
+    : []
+  const active = listed.filter((r) => !r.isArchived && !unread.includes(r))
   const archived = listed.filter((r) => r.isArchived)
 
   const favorites: Room[] = []
@@ -213,7 +222,20 @@ export function buildCategories(input: CategoryInput): SidebarCategory[] {
       sortMode: 'recent'
     })
   }
-  return input.order?.length ? orderCategories(result, input.order) : result
+  const ordered = input.order?.length ? orderCategories(result, input.order) : result
+  // Unread stays at the top, wherever the others were moved
+  if (!unread.length) return ordered
+  return [
+    {
+      id: 'unread',
+      name: t('sidebar.categories.unread'),
+      kind: 'unread',
+      rooms: unread,
+      collapsed: !!collapsed.unread,
+      sortMode: 'recent'
+    },
+    ...ordered
+  ]
 }
 
 /**
@@ -251,6 +273,8 @@ export function visibleRooms(
   now = Date.now() / 1000
 ): Room[] {
   if (!cat.collapsed) return cat.rooms
+  // Folded, Unread keeps only the one open
+  if (cat.kind === 'unread') return cat.rooms.filter((r) => r.token === activeToken)
   return cat.rooms.filter(
     (r) =>
       r.token === activeToken ||

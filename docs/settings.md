@@ -55,8 +55,7 @@ bar, Conversation list).
   [Getting started](getting-started.md#the-left-bars-two-styles)). For the bar: **Names under the buttons**,
   **Larger buttons**, **Simple bar for one server**, and **What's on the bar**, each app and shortcut on the
   bar or under More. For the dock: **What's in the dock**, the order, with a line where the dock ends at the
-  sidebar's width. Drag either list into order. Activity is in both lists, under More until you move it.
-  Then your **shortcuts** in the left bar, and the usual order of the buttons.
+  sidebar's width. Drag either list into order. Then your **shortcuts** in the left bar, and the usual order of the buttons.
 - **Conversation list**: **Show archived conversations**.
 
 ## Notifications
@@ -79,10 +78,12 @@ you're away** (out of office).
 
 ## Chat and calls
 
-Sub-pages: **Writing messages**, **Calls**, and **Audio and video**.
+Sub-pages: **Writing messages**, **Sidebar**, **Calls**, and **Audio and video**.
 
 - **Writing messages**: **Send messages on Ctrl/⌘+Enter** (Enter then makes a new line), and **Turn
   emoticons into emoji**.
+- **Sidebar**: **Unread conversations**, in their **Own list** (Unread, at the top of the sidebar) or **Also
+  at the top**, gathered in a group above the others.
 - **Calls**: **Show call options before a call**, **Show calls** (in the sidebar, in the window, or in its
   own window), and **Share recordings in the chat**.
 - **Audio and video**: **Microphone**, **Camera** and **Speaker** (with a test sound), **Blur my

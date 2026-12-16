@@ -1,37 +1,64 @@
-// The left bar's buttons for a server: its parts (Chat, Calendar, …) and your shortcuts, in the usual
+// The left bar's buttons for a server: its parts (Today, Chat, Calendar, …) and your shortcuts, in the usual
 // order or as dragged into.
 
 export type ModeId =
+  | 'today'
   | 'chat'
   | 'mail'
-  | 'calls'
   | 'calendar'
+  | 'activity'
   | 'contacts'
   | 'files'
   | 'notes'
   | 'tasks'
   | 'deck'
   | 'assistant'
-  | 'activity'
 const DEFAULT_ORDER: ModeId[] = [
+  'today',
   'chat',
   'mail',
-  'calls',
   'calendar',
+  'activity',
   'contacts',
   'files',
   'notes',
   'tasks',
   'deck',
-  'assistant',
-  'activity'
+  'assistant'
 ]
 
 /**
  * Parts that start under More, on the bar and under the dock, until you place them elsewhere (`placed`):
- * those added later, so a left bar set up before stays as it was
+ * those added later that would crowd a left bar set up before. None now: Activity started there until Calls
+ * folded into it (see foldCalls).
  */
-export const MORE_AT_FIRST: readonly string[] = ['activity']
+export const MORE_AT_FIRST: readonly string[] = []
+
+/** The left bar's arrangement, as kept in the preferences */
+export interface RailPlaces {
+  railOrder: string[]
+  railMore: string[]
+  railPlaced: string[]
+}
+
+/**
+ * Calls folded into Activity (with Follow up and Whiteboards): an arrangement made before keeps its places.
+ * Activity takes Calls' place, in the order and on the bar or under More, unless you had placed Activity
+ * yourself, when it stays where you put it. Null when there's no Calls left to fold.
+ */
+export function foldCalls(p: RailPlaces): RailPlaces | null {
+  if (![p.railOrder, p.railMore, p.railPlaced].some((l) => l.includes('calls'))) return null
+  const own = p.railPlaced.includes('activity')
+  const fold = (list: string[]): string[] =>
+    own
+      ? list.filter((m) => m !== 'calls')
+      : list.filter((m) => m !== 'activity').map((m) => (m === 'calls' ? 'activity' : m))
+  return {
+    railOrder: fold(p.railOrder),
+    railMore: fold(p.railMore),
+    railPlaced: p.railPlaced.filter((m) => m !== 'calls' && m !== 'activity')
+  }
+}
 
 /** Those of MORE_AT_FIRST still under More, not placed elsewhere */
 export const keptUnderMore = (placed: string[]): string[] => MORE_AT_FIRST.filter((m) => !placed.includes(m))

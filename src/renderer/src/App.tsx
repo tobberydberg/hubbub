@@ -48,6 +48,8 @@ import { AssistantView } from './components/assistant/AssistantView'
 import { SidebarResizer, useShownSidebarWidth } from './components/sidebar/SidebarResizer'
 import { SidebarReveal, toggleSidebar, useSidebarHidden } from './components/sidebar/SidebarToggle'
 import { WorkspaceSidebar, WorkspaceView, type WorkspaceKind } from './components/Workspace'
+import { ActivitySidebar } from './components/activity/ActivitySidebar'
+import { DraftsView, UnreadView } from './components/channel/ChatLists'
 import { KeyboardShortcuts } from './components/keys/KeyboardShortcuts'
 import { EditedCopiesHost } from './components/files/EditedCopies'
 
@@ -173,6 +175,8 @@ const WORKSPACE_NAMES: Record<WorkspaceKind, [string, PartKey]> = {
 /** … and the lists in the chat's own place */
 const CHAT_NAMES: Record<string, [string, PartKey]> = {
   threads: ['Threads', 'threads'],
+  unread: ['Unread', 'unread'],
+  drafts: ['Drafts', 'drafts'],
   today: ['Today', 'today'],
   activity: ['Activity', 'activity'],
   followup: ['Follow up', 'followup']
@@ -211,6 +215,8 @@ function Center() {
   })
   if (!account) return <main className="center" />
   if (account.view === 'threads') return <ThreadsView account={account} />
+  if (account.view === 'unread') return <UnreadView account={account} />
+  if (account.view === 'drafts') return <DraftsView account={account} />
   if (account.view === 'today') return <TodayView account={account} />
   if (account.view === 'activity') return <ActivityView account={account} />
   if (account.view === 'followup') return <FollowUpView account={account} />
@@ -378,6 +384,11 @@ export function App() {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
     return a?.view === 'assistant' ? a.info.id : undefined
   })
+  // … or the activity feed or Follow up, with Activity's sidebar (Calls, its third place, is a workspace)
+  const activity = useApp((s) => {
+    const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
+    return a?.view === 'activity' || a?.view === 'followup' ? a.info.id : undefined
+  })
   // … or Files (with a whiteboard open in the middle), Contacts or Notes
   const workspaceKey = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
@@ -450,6 +461,8 @@ export function App() {
                     <AssistantSidebar accountId={assistant} />
                   ) : workspace ? (
                     <WorkspaceSidebar accountId={workspace.id} view={workspace.view} />
+                  ) : activity ? (
+                    <ActivitySidebar accountId={activity} />
                   ) : (
                     <Sidebar />
                   )}

@@ -5,7 +5,7 @@ import type { AccountView, RhsState } from '@renderer/store/app'
 // server …), to come back as you left it.
 
 /** The views beside which the chat's panels show */
-const CHAT_VIEWS: AccountView[] = ['room', 'threads', 'today', 'activity', 'followup']
+const CHAT_VIEWS: AccountView[] = ['room', 'threads', 'unread', 'drafts', 'today', 'activity', 'followup']
 
 export const chatShows = (view: AccountView | undefined): boolean => !!view && CHAT_VIEWS.includes(view)
 

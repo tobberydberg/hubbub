@@ -83,6 +83,7 @@ import type { ChatMessage, Room } from '@shared/talk-types'
 import { NotificationLevel, RoomType } from '@shared/talk-types'
 import { applyMessages } from './chat'
 import { chatKey, emptyChat, useApp } from '@renderer/store/app'
+import { usePrefs } from '@renderer/store/prefs'
 import {
   confirmDeleteMessage,
   copyText,
@@ -91,7 +92,13 @@ import {
   markRoomRead,
   markUnread,
   markUnreadFrom,
+  movableCategories,
+  moveCategoryTo,
   postFiles,
+  showActivity,
+  showChatList,
+  sidebarCategories,
+  startActivityMemory,
   sendMessage,
   setArchived,
   setMuted,
@@ -711,5 +718,80 @@ describe('copyText', () => {
     await copyText('https://cloud.example.com/call/abc', 'Link copied')
     expect(copy).toHaveBeenCalledWith('https://cloud.example.com/call/abc')
     expect(toast()).toMatchObject({ text: 'Link copied' })
+  })
+})
+
+describe('Activity and the chat’s lists', () => {
+  const view = (): string => useApp.getState().accounts.acc.view
+
+  it('opens Activity where it was last, while that place still shows', () => {
+    usePrefs.setState({ features: {}, activityPlace: {} })
+    showActivity('acc')
+    expect(view()).toBe('activity')
+    usePrefs.setState({ activityPlace: { acc: 'calls' } })
+    showActivity('acc')
+    expect(view()).toBe('calls')
+    usePrefs.setState({ activityPlace: { acc: 'followup' } })
+    showActivity('acc')
+    expect(view()).toBe('followup')
+    // Calls switched off: its first place
+    usePrefs.setState({ features: { calls: false }, activityPlace: { acc: 'calls' } })
+    showActivity('acc')
+    expect(view()).toBe('activity')
+    // Nothing of it on: stays where it is
+    usePrefs.setState({ features: { activity: false, followup: false, calls: false } })
+    showChatList('acc', 'drafts')
+    showActivity('acc')
+    expect(view()).toBe('drafts')
+    showActivity('gone')
+    usePrefs.setState({ features: {} })
+  })
+
+  it('remembers the place Activity shows, for each server', () => {
+    usePrefs.setState({ activityPlace: {} })
+    startActivityMemory()
+    showChatList('acc', 'unread')
+    expect(usePrefs.getState().activityPlace).toEqual({})
+    showActivity('acc')
+    useApp.setState((s) => void (s.accounts.acc.view = 'calls'))
+    expect(usePrefs.getState().activityPlace).toEqual({ acc: 'calls' })
+    showChatList('acc', 'threads')
+    expect(view()).toBe('threads')
+    expect(usePrefs.getState().activityPlace).toEqual({ acc: 'calls' })
+  })
+
+  it('gathers the unread at the top when chosen, keeping the one opened from there until another is', () => {
+    useApp.setState((s) => {
+      s.accounts.acc.rooms = {
+        room1: room({ unreadMessages: 2, lastActivity: 5 }),
+        room2: room({ token: 'room2', displayName: 'Room 2' })
+      }
+      s.accounts.acc.activeToken = 'room2'
+    })
+    usePrefs.setState({ unreadConversations: 'list' })
+    expect(sidebarCategories(useApp.getState().accounts.acc).some((c) => c.kind === 'unread')).toBe(false)
+    usePrefs.setState({ unreadConversations: 'top' })
+    const unreadOf = (): string[] =>
+      sidebarCategories(useApp.getState().accounts.acc)
+        .filter((c) => c.kind === 'unread')
+        .flatMap((c) => c.rooms.map((r) => r.token))
+    expect(unreadOf()).toEqual(['room1'])
+    // Opened (and read): it stays while open
+    useApp.setState((s) => void (s.accounts.acc.activeToken = 'room1'))
+    expect(unreadOf()).toEqual(['room1'])
+    useApp.setState((s) => void (s.accounts.acc.rooms.room1.unreadMessages = 0))
+    expect(unreadOf()).toEqual(['room1'])
+    // Another one opened: it goes back
+    useApp.setState((s) => void (s.accounts.acc.activeToken = 'room2'))
+    expect(unreadOf()).toEqual([])
+    // Unread doesn't move with the others
+    useApp.setState((s) => void (s.accounts.acc.rooms.room1.unreadMessages = 3))
+    const movable = movableCategories(useApp.getState().accounts.acc).map((c) => c.id)
+    expect(movable).not.toContain('unread')
+    moveCategoryTo('acc', movable[movable.length - 1], 0)
+    const after = sidebarCategories(useApp.getState().accounts.acc).map((c) => c.id)
+    expect(after[0]).toBe('unread')
+    expect(after[1]).toBe(movable[movable.length - 1])
+    usePrefs.setState({ unreadConversations: 'list', categoryOrder: {} })
   })
 })

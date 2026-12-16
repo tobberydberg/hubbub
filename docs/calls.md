@@ -75,9 +75,9 @@ camera, the call goes on with another one when there is one, and says so.
 
 ## The Calls list
 
-**Calls** in the left bar lists the calls you made, took and missed, by day, with who, when and how long.
-Call back from there, or open the conversation. The button counts the calls you missed since you last
-looked.
+**Calls**, in the sidebar of **Activity** on the left bar, lists the calls you made, took and missed, by day,
+with who, when and how long. Call back from there, or open the conversation. It counts the calls you missed
+since you last looked, and so does Activity's button.
 
 ## The meeting hub
 

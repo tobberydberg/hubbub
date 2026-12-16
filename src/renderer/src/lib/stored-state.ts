@@ -92,6 +92,8 @@ export function readStoredList<T>(
 
 export const isString = (v: unknown): v is string => typeof v === 'string'
 
+export const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
 /** A list whose items are all `ok` (else left out whole: a list half kept would read as something else) */
 export const listOf =
   <T>(ok: (v: unknown) => v is T) =>

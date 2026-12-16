@@ -34,7 +34,8 @@
       "chat": {
         "writing": "Writing messages",
         "calls": "Calls",
-        "devices": "Audio and video"
+        "devices": "Audio and video",
+        "sidebar": "Sidebar"
       },
       "mail": {
         "account": "Accounts and names",
@@ -81,7 +82,8 @@
     "chat": {
       "writing": "Writing messages",
       "calls": "Calls",
-      "devices": "Audio and video"
+      "devices": "Audio and video",
+      "sidebar": "Sidebar"
     },
     "mail": {
       "mail-accounts": "Mail accounts",
@@ -506,6 +508,12 @@
     }
   },
   "chat": {
+    "unreadConversations": {
+      "title": "Unread conversations",
+      "sub": "Their own list, under Unread at the top of the sidebar, or also gathered in a group at the top of the sidebar (like on the iPhone)",
+      "list": "Own list",
+      "top": "Also at the top"
+    },
     "sendOnCtrlEnter": {
       "title": "Send messages on Ctrl/⌘+Enter",
       "sub": "When on, Enter inserts a new line and Ctrl/⌘+Enter sends"
@@ -1234,6 +1242,7 @@
     "focusMentions": "focus vip",
     "focusSummary": "focus summary",
     "sendOnCtrlEnter": "enter new line send cmd",
+    "unreadConversations": "unread group top sidebar gather list",
     "convertEmoticons": "smileys emoji :-)",
     "callSetup": "preview devices check",
     "callStartView": "sidebar window pop out popout",

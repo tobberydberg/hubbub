@@ -4,6 +4,7 @@ import {
   dockRoom,
   dockSplit,
   DOCK_INSET,
+  foldCalls,
   intoDock,
   keptUnderMore,
   modeOrder,
@@ -17,54 +18,46 @@ import {
 } from './rail'
 
 describe('modeOrder', () => {
-  it('keeps the usual order until changed', () => {
-    expect(modeOrder([])).toEqual([
-      'chat',
-      'mail',
-      'calls',
-      'calendar',
-      'contacts',
-      'files',
-      'notes',
-      'tasks',
-      'deck',
-      'assistant',
-      'activity'
-    ])
+  const usual = [
+    'today',
+    'chat',
+    'mail',
+    'calendar',
+    'activity',
+    'contacts',
+    'files',
+    'notes',
+    'tasks',
+    'deck',
+    'assistant'
+  ]
+
+  it('keeps the usual order until changed: Today first, Activity after Calendar', () => {
+    expect(modeOrder([])).toEqual(usual)
   })
 
   it('follows the order chosen, placing new parts after their usual neighbour', () => {
     expect(modeOrder(['files', 'chat', 'notes'])).toEqual([
+      'today',
       'files',
       'chat',
       'mail',
-      'calls',
       'calendar',
+      'activity',
       'contacts',
       'notes',
       'tasks',
       'deck',
-      'assistant',
-      'activity'
+      'assistant'
     ])
-    expect(modeOrder(['whatever', 'files', 'files'])).toEqual([
-      'chat',
-      'mail',
-      'calls',
-      'calendar',
-      'contacts',
-      'files',
-      'notes',
-      'tasks',
-      'deck',
-      'assistant',
-      'activity'
-    ])
+    expect(modeOrder(['whatever', 'files', 'files'])).toEqual(usual)
   })
 
-  it('puts a new part after its usual neighbour in an order chosen before it was there', () => {
-    expect(modeOrder(['calls', 'chat', 'calendar', 'contacts', 'files', 'notes', 'assistant'])).toEqual([
-      'calls',
+  it('puts Today first in an order chosen before it was on the bar, and leaves Calls out', () => {
+    expect(
+      modeOrder(['chat', 'mail', 'calls', 'calendar', 'contacts', 'files', 'notes', 'assistant', 'activity'])
+    ).toEqual([
+      'today',
       'chat',
       'mail',
       'calendar',
@@ -80,20 +73,70 @@ describe('modeOrder', () => {
 
   it('puts new shortcuts last and leaves removed ones out', () => {
     expect(modeOrder(['sc:a', 'chat', 'sc:gone'], ['a', 'b'])).toEqual([
+      'today',
       'sc:a',
-      'chat',
-      'mail',
-      'calls',
-      'calendar',
-      'contacts',
-      'files',
-      'notes',
-      'tasks',
-      'deck',
-      'assistant',
-      'activity',
+      ...usual.slice(1),
       'sc:b'
     ])
+  })
+})
+
+describe('foldCalls', () => {
+  const before = [
+    'chat',
+    'mail',
+    'calls',
+    'calendar',
+    'contacts',
+    'files',
+    'notes',
+    'tasks',
+    'deck',
+    'assistant',
+    'activity'
+  ]
+
+  it('gives Activity the place Calls had, on the bar', () => {
+    expect(foldCalls({ railOrder: before, railMore: [], railPlaced: [] })).toEqual({
+      railOrder: [
+        'chat',
+        'mail',
+        'activity',
+        'calendar',
+        'contacts',
+        'files',
+        'notes',
+        'tasks',
+        'deck',
+        'assistant'
+      ],
+      railMore: [],
+      railPlaced: []
+    })
+  })
+
+  it('puts Activity under More when Calls was there', () => {
+    expect(foldCalls({ railOrder: [], railMore: ['notes', 'calls'], railPlaced: [] })).toEqual({
+      railOrder: [],
+      railMore: ['notes', 'activity'],
+      railPlaced: []
+    })
+  })
+
+  it('keeps Activity where you placed it, and Calls goes', () => {
+    const order = ['activity', 'chat', 'mail', 'calls', 'calendar']
+    expect(foldCalls({ railOrder: order, railMore: ['calls'], railPlaced: ['activity'] })).toEqual({
+      railOrder: ['activity', 'chat', 'mail', 'calendar'],
+      railMore: [],
+      railPlaced: []
+    })
+  })
+
+  it('has nothing to fold once Calls is gone', () => {
+    expect(foldCalls({ railOrder: [], railMore: [], railPlaced: [] })).toBeNull()
+    expect(
+      foldCalls({ railOrder: ['activity', 'chat'], railMore: ['mail'], railPlaced: ['activity'] })
+    ).toBeNull()
   })
 })
 
@@ -117,20 +160,15 @@ describe('the bar and More', () => {
     expect(setUnderMore(['notes', 'deck'], 'notes', false)).toEqual(['deck'])
   })
 
-  it('has Activity under More until it is placed on the bar, and back under More', () => {
+  it('puts nothing under More at first, and Activity under More and back like any other', () => {
     const withActivity = [...shown, 'activity']
-    expect(barSplit(withActivity, underMore([], []))).toEqual({ bar: shown, more: ['activity'] })
-    const out = placeMore([], [], 'activity', false)
-    expect(out).toEqual({ railMore: [], railPlaced: ['activity'] })
-    expect(barSplit(withActivity, underMore(out.railMore, out.railPlaced)).bar).toContain('activity')
-    expect(placeMore(out.railMore, out.railPlaced, 'activity', true)).toEqual({
+    expect(barSplit(withActivity, underMore([], []))).toEqual({ bar: withActivity, more: [] })
+    const out = placeMore([], [], 'activity', true)
+    expect(out).toEqual({ railMore: ['activity'], railPlaced: [] })
+    expect(barSplit(withActivity, underMore(out.railMore, out.railPlaced)).more).toEqual(['activity'])
+    expect(placeMore(out.railMore, out.railPlaced, 'activity', false)).toEqual({
       railMore: [],
       railPlaced: []
-    })
-    // The others as before
-    expect(placeMore(['mail'], ['activity'], 'notes', true)).toEqual({
-      railMore: ['mail', 'notes'],
-      railPlaced: ['activity']
     })
   })
 })
@@ -156,17 +194,13 @@ describe('the dock', () => {
     expect(dockSplit(shown, 0)).toEqual({ dock: [], more: shown })
   })
 
-  it('keeps Activity under More, wherever it is in the order, until it is placed in the dock', () => {
-    const shown = ['chat', 'mail', 'activity', 'calendar']
-    expect(dockSplit(shown, 10, keptUnderMore([]))).toEqual({
-      dock: ['chat', 'mail', 'calendar'],
-      more: ['activity']
-    })
-    expect(dockSplit(shown, 3, keptUnderMore([]))).toEqual({
-      dock: ['chat', 'mail'],
-      more: ['activity', 'calendar']
-    })
-    expect(dockSplit(shown, 10, keptUnderMore(['activity']))).toEqual({ dock: shown, more: [] })
+  it('keeps those kept under More there, wherever they are in the order', () => {
+    const shown = ['chat', 'mail', 'later', 'calendar']
+    expect(dockSplit(shown, 10, ['later'])).toEqual({ dock: ['chat', 'mail', 'calendar'], more: ['later'] })
+    expect(dockSplit(shown, 3, ['later'])).toEqual({ dock: ['chat', 'mail'], more: ['later', 'calendar'] })
+    // None is now: Activity started there until Calls folded into it
+    expect(keptUnderMore([])).toEqual([])
+    expect(dockSplit(shown, 10, keptUnderMore([]))).toEqual({ dock: shown, more: [] })
   })
 
   it('in the top bar, fits a few in a narrow window and more in a wide one', () => {

@@ -5,8 +5,19 @@ the same in Talk on the web and on your phone.
 
 ## The sidebar
 
-The sidebar lists your conversations in groups: **Favorites**, your own **categories**, **Channels**,
-**Meetings** and **Direct Messages**.
+At the top of the sidebar, three lists:
+
+- **Threads** lists the threads you follow, with those that have new replies first.
+- **Unread** lists every conversation with something new, newest first, with a line of its last message
+  and how many are unread. **Mark all as read** catches you up at once.
+- **Drafts** lists the messages you started and didn't send, newest first, also those in a thread. Click
+  one to go on writing it, or delete it with the bin. Drafts are kept, also after a restart.
+
+Each is in bold while it holds something. Under them, the sidebar lists your conversations in groups:
+**Favorites**, your own **categories**, **Channels**, **Meetings** and **Direct Messages**. To also gather the
+unread conversations in an **Unread** group at the top of the list, as on the iPhone, choose **Settings →
+Chat and calls → Sidebar → Unread conversations → Also at the top**. The group folds like the others, and a
+conversation you open from it stays there until you open another one.
 
 - **Unread** conversations are in bold, also muted ones.
 - **A number** on a channel is how many unread messages mention you (or reply to you); on a direct
@@ -26,7 +37,6 @@ The sidebar lists your conversations in groups: **Favorites**, your own **catego
 - **Group messages**: direct messages with several people are listed under Direct Messages, as in
   Mattermost.
 - **Archive** a conversation from its menu to put it away. ⌘K still finds it.
-- **Threads** (at the top) lists the threads you follow, with those that have new replies first.
 
 Find any conversation or person on any server with **⌘K** (Ctrl+K). <kbd>Tab</kbd> switches between All,
 Unread and Meetings. Move through your conversations with ⌥↑ / ⌥↓ (Alt+↑ / Alt+↓), and through the unread ones
@@ -113,6 +123,9 @@ start with `//` to send a message that begins with `/`.
   many. The thread opens on the right, and stays open when you switch conversations. You follow threads
   you start, reply to or are mentioned in; follow or unfollow any other. Turn collapsed threads off in
   **Settings → Appearance**.
+- **Pointing at a message** shows its quick reactions, **Add reaction**, **Reply** and **⋯** (the message's
+  menu). In the Standard layout they sit at the message's right end, also on others' messages, clear of
+  the sender's name.
 - **Reactions**, quote replies, **Reply privately** (a direct message with the author), **Forward** to
   another conversation, **Save to Note to self**, **Save as a note**, **Add as a task** and **Follow up on
   this…** are in a message's menu.
