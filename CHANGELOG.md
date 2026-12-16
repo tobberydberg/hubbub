@@ -8,6 +8,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Pin to the stage**: right-click a person, a shared screen or the whiteboard in a call and choose **Pin to
+  the stage** to keep it large, only for you, instead of following whoever speaks. A **Pinned** tag on the
+  stage lets go of it again. **Full screen** in the same menu pins it and fills the screen. When several
+  people share their screens at once, you now see all of them: the newest on the stage and the others as
+  tiles among the people, each of which can be pinned.
+
 - **The call on the left bar, or compact in the sidebar**: while you're elsewhere in Hubbub, the call at the
   bottom of the sidebar is now compact: the conversation, the time, mute, camera, hang up and **Back to
   call** (right-click mute or the camera to pick the device). **Settings → Chat and calls → Calls → During a

@@ -1508,6 +1508,7 @@ export async function startCall(
       side: null,
       showAllTiles: false,
       stageInGrid: null,
+      pinned: null,
       selfView: null,
       whiteboard: null,
       whiteboardBy: '',
@@ -1834,6 +1835,14 @@ export function setCallExpanded(expanded: boolean): void {
   updateCall((c) => {
     c.expanded = expanded
     if (expanded) c.poppedOut = false
+  })
+}
+
+/** Holds a person, a screen or the whiteboard on your stage (see calls/stage.ts); null lets go */
+export function pinToStage(key: string | null): void {
+  updateCall((c) => {
+    c.pinned = key
+    if (key) c.stageInGrid = null
   })
 }
 

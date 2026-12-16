@@ -47,6 +47,12 @@ time you share your screen.
   grid** puts it first.
 - **Your video in a small tile** floats in the bottom right corner of the call (while you share your screen,
   unless Settings says never or always). Drag it to another corner, or pick the corner in Settings.
+- **Pin to the stage**: right-click a person, a shared screen or the whiteboard (its tile, or what's on the
+  stage) and choose **Pin to the stage** to keep it large instead of following whoever speaks; only you see
+  it so. A **Pinned** tag on the stage, or **Unpin** in the same menu, lets go; so does the grid button.
+  **Full screen** in the menu pins it and fills the screen with the call. When several people share their
+  screens at once, the newest is on the stage and the others are tiles among the people, each of which you
+  can pin (or click **Show large**). Moderators also find **Mute** in that menu.
 - **Where the people go** while a screen, a whiteboard or the speaker is shown large: the people button in
   the top bar puts them **below the screen**, **beside the screen** (a column on the right, so the screen
   keeps its full height), **only who's speaking** in a small box, or **hidden** for the largest view, with a
@@ -79,8 +85,8 @@ time you share your screen.
 - **Recording** (moderators, with a recording server on Nextcloud) and **live captions** (with Nextcloud's
   live transcription), when your server has them. When a recording is ready, Hubbub tells you and offers to
   share it in the chat.
-- **Moderators** can mute someone (right-click their tile or their name in the People panel). Others can
-  ask to become a moderator from the People panel.
+- **Moderators** can mute someone (right-click their tile or their name in the People panel, then
+  **Mute**). Others can ask to become a moderator from the People panel.
 
 If your network drops for a moment, the call reconnects by itself. If you unplug your microphone or
 camera, the call goes on with another one when there is one, and says so.

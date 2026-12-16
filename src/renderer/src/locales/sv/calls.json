@@ -306,5 +306,14 @@
       "devicesAudio": "Högerklicka för att välja mikrofon eller högtalare",
       "devicesVideo": "Högerklicka för att välja kamera"
     }
+  },
+  "stage": {
+    "pin": "Fäst i den stora vyn",
+    "unpin": "Lossa",
+    "onlyYou": "Bara för dig",
+    "pinned": "Fäst",
+    "pinnedTitle": "Fäst i den stora vyn, bara för dig. Klicka för att lossa",
+    "screenOf": "Skärmen från {{name}}",
+    "yourScreen": "Din skärm"
   }
 }

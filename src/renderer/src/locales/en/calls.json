@@ -306,5 +306,14 @@
       "devicesAudio": "Right-click to choose the microphone or speaker",
       "devicesVideo": "Right-click to choose the camera"
     }
+  },
+  "stage": {
+    "pin": "Pin to the stage",
+    "unpin": "Unpin",
+    "onlyYou": "Only for you",
+    "pinned": "Pinned",
+    "pinnedTitle": "Pinned to the stage, only for you. Click to unpin",
+    "screenOf": "{{name}}'s screen",
+    "yourScreen": "Your screen"
   }
 }

@@ -47,8 +47,10 @@ import {
   setMuted,
   setVideo,
   setVisibleVideos,
+  pinToStage,
   toggleScreenShare
 } from '@renderer/calls/call'
+import { BOARD, pickStage } from '@renderer/calls/stage'
 import { allTilesShape, gridShape, pickTiles } from '@renderer/calls/layout'
 import { usePrefs } from '@renderer/store/prefs'
 import { openRoom, selectAccount } from '@renderer/sync/actions'
@@ -59,7 +61,7 @@ import { SharedBoardNotice, WhiteboardButton, WhiteboardStage } from '../whitebo
 import { showOnStage } from '@renderer/sync/whiteboard'
 import { AddPeople } from './AddPeople'
 import { DeviceMenu } from './DeviceMenu'
-import { useParticipantMenu } from './ParticipantMenu'
+import { PinnedTag, useParticipantMenu, type StageTarget } from './ParticipantMenu'
 import { MeetingInfoButton } from './MeetingInfo'
 import { ScreenPicker } from './ScreenPicker'
 import { useElapsed } from './useElapsed'
@@ -170,37 +172,52 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
 
   const participantMenu = useParticipantMenu(call.accountId, call.token)
 
-  // The most recently started screen of someone else; our own only when nobody else shares
-  const presentation = useMemo<Presentation | null>(() => {
-    const sharer = Object.values(call.participants)
+  // The screens shared: others' newest first, then our own
+  const screens = useMemo<Presentation[]>(() => {
+    const list: Presentation[] = Object.values(call.participants)
       .filter((p) => p.screen)
-      .sort((a, b) => b.screenSince - a.screenSince)[0]
-    if (sharer) {
-      return {
+      .sort((a, b) => b.screenSince - a.screenSince)
+      .map((sharer) => ({
         key: screenKey(sharer.sessionId),
         since: sharer.screenSince,
         name: sharer.name,
         self: false,
         streamVersion: sharer.streamVersion
-      }
-    }
+      }))
     if (call.sharing)
-      return {
+      list.push({
         key: screenKey('self'),
         since: 0,
         name: t('view.you'),
         self: true,
         streamVersion: call.selfStreamVersion
-      }
-    return null
+      })
+    return list
   }, [call, t])
+
+  // What the stage shows: what you pinned there, else the newest screen of someone else (ours only when
+  // nobody else shares) or the whiteboard, else the speaker (calls/stage.ts)
+  const board = call.whiteboard
+  const pick = pickStage({
+    pinned: call.pinned,
+    screens: screens.map((p) => p.key),
+    board: !!board,
+    stageShows: call.stageShows,
+    people: Object.keys(call.participants)
+  })
+  // A pin on what has gone lets go of it, so it doesn't come back later
+  const stalePin = call.pinned !== null && pick.pin === null
+  useEffect(() => {
+    if (stalePin) pinToStage(null)
+  }, [stalePin])
+  const presentation = screens.find((p) => p.key === pick.screen) ?? null
+  const screenTiles = pick.screenTiles.map((key) => screens.find((p) => p.key === key)!)
 
   // Speaker view: whoever is talking or talked last (not us), else whoever joined first
   const layout = usePrefs((s) => s.callLayout)
   const blur = usePrefs((s) => s.backgroundBlur)
   // A whiteboard on everyone's stage, over the speaker; with a screen shared too, whichever you chose
-  const board = call.whiteboard
-  const onStage = board && (!presentation || call.stageShows === 'board') ? board : null
+  const onStage = pick.board ? board : null
   // What is on the stage, which you can move into the grid as one tile among the people (Grid in the header)
   const stageKey = onStage
     ? `board:${onStage.fileId}`
@@ -210,6 +227,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   const inGrid = stageKey !== null && call.stageInGrid === stageKey
   const boardShown = inGrid ? null : onStage
   const speaker = useMemo<Tile | null>(() => {
+    if (pick.person) return tiles.find((t) => t.id === pick.person) ?? null
     if (board || presentation || layout !== 'speaker') return null
     const others = tiles.filter((t) => !t.self)
     return (
@@ -217,7 +235,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
         (a, b) => Number(b.speaking) - Number(a.speaking) || b.lastSpokeAt - a.lastSpokeAt
       )[0] ?? null
     )
-  }, [board, presentation, layout, tiles])
+  }, [board, presentation, layout, tiles, pick.person])
 
   const staged = !inGrid && (board !== null || presentation !== null || speaker !== null)
   // Your own video in a small tile over the call rather than among the others
@@ -240,7 +258,10 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   const selfCorner = usePrefs((s) => s.callSelfViewCorner)
   const stripTiles = tiles.filter((t) => t.id !== speaker?.id && !(selfFloating && t.self))
   // Not an empty row either: sharing alone, you float over your screen
-  const strip = staged && (placement === 'below' || placement === 'side') && stripTiles.length > 0
+  // The screens not on the stage, and the whiteboard while someone is pinned over it, go among the people
+  const extraTiles = screenTiles.length + (pick.boardTile ? 1 : 0)
+  const strip =
+    staged && (placement === 'below' || placement === 'side') && stripTiles.length + extraTiles > 0
   const column = strip && placement === 'side'
   // The speaker box turns to someone else once they have talked a moment (people-placement.ts)
   const boxShown = speakerBoxShown(placement, staged, speaker !== null)
@@ -266,7 +287,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
     showAll ? Number.POSITIVE_INFINITY : staged ? MAX_STRIP_TILES : MAX_TILES
   )
   const trimmed = stripTiles.length > (staged ? MAX_STRIP_TILES : MAX_TILES)
-  const count = shown.length + (hidden ? 1 : 0) + (inGrid ? 1 : 0)
+  const count = shown.length + (hidden ? 1 : 0) + (inGrid ? 1 : 0) + extraTiles
 
   const presenting = staged
   const gridRef = useRef<HTMLDivElement>(null)
@@ -297,6 +318,12 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   if (presentation && !presentation.self && !boardShown && !(inGrid && onStage)) {
     layers[presentation.key] = inGrid ? layerForWidth(tileWidth) : 2
   }
+  // The other screens, in their tiles
+  if (!staged || strip) {
+    for (const p of screenTiles) {
+      if (!p.self) layers[p.key] = layerForWidth(staged ? STRIP_TILE_WIDTH : tileWidth)
+    }
+  }
   const visible = JSON.stringify(layers)
   useEffect(() => {
     setVisibleVideos(JSON.parse(visible) as Record<string, number>)
@@ -310,9 +337,8 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   useEffect(() => {
     const doc = mainRef.current?.ownerDocument
     if (!doc) return
-    const update = (): void => {
-      if (!doc.fullscreenElement) setFullScreen(false)
-    }
+    // Also when full screen comes from a right-click's Full screen (ParticipantMenu)
+    const update = (): void => setFullScreen(!!doc.fullscreenElement)
     doc.addEventListener('fullscreenchange', update)
     return () => {
       doc.removeEventListener('fullscreenchange', update)
@@ -353,6 +379,26 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           presentation={onStage ? null : presentation}
           board={onStage?.name ?? null}
           onShow={() => updateCall((c) => void (c.stageInGrid = null))}
+          onContextMenu={participantMenu.onStageMenu(
+            stageTarget(t, onStage ? null : presentation, onStage?.name)
+          )}
+        />
+      )}
+      {screenTiles.map((p) => (
+        <StageTile
+          key={p.key}
+          presentation={p}
+          board={null}
+          onShow={() => pinToStage(p.key)}
+          onContextMenu={participantMenu.onStageMenu(stageTarget(t, p))}
+        />
+      ))}
+      {pick.boardTile && board && (
+        <StageTile
+          presentation={null}
+          board={board.name}
+          onShow={() => pinToStage(BOARD)}
+          onContextMenu={participantMenu.onStageMenu(stageTarget(t, null, board.name))}
         />
       )}
       {shown.map((t) => (
@@ -399,7 +445,10 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
             aria-pressed={!staged}
             onClick={() => {
               usePrefs.getState().set({ callLayout: 'grid' })
-              updateCall((c) => void (c.stageInGrid = stageKey))
+              updateCall((c) => {
+                c.pinned = null
+                c.stageInGrid = stageKey
+              })
             }}
           >
             <LayoutGrid size={16} />
@@ -499,6 +548,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                   call={call}
                   board={boardShown}
                   screen={presentation ? presentation.name : null}
+                  pinned={pick.pin === BOARD}
                 />
               </div>
               {strip && (
@@ -509,8 +559,13 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
             </>
           ) : presentation && !inGrid ? (
             <>
-              <div className="cv-stage" onDoubleClick={toggleFullScreen}>
+              <div
+                className="cv-stage"
+                onDoubleClick={toggleFullScreen}
+                onContextMenu={participantMenu.onStageMenu(stageTarget(t, presentation))}
+              >
                 <ScreenStage presentation={presentation} board={board?.name ?? null} />
+                {pick.pin === presentation.key && <PinnedTag />}
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
               {strip && (
@@ -529,6 +584,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
                   stage
                   onContextMenu={participantMenu.onContextMenu(speaker)}
                 />
+                {pick.pin === speaker.id && <PinnedTag />}
                 {!strip && <SpeakingNow names={speakingNames} />}
               </div>
               {strip && (
@@ -795,11 +851,13 @@ function ScreenStage({ presentation, board }: { presentation: Presentation; boar
 function StageTile({
   presentation,
   board,
-  onShow
+  onShow,
+  onContextMenu
 }: {
   presentation: Presentation | null
   board: string | null
   onShow: () => void
+  onContextMenu?: (e: MouseEvent) => void
 }) {
   const { t } = useTranslation(['calls', 'common'])
   const stream = presentation ? callStream(presentation.key) : undefined
@@ -809,7 +867,7 @@ function StageTile({
       ? t('view.youAreSharing')
       : t('controls.isSharing', { name: presentation?.name ?? '' })
   return (
-    <div className="cv-tile cv-stage-tile">
+    <div className="cv-tile cv-stage-tile" onContextMenu={onContextMenu}>
       {stream?.getVideoTracks().length ? (
         <VideoStream stream={stream} version={presentation?.streamVersion ?? 0} contain />
       ) : board ? (
@@ -826,6 +884,21 @@ function StageTile({
       </span>
     </div>
   )
+}
+
+/** A screen or the whiteboard, named for its right-click menu */
+function stageTarget(
+  t: TFunction<['calls', 'common']>,
+  screen: Presentation | null,
+  board?: string
+): StageTarget {
+  if (board !== undefined && !screen) {
+    return { key: BOARD, name: t('callsUx.boardTile', { name: board.replace(/\.whiteboard$/i, '') }) }
+  }
+  return {
+    key: screen!.key,
+    name: screen!.self ? t('stage.yourScreen') : t('stage.screenOf', { name: screen!.name })
+  }
 }
 
 /** A tile's name as shown, which says which one is you; the avatar takes the initials from the name alone */

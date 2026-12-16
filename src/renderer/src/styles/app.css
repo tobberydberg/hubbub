@@ -11724,6 +11724,34 @@ button.cv-more:hover {
   right: 10px;
   background: rgba(0, 0, 0, 0.64);
 }
+/* "Pinned": what you pinned to your stage (a click lets go); on a screen or a person in its top left corner, in
+   the whiteboard's bar */
+.cv-pinned {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--button-bg);
+  color: var(--button-color);
+  font-size: 12px;
+  font-weight: 600;
+}
+.cv-pinned:hover {
+  filter: brightness(1.1);
+}
+.cv-stage > .cv-pinned {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  z-index: 2;
+}
+@media (forced-colors: active) {
+  .cv-pinned {
+    border: 1px solid ButtonText;
+  }
+}
 .cv-board-notice {
   display: flex;
   align-items: center;
