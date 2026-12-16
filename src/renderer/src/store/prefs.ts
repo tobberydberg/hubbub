@@ -264,6 +264,8 @@ export interface PrefsState {
   callSelfView: 'off' | 'sharing' | 'always'
   /** The corner of the call the floating self view sits in */
   callSelfViewCorner: Corner
+  /** Where your own video is among the others in the grid: the first tile or the last */
+  callSelfInGrid: 'first' | 'last'
   /** The corner of the call the speaker box sits in (callPeople 'speaker') */
   callSpeakerCorner: Corner
   /** Your own video is shown mirrored to you, like a mirror (others always see it the right way round) */
@@ -511,7 +513,8 @@ export const usePrefs = create<PrefsState>()(
       callLayout: 'grid',
       callPeople: 'below',
       callSelfView: 'sharing',
-      callSelfViewCorner: 'bottom-left',
+      callSelfViewCorner: 'bottom-right',
+      callSelfInGrid: 'last',
       callSpeakerCorner: 'top-right',
       callMirrorSelf: true,
       callMiniWindow: true,
@@ -629,7 +632,7 @@ export const usePrefs = create<PrefsState>()(
     }),
     {
       name: 'hubbub-prefs',
-      version: 5,
+      version: 6,
       migrate: (persisted, version) => {
         const prefs = persisted as Partial<PrefsState>
         // Past meetings stayed 3 days by default; now as long as Talk keeps them (about 30 days)
@@ -644,6 +647,10 @@ export const usePrefs = create<PrefsState>()(
           if (old.callHidePeople) prefs.callPeople = 'hidden'
           delete old.callHidePeople
         }
+        // Your floating video started in the bottom left corner, and now starts in the bottom right; there
+        // because it started there, it moves too (one moved to another corner stays)
+        if (version < 6 && prefs.callSelfViewCorner === 'bottom-left')
+          prefs.callSelfViewCorner = 'bottom-right'
         // The layout used to start as 'standard' (Newsgroup) and is now 'teams': what was kept from before it
         // could be chosen had the old one. (Prefs kept since version 5 always have it.)
         if (!prefs.chatLayout) prefs.chatLayout = 'standard'

@@ -132,6 +132,8 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
   const room = account?.rooms[call.token]
   const self = account?.user
   const elapsed = useElapsed(call.joinedAt)
+  // Your own tile first among the others, or last (Settings → Chat and calls → The call view)
+  const selfInGrid = usePrefs((s) => s.callSelfInGrid)
 
   const tiles = useMemo<Tile[]>(() => {
     const others = Object.values(call.participants)
@@ -162,8 +164,9 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
       handRaised: call.handRaised,
       streamVersion: call.selfStreamVersion
     }
-    return [me, ...others]
-  }, [call, self, t])
+    return selfInGrid === 'first' ? [me, ...others] : [...others, me]
+  }, [call, self, t, selfInGrid])
+  const selfTile = tiles.find((tile) => tile.self)!
 
   const participantMenu = useParticipantMenu(call.accountId, call.token)
 
@@ -549,7 +552,7 @@ function View({ call, popout }: { call: ActiveCall; popout: boolean }) {
           )}
           {selfFloating && (
             <SelfView
-              tile={tiles[0]}
+              tile={selfTile}
               accountId={call.accountId}
               mirror={mirrorSelf}
               around={strip ? (column ? 'side' : 'below') : 'none'}

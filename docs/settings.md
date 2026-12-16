@@ -84,7 +84,10 @@ Sub-pages: **Writing messages**, **Calls**, and **Audio and video**.
 - **Writing messages**: **Send messages on Ctrl/⌘+Enter** (Enter then makes a new line), and **Turn
   emoticons into emoji**.
 - **Calls**: **Show call options before a call**, **Show calls** (in the sidebar, in the window, or in its
-  own window), and **Share recordings in the chat**.
+  own window), **Mini call window**, and **Share recordings in the chat**. Under **The call view**: **Your own
+  video in the grid** (first or last; last unless you change it), **Your video in a small tile** (never,
+  while you share your screen, or always), the corner **Your small tile starts in** (bottom right unless you
+  change it; dragging it during a call moves it too), and **Mirror your video**.
 - **Audio and video**: **Microphone**, **Camera** and **Speaker** (with a test sound), **Blur my
   background**, **Noise suppression** and **Push to talk** (hold Space while muted).
 

@@ -43,6 +43,10 @@ time you share your screen.
 - **Share your screen**: the whole screen or a single window, picked with live previews.
 - **Raise your hand** and send **reactions**.
 - **Grid or speaker view**, or go **full screen** (double-click a shared screen; <kbd>Esc</kbd> leaves it).
+  Your own video is the last tile in the grid; **Settings → Chat and calls → Calls → Your own video in the
+  grid** puts it first.
+- **Your video in a small tile** floats in the bottom right corner of the call (while you share your screen,
+  unless Settings says never or always). Drag it to another corner, or pick the corner in Settings.
 - **Where the people go** while a screen, a whiteboard or the speaker is shown large: the people button in
   the top bar puts them **below the screen**, **beside the screen** (a column on the right, so the screen
   keeps its full height), **only who's speaking** in a small box, or **hidden** for the largest view, with a

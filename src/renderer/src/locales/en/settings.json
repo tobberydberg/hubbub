@@ -81,7 +81,8 @@
     "chat": {
       "writing": "Writing messages",
       "calls": "Calls",
-      "devices": "Audio and video"
+      "devices": "Audio and video",
+      "call-view": "The call view"
     },
     "mail": {
       "mail-accounts": "Mail accounts",
@@ -1327,7 +1328,23 @@
     "index": {
       "selfView": "self view own video picture in picture tile floating sharing",
       "mirror": "mirror flip camera self view",
-      "mini": "mini window compact floating always on top picture in picture call"
+      "mini": "mini window compact floating always on top picture in picture call",
+      "selfInGrid": "own video self grid order first last position tile",
+      "corner": "corner self view small tile position floating bottom right left top"
+    },
+    "selfInGrid": {
+      "title": "Your own video in the grid",
+      "sub": "First (top left) or last (bottom right), among the others.",
+      "first": "First",
+      "last": "Last"
+    },
+    "corner": {
+      "title": "Your small tile starts in",
+      "sub": "The corner of the call. You can still drag it during a call; Hubbub remembers where you leave it.",
+      "top-left": "Top left",
+      "top-right": "Top right",
+      "bottom-left": "Bottom left",
+      "bottom-right": "Bottom right"
     }
   },
   "filesOpen": {

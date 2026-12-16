@@ -81,7 +81,8 @@
     "chat": {
       "writing": "Skriva meddelanden",
       "calls": "Samtal",
-      "devices": "Ljud och video"
+      "devices": "Ljud och video",
+      "call-view": "Samtalsvyn"
     },
     "mail": {
       "mail-accounts": "E-postkonton",
@@ -1327,7 +1328,23 @@
     "index": {
       "selfView": "egen video bild i bild ruta svävande dela skärm",
       "mirror": "spegel spegelvänd vänd kamera",
-      "mini": "litet fönster kompakt svävande alltid överst bild i bild samtal"
+      "mini": "litet fönster kompakt svävande alltid överst bild i bild samtal",
+      "selfInGrid": "egen video själv rutnät ordning först sist plats ruta",
+      "corner": "hörn egen video liten ruta plats svävande nere uppe höger vänster"
+    },
+    "selfInGrid": {
+      "title": "Din egen video i rutnätet",
+      "sub": "Först (uppe till vänster) eller sist (nere till höger), bland de andra.",
+      "first": "Först",
+      "last": "Sist"
+    },
+    "corner": {
+      "title": "Din lilla ruta börjar i",
+      "sub": "Hörnet av samtalet. Du kan fortfarande dra den under ett samtal; Hubbub minns var du lämnar den.",
+      "top-left": "Uppe till vänster",
+      "top-right": "Uppe till höger",
+      "bottom-left": "Nere till vänster",
+      "bottom-right": "Nere till höger"
     }
   },
   "filesOpen": {

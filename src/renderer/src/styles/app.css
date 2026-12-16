@@ -4168,6 +4168,40 @@ textarea.input {
   border: 1px solid var(--cc-16);
   background: var(--center-channel-bg);
 }
+/* Settings → Chat and calls → The call view: the corner your small tile starts in, as a tiny call */
+.corner-picker {
+  display: grid;
+  grid-template-columns: 26px 26px;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--cc-16);
+  background: var(--cc-08);
+}
+.corner-picker button {
+  width: 26px;
+  height: 16px;
+  border-radius: 3px;
+  background: var(--cc-16);
+}
+.corner-picker button:hover {
+  background: var(--cc-24);
+}
+.corner-picker button.on {
+  background: var(--button-bg);
+}
+.corner-picker button:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .corner-picker button {
+    border: 1px solid ButtonText;
+  }
+  .corner-picker button.on {
+    background: Highlight;
+  }
+}
 
 .call-view {
   position: relative;
