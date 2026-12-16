@@ -797,8 +797,10 @@ function registerIpc(): void {
     const account = getAccount(req.accountId)
     if (!account) return { ok: false, status: 0, path: req.remotePath, error: 'Unknown account' }
     const creds = getCredentials(req.accountId)
-    const dir = req.remotePath.split('/').slice(0, -1).join('/')
-    const name = req.remotePath.split('/').pop() ?? 'file'
+    // In the form Nextcloud keeps names in (NFC), so the path told back is the one the server lists
+    const remotePath = String(req.remotePath).normalize('NFC')
+    const dir = remotePath.split('/').slice(0, -1).join('/')
+    const name = remotePath.split('/').pop() ?? 'file'
     const dot = name.lastIndexOf('.')
     const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
 
@@ -806,10 +808,10 @@ function registerIpc(): void {
     let data = req.data
     if (!data && req.copy) {
       const kept = readCopy(req.accountId, String(req.copy.id), String(req.copy.name))
-      if (!kept) return { ok: false, status: 404, path: req.remotePath, error: mt('chatOutbox.copyGone') }
+      if (!kept) return { ok: false, status: 404, path: remotePath, error: mt('chatOutbox.copyGone') }
       data = kept.buffer.slice(kept.byteOffset, kept.byteOffset + kept.byteLength) as ArrayBuffer
     }
-    if (!data) return { ok: false, status: 400, path: req.remotePath, error: 'Nothing to upload' }
+    if (!data) return { ok: false, status: 400, path: remotePath, error: 'Nothing to upload' }
 
     const id = typeof req.uploadId === 'string' ? req.uploadId : null
     const controller = new AbortController()
@@ -839,7 +841,7 @@ function registerIpc(): void {
       return {
         ok: false,
         status: 412,
-        path: req.remotePath,
+        path: remotePath,
         error: mt('polish2.dav.noFreeFileName')
       }
     } finally {

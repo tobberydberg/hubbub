@@ -22,7 +22,8 @@ The **Assistant** button in the left bar opens the server's AI in a part of its 
   do, who it affects and whether it can be undone, and waits for **Do it** or **Don't**.
 - **Tools**: everything else the server's AI offers, such as a free prompt, summarizing, proofreading,
   translating, generating or analyzing images, and transcribing audio. Each tool's form is built from what
-  the server says it takes; results can be copied or saved to Nextcloud.
+  the server says it takes; results can be copied or saved to Nextcloud. A picture you give a tool (from
+  your Nextcloud files or from this computer) shows large in the form; click it to see it full size.
 - **Earlier results**: the tool runs your server keeps, to open again or remove.
 
 **Settings → AI** shows what your server's AI can do, and lets you pick the model and the longest answer,

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Folder, Upload, X } from 'lucide-react'
+import { ChevronRight, Folder, Maximize2, Upload, X } from 'lucide-react'
 import { FolderIcon } from '../common/FolderIcon'
 import { useTranslation } from 'react-i18next'
 import { media } from '@shared/ipc'
 import { assistant } from '@renderer/api/assistant'
 import { isListShape, type Shape } from '@renderer/lib/ai-tasks'
 import { crumbs, folderBadge, parseFolder, type DavFile } from '@renderer/lib/files'
-import { showToast, useApp } from '@renderer/store/app'
+import { formatBytes } from '@renderer/lib/messages'
+import { setApp, showToast, useApp } from '@renderer/store/app'
 import { useAssistant } from '@renderer/store/assistant'
 import { aiErrorText } from '@renderer/sync/ai'
 import { Modal } from '../common/Modal'
@@ -18,6 +19,10 @@ import { Modal } from '../common/Modal'
 export interface PickedFile {
   fileId: number
   name: string
+  /** Where it is in your files, and what it is, when known (to show it in the file viewer) */
+  path?: string
+  mime?: string
+  size?: number
 }
 
 /** Which files fit: "image/" for images, "audio/" for audio, … */
@@ -70,10 +75,17 @@ export function FileField({
           contentType: file.type
         })
         if (!up.ok) throw new Error(up.error || t('files.uploadFailed', { status: up.status }))
+        const name = up.path.split('/').pop() || file.name
+        const base = { name, path: up.path, mime: file.type || undefined, size: file.size }
+        // The id the server gave the new file; else it's looked for in the folder (by the name's one form)
+        if (up.fileId) {
+          picked.push({ fileId: Number(up.fileId), ...base })
+          continue
+        }
         const listing = parseFolder(await window.hubbub.folder(accountId, folder), userId)
-        const found = listing.find((f) => f.path === up.path)
+        const found = listing.find((f) => f.path.normalize('NFC') === up.path.normalize('NFC'))
         if (!found?.fileId) throw new Error(t('files.notFound'))
-        picked.push({ fileId: Number(found.fileId), name: found.name })
+        picked.push({ fileId: Number(found.fileId), ...base, name: found.name, path: found.path })
       }
       add(picked)
     } catch (err) {
@@ -84,21 +96,57 @@ export function FileField({
     }
   }
 
+  const remove = (f: PickedFile) => (): void =>
+    onChange(many ? files.filter((x) => x.fileId !== f.fileId) : undefined)
+  // A picture shown large, opening full size in the file viewer
+  const view = (f: PickedFile) => (): void =>
+    setApp({
+      modal: {
+        type: 'preview',
+        index: 0,
+        items: [
+          {
+            key: `files:${accountId}:${f.path ?? f.fileId}`,
+            name: f.name,
+            mime: f.mime,
+            size: f.size,
+            hasPreview: true,
+            source: { kind: 'files', accountId, path: f.path, fileId: String(f.fileId) }
+          }
+        ]
+      }
+    })
+
   return (
     <div className="ai-files">
-      {files.map((f) => (
-        <span key={f.fileId} className="ai-file-chip">
-          {mime === 'image/' && <img src={media.preview(accountId, String(f.fileId), 64)} alt="" />}
-          <span>{f.name}</span>
-          <button
-            className="icon-btn small"
-            title={t('common:actions.remove')}
-            onClick={() => onChange(many ? files.filter((x) => x.fileId !== f.fileId) : undefined)}
-          >
-            <X size={12} />
-          </button>
-        </span>
-      ))}
+      {files.map((f) =>
+        mime === 'image/' ? (
+          <figure key={f.fileId} className="ai-file-picture">
+            <button className="ai-file-picture-view" title={t('files.viewFull')} onClick={view(f)}>
+              <img src={media.preview(accountId, String(f.fileId), 800)} alt={f.name} />
+            </button>
+            <span className="ai-file-picture-tools">
+              <button className="icon-btn small" title={t('files.viewFull')} onClick={view(f)}>
+                <Maximize2 size={14} />
+              </button>
+              <button className="icon-btn small" title={t('common:actions.remove')} onClick={remove(f)}>
+                <X size={14} />
+              </button>
+            </span>
+            <figcaption>
+              {f.name}
+              {f.size !== undefined && ` · ${formatBytes(f.size)}`}
+            </figcaption>
+          </figure>
+        ) : (
+          <span key={f.fileId} className="ai-file-chip">
+            <span>{f.name}</span>
+            <button className="icon-btn small" title={t('common:actions.remove')} onClick={remove(f)}>
+              <X size={12} />
+            </button>
+          </span>
+        )
+      )}
       {(many || !files.length) && (
         <span className="ai-file-buttons">
           <button className="btn btn-tertiary small" onClick={() => setPicking(true)}>
@@ -177,7 +225,11 @@ function PickFromNextcloud({
     .filter(fits)
     .sort((a, b) => Number(b.folder) - Number(a.folder) || a.name.localeCompare(b.name))
   const done = (list: DavFile[]): void =>
-    onPick(list.filter((f) => f.fileId).map((f) => ({ fileId: Number(f.fileId), name: f.name })))
+    onPick(
+      list
+        .filter((f) => f.fileId)
+        .map((f) => ({ fileId: Number(f.fileId), name: f.name, path: f.path, mime: f.mime, size: f.size }))
+    )
 
   return (
     <Modal

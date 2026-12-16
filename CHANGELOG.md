@@ -25,6 +25,11 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **The Assistant takes pictures with å, ä or ö in their name**: a picture from a Mac named, say,
+  "Skärmavbild höst.png" was uploaded, and then reported as not found, because macOS writes "ö" as an "o"
+  with two dots while Nextcloud keeps it as one letter. Hubbub now uses the id the server gives the new
+  file, and sends every name it uploads (in chat, mail, Files and the Assistant) in the form Nextcloud keeps.
+  A picture chosen for a tool also shows large, whole, with its name and size; click it to see it full size.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

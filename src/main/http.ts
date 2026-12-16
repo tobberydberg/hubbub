@@ -151,6 +151,12 @@ export function abortRequest(requestId: string): void {
 const davPathOk = (parts: string[]): boolean => !parts.some((p) => p === '.' || p === '..')
 
 /** Uploads a file to the user's files over WebDAV. */
+/** The file's id from Nextcloud's OC-FileId header ("00001326oc0patkrxj9m": the id, then the instance's) */
+export function uploadedFileId(header: string | undefined): string | undefined {
+  const m = /^0*(\d+)oc/i.exec(header?.trim() ?? '')
+  return m ? m[1] : undefined
+}
+
 export async function davUpload(
   creds: Credentials,
   userId: string,
@@ -163,9 +169,17 @@ export async function davUpload(
     /** Replaces the file, only when it's still this version (an ETag): else 412 */
     ifMatch?: string
   } = {}
-): Promise<{ ok: boolean; status: number; error?: string; cancelled?: boolean; etag?: string | null }> {
-  // If-None-Match: * makes the server refuse to overwrite an existing file (412); If-Match only a newer one
-  const parts = remotePath.split('/').filter(Boolean)
+): Promise<{
+  ok: boolean
+  status: number
+  error?: string
+  cancelled?: boolean
+  etag?: string | null
+  fileId?: string
+}> {
+  // If-None-Match: * makes the server refuse to overwrite an existing file (412); If-Match only a newer one.
+  // Names in the one form Nextcloud keeps them in (NFC): macOS writes "ö" as "o" and two dots (NFD)
+  const parts = remotePath.normalize('NFC').split('/').filter(Boolean)
   // Kept in the user's own files: a ".." would take the request (and the password) elsewhere on the server
   if (!davPathOk(parts)) return { ok: false, status: 0, error: mt('polish2.common.invalidPath') }
   const encoded = parts.map((p) => encodeURIComponent(p)).join('/')
@@ -216,11 +230,13 @@ export async function davUpload(
         // The version it is now (Nextcloud's OC-ETag is the one Files keeps)
         const header = (k: string): string | undefined => [res.headers?.[k]].flat()[0]
         const etag = ok ? cleanEtag(header('oc-etag') ?? header('etag')) : null
+        const fileId = ok ? uploadedFileId(header('oc-fileid')) : undefined
         finish({
           ok,
           status: res.statusCode,
           error: ok ? undefined : mt('polish2.dav.uploadFailed', { status: res.statusCode }),
-          ...(etag ? { etag } : {})
+          ...(etag ? { etag } : {}),
+          ...(fileId ? { fileId } : {})
         })
       })
       res.on('error', (err: Error) => finish({ ok: false, status: res.statusCode, error: err.message }))
