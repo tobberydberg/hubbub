@@ -22,9 +22,48 @@ telemetry, no analytics, no advertising and no tracking.
   reports, and the screenshots and comments you choose to send as feedback, with the developer. See
   Apple's [TestFlight privacy notice](https://www.apple.com/legal/privacy/data/en/testflight/).
 
-Hubbub for iPhone doesn't use push notifications yet. When it does, a notification will go from your server
-through Hubbub's push relay and Apple to the phone, encrypted so that only your phone can read it; this
-page will say so first.
+- **Hubbub's push relay and Apple, for notifications while the app is closed.** See below.
+
+## Push notifications
+
+So that you hear of messages, mentions and calls while the app is closed or the phone is locked, your
+Nextcloud server sends its notifications through Hubbub's push relay (a small service run for the
+Hubbub app) and Apple's push service (APNs) to your phone. Each notification is **encrypted on your
+server** with a key that only your phone has, and signed by the server; the relay and Apple pass it on
+without being able to read it. Your phone decrypts it and shows it.
+
+What the relay **sees and keeps**:
+
+| Data | Kept |
+| --- | --- |
+| Your phone's push addresses from Apple (one for notifications, one for calls) | Until you turn push off, sign out, or 90 days after the phone was last heard from |
+| Your server's public key for your account, and a device identifier: a hash of your Nextcloud user and server address and the number of the app's app password | The same |
+| The encrypted notification and its signature | No: passed on to Apple, never stored or logged |
+| The kind of push (alert, call, background) and when it came | Only as counters, not per person |
+| The IP addresses of your phone and your server | Not logged; held in memory for a short while to limit abuse |
+
+What the relay **can't** see: who wrote, what, in which conversation, or which server or user a phone
+belongs to (the user and server are hashed). Someone who runs the relay and already knows your Nextcloud
+user and server address could test it against the identifier, and could see when your phone gets
+notifications (not what they are).
+
+What **Apple** gets: your phone's push address, the app's identifier, the kind of push and its encrypted
+content. For a notification, Apple shows the placeholder "New notification" if the phone can't decrypt
+it in time.
+
+**On the phone:** a key pair for each account (the private key never leaves the phone), the
+registration your server answered with, and a copy of the account's app password, all in the iPhone's
+Keychain on this device only, shared with the app's notification extension so it can decrypt a
+notification and ask your server for its details (the conversation's name and the whole message) while
+the app is closed. With **Settings → Privacy and security → Hide message text**, notifications
+say who wrote, not what.
+
+**Calls** ring on the phone's own call screen (CallKit). Talk calls are kept out of the Phone app's
+recent calls.
+
+**Turning it off:** Settings → Accounts → your server → Push notifications. Turning it off, or signing
+out, removes the registration from your server and from the relay and deletes the key on the phone. A
+build of the app made without a relay address has no push at all.
 
 ## What is kept on the phone
 
@@ -39,7 +78,8 @@ page will say so first.
 - **OpenPGP keys** you import for mail: the private keys and their passphrases in the Keychain.
 - **Event reminders**, scheduled with iOS on the phone itself.
 
-**Signing out** deletes the app password on the server and, on the phone, everything of that account.
+**Signing out** removes the account's push registration from your server and the relay, deletes the app
+password on the server and, on the phone, everything of that account.
 Deleting the app deletes the rest; the next install also removes Keychain items an earlier install left.
 
 ## What the app asks permission for
@@ -51,7 +91,7 @@ Deleting the app deletes the rest; the next install also removes Keychain items 
 | Photos | Choosing photos to send or upload; saving pictures you choose to save |
 | Face ID | Unlocking the app, when you turn on its lock |
 | Local network | Reaching a Nextcloud server, or people in a call, on your local network |
-| Notifications | Reminders of your calendar events |
+| Notifications | Notifications of messages, mentions, calls and the rest of your server's notifications; reminders of your calendar events |
 
 You can say no to any of them; only the feature that needs it stops working.
 
