@@ -26,6 +26,13 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **Right-click on a mail in an unfolded conversation** gives the menu for that one mail; it did nothing.
+  Right-click on a conversation's row offers Reply, Reply all, Forward and the other actions for one
+  message again, for its newest mail, as the reader does.
+- **Mark as unread on one mail of a conversation** (picked from the lines under its row) marks only that
+  mail, with the reader's button and <kbd>U</kbd>; it marked the whole conversation. The conversation's own
+  button in the list still marks all of it. A mail you mark unread while reading is no longer marked read
+  again a moment later.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

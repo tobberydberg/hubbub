@@ -115,11 +115,14 @@ account's own password.
   click an open message's header bar (or its date, from the keyboard) to collapse it again. The newest
   message is on top; choose **Oldest on top** in **Settings → Mail → Reading → Order in a conversation** to
   read it from the start.
-- **Unfolded in the list**: opening a conversation also unfolds it under its row, Thunderbird style, a line per
-  message on a dotted line, newest first, with who it's from, unread, replied or forwarded, and when. Click a
-  line to open that message in the reader and scroll to it; click the conversation again (or open another)
-  to fold it. To see conversations only in the reader, choose **Only in the reader** in **Settings → Mail →
-  Reading → Opening a conversation**.
+- **Unfolded in the list**: opening a conversation also unfolds it under its row, a line per message, newest
+  first. Each message is a dot on the conversation's dotted line (filled blue when it's unread, hollow when
+  read), with who it's from, the first words of the message, replied or forwarded, and when. Click a line to
+  open that message in the reader and scroll to it; right-click it for the menu of that one message. While a
+  message picked from these lines is shown, **Mark as unread** (and <kbd>U</kbd>) marks only that message,
+  not the whole conversation. Click the conversation again (or open another) to fold it. To see
+  conversations only in the reader, choose **Only in the reader** in **Settings → Mail → Reading → Opening
+  a conversation**.
 - **Unread mail** has a blue dot left of the sender's picture, at the height of the sender's name, and its
   sender and subject are bold. **Settings → Mail → Reading → How unread mail shows** can put a bar at the
   row's left edge instead, or show it in bold only.
