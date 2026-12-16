@@ -14,6 +14,12 @@ All notable changes to Hubbub are documented here. The format follows
   with a link to its release page. The update bar mentions it when an update brings several versions, with
   **What's new**, and **Check for Updates** in the menu names the versions it includes.
 
+### Fixed
+
+- **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
+  update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
+  version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.
+
 ## [0.18.1] - 2026-12-15
 
 ### Changed

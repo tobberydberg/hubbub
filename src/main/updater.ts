@@ -1,8 +1,8 @@
 import { app, dialog, shell, type BrowserWindow, type MessageBoxOptions } from 'electron'
 import electronUpdater, { type UpdateInfo } from 'electron-updater'
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { readFileSync, rmSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import type { UpdateOffer, UpdateStatus } from '@shared/ipc'
 import { testUpdateFeed } from './dev-env'
 import {
@@ -12,6 +12,7 @@ import {
   releaseBaseUrl,
   selfUpdateBlocked
 } from './mac-update'
+import { reportsOverReady, type CheckEvent } from './update-ready'
 import { mt } from './i18n'
 import { includedVersions, releaseNotes } from './release-notes'
 
@@ -49,6 +50,16 @@ let macDownload: Promise<void> | null = null
 let offer: UpdateOffer | null = null
 /** HUBBUB_TEST_UPDATE_FEED (see dev-env.ts) */
 const testFeed = testUpdateFeed(process.env, app.isPackaged)
+
+/** The version downloaded and ready to install, if one is */
+const readyVersion = (): string | null => (lastStatus.state === 'downloaded' ? lastStatus.version : null)
+
+/** Whether what a check found is shown: with an update ready, only a newer version takes its place */
+const shown = (event: CheckEvent): boolean => {
+  const show = reportsOverReady(readyVersion(), event)
+  if (!show) console.log('[updates] still ready:', readyVersion(), event.kind)
+  return show
+}
 
 function offerOf(info: UpdateInfo): UpdateOffer {
   if (offer?.version === info.version) return offer
@@ -187,8 +198,11 @@ export function initUpdater(windowGetter: () => BrowserWindow | null): void {
   const passwordToInstall = process.platform === 'linux' && !process.env.APPIMAGE
   autoUpdater.autoDownload = mode.kind === 'auto'
   autoUpdater.autoInstallOnAppQuit = mode.kind === 'auto' && !passwordToInstall
-  autoUpdater.on('checking-for-update', () => send({ state: 'checking' }))
+  autoUpdater.on('checking-for-update', () => {
+    if (shown({ kind: 'checking' })) send({ state: 'checking' })
+  })
   autoUpdater.on('update-available', (info) => {
+    if (!shown({ kind: 'available', version: info.version })) return
     const o = offerOf(info)
     if (mode.kind === 'replace') void downloadForMac(info)
     else if (mode.kind === 'pretend') pretendDownload(o)
@@ -196,7 +210,9 @@ export function initUpdater(windowGetter: () => BrowserWindow | null): void {
       send({ state: 'available', ...o, downloadUrl: notesUrl(info.version), note: mode.note || undefined })
     } else send({ state: 'available', ...o })
   })
-  autoUpdater.on('update-not-available', () => send({ state: 'not-available' }))
+  autoUpdater.on('update-not-available', () => {
+    if (shown({ kind: 'not-available' })) send({ state: 'not-available' })
+  })
   autoUpdater.on('download-progress', (p) => {
     if (offer) send({ state: 'downloading', ...offer, percent: Math.round(p.percent) })
   })
@@ -207,7 +223,9 @@ export function initUpdater(windowGetter: () => BrowserWindow | null): void {
       note: passwordToInstall ? 'You will be asked for your password to install it.' : undefined
     })
   )
-  autoUpdater.on('error', (err) => send({ state: 'error', message: err?.message ?? String(err) }))
+  autoUpdater.on('error', (err) => {
+    if (shown({ kind: 'error' })) send({ state: 'error', message: err?.message ?? String(err) })
+  })
 
   // Unsigned macOS: a downloaded update is installed when Hubbub quits, like on the other platforms
   app.on('will-quit', () => {
@@ -231,17 +249,24 @@ function downloadForMac(info: UpdateInfo): Promise<void> {
     return Promise.resolve()
   }
   const o = offerOf(info)
+  // A newer version than the one ready: that one stays ready until the newer one is
+  const before = pendingMacApp && lastStatus.state === 'downloaded' ? lastStatus : null
   macDownload ??= (async () => {
     let lastPercent = -1
     try {
       send({ state: 'downloading', ...o, percent: 0 })
-      pendingMacApp = await downloadMacUpdate(info.files, releaseBaseUrl(info.version, RELEASES_URL), (f) => {
+      const newApp = await downloadMacUpdate(info.files, releaseBaseUrl(info.version, RELEASES_URL), (f) => {
         const percent = Math.floor(f * 100)
         if (percent !== lastPercent) send({ state: 'downloading', ...o, percent: (lastPercent = percent) })
       })
+      if (before && pendingMacApp) rmSync(dirname(pendingMacApp), { recursive: true, force: true })
+      pendingMacApp = newApp
       send({ state: 'downloaded', ...o })
     } catch (err) {
-      send({ state: 'error', message: err instanceof Error ? err.message : String(err) })
+      if (before) {
+        console.log('[updates] newer version not downloaded, keeping', before.version, String(err))
+        send(before)
+      } else send({ state: 'error', message: err instanceof Error ? err.message : String(err) })
     } finally {
       macDownload = null
     }
@@ -256,12 +281,17 @@ export function checkForUpdates(fromMenu = false): void {
     send(lastStatus)
     return
   }
-  // A downloaded update stays ready; checking again would only download it again
-  if (lastStatus.state === 'downloaded' || lastStatus.state === 'downloading') {
+  // One being downloaded finishes first
+  if (lastStatus.state === 'downloading') {
     send(lastStatus)
     return
   }
-  autoUpdater.checkForUpdates().catch((err) => send({ state: 'error', message: String(err) }))
+  // One downloaded stays ready, but is still checked against what's newer (see update-ready.ts); asked from
+  // the menu, the answer is that it's ready
+  if (lastStatus.state === 'downloaded' && fromMenu) send(lastStatus)
+  autoUpdater.checkForUpdates().catch((err) => {
+    if (shown({ kind: 'error' })) send({ state: 'error', message: String(err) })
+  })
 }
 
 /** "Restart now": installs the downloaded update and starts the new version. */
