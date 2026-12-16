@@ -18,8 +18,12 @@ const FRAME_NAME = 'hubbub-call'
 
 let popout: Window | null = null
 
+/**
+ * Brings the popped-out call to the front: through the app, which also restores it when minimised and shows it
+ * when hidden or behind another app (the window's own focus() is ignored then, on macOS)
+ */
 export function focusCallPopout(): void {
-  popout?.focus()
+  void window.hubbub.app.focusWindow('call')
 }
 
 /** Copies the page's styles and theme into the new window (also the mini call window's). */

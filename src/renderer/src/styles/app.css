@@ -19146,10 +19146,11 @@ main:focus-visible,
   color: rgba(255, 255, 255, 0.72);
   font-variant-numeric: tabular-nums;
 }
-/* Hide (×): shown on hover, like a window's own buttons */
+/* Hide (×): always there, faint until you point at the window. (Over the video, the part the window is dragged
+   by, the system keeps the pointer from the page, so it can't wait for a hover there.) */
 .mini-hide {
   -webkit-app-region: no-drag;
-  display: none;
+  display: grid;
   width: 22px;
   height: 22px;
   margin: -3px -4px -3px 0;
@@ -19157,10 +19158,13 @@ main:focus-visible,
   border-radius: 6px;
   background: rgba(0, 0, 0, 0.48);
   color: #fff;
+  opacity: 0.6;
+  transition: opacity 0.12s;
 }
 .mini:hover .mini-hide,
-.mini:focus-within .mini-hide {
-  display: grid;
+.mini:focus-within .mini-hide,
+.mini-hide:hover {
+  opacity: 1;
 }
 .mini-hide:hover {
   background: rgba(255, 255, 255, 0.24);

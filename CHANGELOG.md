@@ -16,6 +16,16 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Fixed
 
+- **"Show the call window" brings the popped-out call forward again**: from the sidebar, the call button and
+  the conversation's header it did nothing when that window was minimised, behind Hubbub's main window or
+  behind another app. It now restores it and brings it to the front, as **Back to the call** in the mini call
+  window already did.
+- **The mini call window's × is always there**: it only showed when you pointed at the window's buttons, as
+  the video part (which you drag the window by) never let the pointer through. It now shows faintly at all
+  times, and fully when you point at the window.
+- **The mini call window stays hidden after its ×**: closing it handed the focus to Hubbub for an instant,
+  which counted as coming back, so it could open again right away. It now shows again only once you've been
+  back in Hubbub's window, or the popped-out call, for a moment and then leave.
 - **An update waiting to be installed no longer holds back a newer one**: Hubbub goes on checking while an
   update is downloaded and ready, and a newer release takes its place, so quitting installs the newest
   version, not the one downloaded first. A check that finds nothing newer, or fails, leaves it ready.

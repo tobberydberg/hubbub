@@ -54,9 +54,10 @@ time you share your screen.
 - **The mini call window**: whenever you're in a call and neither Hubbub's window nor the popped-out call has
   the focus (you're working in another app, also when the call is still partly on screen behind it or on
   another screen), a small window floats on top with whoever is talking and the main buttons: mute, camera,
-  stop sharing, raise your hand, back to the call and leave. Its **×** (shown when you point at it) hides it
-  without leaving the call; it shows again the next time you leave Hubbub after coming back to the main window
-  or the popped-out call. **Settings → Chat and calls → Calls → Mini call window** switches it off.
+  stop sharing, raise your hand, back to the call and leave. Its **×** (always in the top right corner, faint
+  until you point at the window) hides it without leaving the call; it shows again the next time you leave
+  Hubbub after coming back to the main window or the popped-out call for a moment. **Settings → Chat and
+  calls → Calls → Mini call window** switches it off.
 - **The side panel** shows who is in the call (raised hands first) and the conversation's chat.
 - **The People panel** also lists who was invited but isn't there yet, with their answers, so you can ring
   them. Add people to a running call, or ring members who aren't in it.

@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { CallParticipant } from '@renderer/store/call'
-import { defaultMiniPosition, miniDismissalOver, miniSpeaker, miniWanted, type Surfaces } from './mini'
+import {
+  DISMISS_SETTLE,
+  RETURN_HOLD,
+  defaultMiniPosition,
+  dismissMini,
+  dismissalAfter,
+  miniSpeaker,
+  miniWanted,
+  type Dismissal,
+  type Surfaces
+} from './mini'
 
 const base: Surfaces = {
   enabled: true,
@@ -48,13 +58,47 @@ describe('miniWanted', () => {
   })
 })
 
-describe('miniDismissalOver', () => {
-  it('ends when the main window or the popped-out call has the focus', () => {
-    expect(miniDismissalOver({ mainFocused: true, popoutFocused: false })).toBe(true)
-    expect(miniDismissalOver({ mainFocused: false, popoutFocused: true })).toBe(true)
-  })
+describe('dismissalAfter', () => {
+  const away = { mainFocused: false, popoutFocused: false }
+  const main = { mainFocused: true, popoutFocused: false }
+  const popout = { mainFocused: false, popoutFocused: true }
+  /** Looks at the focus every 400 ms (as the mini window does) from `from` to `to`, `focus` deciding each */
+  const run = (d: Dismissal | null, from: number, to: number, focus: (t: number) => typeof away) => {
+    for (let t = from; t <= to && d; t += 400) d = dismissalAfter(d, focus(t), t)
+    return d
+  }
+
   it('lasts while another app has the focus', () => {
-    expect(miniDismissalOver({ mainFocused: false, popoutFocused: false })).toBe(false)
+    expect(run(dismissMini(0), 0, 10000, () => away)).not.toBeNull()
+  })
+  it('ignores the focus Hubbub gets for an instant as the mini window closes', () => {
+    // Focused right away for about a second, then another app again
+    const d = run(dismissMini(0), 0, 4000, (t) => (t < DISMISS_SETTLE ? main : away))
+    expect(d).not.toBeNull()
+  })
+  it('ignores a glance at Hubbub on the way to another app', () => {
+    const d = run(dismissMini(0), 0, 6000, (t) => (t >= 3000 && t < 3000 + RETURN_HOLD - 400 ? main : away))
+    expect(d).not.toBeNull()
+  })
+  it('ends once the main window or the popped-out call has had the focus for a moment', () => {
+    expect(run(dismissMini(0), 0, 6000, (t) => (t >= 2000 ? main : away))).toBeNull()
+    expect(run(dismissMini(0), 0, 6000, (t) => (t >= 2000 ? popout : away))).toBeNull()
+  })
+  it('counts the focus from when it settled, not from hiding it, and needs it without a break', () => {
+    // Focused all along since hiding it: over once it held past the settling time
+    expect(dismissalAfter({ at: 0, focusedSince: null }, main, DISMISS_SETTLE)).toEqual({
+      at: 0,
+      focusedSince: DISMISS_SETTLE
+    })
+    expect(
+      dismissalAfter({ at: 0, focusedSince: DISMISS_SETTLE }, main, DISMISS_SETTLE + RETURN_HOLD)
+    ).toBeNull()
+    // A break starts it over
+    expect(dismissalAfter({ at: 0, focusedSince: 1500 }, away, 2000)).toEqual({ at: 0, focusedSince: null })
+  })
+  it('keeps the same object while nothing changes', () => {
+    const d = dismissMini(0)
+    expect(dismissalAfter(d, away, 5000)).toBe(d)
   })
 })
 

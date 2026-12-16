@@ -16,9 +16,11 @@ import {
   MINI_HEIGHT,
   MINI_WIDTH,
   defaultMiniPosition,
-  miniDismissalOver,
+  dismissMini,
+  dismissalAfter,
   miniSpeaker,
-  miniWanted
+  miniWanted,
+  type Dismissal
 } from '@renderer/calls/mini'
 import { callWindow, callWindowFocused } from '@renderer/calls/popout-window'
 import { roomTitle } from '@renderer/lib/rooms'
@@ -34,8 +36,8 @@ import { VideoStream } from './VideoStream'
 // The mini call window, like Microsoft Teams': while you're in a call and Hubbub's window with it isn't in
 // front (hidden, minimised, or another app has the focus), a small window on top of everything shows who
 // is talking with the main buttons, and goes away when the call is in front again. Its × (or Cmd/Ctrl+W)
-// hides it without leaving the call, until you've been back in Hubbub. Settings → Chat and calls switches
-// it off.
+// hides it without leaving the call, until you've really been back in Hubbub (see dismissalAfter in mini.ts).
+// Settings → Chat and calls switches it off.
 //
 // Like the popped-out call it is a child window of this page that React draws into, so it plays the
 // call's video directly: the media stays with this page and nothing is copied or reconnected. The main
@@ -52,18 +54,22 @@ export function CallMini() {
   const inCall = !!call && call.status !== 'connecting'
   const poppedOut = !!call?.poppedOut
   const [wanted, setWanted] = useState(false)
-  // Hidden by hand: away until the main window or the popped-out call has the focus again
-  const dismissed = useRef(false)
+  // Hidden by hand: away until you've been back in the main window or the popped-out call for a moment
+  const dismissed = useRef<Dismissal | null>(null)
 
   useEffect(() => {
     if (!inCall || !enabled) {
+      // Hiding it was for that call
+      if (!inCall) dismissed.current = null
       setWanted(false)
       return
     }
     const look = (): void => {
       const mainFocused = document.hasFocus()
       const popoutFocused = callWindowFocused()
-      if (miniDismissalOver({ mainFocused, popoutFocused })) dismissed.current = false
+      if (dismissed.current) {
+        dismissed.current = dismissalAfter(dismissed.current, { mainFocused, popoutFocused }, Date.now())
+      }
       const popout = callWindow()
       setWanted(
         miniWanted({
@@ -73,7 +79,7 @@ export function CallMini() {
           poppedOut,
           popoutShown: !!popout && popout.document.visibilityState === 'visible',
           popoutFocused,
-          dismissed: dismissed.current
+          dismissed: dismissed.current !== null
         })
       )
     }
@@ -92,7 +98,7 @@ export function CallMini() {
   return (
     <MiniWindow
       onClosedByHand={() => {
-        dismissed.current = true
+        dismissed.current = dismissMini(Date.now())
         setWanted(false)
       }}
     />
