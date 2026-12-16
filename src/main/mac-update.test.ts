@@ -123,6 +123,9 @@ beforeEach(() => {
   calls.length = 0
 })
 
+// The updater only ever runs on macOS: elsewhere (the Windows build's tests) its paths are that system's
+const onMac = describe.skipIf(process.platform === 'win32')
+
 describe('the Developer ID requirement', () => {
   it('is Apple’s for a Developer ID Application certificate of Hubbub’s team, for Hubbub', () => {
     expect(DEVELOPER_ID_REQUIREMENT).toBe(
@@ -144,7 +147,7 @@ describe('the Developer ID requirement', () => {
   })
 })
 
-describe('an update of Hubbub signed with its own certificate', () => {
+onMac('an update of Hubbub signed with its own certificate', () => {
   it('is accepted signed with the same certificate', async () => {
     await expect(accepts(selfSigned())).resolves.toBeUndefined()
   })
@@ -174,7 +177,7 @@ describe('an update of Hubbub signed with its own certificate', () => {
   })
 })
 
-describe('an update of Hubbub signed with its Developer ID', () => {
+onMac('an update of Hubbub signed with its Developer ID', () => {
   beforeEach(() => {
     signatures[RUNNING] = developerId()
   })
@@ -188,7 +191,7 @@ describe('an update of Hubbub signed with its Developer ID', () => {
   })
 })
 
-describe('an update of a build signed ad hoc (one’s own)', () => {
+onMac('an update of a build signed ad hoc (one’s own)', () => {
   it('only needs a valid signature', async () => {
     signatures[RUNNING] = adHoc()
     await expect(accepts(adHoc())).resolves.toBeUndefined()
@@ -197,7 +200,7 @@ describe('an update of a build signed ad hoc (one’s own)', () => {
   })
 })
 
-describe('downloadMacUpdate', () => {
+onMac('downloadMacUpdate', () => {
   const files = () => [
     {
       url: `Hubbub-0.19.0-${process.arch === 'arm64' ? 'arm64-' : ''}mac.zip`,
