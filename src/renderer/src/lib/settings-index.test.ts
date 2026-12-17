@@ -34,6 +34,7 @@ const REACHABLE_BEFORE = [
   'language',
   'collapsedThreads',
   'linkPreviews',
+  'groupedPictures',
   'chatLayout',
   'chatBubbles',
   'bubbleTheme',

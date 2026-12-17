@@ -16,6 +16,7 @@ import type { CallControls } from '@renderer/calls/controls'
 import type { MailOfflineKeep } from '@renderer/lib/mail-offline'
 import type { PlaceFilters } from '@renderer/lib/mail-list-view'
 import type { OpenGroup } from '@renderer/lib/open-outside'
+import type { GroupedPictures } from '@renderer/lib/picture-grid'
 import type { AddedMailAccount } from '@renderer/lib/mail-added'
 import { migrateMarkRead, type MailMarkRead } from '@renderer/lib/mail-mark-read'
 import type { SettingsPlaceKept } from '@renderer/lib/settings-place'
@@ -234,6 +235,8 @@ export interface PrefsState {
   calendarGroupsFolded: Record<string, string[]>
   /** Previews of the first link in messages, from Nextcloud */
   linkPreviews: boolean
+  /** Several pictures sent together in one message: as a grid of tiles, or each a file card */
+  groupedPictures: GroupedPictures
   /**
    * Conversations: your own messages on the right ('teams', shown as Standard), or everyone on the left
    * ('standard', shown as Newsgroup, like Mattermost)
@@ -489,6 +492,8 @@ export const usePrefs = create<PrefsState>()(
       sidebarHidden: {},
       calendarGroupsFolded: {},
       linkPreviews: true,
+      // Everyone starts on the grid, also who used Hubbub before (prefs kept without it take this)
+      groupedPictures: 'grid',
       // New users start with Teams' layout; who used Hubbub before keeps theirs (see migrate)
       chatLayout: 'teams',
       chatBubbles: false,

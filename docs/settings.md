@@ -50,7 +50,8 @@ bar, Conversation list).
 - **Theme**: Denim, Sapphire, Quartz, Indigo, Onyx, Cleura, Cleura AI, Cleura AI Night, or **Match system**
   for light and dark with your computer.
 - **Conversations**: **Message layout** (**Standard**, like Teams, with your own messages on the right, or
-  **Newsgroup**, like Mattermost, with everyone on the left), **Boxes around messages** with their colours, **Collapsed reply threads**, and **Show link previews**.
+  **Newsgroup**, like Mattermost, with everyone on the left), **Boxes around messages** with their colours, **Collapsed reply threads**, **Show link previews**, and **Several pictures in one message** (**Grid**
+  or **File cards**).
 - **Left bar**: **Style**, **Bar with names** or **Dock under the sidebar** (see
   [Getting started](getting-started.md#the-left-bars-two-styles)). For the bar: **Names under the buttons**,
   **Larger buttons**, **Simple bar for one server**, and **What's on the bar**, each app and shortcut on the

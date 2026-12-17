@@ -240,7 +240,9 @@
     "copyLink": "Kopiera länk",
     "forPeopleWhoCanSee": "för dem som kan se den",
     "linkCopied": "Länken har kopierats",
-    "publicLink": "Skapa en offentlig länk och kopiera den"
+    "publicLink": "Skapa en offentlig länk och kopiera den",
+    "morePictures_one": "{{count}} bild till",
+    "morePictures_other": "{{count}} bilder till"
   },
   "smartPicker": {
     "title": "Infoga en länk från Nextcloud",

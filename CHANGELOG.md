@@ -8,6 +8,12 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Several pictures in one message show as a grid**, as in Teams: two by two, as wide as the message
+  allows; of three, the third across the full width; of five or more, the first four, the fourth saying how
+  many more. Click one to open it in the viewer and step through the conversation's files as before;
+  pointing at one shows its name and size, **Download** and **⋯**, and right-click gives the same menu.
+  Other files sent with them keep their cards, under the pictures. **Settings → Appearance → Conversations →
+  Several pictures in one message** switches back to **File cards**.
 - **Unread and Drafts in the chat's sidebar**, under Threads: **Unread** lists every conversation with
   something new, newest first, with a line of its last message, how many are unread and **Mark all as
   read**. **Drafts** lists the messages you started and didn't send, newest first, also those in a thread,

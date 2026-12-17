@@ -342,6 +342,12 @@
       "title": "Visa förhandsvisningar av länkar",
       "sub": "En förhandsvisning under meddelanden med en länk: sidans titel, beskrivning och bild, så som din Nextcloud-server hämtar den."
     },
+    "groupedPictures": {
+      "title": "Flera bilder i ett meddelande",
+      "sub": "Hur de visas när någon skickar mer än en bild på en gång. En ensam bild visas alltid stor.",
+      "grid": "Rutnät",
+      "cards": "Filkort"
+    },
     "railLarge": {
       "title": "Större knappar",
       "sub": "Större knappar för Chatt, Kalender, Kontakter, Filer, Anteckningar och Assistenten"
@@ -1233,6 +1239,7 @@
     "chatBubbles": "bubblor pratbubblor färger ruta rutor",
     "collapsedThreads": "trådar svar hopfällda",
     "linkPreviews": "länk förhandsvisning förhandsgranskning adress",
+    "groupedPictures": "bilder foton skärmbilder rutnät rutor galleri filkort bilagor flera många",
     "railLarge": "vänsterfältet stora knappar storlek",
     "railLabels": "vänsterfältet etiketter text namn",
     "railSimple": "vänsterfältet enkel server ikon",
