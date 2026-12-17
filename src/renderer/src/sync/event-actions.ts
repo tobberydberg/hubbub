@@ -1,6 +1,6 @@
 import { t } from '@renderer/i18n'
 import { isMsHref } from '@renderer/lib/graph-map'
-import { retimeMsEvent } from './ms-calendar'
+import { msRemovalDeclines, retimeMsEvent } from './ms-calendar'
 import type { CalendarEvent, CalendarInfo, EventPerson } from '@renderer/lib/caldav'
 import { addDays, formatDate, formatEventTime } from '@renderer/lib/calendar-time'
 import { daysBetween } from '@renderer/lib/calendar-drag'
@@ -10,7 +10,13 @@ import { setApp, showToast, useApp, type EventTemplate } from '@renderer/store/a
 import { allCalendars, useCalendar } from '@renderer/store/calendar'
 import { usePrefs } from '@renderer/store/prefs'
 import { openConversationWith, type PersonRef } from './actions'
-import { myAddresses, nextcloudCalendarUrl, refreshCalendars, showCalendar } from './calendar'
+import {
+  calendarAddresses,
+  myAddresses,
+  nextcloudCalendarUrl,
+  refreshCalendars,
+  showCalendar
+} from './calendar'
 import { allowed, calendarAccess, mayAnswer, mayChange } from './calendar-access'
 import { saveEvent } from './calendar-edit'
 import { loadDirectory } from './people'
@@ -25,8 +31,15 @@ export interface EventRights {
   calendar?: CalendarInfo
   /** Yes, Maybe and No */
   answer: boolean
-  /** Edit, delete, cut */
+  /** Edit, cut: the user's own events in a calendar they can change */
   edit: boolean
+  /**
+   * Delete: any event in a calendar the user can change; someone else's meeting is removed from the
+   * calendar ("Remove from calendar", see `others`)
+   */
+  remove: boolean
+  /** Someone else's meeting (an invitation, one added from a mail) */
+  others: boolean
   /** The user's own calendars it can move to (the current one included), or none */
   moveTo: CalendarInfo[]
   /** A copy can be added to one of the user's calendars */
@@ -37,7 +50,7 @@ export function eventRights(accountId: string, event: CalendarEvent): EventRight
   const a = useCalendar.getState().accounts[accountId]
   const access = calendarAccess(accountId)
   const calendar = allCalendars(a).find((c) => c.href === event.calendarHref)
-  const mine = !event.organizer || event.organizer.isMe
+  const mine = isOwnEvent(event)
   const change = mayChange(access)
   // Events move between the user's own calendars (Nextcloud moves only within one owner's)
   const own = ownCalendars(accountId)
@@ -46,9 +59,32 @@ export function eventRights(accountId: string, event: CalendarEvent): EventRight
     calendar,
     answer: !!event.myAnswer && mayAnswer(access),
     edit: change && !!calendar?.writable && mine,
+    remove: change && !!calendar?.writable,
+    others: !mine,
     moveTo: movable ? own : [],
     copy: change && own.length > 0
   }
+}
+
+/** The user's own event: no organizer (no one invited), or organized by them */
+export const isOwnEvent = (event: CalendarEvent): boolean => !event.organizer || event.organizer.isMe
+
+/**
+ * Whether removing someone else's meeting from the calendar tells its organizer that the user declined.
+ * Nextcloud does that itself when an invitee deletes a meeting (sabre/vobject's iTip broker: a REPLY with
+ * PARTSTAT=DECLINED, for one occurrence too), as long as the user is among the invitees at an address
+ * their calendar knows, the organizer isn't marked SCHEDULE-AGENT=CLIENT, it isn't cancelled and not
+ * declined already, and the calendar is the user's own. Microsoft: Hubbub declines it first (see
+ * msRemovalDeclines).
+ */
+export function removalTells(accountId: string, event: CalendarEvent): boolean {
+  if (isOwnEvent(event)) return false
+  const a = useCalendar.getState().accounts[accountId]
+  if (isMsHref(event.href)) return msRemovalDeclines(event, a?.microsoft ?? [])
+  if (event.status === 'CANCELLED' || event.noReplies || event.myAnswer === 'DECLINED') return false
+  if (allCalendars(a).find((c) => c.href === event.calendarHref)?.sharedBy) return false
+  const known = new Set(calendarAddresses(accountId))
+  return event.attendees.some((p) => p.isMe && !!p.email && known.has(p.email.toLowerCase()))
 }
 
 /**
@@ -84,7 +120,7 @@ function others(event: CalendarEvent): EventPerson[] {
 
 /** A copy takes the invitees only of the user's own meetings: a copy of someone else's is private */
 function templateOf(accountId: string, event: CalendarEvent): EventTemplate {
-  const mine = !event.organizer || event.organizer.isMe
+  const mine = isOwnEvent(event)
   return {
     title: event.title,
     location: event.location ?? '',

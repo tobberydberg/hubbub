@@ -405,6 +405,11 @@
     "deleteBody": "”{{title}}”.",
     "deleteBodyOn": "”{{title}}” {{date}}.",
     "inviteesTold": "De inbjudna meddelas.",
+    "removeEvent": "Ta bort den från din kalender?",
+    "removeOccurrence": "Ta bort den här förekomsten från din kalender?",
+    "removeSeries": "Ta bort alla förekomster från din kalender?",
+    "organizerTold": "{{name}} får veta att du tackat nej.",
+    "removeConfirm": "Ta bort",
     "moveEvery": "Flytta alla förekomster till",
     "moveTo": "Flytta till",
     "onlyOn": "Bara {{date}}",
@@ -433,6 +438,7 @@
     "copyDetails": "Kopiera detaljer",
     "openNextcloud": "Öppna i Nextcloud Kalender",
     "delete": "Ta bort…",
+    "remove": "Ta bort från kalendern…",
     "moveHere": "Flytta ”{{title}}” hit",
     "pasteHere": "Klistra in ”{{title}}” hit",
     "openInMap": "Öppna i karta"
@@ -468,6 +474,9 @@
     "deleteTold": "Ta bort händelsen? De inbjudna meddelas.",
     "thisOne": "Den här",
     "allOfThem": "Alla",
+    "remove": "Ta bort från kalendern",
+    "removeWhich": "Ta bort bara den här från din kalender, eller alla förekomster?",
+    "removeConfirm": "Ta bort den från din kalender?",
     "openInMap": "Öppna i karta"
   },
   "findTime": {

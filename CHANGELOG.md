@@ -121,6 +121,12 @@ All notable changes to Hubbub are documented here. The format follows
   **Talk** switch and **Guest password**, so the form is a row shorter; in a narrow window they wrap under the
   place. **Book a room** stays right under it. Editing an event that has both a place and a Talk conversation
   now shows its place (it was hidden), and the event's panel and the agenda show it too.
+- **Every event in a calendar you can change can go**: a meeting someone else organizes (an invitation,
+  or one you added from a mail) had no Delete, in its panel or its right-click menu. It now has **Remove
+  from calendar**, for this occurrence or all of them, as Delete has for your own; it still can't be
+  edited. Where it's so, the question says the organizer is told you declined: Nextcloud tells them itself
+  when you're among the invited people at an address your account has, and in a Microsoft 365 calendar
+  Hubbub declines the meeting first, since removing it there alone tells the organizer nothing.
 
 ### Fixed
 
