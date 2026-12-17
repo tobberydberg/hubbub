@@ -14452,7 +14452,7 @@ button.cv-more:hover {
   fill: var(--away-indicator);
 }
 /* The open conversation unfolded in the list: a line per message, each a dot on a dotted line (filled when
-   unread), with who it's from and its first words */
+   unread), with who it's from, and its first words under it */
 .mail-thread {
   padding: 0 0 4px 41px;
   border-bottom: 1px solid var(--cc-08);
@@ -14461,8 +14461,8 @@ button.cv-more:hover {
 .mail-subrow {
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 1px;
   min-height: 34px;
   margin-right: 4px;
   padding: 4px 34px 4px 16px;
@@ -14470,6 +14470,13 @@ button.cv-more:hover {
   font-size: 13px;
   cursor: default;
   user-select: none;
+}
+/* Who it's from and when: the dot sits at this line's middle, also when the first words follow under it */
+.mail-subrow-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
 }
 /* The line, above and below the dot (the last one's ends at it) */
 .mail-subrow::before,
@@ -14481,10 +14488,10 @@ button.cv-more:hover {
 }
 .mail-subrow::before {
   top: 0;
-  height: calc(50% - 7px);
+  height: 10px;
 }
 .mail-subrow::after {
-  top: calc(50% + 7px);
+  top: 24px;
   bottom: 0;
 }
 .mail-subrow:last-child::after {
@@ -14493,7 +14500,7 @@ button.cv-more:hover {
 .mail-subrow-dot {
   position: absolute;
   left: -4.5px;
-  top: 50%;
+  top: 17px;
   width: 11px;
   height: 11px;
   margin-top: -5.5px;
@@ -14512,8 +14519,7 @@ button.cv-more:hover {
   background: var(--button-bg-16);
 }
 .mail-subrow-from {
-  flex-shrink: 0;
-  max-width: 45%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -14521,15 +14527,24 @@ button.cv-more:hover {
 .mail-subrow.unread .mail-subrow-from {
   font-weight: 700;
 }
+/* Under the name, lined up with it (past the 20px picture and the gap) */
 .mail-subrow-preview {
-  flex: 1;
-  min-width: 0;
+  padding: 0 0 2px 28px;
+  font-size: 12px;
+  line-height: 1.4;
   color: var(--cc-64);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Without words to show, the marks and the date keep to the right */
+.mail-subrow-preview.two {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+/* The marks and the date keep to the right */
 .mail-subrow-from + .mail-row-marks,
 .mail-subrow-from + .mail-row-date {
   margin-left: auto;

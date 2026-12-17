@@ -61,7 +61,8 @@ export function ReplyMarks({ m }: { m: MailSummary }) {
 
 /**
  * The open conversation unfolded under its row: a line per message (newest first), each a dot on a dotted
- * line (filled when unread), with who it's from, its first words, replied or forwarded, and when. A click
+ * line (filled when unread), with who it's from, replied or forwarded, and when, and under it its first words
+ * (none, one line or two, as the list's preview setting says). A click
  * shows it in the reader; a right-click gives the menu for that one message.
  */
 export function ConversationLines({
@@ -73,6 +74,7 @@ export function ConversationLines({
 }) {
   const { t } = useTranslation('mail')
   const open = useMail((s) => s.accounts[accountId]?.open)
+  const preview = usePrefs((s) => s.mailPreview)
   if (!open || open.messages.length < 2) return null
   const own = ownAddresses(accountId)
   const show = (m: MailSummary): void => {
@@ -128,13 +130,18 @@ export function ConversationLines({
                 aria-label={m.seen ? undefined : t('listUx.thread.unread')}
                 role={m.seen ? undefined : 'img'}
               />
-              <SenderAvatar accountId={accountId} address={from} name={shortName(from) || '?'} size={20} />
-              <span className="mail-subrow-from">{name}</span>
-              {m.preview && <span className="mail-subrow-preview">{m.preview}</span>}
-              <ReplyMarks m={m} />
-              <span className="mail-row-date" title={new Date(m.date).toLocaleString(dateLocale())}>
-                {listWhen(m.date)}
+              <span className="mail-subrow-head">
+                <SenderAvatar accountId={accountId} address={from} name={shortName(from) || '?'} size={20} />
+                <span className="mail-subrow-from">{name}</span>
+                <ReplyMarks m={m} />
+                <span className="mail-row-date" title={new Date(m.date).toLocaleString(dateLocale())}>
+                  {listWhen(m.date)}
+                </span>
               </span>
+              {/* Its first words on a line of their own, as many as the list's own preview setting says */}
+              {preview !== 'off' && m.preview && (
+                <span className={`mail-subrow-preview${preview === 'two' ? ' two' : ''}`}>{m.preview}</span>
+              )}
             </div>
           )
         })}

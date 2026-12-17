@@ -687,7 +687,7 @@
     },
     "preview": {
       "title": "Förhandsvisning av meddelandet",
-      "sub": "De första orden i varje meddelande, under ämnet. Utan den blir raderna lägre och fler meddelanden får plats.",
+      "sub": "De första orden i varje meddelande, under ämnet, och under avsändaren i en utfälld konversation. Utan den blir raderna lägre och fler meddelanden får plats.",
       "off": "Av",
       "one": "En rad",
       "two": "Två rader"
@@ -1325,7 +1325,7 @@
     "mailSenderPictures": "avatar foto bild ansikte profilbild initialer",
     "mailUnreadStyle": "oläst olästa prick stapel fetstil markering nya meddelanden",
     "mailUnfold": "fäll ut expandera tråd konversation träd linjer thunderbird",
-    "mailPreview": "förhandsvisning utdrag första orden rader kompakt täta rader",
+    "mailPreview": "förhandsvisning utdrag första orden rader kompakt täta rader tråd konversation",
     "mailLabelsInList": "etiketter taggar kategorier färger lista rad",
     "mailLabels": "etiketter taggar kategorier färger byt namn ta bort ny hantera nyckelord",
     "mailQuota": "kvot postlåda storlek lagring utrymme full användning största",

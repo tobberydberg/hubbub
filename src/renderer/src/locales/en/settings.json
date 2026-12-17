@@ -687,7 +687,7 @@
     },
     "preview": {
       "title": "Preview of the message",
-      "sub": "The first words of each message, under its subject. Without it, rows are shorter and more messages fit.",
+      "sub": "The first words of each message, under its subject, and under the sender in an unfolded conversation. Without it, rows are shorter and more messages fit.",
       "off": "Off",
       "one": "One line",
       "two": "Two lines"
@@ -1325,7 +1325,7 @@
     "mailSenderPictures": "avatar photo picture face profile image initials",
     "mailUnreadStyle": "unread dot bar bold marker new mail indicator",
     "mailUnfold": "unfold expand thread conversation tree lines thunderbird",
-    "mailPreview": "preview snippet first words lines compact dense rows",
+    "mailPreview": "preview snippet first words lines compact dense rows thread conversation",
     "mailLabelsInList": "labels tags categories chips colours colors list row",
     "mailLabels": "labels tags categories colours colors rename delete new manage keywords",
     "mailQuota": "quota mailbox size storage space full usage biggest",
