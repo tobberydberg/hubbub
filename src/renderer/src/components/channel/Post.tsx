@@ -278,6 +278,7 @@ export const Post = memo(function Post(props: PostProps) {
   } else if (editing) {
     body = (
       <MessageEditor
+        accountId={accountId}
         initial={editText?.text ?? ''}
         onCancel={() => setApp({ editing: null })}
         onSave={async (text) => {

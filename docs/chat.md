@@ -68,8 +68,8 @@ messages on Ctrl/⌘+Enter**.
 - **Writing help**: with AI on your server, rephrase, simplify, change the tone or translate your draft.
 
 Press <kbd>↑</kbd> in an empty message box to edit your last message, or choose **Edit** in a message's
-**⋯** menu. The message opens in its place with the same formatting bar and emoji as the message box;
-<kbd>Enter</kbd> or the tick saves, <kbd>Esc</kbd> or the cross cancels. Drafts are kept, also after a restart.
+**⋯** menu. The message opens in its place with the same formatting bar, emoji, Smart Picker and Offer times
+as the message box; <kbd>Enter</kbd> or **Save** saves, <kbd>Esc</kbd> or **Cancel** cancels. Drafts are kept, also after a restart.
 
 ### Without a connection
 

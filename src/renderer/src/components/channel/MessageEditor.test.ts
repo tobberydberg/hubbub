@@ -15,6 +15,16 @@ vi.mock('../common/EmojiPopover', () => ({
     createPortal(h('button', { 'data-t': 'pick', onClick: () => onSelect('🎉') }, '🎉'), document.body)
 }))
 
+// The Smart Picker, as a button elsewhere in the page that picks a link
+vi.mock('./SmartPicker', () => ({
+  SmartPicker: ({ onPick }: { onPick: (url: string) => void }) =>
+    createPortal(
+      h('button', { 'data-t': 'link', onClick: () => onPick('https://cloud.example/f/42') }, 'link'),
+      document.body
+    )
+}))
+vi.mock('@renderer/sync/calendar-access', () => ({ calendarOn: () => true }))
+
 const { MessageEditor } = await import('./MessageEditor')
 
 // React's act() outside a test renderer
@@ -36,7 +46,7 @@ afterEach(() => {
 })
 
 const open = (initial: string): void =>
-  act(() => root.render(h(MessageEditor, { initial, onSave, onCancel })))
+  act(() => root.render(h(MessageEditor, { accountId: 'a1', initial, onSave, onCancel })))
 const field = (): HTMLTextAreaElement => host.querySelector('textarea')!
 const button = (title: string): HTMLButtonElement => host.querySelector(`button[title="${title}"]`)!
 const save = (): HTMLButtonElement => button('Save (Enter)')
@@ -170,5 +180,19 @@ describe('MessageEditor', () => {
     expect(field().value).toBe('Well🎉 done')
     await frame()
     expect(field().selectionStart).toBe(6)
+  })
+
+  it('says Cancel and Save on its buttons', () => {
+    open('Hello')
+    expect(button('Cancel (Esc)').textContent).toContain('Cancel')
+    expect(save().textContent).toContain('Save')
+  })
+
+  it('has Smart Picker and Offer times, and puts a picked link where the caret is', () => {
+    open('See this')
+    expect(button('Offer times (free times from your calendar)')).toBeTruthy()
+    act(() => button('Insert a link from Nextcloud (Smart Picker)').click())
+    act(() => document.querySelector<HTMLButtonElement>('[data-t=link]')!.click())
+    expect(field().value).toBe('See this https://cloud.example/f/42 ')
   })
 })

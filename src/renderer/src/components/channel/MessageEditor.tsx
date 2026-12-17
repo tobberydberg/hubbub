@@ -1,20 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Smile, X } from 'lucide-react'
+import { Blocks, CalendarClock, Check, Smile, X } from 'lucide-react'
 import { formatShortcut, type FormatKind } from '@renderer/lib/markdown-format'
+import { calendarOn } from '@renderer/sync/calendar-access'
 import { EmojiPopover } from '../common/EmojiPopover'
 import { anchorFrom, type Anchor } from '../common/Menu'
+import { OfferTimes } from '../common/OfferTimes'
 import { autosize, FormatButtons, formatField } from './FormatBar'
+import { SmartPicker } from './SmartPicker'
 
 const isMac = window.hubbub.platform === 'darwin'
 
-/** A message being edited, in its place in the conversation: the message box's formatting bar and emoji,
- *  with Cancel (Esc) and Save (Enter) at the end of it */
+/** A message being edited, in its place in the conversation: the message box's formatting bar, emoji,
+ *  Smart Picker and Offer times, with Cancel (Esc) and Save (Enter) at the end of it */
 export function MessageEditor({
+  accountId,
   initial,
   onSave,
   onCancel
 }: {
+  accountId: string
   initial: string
   onSave: (text: string) => void
   onCancel: () => void
@@ -22,6 +27,8 @@ export function MessageEditor({
   const { t } = useTranslation(['chat', 'common'])
   const [value, setValue] = useState(initial)
   const [emoji, setEmoji] = useState<Anchor | null>(null)
+  const [picker, setPicker] = useState<Anchor | null>(null)
+  const [offer, setOffer] = useState(false)
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => autosize(ref.current), [value])
   useEffect(() => {
@@ -98,16 +105,32 @@ export function MessageEditor({
           >
             <Smile size={16} />
           </button>
+          <button
+            className={`icon-btn small${picker ? ' active' : ''}`}
+            title={t('composer.smartPicker')}
+            onClick={(e) => setPicker(anchorFrom(e.currentTarget))}
+          >
+            <Blocks size={16} />
+          </button>
+          {calendarOn(accountId) && (
+            <button
+              className="icon-btn small"
+              title={t('composer.offerTimes')}
+              onClick={() => setOffer(true)}
+            >
+              <CalendarClock size={16} />
+            </button>
+          )}
           <span className="spacer" />
           <span className="edit-actions">
             <button
-              className="icon-btn small"
+              className="btn btn-tertiary edit-cancel"
               title={t('composer.edit.cancel')}
               aria-label={t('composer.edit.cancelLabel')}
               aria-keyshortcuts="Escape"
               onClick={onCancel}
             >
-              <X size={16} />
+              <X size={16} /> {t('common:actions.cancel')}
             </button>
             <button
               className="send-btn edit-save"
@@ -117,12 +140,35 @@ export function MessageEditor({
               disabled={!canSave}
               onClick={save}
             >
-              <Check size={16} />
+              <Check size={16} /> {t('common:actions.save')}
             </button>
           </span>
         </div>
       </div>
       {emoji && <EmojiPopover anchor={emoji} onClose={() => setEmoji(null)} onSelect={insertText} />}
+      {/* As in the message box: a link on its own, times on a line of their own */}
+      {picker && (
+        <SmartPicker
+          accountId={accountId}
+          anchor={picker}
+          onClose={() => setPicker(null)}
+          onPick={(url) => {
+            setPicker(null)
+            const before = value.slice(0, ref.current?.selectionStart ?? value.length)
+            insertText(`${before && !/\s$/.test(before) ? ' ' : ''}${url} `)
+          }}
+        />
+      )}
+      {offer && (
+        <OfferTimes
+          accountId={accountId}
+          onClose={() => setOffer(false)}
+          onInsert={(text) => {
+            const before = value.slice(0, ref.current?.selectionStart ?? value.length)
+            insertText(`${before && !/\n$/.test(before) ? '\n' : ''}${text}`)
+          }}
+        />
+      )}
     </div>
   )
 }

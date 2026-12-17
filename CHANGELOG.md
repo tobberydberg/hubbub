@@ -63,9 +63,9 @@ All notable changes to Hubbub are documented here. The format follows
   someone else's message shows the quick reactions, Reply and ⋯ at its right end, as on your own, instead of
   over the sender's name. On a short message they reach past its end, never over the name.
 - **Editing a message has the message box's formatting bar**: bold, italic, strikethrough, link, code, quote,
-  lists and emoji, with <kbd>⌘B</kbd>/<kbd>Ctrl+B</kbd> and <kbd>⌘I</kbd>/<kbd>Ctrl+I</kbd> as in the message box.
-  **Cancel** (a cross) and **Save** (a tick) sit at the end of the bar instead of the "Escape to cancel • Enter
-  to save" line; <kbd>Esc</kbd> still cancels and <kbd>Enter</kbd> still saves. Save waits until you change
+  lists, emoji, the Smart Picker and Offer times, with <kbd>⌘B</kbd>/<kbd>Ctrl+B</kbd> and <kbd>⌘I</kbd>/<kbd>Ctrl+I</kbd>
+  as in the message box. **Cancel** and **Save** buttons sit at the end of the bar instead of the "Escape to
+  cancel • Enter to save" line; <kbd>Esc</kbd> still cancels and <kbd>Enter</kbd> still saves. Save waits until you change
   something, and Enter on an unchanged message just closes it, so it isn't marked as edited.
 - **Mail's list is calmer**: pointing at a mail no longer swaps the sender's picture for a box to tick; the
   row just lights up, and the rows you choose are coloured (⌘-click or Ctrl-click, Shift-click, <kbd>X</kbd>,
