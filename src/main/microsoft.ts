@@ -507,15 +507,18 @@ async function rawGraph<T>(
     } catch {
       data = text
     }
-    const error = res.ok
+    const failure = res.ok
       ? undefined
-      : ((data as { error?: { message?: string } } | null)?.error?.message ?? `HTTP ${res.status}`)
+      : (data as { error?: { message?: string; code?: string } } | null)?.error
+    const error = res.ok ? undefined : (failure?.message ?? `HTTP ${res.status}`)
+    const code = typeof failure?.code === 'string' && failure.code ? failure.code : undefined
     const retryAfter = res.status === 429 ? retryAfterSeconds(res.headers.get('retry-after')) : undefined
     return {
       ok: res.ok,
       status: res.status,
       data: data as T,
       ...(error ? { error } : {}),
+      ...(code ? { code } : {}),
       ...(retryAfter !== undefined ? { retryAfter } : {})
     }
   }

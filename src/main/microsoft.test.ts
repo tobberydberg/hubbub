@@ -263,6 +263,34 @@ describe('signing in', () => {
   })
 })
 
+describe('a Graph request', () => {
+  it('that fails gives Graph’s error code along with its message', async () => {
+    process.env.HUBBUB_MS_LOGIN_URL = 'http://login.test'
+    process.env.HUBBUB_MS_GRAPH_URL = 'http://graph.test/v1.0'
+    const ms = await fresh([stored({ tenantId: WORK })])
+    graphFetch.mockImplementation(async (url) => {
+      if (url.includes('/token')) return json({ access_token: 'at', expires_in: 3600 })
+      if (url.includes('/accept'))
+        return json(
+          {
+            error: { code: 'ErrorItemNotFound', message: 'The specified object was not found in the store.' }
+          },
+          404
+        )
+      return json({ error: { message: 'Bad request' } }, 400)
+    })
+    expect(await ms.graph('acc1', { method: 'POST', path: '/me/events/x/accept', body: {} })).toMatchObject({
+      ok: false,
+      status: 404,
+      error: 'The specified object was not found in the store.',
+      code: 'ErrorItemNotFound'
+    })
+    const plain = await ms.graph('acc1', { method: 'GET', path: '/me/events' })
+    expect(plain).toMatchObject({ ok: false, status: 400, error: 'Bad request' })
+    expect(plain).not.toHaveProperty('code')
+  })
+})
+
 describe('pictures from the directory', () => {
   it('reads a small one (the original when there is none), once, as a data URL', async () => {
     process.env.HUBBUB_MS_LOGIN_URL = 'http://login.test'

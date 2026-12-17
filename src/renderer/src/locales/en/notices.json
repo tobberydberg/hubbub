@@ -277,6 +277,7 @@
     },
     "answerNotPossible": "This answer can’t be given to a Microsoft invitation",
     "answerNotSent": "Your answer couldn’t be sent: {{error}}",
+    "declineNotSent": "Removed, but the organizer couldn’t be told you declined: {{error}}",
     "contacts": "Microsoft contacts",
     "contactsOf": "Microsoft contacts · {{email}}",
     "contactNotSaved": "The contact couldn’t be saved: {{error}}",

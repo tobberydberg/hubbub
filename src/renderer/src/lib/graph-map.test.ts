@@ -15,6 +15,7 @@ import {
   isHubbubCopy,
   msBusyEvents,
   msCalendarHref,
+  msEventPath,
   occurrenceIdOf,
   parseMsHref,
   shiftedRecurrence,
@@ -205,6 +206,61 @@ describe('events', () => {
     expect(e.attendees[0]).toMatchObject({ isMe: true, answer: 'NEEDS-ACTION' })
     expect(e.attendees[1]).toMatchObject({ resource: true, answer: 'ACCEPTED' })
     expect(occurrenceIdOf(e)).toBe('occ1')
+  })
+
+  it('notes when the organizer asks for no answers', () => {
+    expect(graphEvent({ ...base, responseRequested: false }, cal, []).noReplies).toBe(true)
+    expect(graphEvent({ ...base, responseRequested: true }, cal, []).noReplies).toBeUndefined()
+    expect(graphEvent(base, cal, []).noReplies).toBeUndefined()
+    // Your own meeting: there's nobody to answer
+    expect(
+      graphEvent({ ...base, isOrganizer: true, responseRequested: false }, cal, []).noReplies
+    ).toBeUndefined()
+  })
+
+  describe('where Graph has it', () => {
+    const at = (e: GraphEvent): string => `/me/calendars/cal1/events/${e.id}`
+    const single = graphEvent({ ...base, id: 'one', type: 'singleInstance', seriesMasterId: null }, cal, [])
+    const occurrence = graphEvent(base, cal, [])
+    const exception = graphEvent({ ...base, id: 'exc1', type: 'exception' }, cal, [])
+
+    it('a single event: by its id, in its own calendar', () => {
+      expect(msEventPath(single, false)).toEqual({
+        ms: 'acc',
+        calendarId: 'cal1',
+        eventId: 'one',
+        path: '/me/calendars/cal1/events/one'
+      })
+      // It has no series: the same
+      expect(msEventPath(single, true).path).toBe('/me/calendars/cal1/events/one')
+    })
+
+    it('one occurrence, or one changed on its own: by the occurrence’s id', () => {
+      expect(msEventPath(occurrence, false).path).toBe(at(base))
+      expect(msEventPath(exception, false).path).toBe('/me/calendars/cal1/events/exc1')
+    })
+
+    it('the series: by its seriesMaster’s id, from any occurrence', () => {
+      expect(msEventPath(occurrence, true)).toMatchObject({
+        eventId: 'series1',
+        path: '/me/calendars/cal1/events/series1'
+      })
+      expect(msEventPath(exception, true).path).toBe('/me/calendars/cal1/events/series1')
+    })
+
+    it('with ids made safe for the path', () => {
+      const odd = graphEvent(
+        { ...base, id: 'AAMk+a/b=', seriesMasterId: 'AAMk+s/m=' },
+        msCalendarHref('acc', 'AQMk/c='),
+        []
+      )
+      expect(msEventPath(odd, false).path).toBe('/me/calendars/AQMk%2Fc%3D/events/AAMk%2Ba%2Fb%3D')
+      expect(msEventPath(odd, true).path).toBe('/me/calendars/AQMk%2Fc%3D/events/AAMk%2Bs%2Fm%3D')
+    })
+
+    it('is nowhere for an event that isn’t Microsoft’s', () => {
+      expect(() => msEventPath({ ...single, href: '/remote.php/dav/calendars/a/b/c.ics' }, false)).toThrow()
+    })
   })
 
   it('keeps all-day events at local midnight', () => {

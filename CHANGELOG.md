@@ -172,6 +172,11 @@ All notable changes to Hubbub are documented here. The format follows
   from the same calendar of yours), and then the event, which goes to the trash bin as usual. When Nextcloud
   refuses a delete or a change for any other reason, the notice now gives its reason instead of only
   "HTTP 403".
+- **Answering every occurrence of a Microsoft 365 meeting**: the answer now goes to the meeting in the
+  calendar it's in, and when Microsoft doesn't find the series under the name Hubbub read with the
+  occurrence, Hubbub asks the occurrence for its series again and answers there. When the organizer asked
+  for no answers, none is sent, as in Outlook. If an answer still can't be sent, the notice gives
+  Microsoft's own error code and message, so it can be looked into.
 - **"Show the call window" brings the popped-out call forward again**: from the sidebar, the call button and
   the conversation's header it did nothing when that window was minimised, behind Hubbub's main window or
   behind another app. It now restores it and brings it to the front, as **Back to the call** in the mini call
