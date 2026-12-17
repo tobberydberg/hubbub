@@ -59,9 +59,9 @@ All notable changes to Hubbub are documented here. The format follows
 - **Mail's list is calmer**: pointing at a mail no longer swaps the sender's picture for a box to tick; the
   row just lights up, and the rows you choose are coloured (⌘-click or Ctrl-click, Shift-click, <kbd>X</kbd>,
   <kbd>Shift</kbd>+<kbd>J</kbd>/<kbd>K</kbd> and select all still choose several, and their pictures get a
-  small tick while several are chosen). The unread dot sits beside the sender's name at the top of the row,
-  as in Outlook. In an unfolded conversation each mail is a dot on the conversation's line, filled blue when
-  unread, with the sender and date, and the first words of the mail on a line of their own under the sender
+  small tick while several are chosen). The unread dot sits beside the middle of the sender's picture. In an
+  unfolded conversation each mail is a dot on the conversation's line, big and blue when unread, small and
+  grey when read, with the sender and date, and the first words of the mail on a line of their own under the sender
   instead of dotted lines into each one. **Preview of the message** now applies there too: off, one line or two.
 - **A shorter right-click menu in Mail**: the everyday actions stay at the top (Reply, Reply all, Forward,
   Mark as read or unread, Star, Labels, Snooze, Move to, Archive, Delete), and the rest is grouped in **Share

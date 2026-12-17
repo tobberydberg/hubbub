@@ -14415,12 +14415,13 @@ button.cv-more:hover {
 .mail-row-dot {
   display: none;
 }
+/* At the middle of the sender's picture, beside it */
 .mail-list.unread-dot .mail-row-dot {
   display: grid;
   place-items: center;
   flex-shrink: 0;
   width: 8px;
-  height: 18px;
+  height: 36px;
   margin-right: -4px;
 }
 .mail-list.unread-dot .mail-row.unread .mail-row-dot::before {
@@ -14660,6 +14661,21 @@ button.cv-more:hover {
   border-color: var(--button-bg);
   background: var(--button-bg);
 }
+/* A read one: a small solid dot, the line running through it */
+.mail-subrow:not(.unread) .mail-subrow-dot {
+  left: -1.5px;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border: 0;
+  background: var(--cc-56);
+}
+.mail-subrow:not(.unread)::before {
+  height: 17px;
+}
+.mail-subrow:not(.unread)::after {
+  top: 17px;
+}
 .mail-subrow:hover {
   background: var(--cc-04);
 }
@@ -14773,7 +14789,8 @@ button.cv-more:hover {
   margin-top: 3px;
 }
 .mail-list.unread-dot .mail-row.preview-off .mail-row-dot {
-  height: 18px;
+  height: 26px;
+  margin-top: 3px;
 }
 .mail-row.preview-off .mail-row-actions {
   top: 2px;
@@ -19249,6 +19266,9 @@ main:focus-visible,
   }
   .mail-subrow-dot {
     border-color: CanvasText;
+  }
+  .mail-subrow:not(.unread) .mail-subrow-dot {
+    background: CanvasText;
   }
   .mail-subrow.unread .mail-subrow-dot {
     border-color: Highlight;
