@@ -6,6 +6,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-17
+
 ### Added
 
 - **Move an invitation's mail to Trash after Yes or Maybe**: a fourth choice in Settings › Mail › Invitations
@@ -2442,7 +2444,8 @@ First release: a Mattermost-style desktop client for Nextcloud Talk on macOS, Wi
 - Update checks against GitHub Releases. Windows and the Linux AppImage update automatically; the unsigned
   macOS build links to the new release instead.
 
-[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.18.1...HEAD
+[Unreleased]: https://github.com/tobberydberg/hubbub/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/tobberydberg/hubbub/compare/v0.18.1...v0.19.0
 [0.18.1]: https://github.com/tobberydberg/hubbub/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/tobberydberg/hubbub/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/tobberydberg/hubbub/compare/v0.16.0...v0.17.0
