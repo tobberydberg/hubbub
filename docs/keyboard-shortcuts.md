@@ -73,8 +73,8 @@ A few things to know:
 | New line <br>_Unless “Send messages on Ctrl/⌘+Enter” is on_ | <kbd>⇧</kbd><kbd>↩</kbd> | <kbd>Shift</kbd><kbd>Enter</kbd> |
 | Send <br>_With “Send messages on Ctrl/⌘+Enter” on (Settings → Chat and calls)_ | <kbd>⌘</kbd><kbd>↩</kbd> | <kbd>Ctrl</kbd><kbd>Enter</kbd> |
 | Edit your last message <br>_In an empty message box_ | <kbd>↑</kbd> | <kbd>↑</kbd> |
-| Bold | <kbd>⌘</kbd><kbd>B</kbd> | <kbd>Ctrl</kbd><kbd>B</kbd> |
-| Italic | <kbd>⌘</kbd><kbd>I</kbd> | <kbd>Ctrl</kbd><kbd>I</kbd> |
+| Bold <br>_Also in a message you’re editing_ | <kbd>⌘</kbd><kbd>B</kbd> | <kbd>Ctrl</kbd><kbd>B</kbd> |
+| Italic <br>_Also in a message you’re editing_ | <kbd>⌘</kbd><kbd>I</kbd> | <kbd>Ctrl</kbd><kbd>I</kbd> |
 | Choose a suggestion <br>_While /commands, @mentions or :emoji: are suggested_ | <kbd>↑</kbd> or <kbd>↓</kbd> | <kbd>↑</kbd> or <kbd>↓</kbd> |
 | Take the suggestion <br>_While /commands, @mentions or :emoji: are suggested_ | <kbd>↩</kbd> or <kbd>⇥</kbd> | <kbd>Enter</kbd> or <kbd>Tab</kbd> |
 | Close the suggestions | <kbd>Esc</kbd> | <kbd>Esc</kbd> |

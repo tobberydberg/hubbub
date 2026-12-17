@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import {
-  Bold,
-  Code,
-  Italic,
-  Link2,
-  List,
-  ListOrdered,
   MessagesSquare,
   FolderOpen,
   Paperclip,
@@ -16,7 +10,6 @@ import {
   Quote,
   SendHorizontal,
   Smile,
-  Strikethrough,
   X,
   BarChart3,
   BellOff,
@@ -28,7 +21,6 @@ import {
   RotateCcw
 } from 'lucide-react'
 import { RoomType, type MentionSuggestion } from '@shared/talk-types'
-import { t } from '@renderer/i18n'
 import { talk } from '@renderer/api/talk'
 import { previewText, toEditableText } from '@renderer/lib/messages'
 import { mentionText, mentionsIn, withMentionIds, type DraftMention } from '@renderer/lib/draft-mentions'
@@ -53,6 +45,8 @@ import { calendarOn } from '@renderer/sync/calendar-access'
 import { aiErrorText, runTask, translateText, type TaskUpdate } from '@renderer/sync/ai'
 import type { TaskStage } from '@renderer/lib/ai-tasks'
 import { WritingHelp, type WritingJob } from './WritingHelp'
+import { autosize, FormatButtons, formatField } from './FormatBar'
+import { formatShortcut, type FormatKind } from '@renderer/lib/markdown-format'
 import { Avatar } from '../common/Avatar'
 import { EmojiPopover } from '../common/EmojiPopover'
 import { anchorFrom, Menu, MenuItem, MenuSeparator, MenuTitle, type Anchor } from '../common/Menu'
@@ -79,61 +73,6 @@ import {
 } from '@renderer/lib/emoji'
 
 const isMac = window.hubbub.platform === 'darwin'
-
-function autosize(el: HTMLTextAreaElement | null): void {
-  if (!el) return
-  el.style.height = 'auto'
-  el.style.height = `${el.scrollHeight}px`
-}
-
-/** Wraps the current selection with markdown markers, Mattermost formatting-bar style. */
-function applyFormat(
-  el: HTMLTextAreaElement,
-  value: string,
-  kind: string
-): { value: string; caret: [number, number] } {
-  const { selectionStart: a, selectionEnd: b } = el
-  const sel = value.slice(a, b)
-  const wrap = (pre: string, post = pre, placeholder = ''): { value: string; caret: [number, number] } => {
-    const inner = sel || placeholder
-    const next = value.slice(0, a) + pre + inner + post + value.slice(b)
-    return { value: next, caret: [a + pre.length, a + pre.length + inner.length] }
-  }
-  const prefixLines = (prefix: (i: number) => string): { value: string; caret: [number, number] } => {
-    const lineStart = value.lastIndexOf('\n', a - 1) + 1
-    const block = value.slice(lineStart, b)
-    const replaced = block
-      .split('\n')
-      .map((l, i) => prefix(i) + l)
-      .join('\n')
-    const next = value.slice(0, lineStart) + replaced + value.slice(b)
-    return { value: next, caret: [lineStart + replaced.length, lineStart + replaced.length] }
-  }
-  switch (kind) {
-    case 'bold':
-      return wrap('**', '**', t('chat:composer.sample.bold'))
-    case 'italic':
-      return wrap('*', '*', t('chat:composer.sample.italic'))
-    case 'strike':
-      return wrap('~~', '~~', t('chat:composer.sample.strikethrough'))
-    case 'code':
-      return sel.includes('\n') ? wrap('```\n', '\n```') : wrap('`', '`', t('chat:composer.sample.code'))
-    case 'link': {
-      const text = sel || t('chat:composer.sample.linkText')
-      const next = value.slice(0, a) + `[${text}](url)` + value.slice(b)
-      const urlStart = a + text.length + 3
-      return { value: next, caret: [urlStart, urlStart + 3] }
-    }
-    case 'quote':
-      return prefixLines(() => '> ')
-    case 'ul':
-      return prefixLines(() => '- ')
-    case 'ol':
-      return prefixLines((i) => `${i + 1}. `)
-    default:
-      return { value, caret: [a, b] }
-  }
-}
 
 const NO_MENTIONS: DraftMention[] = []
 
@@ -558,22 +497,15 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
     if (e.key === 'Escape' && replyTo) {
       setApp((s) => void (s.replyTo[key] = null))
     }
-    const mod = isMac ? e.metaKey : e.ctrlKey
-    if (mod && !e.shiftKey && (e.key === 'b' || e.key === 'i')) {
+    const shortcut = formatShortcut(e, isMac)
+    if (shortcut) {
       e.preventDefault()
-      format(e.key === 'b' ? 'bold' : 'italic')
+      format(shortcut)
     }
   }
 
-  const format = (kind: string): void => {
-    const el = ref.current
-    if (!el) return
-    const { value, caret } = applyFormat(el, draft, kind)
-    setDraft(value)
-    requestAnimationFrame(() => {
-      el.focus()
-      el.setSelectionRange(caret[0], caret[1])
-    })
+  const format = (kind: FormatKind): void => {
+    if (ref.current) formatField(ref.current, draft, kind, setDraft)
   }
 
   const insertText = (text: string): void => {
@@ -821,50 +753,7 @@ export function Composer({ accountId, token, placeholder, thread, disabled }: Co
           }}
         />
         <div className="composer-toolbar">
-          <button className="icon-btn small" title={t('composer.format.bold')} onClick={() => format('bold')}>
-            <Bold size={16} />
-          </button>
-          <button
-            className="icon-btn small"
-            title={t('composer.format.italic')}
-            onClick={() => format('italic')}
-          >
-            <Italic size={16} />
-          </button>
-          <button
-            className="icon-btn small fmt-extra"
-            title={t('composer.format.strikethrough')}
-            onClick={() => format('strike')}
-          >
-            <Strikethrough size={16} />
-          </button>
-          <button className="icon-btn small" title={t('composer.format.link')} onClick={() => format('link')}>
-            <Link2 size={16} />
-          </button>
-          <button className="icon-btn small" title={t('composer.format.code')} onClick={() => format('code')}>
-            <Code size={16} />
-          </button>
-          <button
-            className="icon-btn small fmt-extra"
-            title={t('composer.format.quote')}
-            onClick={() => format('quote')}
-          >
-            <Quote size={16} />
-          </button>
-          <button
-            className="icon-btn small fmt-extra"
-            title={t('composer.format.bulletedList')}
-            onClick={() => format('ul')}
-          >
-            <List size={16} />
-          </button>
-          <button
-            className="icon-btn small fmt-extra"
-            title={t('composer.format.numberedList')}
-            onClick={() => format('ol')}
-          >
-            <ListOrdered size={16} />
-          </button>
+          <FormatButtons onFormat={format} />
           <span className="sep" />
           <button
             className={`icon-btn small${attachMenu ? ' active' : ''}`}
@@ -1172,59 +1061,6 @@ function AttachmentChip({
       >
         <X size={12} />
       </button>
-    </div>
-  )
-}
-
-export function MessageEditor({
-  initial,
-  onSave,
-  onCancel
-}: {
-  initial: string
-  onSave: (text: string) => void
-  onCancel: () => void
-}) {
-  const { t } = useTranslation(['chat', 'common'])
-  const [value, setValue] = useState(initial)
-  const ref = useRef<HTMLTextAreaElement>(null)
-  useLayoutEffect(() => autosize(ref.current), [value])
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    el.focus()
-    el.setSelectionRange(el.value.length, el.value.length)
-  }, [])
-
-  return (
-    <div className="edit-box">
-      <div className="composer">
-        <textarea
-          ref={ref}
-          rows={1}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault()
-              onCancel()
-            } else if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              if (value.trim()) onSave(value)
-            }
-          }}
-        />
-      </div>
-      <div className="edit-hint">
-        <Trans
-          t={t}
-          i18nKey="composer.editHint"
-          components={{
-            cancel: <button onClick={onCancel} />,
-            save: <button onClick={() => value.trim() && onSave(value)} />
-          }}
-        />
-      </div>
     </div>
   )
 }

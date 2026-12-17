@@ -67,7 +67,9 @@ messages on Ctrl/⌘+Enter**.
   anyone. "You have scheduled messages here" above the box lists them, to send now, move or delete.
 - **Writing help**: with AI on your server, rephrase, simplify, change the tone or translate your draft.
 
-Press <kbd>↑</kbd> in an empty message box to edit your last message. Drafts are kept, also after a restart.
+Press <kbd>↑</kbd> in an empty message box to edit your last message, or choose **Edit** in a message's
+**⋯** menu. The message opens in its place with the same formatting bar and emoji as the message box;
+<kbd>Enter</kbd> or the tick saves, <kbd>Esc</kbd> or the cross cancels. Drafts are kept, also after a restart.
 
 ### Without a connection
 
