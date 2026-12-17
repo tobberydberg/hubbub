@@ -85,9 +85,6 @@ All notable changes to Hubbub are documented here. The format follows
   their addresses as the sender ("Mail from anna@example.com and 2 others"). **Edit** opens the rule in
   **Settings → Mail → Rules**, ready to change; **Remove** takes them out of the rule. When they're the only
   sender in it, the rule would act on other mail without them, so Hubbub asks before deleting it instead.
-
-### Changed
-
 - **Large icons in Files show the whole picture**: a wide slide or photo no longer fills its square and gets
   cut at the sides. It fits inside, by its width or its height as Finder does, and Hubbub asks the server for
   a preview twice as large, so it's sharp on a Retina screen.
@@ -108,9 +105,6 @@ All notable changes to Hubbub are documented here. The format follows
   call** brings back the full one, puts the call on the left bar instead (a small card in a green frame
   just above your servers, with the same buttons), or leaves it out. The mini call window's switch has
   moved there too.
-
-### Changed
-
 - **Your own video comes last in a call's grid**, after the others, and your small floating tile starts in
   the bottom right corner (it started bottom left; if you had moved it to another corner, it stays there).
   **Settings → Chat and calls → Calls → The call view** has both: **Your own video in the grid** (first or
