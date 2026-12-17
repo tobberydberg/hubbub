@@ -43,6 +43,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Changed
 
+- **Today has no sidebar**: it fills the window, next to the left bar (or, in the dock style, with the
+  switcher and dock in the top bar). The chat's sidebar is back as you left it when you go to Chat.
 - **Today and Activity have buttons of their own on the left bar**: Today comes first, before Chat, and
   leaves the top of the chat's sidebar. Activity gathers the activity feed, **Follow up**, **Calls** and a way
   to your **Whiteboards** (still in Files too) in a sidebar of its own, and opens where you were last. Its

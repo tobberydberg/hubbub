@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newSection, sidebarKey, sidebarPart } from './sidebar'
+import { newSection, noSidebar, sidebarKey, sidebarPart } from './sidebar'
 
 describe('sidebarPart', () => {
   it('gives the chat views the chat’s sidebar', () => {
@@ -31,5 +31,13 @@ describe('newSection', () => {
   it('gives the chat views, the calls list and a page the chat’s + menu', () => {
     for (const v of ['room', 'threads', 'today', 'activity', 'followup', 'calls', 'page'] as const)
       expect(newSection(v)).toBe('chat')
+  })
+})
+
+describe('noSidebar', () => {
+  it('leaves Today without a sidebar, and every other part with one', () => {
+    expect(noSidebar('today')).toBe(true)
+    for (const v of ['room', 'threads', 'unread', 'mail', 'calendar', 'activity', 'files'] as const)
+      expect(noSidebar(v)).toBe(false)
   })
 })

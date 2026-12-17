@@ -1,6 +1,6 @@
 import { ChevronRight, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { sidebarKey, sidebarPart, type SidebarPart } from '@renderer/lib/sidebar'
+import { noSidebar, sidebarKey, sidebarPart, type SidebarPart } from '@renderer/lib/sidebar'
 import { useApp } from '@renderer/store/app'
 import { usePrefs } from '@renderer/store/prefs'
 
@@ -10,24 +10,28 @@ import { usePrefs } from '@renderer/store/prefs'
 
 const isMac = window.hubbub.platform === 'darwin'
 
-/** The part on screen, whose sidebar the button hides; null without a server */
+/** The part on screen, whose sidebar the button hides; null without a server, or on Today (none to hide) */
 function usePart(): SidebarPart | null {
   return useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
-    return a ? sidebarPart(a.view) : null
+    return a && !noSidebar(a.view) ? sidebarPart(a.view) : null
   })
 }
 
-/** Whether the sidebar of the part on screen is hidden */
+/** Whether the sidebar of the part on screen is hidden (always on Today, which has none) */
 export function useSidebarHidden(): boolean {
   const part = usePart()
-  return usePrefs((s) => (part ? !!s.sidebarHidden[part] : false))
+  const none = useApp((s) => {
+    const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
+    return !!a && noSidebar(a.view)
+  })
+  return usePrefs((s) => none || (part ? !!s.sidebarHidden[part] : false))
 }
 
 export function toggleSidebar(): void {
   const s = useApp.getState()
   const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
-  if (!a) return
+  if (!a || noSidebar(a.view)) return
   const part = sidebarPart(a.view)
   const prefs = usePrefs.getState()
   prefs.set({ sidebarHidden: { ...prefs.sidebarHidden, [part]: !prefs.sidebarHidden[part] } })
@@ -56,6 +60,7 @@ export function SidebarToggleButton() {
 /** At the left edge while the sidebar is hidden, to bring it back */
 export function SidebarReveal() {
   const { t } = useTranslation()
+  if (!usePart()) return null
   return (
     <div className="sidebar-resizer">
       <button

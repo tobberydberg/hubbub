@@ -12,7 +12,7 @@ import {
   UserPlus
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { newSection } from '@renderer/lib/sidebar'
+import { newSection, noSidebar } from '@renderer/lib/sidebar'
 import { setApp, useApp } from '@renderer/store/app'
 import { useAssistant } from '@renderer/store/assistant'
 import { updateContacts, useContacts } from '@renderer/store/contacts'
@@ -151,7 +151,7 @@ export function NewInTopBar() {
   const accountId = useApp((s) => s.activeAccountId)
   const section = useApp((s) => {
     const a = s.activeAccountId ? s.accounts[s.activeAccountId] : undefined
-    return a ? newSection(a.view) : null
+    return a && !noSidebar(a.view) ? newSection(a.view) : null
   })
   const hidden = useSidebarHidden()
   if (!hidden || !accountId || !section) return null

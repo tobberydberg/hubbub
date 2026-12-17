@@ -40,6 +40,9 @@ export function sidebarPart(view: AccountView): SidebarPart {
   }
 }
 
+/** Today has no sidebar: it's a page of its own, the whole width, with nothing to show or hide */
+export const noSidebar = (view: AccountView): boolean => view === 'today'
+
 /** The parts whose sidebar has a New button (or menu) the top bar shows while the sidebar is hidden */
 export type NewSection =
   'chat' | 'mail' | 'calendar' | 'tasks' | 'notes' | 'deck' | 'contacts' | 'files' | 'assistant'
