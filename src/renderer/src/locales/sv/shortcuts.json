@@ -147,10 +147,12 @@
         "when": "I en tom meddelanderuta"
       },
       "bold": {
-        "description": "Fetstil"
+        "description": "Fetstil",
+        "when": "Även i ett meddelande du redigerar"
       },
       "italic": {
-        "description": "Kursiv"
+        "description": "Kursiv",
+        "when": "Även i ett meddelande du redigerar"
       },
       "suggest-choose": {
         "description": "Välj ett förslag",

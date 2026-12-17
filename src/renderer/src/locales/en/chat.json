@@ -373,7 +373,13 @@
       "waiting": "Waiting for connection",
       "waitingTitle": "{{name}} is kept on this computer and uploaded when you’re back online"
     },
-    "editHint": "Escape to <cancel>cancel</cancel> • Enter to <save>save</save>"
+    "edit": {
+      "field": "Edit the message",
+      "cancel": "Cancel (Esc)",
+      "cancelLabel": "Cancel editing",
+      "save": "Save (Enter)",
+      "saveLabel": "Save the changes"
+    }
   },
   "retention": {
     "eventRule_one": "a day after the meeting, when nobody writes in it",

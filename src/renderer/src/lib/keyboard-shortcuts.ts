@@ -213,8 +213,20 @@ export const SHORTCUTS: Shortcut[] = [
     description: 'Edit your last message',
     when: 'In an empty message box'
   },
-  { id: 'composer.bold', area: 'composer', keys: ['Mod+B'], description: 'Bold' },
-  { id: 'composer.italic', area: 'composer', keys: ['Mod+I'], description: 'Italic' },
+  {
+    id: 'composer.bold',
+    area: 'composer',
+    keys: ['Mod+B'],
+    description: 'Bold',
+    when: 'Also in a message you’re editing'
+  },
+  {
+    id: 'composer.italic',
+    area: 'composer',
+    keys: ['Mod+I'],
+    description: 'Italic',
+    when: 'Also in a message you’re editing'
+  },
   {
     id: 'composer.suggest-choose',
     area: 'composer',

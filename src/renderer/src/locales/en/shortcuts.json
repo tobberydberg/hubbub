@@ -147,10 +147,12 @@
         "when": "In an empty message box"
       },
       "bold": {
-        "description": "Bold"
+        "description": "Bold",
+        "when": "Also in a message you’re editing"
       },
       "italic": {
-        "description": "Italic"
+        "description": "Italic",
+        "when": "Also in a message you’re editing"
       },
       "suggest-choose": {
         "description": "Choose a suggestion",
