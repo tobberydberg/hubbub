@@ -549,6 +549,10 @@
       "dockReorder": {
         "description": "Move it left or right, as dragging does",
         "when": "On a button in the dock under the sidebar"
+      },
+      "submenu": {
+        "description": "Open a submenu (›), or go back from it",
+        "when": "In a menu; Esc closes the submenu too, and again the menu"
       }
     }
   }

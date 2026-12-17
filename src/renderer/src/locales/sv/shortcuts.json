@@ -549,6 +549,10 @@
       "dockReorder": {
         "description": "Flytta åt vänster eller höger, som att dra",
         "when": "På en knapp i dockan under sidofältet"
+      },
+      "submenu": {
+        "description": "Öppna en undermeny (›), eller gå tillbaka från den",
+        "when": "I en meny; Esc stänger också undermenyn, och en gång till menyn"
       }
     }
   }
