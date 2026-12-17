@@ -114,18 +114,11 @@ export function snoozeTimes(now = new Date()): { label: string; at: number }[] {
 const short = (at: number): string =>
   new Date(at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' })
 
-export function SnoozePicker({
-  anchor,
-  onPick,
-  onClose
-}: {
-  anchor: Anchor
-  onPick: (at: number) => void
-  onClose: () => void
-}) {
+/** When snoozed messages come back: the times, and a date and time to pick (in a menu, or a submenu) */
+function SnoozeItems({ onPick, onClose }: { onPick: (at: number) => void; onClose: () => void }) {
   const { t } = useTranslation('mail')
   return (
-    <Menu anchor={anchor} onClose={onClose}>
+    <>
       {snoozeTimes().map((s) => (
         <MenuItem
           key={s.label}
@@ -149,28 +142,36 @@ export function SnoozePicker({
           )
         }}
       />
+    </>
+  )
+}
+
+export function SnoozePicker({
+  anchor,
+  onPick,
+  onClose
+}: {
+  anchor: Anchor
+  onPick: (at: number) => void
+  onClose: () => void
+}) {
+  return (
+    <Menu anchor={anchor} onClose={onClose}>
+      <SnoozeItems onPick={onPick} onClose={onClose} />
     </Menu>
   )
 }
 
-/** A folder of an account to move or copy to, found by typing part of its name */
-export function FolderPicker({
-  accountId,
-  account,
-  anchor,
-  title,
-  exclude,
-  onPick,
-  onClose
-}: {
+interface FolderProps {
   accountId: string
   account: string
-  anchor: Anchor
-  title: string
   exclude?: string
   onPick: (f: MailFolder) => void
   onClose: () => void
-}) {
+}
+
+/** The folders of an account, found by typing part of a name (in a menu, or a submenu) */
+function FolderItems({ accountId, account, exclude, onPick, onClose }: FolderProps) {
   const { t } = useTranslation('mail')
   const folders = useMail((s) => s.accounts[accountId]?.folders[account] ?? NONE)
   const [filter, setFilter] = useState('')
@@ -181,12 +182,11 @@ export function FolderPicker({
     )
   }, [folders, filter, exclude])
   return (
-    <Popover anchor={anchor} onClose={onClose} className="popover menu mail-picker" role="menu">
-      <div className="menu-title">{title}</div>
+    <>
       <input
         className="input mail-picker-filter"
-        autoFocus
         placeholder={t('picker.filter')}
+        aria-label={t('picker.filter')}
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
         onKeyDown={(e) => {
@@ -201,6 +201,8 @@ export function FolderPicker({
           <button
             key={r.folder.id}
             className="menu-item"
+            role="menuitem"
+            tabIndex={-1}
             style={{ paddingLeft: 12 + (filter ? 0 : r.depth * 14) }}
             onClick={() => {
               onClose()
@@ -213,25 +215,31 @@ export function FolderPicker({
         ))}
         {!rows.length && <div className="mail-picker-none">{t('picker.noFolder')}</div>}
       </div>
+    </>
+  )
+}
+
+/** A folder of an account to move or copy to, found by typing part of its name */
+export function FolderPicker({ anchor, title, ...props }: FolderProps & { anchor: Anchor; title: string }) {
+  return (
+    <Popover anchor={anchor} onClose={props.onClose} className="popover menu mail-picker" role="menu">
+      <div className="menu-title">{title}</div>
+      <FolderItems {...props} />
     </Popover>
   )
 }
 
-/**
- * Labels on the messages: type to find one or make a new one, tick to add or remove; each in its colour;
- * and a way to Settings → Mail → Labels
- */
-export function LabelPicker({
-  accountId,
-  anchor,
-  messages,
-  onClose
-}: {
+interface LabelProps {
   accountId: string
-  anchor: Anchor
   messages: MailSummary[]
   onClose: () => void
-}) {
+}
+
+/**
+ * Labels on the messages: type to find one or make a new one, tick to add or remove; each in its colour;
+ * and a way to Settings → Mail → Labels (in a menu, or a submenu)
+ */
+function LabelItems({ accountId, messages, onClose }: LabelProps) {
   const { t } = useTranslation(['mail', 'common'])
   const backend = useMail((s) => s.accounts[accountId]?.backend)
   const account = messages[0]?.account ?? ''
@@ -273,11 +281,9 @@ export function LabelPicker({
     )
   }
   return (
-    <Popover anchor={anchor} onClose={onClose} className="popover menu mail-picker" role="menu">
-      <div className="menu-title">{t('sidebar.labels')}</div>
+    <>
       <input
         className="input mail-picker-filter"
-        autoFocus
         placeholder={t('labelUx.find')}
         aria-label={t('labelUx.find')}
         value={name}
@@ -297,6 +303,7 @@ export function LabelPicker({
               className="menu-item mail-picker-label"
               role="menuitemcheckbox"
               aria-checked={all}
+              tabIndex={-1}
               onClick={() => toggle(l)}
             >
               <span className={`mail-picker-tick${all ? ' on' : ''}`}>
@@ -308,7 +315,7 @@ export function LabelPicker({
           )
         })}
         {q && !exact && (
-          <button className="menu-item" onClick={add}>
+          <button className="menu-item" role="menuitem" tabIndex={-1} onClick={add}>
             <Plus size={16} />
             <span>{t('labelUx.create', { name: name.trim() })}</span>
           </button>
@@ -318,6 +325,8 @@ export function LabelPicker({
       <MenuSeparator />
       <button
         className="menu-item"
+        role="menuitem"
+        tabIndex={-1}
         onClick={() => {
           onClose()
           setApp({ modal: { type: 'settings', tab: 'mail', section: 'labels' } })
@@ -326,6 +335,17 @@ export function LabelPicker({
         <Tag size={16} />
         <span>{t('labelUx.manage')}</span>
       </button>
+    </>
+  )
+}
+
+/** The labels on messages, in a popover of their own (the list's toolbar) */
+export function LabelPicker({ anchor, ...props }: LabelProps & { anchor: Anchor }) {
+  const { t } = useTranslation('mail')
+  return (
+    <Popover anchor={anchor} onClose={props.onClose} className="popover menu mail-picker" role="menu">
+      <div className="menu-title">{t('sidebar.labels')}</div>
+      <LabelItems {...props} />
     </Popover>
   )
 }
@@ -450,12 +470,10 @@ export async function printMessage(accountId: string, m: MailSummary): Promise<v
   document.body.appendChild(frame)
 }
 
-type Picker = { kind: 'move' | 'copy' | 'label' | 'snooze'; anchor: Anchor } | null
-
 /**
  * The menu for messages: on a row (for the selection, or a mail in an unfolded conversation) or the
- * reader's "More". The everyday actions at the top; the rest in three submenus (Share and create, Junk and
- * blocking, More).
+ * reader's "More". The everyday actions at the top, Labels, Snooze and Move to as submenus beside it; the
+ * rest in three submenus (Share and create, Junk and blocking, More, which has Copy to).
  */
 export function MessageMenu({
   accountId,
@@ -482,7 +500,6 @@ export function MessageMenu({
 }) {
   const { t } = useTranslation('mail')
   const talk = useHasTalk(accountId)
-  const [picker, setPicker] = useState<Picker>(null)
   const tasksOn = useFeatureOn('calendar')
   const followUpOn = useFeatureOn('followup')
   const backend = useMail((s) => s.accounts[accountId]?.backend)
@@ -516,34 +533,6 @@ export function MessageMenu({
   const write = (fn: () => void) => run(() => (win && composeNextInWindow(), fn()))
   const away = (fn: () => Promise<void>) =>
     run(() => void fn().then(() => win && windowDropped(win, messages)))
-  const openPicker = (kind: NonNullable<Picker>['kind']) => () => setPicker({ kind, anchor })
-
-  if (picker?.kind === 'move' || picker?.kind === 'copy')
-    return (
-      <FolderPicker
-        accountId={accountId}
-        account={first.account}
-        anchor={picker.anchor}
-        title={picker.kind === 'move' ? t('list.moveToTitle') : t('menu.copyToTitle')}
-        exclude={picker.kind === 'move' ? first.folder : undefined}
-        onClose={onClose}
-        onPick={(f) =>
-          void (picker.kind === 'move'
-            ? moveMessages(accountId, messages, f)
-            : copyMessages(accountId, messages, f))
-        }
-      />
-    )
-  if (picker?.kind === 'label')
-    return <LabelPicker accountId={accountId} anchor={picker.anchor} messages={messages} onClose={onClose} />
-  if (picker?.kind === 'snooze')
-    return (
-      <SnoozePicker
-        anchor={picker.anchor}
-        onClose={onClose}
-        onPick={(at) => void snoozeMessages(accountId, messages, at)}
-      />
-    )
 
   // Share and create: with the one message, and forwarding them all as attachments
   const createOn = !!target && (tasksOn || followUpOn)
@@ -594,7 +583,9 @@ export function MessageMenu({
         onClick={run(() => void setStarred(accountId, messages, !starred))}
       />
       {sameAccount && (
-        <MenuItem icon={<Tag size={18} />} label={t('menu.labels')} more onClick={openPicker('label')} />
+        <MenuSub icon={<Tag size={18} />} label={t('menu.labels')} className="mail-picker">
+          <LabelItems accountId={accountId} messages={messages} onClose={onClose} />
+        </MenuSub>
       )}
       {folder?.role === 'snoozed' ? (
         <MenuItem
@@ -603,15 +594,20 @@ export function MessageMenu({
           onClick={run(() => void unsnoozeMessages(accountId, messages))}
         />
       ) : (
-        <MenuItem icon={<Clock size={18} />} label={t('menu.snooze')} more onClick={openPicker('snooze')} />
+        <MenuSub icon={<Clock size={18} />} label={t('menu.snooze')}>
+          <SnoozeItems onClose={onClose} onPick={(at) => void snoozeMessages(accountId, messages, at)} />
+        </MenuSub>
       )}
       {sameAccount && (
-        <MenuItem
-          icon={<FolderInput size={18} />}
-          label={t('menu.moveTo')}
-          more
-          onClick={openPicker('move')}
-        />
+        <MenuSub icon={<FolderInput size={18} />} label={t('menu.moveTo')} className="mail-picker">
+          <FolderItems
+            accountId={accountId}
+            account={first.account}
+            exclude={first.folder}
+            onClose={onClose}
+            onPick={(f) => void moveMessages(accountId, messages, f)}
+          />
+        </MenuSub>
       )}
       {folder?.role !== 'archive' && (
         <MenuItem
@@ -738,7 +734,14 @@ export function MessageMenu({
             />
           )}
           {sameAccount && backend === 'imap' && (
-            <MenuItem icon={<Copy size={18} />} label={t('menu.copyTo')} more onClick={openPicker('copy')} />
+            <MenuSub icon={<Copy size={18} />} label={t('menu.copyTo')} className="mail-picker">
+              <FolderItems
+                accountId={accountId}
+                account={first.account}
+                onClose={onClose}
+                onPick={(f) => void copyMessages(accountId, messages, f)}
+              />
+            </MenuSub>
           )}
           {target && (
             <>

@@ -242,5 +242,6 @@ A few things to know:
 | Move it up or down, as dragging does <br>_On a server or a button in the left bar, or on a task sorted in your own order_ | <kbd>⌥</kbd><kbd>↑</kbd> or <kbd>⌥</kbd><kbd>↓</kbd> | <kbd>Alt</kbd><kbd>↑</kbd> or <kbd>Alt</kbd><kbd>↓</kbd> |
 | Go to the button before or after <br>_In the dock under the sidebar_ | <kbd>←</kbd> or <kbd>→</kbd> | <kbd>←</kbd> or <kbd>→</kbd> |
 | Move it left or right, as dragging does <br>_On a button in the dock under the sidebar_ | <kbd>⌥</kbd><kbd>←</kbd> or <kbd>⌥</kbd><kbd>→</kbd> | <kbd>Alt</kbd><kbd>←</kbd> or <kbd>Alt</kbd><kbd>→</kbd> |
+| Open a submenu (›), or go back from it <br>_In a menu; Esc closes the submenu too, and again the menu_ | <kbd>→</kbd> or <kbd>←</kbd> | <kbd>→</kbd> or <kbd>←</kbd> |
 
 <!-- shortcuts:end -->

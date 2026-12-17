@@ -449,7 +449,6 @@
     "emlName": "meddelande",
     "savedInDownloads": "Sparat i Hämtade filer",
     "saveFailed": "Det gick inte att spara: {{error}}",
-    "copyToTitle": "Kopiera till",
     "reply": "Svara",
     "replyAll": "Svara alla",
     "replyList": "Svara till listan",

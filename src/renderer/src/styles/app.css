@@ -15770,7 +15770,7 @@ button.cv-more:hover {
 
 .mail-picker {
   width: 280px;
-  max-height: 420px;
+  max-height: min(420px, calc(100vh - 16px));
   display: flex;
   flex-direction: column;
 }

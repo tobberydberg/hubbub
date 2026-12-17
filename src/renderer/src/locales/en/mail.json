@@ -449,7 +449,6 @@
     "emlName": "message",
     "savedInDownloads": "Saved in Downloads",
     "saveFailed": "It couldn’t be saved: {{error}}",
-    "copyToTitle": "Copy to",
     "reply": "Reply",
     "replyAll": "Reply all",
     "replyList": "Reply to list",

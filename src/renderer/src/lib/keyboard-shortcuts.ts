@@ -612,6 +612,13 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ['Alt+Left', 'Alt+Right'],
     description: 'Move it left or right, as dragging does',
     when: 'On a button in the dock under the sidebar'
+  },
+  {
+    id: 'lists.submenu',
+    area: 'lists',
+    keys: ['Right', 'Left'],
+    description: 'Open a submenu (›), or go back from it',
+    when: 'In a menu; Esc closes the submenu too, and again the menu'
   }
 ]
 
