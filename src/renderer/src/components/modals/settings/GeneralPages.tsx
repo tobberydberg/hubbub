@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { THEMES, themeLabel } from '@renderer/lib/themes'
+import type { GroupedPictures } from '@renderer/lib/picture-grid'
 import type { RailShortcut } from '@renderer/lib/rail'
 import { setApp, useApp } from '@renderer/store/app'
 import { usePrefs, type ThemeName } from '@renderer/store/prefs'
@@ -67,6 +68,16 @@ export function AppearancePage() {
         </Row>
         <Row title={t('appearance.linkPreviews.title')} sub={t('appearance.linkPreviews.sub')}>
           <Toggle on={prefs.linkPreviews} onChange={(v) => prefs.set({ linkPreviews: v })} />
+        </Row>
+        <Row title={t('appearance.groupedPictures.title')} sub={t('appearance.groupedPictures.sub')}>
+          <select
+            className="setting-select"
+            value={prefs.groupedPictures}
+            onChange={(e) => prefs.set({ groupedPictures: e.target.value as GroupedPictures })}
+          >
+            <option value="grid">{t('appearance.groupedPictures.grid')}</option>
+            <option value="cards">{t('appearance.groupedPictures.cards')}</option>
+          </select>
         </Row>
       </Section>
       <Section page="appearance" id="left-bar">

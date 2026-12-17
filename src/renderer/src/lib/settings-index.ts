@@ -356,6 +356,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['collapsedThreads']
   ),
   e('appearance', 'conversations', 'appearance.linkPreviews.title', ['index.linkPreviews'], ['linkPreviews']),
+  e(
+    'appearance',
+    'conversations',
+    'appearance.groupedPictures.title',
+    ['index.groupedPictures'],
+    ['groupedPictures']
+  ),
   e('appearance', 'left-bar', 'appearance.railLarge.title', ['index.railLarge'], ['railLarge']),
   e('appearance', 'left-bar', 'appearance.railLabels.title', ['index.railLabels'], ['railLabels']),
   e('appearance', 'left-bar', 'appearance.railSimple.title', ['index.railSimple'], ['railSimple']),

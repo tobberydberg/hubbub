@@ -342,6 +342,12 @@
       "title": "Show link previews",
       "sub": "A preview under messages with a link: the page's title, description and picture, as your Nextcloud server fetches it."
     },
+    "groupedPictures": {
+      "title": "Several pictures in one message",
+      "sub": "How they show when someone sends more than one picture at a time. One picture alone always shows large.",
+      "grid": "Grid",
+      "cards": "File cards"
+    },
     "railLarge": {
       "title": "Larger buttons",
       "sub": "Bigger buttons for Chat, Calendar, Contacts, Files, Notes and the Assistant"
@@ -1233,6 +1239,7 @@
     "chatBubbles": "bubbles colours colors box",
     "collapsedThreads": "threads replies crt",
     "linkPreviews": "url preview unfurl",
+    "groupedPictures": "pictures images photos screenshots grid tiles gallery file cards attachments several many",
     "railLarge": "rail big size",
     "railLabels": "rail labels text",
     "railSimple": "rail server icon",
