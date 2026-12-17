@@ -970,7 +970,7 @@ function exceptionFor(calendar: ICAL.Component, master: ICAL.Component, id: ICAL
  * written in the series' zone as a rule: that goes too, or it would stay as an event with no place in
  * the series.
  */
-export function excludeOccurrenceIcs(ics: string, recurrenceId: string): string {
+export function excludeOccurrenceIcs(ics: string, recurrenceId: string, ownMeeting = true): string {
   const { calendar, master } = parseStored(ics)
   const id = occurrenceId(calendar, master, recurrenceId)
   for (const v of calendar.getAllSubcomponents('vevent')) {
@@ -983,7 +983,10 @@ export function excludeOccurrenceIcs(ics: string, recurrenceId: string): string 
   const tzid = id.getParameter('tzid')
   if (typeof tzid === 'string') exdate.setParameter('tzid', tzid)
   master.addProperty(exdate)
-  master.updatePropertyWithValue('sequence', Number(master.getFirstPropertyValue('sequence') ?? 0) + 1)
+  // The organizer's change counts the version up; an invitee taking one out of someone else's meeting
+  // doesn't (or the organizer's next update would look older than what the calendar has)
+  if (ownMeeting)
+    master.updatePropertyWithValue('sequence', Number(master.getFirstPropertyValue('sequence') ?? 0) + 1)
   return calendar.toString()
 }
 

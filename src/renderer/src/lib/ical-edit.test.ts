@@ -429,6 +429,19 @@ describe('answers and occurrences', () => {
     )
     const out = excludeOccurrenceIcs(ics, ICAL.Time.fromJSDate(new Date(at(9, 9)), true).toString())
     expect(parseStored(out).master.getAllProperties('exdate')).toHaveLength(1)
+    expect(parseStored(out).master.getFirstPropertyValue('sequence')).toBe(1)
+  })
+
+  it('keeps the organizer’s version when one occurrence leaves someone else’s meeting', () => {
+    const ics = newEventIcs(
+      draft({ start: at(2, 9), end: at(2, 10), repeat: presetRule('weekly', at(2, 9)) }),
+      'uid-10',
+      null
+    )
+    const id = ICAL.Time.fromJSDate(new Date(at(9, 9)), true).toString()
+    const out = parseStored(excludeOccurrenceIcs(ics, id, false)).master
+    expect(out.getAllProperties('exdate')).toHaveLength(1)
+    expect(Number(out.getFirstPropertyValue('sequence') ?? 0)).toBe(0)
   })
 })
 

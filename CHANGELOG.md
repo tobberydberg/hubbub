@@ -165,6 +165,13 @@ All notable changes to Hubbub are documented here. The format follows
   without an answer at all (no PARTSTAT, which some calendars leave out) had no answer buttons; it now counts
   as not answered yet, as the calendar standard says, and shows them. An event that doesn't list you among
   the invited people still has none.
+- **Deleting an event that Nextcloud kept refusing**: Nextcloud keeps a deleted event in its calendar trash
+  bin under the event's name, and refuses to delete another event of that name while the first is still
+  there; this happened to an invitation added from a mail, deleted, and added again. Hubbub now deletes
+  that older copy of the same event from the trash bin for good (only when it's certainly the same event,
+  from the same calendar of yours), and then the event, which goes to the trash bin as usual. When Nextcloud
+  refuses a delete or a change for any other reason, the notice now gives its reason instead of only
+  "HTTP 403".
 - **"Show the call window" brings the popped-out call forward again**: from the sidebar, the call button and
   the conversation's header it did nothing when that window was minimised, behind Hubbub's main window or
   behind another app. It now restores it and brings it to the front, as **Back to the call** in the mini call

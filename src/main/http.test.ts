@@ -118,6 +118,7 @@ const {
   davMakeTaskList,
   davMkcol,
   davObject,
+  davTrashed,
   davPrincipalAddresses,
   davPublishCalendar,
   davRecentFiles,
@@ -1148,6 +1149,34 @@ describe('one event', () => {
     expect(await davObject(creds, 'anna', { method: 'PUT', href, body: 'x' })).not.toHaveProperty(
       'retryAfter'
     )
+  })
+
+  it('says why the calendar refused it, in the server’s words', async () => {
+    const refusal =
+      '<d:error xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns"><s:exception>Sabre\\DAV\\Exception\\Forbidden</s:exception>' +
+      '<s:message>A calendar object with URI e1-deleted.ics already exists in calendar 3</s:message></d:error>'
+    serve.mockImplementationOnce(() => text(refusal, 403))
+    expect(await davObject(creds, 'anna', { method: 'DELETE', href })).toEqual({
+      status: 403,
+      body: refusal,
+      etag: null
+    })
+    // A delete that worked has nothing to say
+    serve.mockImplementationOnce(() => text('', 204))
+    expect((await davObject(creds, 'anna', { method: 'DELETE', href })).body).toBe('')
+  })
+
+  it('finds deleted events with a UID in the calendar trash bin', async () => {
+    serve.mockImplementationOnce(() => text('<d:multistatus>trashed</d:multistatus>', 207))
+    expect(await davTrashed(creds, 'anna', 'a&b')).toBe('<d:multistatus>trashed</d:multistatus>')
+    expect(last().url).toBe(`${SERVER}/remote.php/dav/calendars/anna/trashbin/objects/`)
+    expect(last().init.method).toBe('REPORT')
+    expect(headersOf(last()).Depth).toBe('1')
+    expect(last().init.body).toContain('<nc:calendar-uri/>')
+    expect(last().init.body).toContain('<c:text-match collation="i;octet">a&#38;b</c:text-match>')
+    // A server without a calendar trash bin (before Nextcloud 22)
+    serve.mockImplementationOnce(() => text('', 404))
+    expect(await davTrashed(creds, 'anna', 'x')).toBe('')
   })
 
   it('is found by its exact UID, not one that only contains it', async () => {
