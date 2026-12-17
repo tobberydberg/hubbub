@@ -239,6 +239,12 @@ describe('trashesInvitation', () => {
     expect(trashesInvitation('accepted', 'TENTATIVE')).toBe(false)
     expect(trashesInvitation('accepted', 'DECLINED')).toBe(false)
   })
+  it('after a yes or a maybe: not after a no', () => {
+    expect(trashesInvitation('attending', 'ACCEPTED')).toBe(true)
+    expect(trashesInvitation('attending', 'TENTATIVE')).toBe(true)
+    expect(trashesInvitation('attending', 'DECLINED')).toBe(false)
+    expect(trashesInvitation('attending', 'NEEDS-ACTION')).toBe(false)
+  })
   it('after any answer: yes, maybe and no, but not taking the answer back', () => {
     expect(trashesInvitation('answered', 'ACCEPTED')).toBe(true)
     expect(trashesInvitation('answered', 'TENTATIVE')).toBe(true)

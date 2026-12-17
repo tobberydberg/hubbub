@@ -8,6 +8,8 @@ All notable changes to Hubbub are documented here. The format follows
 
 ### Added
 
+- **Move an invitation's mail to Trash after Yes or Maybe**: a fourth choice in Settings › Mail › Invitations
+  and rules, between "after accepting" and "after any answer", so a mail you said No to stays.
 - **Several pictures in one message show as a grid**, as in Teams: two by two, as wide as the message
   allows; of three, the third across the full width; of five or more, the first four, the fourth saying how
   many more. Click one to open it in the viewer and step through the conversation's files as before;

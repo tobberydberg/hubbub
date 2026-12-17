@@ -646,6 +646,7 @@
       "sub": "Yes, Maybe or No on the invitation in the mail. The mail goes to Trash (with Undo), not away for good.",
       "keep": "Keep the mail",
       "accepted": "Move it to Trash after accepting",
+      "attending": "Move it to Trash after Yes or Maybe",
       "answered": "Move it to Trash after any answer"
     },
     "identities": {

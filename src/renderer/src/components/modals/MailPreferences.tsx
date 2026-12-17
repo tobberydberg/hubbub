@@ -287,6 +287,7 @@ export function InvitationTrashRow() {
       >
         <option value="off">{t('mailPrefs.inviteTrash.keep')}</option>
         <option value="accepted">{t('mailPrefs.inviteTrash.accepted')}</option>
+        <option value="attending">{t('mailPrefs.inviteTrash.attending')}</option>
         <option value="answered">{t('mailPrefs.inviteTrash.answered')}</option>
       </select>
     </Row>

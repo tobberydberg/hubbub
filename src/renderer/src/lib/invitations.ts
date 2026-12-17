@@ -350,11 +350,12 @@ export function invitationGlance(ics: string): { uid?: string; summary?: string;
 }
 
 /** What Settings → Mail says to do with an invitation's mail once it's answered from the mail */
-export type InviteTrash = 'off' | 'accepted' | 'answered'
+export type InviteTrash = 'off' | 'accepted' | 'attending' | 'answered'
 
-/** Whether this answer moves the invitation's mail to Trash: a yes, or any answer, as chosen */
+/** Whether this answer moves the invitation's mail to Trash: a yes, a yes or maybe, or any answer, as chosen */
 export function trashesInvitation(setting: InviteTrash, answer: Answer): boolean {
   if (setting === 'accepted') return answer === 'ACCEPTED'
+  if (setting === 'attending') return answer === 'ACCEPTED' || answer === 'TENTATIVE'
   if (setting === 'answered') return answer === 'ACCEPTED' || answer === 'TENTATIVE' || answer === 'DECLINED'
   return false
 }

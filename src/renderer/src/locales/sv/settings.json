@@ -646,6 +646,7 @@
       "sub": "Ja, Kanske eller Nej på inbjudan i meddelandet. Meddelandet flyttas till papperskorgen (med Ångra), inte bort för gott.",
       "keep": "Behåll meddelandet",
       "accepted": "Flytta till papperskorgen efter tacka ja",
+      "attending": "Flytta till papperskorgen efter Ja eller Kanske",
       "answered": "Flytta till papperskorgen efter alla svar"
     },
     "identities": {
