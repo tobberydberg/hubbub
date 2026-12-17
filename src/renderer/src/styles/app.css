@@ -1313,6 +1313,124 @@ a:hover {
   background: var(--center-channel-bg);
   box-shadow: var(--elevation-2);
 }
+/* Several pictures sent together, as a grid (Settings → Appearance → Conversations): two columns as wide as
+   the message allows (narrower windows get smaller tiles, never one column); of three, the third across */
+.attachment-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  width: 640px;
+  max-width: 100%;
+}
+.attachment-tile {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--cc-08);
+  cursor: zoom-in;
+  outline: 0 solid transparent;
+}
+.attachment-tile.wide {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 7;
+}
+.attachment-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.attachment-tile:hover,
+.attachment-tile:focus-visible {
+  outline: 2px solid var(--button-bg);
+  outline-offset: -2px;
+}
+/* The name and size along the bottom, on a dark gradient, when pointed at */
+.attachment-tile .tile-caption {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  padding: 20px 10px 7px;
+  background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.72));
+  color: #fff;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 120ms ease;
+  pointer-events: none;
+}
+.attachment-tile .tile-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.attachment-tile .tile-size {
+  flex-shrink: 0;
+  white-space: pre;
+}
+.attachment-tile .attachment-actions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 2px;
+  border-radius: var(--radius);
+  background: var(--center-channel-bg);
+  box-shadow: var(--elevation-2);
+  transition: opacity 120ms ease;
+}
+.attachment-tile:hover .tile-caption,
+.attachment-tile:focus-within .tile-caption,
+.attachment-tile:hover .attachment-actions,
+.attachment-tile:focus-within .attachment-actions {
+  opacity: 1;
+}
+/* Of five or more, the fourth says how many more */
+.attachment-tile.more::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.55);
+}
+.attachment-tile .tile-more {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 26px;
+  font-weight: 600;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.4);
+}
+/* The message's other files, as cards under the pictures, as wide as they are */
+.attachments .attachment-rest {
+  max-width: 640px;
+  margin-top: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .attachment-tile .tile-caption,
+  .attachment-tile .attachment-actions {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .attachment-tile {
+    border: 1px solid CanvasText;
+  }
+  .attachment-tile:hover,
+  .attachment-tile:focus-visible {
+    outline-color: Highlight;
+  }
+  .attachment-tile .tile-caption {
+    background: Canvas;
+    color: CanvasText;
+  }
+}
 
 .jump-new {
   position: absolute;

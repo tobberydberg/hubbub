@@ -137,6 +137,12 @@ start with `//` to send a message that begins with `/`.
 - **Typing**: "Alice is typing…" under the message box, both ways with Talk on the web.
 - **Link previews** under messages with a link, fetched by your Nextcloud server (so the site never sees
   you). Turn them off in Settings → Appearance.
+- **Several pictures sent together** show as a grid, two by two (of three, the third across the full width;
+  of five or more, the first four, the fourth saying how many more). Click one to open it in the viewer and
+  step through the others; pointing at one shows its name and size, **Download** and **⋯**. Other files of
+  the same message keep their cards, under the pictures. A picture sent on its own always shows large.
+  Settings → Appearance → Conversations → **Several pictures in one message** switches back to **File
+  cards**.
 - **Summaries and translation**: with AI on your server, sum up what you missed (a button in the header, and
   a bar when there's a lot unread), sum up a thread, or translate a message.
 - **Shared items**: the button in the header lists everything shared in the conversation: pictures, files,
