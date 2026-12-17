@@ -17,7 +17,7 @@ import { LanguageSection } from './LanguageSection'
 import { RailSettings } from './RailSettings'
 import { CallControlSettings, CallViewSettings } from './CallViewSettings'
 import { NotificationKinds } from './NotificationKinds'
-import { More, Row, Section } from './ui'
+import { Choice, More, Row, Section } from './ui'
 
 // Settings → Appearance, Notifications, and Chat and calls.
 
@@ -70,14 +70,15 @@ export function AppearancePage() {
           <Toggle on={prefs.linkPreviews} onChange={(v) => prefs.set({ linkPreviews: v })} />
         </Row>
         <Row title={t('appearance.groupedPictures.title')} sub={t('appearance.groupedPictures.sub')}>
-          <select
-            className="setting-select"
+          <Choice<GroupedPictures>
+            label={t('appearance.groupedPictures.title')}
             value={prefs.groupedPictures}
-            onChange={(e) => prefs.set({ groupedPictures: e.target.value as GroupedPictures })}
-          >
-            <option value="grid">{t('appearance.groupedPictures.grid')}</option>
-            <option value="cards">{t('appearance.groupedPictures.cards')}</option>
-          </select>
+            options={[
+              { value: 'grid', label: t('appearance.groupedPictures.grid') },
+              { value: 'cards', label: t('appearance.groupedPictures.cards') }
+            ]}
+            onChange={(v) => prefs.set({ groupedPictures: v })}
+          />
         </Row>
       </Section>
       <Section page="appearance" id="left-bar">

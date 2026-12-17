@@ -20,6 +20,59 @@ export function Row({ title, sub, children }: { title: string; sub?: ReactNode; 
   )
 }
 
+/**
+ * A few choices side by side, the chosen one filled (a segmented switch): a radio group named by its
+ * setting's title, arrow keys moving between the choices
+ */
+export function Choice<T extends string>({
+  label,
+  value,
+  options,
+  onChange
+}: {
+  label: string
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+}) {
+  return (
+    <div
+      className="setting-choice"
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={(e) => {
+        const step =
+          e.key === 'ArrowRight' || e.key === 'ArrowDown'
+            ? 1
+            : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+              ? -1
+              : 0
+        if (!step) return
+        e.preventDefault()
+        const i = options.findIndex((o) => o.value === value)
+        const next = options[(i + step + options.length) % options.length]
+        onChange(next.value)
+        ;(e.currentTarget.querySelector(`[data-value="${next.value}"]`) as HTMLElement | null)?.focus()
+      }}
+    >
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          data-value={o.value}
+          aria-checked={o.value === value}
+          tabIndex={o.value === value ? 0 : -1}
+          className={o.value === value ? 'on' : ''}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** The sections of the page shown that are drawn (all when it isn't split), and whether there's only one */
 export const SectionsShown = createContext<{ only: Set<string> | null; single: boolean }>({
   only: null,
