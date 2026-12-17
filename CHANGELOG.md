@@ -161,6 +161,10 @@ All notable changes to Hubbub are documented here. The format follows
   with two dots while Nextcloud keeps it as one letter. Hubbub now uses the id the server gives the new
   file, and sends every name it uploads (in chat, mail, Files and the Assistant) in the form Nextcloud keeps.
   A picture chosen for a tool also shows large, whole, with its name and size; click it to see it full size.
+- **Yes, Maybe and No on invitations that don't say you haven't answered**: an invitation that lists you
+  without an answer at all (no PARTSTAT, which some calendars leave out) had no answer buttons; it now counts
+  as not answered yet, as the calendar standard says, and shows them. An event that doesn't list you among
+  the invited people still has none.
 - **"Show the call window" brings the popped-out call forward again**: from the sidebar, the call button and
   the conversation's header it did nothing when that window was minimised, behind Hubbub's main window or
   behind another app. It now restores it and brings it to the front, as **Back to the call** in the mini call

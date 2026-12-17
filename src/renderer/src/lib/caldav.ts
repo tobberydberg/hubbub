@@ -98,8 +98,13 @@ export interface CalendarEvent {
   status?: string
   organizer?: EventPerson
   attendees: EventPerson[]
-  /** The user's answer when invited by someone else */
+  /** The user's answer when invited by someone else (none given yet is NEEDS-ACTION) */
   myAnswer?: Answer
+  /**
+   * The organizer gets no answers for it: Nextcloud sends them nothing (their SCHEDULE-AGENT=CLIENT), or
+   * Microsoft's organizer asked for none (responseRequested false)
+   */
+  noReplies?: boolean
   /** Reminders, in minutes before the start */
   reminders: number[]
   /** Shown as free (TRANSP:TRANSPARENT): doesn't block the time */
@@ -398,6 +403,8 @@ export function eventFrom(
   // invitation came to an alias your calendar didn't know yet. The answer you gave counts.
   const asMe = attendees.filter((a) => a.isMe)
   const me = asMe.find((a) => a.answer && a.answer !== 'NEEDS-ACTION') ?? asMe[0]
+  const noReplies =
+    String(organizerProp?.getParameter('schedule-agent') ?? '').toUpperCase() === 'CLIENT' && !organizer?.isMe
 
   const reminders: number[] = []
   for (const alarm of vevent.getAllSubcomponents('valarm')) {
@@ -428,7 +435,9 @@ export function eventFrom(
     status: vevent.getFirstPropertyValue('status')?.toString().toUpperCase(),
     organizer,
     attendees,
-    myAnswer: me && !organizer?.isMe ? me.answer : undefined,
+    // Without a PARTSTAT an invitee hasn't answered (RFC 5545: NEEDS-ACTION is the default)
+    myAnswer: me && !organizer?.isMe ? (me.answer ?? 'NEEDS-ACTION') : undefined,
+    ...(noReplies ? { noReplies: true } : {}),
     reminders: reminders.filter((m) => m >= 0).sort((a, b) => a - b),
     ...(transparent ? { free: true } : {}),
     ...(noForward ? { noForward: true } : {}),

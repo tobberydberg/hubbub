@@ -304,6 +304,47 @@ END:VCALENDAR
     expect(parseEvents(twice, ctx)[0].myAnswer).toBe('DECLINED')
   })
 
+  /** One event in a REPORT answer, with these lines in its VEVENT */
+  const oneEvent = (lines: string): string => `<?xml version="1.0"?>
+<d:multistatus xmlns:d="DAV:" xmlns:cal="urn:ietf:params:xml:ns:caldav">
+ <d:response><d:href>/remote.php/dav/calendars/alice/work/one.ics</d:href><d:propstat><d:prop><cal:calendar-data>BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+UID:one
+SUMMARY:Design review
+DTSTART:20261127T090000Z
+DTEND:20261127T100000Z
+${lines}
+END:VEVENT
+END:VCALENDAR
+</cal:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>
+</d:multistatus>`
+
+  it('takes an invitee without an answer (no PARTSTAT) as not answered yet', () => {
+    const [e] = parseEvents(
+      oneEvent(
+        'ORGANIZER;CN=Bob Test:mailto:bob@example.test\nATTENDEE;CN=Alice Test:mailto:alice@example.test'
+      ),
+      ctx
+    )
+    expect(e.myAnswer).toBe('NEEDS-ACTION')
+  })
+
+  it('gives no answer to someone who isn’t among the invitees, or who organizes it', () => {
+    const notInvited = 'ORGANIZER;CN=Bob Test:mailto:bob@example.test\nATTENDEE:mailto:carol@example.test'
+    expect(parseEvents(oneEvent(notInvited), ctx)[0].myAnswer).toBeUndefined()
+    const organizing = 'ORGANIZER:mailto:alice@example.test\nATTENDEE:mailto:alice@example.test'
+    expect(parseEvents(oneEvent(organizing), ctx)[0].myAnswer).toBeUndefined()
+  })
+
+  it('notes when the organizer gets no answers from Nextcloud (SCHEDULE-AGENT=CLIENT)', () => {
+    const quiet =
+      'ORGANIZER;SCHEDULE-AGENT=CLIENT:mailto:bob@example.test\nATTENDEE:mailto:alice@example.test'
+    expect(parseEvents(oneEvent(quiet), ctx)[0].noReplies).toBe(true)
+    const told = 'ORGANIZER:mailto:bob@example.test\nATTENDEE:mailto:alice@example.test'
+    expect(parseEvents(oneEvent(told), ctx)[0].noReplies).toBeUndefined()
+  })
+
   it('reads event data with the line endings encoded, as Nextcloud sends it', () => {
     const encoded = report.replace(/\n(?=[A-Z ])/g, '&#13;\n')
     expect(parseEvents(encoded, ctx).map((e) => e.uid)).toEqual(events.map((e) => e.uid))
