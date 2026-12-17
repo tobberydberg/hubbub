@@ -875,6 +875,7 @@ function PickTimeModal({ modal }: { modal: Extract<ModalState, { type: 'pick-tim
 
 function ConfirmModal({ modal }: { modal: Extract<ModalState, { type: 'confirm' }> }) {
   const { t } = useTranslation(['modals', 'common'])
+  const [checked, setChecked] = useState(modal.check?.checked !== false)
   const cancel = (): void => {
     close()
     modal.onCancel?.()
@@ -894,7 +895,7 @@ function ConfirmModal({ modal }: { modal: Extract<ModalState, { type: 'confirm' 
             autoFocus
             onClick={() => {
               close()
-              modal.onConfirm()
+              modal.onConfirm(checked)
             }}
           >
             {modal.confirmLabel}
@@ -903,6 +904,12 @@ function ConfirmModal({ modal }: { modal: Extract<ModalState, { type: 'confirm' 
       }
     >
       <p>{modal.body}</p>
+      {modal.check && (
+        <label className="perm-row confirm-check">
+          <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+          {modal.check.label}
+        </label>
+      )}
     </Modal>
   )
 }

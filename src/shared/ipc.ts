@@ -824,6 +824,8 @@ export interface HubbubApi {
       body?: string
       etag?: string | null
       destination?: string
+      /** PUT, DELETE: no scheduling reply to the organizer (Schedule-Reply: F) */
+      noReply?: boolean
     }
   ): Promise<{
     status: number

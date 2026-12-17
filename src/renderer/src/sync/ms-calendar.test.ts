@@ -156,6 +156,15 @@ describe('removing a meeting from a Microsoft calendar', () => {
     expect(sent[0].body).toEqual({ sendResponse: true })
   })
 
+  it('only deletes it, without declining, when you say not to tell the organizer', async () => {
+    await ms.removeMsEvent('srv', asShown(), false, false)
+    await ms.removeMsEvent('srv', asShown(), true, false)
+    expect(posts()).toEqual([
+      'DELETE /me/calendars/cal1/events/master1',
+      'DELETE /me/calendars/cal1/events/occ1'
+    ])
+  })
+
   it('deletes only one occurrence when asked to', async () => {
     await ms.removeMsEvent('srv', asShown(), true)
     expect(posts()).toEqual([

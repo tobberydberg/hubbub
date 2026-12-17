@@ -482,6 +482,12 @@ export async function davObject(
     etag?: string | null
     /** MOVE: the calendar the event goes to */
     destination?: string
+    /**
+     * PUT, DELETE: the server sends no scheduling reply for it (RFC 6638's Schedule-Reply: F, which
+     * sabre/dav's and Nextcloud's schedule plugins honour): an invitee's delete or change tells the
+     * organizer nothing
+     */
+    noReply?: boolean
   }
 ): Promise<DavObject> {
   const url = calendarUrl(creds, userId, req.href)
@@ -501,6 +507,7 @@ export async function davObject(
   } else if (req.method === 'DELETE' && req.etag) {
     headers['If-Match'] = req.etag
   }
+  if (req.noReply && (req.method === 'PUT' || req.method === 'DELETE')) headers['Schedule-Reply'] = 'F'
   // Always checked with the server: the calendar sends no caching rules, so Chromium would keep an
   // event for a while by guessing, and a change would then be made to an old version (412 on saving)
   if (req.method === 'GET') headers['Cache-Control'] = 'no-cache'

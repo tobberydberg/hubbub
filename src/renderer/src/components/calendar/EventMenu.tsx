@@ -112,6 +112,8 @@ export function EventMenu({
   const confirmDelete = (onlyThis: boolean): void => {
     // Someone else's meeting is removed from the calendar; its organizer may be told you declined
     const others = rights.others
+    const tells = others && removalTells(accountId, event)
+    const organizerName = event.organizer?.name || event.organizer?.email || ''
     setApp({
       modal: {
         type: 'confirm',
@@ -133,20 +135,16 @@ export function EventMenu({
                 date: formatDate(event.start, { weekday: 'long' })
               })
             : t('menu.deleteBody', { title: event.title }),
-          others
-            ? removalTells(accountId, event)
-              ? t('menu.organizerTold', { name: event.organizer?.name || event.organizer?.email || '' })
-              : ''
-            : event.attendees.length
-              ? t('menu.inviteesTold')
-              : ''
+          !others && event.attendees.length ? t('menu.inviteesTold') : ''
         ]
           .filter(Boolean)
           .join(' '),
         confirmLabel: others ? t('menu.removeConfirm') : t('common:actions.delete'),
         danger: true,
+        // Where the organizer would be told you declined, you choose whether they are
+        ...(tells ? { check: { label: t('menu.tellOrganizer', { name: organizerName }) } } : {}),
         // Gone at once, with Undo for a few seconds before it's deleted
-        onConfirm: () => deleteInBackground(accountId, event, onlyThis)
+        onConfirm: (tell) => deleteInBackground(accountId, event, onlyThis, !tells || tell !== false)
       }
     })
   }

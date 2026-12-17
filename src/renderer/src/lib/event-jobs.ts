@@ -26,6 +26,8 @@ export interface EventJob {
   event: CalendarEvent
   /** A delete of one occurrence of a series only */
   onlyThis?: boolean
+  /** A delete of someone else's meeting without telling its organizer you declined */
+  tell?: false
   /** Why it failed */
   error?: string
 }

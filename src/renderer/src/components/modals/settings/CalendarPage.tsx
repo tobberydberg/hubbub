@@ -31,6 +31,16 @@ export function CalendarPage() {
       <Section page="calendar" id="access">
         <CalendarUse />
         <DefaultCalendars />
+        <Row title={t('calendar.deletedEvents.title')} sub={t('calendar.deletedEvents.sub')}>
+          <select
+            className="setting-select"
+            value={prefs.deletedEvents}
+            onChange={(e) => prefs.set({ deletedEvents: e.target.value as 'trash' | 'forGood' })}
+          >
+            <option value="trash">{t('calendar.deletedEvents.trash')}</option>
+            <option value="forGood">{t('calendar.deletedEvents.forGood')}</option>
+          </select>
+        </Row>
         <p className="help settings-see">
           <Trans
             t={t}

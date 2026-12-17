@@ -626,6 +626,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ['index.meetingNotesEditable'],
     ['meetingNotesEditable']
   ),
+  e('calendar', 'access', 'calendar.deletedEvents.title', ['index.deletedEvents'], ['deletedEvents']),
   e('calendar', 'places', 'calendar.placeLookup.title', ['index.placeLookup'], ['placeLookup']),
   e('calendar', 'places', 'calendar.mapService.title', ['index.mapService'], ['mapService']),
   e('calendar', 'addresses', 'settingsTidy.sections.addresses', ['index.addresses']),

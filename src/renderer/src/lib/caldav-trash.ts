@@ -31,6 +31,8 @@ export function isTrashConflict(status: number, body: string): boolean {
 export interface TrashedEvent {
   href: string
   calendarUri: string
+  /** Its iCalendar text, as it was when deleted */
+  ics: string
 }
 
 /** The UIDs in an event's iCalendar text (the series and its changed occurrences share one) */
@@ -50,7 +52,7 @@ export function trashedWithUid(xml: string, uid: string, calendarUri: string): T
     const from = decode(text('calendar-uri', response))
     const data = decode(text('calendar-data', response).replace(/^<!\[CDATA\[|\]\]>$/g, ''))
     if (!href || from !== calendarUri || !uidsIn(data).includes(uid)) continue
-    out.push({ href, calendarUri: from })
+    out.push({ href, calendarUri: from, ics: data })
   }
   return out
 }

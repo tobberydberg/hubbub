@@ -232,6 +232,7 @@ export type DavReq = {
   body?: string
   etag?: string | null
   destination?: string
+  noReply?: boolean
 }
 export type DavRes = { status: number; body: string; etag: string | null; retryAfter?: number }
 

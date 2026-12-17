@@ -575,6 +575,7 @@
     "labelDeleted": "Deleted {{title}}",
     "deleted": "Event deleted",
     "deleteFailed": "The event couldn’t be deleted: {{error}}",
+    "keptInTrash": "“{{title}}” was deleted, but it stays in Nextcloud’s trash bin: it couldn’t be taken out of it",
     "deletedElsewhere": "It was deleted elsewhere meanwhile.",
     "changedWhileOffline": "It was changed elsewhere while you were offline, so your change wasn’t made.",
     "cantSend": "Hubbub can’t send this change",

@@ -36,6 +36,8 @@ export interface EventSaveData {
 export interface EventDeleteData {
   event: CalendarEvent
   onlyThis: boolean
+  /** false: someone else's meeting goes without its organizer being told (Schedule-Reply: F) */
+  tell?: boolean
 }
 
 export interface EventMoveData {

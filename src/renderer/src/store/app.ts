@@ -166,7 +166,9 @@ export type ModalState =
       body: string
       confirmLabel: string
       danger?: boolean
-      onConfirm: () => void
+      /** A box to tick under the question (ticked unless `checked` is false); onConfirm gets its state */
+      check?: { label: string; checked?: boolean }
+      onConfirm: (checked?: boolean) => void
       onCancel?: () => void
     }
   | { type: 'image'; src: string; name: string; link?: string }

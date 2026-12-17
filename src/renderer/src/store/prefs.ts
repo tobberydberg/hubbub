@@ -171,6 +171,11 @@ export interface PrefsState {
   placeLookup: boolean
   /** Where "Open in map" shows an event's place */
   mapService: MapService
+  /**
+   * What a Nextcloud event deleted in Hubbub becomes: kept in Nextcloud's calendar trash bin (restorable for
+   * a while), or deleted for good (taken out of the trash bin straight away)
+   */
+  deletedEvents: 'trash' | 'forGood'
   /** A strip in the chat sidebar for the next meeting with a call, from 10 minutes before */
   meetingStrip: boolean
   /**
@@ -506,6 +511,7 @@ export const usePrefs = create<PrefsState>()(
       eventTalk: true,
       placeLookup: false,
       mapService: 'osm',
+      deletedEvents: 'trash',
       mailInvitations: {},
       mailInvitesSeen: {},
       mailInvitationSource: {},
