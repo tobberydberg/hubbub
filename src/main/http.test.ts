@@ -705,6 +705,16 @@ describe('contacts', () => {
     expect((last().init as { timeoutMs?: number }).timeoutMs).toBe(CONTACTS_TIMEOUT)
   })
 
+  it('asks for the fields a list needs, without pictures, when only listing', async () => {
+    serve.mockImplementationOnce(() => text('', 207))
+    await davContacts(creds, 'anna', 'z-server-generated--system/', undefined, true)
+    const body = String(last().init.body)
+    for (const f of ['UID', 'FN', 'EMAIL', 'ORG']) expect(body).toContain(`<card:prop name="${f}"/>`)
+    expect(body).not.toContain('PHOTO')
+    expect(body).not.toContain('<card:address-data/>')
+    expect(body).not.toContain('card:filter')
+  })
+
   it('looks for one card by UID, escaped in the query', async () => {
     serve.mockImplementationOnce(() => text('', 207))
     await davContacts(creds, 'anna', 'z-server-generated--system/', 'a"b<c>&\'')

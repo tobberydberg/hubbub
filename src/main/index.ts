@@ -630,14 +630,15 @@ function registerIpc(): void {
     if (!account) throw new Error('Unknown account')
     return davAddressBooks(getCredentials(accountId), account.userId)
   })
-  handle('dav:contacts', (accountId: string, href: string, uid?: string) => {
+  handle('dav:contacts', (accountId: string, href: string, uid?: string, listOnly?: boolean) => {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
     return davContacts(
       getCredentials(accountId),
       account.userId,
       href,
-      typeof uid === 'string' && uid ? uid.slice(0, 256) : undefined
+      typeof uid === 'string' && uid ? uid.slice(0, 256) : undefined,
+      listOnly === true
     )
   })
   handle('dav:card', (accountId: string, req: Parameters<typeof davCard>[2]) => {

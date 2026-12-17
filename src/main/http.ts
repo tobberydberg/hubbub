@@ -307,15 +307,20 @@ export async function davAddressBooks(creds: Credentials, userId: string): Promi
 /** How long a whole address book may take to start coming */
 export const CONTACTS_TIMEOUT = 120_000
 
+/** What a card needs to be listed: no picture, which can make a large address book many times larger */
+const LIST_FIELDS = ['UID', 'FN', 'N', 'NICKNAME', 'EMAIL', 'TEL', 'ORG', 'TITLE', 'CLOUD']
+
 /**
  * All contacts (vCards) of one of the user's address books as CardDAV XML, or only the one with this UID
- * (a server user's card from the server's own address book, which is too large to read whole); read-only.
+ * (a server user's card from the server's own address book, with everything); read-only. `listOnly` asks
+ * for the fields a list needs (a server that can't, answers with whole cards).
  */
 export async function davContacts(
   creds: Credentials,
   userId: string,
   href: string,
-  uid?: string
+  uid?: string,
+  listOnly = false
 ): Promise<string> {
   const home = new URL(addressBookHome(creds, userId))
   const url = new URL(href, home)
@@ -329,7 +334,11 @@ export async function davContacts(
     ...timing,
     method: 'REPORT',
     headers: { ...authHeaders(creds), Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
-    body: `<?xml version="1.0"?><card:addressbook-query xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav"><d:prop><d:getetag/><card:address-data/></d:prop>${
+    body: `<?xml version="1.0"?><card:addressbook-query xmlns:d="DAV:" xmlns:card="urn:ietf:params:xml:ns:carddav"><d:prop><d:getetag/>${
+      listOnly
+        ? `<card:address-data>${LIST_FIELDS.map((f) => `<card:prop name="${f}"/>`).join('')}</card:address-data>`
+        : '<card:address-data/>'
+    }</d:prop>${
       uid
         ? `<card:filter><card:prop-filter name="UID"><card:text-match match-type="equals">${uid.replace(
             /[&<>"']/g,

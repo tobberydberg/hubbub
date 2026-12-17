@@ -1,13 +1,21 @@
 import { useMemo } from 'react'
 import { nextcloud, type ServerUser } from '@renderer/api/nextcloud'
-import { mergeEveryone, parseContacts, serverPerson, type Contact } from '@renderer/lib/contacts'
+import {
+  mergeEveryone,
+  parseAddressBooks,
+  parseContacts,
+  serverPerson,
+  type Contact
+} from '@renderer/lib/contacts'
 import { useApp } from '@renderer/store/app'
 import { contactsOf, setContactLists, updateContacts, useContacts } from '@renderer/store/contacts'
 import { useMsShown } from './microsoft'
 
 // The people on a server, for Contacts: the users the server lets you see, read a page at a time in the
 // background (a server can have thousands), and searched for on the server while not all of them are read.
-// Someone's card (phone, company, picture) is read from the server's address book when they're opened.
+// Where the server lets you read its address book of its users ("Accounts"), everyone in it is listed too:
+// a server can limit its sharing search to your own groups while its own Contacts app shows everyone.
+// Someone's whole card (with their picture) is read from that address book when they're opened.
 
 const PAGE = 200
 /** 10,000 people; beyond that, searching finds them */
@@ -39,6 +47,48 @@ function addPeople(accountId: string, users: ServerUser[], replace = false): voi
   })
 }
 
+/**
+ * Everyone in the server's address book of its users, without their pictures; null where the server doesn't
+ * let you read it (or has none)
+ */
+async function accountsBook(accountId: string): Promise<Contact[] | null> {
+  try {
+    const book =
+      contactsOf(accountId).books?.find((b) => b.generated === 'system') ??
+      parseAddressBooks(await window.hubbub.addressBooks(accountId)).find((b) => b.generated === 'system')
+    if (!book) return null
+    const listed = parseContacts(await window.hubbub.contacts(accountId, book.href, undefined, true), book)
+    return listed.filter((p) => p.userId)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Adds the people of the server's address book to those known: someone already opened stays as read (also
+ * when the sharing search, read again, no longer lists them: `before` is who was known then)
+ */
+function addListed(accountId: string, listed: Contact[], before: Map<string, Contact>): void {
+  updateContacts(accountId, (c) => {
+    const next = new Map(c.people.map((p) => [p.userId!, p]))
+    for (const card of listed) {
+      const id = card.userId!
+      const had = next.get(id) ?? before.get(id)
+      const entry = { ...card, href: undefined, etag: undefined, vcard: undefined }
+      if (!had) next.set(id, entry)
+      else if (cards.has(`${accountId}/${id}`)) next.set(id, had)
+      else
+        next.set(id, {
+          ...entry,
+          uid: had.uid,
+          name: had.name || entry.name,
+          emails: entry.emails.length ? entry.emails : had.emails
+        })
+    }
+    setContactLists(c, { people: [...next.values()] })
+  })
+}
+
 /** Reads the server's users a page at a time, showing them as they come (again after a while) */
 export function loadServerPeople(accountId: string): Promise<void> {
   const busy = running.get(accountId)
@@ -51,6 +101,7 @@ export function loadServerPeople(accountId: string): Promise<void> {
       c.peopleState = { complete: c.peopleState?.complete ?? false, loading: true }
     })
     const api = nextcloud(accountId)
+    const before = new Map(contactsOf(accountId).people.map((p) => [p.userId!, p]))
     const all: ServerUser[] = []
     let complete = false
     try {
@@ -66,6 +117,12 @@ export function loadServerPeople(accountId: string): Promise<void> {
         }
       }
       if (!first) addPeople(accountId, all, true)
+      // Then everyone in the server's address book, also those its sharing search leaves out
+      const listed = await accountsBook(accountId)
+      if (listed) {
+        addListed(accountId, listed, before)
+        complete = true
+      }
       readAt.set(accountId, Date.now())
       updateContacts(accountId, (c) => {
         c.peopleState = { complete, loading: false }

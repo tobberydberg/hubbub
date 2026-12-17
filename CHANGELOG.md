@@ -147,6 +147,10 @@ All notable changes to Hubbub are documented here. The format follows
   Nextcloud's **Recently contacted** that are no one else there, and not you (marked with a small clock), groups made
   in Apple Contacts show as groups with their members instead of as people, and search finds phone numbers
   however they're written. A large address book may take the server up to two minutes to start sending.
+- **People on the server is everyone in Nextcloud's "Accounts"**: a server can limit its sharing search to
+  your own groups, and Hubbub listed only the people that search gave (43 of 144, say). Where the server
+  lets you read its address book of its users, as Nextcloud's own Contacts does under Accounts, everyone in
+  it is listed, without their pictures until you open them, so a large server stays quick.
 - **A contact's buttons fit**: Message, Call, Email, Meeting, Mail rule… and Everything with them were
   squeezed into one row, and the longer labels spilled out of their buttons. Each now keeps the width of its
   label and the row wraps instead, on a contact's card, a person's panel and profile cards.
