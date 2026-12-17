@@ -65,8 +65,13 @@ All notable changes to Hubbub are documented here. The format follows
   instead of dotted lines into each one. **Preview of the message** now applies there too: off, one line or two.
 - **A shorter right-click menu in Mail**: the everyday actions stay at the top (Reply, Reply all, Forward,
   Mark as read or unread, Star, Labels, Snooze, Move to, Archive, Delete), and the rest is grouped in **Share
-  and create ›**, **Junk and blocking ›** and **More ›**, which open beside it. Any menu in Hubbub that is
-  taller than the window now scrolls instead of running off the screen.
+  and create ›**, **Junk and blocking ›** and **More ›**, which open beside it. **Labels ›**, **Snooze ›**,
+  **Move to ›** and **Copy to ›** open beside it too, instead of in the menu's place, with the same field to
+  type part of a name and the same tick boxes, times and **Manage labels…**. As on a Mac or in Outlook, a
+  list beside the menu opens when you rest the mouse on its item and switches when you rest on another, and
+  crossing other items on the way into the open list doesn't switch it; <kbd>→</kbd> opens one from the
+  keyboard and <kbd>←</kbd> or <kbd>Esc</kbd> goes back. Any menu in Hubbub that is taller than the window
+  now scrolls instead of running off the screen.
 - **A contact's mail rules**: a contact's card lists **Mail rules for** them, the rules that name one of
   their addresses as the sender ("Mail from anna@example.com and 2 others"). **Edit** opens the rule in
   **Settings → Mail → Rules**, ready to change; **Remove** takes them out of the rule. When they're the only

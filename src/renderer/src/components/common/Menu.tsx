@@ -247,17 +247,14 @@ interface ItemProps {
   checked?: boolean
   hint?: string
   disabled?: boolean
-  /** It opens a list to choose from in the menu's place (›) */
-  more?: boolean
 }
 
-export function MenuItem({ icon, label, onClick, danger, checked, hint, disabled, more }: ItemProps) {
+export function MenuItem({ icon, label, onClick, danger, checked, hint, disabled }: ItemProps) {
   return (
     <button
       className={`menu-item${danger ? ' danger' : ''}`}
       role={checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
       aria-checked={checked}
-      aria-haspopup={more ? 'menu' : undefined}
       tabIndex={-1}
       onClick={onClick}
       disabled={disabled}
@@ -266,7 +263,6 @@ export function MenuItem({ icon, label, onClick, danger, checked, hint, disabled
       <span>{label}</span>
       {checked && <Check size={16} className="menu-check" />}
       {hint && <span className="menu-hint">{hint}</span>}
-      {more && <ChevronRight size={16} className="menu-sub-chevron" aria-hidden />}
     </button>
   )
 }

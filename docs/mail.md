@@ -150,6 +150,13 @@ account's own password.
   download as .eml, print). On a conversation's row, replying, forwarding and the like use its newest
   message, as the reader does, and the rest act on the whole conversation. A menu taller than the window
   scrolls.
+- **Lists beside the menu**: an item with **›** opens its list beside the menu once the mouse rests on it
+  (or when you click it, or press <kbd>→</kbd> or <kbd>Enter</kbd>), as on a Mac or in Outlook. Resting on
+  another item opens that one's list instead; on the way into an open list you can cross other items
+  without it switching. **Labels ›**, **Move to ›** and **Copy to ›** have a field at the top: type part of a
+  name to narrow the list (pointing into the list puts the typing there too), <kbd>↓</kbd> goes to the list,
+  and <kbd>←</kbd> or <kbd>Esc</kbd> goes back to the menu. **Snooze ›** has the times and **Choose a
+  time…**.
 - **Preview of the message**: under its subject, each row shows the first words of the message on one line.
   **Settings → Mail → Reading → Preview of the message** shows two lines instead, or turns it off: rows are
   then shorter and the sender's picture smaller, so many more messages fit.
