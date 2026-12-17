@@ -74,8 +74,18 @@ View and tasks).
   new values the same way while it's saved. A Talk conversation is offered for events in your Nextcloud
   calendars (a Microsoft 365 calendar has Teams).
 - **Delete** takes the event away at once, with **Undo** for a few seconds before it's really deleted;
-  if deleting fails it comes back and a message says why. Offline, saves and deletes wait with your
-  other changes.
+  if deleting fails it comes back and a message says why (with the server's own reason). Offline, saves
+  and deletes wait with your other changes. Any event in a calendar you can change can be deleted.
+- **Remove from calendar** is Delete for a meeting someone else organizes (an invitation, or one you
+  added from a mail): it goes from your calendar, this occurrence or all of them, and can't be edited. Where
+  it's so, the question says the organizer is told you declined: Nextcloud tells them itself when you're
+  among the invited people at an address your Nextcloud account has; in a Microsoft 365 calendar Hubbub
+  declines it first (removing alone tells the organizer nothing there), unless the organizer asked for no
+  answers.
+- **Nextcloud's trash bin**: a deleted event stays in Nextcloud's calendar trash bin for a while (restore
+  it in Nextcloud Calendar). Nextcloud refuses to delete an event while an older deleted copy of the same
+  name is in the trash bin; Hubbub then deletes that copy for good, when it's certainly the same event
+  from the same calendar of yours, and deletes the event.
 - **Drag an event** to another time or day (in the day, week and month views); a click that doesn't move
   still opens it. Hovering shows grips on its top and bottom edges: drag one to change when it starts or
   ends. In the month view and the all-day row, drag the end of an all-day or multi-day event to make it
@@ -87,7 +97,8 @@ View and tasks).
   be dragged: the pointer says why.
 - **Right-click** an event to answer it, edit it, move it to another calendar, cut, copy or duplicate it,
   email or message the people invited, copy its details, forward the invitation, open it in Nextcloud
-  Calendar, or delete it (one occurrence or the whole series). Right-click a free time to paste.
+  Calendar, or delete it (one occurrence or the whole series; **Remove from calendar** for someone else's
+  meeting). Right-click a free time to paste.
 
 An event you change keeps its own time zone, so a series keeps its hour through summer time wherever you
 are.

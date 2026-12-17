@@ -42,7 +42,8 @@ import {
   openInNextcloud,
   participantEmails,
   participantUsers,
-  pasteEvent
+  pasteEvent,
+  removalTells
 } from '@renderer/sync/event-actions'
 import { forwardMode } from '@renderer/sync/event-forward'
 import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sync/meeting-info'
@@ -109,14 +110,22 @@ export function EventMenu({
   )
 
   const confirmDelete = (onlyThis: boolean): void => {
+    // Someone else's meeting is removed from the calendar; its organizer may be told you declined
+    const others = rights.others
     setApp({
       modal: {
         type: 'confirm',
-        title: onlyThis
-          ? t('menu.deleteOccurrence')
-          : event.recurrenceId
-            ? t('menu.deleteSeries')
-            : t('menu.deleteEvent'),
+        title: others
+          ? onlyThis
+            ? t('menu.removeOccurrence')
+            : event.recurrenceId
+              ? t('menu.removeSeries')
+              : t('menu.removeEvent')
+          : onlyThis
+            ? t('menu.deleteOccurrence')
+            : event.recurrenceId
+              ? t('menu.deleteSeries')
+              : t('menu.deleteEvent'),
         body: [
           onlyThis
             ? t('menu.deleteBodyOn', {
@@ -124,11 +133,17 @@ export function EventMenu({
                 date: formatDate(event.start, { weekday: 'long' })
               })
             : t('menu.deleteBody', { title: event.title }),
-          event.attendees.length ? t('menu.inviteesTold') : ''
+          others
+            ? removalTells(accountId, event)
+              ? t('menu.organizerTold', { name: event.organizer?.name || event.organizer?.email || '' })
+              : ''
+            : event.attendees.length
+              ? t('menu.inviteesTold')
+              : ''
         ]
           .filter(Boolean)
           .join(' '),
-        confirmLabel: t('common:actions.delete'),
+        confirmLabel: others ? t('menu.removeConfirm') : t('common:actions.delete'),
         danger: true,
         // Gone at once, with Undo for a few seconds before it's deleted
         onConfirm: () => deleteInBackground(accountId, event, onlyThis)
@@ -320,12 +335,12 @@ export function EventMenu({
         />
       )}
 
-      {rights.edit && (
+      {rights.remove && (
         <>
           <MenuSeparator />
           <MenuItem
             icon={<Trash2 size={18} />}
-            label={t('menu.delete')}
+            label={rights.others ? t('menu.remove') : t('menu.delete')}
             danger
             hint={event.recurrenceId ? '›' : undefined}
             onClick={() => (event.recurrenceId ? setSub('delete') : act(() => confirmDelete(false))())}

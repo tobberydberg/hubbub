@@ -308,6 +308,8 @@ export interface GraphEvent {
   organizer?: GraphAddress | null
   attendees?: (GraphAddress & { type?: string; status?: { response?: string } })[]
   responseStatus?: { response?: string }
+  /** The organizer asks for answers (Graph's default: true) */
+  responseRequested?: boolean
   isReminderOn?: boolean
   reminderMinutesBeforeStart?: number
   type?: 'singleInstance' | 'occurrence' | 'exception' | 'seriesMaster'
@@ -392,6 +394,7 @@ export function graphEvent(e: GraphEvent, calendarHref: string, myEmails: string
     ...(organizer ? { organizer } : {}),
     attendees,
     ...(!e.isOrganizer && organizer && answered ? { myAnswer: answered } : {}),
+    ...(!e.isOrganizer && e.responseRequested === false ? { noReplies: true } : {}),
     reminders:
       e.isReminderOn && e.reminderMinutesBeforeStart !== undefined ? [e.reminderMinutesBeforeStart] : [],
     ...(e.showAs === 'free' ? { free: true } : {}),
@@ -458,6 +461,26 @@ export function msBusyEvents(list: GraphEvent[], calendarHref: string): Calendar
 
 /** The occurrence's own id, from an event's id ("<series path>#<occurrence id>") */
 export const occurrenceIdOf = (e: CalendarEvent): string => e.id.slice(e.id.lastIndexOf('#') + 1)
+
+/** An event's path in Graph, by its calendar and its id there */
+export const msEventPathIn = (calendarId: string, eventId: string): string =>
+  `/me/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`
+
+/**
+ * Where Graph has an event, in the calendar it's in (/me/calendars/{calendar}/events/{id}, which Graph
+ * takes for any of the account's calendars, not only the default one): a single event, or one occurrence
+ * (also one changed on its own, an "exception") by its own id; with `series`, a repeating event's series
+ * (its seriesMaster)
+ */
+export function msEventPath(
+  e: CalendarEvent,
+  series: boolean
+): { ms: string; calendarId: string; eventId: string; path: string } {
+  const ref = parseMsHref(e.href)
+  if (!ref?.id || !ref.event) throw new Error('Not a Microsoft event')
+  const eventId = series && e.recurrenceId ? ref.event : occurrenceIdOf(e)
+  return { ms: ref.ms, calendarId: ref.id, eventId, path: msEventPathIn(ref.id, eventId) }
+}
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 const localDate = (ms: number): string => {

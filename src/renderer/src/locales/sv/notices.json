@@ -277,6 +277,7 @@
     },
     "answerNotPossible": "Det här svaret kan inte ges på en Microsoft-inbjudan",
     "answerNotSent": "Ditt svar kunde inte skickas: {{error}}",
+    "declineNotSent": "Borttagen, men arrangören kunde inte få veta att du tackat nej: {{error}}",
     "contacts": "Microsoft-kontakter",
     "contactsOf": "Microsoft-kontakter · {{email}}",
     "contactNotSaved": "Kontakten kunde inte sparas: {{error}}",

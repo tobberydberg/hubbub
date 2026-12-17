@@ -283,6 +283,7 @@ const api: HubbubApi = {
     invoke('dav:events', accountId, href, start, end, meetings),
   calendarFindByUid: (accountId, calendarHref, uid) => invoke('dav:findByUid', accountId, calendarHref, uid),
   calendarObject: (accountId, req) => invoke('dav:object', accountId, req),
+  calendarTrashed: (accountId, uid) => invoke('dav:trashed', accountId, uid),
   calendarAddresses: (accountId, userId) => invoke('dav:addresses', accountId, userId),
   app: {
     version: () => invoke('app:version'),

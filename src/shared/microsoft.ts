@@ -118,6 +118,8 @@ export interface GraphResponse<T = unknown> {
   status: number
   data: T | null
   error?: string
+  /** Graph's error code (ErrorItemNotFound, ErrorInvalidRequest, …), when it gave one */
+  code?: string
   /** Throttled (429) still after waiting once: the seconds Graph asks to wait */
   retryAfter?: number
 }

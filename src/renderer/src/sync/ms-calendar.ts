@@ -9,6 +9,8 @@ import {
   isMsHref,
   msCalendarHref,
   msEventHref,
+  msEventPath,
+  msEventPathIn,
   occurrenceIdOf,
   parseMsHref,
   shiftedRecurrence,
@@ -23,7 +25,17 @@ import { showToast } from '@renderer/store/app'
 import { useMicrosoft } from '@renderer/store/microsoft'
 import { usePrefs } from '@renderer/store/prefs'
 import { updateCalendars, useCalendar } from '@renderer/store/calendar'
-import { graph, graphAll, msAccount, msAccountsOf, msErrorText, setMsError, useMsShown } from './microsoft'
+import {
+  GraphError,
+  graph,
+  graphAll,
+  graphErrorDetail,
+  msAccount,
+  msAccountsOf,
+  msErrorText,
+  setMsError,
+  useMsShown
+} from './microsoft'
 import { forgetGoneCalendars, syncMsBusy } from './ms-busy'
 import { forgetGoneInto, syncMsBusyInto } from './ms-busy-into'
 import { forgetFocusChoices } from './focus-calendars'
@@ -33,7 +45,7 @@ import { forgetFocusChoices } from './focus-calendars'
 // calendars from elsewhere; events are made, changed, answered and deleted through Graph.
 
 const EVENT_FIELDS =
-  'id,iCalUId,subject,start,end,isAllDay,isCancelled,isOrganizer,showAs,location,body,organizer,attendees,responseStatus,isReminderOn,reminderMinutesBeforeStart,type,seriesMasterId,originalStart,onlineMeeting,allowNewTimeProposals,sensitivity'
+  'id,iCalUId,subject,start,end,isAllDay,isCancelled,isOrganizer,showAs,location,body,organizer,attendees,responseStatus,responseRequested,isReminderOn,reminderMinutesBeforeStart,type,seriesMasterId,originalStart,onlineMeeting,allowNewTimeProposals,sensitivity'
 const HEADERS = { Prefer: 'outlook.timezone="UTC", outlook.body-content-type="text"' }
 /** Read again after this long */
 const MAX_AGE = 5 * 60_000
@@ -199,12 +211,9 @@ async function changed(serverId: string, calendarHref: string): Promise<void> {
   await fillSets(serverId)
 }
 
-const eventPath = (e: CalendarEvent, onlyThis: boolean): { ms: string; path: string } => {
-  const ref = parseMsHref(e.href)
-  if (!ref?.event) throw new Error('Not a Microsoft event')
-  const id = onlyThis || !e.recurrenceId ? occurrenceIdOf(e) : ref.event
-  return { ms: ref.ms, path: `/me/events/${encodeURIComponent(id)}` }
-}
+/** Where Graph has the event: this occurrence (or the single event), or with !onlyThis its whole series */
+const eventPath = (e: CalendarEvent, onlyThis: boolean): { ms: string; path: string } =>
+  msEventPath(e, !onlyThis)
 
 /**
  * Makes or changes an event in a Microsoft calendar, and reads the calendar again; throws when it can't.
@@ -238,17 +247,43 @@ export async function writeMsEvent(
   return href ?? calendarHref
 }
 
-/** Deletes an event (or one occurrence) in a Microsoft calendar, and reads the calendar again; throws when it can't */
+/**
+ * Deletes an event (or one occurrence) in a Microsoft calendar, and reads the calendar again; throws when it
+ * can't. Graph's DELETE tells the invitees only when the organizer deletes (a cancellation); an invitee's
+ * DELETE tells the organizer nothing. So someone else's meeting the organizer wants answers for is
+ * declined first (the organizer is told, as when an invitee deletes it in Nextcloud), then deleted.
+ */
 export async function removeMsEvent(
   serverId: string,
   event: CalendarEvent,
   onlyThis: boolean
 ): Promise<void> {
   const { ms, path } = eventPath(event, onlyThis)
+  // Not told is no reason to keep it: it's deleted anyway, and a notice says the organizer wasn't told
+  let notTold: string | undefined
+  if (msRemovalDeclines(event, calendarsOf(serverId))) {
+    await graph(ms, { method: 'POST', path: `${path}/decline`, body: { sendResponse: true } }).catch(
+      (err: unknown) => {
+        if ((err as { status?: number }).status !== 404) notTold = graphErrorDetail(err)
+      }
+    )
+  }
+  // Declined, Exchange may have taken it out of the calendar already
   await graph(ms, { method: 'DELETE', path }).catch((err: unknown) => {
-    if ((err as { status?: number }).status !== 404) throw err
+    if ((err as { status?: number }).status !== 404) throw new Error(graphErrorDetail(err))
   })
+  if (notTold) showToast(t('notices:microsoft.declineNotSent', { error: notTold }), 'error')
   await changed(serverId, event.calendarHref)
+}
+
+/**
+ * Whether removing a Microsoft event declines it first, so its organizer is told: someone else's meeting
+ * you're invited to and haven't declined, whose organizer asks for answers, in a calendar of your own
+ */
+export function msRemovalDeclines(event: CalendarEvent, calendars: CalendarInfo[]): boolean {
+  if (!event.organizer || event.organizer.isMe || !event.myAnswer) return false
+  if (event.myAnswer === 'DECLINED' || event.noReplies || event.status === 'CANCELLED') return false
+  return !calendars.find((c) => c.href === event.calendarHref)?.sharedBy
 }
 
 const ANSWERED: Partial<
@@ -262,7 +297,13 @@ const ANSWERED: Partial<
   DECLINED: 'notices:microsoft.answered.no'
 }
 
-/** Answers an invitation in a Microsoft calendar (the organizer is told) */
+/**
+ * Answers an invitation in a Microsoft calendar: the organizer is told, unless they asked for no answers
+ * (as Outlook does then). For a repeating meeting's series the answer goes to its seriesMaster; when Graph
+ * doesn't find the series by the id read with the occurrence, the occurrence is asked for its series again
+ * (an id can change, e.g. when the item moves) and the answer sent there once more. A failure's notice
+ * gives Graph's code and message.
+ */
 export async function answerMsEvent(
   serverId: string,
   event: CalendarEvent,
@@ -273,15 +314,38 @@ export async function answerMsEvent(
   try {
     const said = ANSWERED[answer]
     if (!action || !said) throw new Error(t('notices:microsoft.answerNotPossible'))
-    const { ms, path } = eventPath(event, onlyThis)
-    await graph(ms, { method: 'POST', path: `${path}/${action}`, body: { sendResponse: true } })
+    const where = msEventPath(event, !onlyThis)
+    const send = (path: string): Promise<unknown> =>
+      graph(where.ms, { method: 'POST', path: `${path}/${action}`, body: { sendResponse: !event.noReplies } })
+    try {
+      await send(where.path)
+    } catch (err) {
+      const series = !onlyThis && !!event.recurrenceId
+      if (!series || !notFound(err)) throw err
+      const master = await seriesOf(where.ms, where.calendarId, occurrenceIdOf(event)).catch(() => undefined)
+      if (!master || master === where.eventId) throw err
+      await send(msEventPathIn(where.calendarId, master))
+    }
     showToast(t(said, { name: event.title }))
     await changed(serverId, event.calendarHref)
     return true
   } catch (err) {
-    showToast(t('notices:microsoft.answerNotSent', { error: msErrorText(err) }), 'error')
+    showToast(t('notices:microsoft.answerNotSent', { error: graphErrorDetail(err) }), 'error')
     return false
   }
+}
+
+const notFound = (err: unknown): boolean =>
+  err instanceof GraphError && (err.status === 404 || err.code === 'ErrorItemNotFound')
+
+/** The series an occurrence belongs to, as Graph has it now */
+async function seriesOf(ms: string, calendarId: string, occurrenceId: string): Promise<string | undefined> {
+  const e = await graph<GraphEvent>(ms, {
+    method: 'GET',
+    path: msEventPathIn(calendarId, occurrenceId),
+    query: { $select: 'id,type,seriesMasterId' }
+  })
+  return e.seriesMasterId ?? undefined
 }
 
 /**

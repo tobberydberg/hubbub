@@ -832,6 +832,11 @@ export interface HubbubApi {
     /** Seconds the server asks to wait before trying again (its Retry-After), when it says */
     retryAfter?: number
   }>
+  /**
+   * The deleted events with this UID in the user's calendar trash bin (Nextcloud 22+): raw calendar-query
+   * answer, '' without a trash bin. Each is deleted for good with calendarObject DELETE on its path.
+   */
+  calendarTrashed(accountId: string, uid: string): Promise<string>
   /** Another user's calendar addresses (mailto:…), for invitations */
   calendarAddresses(accountId: string, userId: string): Promise<string[]>
   app: {

@@ -419,6 +419,11 @@
     "deleteBody": "“{{title}}”.",
     "deleteBodyOn": "“{{title}}” on {{date}}.",
     "inviteesTold": "The invited people are told.",
+    "removeEvent": "Remove it from your calendar?",
+    "removeOccurrence": "Remove this occurrence from your calendar?",
+    "removeSeries": "Remove every occurrence from your calendar?",
+    "organizerTold": "{{name}} is told you declined.",
+    "removeConfirm": "Remove",
     "moveEvery": "Move every occurrence to",
     "moveTo": "Move to",
     "onlyOn": "Only {{date}}",
@@ -447,6 +452,7 @@
     "copyDetails": "Copy details",
     "openNextcloud": "Open in Nextcloud Calendar",
     "delete": "Delete…",
+    "remove": "Remove from calendar…",
     "moveHere": "Move “{{title}}” here",
     "pasteHere": "Paste “{{title}}” here",
     "openInMap": "Open in map"
@@ -482,6 +488,9 @@
     "deleteTold": "Delete the event? The invited people are told.",
     "thisOne": "This one",
     "allOfThem": "All of them",
+    "remove": "Remove from calendar",
+    "removeWhich": "Remove only this one from your calendar, or every occurrence?",
+    "removeConfirm": "Remove it from your calendar?",
     "openInMap": "Open in map"
   },
   "findTime": {

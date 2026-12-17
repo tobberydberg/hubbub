@@ -139,6 +139,7 @@ import {
   davMkcol,
   davCard,
   davObject,
+  davTrashed,
   davFindByUid,
   davPrincipalAddresses,
   davUpload,
@@ -650,6 +651,12 @@ function registerIpc(): void {
     const account = getAccount(accountId)
     if (!account) throw new Error('Unknown account')
     return davObject(getCredentials(accountId), account.userId, req)
+  })
+  handle('dav:trashed', (accountId: string, uid: string) => {
+    const account = getAccount(accountId)
+    if (!account) throw new Error('Unknown account')
+    if (typeof uid !== 'string' || !uid) throw new Error('No UID')
+    return davTrashed(getCredentials(accountId), account.userId, uid.slice(0, 1024))
   })
   handle('dav:addresses', (accountId: string, userId: string) =>
     davPrincipalAddresses(getCredentials(accountId), userId)

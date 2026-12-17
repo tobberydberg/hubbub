@@ -505,7 +505,8 @@ export async function davObject(
   // event for a while by guessing, and a change would then be made to an old version (412 on saving)
   if (req.method === 'GET') headers['Cache-Control'] = 'no-cache'
   const res = await accountSession(creds.id).fetch(url, { method: req.method, headers, body: req.body })
-  const body = req.method === 'GET' ? await res.text() : ''
+  // A refusal says why (WebDAV's error answer): kept, so Hubbub can say it
+  const body = req.method === 'GET' || res.status >= 400 ? await res.text() : ''
   let etag = cleanEtag(res.headers.get('etag'))
   // The ETag a GET reports can be altered on the way (Apache's compression appends -gzip, which the
   // next If-Match then never matches): for writing back, take the one the calendar itself keeps
@@ -583,6 +584,27 @@ export async function davFindByUid(
     return { href, etag }
   }
   return null
+}
+
+/**
+ * The deleted events with a UID in the user's calendar trash bin (Nextcloud 22+): raw calendar-query
+ * answer with each one's iCalendar text and the calendar it was deleted from; '' without a trash bin.
+ * Nextcloud lists every deleted event whatever the filter says: the caller checks the UID.
+ */
+export async function davTrashed(creds: Credentials, userId: string, uid: string): Promise<string> {
+  const url = calendarUrl(creds, userId, 'trashbin/objects/')
+  const escaped = uid.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
+  const res = await accountSession(creds.id).fetch(url, {
+    method: 'REPORT',
+    headers: { ...authHeaders(creds), Depth: '1', 'Content-Type': 'application/xml; charset=utf-8' },
+    body: `<?xml version="1.0"?>
+<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:nc="http://nextcloud.com/ns">
+  <d:prop><d:getetag/><c:calendar-data/><nc:calendar-uri/></d:prop>
+  <c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${escaped}</c:text-match></c:prop-filter></c:comp-filter></c:comp-filter></c:filter>
+</c:calendar-query>`
+  })
+  if (res.status !== 207) return ''
+  return res.text()
 }
 
 const decodeXml = (s: string): string =>

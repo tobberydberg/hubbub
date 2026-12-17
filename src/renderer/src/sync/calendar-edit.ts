@@ -38,6 +38,13 @@ import { keptEtag } from './calendar-offline'
 import { nowOrLater, registerReplay, serverReachable, type PendingChange } from './offline'
 import { createWithPassword } from './meeting-password'
 import { withInvitePassword } from '@renderer/lib/meeting-password'
+import {
+  calendarUriOf,
+  davFailure,
+  davReason,
+  isTrashConflict,
+  trashedWithUid
+} from '@renderer/lib/caldav-trash'
 
 // Changing events on the server: answering invitations, creating, editing and deleting. Every
 // change starts from the event as the server has it now and is saved with its ETag, so nothing
@@ -51,12 +58,18 @@ async function read(accountId: string, href: string): Promise<{ ics: string; eta
   return { ics: res.body, etag: res.etag }
 }
 
+/** What went wrong, with the server's own reason after it when it gave one */
+const withReason = (text: string, body: string): string => {
+  const why = davReason(body)
+  return why ? `${text} (${why})` : text
+}
+
 async function write(accountId: string, href: string, ics: string, etag: string | null): Promise<void> {
   const res = await window.hubbub.calendarObject(accountId, { method: 'PUT', href, body: ics, etag })
   if (res.status === 412) throw new Conflict(t('notices:events.changedElsewhere'))
-  if (res.status === 403) throw new Error(t('notices:events.mayNotChange'))
+  if (res.status === 403) throw new Error(withReason(t('notices:events.mayNotChange'), res.body))
   if (res.status < 200 || res.status >= 300)
-    throw new Error(t('notices:events.saveFailedHttp', { status: res.status }))
+    throw new Error(withReason(t('notices:events.saveFailedHttp', { status: res.status }), res.body))
 }
 
 /** Reads, changes and saves an event, once more if it changed in between. */
@@ -466,13 +479,37 @@ async function sendDelete(accountId: string, data: EventDeleteData): Promise<voi
   const { event, onlyThis } = data
   if (onlyThis && event.recurrenceId) {
     const recurrenceId = event.recurrenceId
-    await change(accountId, event.href, (ics) => excludeOccurrenceIcs(ics, recurrenceId))
+    // Someone else's meeting keeps its organizer's version: only the organizer counts it up
+    const mine = !event.organizer || event.organizer.isMe
+    await change(accountId, event.href, (ics) => excludeOccurrenceIcs(ics, recurrenceId, mine))
   } else {
     const { etag } = await read(accountId, event.href)
-    const res = await window.hubbub.calendarObject(accountId, { method: 'DELETE', href: event.href, etag })
+    const remove = () => window.hubbub.calendarObject(accountId, { method: 'DELETE', href: event.href, etag })
+    let res = await remove()
+    // The trash bin has a deleted event of the same name: that older copy goes, then this one is deleted
+    if (isTrashConflict(res.status, res.body) && (await purgeTrashedCopy(accountId, event)))
+      res = await remove()
     if (res.status === 412) throw new Error(t('notices:events.changedElsewhere'))
-    if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`)
+    if (res.status < 200 || res.status >= 300) throw new Error(davFailure(res.status, res.body))
   }
+}
+
+/**
+ * Deletes for good the copy of an event that's in Nextcloud's calendar trash bin under the name the event
+ * would get there, so the event itself can be deleted (see lib/caldav-trash.ts). Only in the user's own
+ * calendar, and only when the trash bin has exactly one deleted event with its UID from that calendar:
+ * an older deleted version of the same event. Whether it went.
+ */
+async function purgeTrashedCopy(accountId: string, event: CalendarEvent): Promise<boolean> {
+  const calendar = useCalendar
+    .getState()
+    .accounts[accountId]?.calendars?.find((c) => c.href === event.calendarHref)
+  if (!calendar || calendar.sharedBy || !event.uid) return false
+  const xml = await window.hubbub.calendarTrashed(accountId, event.uid).catch(() => '')
+  const found = trashedWithUid(xml, event.uid, calendarUriOf(event.calendarHref))
+  if (found.length !== 1) return false
+  const res = await window.hubbub.calendarObject(accountId, { method: 'DELETE', href: found[0].href })
+  return (res.status >= 200 && res.status < 300) || res.status === 404
 }
 
 /**

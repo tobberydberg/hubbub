@@ -17,10 +17,19 @@ export class GraphError extends Error {
     message: string,
     readonly status: number,
     /** Throttled: the seconds Graph asks to wait */
-    readonly retryAfter?: number
+    readonly retryAfter?: number,
+    /** Graph's error code (ErrorItemNotFound, ErrorInvalidRequest, …) */
+    readonly code?: string
   ) {
     super(message)
   }
+}
+
+/** A Graph failure as Graph said it (its code, message and status), so a report tells what happened */
+export function graphErrorDetail(err: unknown): string {
+  if (!(err instanceof GraphError)) return errorText(err)
+  const said = [err.code, err.message].filter(Boolean).join(': ')
+  return err.message === `HTTP ${err.status}` && !err.code ? said : `${said} (HTTP ${err.status})`
 }
 
 /** A Graph request as the account; its answer, or a GraphError */
@@ -31,7 +40,7 @@ export async function graph<T>(ms: string, req: GraphRequest): Promise<T> {
   } catch (err) {
     throw new Error(errorText(err))
   }
-  if (!res.ok) throw new GraphError(res.error || `HTTP ${res.status}`, res.status, res.retryAfter)
+  if (!res.ok) throw new GraphError(res.error || `HTTP ${res.status}`, res.status, res.retryAfter, res.code)
   return res.data as T
 }
 

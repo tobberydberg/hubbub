@@ -126,6 +126,12 @@ All notable changes to Hubbub are documented here. The format follows
   **Talk** switch and **Guest password**, so the form is a row shorter; in a narrow window they wrap under the
   place. **Book a room** stays right under it. Editing an event that has both a place and a Talk conversation
   now shows its place (it was hidden), and the event's panel and the agenda show it too.
+- **Every event in a calendar you can change can go**: a meeting someone else organizes (an invitation,
+  or one you added from a mail) had no Delete, in its panel or its right-click menu. It now has **Remove
+  from calendar**, for this occurrence or all of them, as Delete has for your own; it still can't be
+  edited. Where it's so, the question says the organizer is told you declined: Nextcloud tells them itself
+  when you're among the invited people at an address your account has, and in a Microsoft 365 calendar
+  Hubbub declines the meeting first, since removing it there alone tells the organizer nothing.
 
 ### Fixed
 
@@ -166,6 +172,22 @@ All notable changes to Hubbub are documented here. The format follows
   with two dots while Nextcloud keeps it as one letter. Hubbub now uses the id the server gives the new
   file, and sends every name it uploads (in chat, mail, Files and the Assistant) in the form Nextcloud keeps.
   A picture chosen for a tool also shows large, whole, with its name and size; click it to see it full size.
+- **Yes, Maybe and No on invitations that don't say you haven't answered**: an invitation that lists you
+  without an answer at all (no PARTSTAT, which some calendars leave out) had no answer buttons; it now counts
+  as not answered yet, as the calendar standard says, and shows them. An event that doesn't list you among
+  the invited people still has none.
+- **Deleting an event that Nextcloud kept refusing**: Nextcloud keeps a deleted event in its calendar trash
+  bin under the event's name, and refuses to delete another event of that name while the first is still
+  there; this happened to an invitation added from a mail, deleted, and added again. Hubbub now deletes
+  that older copy of the same event from the trash bin for good (only when it's certainly the same event,
+  from the same calendar of yours), and then the event, which goes to the trash bin as usual. When Nextcloud
+  refuses a delete or a change for any other reason, the notice now gives its reason instead of only
+  "HTTP 403".
+- **Answering every occurrence of a Microsoft 365 meeting**: the answer now goes to the meeting in the
+  calendar it's in, and when Microsoft doesn't find the series under the name Hubbub read with the
+  occurrence, Hubbub asks the occurrence for its series again and answers there. When the organizer asked
+  for no answers, none is sent, as in Outlook. If an answer still can't be sent, the notice gives
+  Microsoft's own error code and message, so it can be looked into.
 - **"Show the call window" brings the popped-out call forward again**: from the sidebar, the call button and
   the conversation's header it did nothing when that window was minimised, behind Hubbub's main window or
   behind another app. It now restores it and brings it to the front, as **Back to the call** in the mini call

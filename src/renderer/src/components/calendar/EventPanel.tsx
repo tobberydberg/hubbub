@@ -28,6 +28,7 @@ import { useCall } from '@renderer/store/call'
 import { findEvent, joinEventCall, nextcloudCalendarUrl, openEventChat } from '@renderer/sync/calendar'
 import { answerInvitation, moveEvent } from '@renderer/sync/calendar-edit'
 import { deleteInBackground } from '@renderer/sync/event-jobs'
+import { removalTells } from '@renderer/sync/event-actions'
 import { openMeetingHub } from '@renderer/sync/meeting-hub'
 import { copyMeetingInfo, copyMeetingLink, eventMeetingInfo } from '@renderer/sync/meeting-info'
 import { loadDirectory } from '@renderer/sync/people'
@@ -129,6 +130,8 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   const yes = invited.filter((p) => p === event.organizer || p.answer === 'ACCEPTED').length
   const mine = !event.organizer || event.organizer.isMe
   const canEdit = !!calendar?.writable && mine && mayChange(access)
+  // Any event of a calendar you can change can go; someone else's meeting is removed from it
+  const canRemove = !!calendar?.writable && mayChange(access)
   const answer = answering ?? event.myAnswer
   // Events move between the user's own calendars (Nextcloud moves only within one owner's)
   const own = (calendars ?? []).filter((c) => c.writable && !c.sharedBy)
@@ -451,27 +454,38 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
 
       <AliasHint accountId={accountId} event={event} />
 
-      {canEdit && !confirmDelete && (
+      {canRemove && !confirmDelete && (
         <div className="event-actions">
-          <button
-            className="ev-btn light"
-            onClick={() => setApp({ modal: { type: 'event-edit', accountId, eventId: event.id } })}
-          >
-            <Pencil size={15} /> {t('common:actions.edit')}
-          </button>
+          {canEdit && (
+            <button
+              className="ev-btn light"
+              onClick={() => setApp({ modal: { type: 'event-edit', accountId, eventId: event.id } })}
+            >
+              <Pencil size={15} /> {t('common:actions.edit')}
+            </button>
+          )}
           <button className="ev-btn light danger" onClick={() => setConfirmDelete(true)}>
-            <Trash2 size={15} /> {t('common:actions.delete')}
+            <Trash2 size={15} /> {mine ? t('common:actions.delete') : t('panel.remove')}
           </button>
         </div>
       )}
       {confirmDelete && (
         <div className="event-confirm">
           <span>
-            {event.recurrenceId
-              ? t('panel.deleteWhich')
-              : event.attendees.length
-                ? t('panel.deleteTold')
-                : t('menu.deleteEvent')}
+            {mine
+              ? event.recurrenceId
+                ? t('panel.deleteWhich')
+                : event.attendees.length
+                  ? t('panel.deleteTold')
+                  : t('menu.deleteEvent')
+              : [
+                  event.recurrenceId ? t('panel.removeWhich') : t('panel.removeConfirm'),
+                  removalTells(accountId, event)
+                    ? t('menu.organizerTold', { name: event.organizer?.name || event.organizer?.email || '' })
+                    : ''
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
           </span>
           <div className="event-actions">
             {event.recurrenceId && (
@@ -480,7 +494,11 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
               </button>
             )}
             <button className="ev-btn danger-solid" onClick={() => remove(false)}>
-              {event.recurrenceId ? t('panel.allOfThem') : t('common:actions.delete')}
+              {event.recurrenceId
+                ? t('panel.allOfThem')
+                : mine
+                  ? t('common:actions.delete')
+                  : t('menu.removeConfirm')}
             </button>
             <button className="ev-btn light" onClick={() => setConfirmDelete(false)}>
               {t('common:actions.cancel')}
