@@ -1116,6 +1116,12 @@
       "title": "Låt alla inbjudna redigera anteckningarna",
       "sub": "Nya anteckningar för möten du organiserar delas med varje inbjuden person som finns på din server, för redigering i Hubbub eller Nextcloud. Personer inbjudna via e-post får en länk med bara läsrätt när du delar anteckningarna. Varje mötes hubb kan stänga av det."
     },
+    "deletedEvents": {
+      "title": "Borttagna händelser",
+      "sub": "Vart en Nextcloud-händelse du tar bort i Hubbub tar vägen. I Nextclouds papperskorg kan du återställa den ett tag (i Nextcloud Kalender); borttagen för gott kan den inte återställas. Microsoft 365 har sina egna Borttaget.",
+      "trash": "Behåll i Nextclouds papperskorg",
+      "forGood": "Ta bort för gott"
+    },
     "placeLookup": {
       "title": "Slå upp adresser med OpenStreetMap",
       "sub": "Tryck Enter eller på sökknappen i en händelses plats för att hitta adressen och dess position på kartan. Det du skrev i platsen skickas då till openstreetmap.org, och inget annat. Av: inget skickas."
@@ -1339,6 +1345,7 @@
     "mailQuota": "kvot postlåda storlek lagring utrymme full användning största",
     "mailBlocked": "blockera blockerad avsändare skräppost spam domän",
     "mailReaderPlace": "läsruta förhandsvisning layout under höger av fönster dubbelklick delning",
+    "deletedEvents": "borttagna händelser papperskorg ta bort för gott permanent återställ deleted trash",
     "placeLookup": "openstreetmap nominatim adress plats sök karta position geo",
     "mapService": "öppna i karta plats adress google apple kartor openstreetmap"
   },

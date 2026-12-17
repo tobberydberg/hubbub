@@ -20,6 +20,7 @@ import {
 import { RoomType } from '@shared/talk-types'
 import { formatDate } from '@renderer/lib/calendar-time'
 import { setApp, showToast, useApp } from '@renderer/store/app'
+import { usePrefs } from '@renderer/store/prefs'
 import { useCalendar } from '@renderer/store/calendar'
 import { myAddresses, refreshCalendars, showPendingEvents } from './calendar'
 import { allowed, calendarAccess, mayChange } from './calendar-access'
@@ -64,8 +65,20 @@ const withReason = (text: string, body: string): string => {
   return why ? `${text} (${why})` : text
 }
 
-async function write(accountId: string, href: string, ics: string, etag: string | null): Promise<void> {
-  const res = await window.hubbub.calendarObject(accountId, { method: 'PUT', href, body: ics, etag })
+async function write(
+  accountId: string,
+  href: string,
+  ics: string,
+  etag: string | null,
+  noReply = false
+): Promise<void> {
+  const res = await window.hubbub.calendarObject(accountId, {
+    method: 'PUT',
+    href,
+    body: ics,
+    etag,
+    ...(noReply ? { noReply } : {})
+  })
   if (res.status === 412) throw new Conflict(t('notices:events.changedElsewhere'))
   if (res.status === 403) throw new Error(withReason(t('notices:events.mayNotChange'), res.body))
   if (res.status < 200 || res.status >= 300)
@@ -73,11 +86,17 @@ async function write(accountId: string, href: string, ics: string, etag: string 
 }
 
 /** Reads, changes and saves an event, once more if it changed in between. */
-async function change(accountId: string, href: string, edit: (ics: string) => string): Promise<void> {
+async function change(
+  accountId: string,
+  href: string,
+  edit: (ics: string) => string,
+  /** Nextcloud sends the organizer no reply for the change (Schedule-Reply: F) */
+  noReply = false
+): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     const { ics, etag } = await read(accountId, href)
     try {
-      await write(accountId, href, edit(ics), etag)
+      await write(accountId, href, edit(ics), etag, noReply)
       return
     } catch (err) {
       if (!(err instanceof Conflict) || attempt > 0) throw err
@@ -454,14 +473,19 @@ export async function moveEvent(
 export async function removeEvent(
   accountId: string,
   event: CalendarEvent,
-  onlyThis: boolean
+  onlyThis: boolean,
+  /**
+   * Someone else's meeting: whether its organizer is told you declined, where that would happen (see
+   * removalTells); false removes it without a word to them
+   */
+  tell = true
 ): Promise<{ queued: boolean }> {
   if (!mayChange(calendarAccess(accountId))) throw new Error(t('notices:calendar.changesOff'))
   if (isMsHref(event.href)) {
-    await removeMsEvent(accountId, event, onlyThis)
+    await removeMsEvent(accountId, event, onlyThis, tell)
     return { queued: false }
   }
-  const data: EventDeleteData = { event, onlyThis }
+  const data: EventDeleteData = { event, onlyThis, ...(tell ? {} : { tell }) }
   const later = await nowOrLater(accountId, serverReachable(accountId), () => sendDelete(accountId, data), {
     target: `event:${event.href}`,
     kind: 'event.delete',
@@ -477,22 +501,58 @@ export async function removeEvent(
 
 async function sendDelete(accountId: string, data: EventDeleteData): Promise<void> {
   const { event, onlyThis } = data
+  // Nextcloud tells the organizer of someone else's meeting that you declined, unless asked not to
+  const noReply = data.tell === false
   if (onlyThis && event.recurrenceId) {
     const recurrenceId = event.recurrenceId
     // Someone else's meeting keeps its organizer's version: only the organizer counts it up
     const mine = !event.organizer || event.organizer.isMe
-    await change(accountId, event.href, (ics) => excludeOccurrenceIcs(ics, recurrenceId, mine))
+    await change(accountId, event.href, (ics) => excludeOccurrenceIcs(ics, recurrenceId, mine), noReply)
   } else {
-    const { etag } = await read(accountId, event.href)
-    const remove = () => window.hubbub.calendarObject(accountId, { method: 'DELETE', href: event.href, etag })
+    const { ics, etag } = await read(accountId, event.href)
+    const remove = () =>
+      window.hubbub.calendarObject(accountId, {
+        method: 'DELETE',
+        href: event.href,
+        etag,
+        ...(noReply ? { noReply } : {})
+      })
     let res = await remove()
     // The trash bin has a deleted event of the same name: that older copy goes, then this one is deleted
     if (isTrashConflict(res.status, res.body) && (await purgeTrashedCopy(accountId, event)))
       res = await remove()
     if (res.status === 412) throw new Error(t('notices:events.changedElsewhere'))
     if (res.status < 200 || res.status >= 300) throw new Error(davFailure(res.status, res.body))
+    // Settings › Calendar › Deleted events: not kept in the trash bin
+    if (usePrefs.getState().deletedEvents === 'forGood' && !(await purgeDeleted(accountId, event, ics)))
+      showToast(t('notices:events.keptInTrash', { title: event.title }), 'error')
   }
 }
+
+/**
+ * Takes an event just deleted out of Nextcloud's calendar trash bin, for good: the deleted event there with
+ * its UID, from the same calendar of the user's own, and exactly what was deleted (or the only one with its
+ * UID from there). Nextcloud has no way to delete an event without the trash bin (its
+ * X-NC-CalDAV-No-Trashbin header is only for whole calendars), so it's two steps. Whether it went.
+ */
+async function purgeDeleted(accountId: string, event: CalendarEvent, ics: string): Promise<boolean> {
+  const calendar = useCalendar
+    .getState()
+    .accounts[accountId]?.calendars?.find((c) => c.href === event.calendarHref)
+  if (!calendar || calendar.sharedBy || !event.uid) return false
+  const xml = await window.hubbub.calendarTrashed(accountId, event.uid).catch(() => '')
+  // Without a trash bin (before Nextcloud 22, or it's off) the delete was for good already
+  if (!xml) return true
+  const found = trashedWithUid(xml, event.uid, calendarUriOf(event.calendarHref))
+  const same = found.filter((f) => sameText(f.ics, ics))
+  const it = same.length === 1 ? same[0] : found.length === 1 ? found[0] : undefined
+  if (!it) return false
+  const res = await window.hubbub.calendarObject(accountId, { method: 'DELETE', href: it.href })
+  return (res.status >= 200 && res.status < 300) || res.status === 404
+}
+
+const sameText = (a: string, b: string): boolean =>
+  a.replace(/\r\n?/g, '\n').trim() === b.replace(/\r\n?/g, '\n').trim()
 
 /**
  * Deletes for good the copy of an event that's in Nextcloud's calendar trash bin under the name the event

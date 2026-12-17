@@ -81,11 +81,13 @@ View and tasks).
   it's so, the question says the organizer is told you declined: Nextcloud tells them itself when you're
   among the invited people at an address your Nextcloud account has; in a Microsoft 365 calendar Hubbub
   declines it first (removing alone tells the organizer nothing there), unless the organizer asked for no
-  answers.
+  answers. Untick **Tell (the organizer) you declined** to remove it without telling them.
 - **Nextcloud's trash bin**: a deleted event stays in Nextcloud's calendar trash bin for a while (restore
   it in Nextcloud Calendar). Nextcloud refuses to delete an event while an older deleted copy of the same
   name is in the trash bin; Hubbub then deletes that copy for good, when it's certainly the same event
-  from the same calendar of yours, and deletes the event.
+  from the same calendar of yours, and deletes the event. **Settings → Calendar → Deleted events → Delete
+  for good** takes events you delete in Hubbub out of the trash bin straight away; they can't be restored
+  then.
 - **Drag an event** to another time or day (in the day, week and month views); a click that doesn't move
   still opens it. Hovering shows grips on its top and bottom edges: drag one to change when it starts or
   ends. In the month view and the all-day row, drag the end of an all-day or multi-day event to make it

@@ -575,6 +575,7 @@
     "labelDeleted": "Tog bort {{title}}",
     "deleted": "Händelsen togs bort",
     "deleteFailed": "Händelsen kunde inte tas bort: {{error}}",
+    "keptInTrash": "”{{title}}” togs bort, men ligger kvar i Nextclouds papperskorg: den kunde inte tas bort därifrån",
     "deletedElsewhere": "Den togs bort någon annanstans under tiden.",
     "changedWhileOffline": "Den ändrades någon annanstans medan du var offline, så din ändring gjordes inte.",
     "cantSend": "Hubbub kan inte skicka den här ändringen",

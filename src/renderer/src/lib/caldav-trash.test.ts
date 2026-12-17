@@ -61,9 +61,14 @@ END:VCALENDAR</cal:calendar-data><nc:calendar-uri>work</nc:calendar-uri></d:prop
   const uid = '040000008200E00074C5B7101A82E0080000000080A52F2AB5DC01000000000000000010000000'
 
   it('has deleted events found by their exact UID (folded too) and their calendar', () => {
-    expect(trashedWithUid(answer, uid, 'personal')).toEqual([
-      { href: '/remote.php/dav/calendars/alice/trashbin/objects/12.ics', calendarUri: 'personal' }
-    ])
+    const [found, ...more] = trashedWithUid(answer, uid, 'personal')
+    expect(more).toEqual([])
+    expect(found).toMatchObject({
+      href: '/remote.php/dav/calendars/alice/trashbin/objects/12.ics',
+      calendarUri: 'personal'
+    })
+    // With its text as it was, to tell which deleted copy it is
+    expect(found.ics).toContain('RECURRENCE-ID:20261208T090000Z')
     expect(trashedWithUid(answer, uid, 'work').map((t) => t.href)).toEqual([
       '/remote.php/dav/calendars/alice/trashbin/objects/14.ics'
     ])

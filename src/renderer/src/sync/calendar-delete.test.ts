@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CalendarEvent } from '@renderer/lib/caldav'
 import { newEventIcs } from '@renderer/lib/ical-edit'
-import { FakeDav, fakeOffline, type DavReq } from './offline-test-kit'
+import { FakeDav, fakeOffline, memoryStorage, type DavReq } from './offline-test-kit'
 
 // Deleting an event in Nextcloud: a refusal says the server's reason, and the known refusal of Nextcloud's
 // calendar trash bin (a deleted event of the same name is in it already) is sorted out by deleting that
 // older copy for good, only when it's certainly the same event from the same calendar.
 
+const h = vi.hoisted(() => ({ toasts: [] as string[] }))
+vi.mock('@renderer/store/app', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@renderer/store/app')>()),
+  showToast: (text: string) => void h.toasts.push(text)
+}))
 vi.mock('./calendar', () => ({
   myAddresses: () => ['alice@example.test'],
   refreshCalendars: async () => undefined,
@@ -32,18 +37,22 @@ const CONFLICT =
   '</s:message></d:error>'
 
 /** The trash bin's answer: deleted events, each with its UID and the calendar it was deleted from */
-const trashAnswer = (items: { id: number; uid: string; from: string }[]): string =>
+const trashAnswer = (items: { id: number; uid: string; from: string; ics?: string }[]): string =>
   `<d:multistatus xmlns:d="DAV:" xmlns:cal="urn:ietf:params:xml:ns:caldav" xmlns:nc="http://nextcloud.com/ns">${items
     .map(
       (i) =>
         `<d:response><d:href>${TRASH}${i.id}.ics</d:href><d:propstat><d:prop>` +
-        `<cal:calendar-data>BEGIN:VCALENDAR&#13;\nBEGIN:VEVENT&#13;\nUID:${i.uid}&#13;\nEND:VEVENT&#13;\nEND:VCALENDAR</cal:calendar-data>` +
+        `<cal:calendar-data>${
+          i.ics
+            ? i.ics.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\r/g, '&#13;')
+            : `BEGIN:VCALENDAR&#13;\nBEGIN:VEVENT&#13;\nUID:${i.uid}&#13;\nEND:VEVENT&#13;\nEND:VCALENDAR`
+        }</cal:calendar-data>` +
         `<nc:calendar-uri>${i.from}</nc:calendar-uri></d:prop></d:propstat></d:response>`
     )
     .join('')}</d:multistatus>`
 
 let dav: FakeDav
-let trash: { id: number; uid: string; from: string }[]
+let trash: { id: number; uid: string; from: string; ics?: string; renamed?: boolean }[]
 let edit: typeof import('./calendar-edit')
 
 const event = (over: Partial<CalendarEvent> = {}): CalendarEvent => ({
@@ -94,12 +103,19 @@ beforeEach(async () => {
     if (
       req.method === 'DELETE' &&
       req.href === HREF &&
-      trash.some((i) => i.uid === UID && i.from === 'personal')
+      trash.some((i) => i.uid === UID && i.from === 'personal' && !i.renamed)
     )
       return { status: 403, body: CONFLICT, etag: null }
+    // Deleted, it goes to the trash bin as it was
+    if (req.method === 'DELETE' && req.href === HREF && dav.objects.has(HREF))
+      trash.push({ id: 99, uid: UID, from: 'personal', ics: dav.objects.get(HREF)!.ics })
     return undefined
   }
+  h.toasts.length = 0
+  const storage = memoryStorage()
+  vi.stubGlobal('localStorage', storage)
   vi.stubGlobal('window', {
+    localStorage: storage,
     hubbub: {
       offline: fakeOffline(),
       calendarObject: (_acc: string, req: DavReq) => dav.handle(req),
@@ -135,7 +151,7 @@ describe('deleting an event in Nextcloud', () => {
     await edit.removeEvent('acc', event(), false)
     expect(dav.objects.has(HREF)).toBe(false)
     // Only the same event's copy from the same calendar went
-    expect(trash.map((i) => i.id)).toEqual([8, 9])
+    expect(trash.map((i) => i.id)).toEqual([8, 9, 99])
     expect(dav.calls.filter((c) => c.startsWith('DELETE'))).toEqual([
       `DELETE ${UID}.ics "e1"`,
       'DELETE 7.ics',
@@ -175,5 +191,53 @@ describe('deleting an event in Nextcloud', () => {
     await expect(edit.removeEvent('acc', event(), false)).rejects.toThrow('HTTP 403: Access denied')
     dav.fault = (req) => (req.method === 'DELETE' ? { status: 500, body: '', etag: null } : undefined)
     await expect(edit.removeEvent('acc', event(), false)).rejects.toThrow(/^HTTP 500$/)
+  })
+
+  it('tells the organizer nothing when you say so (Schedule-Reply: F), for one occurrence too', async () => {
+    const seen: DavReq[] = []
+    const fault = dav.fault
+    dav.fault = (req) => (seen.push(req), fault(req))
+    await edit.removeEvent('acc', event(), false, false)
+    expect(seen.find((r) => r.method === 'DELETE')).toMatchObject({ noReply: true })
+    // And by default Nextcloud is let to tell them
+    dav.put(HREF, 'BEGIN:VCALENDAR\r\nEND:VCALENDAR')
+    seen.length = 0
+    await edit.removeEvent('acc', event(), false)
+    expect(seen.find((r) => r.method === 'DELETE')).not.toHaveProperty('noReply')
+  })
+
+  it('deletes for good when Settings say so: what was deleted leaves the trash bin too', async () => {
+    const { usePrefs } = await import('@renderer/store/prefs')
+    usePrefs.setState({ deletedEvents: 'forGood' })
+    // An older deleted copy of the same event, under another name, stays
+    trash = [
+      {
+        id: 5,
+        uid: UID,
+        from: 'personal',
+        ics: 'BEGIN:VCALENDAR\r\nUID:' + UID + '\r\nEND:VCALENDAR',
+        renamed: true
+      }
+    ]
+    await edit.removeEvent('acc', event(), false)
+    expect(dav.objects.has(HREF)).toBe(false)
+    expect(trash.map((i) => i.id)).toEqual([5])
+    usePrefs.setState({ deletedEvents: 'trash' })
+  })
+
+  it('says so when a deleted event can’t be taken out of the trash bin', async () => {
+    const { usePrefs } = await import('@renderer/store/prefs')
+    usePrefs.setState({ deletedEvents: 'forGood' })
+    const fault = dav.fault
+    dav.fault = (req) =>
+      req.method === 'DELETE' && req.href.startsWith(TRASH)
+        ? { status: 500, body: '', etag: null }
+        : fault(req)
+    await edit.removeEvent('acc', event(), false)
+    expect(dav.objects.has(HREF)).toBe(false)
+    expect(trash.map((i) => i.id)).toEqual([99])
+    usePrefs.setState({ deletedEvents: 'trash' })
+    expect(h.toasts).toHaveLength(1)
+    expect(h.toasts[0]).toMatch(/Design review.*trash bin/)
   })
 })

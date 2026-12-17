@@ -256,12 +256,14 @@ export async function writeMsEvent(
 export async function removeMsEvent(
   serverId: string,
   event: CalendarEvent,
-  onlyThis: boolean
+  onlyThis: boolean,
+  /** false: deleted without declining (the organizer isn't told) */
+  tell = true
 ): Promise<void> {
   const { ms, path } = eventPath(event, onlyThis)
   // Not told is no reason to keep it: it's deleted anyway, and a notice says the organizer wasn't told
   let notTold: string | undefined
-  if (msRemovalDeclines(event, calendarsOf(serverId))) {
+  if (tell && msRemovalDeclines(event, calendarsOf(serverId))) {
     await graph(ms, { method: 'POST', path: `${path}/decline`, body: { sendResponse: true } }).catch(
       (err: unknown) => {
         if ((err as { status?: number }).status !== 404) notTold = graphErrorDetail(err)

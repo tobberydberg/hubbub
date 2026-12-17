@@ -422,7 +422,7 @@
     "removeEvent": "Remove it from your calendar?",
     "removeOccurrence": "Remove this occurrence from your calendar?",
     "removeSeries": "Remove every occurrence from your calendar?",
-    "organizerTold": "{{name}} is told you declined.",
+    "tellOrganizer": "Tell {{name}} you declined",
     "removeConfirm": "Remove",
     "moveEvery": "Move every occurrence to",
     "moveTo": "Move to",

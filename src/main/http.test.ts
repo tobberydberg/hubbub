@@ -1151,6 +1151,16 @@ describe('one event', () => {
     )
   })
 
+  it('can be deleted or changed without a reply to the organizer', async () => {
+    serve.mockImplementation(() => text('', 204))
+    await davObject(creds, 'anna', { method: 'DELETE', href, noReply: true })
+    expect(headersOf(last())['Schedule-Reply']).toBe('F')
+    await davObject(creds, 'anna', { method: 'PUT', href, body: 'ICS', etag: '"v1"', noReply: true })
+    expect(headersOf(last())['Schedule-Reply']).toBe('F')
+    await davObject(creds, 'anna', { method: 'DELETE', href })
+    expect(headersOf(last())['Schedule-Reply']).toBeUndefined()
+  })
+
   it('says why the calendar refused it, in the server’s words', async () => {
     const refusal =
       '<d:error xmlns:d="DAV:" xmlns:s="http://sabredav.org/ns"><s:exception>Sabre\\DAV\\Exception\\Forbidden</s:exception>' +

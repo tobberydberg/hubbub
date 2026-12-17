@@ -215,9 +215,19 @@ describe('deleting in the background', () => {
     await vi.advanceTimersByTimeAsync(UNDO_MS - 1)
     expect(mocks.removeEvent).not.toHaveBeenCalled()
     await vi.advanceTimersByTimeAsync(1)
-    expect(mocks.removeEvent).toHaveBeenCalledWith('acc', event(), false)
+    expect(mocks.removeEvent).toHaveBeenCalledWith('acc', event(), false, true)
     await vi.runAllTimersAsync()
     expect(state()).toEqual([])
+  })
+
+  it('removes someone else’s meeting without telling its organizer when asked to', async () => {
+    vi.useFakeTimers()
+    mocks.removeEvent.mockResolvedValue({ queued: false })
+    deleteInBackground('acc', event(), false, false)
+    expect(state()[0]).toMatchObject({ kind: 'delete', tell: false })
+    await vi.advanceTimersByTimeAsync(UNDO_MS)
+    expect(mocks.removeEvent).toHaveBeenCalledWith('acc', event(), false, false)
+    await vi.runAllTimersAsync()
   })
 
   it('brings it back with Undo, and nothing is deleted', async () => {

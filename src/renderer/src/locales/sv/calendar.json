@@ -408,7 +408,7 @@
     "removeEvent": "Ta bort den från din kalender?",
     "removeOccurrence": "Ta bort den här förekomsten från din kalender?",
     "removeSeries": "Ta bort alla förekomster från din kalender?",
-    "organizerTold": "{{name}} får veta att du tackat nej.",
+    "tellOrganizer": "Meddela {{name}} att du tackar nej",
     "removeConfirm": "Ta bort",
     "moveEvery": "Flytta alla förekomster till",
     "moveTo": "Flytta till",

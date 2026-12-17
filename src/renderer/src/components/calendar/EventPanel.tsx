@@ -90,6 +90,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   const [people, setPeople] = useState<Person[]>([])
   const [answering, setAnswering] = useState<Answer | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [tellOrganizer, setTellOrganizer] = useState(true)
   /** For a repeating event: answer for this occurrence only, or for all of them */
   const [onlyThis, setOnlyThis] = useState(false)
   const [moving, setMoving] = useState(false)
@@ -103,6 +104,7 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   }, [accountId])
   useEffect(() => {
     setConfirmDelete(false)
+    setTellOrganizer(true)
     setOnlyThis(false)
   }, [eventId])
 
@@ -132,13 +134,16 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
   const canEdit = !!calendar?.writable && mine && mayChange(access)
   // Any event of a calendar you can change can go; someone else's meeting is removed from it
   const canRemove = !!calendar?.writable && mayChange(access)
+  // Removing someone else's meeting tells its organizer you declined, where it would, unless unticked
+  const tells = !mine && removalTells(accountId, event)
   const answer = answering ?? event.myAnswer
   // Events move between the user's own calendars (Nextcloud moves only within one owner's)
   const own = (calendars ?? []).filter((c) => c.writable && !c.sharedBy)
   const movable = !!calendar && own.includes(calendar) && own.length > 1 && mayChange(access)
 
   // Gone at once (the panel closes), with Undo for a few seconds before it's deleted
-  const remove = (onlyThis: boolean): void => deleteInBackground(accountId, event, onlyThis)
+  const remove = (onlyThis: boolean): void =>
+    deleteInBackground(accountId, event, onlyThis, !tells || tellOrganizer)
 
   const respond = async (a: Answer): Promise<void> => {
     // The other occurrences of a series may have another answer than this one
@@ -478,15 +483,20 @@ export function EventPanel({ accountId, eventId }: { accountId: string; eventId:
                 : event.attendees.length
                   ? t('panel.deleteTold')
                   : t('menu.deleteEvent')
-              : [
-                  event.recurrenceId ? t('panel.removeWhich') : t('panel.removeConfirm'),
-                  removalTells(accountId, event)
-                    ? t('menu.organizerTold', { name: event.organizer?.name || event.organizer?.email || '' })
-                    : ''
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
+              : event.recurrenceId
+                ? t('panel.removeWhich')
+                : t('panel.removeConfirm')}
           </span>
+          {tells && (
+            <label className="perm-row event-confirm-tell">
+              <input
+                type="checkbox"
+                checked={tellOrganizer}
+                onChange={(e) => setTellOrganizer(e.target.checked)}
+              />
+              {t('menu.tellOrganizer', { name: event.organizer?.name || event.organizer?.email || '' })}
+            </label>
+          )}
           <div className="event-actions">
             {event.recurrenceId && (
               <button className="ev-btn danger-solid" onClick={() => remove(true)}>

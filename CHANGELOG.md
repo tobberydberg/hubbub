@@ -131,7 +131,8 @@ All notable changes to Hubbub are documented here. The format follows
   from calendar**, for this occurrence or all of them, as Delete has for your own; it still can't be
   edited. Where it's so, the question says the organizer is told you declined: Nextcloud tells them itself
   when you're among the invited people at an address your account has, and in a Microsoft 365 calendar
-  Hubbub declines the meeting first, since removing it there alone tells the organizer nothing.
+  Hubbub declines the meeting first, since removing it there alone tells the organizer nothing. Untick
+  **Tell (the organizer) you declined** in the question to remove it without a word to them.
 
 ### Fixed
 
@@ -182,7 +183,9 @@ All notable changes to Hubbub are documented here. The format follows
   that older copy of the same event from the trash bin for good (only when it's certainly the same event,
   from the same calendar of yours), and then the event, which goes to the trash bin as usual. When Nextcloud
   refuses a delete or a change for any other reason, the notice now gives its reason instead of only
-  "HTTP 403".
+  "HTTP 403". **Settings → Calendar → Deleted events** can also have Hubbub delete Nextcloud events for
+  good: they're then taken out of the trash bin straight away and can't be restored. Keeping them in the
+  trash bin stays the default.
 - **Answering every occurrence of a Microsoft 365 meeting**: the answer now goes to the meeting in the
   calendar it's in, and when Microsoft doesn't find the series under the name Hubbub read with the
   occurrence, Hubbub asks the occurrence for its series again and answers there. When the organizer asked

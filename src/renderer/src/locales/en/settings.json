@@ -1116,6 +1116,12 @@
       "title": "Let everyone invited edit the notes",
       "sub": "New notes of meetings you organize are shared with each person invited who is on your server, to edit in Hubbub or Nextcloud. People invited by mail get a view-only link when you share the notes. Each meeting’s hub can turn it off."
     },
+    "deletedEvents": {
+      "title": "Deleted events",
+      "sub": "Where a Nextcloud event you delete in Hubbub goes. In Nextcloud’s trash bin you can restore it for a while (in Nextcloud Calendar); deleted for good, it can’t be restored. Microsoft 365 keeps its own Deleted Items.",
+      "trash": "Keep in Nextcloud’s trash bin",
+      "forGood": "Delete for good"
+    },
     "placeLookup": {
       "title": "Look up addresses with OpenStreetMap",
       "sub": "In an event’s place, press Enter or the search button to find the address and its position on the map. What you typed in the place is then sent to openstreetmap.org, and nothing else. Off: nothing is sent."
@@ -1339,6 +1345,7 @@
     "mailQuota": "quota mailbox size storage space full usage biggest",
     "mailBlocked": "block blocked sender spam junk domain unblock",
     "mailReaderPlace": "reading pane preview layout below right off window double-click split",
+    "deletedEvents": "deleted events trash bin delete for good permanently restore",
     "placeLookup": "openstreetmap nominatim address place location search map position geo",
     "mapService": "open in map place location address google apple maps openstreetmap"
   },

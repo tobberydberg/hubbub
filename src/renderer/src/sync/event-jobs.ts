@@ -169,10 +169,24 @@ async function openSaved(accountId: string, href: string, start: number): Promis
  * Deletes an event (or one occurrence) in the background: it's gone from the calendar at once, and the
  * delete is sent when it can't be undone any more. On failure it's back, and a toast says why.
  */
-export function deleteInBackground(accountId: string, event: CalendarEvent, onlyThis: boolean): void {
+export function deleteInBackground(
+  accountId: string,
+  event: CalendarEvent,
+  onlyThis: boolean,
+  /** Someone else's meeting: false removes it without telling the organizer you declined */
+  tell = true
+): void {
   if (deleting(useEventJobs.getState().jobs, accountId, event) || !allowed(accountId, 'change')) return
   const id = `delete-${Date.now().toString(36)}-${++seq}`
-  const job: EventJob = { id, accountId, kind: 'delete', state: 'waiting', event, onlyThis }
+  const job: EventJob = {
+    id,
+    accountId,
+    kind: 'delete',
+    state: 'waiting',
+    event,
+    onlyThis,
+    ...(tell ? {} : { tell: false as const })
+  }
   useEventJobs.setState((s) => ({ jobs: [...s.jobs, job] }))
   // Its panel closes: there's nothing to show
   setApp((s) => {
@@ -210,7 +224,7 @@ async function sendDelete(id: string): Promise<void> {
   if (!job || job.state !== 'waiting') return
   update(id, { state: 'running' })
   try {
-    const { queued } = await removeEvent(job.accountId, job.event, !!job.onlyThis)
+    const { queued } = await removeEvent(job.accountId, job.event, !!job.onlyThis, job.tell !== false)
     // Gone from the calendar's own events before it stops being hidden
     if (!queued && !isMsHref(job.event.href))
       await refreshCalendars(job.accountId, true).catch(() => undefined)
